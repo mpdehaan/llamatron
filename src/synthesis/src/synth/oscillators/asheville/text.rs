@@ -96,3 +96,11 @@ pub(crate) const MSG_OSC3_PULSE_WIDTH_OFFER: &str = "Osc 3 / Pulse Width";
 pub(crate) const MSG_OSC3_DETUNE_OFFER: &str = "Osc 3 / Detune";
 pub(crate) const MSG_OSC3_FINE_OFFER: &str = "Osc 3 / Fine";
 pub(crate) const MSG_OSC3_MIX_OFFER: &str = "Osc 3 / Mix";
+
+/// The presets' names.
+pub(crate) const MSG_SAW_BASS_PRESET: &str = "Saw bass";
+pub(crate) const MSG_SUB_BASS_PRESET: &str = "Sub bass";
+pub(crate) const MSG_SAW_LEAD_PRESET: &str = "Saw lead";
+pub(crate) const MSG_PULSE_LEAD_PRESET: &str = "Pulse lead";
+pub(crate) const MSG_FIFTH_LEAD_PRESET: &str = "Fifth lead";
+pub(crate) const MSG_PLUCK_PRESET: &str = "Pluck";

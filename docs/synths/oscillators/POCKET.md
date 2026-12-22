@@ -31,3 +31,8 @@ sound the same.
 
 Pocket is designed to use the envelope
 [Chip Steps](../envelopes/CHIP_STEPS.md).
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Pulse, Square, Thin
+pulse, Pulse pluck, Triangle bass, Sine lead, Noise and Falling pulse.

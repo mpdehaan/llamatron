@@ -41,10 +41,9 @@ fn ready_bar_prompt(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dial
     };
     let current =
         READY_BARS.iter().position(|ready| Some(ready.shown) == played.map(|bar| bar.shown));
-    let rows = READY_BARS.iter().map(|ready| ChoiceRow {
-        cells: vec![ready.shown.to_string()],
-        answer: Answer::Word(ready.shown),
-    });
+    let rows = READY_BARS
+        .iter()
+        .map(|ready| ChoiceRow::new(vec![ready.shown.to_string()], Answer::Word(ready.shown)));
     let dialog = Dialog::choice(ActionTitle::READY_MADE_BAR, rows.collect());
     Ok(Some(match current {
         Some(at) => dialog.with_current(at),

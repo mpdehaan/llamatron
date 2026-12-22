@@ -155,7 +155,7 @@ fn every_percentage_is_a_gauge_that_steps_a_twentieth_of_its_range() {
         walk.window.show_arrange();
         assert!(walk.window.open(address.clone()), "{address:?} opens");
         for tab in every_tab(&mut walk.window) {
-            walk.window.session.navigation.trail_mut().top_mut().tab = tab;
+            walk.window.session.navigation.trail_mut().top_mut().show_tab(tab);
             let page = format!("{address:?} {tab:?}");
             walked += walked_fields(&walk.window)
                 .iter()
@@ -177,7 +177,7 @@ fn a_double_click_on_every_number_opens_the_box_its_value_is_typed_in() {
         walk.window.show_arrange();
         assert!(walk.window.open(address.clone()), "{address:?} opens");
         for tab in every_tab(&mut walk.window) {
-            walk.window.session.navigation.trail_mut().top_mut().tab = tab;
+            walk.window.session.navigation.trail_mut().top_mut().show_tab(tab);
             let page = format!("{address:?} {tab:?}");
             failed.extend(walk.numbers_a_double_click_leaves_shut(&page));
         }
@@ -266,7 +266,7 @@ fn every_and_over_step_through_the_bar_lengths_they_offer() {
         walk.window.show_arrange();
         assert!(walk.window.open(address.clone()), "{address:?} opens");
         for tab in every_tab(&mut walk.window) {
-            walk.window.session.navigation.trail_mut().top_mut().tab = tab;
+            walk.window.session.navigation.trail_mut().top_mut().show_tab(tab);
             let page = format!("{address:?} {tab:?}");
             walked.extend(walk.step_through_lengths(&lengths, &page));
         }
@@ -551,7 +551,7 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
         window.open(address);
         let tabs = window.live_page().map(|page| page.tabs.labels).unwrap_or_default();
         for tab in tabs {
-            window.session.navigation.trail_mut().top_mut().tab = tab.name;
+            window.session.navigation.trail_mut().top_mut().show_tab(tab.name);
             let document = &window.session.document;
             let is_long = |field: &UiWalkedField| {
                 let range =

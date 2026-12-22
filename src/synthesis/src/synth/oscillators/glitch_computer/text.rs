@@ -37,3 +37,12 @@ const fn with_off_first() -> [(&'static str, &'static str); DRIVER_COUNT] {
 /// What the type offers the Mod Matrix to move, as its Moves picker names it.
 pub(crate) const MSG_TONE_OFFER: &str = "Osc / Tone";
 pub(crate) const MSG_DRIVEN_BY_OFFER: &str = "Osc / Driven by";
+
+/// The presets' names.
+pub(crate) const MSG_ENGINE_PRESET: &str = "Engine";
+pub(crate) const MSG_SQUARE_PRESET: &str = "Square";
+pub(crate) const MSG_BROKEN_PRESET: &str = "Broken";
+pub(crate) const MSG_GARGLE_PRESET: &str = "Gargle";
+pub(crate) const MSG_DATA_PRESET: &str = "Data";
+pub(crate) const MSG_STATIC_PRESET: &str = "Static";
+pub(crate) const MSG_NOISE_PRESET: &str = "Noise";

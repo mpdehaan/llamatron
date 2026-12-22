@@ -14,16 +14,18 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
+use llamatron_model::objects::instrument::pending_preset::SoundPreset;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::ClipLaunch;
-use llamatron_playback::realtime::preview::{PatternToHear, PreviewSource};
+use llamatron_playback::realtime::preview::{InstrumentToHear, PatternToHear, PreviewSource};
 use llamatron_strings::shown;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::page_address::PageAddress;
+use crate::navigation::trail::PageVisit;
 use crate::prompts::{Dropdown, Reply};
 use crate::set_session::SetSession;
 
@@ -35,9 +37,11 @@ const FIRST_SCENE: usize = 0;
 pub type Started = Option<Result<String, Refused>>;
 
 impl SetSession {
-    /// Stop everything playing: the song, a clip and the pattern preview.
+    /// Stop everything playing: the song, a clip and the pattern preview; the keys of a MIDI keyboard then say their
+    /// instrument's Words from the first.
     pub fn stop(&mut self) {
         self.playback.stop();
+        self.playback.restart_key_words();
         self.tell(MSG_STOPPED.to_string());
     }
 
@@ -122,7 +126,8 @@ impl SetSession {
     /// Listen to what the page shows, as L does: with an instrument's sound picker open, the sound under its cursor
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
-    /// the way up; on a track's Instrument page, its instrument through its preview pattern; nothing on any other page.
+    /// the way up; on a track's Instrument page, its instrument, or on its Presets tab the preset chosen there, through
+    /// its preview pattern; nothing on any other page.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
@@ -145,8 +150,8 @@ impl SetSession {
                 Some(self.playback.listen_to_scale(document, &name))
             }
             PageAddress::Track { .. } => {
-                let instrument = self.sounding_instrument()?;
-                Some(self.playback.listen_to_instrument(&self.document, &instrument))
+                let listened = self.instrument_to_hear()?;
+                Some(self.playback.listen_to_instrument(&self.document, &listened))
             }
             _ => None,
         }
@@ -167,6 +172,26 @@ impl SetSession {
         self.playback.stop();
         let started = self.listen();
         self.say_started(started);
+    }
+
+    /// While an instrument's Listen plays, the preset now chosen on its Presets tab listened to in place of the one that
+    /// plays, or its own sound once the tab is left, so that what is heard is what the page shows; a refusal shown as
+    /// every refusal is. Nothing where the same sound goes on.
+    pub fn listen_to_chosen_preset(&mut self) {
+        let Some(PreviewSource::Instrument(playing)) = self.playback.preview().playing() else {
+            return;
+        };
+        let shown = self.instrument_to_hear();
+        let chosen = shown.filter(|shown| shown.instrument == playing.instrument);
+        let preset = chosen.and_then(|chosen| chosen.preset);
+        if playing.preset == preset {
+            return;
+        }
+        let listened = InstrumentToHear { instrument: playing.instrument.clone(), preset };
+        let started = self.playback.listen_to_instrument(&self.document, &listened);
+        if let Err(refusal) = started {
+            self.show_refusal(refusal);
+        }
     }
 
     /// Loop what Arrange's cursor is on, as L does there (LOOP-1.1): the corner the song, a scene's name every clip of
@@ -210,6 +235,18 @@ impl SetSession {
             return None;
         };
         Some(PatternToHear { pattern: name.clone(), opened_track: visit.opened_track() })
+    }
+
+    /// The instrument the Instrument page shown plays through, with the preset its Presets tab has chosen while it shows
+    /// that tab; none on any other page.
+    fn instrument_to_hear(&self) -> Option<InstrumentToHear> {
+        let preset = self.chosen_preset(self.navigation.trail().top());
+        Some(InstrumentToHear { instrument: self.sounding_instrument()?, preset })
+    }
+
+    /// The preset chosen on the Presets tab of a page, while it shows that tab.
+    pub(crate) fn chosen_preset(&self, visit: &PageVisit) -> Option<&'static SoundPreset> {
+        visit.pending_preset()?.preset(self.document.scope())
     }
 
     /// A note an edit just wrote on the pattern shown, heard once by the step it starts on (1008 A, 1546 A, MIDI-1.7,

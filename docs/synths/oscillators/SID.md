@@ -39,3 +39,8 @@ Arpeggio shows `set` where it has steps, and `(none)` where it has none.
 Press `ENTER` on Arpeggio, or double click it, to edit it on a page of its
 own. The page works as the
 arpeggiator's [Offsets](../../generators/ARPEGGIATOR.md#offsets) page does.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Pulse, Saw, Triangle,
+Noise and Pulse arpeggio.

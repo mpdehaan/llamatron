@@ -8,6 +8,7 @@
 pub mod about;
 pub mod artwork;
 pub mod chord_lists;
+pub mod instrument_choices;
 pub mod lists;
 pub mod matrix_table;
 pub mod musician_table;
@@ -85,9 +86,9 @@ pub static TRACK_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
 
-/// A track's Instrument page: the tabs of the instrument it plays, a built-in synth's parts in two groups after its
-/// settings; the effects stand in the group of the tab before them, a synth's Amp or a player's Voice, which starts no
-/// group.
+/// A track's Instrument page: the tabs of the instrument it plays, a built-in synth's presets after its settings, then
+/// its parts in two groups; the effects stand in the group of the tab before them, a synth's Amp or a player's Voice,
+/// which starts no group.
 pub static INSTRUMENT_PAGE: Page = Page::new(
     PageStripe {
         group: PageGroup::Instruments,
@@ -95,6 +96,7 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
     },
     PageHead::Nothing,
     PageTabs::new(&[TabSource::Instrument]).with_groups(&[
+        &[tabs::PRESETS],
         &[part_tabs::OSCILLATORS, part_tabs::ENVELOPES, part_tabs::FILTER, part_tabs::AMP],
         &[part_tabs::MODULATORS, part_tabs::MATRIX],
     ]),

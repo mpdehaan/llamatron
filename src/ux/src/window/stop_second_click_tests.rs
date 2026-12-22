@@ -88,7 +88,7 @@ fn a_double_click_on_stop_with_no_note_on_the_first_step_keeps_the_rolls_row() {
 fn a_double_click_on_stop_from_a_field_puts_the_cursor_on_the_rolls_first_step() {
     let mut window = on_pattern(&melodic_pattern(&wizard_song()));
     let visit = window.session.navigation.trail_mut().top_mut();
-    visit.tab = Some(tabs::ROLL);
+    visit.show_tab(Some(tabs::ROLL));
     visit.cursor = Some(Focus::Tab(tabs::ROLL));
     assert_eq!(note_place(&window).step, MUNGED_STEP);
     let mut reader = UiDescriptionReader::of(window);

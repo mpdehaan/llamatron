@@ -20,9 +20,9 @@ use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_strings::{fill, messages, named, shown};
 
 use crate::error::PlaybackError;
-use crate::realtime::held_keys::{HeldKeys, SoundingKey};
+use crate::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
 use crate::realtime::player::{ClipLaunch, PlayPlace};
-use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
+use crate::realtime::preview::{InstrumentToHear, PatternPreview, PatternToHear, PreviewSource};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::transport::Transport;
@@ -49,15 +49,15 @@ impl Playback {
         self.keys.stop_sender();
     }
 
-    /// Sound a key of a MIDI keyboard on an instrument until it is let go, as hard as it was struck; refused where the
-    /// instrument cannot sound.
+    /// Sound a key of a MIDI keyboard on an instrument, or a preset tried on it, until it is let go, as hard as it was
+    /// struck; refused where the instrument cannot sound.
     pub fn press_key(
         &mut self,
         document: &Document,
-        instrument: &ListenInstrument,
+        instrument: &KeysInstrument,
         key: SoundingKey,
     ) -> Result<(), Refused> {
-        if let ListenInstrument::Held(held) = instrument {
+        if let ListenInstrument::Held(held) = &instrument.listened {
             if let Some(refusal) = PatternPreview::instrument_refusal(document, held) {
                 return Err(refusal);
             }
@@ -261,7 +261,8 @@ impl Playback {
     ) -> Result<String, Refused> {
         let pattern = listened.pattern.as_str();
         if let Some(instrument) = preview_instrument(pattern) {
-            return self.listen_to_instrument(document, instrument);
+            let own = InstrumentToHear { instrument: instrument.to_string(), preset: None };
+            return self.listen_to_instrument(document, &own);
         }
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
@@ -329,18 +330,19 @@ impl Playback {
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
-    /// Listen to an instrument through its preview pattern, again and again, in place of the song where it plays;
-    /// answered with what to say.
+    /// Listen to an instrument, or a preset tried on it, through its preview pattern, again and again, in place of the
+    /// song where it plays; answered with what to say.
     pub fn listen_to_instrument(
         &mut self,
         document: &Document,
-        instrument: &str,
+        listened: &InstrumentToHear,
     ) -> Result<String, Refused> {
+        let instrument = &listened.instrument;
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
         self.transport.stop_all();
-        self.preview.play_instrument(document, instrument)?;
+        self.preview.play_instrument(document, listened)?;
         let name = instrument_label(document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
@@ -375,6 +377,11 @@ impl Playback {
         if self.transport.is_previewing() {
             self.transport.stop_all();
         }
+    }
+
+    /// Have the next key of a MIDI keyboard say the first of its instrument's Words.
+    pub fn restart_key_words(&mut self) {
+        self.keys.restart_words();
     }
 
     /// Stop everything playing: the song, a clip and the pattern preview.

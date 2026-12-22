@@ -216,13 +216,14 @@ fn mentions_in(tokens: TokenStream, mentions: &mut Vec<Mention>) {
 }
 
 /// Whether the name at a place can be a function's: not followed by a path's separator (but for a turbofish) or a
-/// field's type, nor a field read that no call follows.
+/// field's type, nor a field read that no call follows, a call's turbofish before it or not.
 fn is_callable_at(tokens: &[TokenTree], place: usize) -> bool {
     let is_punct = |at: usize, mark: char| is_punct_at(tokens, at, mark);
     let is_called = matches!(tokens.get(place + 1), Some(TokenTree::Group(group))
         if group.delimiter() == Delimiter::Parenthesis);
-    let before_path = is_punct(place + 1, PATH_MARK) && !is_turbofish(tokens, place + 1);
-    let field_read = place > 0 && is_punct(place - 1, FIELD_READ) && !is_called;
+    let names_types = is_punct(place + 1, PATH_MARK) && is_turbofish(tokens, place + 1);
+    let before_path = is_punct(place + 1, PATH_MARK) && !names_types;
+    let field_read = place > 0 && is_punct(place - 1, FIELD_READ) && !is_called && !names_types;
     !before_path && !field_read
 }
 

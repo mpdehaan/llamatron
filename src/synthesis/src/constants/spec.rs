@@ -134,6 +134,7 @@ pub const LEVEL: &str = "level";
 pub const LEVEL_DIRECTION: &str = "level_direction";
 pub const LEVEL_PACE: &str = "level_pace";
 pub const LFO: &str = "lfo";
+pub(crate) const LFO1: &str = "lfo1";
 pub const LFOS: &str = "lfos";
 pub(crate) const LIGHT: &str = "light";
 pub(crate) const LONG: &str = "long";
@@ -233,6 +234,8 @@ pub(crate) const PLAIN: &str = "plain";
 pub const POCKET: &str = "pocket";
 pub const POLARITY: &str = "polarity";
 pub const POWER_CART: &str = "power_cart";
+/// The word that names a preset where a choice holds one.
+pub const PRESET: &str = "preset";
 pub const PULSE: &str = "pulse";
 pub const PULSE_WIDTH: &str = "pulse_width";
 pub const RANDOM: &str = "random";

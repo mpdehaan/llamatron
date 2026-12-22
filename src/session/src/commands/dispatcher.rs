@@ -285,8 +285,9 @@ fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
         TargetKind::Song => Some(Target::Song),
         TargetKind::Exports => Some(Target::Exports(ExportKind::offers())),
         TargetKind::Pending => {
-            let shown = &host.session().navigation.trail().top().address;
-            shown.pending().cloned().map(Target::Pending)
+            let session = host.session();
+            let shown = session.navigation.trail().top();
+            shown.pending(session.document.scope()).cloned().map(Target::Pending)
         }
         _ => host.target(kind),
     }

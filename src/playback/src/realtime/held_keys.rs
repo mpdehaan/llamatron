@@ -15,10 +15,14 @@ use llamatron_midi::PAN_CONTROL;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::pattern::WORDS;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_synthesis::synth::note_details::NoteDetails;
-use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
+use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
+use llamatron_synthesis::synth::presets::SoundPreset;
 
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
@@ -43,6 +47,13 @@ const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 pub struct SoundingKey {
     pub note: u8,
     pub velocity: u8,
+}
+
+/// What the keys sound: an instrument, with a preset in place of its own sound where one is tried on it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KeysInstrument {
+    pub listened: ListenInstrument,
+    pub preset: Option<&'static SoundPreset>,
 }
 
 /// A key held down: the key struck, the note it sounds the instrument with, and the piece of Words that note says.
@@ -76,25 +87,65 @@ struct KeyEvent {
 
 /// What a key is sounded through: the route, the track whose instrument it is where it has one, the built-in sound
 /// the route's synth plays, none for an instrument outside llamatron, the instrument with the kind of track it
-/// plays on, which say the note each key plays on it, and the piece of Words each key says, where it has one.
+/// plays on, which say the note each key plays on it, and the Words the keys say, where it says any.
 struct KeyRoute {
     route: TrackOutput,
     track: Option<TrackId>,
     sound: Option<Data>,
     instrument: Instrument,
     kind: TrackType,
-    words_line: Option<SaidLine>,
+    words: Option<KeyWords>,
+}
+
+/// The Words the keys on an instrument say: what cues their pieces, the pieces, and the place of the first among every
+/// piece the instrument's sound holds.
+#[derive(Clone, Debug, PartialEq)]
+struct KeyWords {
+    cue: SpeechCue,
+    pieces: Vec<String>,
+    first: usize,
+}
+
+impl KeyWords {
+    /// The Words an instrument's preview pattern says; none where it holds none, or the instrument says none.
+    fn of(setlist: &Setlist, instrument: &Instrument) -> Option<KeyWords> {
+        let cue = Sound::of(instrument).speech_cue();
+        let places = setlist.preview_words_lines(instrument);
+        let lines = instrument.preview().map(|preview| preview.get(&WORDS)).unwrap_or_default();
+        let pieces: Vec<String> = cue.pieces(&lines).into_iter().map(str::to_string).collect();
+        (!places.is_empty()).then_some(KeyWords { cue, pieces, first: places.start })
+    }
+
+    /// The piece a key says, so many said before it, at its own speed however long the key is held: the next word,
+    /// the first again after the last, where each note cues one; else always the first line.
+    fn said(&self, before: usize) -> Option<SaidLine> {
+        let place = match self.cue {
+            SpeechCue::EachPass => 0,
+            SpeechCue::EachNote => before % self.pieces.len(),
+        };
+        let line = u16::try_from(self.first + place).ok()?;
+        Some(SaidLine { line, length: Rational::ZERO, fit: LineFit::Natural })
+    }
+}
+
+/// The Words the keys last said: what they sounded, the Words, and how many pieces of them the keys have said.
+struct SaidWords {
+    listened: KeysInstrument,
+    words: KeyWords,
+    count: usize,
 }
 
 /// The keys sounding, the sender they sound on while it is open, the port it is open on, the route they last sounded
-/// through, the instrument they last sounded, and the revision of the set whose sound it was last given.
+/// through, the instrument they last sounded, the Words they last said, and the revision of the set whose sound it was
+/// last given.
 #[derive(Default)]
 pub struct HeldKeys {
     sender: Option<BackendSender>,
     port: Option<OpenedPort>,
     route: Option<TrackOutput>,
     sounding: Vec<HeldKey>,
-    listened: Option<ListenInstrument>,
+    listened: Option<KeysInstrument>,
+    said: Option<SaidWords>,
     heard: Option<u64>,
 }
 
@@ -106,7 +157,7 @@ impl HeldKeys {
     pub fn press(
         &mut self,
         document: &Document,
-        listened: &ListenInstrument,
+        listened: &KeysInstrument,
         key: SoundingKey,
     ) -> Result<(), PlaybackError> {
         let found = key_route(document, listened)?;
@@ -123,10 +174,32 @@ impl HeldKeys {
         self.heard = Some(document.revision());
         self.release(key.note);
         let sent = SoundingKey { note, velocity: key.velocity };
-        let held = HeldKey { key: key.note, sent, words_line: found.words_line };
+        let words_line = self.next_words_line(listened, found.words);
+        let held = HeldKey { key: key.note, sent, words_line };
         self.send(held.note(NOTE_ON, i64::from(key.velocity)));
         self.sounding.push(held);
         Ok(())
+    }
+
+    /// The piece of an instrument's Words the next key says, counted as said; the first where the keys last said other
+    /// Words or sounded another instrument. None where it has no Words.
+    fn next_words_line(
+        &mut self,
+        listened: &KeysInstrument,
+        words: Option<KeyWords>,
+    ) -> Option<SaidLine> {
+        let said_before = self.said.take();
+        let words = words?;
+        let goes_on = |said: &SaidWords| said.listened == *listened && said.words == words;
+        let count = said_before.filter(goes_on).map_or(0, |said| said.count);
+        let line = words.said(count);
+        self.said = Some(SaidWords { listened: listened.clone(), words, count: count + 1 });
+        line
+    }
+
+    /// Have the next key say the first of the instrument's Words.
+    pub(crate) fn restart_words(&mut self) {
+        self.said = None;
     }
 
     /// Give the keys' sender the sound of the instrument they last sounded as the set now holds it, once the set has
@@ -185,7 +258,7 @@ impl HeldKeys {
     /// The built-in sound a key on an instrument sends, as the backend compiles it, for a test of how it sounds; none
     /// for an instrument outside llamatron or one that cannot sound.
     #[cfg(feature = "testing")]
-    pub fn sound(document: &Document, listened: &ListenInstrument) -> Option<Data> {
+    pub fn sound(document: &Document, listened: &KeysInstrument) -> Option<Data> {
         key_route(document, listened).ok()?.sound
     }
 
@@ -276,14 +349,6 @@ impl HeldKeys {
     }
 }
 
-/// The piece of its preview's Words each key on an instrument says, by the instrument's key, at its own speed however
-/// long the key is held; none where the preview holds no Words.
-fn preview_line(document: &Document, instrument: &str) -> Option<SaidLine> {
-    let line = document.setlist().preview_words_line(instrument)?;
-    let line = u16::try_from(line).ok()?;
-    Some(SaidLine { line, length: Rational::ZERO, fit: LineFit::Natural })
-}
-
 /// The instrument a MIDI input is tried on (3640 A): FluidSynth's piano where FluidSynth is installed, else a new
 /// melodic track's, which starts on Basic.
 pub(crate) fn trial_instrument() -> Instrument {
@@ -301,9 +366,10 @@ fn keys_track() -> TrackId {
 /// What the keys sound an instrument through: a built-in synth of their own playing its sound, else the route Listen
 /// takes outside llamatron; a new track's instrument, where the instrument is one, through its kind's starting sound;
 /// the one a MIDI input is tried on through FluidSynth's piano where FluidSynth is installed, else Basic (3640 A).
-/// Refused, by the instrument's key, where the set holds no such instrument, and where its sound cannot be compiled.
-fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, PlaybackError> {
-    let (held, name, track, kind) = match listened {
+/// What the keys sound is a copy of it, ready to be tried (`Instrument::prepare_to_try`). Refused, by the instrument's
+/// key, where the set holds no such instrument, and where its sound cannot be compiled.
+fn key_route(document: &Document, keys: &KeysInstrument) -> Result<KeyRoute, PlaybackError> {
+    let (mut held, name, track, kind) = match &keys.listened {
         ListenInstrument::Held(key) => {
             let track = InstrumentOwner::of_key(key).map(|owner| owner.track);
             let song = document.song();
@@ -317,19 +383,13 @@ fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRout
         ListenInstrument::New(kind) => (Instrument::starting(*kind), String::new(), None, *kind),
         ListenInstrument::Trial => (trial_instrument(), String::new(), None, TrackType::Normal),
     };
+    held.prepare_to_try(keys.preset);
     if !held.is_built_in() {
         let route = outside_route(Some(&held), kind.is_drum());
-        return Ok(KeyRoute {
-            route,
-            track,
-            sound: None,
-            instrument: held,
-            kind,
-            words_line: None,
-        });
+        return Ok(KeyRoute { route, track, sound: None, instrument: held, kind, words: None });
     }
     let sound = Some(synth_spec(&held, SetGiven::of(document.setlist(), &held))?);
     let route = built_in_route(&name, KEYS_SYNTH);
-    let words_line = preview_line(document, &name);
-    Ok(KeyRoute { route, track, sound, instrument: held, kind, words_line })
+    let words = KeyWords::of(document.setlist(), &held);
+    Ok(KeyRoute { route, track, sound, instrument: held, kind, words })
 }

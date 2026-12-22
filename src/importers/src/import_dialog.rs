@@ -166,10 +166,10 @@ impl PendingObject for ImportDialog {
         &mut self,
         field: PendingField,
         value: Option<&Data>,
-        setlist: &Setlist,
+        scope: ReadScope<'_>,
     ) -> Result<(), Refused> {
         store_value(&mut self.choices, &(), field.setting, value)?;
-        self.imported = Arc::new(self.import.imported(setlist, &self.choices));
+        self.imported = Arc::new(self.import.imported(scope.setlist(), &self.choices));
         Ok(())
     }
 

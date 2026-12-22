@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Glitch Computer: a tone made by stepping a register of bits, from plain to wild.
 
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
@@ -71,5 +72,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: -2.5,
 };

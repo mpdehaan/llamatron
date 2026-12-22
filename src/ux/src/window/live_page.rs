@@ -200,7 +200,7 @@ fn press(
 pub(crate) fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) -> bool {
     let is_shown = details.tabs.labels.iter().any(|tab| tab.name == Some(name));
     if is_shown {
-        visit.tab = Some(name);
+        visit.show_tab(Some(name));
     }
     is_shown
 }

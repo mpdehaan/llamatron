@@ -125,7 +125,7 @@ export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice:
 export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };
 export type UiListHeading = { title: string, cells: number, is_ruled: boolean, };
-export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, };
+export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, heading: string | null, };
 export type UiListMark = { target: UiTargetId, text: string, };
 export type UiArrangeDescription = { title: string | null, add_text: string, play_hint: string | null, 
 /**

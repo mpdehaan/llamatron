@@ -54,6 +54,7 @@ impl UiListDescription {
                 icon: None,
                 group: None,
                 mark: None,
+                heading: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -144,7 +145,8 @@ impl UiListHeading {
 /// A row: its cells, its light, whether it is the row that adds an item to the list, the name of the item it stands
 /// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove,
 /// the picture at its end, such as a pattern's kind, and the group of rows whose heading it is, its first cell the
-/// heading marked open or folded, where it is one, with the mark a person clicks to fold or open it.
+/// heading marked open or folded, where it is one, with the mark a person clicks to fold or open it; and the heading
+/// drawn over it, no place of the cursor's, where it is the first row of a group of a picker's.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -156,6 +158,7 @@ pub struct UiListRow {
     pub icon: Option<Icon>,
     pub group: Option<ListGroupKind>,
     pub mark: Option<UiListMark>,
+    pub heading: Option<String>,
 }
 
 /// The mark at the start of a group's heading, open or folded, which a click on folds or opens the group (3438 A), a

@@ -75,3 +75,9 @@ off one another, and every Drone is stereo.
 Env 1 still opens the [Amp](../AMP.md). Set Env 1 to none for a plain gate
 that turns the drone on with the note and off at its end. A new Drone starts
 with no filter on the Filter tab, since it has filters of its own.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Drone, Clean drone,
+Rough drone, Low drone, Pulsing drone, Talking drone, Slow drone and Chord
+drone.

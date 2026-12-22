@@ -31,3 +31,11 @@ pub(crate) const MSG_OCTAVE_UP_OFFER: &str = "Osc / Octave up";
 pub(crate) const MSG_OCTAVE_DOWN_OFFER: &str = "Osc / Octave down";
 pub(crate) const MSG_SUB_OFFER: &str = "Osc / Sub";
 pub(crate) const MSG_DRIVE_OFFER: &str = "Osc / Drive";
+
+/// The presets' names.
+pub(crate) const MSG_SAW_CHORDS_PRESET: &str = "Saw chords";
+pub(crate) const MSG_SAW_LEAD_PRESET: &str = "Saw lead";
+pub(crate) const MSG_SAW_PAD_PRESET: &str = "Saw pad";
+pub(crate) const MSG_SAW_STAB_PRESET: &str = "Saw stab";
+pub(crate) const MSG_SAW_BASS_PRESET: &str = "Saw bass";
+pub(crate) const MSG_SAW_CHORDS_OCTAVES_PRESET: &str = "Saw chords (Octaves)";

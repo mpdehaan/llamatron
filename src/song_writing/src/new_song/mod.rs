@@ -104,11 +104,11 @@ impl PendingObject for NewSong {
         &mut self,
         field: PendingField,
         value: Option<&Data>,
-        setlist: &Setlist,
+        scope: ReadScope<'_>,
     ) -> Result<(), Refused> {
         let Some(part) = SongPart::from_part(field.part) else { return Ok(()) };
         let setting = field.setting;
-        let names = self.names(setlist);
+        let names = self.names(scope.setlist());
         let context = self.charts.context(part);
         let choices = &mut self.choices;
         match part {

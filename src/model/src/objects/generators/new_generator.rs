@@ -32,10 +32,9 @@ pub static ADD_GENERATOR: Operation =
 
 /// Every kind of generator to choose, by its label in the order of the alphabet.
 fn kind_choice(_: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
-    let rows = kinds_by_label().into_iter().map(|kind| ChoiceRow {
-        cells: vec![kind.label.to_string()],
-        answer: Answer::Word(kind.name),
-    });
+    let rows = kinds_by_label()
+        .into_iter()
+        .map(|kind| ChoiceRow::new(vec![kind.label.to_string()], Answer::Word(kind.name)));
     Ok(Some(Dialog::choice(MSG_NEW_GENERATOR_KIND_TITLE, rows.collect())))
 }
 

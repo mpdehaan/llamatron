@@ -23,9 +23,10 @@ use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
 use llamatron_playback::launches::Playback;
-use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
+use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
 use llamatron_playback::realtime::transport::fluid_channels;
 use llamatron_playback::sound_spec::mixers_spec;
+use llamatron_strings::synths::MSG_PREVIEW_WORDS;
 use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::frequency_of;
@@ -61,7 +62,7 @@ fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
     let song = document.song();
     let lead = track_named(song, LEAD).expect("the lead");
     let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
-    let lead_synth = ListenInstrument::Held(key);
+    let lead_synth = KeysInstrument { listened: ListenInstrument::Held(key), preset: None };
     let mut playback = Playback::default();
     playback.press_key(document, &lead_synth, struck).expect("the lead's synth sounds");
     let [sounding] = playback.held_keys().sounding()[..] else {
@@ -162,7 +163,7 @@ fn strength_at_pitch(samples: &[f32], note: u8) -> f64 {
 }
 
 /// A key held on a Speech instrument says its preview's first line at the key's pitch, whatever Words the set's
-/// patterns hold before it, and nothing where the preview holds none (3892 A).
+/// patterns hold before it (3892 A), and the words every one is tried with where the preview holds none.
 #[test]
 fn a_key_on_speech_says_its_previews_words_at_the_keys_pitch() {
     let (words, others) = (["hello", "goodbye"], ["danger will robinson"]);
@@ -172,7 +173,8 @@ fn a_key_on_speech_says_its_previews_words_at_the_keys_pitch() {
     let said = played(&speech_saying(&words, &others), NOTE);
     assert!(energy_of(&said) > 0.0, "the words are heard");
     assert_eq!(said, played(&speech_saying(&words[..1], &[]), NOTE), "the preview's first line");
-    assert_eq!(energy_of(&played(&speech_saying(&[], &others), NOTE)), 0.0, "no words, no sound");
+    let tried = played(&speech_saying(&[MSG_PREVIEW_WORDS], &others), NOTE);
+    assert_eq!(played(&speech_saying(&[], &others), NOTE), tried, "the words it is tried with");
     let plainly_at_pitch = 10.0;
     for note in [NOTE, HIGHER_NOTE] {
         let strength = strength_at_pitch(&played(&speech_saying(&words, &others), note), note);

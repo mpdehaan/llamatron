@@ -45,3 +45,8 @@ For vibrato, set Osc 3's Range to LO, turn it off, and route it to
 to the cutoff.
 
 Glide is described in [Voice Settings](../OSCILLATORS.md#voice-settings).
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw bass, Sub bass, Saw
+lead, Pulse lead, Fifth lead and Pluck.

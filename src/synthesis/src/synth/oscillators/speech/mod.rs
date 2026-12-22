@@ -16,6 +16,7 @@ mod intonation;
 pub mod lengths;
 mod letter_rules;
 pub mod line;
+mod presets;
 pub(crate) mod settings;
 pub mod sounds;
 pub mod speaker;
@@ -252,6 +253,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::PitchGlide,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: 16.91,
 };
 

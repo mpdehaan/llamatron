@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Glitch1: six tones struck together or one after another, for kicks above all, with an envelope of their own.
 
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
@@ -158,5 +159,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: -0.9,
 };

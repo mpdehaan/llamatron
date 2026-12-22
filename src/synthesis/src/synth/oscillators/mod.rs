@@ -62,6 +62,7 @@ use crate::dsp::{
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::registry::{self, Registered};
+use crate::synth::presets::SoundPreset;
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::sound::PartType;
 use crate::synth::text::MSG_PART_HEADINGS;
@@ -383,6 +384,8 @@ pub struct OscillatorEntry {
     pub tracking: Tracking,
     pub(crate) glide: GlideSupport,
     pub(crate) part_config: Option<&'static PartConfig>,
+    /// Its named sounds, its plain sound first.
+    pub presets: &'static [SoundPreset],
     pub(crate) gain_decibels: f64,
 }
 
@@ -468,6 +471,11 @@ pub fn is_taken(name: &str, takes: Suitability) -> bool {
         other => other,
     };
     family(range(name)) == family(takes)
+}
+
+/// The presets of a type, by its name, its plain sound first; none for a name no entry holds.
+pub fn presets(name: &str) -> &'static [SoundPreset] {
+    registry::entry(REGISTRY, name).map_or(&[], |entry| entry.presets)
 }
 
 /// The first type, in the order its picker offers them, that a track taking the types of a range takes.

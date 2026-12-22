@@ -41,10 +41,9 @@ pub static EXPORT_TO_FOLDER: Operation =
 /// The kinds of export offered, each by its label, choosing it giving its key.
 fn export_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Exports(offers) = target else { return Ok(None) };
-    let rows = offers.iter().map(|offer| ChoiceRow {
-        cells: vec![offer.label.to_string()],
-        answer: Answer::Word(offer.key),
-    });
+    let rows = offers
+        .iter()
+        .map(|offer| ChoiceRow::new(vec![offer.label.to_string()], Answer::Word(offer.key)));
     Ok(Some(Dialog::choice(PageName::EXPORT, rows.collect())))
 }
 

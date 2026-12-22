@@ -10,6 +10,8 @@ pub mod listened_instrument;
 pub mod named_keyswitch;
 pub(crate) mod named_keyswitch_settings;
 pub mod owner;
+pub mod pending_preset;
+pub mod preset_choice;
 pub mod previews;
 pub mod settings;
 pub mod sound;
@@ -23,7 +25,7 @@ use llamatron_midi::drums::GmDrum;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, named, synths};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
@@ -31,19 +33,21 @@ pub use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::kit::{self, Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::Polyphony;
+use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
 use crate::file::constants::file_format::InstrumentWords;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
-use crate::objects::instrument::previews::{starting_preview, PreviewKind};
+use crate::objects::instrument::previews::{spoken_preview, starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
     InstrumentContext, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD, LATENCY,
     SOUND, SOUND_ENGINE, TRACK,
 };
-use crate::objects::pattern::Pattern;
+use crate::objects::instrument::sound::Sound;
+use crate::objects::pattern::{Pattern, WORDS};
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::shown::drum_key;
 use crate::objects::setlist::Setlist;
@@ -148,6 +152,11 @@ impl Instrument {
         self.put(&SOUND, Some(sound));
     }
 
+    /// Replaces its built-in sound whole with a preset's, its other settings left as they are.
+    pub fn load_preset(&mut self, preset: &SoundPreset) {
+        self.put(&SOUND, Some(preset.sound()));
+    }
+
     /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None;
     /// refused for a sound General MIDI does not have.
     pub fn general_midi(sound: Option<i64>) -> Result<Instrument, ValueError> {
@@ -216,6 +225,21 @@ impl Instrument {
         }
     }
 
+    /// Makes a copy of an instrument ready to be tried, by a MIDI keyboard's keys or by Listen: with a preset in place
+    /// of its own sound where one is tried on it, and, where its sound says Words and its preview pattern has none, with
+    /// a preview that says some, so that it is heard.
+    pub fn prepare_to_try(&mut self, preset: Option<&SoundPreset>) {
+        if let Some(preset) = preset {
+            self.load_preset(preset);
+        }
+        let has_words = self.preview().is_some_and(|preview| !preview.get(&WORDS).is_empty());
+        if self.is_built_in() && Sound::of(self).says_words() && !has_words {
+            // A test holds that the spoken preview reads.
+            self.preview = spoken_preview(synths::MSG_PREVIEW_WORDS).ok();
+            self.preview_scale = None;
+        }
+    }
+
     /// The settings the file writes, and last the preview pattern and its scale, if it has them.
     pub fn to_data(&self) -> Data {
         let mut pairs = instrument_layout().written(&self.settings);
@@ -276,7 +300,7 @@ impl Instrument {
     /// plays drums: on a built-in kit, the note of the kit's voice the key plays (`kit_voice_place`), none past its last
     /// voice; on a drum voice track, the key's letter in the set's drum octave (3931 A); else the key's own.
     pub fn key_note(&self, key: i64, track: TrackType, setlist: &Setlist) -> Option<i64> {
-        let sound = sound::Sound::of(self);
+        let sound = Sound::of(self);
         let is_kit = oscillators::plays(&sound.part_type(spec::OSCILLATORS)) == Polyphony::Kit;
         if self.is_built_in() && is_kit {
             let kit = Kit::of(&sound.part(spec::OSCILLATORS));
@@ -341,7 +365,7 @@ impl Instrument {
         if !self.is_built_in() {
             return true;
         }
-        let engine = sound::Sound::of(self).part_type(spec::OSCILLATORS);
+        let engine = Sound::of(self).part_type(spec::OSCILLATORS);
         oscillators::plays(&engine).plays_lengths()
     }
 

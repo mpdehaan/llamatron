@@ -8,6 +8,7 @@
 use std::f64::consts::TAU;
 
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::fluidsynth_installed;
@@ -41,14 +42,27 @@ const DRY_SCENES: usize = 1;
 const MOST_APART: f64 = 1.0;
 const STEREO: usize = 2;
 
+/// A set exported: its rate, its first scenes, and as many scenes after them.
+fn exported_halves(setlist: &Setlist, scenes: usize) -> (f64, [Vec<f64>; PAIR]) {
+    let (rate, mut samples) = exported_set(setlist);
+    let rate = f64::from(rate);
+    let half = (SCENE_SECONDS * rate) as usize * STEREO * scenes;
+    samples.truncate(half * 2);
+    let after = samples.split_off(half);
+    (rate, [samples, after])
+}
+
+/// What the synth of an engine's set plays, exported: its rate and its scenes, left and right in turn.
+pub(crate) fn exported_synth(setlist: &Setlist) -> (f64, Vec<f64>) {
+    let (rate, [_, synth]) = exported_halves(setlist, PIANO_SCENES);
+    (rate, synth)
+}
+
 /// A set's text exported: the loudness of its first scenes and of the scenes after them, in LUFS, a scene count each.
 fn loudness_before_and_after(text: &str, scenes: usize) -> (f64, f64) {
     let setlist = Setlist::read_text(text).expect("the set is valid");
-    let (rate, samples) = exported_set(&setlist);
-    let half = (SCENE_SECONDS * f64::from(rate)) as usize * STEREO * scenes;
-    let end = (half * 2).min(samples.len());
-    let rate = f64::from(rate);
-    (integrated_loudness(&samples[..half], rate), integrated_loudness(&samples[half..end], rate))
+    let (rate, [before, after]) = exported_halves(&setlist, scenes);
+    (integrated_loudness(&before, rate), integrated_loudness(&after, rate))
 }
 
 /// How loud the piano plays the tune and the chord, in LUFS.
@@ -56,19 +70,24 @@ fn piano_loudness() -> f64 {
     loudness_before_and_after(&set_text(ENGINES), PIANO_SCENES).0
 }
 
-/// How loud an engine at its defaults plays the tune and the chord, in LUFS: a kit its groove.
-fn engine_loudness(entry: &OscillatorEntry) -> f64 {
+/// The set's text with its piano muted and its synth an engine at its defaults, on a track that takes it: the tune
+/// and the chord, a kit its groove, after as many scenes of silence.
+pub(crate) fn engine_set_text(entry: &OscillatorEntry) -> String {
     let kind = TrackType::ALL.iter().find(|kind| oscillators::is_taken(entry.name, kind.takes()));
     let (tune, chord) =
         if entry.range == Suitability::Kit { SYNTH_GROOVES } else { (SYNTH_TUNE, SYNTH_CHORD) };
     let kind = kind.expect("a track takes every type").word();
-    let text = set_text(ENGINES)
+    set_text(ENGINES)
         .replace(PIANO, PIANO_MUTED)
         .replace(ENGINE_TYPE, &format!("type: {}", entry.name))
         .replace(TRACK_TYPE, &format!("track_type: {kind}"))
         .replace(SYNTH_TUNE, tune)
-        .replace(SYNTH_CHORD, chord);
-    loudness_before_and_after(&text, PIANO_SCENES).1
+        .replace(SYNTH_CHORD, chord)
+}
+
+/// How loud an engine at its defaults plays the tune and the chord, in LUFS: a kit its groove.
+fn engine_loudness(entry: &OscillatorEntry) -> f64 {
+    loudness_before_and_after(&engine_set_text(entry), PIANO_SCENES).1
 }
 
 /// How much louder a saw's chord comes out of an effect at its defaults than it goes in, in LU.

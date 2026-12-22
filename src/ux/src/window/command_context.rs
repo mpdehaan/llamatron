@@ -216,7 +216,7 @@ impl UiWindow {
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
-                (Fact::OnPending, address.pending().is_some()),
+                (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
@@ -331,6 +331,12 @@ impl UiWindow {
                 self.pending_name().is_some() || details.field(&FieldId::Name).is_some(),
             ),
         ]
+    }
+
+    /// Whether a person is filling in an object on the page shown before it changes the set.
+    fn has_pending(&self) -> bool {
+        let visit = self.session.navigation.trail().top();
+        visit.pending(self.session.document.scope()).is_some()
     }
 
     /// The setting that names what the pending object of the page shown makes, whichever tab is shown; none on any

@@ -23,3 +23,13 @@ pub(crate) static MSG_WAVEFORM_NAMES: &[(&str, &str)] = &[
     (spec::PULSE, "Pulse"),
 ];
 pub(crate) const MSG_LEVEL_OFFER: &str = "Osc (All) / Level";
+
+/// The presets' names.
+pub(crate) const MSG_SAW_PRESET: &str = "Saw";
+pub(crate) const MSG_SQUARE_PRESET: &str = "Square";
+pub(crate) const MSG_TRIANGLE_PRESET: &str = "Triangle";
+pub(crate) const MSG_SINE_PRESET: &str = "Sine";
+pub(crate) const MSG_PULSE_PRESET: &str = "Pulse";
+pub(crate) const MSG_SAW_BASS_PRESET: &str = "Saw bass";
+pub(crate) const MSG_SAW_PAD_PRESET: &str = "Saw pad";
+pub(crate) const MSG_SQUARE_LEAD_PRESET: &str = "Square lead";

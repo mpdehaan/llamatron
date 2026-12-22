@@ -525,18 +525,18 @@ impl UiWindow {
         self.bar_action(KeyRegion::TopBar)
     }
 
-    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, Copy and
-    /// Delete where the page stands for an item that takes either, those a pending object gives the tab shown, then
-    /// Listen and Stop where the page has something of its own to listen to.
+    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, or those a
+    /// pending object gives the tab shown; Copy and Delete where the page stands for an item that takes either; then
+    /// Listen and Stop where the page has something of its own to listen to and no pending object has buttons.
     fn page_bars(&self) -> Vec<Bar> {
-        let listens = self.session.is_listened_to().then_some(LISTEN_BUTTONS);
         let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
         let is_edited = ITEM_EDITS.iter().any(|edit| self.page_offers(edit.kind));
         let items = is_edited.then_some(ITEM_BUTTONS);
-        let visit = self.session.navigation.trail().top();
-        let shown = visit.address.pending().zip(visit.shown_tab(self.session.document.scope()));
+        let (visit, scope) = (self.session.navigation.trail().top(), self.session.document.scope());
+        let shown = visit.pending(scope).zip(visit.shown_tab(scope));
         let own = shown.and_then(|(object, tab)| object.tab_buttons(tab));
-        saves.into_iter().chain(items).chain(own).chain(listens).collect()
+        let listens = (own.is_none() && self.session.is_listened_to()).then_some(LISTEN_BUTTONS);
+        saves.into_iter().chain(own).chain(items).chain(listens).collect()
     }
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the
@@ -1043,7 +1043,7 @@ impl UiWindow {
     fn open_set_page_on(&mut self, name: TabName) {
         let tab = Some(name);
         if *self.page_address() == PageAddress::SetFile {
-            self.session.navigation.trail_mut().top_mut().tab = tab;
+            self.session.navigation.trail_mut().top_mut().show_tab(tab);
             self.open_cursor();
         } else {
             let opening = PageOpening::new(PageAddress::SetFile, PageOpener::Command);

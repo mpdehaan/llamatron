@@ -13,11 +13,20 @@ use llamatron_strings::text::fill;
 
 use crate::objects::naming::name_order;
 
-/// A choice a picker lists: its name, and the text beside it where it has one.
+/// A choice a picker lists: its name, the text beside it where it has one, and the heading it stands under where the
+/// picker's choices stand in groups.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PickerChoice {
     pub name: String,
     pub description: Option<String>,
+    pub heading: Option<&'static str>,
+}
+
+impl PickerChoice {
+    /// A choice by its name alone.
+    pub fn from_name(name: String) -> PickerChoice {
+        PickerChoice { name, description: None, heading: None }
+    }
 }
 
 /// A choice field's picker: its choices in order, the place of the one it opens on, and the key each stores, none for
@@ -36,7 +45,10 @@ impl FieldPicker {
     /// shows by its name with the text beside it, an empty text none; the picker opens on the object's own choice, else on its first, or on
     /// what the object plays where nothing is listed before the choices.
     pub fn of(row: &ResolvedRow) -> FieldPicker {
-        let choice = |name: String, description: Option<String>| PickerChoice { name, description };
+        let choice = |name: String, description: Option<String>| PickerChoice {
+            description,
+            ..PickerChoice::from_name(name)
+        };
         let mut choices = Vec::new();
         let own = row.own.choice_key();
         let above =
@@ -81,7 +93,8 @@ impl FieldPicker {
             let detail = detail.filter(|text| !text.is_empty());
             let described =
                 key.as_deref().and_then(|key| row.picker.descriptions.and_then(|text| text(key)));
-            choices.push(choice(offered.label.clone(), detail.or(described.map(str::to_string))));
+            let named = choice(offered.label.clone(), detail.or(described.map(str::to_string)));
+            choices.push(PickerChoice { heading: offered.heading, ..named });
             listed_keys.push(key);
         }
         // Every choice listed before the row's own stands for the setting left out.

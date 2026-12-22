@@ -10,6 +10,8 @@
 use std::collections::BTreeSet;
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::tabs;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_synthesis::drums::machines;
@@ -20,7 +22,7 @@ use llamatron_ux::actions::hint;
 use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
-use llamatron_ux::testing::constants::{ENGINE_FIELD, KIND_FIELD, TEST_TRACK};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK};
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
 use serde_json::Value;
@@ -35,11 +37,12 @@ const HELP_KEY: &str = "F1";
 const ESCAPE: &str = "Escape";
 /// More presses of Right than Arrange has places along its tracks' names.
 const PAST_THE_LAST: usize = 40;
-/// The pictures' names of the songs dropped down, Help's keys list and the Export dialog, and the stop's name of
-/// Arrange while the song plays.
+/// The pictures' names of the songs dropped down, Help's keys list, the Export dialog and a drum voice's presets
+/// dropped down, and the stop's name of Arrange while the song plays.
 const SONGS_PICTURE: &str = "Songs dropdown";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
+const PRESETS_PICTURE: &str = "Drum voice presets dropdown";
 const PLAYING_STOP: &str = "Arrange playing";
 /// The part whose tab stands its columns in two rows, taller than the glass at the window's least size; the last field
 /// of its first row's first column and of its second row's; more presses of Down than its tab has fields; and the end
@@ -207,7 +210,8 @@ impl UiPartsSeen {
 }
 
 /// Every part a track of each kind offers on its Instrument page, each once: on each tab, each choice field's choices
-/// that a registry holds, each registry's part pictured on the first field that offers it.
+/// that a registry holds, each registry's part pictured on the first field that offers it. The Presets tab's
+/// choices choose no part until Apply, so it is passed over.
 fn part_stops() -> Vec<UiPartStop> {
     let tracks = kind_tracks();
     let mut parts = UiPartsSeen { registries: registries(), seen: BTreeSet::new() };
@@ -219,6 +223,7 @@ fn part_stops() -> Vec<UiPartStop> {
             .iter()
             .flat_map(|page| &page.tabs.labels)
             .map(|tab| tab.title.clone())
+            .filter(|title| *title != tabs::PRESETS.label())
             .collect();
         for tab in tabs {
             assert!(reader.click(&tab, UiClickCount::Single), "{tab} shows");
@@ -330,8 +335,23 @@ fn the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour: &mut UiTour)
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(Command::Stop) });
 }
 
-/// The whole tour of parts, dropdown and dialogs.
+/// On a drum voice's track, added: its presets dropped down under their headings, pictured, and closed by ESC;
+/// the track taken away again.
+fn a_drum_voices_presets_drop_down_under_headings(tour: &mut UiTour) {
+    let kinds = kind_tracks();
+    let track = kinds.iter().find(|track| track.kind == TrackType::Drum.label());
+    open_instrument(tour, track.expect("the drums' + offers a drum voice"));
+    tour.click(&tabs::PRESETS.label());
+    tour.click(PRESET_FIELD);
+    tour.picture_named(PRESETS_PICTURE);
+    tour.press(&[ESCAPE]);
+    let _: Value = tour.ask(&UiDoorStep::Back);
+    tour.press(&[UNDO]);
+}
+
+/// The whole tour of parts, dropdowns and dialogs.
 pub(crate) fn every_part_and_dialog_shows_at_a_stop_of_its_own(tour: &mut UiTour) {
     the_top_bars_dropdown_and_dialogs_and_arrange_playing_show(tour);
+    a_drum_voices_presets_drop_down_under_headings(tour);
     every_part_shows_its_settings(tour);
 }

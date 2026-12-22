@@ -32,7 +32,7 @@ changed back.
 | Off | Nothing |
 | MIDI | A hardware synthesizer, a software synthesizer or a DAW |
 | Sampled (FluidSynth) | General MIDI sounds, through [FluidSynth](FLUIDSYNTH.md) |
-| Synth | One of the [built-in synths](SYNTHS.md), which adds seven more tabs |
+| Synth | One of the [built-in synths](SYNTHS.md), which adds eight more tabs |
 | Use from other track | Another track's instrument settings |
 
 By default, a new melodic track uses Synth with the Basic oscillators. A new
@@ -91,6 +91,29 @@ that uses it opens the dialog FluidSynth Limit Reached, and nothing changes.
 Muting another melodic track on FluidSynth, or changing its Engine, makes room
 for one more. There is no limit on drum tracks.
 
+## Presets
+
+On a built-in synth, the Presets tab loads a finished sound to play or to
+change.
+
+![The Presets tab of a track's instrument](screenshots/instrument_presets.png)
+
+| Setting | What it does |
+| --- | --- |
+| Type | The synth whose presets are offered. It opens on the synth the track plays now. |
+| Preset | The sound. Each synth's page lists its presets, the plain sound first. |
+
+Play a MIDI keyboard to hear the preset chosen, with its effects, or press `L`
+to listen to it over and over. The track goes on with its own sound until
+Apply, under the tab, is clicked or `ENTER` is pressed on it.
+
+Apply replaces the oscillators, the envelopes, the filter, the Amp with its
+Volume, the effects, the modulators and the Mod Matrix. The track's volume, pan
+and patterns and the Keyswitch Map stay as they are. One `Ctrl+Z` brings the
+old sound back.
+
+A drum voice track is offered single drums, and a drum kit track whole kits.
+
 ## Preview Pattern
 
 `L` on the Instrument page plays a short preview pattern, for designing the
@@ -105,8 +128,9 @@ pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument page.
 
 The buttons under the Instrument page are Preview pattern, Keyswitch map,
-Listen and Stop. A track set to Use from other track has no sound of its own,
-so it offers none of them.
+Listen and Stop. On the [Presets](#presets) tab Apply stands in their place. A
+track set to Use from other track has no sound of its own, so it offers none of
+them.
 
 ## Keyswitches
 

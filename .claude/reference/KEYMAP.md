@@ -166,7 +166,8 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
   named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
   scale)
 - More Generators tabs: `ENTER` opens the generator · `Ctrl+N` adds one of the set's · `Bksp` takes it out
-- A track's Instrument page: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
+- A track's Instrument page: on the Presets tab a MIDI keyboard's keys and `L` play the preset chosen, and `ENTER`
+  on Apply loads it · `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · `P` Preview pattern (the pattern editor on the instrument's own preview
   pattern, made the first time; `ESC` back) · on the GM sound's picker, `L` tries the sound under the cursor once (C
   major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · `K`

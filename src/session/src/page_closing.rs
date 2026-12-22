@@ -140,7 +140,9 @@ impl SetSession {
                     Target::Pending(object) => Some(object),
                     _ => None,
                 };
-                (operation.is_closing_pages().then_some(ARRANGE_PLACE), answered)
+                let is_closing = operation.is_closing_pages()
+                    && answered.is_none_or(|object| object.has_own_page());
+                (is_closing.then_some(ARRANGE_PLACE), answered)
             }
         };
         let closed = trail.visits().skip(shown? + 1);
@@ -172,7 +174,7 @@ impl SetSession {
         }
         self.navigation.open(address);
         let visit = self.navigation.trail_mut().top_mut();
-        visit.tab = tab;
+        visit.show_tab(tab);
         visit.kit_voice = kit_voice.unwrap_or(visit.kit_voice);
         if by.is_giving_keys() {
             self.navigation.give_keys(KeyRegion::Page);

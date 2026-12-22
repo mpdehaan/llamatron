@@ -95,3 +95,13 @@ pub(crate) const MSG_PULSE_AMOUNT_OFFER: &str = "Osc / Pulse amt";
 pub(crate) const MSG_SWELL_OFFER: &str = "Osc / Swell";
 pub(crate) const MSG_BITE_OFFER: &str = "Osc / Bite";
 pub(crate) const MSG_TALK_OFFER: &str = "Osc / Talk";
+
+/// The presets' names.
+pub(crate) const MSG_DRONE_PRESET: &str = "Drone";
+pub(crate) const MSG_CLEAN_DRONE_PRESET: &str = "Clean drone";
+pub(crate) const MSG_ROUGH_DRONE_PRESET: &str = "Rough drone";
+pub(crate) const MSG_LOW_DRONE_PRESET: &str = "Low drone";
+pub(crate) const MSG_PULSING_DRONE_PRESET: &str = "Pulsing drone";
+pub(crate) const MSG_TALKING_DRONE_PRESET: &str = "Talking drone";
+pub(crate) const MSG_SLOW_DRONE_PRESET: &str = "Slow drone";
+pub(crate) const MSG_CHORD_DRONE_PRESET: &str = "Chord drone";

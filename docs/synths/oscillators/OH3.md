@@ -31,3 +31,8 @@ slide into the next note.
 The acid gate and the Diode filter each have a Circuit. "Stock" is the
 original machine. "Modded" adds settings that players add to the original. They
 can be mixed.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw bass, Square bass,
+Saw lead, Modded bass and Modded lead.

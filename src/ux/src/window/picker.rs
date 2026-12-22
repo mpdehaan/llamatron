@@ -40,13 +40,14 @@ impl UiPickerFrame {
     }
 }
 
-/// A picker described: how it stands, its choices' rows of cells, the row of the current choice where one is marked,
-/// the row its cursor is on, and the tabs its rows stand in, none where they stand in one list; the tab shown is the
-/// cursor's.
+/// A picker described: how it stands, its choices' rows of cells with the heading each stands under, the row of the
+/// current choice where one is marked, the row its cursor is on, and the tabs its rows stand in, none where they stand
+/// in one list; the tab shown is the cursor's.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiPicker {
     frame: UiPickerFrame,
     rows: Vec<Vec<String>>,
+    headings: Vec<Option<&'static str>>,
     current: Option<usize>,
     cursor: usize,
     tabs: Vec<ChoiceTab>,
@@ -63,6 +64,7 @@ impl UiPicker {
         UiPicker {
             frame,
             rows: choices.choices.iter().map(row).collect(),
+            headings: choices.choices.iter().map(|choice| choice.heading).collect(),
             current: prompt.marks_current().then_some(choices.current),
             cursor: prompt.cursor(choices),
             tabs: prompt.dialog().choice_tabs().to_vec(),
@@ -98,19 +100,36 @@ impl UiPicker {
     }
 
     /// A list with the rows the search finds alone, each with the target it had, with the line the search is typed on;
-    /// the whole list and no line where typing does not search the picker.
+    /// the whole list and no line where typing does not search the picker. Each group of the rows shown stands under its
+    /// heading.
     fn narrowed(&self, mut list: UiListDescription) -> (UiListDescription, Option<UiSearchLine>) {
+        let every = self.head(&mut list);
         let Some(search) = &self.search else { return (list, None) };
-        let every = list.rows.len();
         list.rows.retain(|row| search.finds(row.name()));
+        let left = self.head(&mut list);
         let shown = |target: &UiTargetId| list.rows.iter().any(|row| row.target == *target);
         let (cursor, chosen) = (list.cursor.filter(shown), list.chosen.filter(shown));
         let line = UiSearchLine {
             text: search.text().to_string(),
             placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
-            hidden_rows: u32::try_from(every - list.rows.len()).unwrap_or(u32::MAX),
+            hidden_rows: u32::try_from(every - left).unwrap_or(u32::MAX),
         };
         (UiListDescription { cursor, chosen, ..list }, Some(line))
+    }
+
+    /// Puts over each of a list's rows that begins a group its group's heading, and none over any other; the lines the
+    /// rows and their headings then take.
+    fn head(&self, list: &mut UiListDescription) -> usize {
+        let mut above = None;
+        let mut headings = 0;
+        for row in &mut list.rows {
+            let place = picker_row_at(row.target, self.headings.len());
+            let heading = place.and_then(|place| self.headings[place]);
+            row.heading = heading.filter(|_| heading != above).map(str::to_string);
+            headings += usize::from(row.heading.is_some());
+            above = heading;
+        }
+        list.rows.len() + headings
     }
 
     /// The row of the picker's tabs, the tab showing some rows chosen.

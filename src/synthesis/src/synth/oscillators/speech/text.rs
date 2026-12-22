@@ -53,3 +53,10 @@ pub(crate) const MSG_UNCLOSED_SLASH: &str =
     "character {place}: sounds between slashes must end with a slash, got the line's end";
 pub(crate) const MSG_STRESS_NOT_ON_VOWEL: &str =
     "character {place}: a stress mark must stand before a vowel, got ({value})";
+
+/// The presets' names.
+pub(crate) const MSG_COMPUTER_VOICE_PRESET: &str = "Computer voice";
+pub(crate) const MSG_TOY_VOICE_PRESET: &str = "Toy voice";
+pub(crate) const MSG_ROBOT_VOICE_PRESET: &str = "Robot voice";
+pub(crate) const MSG_SPOKEN_VOICE_PRESET: &str = "Spoken voice";
+pub(crate) const MSG_LOW_VOICE_PRESET: &str = "Low voice";

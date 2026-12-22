@@ -22,7 +22,7 @@ mod imported_names;
 mod keyswitches;
 mod kits;
 mod looping;
-mod loudness;
+pub(crate) mod loudness;
 mod mixers;
 mod musician_over_accompaniment;
 mod note_marks;

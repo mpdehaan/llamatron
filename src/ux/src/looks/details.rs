@@ -66,7 +66,7 @@ fn song_choices(document: &Document) -> FieldPicker {
     let current = songs.iter().position(|name| name == document.current_song_name());
     let keys = songs.iter().cloned().map(Some).chain(std::iter::once(None)).collect();
     let rows = songs.into_iter().chain(std::iter::once(MSG_WINDOW_NEW_SONG_ROW.to_string()));
-    let choices = rows.map(|name| PickerChoice { name, description: None }).collect();
+    let choices = rows.map(PickerChoice::from_name).collect();
     FieldPicker { choices, current: current.unwrap_or_default(), keys }
 }
 

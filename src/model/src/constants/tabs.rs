@@ -40,6 +40,8 @@ pub const DETAILS: TabName =
 pub const INSTRUMENT_SETTINGS: TabName =
     TabName::new("instrument_settings", synths::MSG_INSTRUMENT_SETTINGS_TAB)
         .with_icon(Icon::Wrench);
+pub const PRESETS: TabName =
+    TabName::new("presets", synths::MSG_PRESETS_TAB).with_icon(Icon::FolderOpen);
 pub const VOICE: TabName = TabName::new("voice", synths::MSG_VOICE_TAB).with_icon(Icon::Microphone);
 
 /// Each kind of generator's tab.

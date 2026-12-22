@@ -61,9 +61,10 @@ impl SettingRows for PendingRows {
         value: Option<Data>,
     ) -> Result<(), Refused> {
         let object = self.current(edited.pending.as_ref());
-        let setlist = &*edited.setlist;
         let field = self.field(setting);
-        edited.pending = Some(object.changed(|copy| copy.write(field, value.as_ref(), setlist))?);
+        let Some(scope) = edited.read_scope() else { return Ok(()) };
+        let written = object.changed(|copy| copy.write(field, value.as_ref(), scope))?;
+        edited.pending = Some(written);
         Ok(())
     }
 

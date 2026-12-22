@@ -39,3 +39,8 @@ Stringy sounds every key held, however many, so it has no Voices setting. A
 pitch route in the [Mod Matrix](../MOD_MATRIX.md) bends every key together,
 as the instrument's tones all bend at once. The newest key's routes set the
 bend.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Strings, High strings,
+Low strings, Brass, Strings and brass, and Slow strings.

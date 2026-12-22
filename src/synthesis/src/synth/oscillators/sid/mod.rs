@@ -5,6 +5,7 @@
 
 mod converter;
 pub(crate) mod noise;
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod synced;
@@ -112,5 +113,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: -5.5,
 };

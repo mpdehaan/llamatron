@@ -22,3 +22,8 @@ outside it also play.
 | Sub | Adds a sine an octave below |
 | Drive | Saturates the sound |
 | Chorus | Off, Light or Deep |
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw chords, Saw lead,
+Saw pad, Saw stab, Saw bass and Saw chords (Octaves).

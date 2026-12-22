@@ -26,3 +26,8 @@ outside it also play.
 
 PowerCart is designed to use the envelope
 [Chip Fall](../envelopes/CHIP_FALL.md).
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Pulse, Square, Thin
+pulse, Pulse pluck, Triangle bass, Noise, Short noise and Falling pulse.

@@ -5,7 +5,7 @@
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{MSG_KIND_LABEL, MSG_WIZARD_CAPTION};
-use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
+use llamatron_strings::text::synths::{MSG_ENGINE_LABEL, MSG_PRESET_LABEL};
 use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
 /// The set the window's tests open: an example of four tracks with clips, patterns, draws, mixers and generators.
@@ -22,6 +22,8 @@ pub const WIZARD_PAGE: &str = MSG_WIZARD_CAPTION;
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
 pub const KIND_FIELD: &str = MSG_KIND_LABEL;
+/// The field of an instrument's Presets tab that chooses the preset.
+pub const PRESET_FIELD: &str = MSG_PRESET_LABEL;
 /// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores; the wizard
 /// song's file there, and the seed it is written from.
 pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";

@@ -32,3 +32,8 @@ organ's usual speaker.
 Organ sounds every key held, however many, so it has no Voices setting. A
 pitch route in the Mod Matrix bends every key together, as the motor turning
 every wheel would. The newest key's routes set the bend.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Rotary Organ (Slow),
+Rotary Organ (Fast), Organ, Full organ, Percussion organ and Flute organ.

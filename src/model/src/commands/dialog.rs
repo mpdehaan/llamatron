@@ -60,11 +60,25 @@ pub struct TextInput {
     pub check: Check,
 }
 
-/// A row of a choice: its cells as shown, and the answer choosing it gives.
+/// A row of a choice: its cells as shown, the answer choosing it gives, and the heading it stands under where the
+/// choice's rows stand in groups.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChoiceRow {
     pub cells: Vec<String>,
     pub answer: Answer,
+    pub heading: Option<&'static str>,
+}
+
+impl ChoiceRow {
+    /// A row under no heading.
+    pub fn new(cells: Vec<String>, answer: Answer) -> ChoiceRow {
+        ChoiceRow { cells, answer, heading: None }
+    }
+
+    /// The row, standing under a heading where it has one.
+    pub fn under(self, heading: Option<&'static str>) -> ChoiceRow {
+        ChoiceRow { heading, ..self }
+    }
 }
 
 /// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, or a field's choice by
@@ -159,7 +173,7 @@ impl Dialog {
     pub fn of_words(title: &str, words: impl IntoIterator<Item = &'static str>) -> Dialog {
         let rows = words
             .into_iter()
-            .map(|word| ChoiceRow { cells: vec![word.to_string()], answer: Answer::Word(word) });
+            .map(|word| ChoiceRow::new(vec![word.to_string()], Answer::Word(word)));
         Dialog::choice(title, rows.collect())
     }
 

@@ -5,7 +5,8 @@
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
-// group's heading, its rows under it, its mark a target of its own. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
+// group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's group of
+// rows, a line no cursor stands on. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
 // line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it. A
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
@@ -115,6 +116,16 @@ function Row({
   );
 }
 
+/** The line over a group of a picker's rows, its heading, drawn as a table's heading row is. */
+function GroupLine({ heading }: { heading: string }) {
+  return (
+    <div class="table-row heading">
+      <span class="cursor-mark" />
+      <span class={CELL}>{heading}</span>
+    </div>
+  );
+}
+
 /** A part's columns as its rows' grid: the cursor's mark in the first, each column's measure in cells, rounded up to a
  * whole pixel, so that a text of as many characters in the numbers' type, whose letters the browser places a hair wider
  * than the glass's, still fits whole, with the room of its line where it has one; and in the last the lights where a
@@ -156,7 +167,10 @@ function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: Ui
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const headings = list.headings.slice(part.start, part.end);
   const rows = list.rows.map((row) => (
-    <Row row={row} cursor={cursor} chosen={list.chosen} headings={list.headings} part={part} drag={drag} />
+    <>
+      {part.isFirst && row.heading !== null && <GroupLine heading={row.heading} />}
+      <Row row={row} cursor={cursor} chosen={list.chosen} headings={list.headings} part={part} drag={drag} />
+    </>
   ));
   return (
     <>

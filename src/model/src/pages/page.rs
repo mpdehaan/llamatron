@@ -15,6 +15,7 @@ use crate::objects::global::GlobalSettings;
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
+use crate::pages::instrument_choices::InstrumentChoices;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
 use crate::pages::sound_tabs::mixer_tabs;
@@ -105,18 +106,18 @@ impl Page {
         self.artwork.as_ref()
     }
 
-    /// The page's tabs for an object as it stands, in order, an instrument's with a kit's voice of a number from 1
-    /// chosen, its name above the first tab that is not a drawing of it where the page shows it there; each tab
-    /// carries the picture of its source, else the page's.
+    /// The page's tabs for an object as it stands, in order, an instrument's as its page's choices stand, its name above
+    /// the first tab that is not a drawing of it where the page shows it there; each tab carries the picture of its
+    /// source, else the page's.
     pub fn tabs(
         &self,
         object: &PageObject,
         scope: ReadScope<'_>,
-        kit_voice: usize,
+        choices: &InstrumentChoices,
     ) -> Vec<PageTab> {
         let sources = self.tabs.sources;
         let later: Vec<TabName> = sources.iter().filter_map(TabSource::own_tab_name).collect();
-        let asked = TabsAsked { later: &later, kit_voice };
+        let asked = TabsAsked { later: &later, choices };
         let mut tabs = Vec::new();
         let mut first_shown = None;
         for source in sources {
@@ -287,7 +288,7 @@ impl TabSource {
         scope: ReadScope<'_>,
         asked: &TabsAsked<'_>,
     ) -> Vec<PageTab> {
-        let TabsAsked { later, kit_voice } = *asked;
+        let TabsAsked { later, choices } = *asked;
         let own = |placed: fn(&SharedRows) -> Vec<PageTab>| {
             object.rows().map_or_else(Vec::new, |rows| placed(&rows))
         };
@@ -299,7 +300,7 @@ impl TabSource {
                 own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
             }
             TabSource::Mixers => mixer_tabs(scope),
-            TabSource::Instrument => object.instrument_tabs(scope, kit_voice),
+            TabSource::Instrument => object.instrument_tabs(scope, choices),
             TabSource::Pending => match object {
                 PageObject::Pending(pending) => pending.page_tabs(scope),
                 _ => Vec::new(),
@@ -326,12 +327,12 @@ impl TabSource {
     }
 }
 
-/// How a page asks each source for its tabs: leaving out the own tabs another source places on their own, and with a
-/// kit's voice of a number from 1 chosen on an instrument's.
+/// How a page asks each source for its tabs: leaving out the own tabs another source places on their own, and with the
+/// choices made on an instrument's.
 #[derive(Clone, Copy)]
 struct TabsAsked<'a> {
     later: &'a [TabName],
-    kit_voice: usize,
+    choices: &'a InstrumentChoices,
 }
 
 /// A list of an object's on a tab: the tab's name, a tab of its own unless an earlier source of the page gives a tab of

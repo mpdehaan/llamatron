@@ -18,7 +18,6 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE};
@@ -370,22 +369,17 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
     assert_eq!(reader.value(ENGINE_FIELD), Some(MSG_OFF_ENGINE), "the Engine stays as it was");
 }
 
-/// The buttons under the Instrument page, by their actions.
-fn buttons(reader: &UiDescriptionReader) -> Vec<Command> {
-    reader.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
-}
-
 /// A track whose Engine plays another track's instrument has no sound of its own: its Instrument page offers no
 /// Preview pattern, Keyswitch map or Listen, and K opens no Keyswitch Map, as the text UI had it (G-105a).
 #[test]
 fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_listen() {
     let own_sound = [Command::PreviewPattern, Command::KeyswitchMap, Command::Listen];
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_INSTRUMENT_SETTINGS_TAB);
-    let offered = buttons(&reader);
+    let offered = reader.page_buttons();
     assert!(own_sound.iter().all(|action| offered.contains(action)), "{offered:?}");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_OTHER_TRACK_ENGINE), "another track's is offered");
-    let offered = buttons(&reader);
+    let offered = reader.page_buttons();
     assert!(own_sound.iter().all(|action| !offered.contains(action)), "{offered:?}");
     reader.press(KEYSWITCH_MAP_KEY);
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");

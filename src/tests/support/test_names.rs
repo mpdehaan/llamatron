@@ -32,6 +32,7 @@ pub const SETS_FOLDER: &str = "data";
 pub const SLOWEST: &str = "slowest";
 pub const SOLOED: &str = "soloed";
 pub const SONG: &str = "song";
+pub const SYNTH: &str = "synth";
 pub const TEMPLATE: &str = "template";
 pub const TRIALS: &str = "trials";
 pub const TRIED: &str = "tried";

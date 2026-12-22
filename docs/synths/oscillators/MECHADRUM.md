@@ -92,3 +92,23 @@ have no Model.
 ![MechaDrum (Voice) with Machine set to Snare](../../screenshots/drum_machine_snare.png)
 
 ![MechaDrum (Voice) with Machine set to Tom](../../screenshots/drum_machine_tom.png)
+
+## Presets
+
+On a drum voice track, the [Presets tab](../../INSTRUMENTS.md#presets) offers
+these drums:
+
+| Drum | Presets |
+| --- | --- |
+| Kick | Kick, Hard kick, Long kick, Short kick, Click kick, Gated kick, Sweep kick, Driven kick |
+| Snare | Snare, Gated snare, Tight snare, Noise snare, Low snare, Long gated snare |
+| Closed hat | Closed hat, Tick hat |
+| Open hat | Open hat, Long open hat, Low open hat |
+| Clap | Clap, Even clap, Tight clap, Long clap |
+| Tom | Tom, Synth tom, Hard tom |
+| Rim | Rim, Hard rim, Low rim, High rim |
+| Cowbell | Cowbell, Short cowbell |
+| Karplus | Karplus, Karplus string |
+
+On a drum kit track, it offers Kit, House kit, Techno kit, Electro kit, Hip
+hop kit, Pop kit, Soft kit and Glitch kit.

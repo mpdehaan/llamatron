@@ -35,6 +35,7 @@ mod path;
 mod picker_search;
 mod placeholders;
 mod play_buttons;
+mod presets;
 mod program_keys;
 mod ramp_lengths;
 mod set_page;
@@ -1787,7 +1788,7 @@ fn every_tab_of_either_of_a_tracks_pages_takes_the_lines_of_its_tallest() {
         assert!(names.len() > 1, "the {side} page has tabs");
         let mut lines = Vec::new();
         for name in &names {
-            window.session.navigation.trail_mut().top_mut().tab = Some(*name);
+            window.session.navigation.trail_mut().top_mut().show_tab(Some(*name));
             lines.push(shown_details(&mut window).map(|page| page.tab_box.rows));
         }
         let is_same = lines.iter().all(|rows| *rows == lines[0] && rows.is_some());
@@ -1846,7 +1847,7 @@ fn enter_on_the_more_generators_add_row(
 ) -> Vec<(String, bool)> {
     window.show_arrange();
     assert!(window.open(address.clone()), "{address:?} opens");
-    window.session.navigation.trail_mut().top_mut().tab = Some(MORE_GENERATORS);
+    window.session.navigation.trail_mut().top_mut().show_tab(Some(MORE_GENERATORS));
     window.session.navigation.give_keys(KeyRegion::Page);
     let before = page_rows(window);
     let Some((_, true)) = before.last() else {
@@ -1941,7 +1942,7 @@ fn the_mod_matrixs_polarity_column_is_headed_polarity() {
         track: track_id(&window, TEST_TRACK),
         half: TrackHalf::Instrument
     }));
-    window.session.navigation.trail_mut().top_mut().tab = Some(part_tabs::MATRIX);
+    window.session.navigation.trail_mut().top_mut().show_tab(Some(part_tabs::MATRIX));
     let page = shown_details(&mut window).expect("the Instrument page");
     let columns = page.table.iter().flat_map(|table| &table.columns);
     let headings: Vec<String> = columns.map(|column| column.title.clone()).collect();

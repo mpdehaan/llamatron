@@ -5,12 +5,14 @@
 //! pattern's; and where among them, or among their words under Note trigger, each pattern's start, which a note's
 //! line or word counts from, and a key's stands.
 
+use std::ops::Range;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use super::{Item, Setlist};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::instrument::previews::{preview_instrument, preview_key};
+use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::Instrument;
 use crate::objects::pattern::{Pattern, WORDS};
@@ -39,10 +41,13 @@ impl Setlist {
     /// pattern's key: the pieces of the patterns before it, or every pattern's for a preview, which comes after them all.
     pub fn first_words_line(&self, pattern: &str, cue: SpeechCue) -> usize {
         let is_preview = preview_instrument(pattern).is_some();
-        self.patterns_in_order()
-            .take_while(|(name, _)| is_preview || *name != pattern)
-            .map(|(_, pattern)| pieces_of(pattern, cue))
-            .sum()
+        self.count_pieces(cue, |name| is_preview || name != pattern)
+    }
+
+    /// How many pieces a cue makes of the Words of the patterns before the first that is not counted.
+    fn count_pieces(&self, cue: SpeechCue, is_counted: impl Fn(&str) -> bool) -> usize {
+        let counted = self.patterns_in_order().take_while(|(name, _)| is_counted(name));
+        counted.map(|(_, pattern)| pieces_of(pattern, cue)).sum()
     }
 
     /// How many pieces a cue makes of a pattern's Words, by its name; none for a name no pattern has.
@@ -50,14 +55,14 @@ impl Setlist {
         self.pattern(pattern).map_or(0, |found| pieces_of(found, cue))
     }
 
-    /// Where the piece each key on an instrument says stands among the pieces its sound's cue makes of `words_lines`,
-    /// by the instrument's key: its preview pattern's first; none where the preview holds no Words, or the sound says
-    /// none.
-    pub fn preview_words_line(&self, instrument: &str) -> Option<usize> {
-        let sound = Sound::of(self.instrument(instrument)?);
-        let (cue, preview) = (sound.speech_cue(), preview_key(instrument));
-        let is_said = sound.says_words() && self.words_line_count(&preview, cue) > 0;
-        is_said.then(|| self.first_words_line(&preview, cue))
+    /// Where the pieces an instrument's own preview pattern says stand among the pieces its sound's cue makes of
+    /// `words_lines`; no place where the preview holds no Words, or the sound says none.
+    pub fn preview_words_lines(&self, instrument: &Instrument) -> Range<usize> {
+        let sound = Sound::of(instrument);
+        let cue = sound.speech_cue();
+        let first = self.count_pieces(cue, |_| true);
+        let preview = instrument.preview().filter(|_| sound.says_words());
+        first..first + preview.map_or(0, |preview| pieces_of(preview, cue))
     }
 }
 

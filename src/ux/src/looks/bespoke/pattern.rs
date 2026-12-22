@@ -69,7 +69,7 @@ fn pattern_name<'a>(document: &Document, visit: &'a PageVisit) -> Option<&'a str
 fn tabs_of(document: &Document, visit: &PageVisit) -> Option<(Vec<TabName>, usize)> {
     pattern_name(document, visit)?;
     let object = visit.address.page_object(document.scope())?;
-    let tabs = Page::of(&object).tabs(&object, document.scope(), visit.kit_voice);
+    let tabs = Page::of(&object).tabs(&object, document.scope(), &visit.instrument_choices());
     let names: Vec<TabName> = tabs.into_iter().map(|tab| tab.name).collect();
     let chosen = names.iter().position(|name| Some(*name) == visit.tab).unwrap_or(0);
     Some((names, chosen))

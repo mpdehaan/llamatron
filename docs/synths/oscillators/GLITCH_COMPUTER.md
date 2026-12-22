@@ -15,3 +15,8 @@ Notes outside it also play.
 | Grain | Holds the sound for 8, 4 or 2 steps in each cycle, coarser with fewer, or Off |
 
 Use the [Mod Matrix](../MOD_MATRIX.md) to change any of them within a note.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Engine, Square, Broken,
+Gargle, Data, Static and Noise.

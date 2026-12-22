@@ -13,6 +13,7 @@ mod drift;
 mod edit_fade;
 mod gauges;
 mod motion;
+mod presets;
 pub(crate) mod settings;
 mod sound;
 mod swarm;
@@ -265,5 +266,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
+    presets: presets::PRESETS,
     gain_decibels: 3.7,
 };

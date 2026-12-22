@@ -585,7 +585,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 101] = [
             InstrumentPage,
             &OpenModal(Modal::KeyswitchMap),
         )
-        .when(ShownWhen(Fact::HasOwnSound)),
+        .when(Decided(keyswitch_map)),
     ),
     (
         Command::ResetPart,
@@ -865,6 +865,16 @@ fn play(context: &CommandContext) -> Availability {
 fn listen(context: &CommandContext) -> Availability {
     if context.has(Fact::Listens) {
         Availability::active_if(context.has(Fact::Listening))
+    } else {
+        Availability::Hidden
+    }
+}
+
+/// The Keyswitch map's availability: shown where the page has a sound of its own to map, but where a preset is chosen
+/// for it, which has no map.
+fn keyswitch_map(context: &CommandContext) -> Availability {
+    if context.has(Fact::HasOwnSound) && !context.has(Fact::OnPending) {
+        Availability::Enabled
     } else {
         Availability::Hidden
     }

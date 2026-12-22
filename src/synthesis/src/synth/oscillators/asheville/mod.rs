@@ -5,6 +5,7 @@
 //! noise, ring modulation and feedback, and drifting as its circuit warms.
 
 pub(crate) mod oscillator;
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
@@ -182,5 +183,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: 4.9,
 };

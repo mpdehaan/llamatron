@@ -26,13 +26,14 @@ pub mod song_mixers;
 pub mod synth;
 
 /// A value a setting starts on, as a table of a part's defaults holds it: nothing, a switch, a whole number, a text, a
-/// list or a mapping of names.
+/// list, a list of whole numbers or a mapping of names.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PartConfig {
     Flag(bool),
     Whole(i64),
     Text(&'static str),
     List(&'static [PartConfig]),
+    Wholes(&'static [i64]),
     Map(&'static [(&'static str, PartConfig)]),
 }
 
@@ -45,6 +46,9 @@ impl PartConfig {
             PartConfig::Text(text) => Data::text(text),
             PartConfig::List(items) => {
                 Data::List(items.iter().copied().map(PartConfig::to_data).collect())
+            }
+            PartConfig::Wholes(numbers) => {
+                Data::List(numbers.iter().copied().map(Data::whole).collect())
             }
             PartConfig::Map(pairs) => Data::Map(
                 pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect(),

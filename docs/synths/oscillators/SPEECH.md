@@ -58,8 +58,12 @@ keys [play the instrument](../../MIDI_INPUT.md#trying-instruments).
 
 - The line is said whole, at its own speed set by Pace, however soon the key
   is let go.
-- With Note trigger on, each key says the line's first word.
-- With no words in the preview pattern, the keys are silent on Speech.
+- With Note trigger on, each key says the next word, and after the last word
+  the first again. The keys start from the first word once Stop is pressed,
+  the words change or Note trigger is changed.
+- With no words in the preview pattern, the keys say "danger danger will
+  robinson", so that the voice can be heard before any words are written.
+  `L` says the same words on C3, over and over.
 
 ## Spelling
 
@@ -140,3 +144,8 @@ Size, Pace, Consonants and Breath can each be moved by the
 Buzz and Clock with Toy, and Width with Computer. A move of Clock speeds the
 voice up or slows it down as it moves the resonances, as turning a real toy's
 clock does.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Computer voice, Toy
+voice, Robot voice, Spoken voice and Low voice.

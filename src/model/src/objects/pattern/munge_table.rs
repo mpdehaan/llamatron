@@ -482,10 +482,8 @@ fn munge_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog
 
 /// Munge's tabs, each by its title with its munges' rows, each row a munge's label.
 fn munge_tabs() -> Vec<(&'static str, Vec<ChoiceRow>)> {
-    let row = |munge: &&Munge| ChoiceRow {
-        cells: vec![munge.label.to_string()],
-        answer: Answer::Word(munge.label),
-    };
+    let row =
+        |munge: &&Munge| ChoiceRow::new(vec![munge.label.to_string()], Answer::Word(munge.label));
     let tab =
         |(tab, munges): (MungeTab, Vec<&Munge>)| (tab.label(), munges.iter().map(row).collect());
     Munge::tabs().into_iter().map(tab).collect()

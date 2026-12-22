@@ -22,6 +22,7 @@ mod live_edits;
 mod mark_sources;
 mod matrix_offers;
 mod organ;
+mod presets;
 mod random_keys;
 mod rotary;
 mod seeds;

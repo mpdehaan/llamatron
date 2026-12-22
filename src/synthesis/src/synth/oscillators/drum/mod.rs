@@ -4,6 +4,7 @@
 //! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
 pub(crate) mod part_config;
+mod presets;
 mod settings;
 pub(crate) mod text;
 
@@ -38,5 +39,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&part_config::PART_CONFIG),
+    presets: presets::PRESETS,
     gain_decibels: -0.6,
 };

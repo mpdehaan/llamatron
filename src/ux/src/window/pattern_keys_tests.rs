@@ -124,7 +124,7 @@ fn down_from_the_grid_tab_reaches_the_fields_then_the_steps_and_up_from_their_to
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let grid = tabs::GRID;
-    window.session.navigation.trail_mut().top_mut().tab = Some(grid);
+    window.session.navigation.trail_mut().top_mut().show_tab(Some(grid));
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(grid));
     press(&mut window, &[DOWN_KEY]);
     let cursor = window.session.navigation.trail().top().cursor.clone();
@@ -522,7 +522,7 @@ fn l_starts_and_stops_listening_and_space_puts_a_note_meanwhile() {
 fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
     let (mut window, _) = on_grid();
     let silent = [tabs::GRID, tabs::ROLL].map(|tab| {
-        window.session.navigation.trail_mut().top_mut().tab = Some(tab);
+        window.session.navigation.trail_mut().top_mut().show_tab(Some(tab));
         window.live_page().and_then(|page| page.grid)
     });
     window.perform(choose(Command::Listen));
@@ -535,7 +535,7 @@ fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
         std::thread::sleep(wait);
     }
     for (tab, silent) in [tabs::GRID, tabs::ROLL].into_iter().zip(silent) {
-        window.session.navigation.trail_mut().top_mut().tab = Some(tab);
+        window.session.navigation.trail_mut().top_mut().show_tab(Some(tab));
         let _ = window.description();
         let drawn = window.live_page().and_then(|page| page.grid);
         assert_eq!(drawn, silent, "{tab:?}: nothing lights the step playing");

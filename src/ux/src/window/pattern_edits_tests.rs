@@ -71,7 +71,7 @@ const MOST_FIELDS_DOWN: usize = 8;
 /// pattern's fields over the drawing, the drawing's own cursor where it was.
 pub(super) fn down_into_drawing(window: &mut UiWindow, tab: TabName) {
     let visit = window.session.navigation.trail_mut().top_mut();
-    visit.tab = Some(tab);
+    visit.show_tab(Some(tab));
     visit.cursor = Some(Focus::Tab(tab));
     for _ in 0..MOST_FIELDS_DOWN {
         if window.session.navigation.trail().top().cursor == Some(Focus::GridCell) {

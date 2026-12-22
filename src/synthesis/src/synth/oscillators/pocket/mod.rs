@@ -4,6 +4,7 @@
 //! Pocket: the handheld chip's voices, a pulse of four duties with its sweep, a wave of its table, or its noise.
 
 pub(crate) mod noise;
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
@@ -86,5 +87,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: 0.2,
 };

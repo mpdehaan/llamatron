@@ -140,7 +140,8 @@ pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 pub static LISTEN_BUTTONS: Bar =
     Bar::new(&[&[Command::PreviewPattern, Command::KeyswitchMap, Command::Listen, Command::Stop]]);
 
-/// The button under the tab of a pending object's page that answers it, such as the song wizard's Apply tab.
+/// The button under the tab that answers a pending object, such as the song wizard's Apply tab and an instrument's
+/// Presets tab.
 pub static APPLY_BUTTONS: Bar = Bar::new(&[&[Command::Apply]]);
 
 /// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a

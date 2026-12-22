@@ -7,14 +7,17 @@ use std::iter;
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_document::history::History;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
+use llamatron_model::objects::instrument::pending_preset::PendingPreset;
+use llamatron_model::pages::instrument_choices::{InstrumentChoices, FIRST_VOICE};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
 use llamatron_model::pages::page_tab::PageListKind;
-use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
@@ -41,9 +44,10 @@ pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
-/// on a kit's Instrument page the voice whose settings it shows, by its number from 1, on a setting's own editor the
-/// place its cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, the
-/// row of its list picked up, where one is, and the clip that opened the page, where a clip did.
+/// on a kit's Instrument page the voice whose settings it shows, by its number from 1, on a tab a person fills in an
+/// object on, the object with the steps of filling it in, on a setting's own editor the place its cursor is on, the
+/// digits being typed into a field or the drag along a gauge going on, where one is, the row of its list picked up,
+/// where one is, and the clip that opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub id: VisitId,
@@ -52,6 +56,7 @@ pub struct PageVisit {
     pub tab: Option<TabName>,
     pub pattern: PatternView,
     pub kit_voice: usize,
+    tab_object: Option<History<SharedPending>>,
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
     pub drag: Option<DragStart>,
@@ -69,6 +74,7 @@ impl PageVisit {
             tab: None,
             pattern: PatternView::default(),
             kit_voice: FIRST_VOICE,
+            tab_object: None,
             editor_place: StepPlace::from_step(0),
             typed: None,
             drag: None,
@@ -117,18 +123,63 @@ impl PageVisit {
         }
     }
 
+    /// Show a tab by its name, the page's first where none is named; another tab than the one shown lets go of the
+    /// object filled in there, so that the Presets tab always opens on the synth the instrument plays.
+    pub fn show_tab(&mut self, name: Option<TabName>) {
+        if self.tab != name {
+            self.tab_object = self.address.tab_object(name).map(History::new);
+        }
+        self.tab = name;
+    }
+
+    /// The steps of filling in the object the page shows, its own or its tab's; none where it shows none.
+    pub fn steps(&self) -> Option<&History<SharedPending>> {
+        match &self.address {
+            PageAddress::Pending(steps) => Some(steps),
+            _ => self.tab_object.as_ref(),
+        }
+    }
+
+    /// The same steps, to change them.
+    pub(crate) fn steps_mut(&mut self) -> Option<&mut History<SharedPending>> {
+        match &mut self.address {
+            PageAddress::Pending(steps) => Some(steps),
+            _ => self.tab_object.as_mut(),
+        }
+    }
+
+    /// The object a person is filling in on the page before it changes the set, its own or its tab's; none where it
+    /// shows none, or the set no longer holds what the object is made for.
+    pub fn pending(&self, scope: ReadScope<'_>) -> Option<&SharedPending> {
+        self.steps().map(History::current).filter(|object| object.exists(scope))
+    }
+
+    /// The preset chosen on the Presets tab, while the page shows it; none on any other tab or page.
+    pub fn pending_preset(&self) -> Option<&PendingPreset> {
+        self.steps()?.current().downcast()
+    }
+
+    /// The choices an Instrument page shows its tabs as they stand by: the kit's voice, and the preset.
+    pub fn instrument_choices(&self) -> InstrumentChoices {
+        let preset = self.pending_preset().map(|pending| pending.choice().clone());
+        InstrumentChoices { kit_voice: self.kit_voice, preset: preset.unwrap_or_default() }
+    }
+
     /// The tab the page shows: the one chosen, else its first; none for a page of no tabs.
     pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
         self.tab.or_else(|| {
             let object = self.address.page_object(scope)?;
-            Page::of(&object).tabs(&object, scope, self.kit_voice).first().map(|tab| tab.name)
+            Page::of(&object)
+                .tabs(&object, scope, &self.instrument_choices())
+                .first()
+                .map(|tab| tab.name)
         })
     }
 
     /// What the list of the tab the page shows lists; none on a tab of no list.
     pub fn shown_list(&self, scope: ReadScope<'_>) -> Option<PageListKind> {
         let object = self.address.page_object(scope)?;
-        let tabs = Page::of(&object).tabs(&object, scope, self.kit_voice);
+        let tabs = Page::of(&object).tabs(&object, scope, &self.instrument_choices());
         let shown = match self.tab {
             Some(name) => tabs.into_iter().find(|tab| tab.name == name)?,
             None => tabs.into_iter().next()?,
@@ -198,7 +249,7 @@ impl PageTrail {
                 self.over.push(PageVisit { id: self.last_id, ..PageVisit::from_address(address) });
             }
         }
-        self.top_mut().tab = None;
+        self.top_mut().show_tab(None);
     }
 
     /// Arrange alone, as it opens.

@@ -28,3 +28,13 @@ pub const MSG_LEVEL: &str = "Level";
 pub(crate) const MSG_PAN: &str = "Pan";
 pub(crate) const MSG_PAN_UNIT: &str = "{number:+d}";
 pub const MSG_NOTE: &str = "Note";
+
+/// The presets' names.
+pub(crate) const MSG_KIT_PRESET: &str = "Kit";
+pub(crate) const MSG_HOUSE_KIT_PRESET: &str = "House kit";
+pub(crate) const MSG_TECHNO_KIT_PRESET: &str = "Techno kit";
+pub(crate) const MSG_ELECTRO_KIT_PRESET: &str = "Electro kit";
+pub(crate) const MSG_HIP_HOP_KIT_PRESET: &str = "Hip hop kit";
+pub(crate) const MSG_POP_KIT_PRESET: &str = "Pop kit";
+pub(crate) const MSG_SOFT_KIT_PRESET: &str = "Soft kit";
+pub(crate) const MSG_GLITCH_KIT_PRESET: &str = "Glitch kit";

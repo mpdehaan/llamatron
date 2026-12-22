@@ -111,6 +111,13 @@ impl<T> History<T> {
         true
     }
 
+    /// Forget every step, the thing left as it stands.
+    pub fn start_over(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+        self.continues_last_step = false;
+    }
+
     /// Add a step back to how the thing stood, the oldest step dropped where there are too many.
     fn add_step(&mut self, before: T) {
         if self.undo.len() == HISTORY_DEPTH {

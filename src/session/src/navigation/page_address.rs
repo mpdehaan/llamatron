@@ -3,13 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::{History, Renames};
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::{
     ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef, TrackRef,
 };
 use llamatron_model::commands::pending_object::SharedPending;
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::instrument::pending_preset::PendingPreset;
+use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::objects::song::Song;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page_object::PageObject;
@@ -131,6 +135,20 @@ impl PageAddress {
     pub fn pending(&self) -> Option<&SharedPending> {
         match self {
             PageAddress::Pending(steps) => Some(steps.current()),
+            _ => None,
+        }
+    }
+
+    /// The object a person fills in on a tab of the page before it changes the set, as the tab opens: a preset to load,
+    /// on an instrument's Presets tab; none on any other.
+    pub(super) fn tab_object(&self, tab: Option<TabName>) -> Option<SharedPending> {
+        match *self {
+            PageAddress::Track { track, half: TrackHalf::Instrument }
+                if tab == Some(tabs::PRESETS) =>
+            {
+                let preset = PendingPreset::new(track, PresetChoice::default());
+                Some(SharedPending::new(preset))
+            }
             _ => None,
         }
     }

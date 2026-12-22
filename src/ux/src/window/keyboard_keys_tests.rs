@@ -26,6 +26,7 @@ use llamatron_model::objects::global::midi_input::{
 };
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::pattern::kit_rows::kit_rows;
 use llamatron_model::objects::pattern::notes::{played_scale, value};
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
@@ -34,12 +35,13 @@ use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
+use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_strings::labels::{MSG_DETAILS_TAB, MSG_WORDS_LABEL};
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::{
-    MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL,
+    MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESETS_TAB,
+    MSG_PREVIEW_WORDS,
 };
 
 use super::arpeggio_editor_tests::on_arpeggio_field;
@@ -52,9 +54,10 @@ use super::roll_keys_tests::{on_roll, AUDITION_OFF, AUDITION_ON};
 use super::*;
 use crate::description::details::UiFieldControl;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::testing::constants::TEST_TRACK;
+use crate::testing::constants::{MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
 
 /// The keys played, by their note numbers: middle C, and the E and G above it; and how hard they are struck.
 const C: u8 = 60;
@@ -571,51 +574,129 @@ fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
     assert_eq!(sounding(reader.window()), [struck(G)], "the key is still held");
 }
 
-/// The key that opens an instrument's preview pattern, the type of oscillators that says words, and the lines typed
-/// into the preview's Words.
+/// The key that opens an instrument's preview pattern; the type of oscillators that says words, and its field that has
+/// each note say a word; and the lines typed into the preview's Words.
 const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
 const SPEECH: &str = "Speech";
-const PREVIEW_WORDS: &str = "danger will robinson\nhello";
+const NOTE_TRIGGER_FIELD: &str = "Note trigger";
+const TYPED_WORDS: &str = "hello there\ngoodbye";
+const OTHER_WORDS: &str = "one two";
 
-/// The lines of Words the keys held say on the instrument the page shown plays them on.
+/// The pieces of Words the keys held say on the instrument the page shown plays them on, a line or a word each.
 fn words_said(window: &UiWindow) -> Vec<String> {
     let setlist = window.session.document.setlist();
-    let Some(ListenInstrument::Held(key)) = window.session.keys_instrument() else {
+    let Some(KeysInstrument { listened: ListenInstrument::Held(key), preset }) =
+        window.session.keys_instrument()
+    else {
         return Vec::new();
     };
-    let lines = setlist.words_lines(setlist.instrument(&key).expect("the track's instrument"));
+    let mut tried = setlist.instrument(&key).expect("the track's instrument").clone();
+    tried.prepare_to_try(preset);
+    let lines = setlist.words_lines(&tried);
+    let pieces = Sound::of(&tried).speech_cue().pieces(&lines);
     let said = window.session.playback.held_keys().said_lines();
-    said.iter().map(|said| lines[usize::from(said.line)].clone()).collect()
+    said.iter().map(|said| pieces[usize::from(said.line)].to_string()).collect()
 }
 
-/// A key on a Speech instrument whose preview pattern holds words says the words from the beginning at the key's
-/// pitch, the next key saying them from the beginning again (3892 A); with no words in the preview a key says none.
-#[test]
-fn each_key_on_a_speech_instrument_says_its_preview_words_from_the_beginning() {
+/// A track's Instrument page on its Oscillators tab, its Type set to Speech.
+fn on_speech() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
+    choose_speech(&mut reader);
+    reader
+}
+
+/// Speech chosen in the Type of the tab shown.
+fn choose_speech(reader: &mut UiDescriptionReader) {
     assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "the Type's picker opens");
     assert!(reader.click_subwindow_row(SPEECH), "Speech is offered");
-    reader.take_midi_key(pressed(G));
-    assert_eq!(words_said(reader.window()), Vec::<String>::new(), "no words are typed yet");
-    reader.take_midi_key(released(G));
+}
 
+/// Words typed into the instrument's preview pattern, its page open again after.
+fn type_preview_words(reader: &mut UiDescriptionReader, words: &str) {
     reader.press(PREVIEW_PATTERN_KEY);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single), "the preview shows Details");
     assert!(reader.move_to(MSG_WORDS_LABEL));
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(PREVIEW_WORDS), "ENTER opens the box of Words");
+    assert!(reader.type_in_box(words), "ENTER opens the box of Words");
     reader.press(Key::Enter);
     reader.press(Key::Escape);
+}
 
-    let beginning = PREVIEW_WORDS.lines().next().expect("a first line");
-    for key in [C, G] {
-        reader.take_midi_key(pressed(key));
-        assert_eq!(words_said(reader.window()), [beginning], "key {key} says the words");
-        assert_eq!(sounding(reader.window()), [struck(key)], "at its own pitch");
-        reader.take_midi_key(released(key));
+/// What each of some keys says, pressed and let go one after another, each sounding at its own pitch.
+fn said_by_keys(reader: &mut UiDescriptionReader, keys: &[u8]) -> Vec<String> {
+    let mut said = Vec::new();
+    for key in keys {
+        reader.take_midi_key(pressed(*key));
+        assert_eq!(sounding(reader.window()), [struck(*key)], "key {key} sounds at its pitch");
+        said.extend(words_said(reader.window()));
+        reader.take_midi_key(released(*key));
     }
+    said
+}
+
+/// A key on a Speech instrument whose preview pattern holds words says the first line from the beginning at the key's
+/// pitch, the next key saying it from the beginning again (3892 A).
+#[test]
+fn each_key_on_a_speech_instrument_says_its_preview_words_from_the_beginning() {
+    let mut reader = on_speech();
+    type_preview_words(&mut reader, TYPED_WORDS);
+    let beginning = TYPED_WORDS.lines().next().expect("a first line");
+    assert_eq!(said_by_keys(&mut reader, &[C, G]), [beginning, beginning]);
+}
+
+/// A key on a Speech instrument without words of its own says those every one is tried with, on its page and on the
+/// Presets tab alike, and nothing of them is written into the set.
+#[test]
+fn a_key_on_a_speech_instrument_without_words_says_the_words_it_is_tried_with() {
+    let mut reader = on_speech();
+    let before = set(reader.window());
+    assert_eq!(said_by_keys(&mut reader, &[C, G]), [MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS]);
+    assert_eq!(set(reader.window()), before, "nothing is written");
+    let mut on_presets = UiDescriptionReader::new();
+    assert!(on_presets.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    assert!(on_presets.click(MSG_PRESETS_TAB, UiClickCount::Single));
+    choose_speech(&mut on_presets);
+    let before = set(on_presets.window());
+    assert_eq!(said_by_keys(&mut on_presets, &[E]), [MSG_PREVIEW_WORDS]);
+    assert_eq!(set(on_presets.window()), before, "nothing is written");
+}
+
+/// With Note trigger on, each key says the next word at its own pitch, through every line and then from the first word
+/// again; and from the first word once Stop is pressed, other words are typed, Note trigger is turned off and on, or
+/// another instrument is played.
+#[test]
+fn with_note_trigger_on_each_key_says_the_next_word_and_starts_over() {
+    let mut reader = on_speech();
+    assert!(reader.move_to(NOTE_TRIGGER_FIELD));
+    reader.press(Key::Space);
+    let tried: Vec<&str> = MSG_PREVIEW_WORDS.split_whitespace().collect();
+    let keys = [C, D, E, G];
+    assert_eq!(said_by_keys(&mut reader, &keys), tried);
+    assert_eq!(said_by_keys(&mut reader, &keys), tried, "after the last, the first");
+
+    type_preview_words(&mut reader, TYPED_WORDS);
+    let typed: Vec<&str> = TYPED_WORDS.split_whitespace().collect();
+    let [hello, there, goodbye] = typed[..] else { panic!("three words") };
+    let others: Vec<&str> = OTHER_WORDS.split_whitespace().collect();
+    assert_eq!(said_by_keys(&mut reader, &keys), [hello, there, goodbye, hello], "other words");
+    reader.send(choose(Command::Stop));
+    assert_eq!(said_by_keys(&mut reader, &[C, D]), [hello, there], "after Stop");
+    type_preview_words(&mut reader, OTHER_WORDS);
+    assert_eq!(said_by_keys(&mut reader, &[C]), others[..1], "words typed again");
+    assert!(reader.move_to(NOTE_TRIGGER_FIELD));
+    reader.press(Key::Space);
+    let whole = said_by_keys(&mut reader, &[C, D]);
+    assert_eq!(whole, [OTHER_WORDS, OTHER_WORDS], "Note trigger off");
+    reader.press(Key::Space);
+    assert_eq!(said_by_keys(&mut reader, &[C]), others[..1], "and on again");
+    reader.press(Key::Escape);
+    assert!(reader.open_instrument(MATRIX_TRACK), "another track's Instrument page opens");
+    assert!(said_by_keys(&mut reader, &[C]).is_empty(), "it says no words");
+    reader.press(Key::Escape);
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens again");
+    assert_eq!(said_by_keys(&mut reader, &[C, D]), others, "another played between");
 }
 
 /// A key on a track's page whose keys' sender has stopped, as a failing backend stops it, starts the sender again

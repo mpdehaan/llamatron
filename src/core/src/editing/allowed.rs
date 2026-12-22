@@ -9,19 +9,20 @@ use std::ops::RangeInclusive;
 
 use crate::editing::plain::PlainValue;
 
-/// One choice of a setting: the value stored, the text a person sees for it, and the shorter text a narrow cell shows
-/// for it, where it has one.
+/// One choice of a setting: the value stored, the text a person sees for it, the shorter text a narrow cell shows for it,
+/// where it has one, and the heading a picker lists it under, where its choices stand in groups.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LabeledChoice {
     pub value: PlainValue,
     pub label: String,
     pub(crate) short: Option<String>,
+    pub heading: Option<&'static str>,
 }
 
 impl LabeledChoice {
     /// A value, shown by its name.
     pub fn of(value: PlainValue, label: String) -> LabeledChoice {
-        LabeledChoice { value, label, short: None }
+        LabeledChoice { value, label, short: None, heading: None }
     }
 
     /// A word, shown by its name.
@@ -32,6 +33,11 @@ impl LabeledChoice {
     /// The choice, shown by a shorter name in a narrow cell, such as a mark.
     pub fn with_short(self, short: String) -> LabeledChoice {
         LabeledChoice { short: Some(short), ..self }
+    }
+
+    /// The choice, listed by a picker under a heading where it has one, such as a single drum under Kick.
+    pub fn under(self, heading: Option<&'static str>) -> LabeledChoice {
+        LabeledChoice { heading, ..self }
     }
 }
 

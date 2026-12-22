@@ -274,13 +274,13 @@ fn placed_cell(scope: &EditScope<'_>, target: &Target) -> Option<(usize, TrackId
 /// The clip's pattern to choose: a new blank one first, then each of the track's kind.
 fn clip_pattern_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some((_, track)) = cell(target) else { return Ok(None) };
-    let new = ChoiceRow {
-        cells: vec![MSG_NEW_PATTERN_CHOICE.to_string()],
-        answer: Answer::Word(MSG_NEW_PATTERN_CHOICE),
-    };
+    let new = ChoiceRow::new(
+        vec![MSG_NEW_PATTERN_CHOICE.to_string()],
+        Answer::Word(MSG_NEW_PATTERN_CHOICE),
+    );
     let named = patterns_for_track(scope, track)
         .into_iter()
-        .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
+        .map(|name| ChoiceRow::new(vec![name.clone()], Answer::Name(name)));
     let rows = std::iter::once(new).chain(named).collect();
     Ok(Some(Dialog::choice(MSG_PATTERN_FOR_CLIP_TITLE, rows)))
 }
@@ -340,7 +340,7 @@ fn added_pattern_prompt(
         [Answer::Word(MSG_EXISTING_PATTERN_CHOICE)] => {
             let rows = patterns_for_track(scope, track)
                 .into_iter()
-                .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
+                .map(|name| ChoiceRow::new(vec![name.clone()], Answer::Name(name)));
             Some(Dialog::choice(MSG_ADD_PATTERN_TITLE, rows.collect()))
         }
         [Answer::Word(_)] => {

@@ -55,3 +55,8 @@ The [Mod Matrix](../MOD_MATRIX.md) can move the pitch and tuning of both
 oscillators together or of either alone, `Osc 1 / Level`, `Osc 2 / Level`,
 `Osc / FM`, `Osc / Noise`, `Osc / Uneven` and `Osc / Drift`. `Osc 2 / Detune`
 moves the Detune setting.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Growl bass, Growl lead,
+Band growl and FM growl.

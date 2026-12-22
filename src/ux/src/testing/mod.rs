@@ -549,6 +549,11 @@ impl UiDescriptionReader {
         }
     }
 
+    /// The commands of the buttons under the details page shown, in order; none where it has none.
+    pub fn page_buttons(&self) -> Vec<Command> {
+        self.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
+    }
+
     /// Every word the details page shows, a line each: its caption, its tabs' titles, its list's rows, its
     /// fields' labels and values, its drawing's lines, and its sections' titles, each open one's lines after it.
     pub fn details_text(&self) -> String {

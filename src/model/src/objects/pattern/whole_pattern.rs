@@ -87,9 +87,7 @@ pub fn choose_pattern(title: &str, names: Vec<String>) -> Result<Dialog, Refused
     if names.is_empty() {
         return Err(Refused::said(errors::ERR_NO_OTHER_PATTERNS.to_string()));
     }
-    let rows = names
-        .into_iter()
-        .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
+    let rows = names.into_iter().map(|name| ChoiceRow::new(vec![name.clone()], Answer::Name(name)));
     Ok(Dialog::choice(title, rows.collect()))
 }
 

@@ -24,6 +24,10 @@ impl UnusedItemsSample {
         self.spots
     }
 
+    pub fn called_with_a_type<T: Default>(&self) -> T {
+        T::default()
+    }
+
     pub fn described() -> String {
         let held = vec![IN_MACRO];
         let plain = USED;
@@ -42,7 +46,7 @@ impl NamesItself {
 }
 
 fn private_helper(sample: UnusedItemsSample) -> u8 {
-    sample.spots
+    sample.spots + sample.called_with_a_type::<u8>()
 }
 
 pub fn main() {

@@ -35,3 +35,12 @@ pub(crate) const MSG_DECAY_OFFER: &str = "Osc / Decay";
 pub(crate) const MSG_BODY_OFFER: &str = "Osc / Body";
 pub(crate) const MSG_BEND_OFFER: &str = "Osc / Bend";
 pub(crate) const MSG_BEND_TIME_OFFER: &str = "Osc / Bend time";
+
+/// The presets' names.
+pub(crate) const MSG_KICK_PRESET: &str = "Kick";
+pub(crate) const MSG_TOM_PRESET: &str = "Tom";
+pub(crate) const MSG_METAL_PRESET: &str = "Metal";
+pub(crate) const MSG_FLAM_PRESET: &str = "Flam";
+pub(crate) const MSG_ROLL_PRESET: &str = "Roll";
+pub(crate) const MSG_ZAP_PRESET: &str = "Zap";
+pub(crate) const MSG_NOISE_HIT_PRESET: &str = "Noise hit";

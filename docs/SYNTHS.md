@@ -18,6 +18,9 @@ Amp and the effects stay as they are. A part still as a new instrument starts
 it follows the synth, so that a new Stringy starts with its Chorus. A synth's
 page names the envelope or the filter it is designed to use.
 
+To load a synth with a whole sound, use the
+[Presets](INSTRUMENTS.md#presets) tab.
+
 ## Synths
 
 These play notes, for leads, basses, pads and chords.
@@ -46,6 +49,7 @@ kit on a drum kit track.
 
 | Tab | What it controls |
 | --- | --- |
+| [Presets](INSTRUMENTS.md#presets) | A whole sound, loaded at once |
 | [Oscillators](synths/OSCILLATORS.md) | The raw tone |
 | [Envelopes](synths/ENVELOPES.md) | How a note rises and falls |
 | [Filter](synths/FILTERS.md) | Darker or brighter |

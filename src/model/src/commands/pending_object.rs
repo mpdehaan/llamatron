@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An object a person fills in before it changes the set, such as a MIDI file's import or a new song: its settings
-//! shown as a page of tabs or as a dialog, stored on the object alone while the set stays as it is, and the change of
-//! the set it makes once answered; the operations that answer one, and name what one makes.
+//! shown as a page of tabs, as a tab of an instrument's page or as a dialog, stored on the object alone while the set
+//! stays as it is, and the change of the set it makes once answered; the operations that answer one, and name what one
+//! makes.
 
 use std::any::{Any, TypeId};
 use std::fmt::Debug;
@@ -25,7 +26,6 @@ use crate::commands::bars::Bar;
 use crate::commands::dialog::Dialog;
 use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
-use crate::objects::setlist::Setlist;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
 use crate::pages::page_tab::{PageRow, PageTab};
@@ -107,7 +107,7 @@ pub trait PendingObject: Any + Debug + Send + Sync {
         &mut self,
         field: PendingField,
         value: Option<&Data>,
-        setlist: &Setlist,
+        scope: ReadScope<'_>,
     ) -> Result<(), Refused>;
 
     /// The set changed as the object says, with the outcome to show; refused, and nothing changed, where the set
@@ -135,6 +135,18 @@ pub trait PendingObject: Any + Debug + Send + Sync {
     /// The field that names what it makes, which its page's rename opens; none for one that names nothing.
     fn name_field(&self) -> Option<PendingField> {
         None
+    }
+
+    /// Whether the set holds what it is made for, such as the instrument a preset is chosen for; a new thing is made for
+    /// nothing the set holds.
+    fn exists(&self, _scope: ReadScope<'_>) -> bool {
+        true
+    }
+
+    /// Whether it is filled in on a page or in a dialog of its own, closed once it is answered, as a new song is; else
+    /// on a tab of one of the set's pages, which stays open.
+    fn has_own_page(&self) -> bool {
+        true
     }
 
     /// What a person is asked before its page closes unanswered; none where closing it loses nothing of theirs.
@@ -228,6 +240,12 @@ impl SharedPending {
         self.kind() == other.kind()
     }
 
+    /// The object as one of a type; none where it is of another.
+    pub fn downcast<T: PendingObject>(&self) -> Option<&T> {
+        let object: &dyn Any = &*self.0;
+        object.downcast_ref()
+    }
+
     /// The object's own type.
     fn kind(&self) -> TypeId {
         let object: &dyn Any = &*self.0;
@@ -235,11 +253,15 @@ impl SharedPending {
     }
 }
 
-/// Answer the object pending: the set changed as it says.
+/// Answer the object pending: the set changed as it says, and the object pending no more.
 pub static ANSWER_PENDING: Operation = Operation::immediate(
     ActionTitle::APPLY,
     Change::Edit(|edited, request, _| match &request.target {
-        Target::Pending(object) => object.answer(edited),
+        Target::Pending(object) => {
+            let outcome = object.answer(edited)?;
+            edited.pending = None;
+            Ok(outcome)
+        }
         _ => Ok(Outcome::default()),
     }),
 )

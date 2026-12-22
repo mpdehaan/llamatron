@@ -37,9 +37,8 @@ fn generator_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dial
     if offered.is_empty() {
         return Err(Refused::said(ERR_MAKE_A_GENERATOR_FIRST.to_string()));
     }
-    let rows = offered.into_iter().map(|name| ChoiceRow {
-        cells: vec![listed_generator(scope.setlist(), &name)],
-        answer: Answer::Name(name),
+    let rows = offered.into_iter().map(|name| {
+        ChoiceRow::new(vec![listed_generator(scope.setlist(), &name)], Answer::Name(name))
     });
     Ok(Some(Dialog::choice(MSG_ADD_GENERATOR_TITLE, rows.collect())))
 }

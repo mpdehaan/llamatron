@@ -462,10 +462,10 @@ fn a_kit_tracks_page_draws_the_generators_it_shows_in_their_groups() {
     assert_eq!(reader.tab_groups(), groups);
 }
 
-/// A built-in synth's Instrument page draws its tabs in three groups: Instrument Settings; Oscillators, Envelopes,
-/// Filter, Amp and FX; and Modulators and Mod Matrix.
+/// A built-in synth's Instrument page draws its tabs in four groups: Instrument Settings; Presets; Oscillators,
+/// Envelopes, Filter, Amp and FX; and Modulators and Mod Matrix.
 #[test]
-fn a_synths_instrument_page_draws_its_tabs_in_three_groups() {
+fn a_synths_instrument_page_draws_its_tabs_in_groups() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     let parts = [
@@ -477,6 +477,7 @@ fn a_synths_instrument_page_draws_its_tabs_in_three_groups() {
     ];
     let groups = [
         titled(&[tabs::INSTRUMENT_SETTINGS]),
+        titled(&[tabs::PRESETS]),
         titled(&parts),
         titled(&[part_tabs::MODULATORS, part_tabs::MATRIX]),
     ];
@@ -807,7 +808,7 @@ fn every_settings_field_of_every_page_shows_a_value() {
     let mut blank = Vec::new();
     for (address, mut window) in every_page_window() {
         for tab in every_tab(&mut window) {
-            window.session.navigation.trail_mut().top_mut().tab = tab;
+            window.session.navigation.trail_mut().top_mut().show_tab(tab);
             let UiPageDescription::Details(details) = &*window.describe_page() else { continue };
             let fields = details.fields().filter(|field| {
                 let is_setting = field

@@ -16,3 +16,11 @@ pub(crate) const MSG_CRESCENDO: &str = "Crescendo";
 pub(crate) const MSG_SUSTAIN: &str = "Sustain";
 pub(crate) const MSG_BRIGHTNESS: &str = "Brightness";
 pub(crate) const MSG_AGE: &str = "Age";
+
+/// The presets' names.
+pub(crate) const MSG_STRINGS_PRESET: &str = "Strings";
+pub(crate) const MSG_HIGH_STRINGS_PRESET: &str = "High strings";
+pub(crate) const MSG_LOW_STRINGS_PRESET: &str = "Low strings";
+pub(crate) const MSG_BRASS_PRESET: &str = "Brass";
+pub(crate) const MSG_STRINGS_AND_BRASS_PRESET: &str = "Strings and brass";
+pub(crate) const MSG_SLOW_STRINGS_PRESET: &str = "Slow strings";

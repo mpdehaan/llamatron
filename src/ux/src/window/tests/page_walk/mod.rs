@@ -17,6 +17,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_document::history::History;
 use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
@@ -26,11 +27,11 @@ use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::instrument_choices::InstrumentChoices;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -170,19 +171,26 @@ impl UiPageWalk {
     }
 
     /// The steps made so far of what the page shown changes, which undo never lowers: of the object a person fills in
-    /// there, else of the set.
+    /// there, and of the set but on that object's own page.
     pub(super) fn steps(&self) -> u64 {
-        match self.window.page_address() {
-            PageAddress::Pending(steps) => steps.step_count(),
-            _ => self.window.session.document.undo_step_count(),
+        let set = self.window.session.document.undo_step_count();
+        match (self.window.page_address(), self.window.session.navigation.trail().top().steps()) {
+            (PageAddress::Pending(steps), _) => steps.step_count(),
+            (_, Some(on_tab)) => set + on_tab.step_count(),
+            _ => set,
         }
+    }
+
+    /// The object a person fills in on the page shown; none where it shows none.
+    fn filled_in(&self) -> Option<&SharedPending> {
+        self.window.session.navigation.trail().top().steps().map(History::current)
     }
 
     /// A change about to be made, by what it is.
     pub(super) fn begin(&self, what: String) -> UiChange {
         let document = &self.window.session.document;
         let (set, global) = (document.setlist().clone(), document.global().clone());
-        let filled_in = self.window.page_address().pending().cloned();
+        let filled_in = self.filled_in().cloned();
         UiChange { what, steps: self.steps(), undone: self.undone, set, global, filled_in }
     }
 
@@ -214,7 +222,7 @@ impl UiPageWalk {
             self.problem(&format!("undo after {what} does not give the set back"));
         }
         let scope = self.window.session.document.scope();
-        let now = self.window.page_address().pending();
+        let now = self.filled_in();
         let differing =
             filled_in.zip(now).and_then(|(before, now)| now.changed_field(&before, scope));
         if let Some(field) = differing {
@@ -263,7 +271,8 @@ impl UiPageWalk {
             self.window.open(visit.address.clone());
         }
         let address = self.window.page_address().clone();
-        let visit = PageVisit { address, ..visit.clone() };
+        let mut visit = visit.clone();
+        visit.address = address;
         *self.window.session.navigation.trail_mut().top_mut() = visit;
     }
 }
@@ -371,7 +380,7 @@ fn page_unmet_tabs(
     pattern_tab_problems(walk, address);
     let mut unmet = Vec::new();
     for tab in tabs_shown(walk) {
-        walk.window.session.navigation.trail_mut().top_mut().tab = tab;
+        walk.window.session.navigation.trail_mut().top_mut().show_tab(tab);
         if seen.insert(signature(&walk.window, kind)) {
             let visit = walk.window.session.navigation.trail().top().clone();
             unmet.push(UiUnmetTab { set, visit, at: format!("{page} {tab:?}") });
@@ -491,7 +500,7 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     if !object.exists(scope) {
         return walk.problem("the set has no such pattern");
     }
-    let tabs = Page::of(&object).tabs(&object, scope, FIRST_VOICE);
+    let tabs = Page::of(&object).tabs(&object, scope, &InstrumentChoices::default());
     let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {

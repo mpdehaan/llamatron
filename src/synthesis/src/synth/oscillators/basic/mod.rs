@@ -5,6 +5,7 @@
 
 pub(crate) mod oscillator;
 pub(crate) mod part_config;
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub mod text;
@@ -80,5 +81,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
     part_config: Some(&part_config::PART_CONFIG),
+    presets: presets::PRESETS,
     gain_decibels: -3.8,
 };

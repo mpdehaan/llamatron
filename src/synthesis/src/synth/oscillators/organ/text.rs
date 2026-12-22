@@ -49,3 +49,11 @@ pub(crate) static MSG_VIBRATO_NAMES: &[(&str, &str)] = &[
     (constants::C2, "C2"),
     (constants::C3, "C3"),
 ];
+
+/// The presets' names.
+pub(crate) const MSG_ROTARY_ORGAN_SLOW_PRESET: &str = "Rotary Organ (Slow)";
+pub(crate) const MSG_ROTARY_ORGAN_FAST_PRESET: &str = "Rotary Organ (Fast)";
+pub(crate) const MSG_ORGAN_PRESET: &str = "Organ";
+pub(crate) const MSG_FULL_ORGAN_PRESET: &str = "Full organ";
+pub(crate) const MSG_PERCUSSION_ORGAN_PRESET: &str = "Percussion organ";
+pub(crate) const MSG_FLUTE_ORGAN_PRESET: &str = "Flute organ";

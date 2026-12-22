@@ -20,3 +20,13 @@ pub(crate) const MSG_SWEEP_PACE: &str = "Sweep pace";
 pub(crate) const MSG_SWEEP_DIRECTION: &str = "Sweep goes";
 pub(crate) const MSG_SWEEP_STEP: &str = "Sweep step";
 pub(crate) const MSG_POCKET_NAME: &str = "Pocket";
+
+/// The presets' names.
+pub(crate) const MSG_PULSE_PRESET: &str = "Pulse";
+pub(crate) const MSG_SQUARE_PRESET: &str = "Square";
+pub(crate) const MSG_THIN_PULSE_PRESET: &str = "Thin pulse";
+pub(crate) const MSG_PULSE_PLUCK_PRESET: &str = "Pulse pluck";
+pub(crate) const MSG_TRIANGLE_BASS_PRESET: &str = "Triangle bass";
+pub(crate) const MSG_SINE_LEAD_PRESET: &str = "Sine lead";
+pub(crate) const MSG_NOISE_PRESET: &str = "Noise";
+pub(crate) const MSG_FALLING_PULSE_PRESET: &str = "Falling pulse";

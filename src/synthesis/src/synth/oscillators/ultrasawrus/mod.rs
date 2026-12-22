@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Ultrasawrus: up to 64 stacked saws in stereo, with more an octave up and down, a sub, saturation and a chorus.
 
+mod presets;
 pub(crate) mod settings;
 mod sound;
 mod stack;
@@ -100,5 +101,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
     part_config: Some(&PART_CONFIG),
+    presets: presets::PRESETS,
     gain_decibels: -1.7,
 };

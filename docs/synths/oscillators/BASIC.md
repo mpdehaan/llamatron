@@ -18,3 +18,8 @@ outside it also play.
 
 Move `Osc (All) / Pulse Width` in the [Mod Matrix](../MOD_MATRIX.md) to change
 the Pulse wave's width.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw, Square, Triangle,
+Sine, Pulse, Saw bass, Saw pad and Square lead.

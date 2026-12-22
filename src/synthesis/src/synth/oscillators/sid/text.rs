@@ -21,3 +21,10 @@ pub(crate) const MSG_ARPEGGIO_SPEED: &str = "Speed";
 pub(crate) const MSG_FRAME_RATE: &str = "Frame rate";
 pub(crate) const MSG_SID_NAME: &str = "SID";
 pub(crate) const MSG_INTERVAL_OFFER: &str = "Osc / Interval";
+
+/// The presets' names.
+pub(crate) const MSG_PULSE_PRESET: &str = "Pulse";
+pub(crate) const MSG_SAW_PRESET: &str = "Saw";
+pub(crate) const MSG_TRIANGLE_PRESET: &str = "Triangle";
+pub(crate) const MSG_NOISE_PRESET: &str = "Noise";
+pub(crate) const MSG_PULSE_ARPEGGIO_PRESET: &str = "Pulse arpeggio";

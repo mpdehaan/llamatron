@@ -14,10 +14,11 @@ use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, listened_instrument, ListenInstrument,
 };
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_playback::realtime::held_keys::SoundingKey;
+use llamatron_playback::realtime::held_keys::{KeysInstrument, SoundingKey};
 use llamatron_playback::realtime::keyboard::{KeyMessage, KeyMotion, KeyboardInput};
 
 use crate::navigation::page_address::PageAddress;
+use crate::navigation::trail::PageVisit;
 use crate::pattern_page::PatternShown;
 use crate::set_session::SetSession;
 
@@ -111,9 +112,16 @@ impl SetSession {
     /// side included, and on a clip's, that track's instrument, always (3490 B, 3491 A); on Arrange with its cursor on a
     /// track's header or a clip, that track's instrument, as on the track's page; on the Global/File Settings page, on
     /// every tab, the one a MIDI input is tried on (3640 A); on the page of its own a setting is edited on, such as
-    /// SID's Arpeggio, the one the page it was opened from sounds; none anywhere else.
-    pub fn keys_instrument(&self) -> Option<ListenInstrument> {
+    /// SID's Arpeggio, the one the page it was opened from sounds; none anywhere else. While an Instrument page shows its
+    /// Presets tab, the preset chosen there sounds in place of the instrument's own sound.
+    pub fn keys_instrument(&self) -> Option<KeysInstrument> {
         let visit = self.navigation.trail().page_under_editor();
+        let preset = self.chosen_preset(visit);
+        self.listened_by_keys(visit).map(|listened| KeysInstrument { listened, preset })
+    }
+
+    /// The instrument the keyboard's keys play on a page (`keys_instrument`), whatever preset is tried on it.
+    fn listened_by_keys(&self, visit: &PageVisit) -> Option<ListenInstrument> {
         let scope = self.document.scope();
         let track = match &visit.address {
             PageAddress::Item { mode: SidebarMode::Patterns, name } => {

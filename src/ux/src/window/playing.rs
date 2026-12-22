@@ -35,6 +35,7 @@ impl UiWindow {
         if self.session.playback.take_ended() {
             self.session.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }
+        self.session.listen_to_chosen_preset();
         if let Some(said) = self.session.playback.tick(&self.session.document) {
             self.session.tell(said);
         }

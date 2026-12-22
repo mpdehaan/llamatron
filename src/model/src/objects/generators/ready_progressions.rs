@@ -204,9 +204,11 @@ fn ready_progression_prompt(
 ) -> Result<Option<Dialog>, Refused> {
     let Target::Edited(_) = target else { return Ok(None) };
     let rows = |group: ProgressionGroup| {
-        let rows = group.progressions().iter().map(|ready| ChoiceRow {
-            cells: vec![ready.shown.to_string(), ready.shown_numerals()],
-            answer: Answer::Word(ready.shown),
+        let rows = group.progressions().iter().map(|ready| {
+            ChoiceRow::new(
+                vec![ready.shown.to_string(), ready.shown_numerals()],
+                Answer::Word(ready.shown),
+            )
         });
         (group.label(), rows.collect())
     };

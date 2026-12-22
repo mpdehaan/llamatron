@@ -21,6 +21,7 @@ use crate::objects::groove::choice::groove_label;
 use crate::objects::groove::CELLS;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
+use crate::pages::instrument_choices::InstrumentChoices;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page_tab::PageTab;
 use crate::pages::sound_tabs::instrument_tabs;
@@ -162,12 +163,21 @@ impl PageObject {
         }
     }
 
-    /// The tabs of the instrument it is, a kit's voice of a number from 1 chosen; none for any other object, or an
-    /// instrument the set does not hold.
-    pub fn instrument_tabs(&self, scope: ReadScope<'_>, kit_voice: usize) -> Vec<PageTab> {
-        let PageObject::Instrument(track) = self else { return Vec::new() };
-        let key = InstrumentOwner { song: scope.song_name(), track: track.id }.key();
-        instrument_tabs(scope, &key, kit_voice).unwrap_or_default()
+    /// The key of the instrument it is; none for any other object.
+    pub fn instrument_key(&self, scope: ReadScope<'_>) -> Option<String> {
+        let PageObject::Instrument(track) = self else { return None };
+        Some(InstrumentOwner { song: scope.song_name(), track: track.id }.key())
+    }
+
+    /// The tabs of the instrument it is, as its page's choices stand; none for any other object, or an instrument the
+    /// set does not hold.
+    pub fn instrument_tabs(
+        &self,
+        scope: ReadScope<'_>,
+        choices: &InstrumentChoices,
+    ) -> Vec<PageTab> {
+        let key = self.instrument_key(scope);
+        key.and_then(|key| instrument_tabs(scope, &key, choices)).unwrap_or_default()
     }
 
     /// The generators it holds itself, each with a tab of its own: those built into a track or a clip, of the kinds its

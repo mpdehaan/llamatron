@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! PowerCart: one voice of the 1983 home console's sound chip, its pulse, its triangle or its noise.
 
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
@@ -85,6 +86,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
+    presets: presets::PRESETS,
     gain_decibels: 0.3,
 };
 

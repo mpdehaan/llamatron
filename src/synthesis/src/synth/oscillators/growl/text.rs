@@ -36,3 +36,9 @@ pub(crate) const MSG_LEVEL2_OFFER: &str = "Osc 2 / Level";
 pub(crate) const MSG_NOISE_OFFER: &str = "Osc / Noise";
 pub(crate) const MSG_UNEVEN_OFFER: &str = "Osc / Uneven";
 pub(crate) const MSG_DRIFT_OFFER: &str = "Osc / Drift";
+
+/// The presets' names.
+pub(crate) const MSG_GROWL_BASS_PRESET: &str = "Growl bass";
+pub(crate) const MSG_GROWL_LEAD_PRESET: &str = "Growl lead";
+pub(crate) const MSG_BAND_GROWL_PRESET: &str = "Band growl";
+pub(crate) const MSG_FM_GROWL_PRESET: &str = "FM growl";

@@ -1,0 +1,354 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every preset of every type of oscillators, walked from the registry: its name its type's own, every word of its
+//! sound a setting at a value it takes, no Source and Destination in two routes; and, played as a set exports it, heard,
+//! under the output's ceiling, in tune where it has a pitch, and about as loud as the first of its type.
+
+use std::collections::BTreeSet;
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::SavedObject as _;
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_playback::constants::spec::SONG;
+use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, MATRIX, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::decibels;
+use llamatron_synthesis::dsp::testing::speaker_limits::SpeakerLimit;
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
+use llamatron_synthesis::synth::oscillators::{
+    self, frequency_of, OscillatorEntry, Suitability, Tracking,
+};
+use llamatron_synthesis::synth::presets::SoundPreset;
+use llamatron_synthesis::synth::sound::block::EffectBlock;
+use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
+use llamatron_synthesis::synth::sound::{editor, SoundContext, SynthSound, VOICE_PARTS};
+use llamatron_tests::loudness::integrated_loudness;
+use llamatron_tests::sounds::shown_rows;
+use llamatron_tests::test_names::SYNTH;
+use llamatron_tests::track_id;
+
+use crate::playing::loudness::{engine_set_text, exported_synth};
+use crate::synths::testing::{held_for, instrument, RATE};
+
+/// The most presets a type has, but for a type whose presets stand under headings.
+const MOST_PRESETS: usize = 8;
+/// The most a preset's level may stand from the first's, in decibels: twice or half its amplitude.
+const MOST_APART_DECIBELS: f64 = 6.0;
+/// Quieter than this, in decibels of full scale, a preset is silent.
+const SILENT_DECIBELS: f64 = -40.0;
+/// The notes a preset's tuning is read from, C3 and C4, from a moment past its start, over a quarter of a second.
+const TUNED_NOTES: [f64; 2] = [48.0, 60.0];
+const HELD_SECONDS: f64 = 1.0;
+const READ_FROM: usize = 2400;
+const READ_SAMPLES: usize = 12000;
+/// How far a preset may stand from its note, in cents: a fifth of a semitone, past what a detuned or a drifting preset
+/// strays by.
+const MOST_CENTS: f64 = 20.0;
+/// A preset is read for a pitch by how alike its sound is from two and a half to six and a half of the note's cycles
+/// later: in tune, it repeats after a whole number of them, an oscillator two octaves under the note after four.
+const FEWEST_CYCLES: f64 = 2.5;
+const MOST_CYCLES: f64 = 6.5;
+const CENTS_AN_OCTAVE: f64 = 1200.0;
+/// A sound this like itself a few cycles later has a pitch, 1 being the same again; and how much less like itself it
+/// may be at its note than wherever it is most so.
+const PITCHED: f64 = 0.8;
+const LESS_ALIKE: f64 = 0.05;
+
+/// A preset with the type it is of.
+struct TypePreset {
+    entry: &'static OscillatorEntry,
+    preset: &'static SoundPreset,
+}
+
+/// How loud a preset plays the tests' tune and chord, or its groove, in LUFS, and its loudest sample, in decibels.
+struct PresetLevel {
+    loudness: f64,
+    loudest: f64,
+}
+
+/// What a preset came to, played: its level, the notes it is not in tune at, and what else went wrong.
+struct PlayedPreset {
+    level: PresetLevel,
+    out_of_tune: Vec<String>,
+    failures: Vec<String>,
+}
+
+impl TypePreset {
+    /// Every preset of every type, in the registry's order.
+    fn every() -> Vec<TypePreset> {
+        let of = |entry: &'static OscillatorEntry| {
+            entry.presets.iter().map(move |preset| TypePreset { entry, preset })
+        };
+        oscillators::REGISTRY.iter().flat_map(of).collect()
+    }
+
+    /// What of the preset's data is not a sound its type plays, and what its playing breaks.
+    fn play(&self) -> PlayedPreset {
+        let mut failures = self.stray_words();
+        failures.extend(self.route_problems());
+        let (rate, samples) = self.exported();
+        for side in 0..PAIR {
+            let side: Vec<f32> =
+                samples.iter().skip(side).step_by(PAIR).map(|sample| *sample as f32).collect();
+            let breach = SpeakerLimit::TruePeak.breach(&side, rate);
+            failures.extend(breach.map(|breach| format!("over the ceiling: {breach:?}")));
+        }
+        let loudest = samples.iter().fold(0.0_f64, |most, sample| most.max(sample.abs()));
+        let loudest = decibels(loudest);
+        if loudest < SILENT_DECIBELS {
+            failures.push(format!("silent, its loudest sample at {loudest:.1} dB"));
+        }
+        let level = PresetLevel { loudness: integrated_loudness(&samples, rate), loudest };
+        PlayedPreset { level, out_of_tune: self.tuning_problems(), failures }
+    }
+
+    /// The preset loaded on the synth's track of the loudness match, exported: its rate, and the scenes the synth
+    /// plays, left and right in turn.
+    fn exported(&self) -> (f64, Vec<f64>) {
+        let mut set = Setlist::read_text(&engine_set_text(self.entry)).expect("the set is valid");
+        let track = track_id(set.song(SONG).expect("the set's song"), SYNTH);
+        let loaded = set.change_instrument(&InstrumentOwner { song: SONG, track }.key(), |held| {
+            held.load_preset(self.preset);
+            Ok(())
+        });
+        loaded.expect("the preset loads");
+        exported_synth(&set)
+    }
+
+    /// Every word of the preset's data that is no setting, or whose setting does not take its value.
+    fn stray_words(&self) -> Vec<String> {
+        let (data, sound) = (self.preset.to_data(), self.preset.sound());
+        let around = SoundContext { track_takes: Suitability::Any };
+        let mut stray = strays(self.entry.name, &data, &listed_rows(&sound, &around));
+        for part in VOICE_PARTS {
+            let held = sound.part(part);
+            stray.extend(strays(part, &held, &part_rows(part, &sound.part_type(part), &held)));
+        }
+        for (list, item, rows) in listed_items(&sound) {
+            stray.extend(strays(list, &item, &rows));
+        }
+        stray
+    }
+
+    /// Two routes of one Source and Destination, and a route naming what the sound has not, which loading leaves out.
+    fn route_problems(&self) -> Vec<String> {
+        let data = self.preset.to_data();
+        let routes = data.get(MATRIX).and_then(Data::as_list).unwrap_or_default();
+        let word =
+            |route: &Data, end: &str| route.get(end).and_then(Data::as_str).map(str::to_string);
+        let mut ends = BTreeSet::new();
+        let mut problems = Vec::new();
+        for route in routes {
+            let pair = (word(route, spec::SOURCE), word(route, spec::DESTINATION));
+            if !ends.insert(pair.clone()) {
+                problems.push(format!("{pair:?} stands in two routes"));
+            }
+        }
+        if self.preset.sound().items(MATRIX).len() != routes.len() {
+            problems.push("a route names what the sound has not".to_string());
+        }
+        problems
+    }
+
+    /// Whether the preset plays its notes' pitches: its type is tuned, and its oscillators play no noise.
+    fn is_tuned(&self) -> bool {
+        let oscillators = self.preset.sound().part(OSCILLATORS);
+        let settings = oscillators.as_map().unwrap_or_default();
+        let plays_noise = settings.iter().any(|(_, value)| value.as_str() == Some(spec::NOISE));
+        let is_type_tuned =
+            self.entry.tracking == Tracking::Exact && self.entry.suggested_range.is_some();
+        is_type_tuned && !plays_noise
+    }
+
+    /// Each of the tuned notes at which the preset has a pitch and it is not the note's.
+    fn tuning_problems(&self) -> Vec<String> {
+        if !self.is_tuned() {
+            return Vec::new();
+        }
+        let played = instrument(self.preset.to_data());
+        let problem = |note: &f64| {
+            let (left, _) = held_for(&played, *note, HELD_SECONDS);
+            let likeness = Likeness::of(&left[READ_FROM..], frequency_of(*note));
+            let off = likeness.anywhere - likeness.at_note;
+            (likeness.anywhere > PITCHED && off > LESS_ALIKE).then(|| {
+                format!(
+                    "note {note}: {:.2} at it, {:.2} off it",
+                    likeness.at_note, likeness.anywhere
+                )
+            })
+        };
+        TUNED_NOTES.iter().filter_map(problem).collect()
+    }
+}
+
+/// How like itself a sound is a few cycles later: a whole number of its note's cycles, within a few cents; and whenever
+/// it is most so.
+struct Likeness {
+    at_note: f64,
+    anywhere: f64,
+}
+
+impl Likeness {
+    fn of(samples: &[f32], hertz: f64) -> Likeness {
+        let mut likeness = Likeness { at_note: f64::NEG_INFINITY, anywhere: f64::NEG_INFINITY };
+        let cycle = RATE / hertz;
+        for later in (FEWEST_CYCLES * cycle) as usize..(MOST_CYCLES * cycle) as usize {
+            let cycles = later as f64 / cycle;
+            let cents = CENTS_AN_OCTAVE * (cycles / cycles.round()).log2();
+            let alike = alike_later(samples, later);
+            likeness.anywhere = likeness.anywhere.max(alike);
+            if cents.abs() <= MOST_CENTS {
+                likeness.at_note = likeness.at_note.max(alike);
+            }
+        }
+        likeness
+    }
+}
+
+/// How like itself a sound is some samples later, from -1 to 1: 1 where it repeats, near 0 where the two have nothing in
+/// common.
+fn alike_later(samples: &[f32], later: usize) -> f64 {
+    let (now, then) = (&samples[..READ_SAMPLES], &samples[later..later + READ_SAMPLES]);
+    let product = |one: &[f32], other: &[f32]| -> f64 {
+        one.iter().zip(other).map(|(one, other)| f64::from(*one) * f64::from(*other)).sum()
+    };
+    let energy = product(now, now) * product(then, then);
+    if energy == 0.0 {
+        return 0.0;
+    }
+    product(now, then) / energy.sqrt()
+}
+
+/// The rows of every setting an object lists, as it stands.
+fn listed_rows<O: HasLayout<C>, C>(object: &O, around: &C) -> Vec<ResolvedRow> {
+    let settings = O::layout().into_settings();
+    settings.iter().map(|setting| ResolvedRow::of(setting, object, around, object)).collect()
+}
+
+/// The rows the page shows for a part or an item of a type, as its data stands.
+fn part_rows(slot: &str, kind: &str, data: &Data) -> Vec<ResolvedRow> {
+    let rows = editor(slot, kind).map(|editor| shown_rows(&editor, data)).unwrap_or_default();
+    rows.into_iter().map(|row| row.facts).collect()
+}
+
+/// Every item a sound lists, with the list it stands in and its rows: Basic's oscillators and a kit's voices, the
+/// effects and the modulators.
+fn listed_items(sound: &SynthSound) -> Vec<(&'static str, Data, Vec<ResolvedRow>)> {
+    let oscillators = sound.part(OSCILLATORS);
+    let listed = |list: &str| -> Vec<Data> {
+        oscillators.get(list).and_then(Data::as_list).unwrap_or_default().to_vec()
+    };
+    let word = |item: &Data, setting: &str| {
+        item.get(setting).and_then(Data::as_str).unwrap_or_default().to_string()
+    };
+    let mut items = Vec::new();
+    for item in listed(OSCILLATORS) {
+        let alone = Data::map_of(vec![(OSCILLATORS, Data::List(vec![item.clone()]))]);
+        let rows = part_rows(OSCILLATORS, &sound.part_type(OSCILLATORS), &alone);
+        items.push((OSCILLATORS, item, rows));
+    }
+    for item in listed(KIT_VOICES) {
+        let rows = listed_rows(&KitVoiceSettings::from_data(&item), &());
+        items.push((KIT_VOICES, item, rows));
+    }
+    for item in sound.items(EFFECTS) {
+        let mut rows = listed_rows(&EffectBlock::from_data(&item), &());
+        rows.extend(part_rows(EFFECTS, &word(&item, spec::EFFECT), &item));
+        items.push((EFFECTS, item, rows));
+    }
+    for (place, item) in sound.items(LFOS).into_iter().enumerate() {
+        let slot: ModulatorSlot = sound.list_item(place + 1);
+        let mut rows = listed_rows(&slot, &());
+        rows.extend(part_rows(LFOS, &word(&item, spec::TYPE), &item));
+        rows.extend(part_rows(LFOS, spec::LFO, &item));
+        items.push((LFOS, item, rows));
+    }
+    items
+}
+
+/// Every word of some data, but its type and the parts and lists it holds, that is none of the settings of its rows, or
+/// stands at a value its setting does not take.
+fn strays(place: &str, data: &Data, rows: &[ResolvedRow]) -> Vec<String> {
+    let stray = |(key, value): &(Data, Data)| {
+        let word = key.as_str().unwrap_or_default();
+        let holds_others = matches!(value, Data::Map(_) | Data::List(_));
+        if word == spec::TYPE || holds_others {
+            return None;
+        }
+        let row = rows.iter().find(|row| row.setting == Some(word));
+        let is_taken = row.is_some_and(|row| {
+            row.own.clone().into_data().as_ref() == Some(value) && takes_its_value(row)
+        });
+        (!is_taken).then(|| format!("{place}: {word} at {value:?}"))
+    };
+    data.as_map().unwrap_or_default().iter().filter_map(stray).collect()
+}
+
+/// Whether a row takes the value its object holds: one of its choices, or a number of its range; a setting the page does
+/// not show has no choices or range where it stands.
+fn takes_its_value(row: &ResolvedRow) -> bool {
+    match (&row.choices, row.range, &row.own) {
+        _ if !row.is_visible => true,
+        (Some(choices), ..) => {
+            choices.iter().any(|choice| choice.value.choice_key() == row.own.choice_key())
+        }
+        (None, Some((lowest, highest)), PlainValue::Whole(own)) => (lowest..=highest).contains(own),
+        _ => true,
+    }
+}
+
+/// The names of a type's presets that stand twice, and a type of more presets than one list shows.
+fn list_problems(entry: &OscillatorEntry) -> Vec<String> {
+    let mut names = BTreeSet::new();
+    let mut problems: Vec<String> = Vec::new();
+    for preset in entry.presets {
+        if !names.insert(preset.name()) {
+            problems.push(format!("{}: two presets named {}", entry.name, preset.name()));
+        }
+    }
+    let has_headings = entry.presets.iter().any(|preset| preset.heading().is_some());
+    if entry.presets.is_empty() || (entry.presets.len() > MOST_PRESETS && !has_headings) {
+        problems.push(format!("{}: {} presets", entry.name, entry.presets.len()));
+    }
+    problems
+}
+
+/// How far a preset's level stands from the first's: by its loudness or, as a sound that dies away before its notes end
+/// is set by, by its loudest sample, whichever is nearer.
+fn decibels_apart(level: &PresetLevel, first: &PresetLevel) -> f64 {
+    let by_loudness = (level.loudness - first.loudness).abs();
+    by_loudness.min((level.loudest - first.loudest).abs())
+}
+
+/// Every preset of every type is named once in its type and is a sound its type plays, heard, under the ceiling, in tune
+/// where its type's plain sound is, and about as loud as the first of its type, or of its heading where the type's
+/// presets stand under headings.
+#[test]
+fn every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first() {
+    let every = TypePreset::every();
+    let played = map_on_threads(&every, TypePreset::play);
+    let mut failures: Vec<String> = oscillators::REGISTRY.iter().flat_map(list_problems).collect();
+    let list = |of: &TypePreset| (of.entry.name, of.preset.heading());
+    let mut first = 0;
+    for (place, (of, heard)) in every.iter().zip(&played).enumerate() {
+        if list(of) != list(&every[first]) {
+            first = place;
+        }
+        let name = format!("{}, {}", of.entry.name, of.preset.name());
+        failures.extend(heard.failures.iter().map(|problem| format!("{name}: {problem}")));
+        if played[first].out_of_tune.is_empty() {
+            failures.extend(heard.out_of_tune.iter().map(|problem| format!("{name}: {problem}")));
+        }
+        let apart = decibels_apart(&heard.level, &played[first].level);
+        if apart > MOST_APART_DECIBELS {
+            failures.push(format!("{name}: {apart:.1} dB from the first"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}

@@ -140,12 +140,12 @@ fn asked_by(dialog: &Dialog) -> Option<SettingId> {
     }
 }
 
-/// The rows of a dialog's choice, each keyed by its place, shown by its first cell.
+/// The rows of a dialog's choice, each keyed by its place, shown by its first cell under its heading.
 fn choice_rows(_values: &DialogValues, dialog: &Dialog) -> Vec<LabeledChoice> {
     let Some(DialogInput::Choice(choice)) = dialog.input() else { return Vec::new() };
     let row = |(at, row): (usize, &ChoiceRow)| {
         let label = row.cells.first().cloned().unwrap_or_default();
-        LabeledChoice::word(&at.to_string(), label)
+        LabeledChoice::word(&at.to_string(), label).under(row.heading)
     };
     choice.rows.iter().enumerate().map(row).collect()
 }
@@ -196,10 +196,10 @@ mod tests {
     fn words_dialog() -> Dialog {
         let row = |(at, word): (usize, &&'static str)| {
             let group = (at == 1).then(|| GROUP.to_string());
-            ChoiceRow {
-                cells: [Some(word.to_string()), group].into_iter().flatten().collect(),
-                answer: Answer::Word(word),
-            }
+            ChoiceRow::new(
+                [Some(word.to_string()), group].into_iter().flatten().collect(),
+                Answer::Word(word),
+            )
         };
         Dialog::choice(TITLE, WORDS.iter().enumerate().map(row).collect())
     }

@@ -26,3 +26,8 @@ Use the [Mod Matrix](../MOD_MATRIX.md) to sweep Wave within a hit.
 
 Glitch1 has its own envelope, so Env 1 is disconnected by default. Connect it
 on the Envelopes tab.
+
+## Presets
+
+The [Presets tab](../../INSTRUMENTS.md#presets) offers Kick, Tom, Metal, Flam,
+Roll, Zap and Noise hit.

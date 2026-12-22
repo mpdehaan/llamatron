@@ -10,6 +10,7 @@ pub const MSG_KEYSWITCH_MAP_LABEL: &str = "Keyswitch Map";
 pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
 pub const MSG_INSTRUMENT_SETTINGS_TAB: &str = "Instrument Settings";
+pub const MSG_PRESETS_TAB: &str = "Presets";
 pub const MSG_OSCILLATORS_TAB: &str = "Oscillators";
 pub const MSG_ENVELOPES_TAB: &str = "Envelopes";
 pub const MSG_LFOS_TAB: &str = "Modulators";
@@ -22,6 +23,9 @@ pub const MSG_ENGINE_LABEL: &str = "Engine";
 pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";
 pub const MSG_PART_SETTING_LABEL: &str = "{part} {setting}";
 pub const MSG_PART_TYPE_LABEL: &str = "Type";
+pub const MSG_PRESET_LABEL: &str = "Preset";
+/// What a synth that says Words says as an instrument is tried, where its preview pattern has none.
+pub const MSG_PREVIEW_WORDS: &str = "danger danger will robinson";
 /// The Source picker's last entry, a MIDI CC, whose number stands on a row under its slot.
 pub const MSG_MIDI_CC_CHOICE: &str = "MIDI CC";
 /// The labels of the CC numbers of a slot's Source and Via, on the row under the slot.

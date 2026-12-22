@@ -15,12 +15,14 @@ use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
+use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
@@ -29,6 +31,7 @@ use crate::file::constants::file_format::{
     ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
 };
 use crate::objects::instrument::sound::Sound;
+use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
@@ -52,6 +55,8 @@ const QUARTER_STEPS: usize = 4;
 const HALF_STEPS: usize = 8;
 const BEAT_VELOCITY: i128 = 100;
 const PREVIEW_ROOT: &str = "C";
+/// How long each word of a line said is given.
+const SPOKEN_STEP_SIZE: &str = "1/2";
 /// How long each chord's note lasts: a quarter.
 const QUARTER_GATE: &str = "1/4";
 
@@ -166,6 +171,19 @@ pub fn starting_preview(kind: PreviewKind) -> Data {
     }
 }
 
+/// A preview pattern that says a line of Words on one pitch, the C of a melody's preview: a half note for each word, so
+/// that the line is said at its own speed over the pattern, and under Note trigger a word on each note.
+pub(crate) fn spoken_preview(line: &str) -> Result<Pattern, NearestValueError> {
+    let words = SpeechCue::EachNote.pieces(&[line]).len();
+    let mut data = Data::Map(Vec::new());
+    data.set(PatternWords::STEPS, Data::Whole(words as i128));
+    data.set(PatternWords::STEP_SIZE, Data::text(SPOKEN_STEP_SIZE));
+    data.set(PatternRowWords::DEGREE, Data::List(vec![Data::Whole(MAJOR_STEPS[0]); words]));
+    data.set(PatternRowWords::OCTAVE, Data::List(vec![Data::Whole(PREVIEW_OCTAVE); words]));
+    data.set(PatternWords::WORDS, Data::List(vec![Data::text(line)]));
+    Pattern::from_data(&data)
+}
+
 fn sixteenths() -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(PREVIEW_STEPS as i128));
@@ -254,8 +272,9 @@ fn run_preview(octave: i128) -> Data {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_strings::synths::MSG_PREVIEW_WORDS;
+
     use super::*;
-    use crate::objects::pattern::Pattern;
 
     #[test]
     fn every_starting_preview_has_sixteen_steps() {
@@ -277,11 +296,12 @@ mod tests {
     }
 
     #[test]
-    fn the_preview_scale_and_every_starting_preview_read() {
+    fn the_preview_scale_and_every_preview_the_program_makes_read() {
         assert!(preview_scale().is_some());
         for kind in [PreviewKind::Drum, PreviewKind::Melody, PreviewKind::Bass, PreviewKind::Chords]
         {
             assert!(Pattern::from_data(&starting_preview(kind)).is_ok());
         }
+        assert!(spoken_preview(MSG_PREVIEW_WORDS).is_ok());
     }
 }

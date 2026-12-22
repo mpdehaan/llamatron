@@ -6,6 +6,7 @@
 //! squares through fixed formants. A new instrument made with it starts with the Chorus in Ensemble 1.
 
 pub mod constants;
+mod presets;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
@@ -106,5 +107,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
+    presets: presets::PRESETS,
     gain_decibels: -1.2,
 };

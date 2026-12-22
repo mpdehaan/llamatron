@@ -197,15 +197,15 @@ impl PromptState {
     }
 }
 
-/// Some choices as a dialog's rows, each by its name with the text beside it where it has one, choosing it giving its
-/// place.
+/// Some choices as a dialog's rows, each by its name with the text beside it and the heading over it where it has them,
+/// choosing it giving its place.
 fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
-    let row = |(at, choice): (usize, &PickerChoice)| ChoiceRow {
-        cells: [Some(choice.name.clone()), choice.description.clone()]
-            .into_iter()
-            .flatten()
-            .collect(),
-        answer: Answer::Number(i64::try_from(at).unwrap_or_default()),
+    let row = |(at, choice): (usize, &PickerChoice)| {
+        ChoiceRow::new(
+            [Some(choice.name.clone()), choice.description.clone()].into_iter().flatten().collect(),
+            Answer::Number(i64::try_from(at).unwrap_or_default()),
+        )
+        .under(choice.heading)
     };
     choices.choices.iter().enumerate().map(row).collect()
 }
@@ -327,7 +327,7 @@ impl SetSession {
         let songs = songs_by_name(self.document.setlist());
         let current = songs.iter().position(|name| name == self.document.current_song_name());
         let names = songs.into_iter().chain([MSG_WINDOW_ADD_ROW.to_string()]);
-        let choices = names.map(|name| PickerChoice { name, description: None }).collect();
+        let choices = names.map(PickerChoice::from_name).collect();
         let current = current.unwrap_or_default();
         let choices = FieldPicker { choices, current, keys: Vec::new() };
         self.ask_in_dropdown(Dropdown::Songs, None, &choices);

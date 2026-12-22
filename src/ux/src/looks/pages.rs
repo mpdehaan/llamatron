@@ -6,6 +6,7 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::pages::instrument_choices::InstrumentChoices;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageListKind;
@@ -38,7 +39,7 @@ pub fn describe_live_page(
     if let Some(edited) = visit.address.edited_setting() {
         return describe_own_editor(document, &object, &edited, shown);
     }
-    let mut page = object_page(&object, document, visit.kit_voice)?;
+    let mut page = object_page(&object, document, &visit.instrument_choices())?;
     if let Some(carried) = &visit.carried_row {
         let lists = page.tabs.iter_mut().filter_map(|tab| tab.list.as_mut());
         let patterns = lists.filter(|list| list.kind == PageListKind::ClipPatterns);
@@ -50,18 +51,18 @@ pub fn describe_live_page(
     }
 }
 
-/// An object's page as the model declares it, in its group, an instrument's with a kit's voice of a number from 1
-/// chosen; None for an object the set does not hold.
+/// An object's page as the model declares it, in its group, an instrument's as its page's choices stand; None for an
+/// object the set does not hold.
 pub fn object_page(
     object: &PageObject,
     document: &Document,
-    kit_voice: usize,
+    choices: &InstrumentChoices,
 ) -> Option<UiSourcedPage> {
     let scope = document.scope();
     if !object.exists(scope) {
         return None;
     }
-    let tabs = Page::of(object).tabs(object, scope, kit_voice);
+    let tabs = Page::of(object).tabs(object, scope, choices);
     Some(UiSourcedPage { color: page_color(object), tabs })
 }
 
