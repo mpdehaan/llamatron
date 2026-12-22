@@ -55,6 +55,7 @@ use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
 use crate::pattern_plays::{played_steps, PlayedStep};
+use crate::realizer::SceneRepeat;
 use crate::registers::{DrawAccess, StepDraws};
 use crate::render_cache::PatternCache;
 use crate::sound::{along_scale, NoteGlide, NoteRangeError, NoteSound, Playable, ScaleNote};
@@ -151,7 +152,7 @@ struct PlayedPattern {
 /// Plays a track's patterns in one scene, a pass at a time.
 pub(crate) struct PatternPlayer<'a> {
     setlist: &'a Setlist,
-    scene_number: i64,
+    scene: &'a SceneRepeat<'a>,
     scale_name: Option<String>,
     transpose: i64,
     default_velocity: i64,
@@ -173,13 +174,13 @@ pub(crate) struct PatternPlayer<'a> {
     pattern_cache: Rc<PatternCache>,
 }
 
-/// What a pattern player is made for: the set, the song and the track whose patterns it plays, and the scene's number
-/// and the name of the scale the scene's clip plays in.
+/// What a pattern player is made for: the set, the song and the track whose patterns it plays, the scene and the name of
+/// the scale the scene's clip plays in.
 pub(crate) struct PatternPlayerContext<'a, 's> {
     pub(crate) setlist: &'a Setlist,
     pub(crate) song: &'s Song,
     pub(crate) track: &'s Track,
-    pub(crate) scene_number: i64,
+    pub(crate) scene: &'a SceneRepeat<'a>,
     pub(crate) scale_name: Option<String>,
     /// The render's cache of its patterns' steps, which every clip's player shares.
     pub(crate) pattern_cache: Rc<PatternCache>,
@@ -249,7 +250,7 @@ fn played_by_chance(
 
 impl<'a> PatternPlayer<'a> {
     pub(crate) fn new(played: PatternPlayerContext<'a, '_>) -> PatternPlayer<'a> {
-        let PatternPlayerContext { setlist, song, track, scene_number, scale_name, pattern_cache } =
+        let PatternPlayerContext { setlist, song, track, scene, scale_name, pattern_cache } =
             played;
         PatternPlayer {
             clip_scale: None,
@@ -260,7 +261,7 @@ impl<'a> PatternPlayer<'a> {
             redrawing: [false; DRAW_COUNT],
             pattern_cache,
             setlist,
-            scene_number,
+            scene,
             scale_name,
             transpose: track.transpose(),
             default_velocity: song.default_velocity_of(Some(track.id())),
@@ -579,7 +580,7 @@ impl<'a> PatternPlayer<'a> {
                         errors::ERR_NO_SCALE,
                         &[
                             (problem_keys::WHERE, &where_),
-                            (problem_keys::SCENE, &self.scene_number),
+                            (problem_keys::SCENE, &self.scene.describe()),
                         ],
                     ));
                 };
@@ -648,7 +649,7 @@ impl<'a> PatternPlayer<'a> {
         let Some(scale_name) = &self.scale_name else {
             return Err(refused(
                 errors::ERR_NO_SCALE,
-                &[(problem_keys::WHERE, &where_), (problem_keys::SCENE, &self.scene_number)],
+                &[(problem_keys::WHERE, &where_), (problem_keys::SCENE, &self.scene.describe())],
             ));
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };

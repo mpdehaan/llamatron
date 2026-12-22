@@ -75,7 +75,7 @@ groove, tracks, draws and scenes.
   nothing is lost. Any key or click switches it back on.
 - The clock, which shows how long the song lasts, and where it is while it
   plays. While something loops, it shows `↻` and the name of what loops, such
-  as `↻ scene 2`.
+  as `↻ verse`.
 
 In a narrow window, parts of the top bar leave it until the rest fits. The
 status stripe leaves first, then the power button, the paint roller, `←A`,

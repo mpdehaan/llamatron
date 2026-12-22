@@ -6,7 +6,6 @@
 pub(crate) const CHOICES: &str = "choices";
 pub const FOUND: &str = "found";
 pub(crate) const NAMES: &str = "names";
-pub const NUMBER: &str = "number";
 pub const PROBLEM: &str = "problem";
 pub const REFUSED: &str = "refused";
 pub const ROW: &str = "row";

@@ -88,7 +88,7 @@ impl<'a> SongRealizer<'a> {
                         named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, name.as_str().into())]);
                     return Err(refused(
                         errors::ERR_NO_SCALE,
-                        &[(problem_keys::WHERE, &place), (problem_keys::SCENE, &scene.number)],
+                        &[(problem_keys::WHERE, &place), (problem_keys::SCENE, &scene.describe())],
                     ));
                 }
             }

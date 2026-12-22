@@ -21,7 +21,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
 use llamatron_model::objects::generators::hocket;
 use llamatron_model::objects::groove::choice::GrooveChoice;
@@ -34,7 +33,7 @@ use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named, names};
+use llamatron_strings::{errors, messages};
 
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
@@ -55,9 +54,12 @@ use crate::timing::{NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
 use crate::units::milliseconds_as_whole_notes;
 
-/// A scene's place in the song, counted from 1, with the name and scale it plays with.
+/// One play of a scene: where it stands among the plays of every scene, with the name and scale it plays with.
 pub(crate) struct SceneRepeat<'a> {
+    /// The play's place among every scene's plays, counted from 1.
     pub(crate) number: i64,
+    /// The scene's place among the song's scenes, counted from 1.
+    place: usize,
     pub(crate) name: String,
     pub(crate) scale_name: Option<String>,
     /// The tempo it plays at where it changes the song's, or None where it plays at the song's.
@@ -70,25 +72,22 @@ impl SceneRepeat<'_> {
     /// Every scene of a song in order, a scene that repeats written out once for each repeat, a repeat's name with its number.
     pub(crate) fn write_out(song: &Song) -> Vec<SceneRepeat<'_>> {
         let mut written = Vec::new();
-        for scene in song.scenes() {
+        for (index, scene) in song.scenes().iter().enumerate() {
             let scale_name = scene.own(&scene::SCALE).or_else(|| song.own(&song::SCALE));
             let repeat = scene.get(&scene::REPEAT);
-            for place in 0..repeat {
-                let number = written.len() as i64 + 1;
-                let mut name = match scene.own(&scene::NAME) {
-                    Some(name) => name,
-                    None => named(names::MSG_UNNAMED_SCENE, &[(fill::NUMBER, number.into())]),
-                };
+            for play in 0..repeat {
+                let mut name = song.scene_own_name(index);
                 if repeat > 1 {
-                    name = format!("{name} {}", place + 1);
+                    name = format!("{name} {}", play + 1);
                 }
                 written.push(SceneRepeat {
-                    number,
+                    number: written.len() as i64 + 1,
+                    place: index + 1,
                     name,
                     scale_name: scale_name.clone(),
                     tempo: own_tempo(scene, song),
                     scene,
-                    first_play: place == 0,
+                    first_play: play == 0,
                 });
             }
         }
@@ -97,13 +96,7 @@ impl SceneRepeat<'_> {
 
     /// How error messages name it, like "scene 3 (verse)".
     pub(crate) fn describe(&self) -> String {
-        named(
-            names::MSG_SCENE_DESCRIPTION,
-            &[
-                (problem_keys::NUMBER, self.number.into()),
-                (file_format::FileLayout::NAME, self.name.as_str().into()),
-            ],
-        )
+        self.scene.to_words(messages::MSG_USE_SCENE, self.place, &self.name)
     }
 }
 

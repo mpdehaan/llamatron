@@ -20,7 +20,6 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::ClipLaunch;
 use llamatron_playback::realtime::preview::{InstrumentToHear, PatternToHear, PreviewSource};
-use llamatron_strings::shown;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::navigation::focus::{FieldId, Focus};
@@ -210,7 +209,7 @@ impl SetSession {
                 let has_clip = |track: &TrackId| song.clip_scene(scene, *track).is_some();
                 let tracks = song.track_ids().into_iter().filter(has_clip).collect();
                 let launch = ClipLaunch { scene: index, tracks, forever: true };
-                let what = shown::scene_by_number(index + 1);
+                let what = song.scene_name(index);
                 Some(self.playback.loop_clips(document, launch, &what))
             }
             Focus::Clip { track, scene } => {
@@ -318,7 +317,7 @@ impl SetSession {
     /// bar's strip shows no "playing from"; a scene waiting for the next bar says so.
     fn play_scene(&mut self, index: usize) -> Started {
         let started = self.playback.play_from_scene(&self.document, index);
-        let at_once = Playback::playing_from(index);
+        let at_once = Playback::playing_from(&self.document, index);
         Some(started.map(|said| if said == at_once { String::new() } else { said }))
     }
 }

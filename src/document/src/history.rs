@@ -21,7 +21,6 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{messages, named};
 
 pub(crate) const HISTORY_DEPTH: usize = 100;
-const FIRST_SCENE_NUMBER: usize = 1;
 
 /// A step of the history: a copy of the set's objects, and the song open.
 #[derive(Clone, Debug, PartialEq)]
@@ -242,10 +241,10 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
             .zip(after)
             .position(|(one, other)| one != other)
             .unwrap_or(before.len().min(after.len()));
-        return named(
-            messages::MSG_CHANGED_SCENE,
-            &[(fill::NUMBER, (first + FIRST_SCENE_NUMBER).into())],
-        );
+        // A scene added or deleted is named by the song that has it.
+        let holding = if after.len() > before.len() { arriving } else { leaving };
+        let name = holding.scene_name(first);
+        return holding.scenes()[first].to_words(messages::MSG_CHANGED_SCENE, first + 1, &name);
     }
     let said = changed_song_setting(leaving, arriving).unwrap_or(SetSection::Songs.shown_name());
     said.to_string()

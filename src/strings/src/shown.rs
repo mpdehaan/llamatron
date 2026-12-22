@@ -101,11 +101,6 @@ pub fn repeat_mark(repeat: i64) -> String {
     named(marks::MSG_REPEAT_MARK, &[(fill::REPEAT, repeat.into())])
 }
 
-/// A scene named by its number, counted from one: "scene 3".
-pub fn scene_by_number(number: usize) -> String {
-    named(messages::MSG_SCENE_NUMBER, &[(fill::NUMBER, number.into())])
-}
-
 /// A flyout's row holding the choice made inside it: "[ Common ▸ Major ]".
 pub fn flyout_chosen(name: &str, chosen: &str) -> String {
     named(marks::MSG_FLYOUT_CHOSEN, &[(fill::NAME, name.into()), (fill::CHOSEN, chosen.into())])

@@ -28,7 +28,5 @@ pub const MSG_JOINED_NUMBERED_NAME: &str = "{base}{number}";
 pub const MSG_NEW_GROOVE_WORD: &str = "groove";
 pub const MSG_NEW_SCALE_WORD: &str = "scale";
 pub const MSG_NEW_SONG_WORD: &str = "song";
-pub const MSG_UNNAMED_SCENE: &str = "Scene {number}";
-pub const MSG_SCENE_DESCRIPTION: &str = "scene {number} ({name})";
 pub const MSG_INSTRUMENT_PREVIEW_NAME: &str = "preview ({instrument})";
 pub const MSG_PREVIEW_SCALE_NAME: &str = "chromatic on C";

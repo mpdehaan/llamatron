@@ -73,11 +73,11 @@ fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     }
 }
 
-/// A song's scene, by its index, as a list of scenes says it: its number and its name.
+/// A song's scene, by its index, as a list of scenes says it: its number and its name, or its place alone where it has
+/// no name.
 pub fn scene_label(song: &Song, index: usize) -> String {
     let name = song.scene_own_name(index);
-    let fills = [(fill::NUMBER, (index + 1).into()), (fill::NAME, name.as_str().into())];
-    named(messages::MSG_USE_SCENE, &fills)
+    song.scenes()[index].to_words(messages::MSG_USE_SCENE, index + 1, &name)
 }
 
 fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {

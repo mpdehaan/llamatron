@@ -26,6 +26,7 @@ use llamatron_model::objects::song::clipboard::{
 };
 use llamatron_model::objects::track::Track;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::messages::MSG_USE_SONG_SCENE_TRACK;
 use llamatron_strings::{named, names};
 
 use crate::list_operations::{add_pattern, add_scene, drop_on, first_cell, focus_after};
@@ -185,8 +186,14 @@ fn the_uses_of_a_pattern_call_a_scene_without_a_name_by_its_place() {
     add_pattern(&mut set, RIFF).expect("a riff");
     let (_, track) = first_cell(&set).expect("the first cell");
     assert!(drop_on(&mut set, second, track, RIFF));
-    let uses = uses_of(&set, SetSectionWords::PATTERNS, RIFF).concat();
-    assert!(uses.contains(SECOND_SCENE), "{uses}");
+    let track = set.song(SONG).expect("the song").track_name(track);
+    let fills = [
+        (fill::SONG, SONG.into()),
+        (fill::SCENE, SECOND_SCENE.into()),
+        (fill::TRACK, track.as_str().into()),
+    ];
+    let used = named(MSG_USE_SONG_SCENE_TRACK, &fills);
+    assert_eq!(uses_of(&set, SetSectionWords::PATTERNS, RIFF), [used]);
 }
 
 #[test]

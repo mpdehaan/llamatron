@@ -7,7 +7,7 @@
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::marks;
-use llamatron_strings::{fill, messages, named, shown};
+use llamatron_strings::{fill, messages, named};
 
 use super::*;
 
@@ -49,11 +49,9 @@ fn l_on_a_scenes_name_loops_its_clips_together() {
     assert!(window.is_playing(), "the scene's clips play");
     let status = window.session.status();
     assert!(!status.is_refusal, "{}", status.text);
-    let scene = shown::scene_by_number(SCENE + 1);
-    let said = [
-        looping(&scene),
-        named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, scene.as_str().into())]),
-    ];
+    let scene = row.header.name.as_str();
+    let said =
+        [looping(scene), named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, scene.into())])];
     assert!(said.contains(&status.text), "the status names the loop: {}", status.text);
     window.perform(choose(Command::Stop));
     assert!(!window.is_playing(), "Stop ends the loop");
@@ -127,8 +125,7 @@ fn a_scene_looping_lights_as_looping_and_the_clock_names_it() {
     for light in row_lights(row).into_iter().skip(1) {
         assert!(lit.contains(&light_state(&window, light)), "{:?}", light_state(&window, light));
     }
-    let scene = shown::scene_by_number(SCENE + 1);
-    let clock = named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, scene.as_str().into())]);
+    let clock = named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, row.header.name.as_str().into())]);
     let several = row.cells.iter().filter(|cell| cell.clip.is_some()).count() > 1;
     if several {
         assert_eq!(window.lights().clock_text, clock, "the clock names the scene looping");

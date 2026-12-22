@@ -38,6 +38,7 @@ mod play_buttons;
 mod presets;
 mod program_keys;
 mod ramp_lengths;
+mod scene_names;
 mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;

@@ -13,7 +13,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_strings::errors;
+use llamatron_strings::{errors, fill, named};
 
 pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
 pub use self::settings::{
@@ -57,6 +57,15 @@ impl Scene {
         leave_out_unnamed(&mut settings, &GROOVE, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
         Ok(Scene { id, settings, clip_slots: Vec::new() })
+    }
+
+    /// How a message says the scene, by its place in the song, counted from 1, and the name it is shown by: in the words
+    /// given, such as "scene 3 (verse)", or by that name alone where it has none of its own, as scene-3 says its place.
+    pub fn to_words(&self, words: &str, number: usize, shown: &str) -> String {
+        match self.own(&NAME) {
+            Some(_) => named(words, &[(fill::NUMBER, number.into()), (fill::NAME, shown.into())]),
+            None => shown.to_string(),
+        }
     }
 
     /// The scene as a file writes it: its id, then its settings; its clips are the song's to write.

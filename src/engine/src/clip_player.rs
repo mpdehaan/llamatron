@@ -135,7 +135,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             setlist,
             song: self.realizer.song(),
             track,
-            scene_number: self.scene.number,
+            scene: self.scene,
             scale_name: self.scale_name(),
             pattern_cache: self.realizer.pattern_cache(),
         })

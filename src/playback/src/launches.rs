@@ -17,7 +17,7 @@ use llamatron_model::objects::instrument::listened_instrument::{
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
-use llamatron_strings::{fill, messages, named, shown};
+use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
 use crate::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
@@ -149,16 +149,16 @@ impl Playback {
         document: &Document,
         index: usize,
     ) -> Result<String, Refused> {
-        let scene = shown::scene_by_number(index + 1);
-        let message = Playback::playing_from(index);
+        let scene = document.song().scene_name(index);
+        let message = Playback::playing_from(document, index);
         self.play_through(document, (&scene, &message), |transport| {
             transport.play_scene(document, index)
         })
     }
 
     /// What playing from a scene, by its place, says once it starts at once.
-    pub fn playing_from(index: usize) -> String {
-        let scene = shown::scene_by_number(index + 1);
+    pub fn playing_from(document: &Document, index: usize) -> String {
+        let scene = document.song().scene_name(index);
         named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())])
     }
 
@@ -233,7 +233,7 @@ impl Playback {
         match self.transport.looping_clips().as_slice() {
             [] => None,
             [PlayPlace { scene, track: Some(track) }] => Some(clip_name(document, *scene, *track)),
-            [first, ..] => Some(shown::scene_by_number(first.scene + 1)),
+            [first, ..] => Some(document.song().scene_name(first.scene)),
         }
     }
 
