@@ -16,7 +16,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST make a lane's worktree the first time with `git worktree add -b {lane} scratch/worktrees/{lane} main`.
 - The coordinator MUST give each run its cores (15 for one lane, 7 each for two, 5 each for three) and send every running lane its new number when a lane starts or stops.
 - The coordinator MUST see that a lane's last run has handed back and its task finished, stop (TaskStop) an older run still waiting on background work, and never message an older run once a newer exists, since a message starts it again.
-- The coordinator MUST give each run one small item, so that a run whose context runs out loses little; the lane's next run goes on from `scratch/reviews/{lane}_left.md`. Larger work is split into such items, one run each.
+- The coordinator MUST give each run a whole job, a list of like changes being one job; where a run's context runs out, the lane's next run goes on from `scratch/reviews/{lane}_left.md`.
 - The coordinator MUST give each run a free range of numbers for its decisions, ten above the highest used in the conversation and the queue.
 - The coordinator MUST start a run with the Agent tool, in the background, with the brief below, every item, decision and gap written out in full.
 - The coordinator MUST pass each request in the user's own words.
