@@ -16,6 +16,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST give all code work to runs: writing and changing code, testing, committing, landing, joining finished changes, and finding why a check or a landing failed. Work that comes while every lane is busy waits in the queue.
 - The coordinator MUST do only what the conversation needs: answer the user, read what an answer needs, write the queue, the ideas files and the designs, start runs and take in their hand-backs, and commit the rule changes the user agreed to.
 - The coordinator MUST make a lane's worktree the first time with `git worktree add -b {lane} scratch/worktrees/{lane} main`.
+- The coordinator MUST go to a lane's worktree, in a call of its own, before starting or resuming its run, since a run works in the folder the coordinator is in then.
 - The coordinator MUST give each run its cores (15 for one lane, 7 each for two, 5 each for three) and send every running lane its new number when a lane starts or stops.
 - The coordinator MUST see that a lane's last run has handed back and its task finished, stop (TaskStop) an older run still waiting on background work, and never message an older run once a newer exists, since a message starts it again.
 - The coordinator MUST give each run a whole job, a list of like changes being one job; where a run's context runs out, the lane's next run goes on from `scratch/reviews/{lane}_left.md`.
@@ -44,7 +45,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - A run MUST take its work from the brief, the queue, the designs and its messages with the coordinator, and work its items in order.
 - A run MUST build and test on the cores the coordinator gave it (`CARGO_BUILD_JOBS`, `NEXTEST_TEST_THREADS`).
 - A run MUST prove each step changed nothing a person sees but what it requires, by every export comparison byte for byte and by its record of the window (`llamatron-helper record-window`) compared with a fresh one of `main` (`compare-records`), stored only as `scratch/records/{lane}/main` and `scratch/records/{lane}/branch`, written over on every run.
-- A run MUST commit with a call that starts with `development/scripts/commit.sh` and names each file, having gone to its worktree in an earlier call.
+- A run MUST check with `pwd` that it is in its worktree, then commit with a call that starts with `development/scripts/commit.sh` and names each file; if it is elsewhere, it MUST hand back without committing.
 - A run MUST wait for another lane's landing lock.
 - A run MUST set aside an item a question for the user blocks, and go on with the next.
 - A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, which records still apply (their paths and commit), and the next command to run.
