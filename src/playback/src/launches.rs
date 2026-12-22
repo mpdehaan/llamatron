@@ -140,6 +140,16 @@ impl Playback {
         }
     }
 
+    /// Start the clips of a launch, answered with what to say as `play_through` answers.
+    fn play_launch(
+        &mut self,
+        document: &Document,
+        launch: ClipLaunch,
+        said: (&str, &str),
+    ) -> Result<String, Refused> {
+        self.play_through(document, said, |transport| transport.play_clips(document, launch))
+    }
+
     /// Play the current song from a scene, by its place.
     pub fn play_from_scene(
         &mut self,
@@ -169,9 +179,7 @@ impl Playback {
         let clip = Playback::clip_on_track(document, index, track);
         let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
         let launch = ClipLaunch { scene: index, tracks: vec![track], forever: false };
-        self.play_through(document, (&clip, &message), |transport| {
-            transport.play_clips(document, launch)
-        })
+        self.play_launch(document, launch, (&clip, &message))
     }
 
     /// Loop a scene's clip on a track on its own, to listen to it, after stopping whatever plays; a front end asks
@@ -190,9 +198,7 @@ impl Playback {
         let message = named(messages::MSG_LISTENING, &words);
         let launch = ClipLaunch { scene: index, tracks: vec![track], forever: true };
         self.stop();
-        self.play_through(document, (&clip, &message), |transport| {
-            transport.play_clips(document, launch)
-        })
+        self.play_launch(document, launch, (&clip, &message))
     }
 
     /// Loop clips of a scene, each on its track, again and again until stopped, after stopping whatever plays, so that
@@ -205,9 +211,7 @@ impl Playback {
     ) -> Result<String, Refused> {
         self.stop();
         let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.into())]);
-        self.play_through(document, (what, &message), |transport| {
-            transport.play_clips(document, launch)
-        })
+        self.play_launch(document, launch, (what, &message))
     }
 
     /// Loop the song from its first scene, again each time it ends, until stopped (LOOP-1.1).
