@@ -5,7 +5,8 @@
 //! the session says what a press there does (its grids in session/pattern_page/grids.rs); a press on the Degree gauge
 //! and a drag up and down from it put the step's note at the degree under the pointer; on the roll a note pressed
 //! and dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
-//! column or the divider after it) ends on the step under the pointer, a step at a time, a whole drag one undo step.
+//! column or the divider after it) ends on the step under the pointer, a step at a time, and a press on an empty cell and
+//! a drag draws a note as long as the drag, a whole drag one undo step.
 
 use llamatron_document::GestureStart;
 use llamatron_drawing::pattern::steps::StepsLine;
@@ -29,28 +30,51 @@ use crate::window::input::{UiClickCount, UiDragStep, UiGridCell, UiPointerButton
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
-/// A note of the piano roll pressed with the main button: its pattern as it stood then, the step it starts on, where on
-/// it the press was, how many steps after its start the pressed cell is, and the set's count of undo steps then.
+/// What a drag of a pressed note of the piano roll does to it.
 #[derive(Clone, Debug, PartialEq)]
-pub struct UiRollPress {
-    name: String,
+enum UiNoteDragKind {
+    /// Moves it, pressed on its body.
+    Move,
+    /// Ends it on another step, pressed on its right edge.
+    Stretch,
+    /// Draws it as long as the drag, pressed on an empty cell of the row of its pitch.
+    Draw { pitch: i64 },
+}
+
+/// What a drag of the roll starts from: the pattern as it stood, and where the set's undo steps stood.
+#[derive(Clone, Debug, PartialEq)]
+struct UiDragStart {
     before: Pattern,
-    start: usize,
-    grip: RollGrip,
-    offset: usize,
     gesture: GestureStart,
 }
 
+/// A note of the piano roll pressed with the main button: its pattern's name, what a drag of it starts from, the step
+/// it starts on, what a drag does to it, and how many steps after its start the pressed cell is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UiRollPress {
+    name: String,
+    from: UiDragStart,
+    start: usize,
+    kind: UiNoteDragKind,
+    offset: usize,
+}
+
 impl UiRollPress {
-    /// The drag that puts the note's pressed cell on the cell under the pointer.
+    /// The drag that puts the note's pressed cell on the cell under the pointer; a note drawn is as long as a click
+    /// puts it until the pointer is past its first step.
     fn drag_to(&self, spot: RollSpot) -> RollDrag {
-        match self.grip {
-            RollGrip::Body => RollDrag::Move {
-                start: self.start,
+        let start = self.start;
+        match self.kind {
+            UiNoteDragKind::Move => RollDrag::Move {
+                start,
                 to: spot.step.saturating_sub(self.offset),
                 pitch: spot.pitch,
             },
-            RollGrip::RightEdge => RollDrag::Stretch { start: self.start, last: spot.step },
+            UiNoteDragKind::Stretch => RollDrag::Stretch { start, last: spot.step },
+            UiNoteDragKind::Draw { pitch } => {
+                let last = (spot.step > start).then_some(spot.step);
+                RollDrag::Draw { start, pitch, last }
+            }
         }
     }
 }
@@ -86,6 +110,8 @@ impl UiWindow {
         visit.cursor = Some(place);
         visit.typed = None;
         let shown = UiShownPattern { view: pressed.view, ..shown };
+        let is_empty = self.pressed_note(&shown).is_none();
+        let before_put = is_empty.then(|| self.drag_start(&shown.name)).flatten();
         if let Some(act) = pressed.act {
             self.perform_cell_act(&shown, act);
         }
@@ -95,7 +121,7 @@ impl UiWindow {
         }
         let spot = (shown.tab == tabs::ROLL).then(|| self.roll_spot(&shown, cell)).flatten();
         if let (true, Some(spot)) = (is_click, spot) {
-            self.begin_roll_press(&shown.name, spot);
+            self.begin_roll_press(&shown.name, spot, before_put);
         }
         true
     }
@@ -204,35 +230,45 @@ impl UiWindow {
         drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.x())
     }
 
-    /// A press on the note under the roll's cursor begins, by where on its cell it was pressed; nothing where no note is
-    /// there.
-    fn begin_roll_press(&mut self, name: &str, spot: RollSpot) {
+    /// The step the note under a pattern's cursor starts on; none where no note is there.
+    fn pressed_note(&self, shown: &UiShownPattern) -> Option<usize> {
+        shown.page(&self.session.document).note_place().note_under_cursor
+    }
+
+    /// What a drag of a pattern's roll begun now starts from; none where the set holds no such pattern.
+    fn drag_start(&self, name: &str) -> Option<UiDragStart> {
+        let document = &self.session.document;
+        let before = document.setlist().pattern(name)?.clone();
+        Some(UiDragStart { before, gesture: document.gesture_start() })
+    }
+
+    /// A press on the note under the roll's cursor begins, by where on its cell it was pressed, or, where the press put
+    /// the note, from the pattern as it stood before; nothing where no note is there.
+    fn begin_roll_press(&mut self, name: &str, spot: RollSpot, before_put: Option<UiDragStart>) {
         let Some(shown) = self.shown_pattern() else { return };
-        let Some(start) = shown.page(&self.session.document).note_place().note_under_cursor else {
-            return;
-        };
-        let setlist = self.session.document.setlist();
-        let Some(before) = setlist.pattern(name).cloned() else { return };
+        let Some(start) = self.pressed_note(&shown) else { return };
+        let Some(now) = self.drag_start(name) else { return };
         let roll = Roll::of(self.session.document.scope(), name);
-        // Only the note's last cell's right edge stretches it, where the roll offers its length; any other cell's moves
-        // it.
-        let stretches = roll.plays_lengths() && spot.step + 1 == start + roll.note_span(start);
-        let grip = if stretches { spot.grip } else { RollGrip::Body };
-        let press = UiRollPress {
-            name: name.to_string(),
-            before,
-            start,
-            grip,
-            offset: spot.step - start,
-            gesture: self.session.document.gesture_start(),
+        // Only the note's last cell's right edge stretches it, and only a note just put is drawn, where the roll offers
+        // its length; any other cell's moves it.
+        let last = start + roll.note_span(start) - 1;
+        let is_edge = spot.grip == RollGrip::RightEdge && spot.step == last;
+        let (kind, from) = match before_put {
+            Some(before) if roll.plays_lengths() => {
+                (UiNoteDragKind::Draw { pitch: spot.pitch }, before)
+            }
+            None if roll.plays_lengths() && is_edge => (UiNoteDragKind::Stretch, now),
+            _ => (UiNoteDragKind::Move, now),
         };
+        let offset = spot.step - start;
+        let press = UiRollPress { name: name.to_string(), from, start, kind, offset };
         self.begin_press(UiPressOrigin::RollNote(Box::new(press)));
     }
 
     /// A step of a drag of a note of the roll: the note moved or stretched to the cell under the pointer, or past the
     /// steps drawn to the step next beyond them, from the pattern as it stood when pressed, joined to the drag's undo
-    /// step; a moved note takes the cursor with it, and a stretched note's last step takes it, so that the roll scrolls
-    /// along with the drag.
+    /// step; a moved note takes the cursor with it, and a stretched or drawn note's step nearest the pointer takes it, so
+    /// that the roll scrolls along with the drag.
     pub(crate) fn drag_roll_note(&mut self, press: &UiRollPress, step: &UiDragStep) {
         let shown = self.shown_pattern();
         let Some(shown) = shown.filter(|shown| shown.name == press.name) else { return };
@@ -240,14 +276,16 @@ impl UiWindow {
             return;
         };
         let drag = press.drag_to(spot);
-        let note_drag = drag.to_note_drag(&shown.page(&self.session.document), &press.before);
-        self.session.document.continue_gesture(press.gesture);
+        let note_drag = drag.to_note_drag(&shown.page(&self.session.document), &press.from.before);
+        self.session.document.continue_gesture(press.from.gesture);
         if !self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag))) {
             return;
         }
         let (step, pitch) = match drag {
             RollDrag::Move { to, pitch, .. } => (to + press.offset, Some(pitch)),
-            RollDrag::Stretch { start, .. } => (self.note_last_step(&press.name, start), None),
+            RollDrag::Stretch { start, .. } | RollDrag::Draw { start, .. } => {
+                (spot.step.clamp(start, self.note_last_step(&press.name, start)), None)
+            }
         };
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern.go_to_step(step);

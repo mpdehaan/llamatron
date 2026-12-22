@@ -23,6 +23,7 @@ use llamatron_math::Rational;
 use llamatron_strings::{errors, fill, labels, messages, named};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 
+use crate::addresses::scope::ReadScope;
 use crate::constants::tabs;
 use crate::file::constants::file_format::{FadeWords, PatternWords, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::CheckedKind;
@@ -30,10 +31,11 @@ use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::fade_apply::{FadeApply, FADE_APPLY_NAMES};
 use crate::objects::choices::ramp::{fades_tab, loudness, ramp_over, RampSettings};
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use crate::objects::pattern::roll::plays_lengths;
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
-use crate::objects::track_type::{type_lock, TRACK_TYPE};
+use crate::objects::track_type::{type_lock, TrackType, TRACK_TYPE};
 use crate::schema::validation::{time_signature, KnownNames};
 use crate::values::grouping::Grouping;
 use crate::values::time_signature::TimeSignature;
@@ -126,11 +128,21 @@ const fn fade_apply(name: &'static str, label: &'static str) -> Setting<ChoiceKi
         .short(labels::MSG_APPLY_RAMP_PART)
 }
 
-/// Where a pattern's page shows it: its set, and the current song, whose time signature and entry size it plays where
-/// it leaves its own out.
+/// Where a pattern's page shows it: the pattern by its name in its set, and the current song, whose time signature and
+/// entry size it plays where it leaves its own out.
 pub struct PatternContext<'a> {
-    pub set: &'a Setlist,
-    pub song: &'a Song,
+    pub scope: ReadScope<'a>,
+    pub name: &'a str,
+}
+
+impl<'a> PatternContext<'a> {
+    fn set(&self) -> &'a Setlist {
+        self.scope.setlist()
+    }
+
+    fn song(&self) -> &'a Song {
+        self.scope.song()
+    }
 }
 
 /// A pattern's settings in the file's order, each it may leave out taking its value from the set or the song; its
@@ -145,7 +157,9 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
             .offering(pattern_groupings)
             .inherited_from(InheritedFrom::Song, song_grouping)
             .defaulting_by(usual_pattern_grouping),
-        ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
+        ObjectSetting::of(&ENTRY_SIZE)
+            .inherited_from(InheritedFrom::Song, song_entry_size)
+            .when_in(has_entry_size),
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::of(&WORDS).refusing(words_refusal),
     ];
@@ -162,14 +176,20 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
         .with_tab(fades_tab(fades.map(|ids| ids.concat())))
 }
 
+/// Whether a pattern's page offers how long an entered note is: a kit's, and one whose notes sound for as long as they
+/// last; not one of a drum whose hit rings out on its own, each note of which is a step long.
+fn has_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> bool {
+    pattern.get(&TRACK_TYPE) == TrackType::Kit || plays_lengths(around.scope, around.name)
+}
+
 /// The set's step size, which a pattern plays where it leaves its own out.
 fn set_step_size(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    STEP_SIZE.kind().to_plain(&around.set.get(&setlist::STEP_SIZE))
+    STEP_SIZE.kind().to_plain(&around.set().get(&setlist::STEP_SIZE))
 }
 
 /// The song's time signature, which a pattern plays where it leaves its own out.
 fn song_time_signature(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    TIME_SIGNATURE.kind().to_plain(&around.song.get(&TIME_SIGNATURE))
+    TIME_SIGNATURE.kind().to_plain(&around.song().get(&TIME_SIGNATURE))
 }
 
 /// The time signature a pattern plays in a song: its own, else the song's.
@@ -207,15 +227,15 @@ pub(crate) fn grouping_choices(signature: TimeSignature) -> Vec<LabeledChoice> {
 
 /// The groupings of the time signature a pattern plays in.
 fn pattern_groupings(pattern: &Pattern, around: &PatternContext<'_>) -> Vec<LabeledChoice> {
-    grouping_choices(time_signature_played(pattern, around.song))
+    grouping_choices(time_signature_played(pattern, around.song()))
 }
 
 /// The song's own grouping, which a pattern plays where it leaves its own out while it plays in the song's time
 /// signature; nothing where the song chooses none or the pattern plays in another time signature.
 fn song_grouping(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    let signature = around.song.get(&TIME_SIGNATURE);
-    match around.song.own(&GROUPING) {
-        Some(grouping) if time_signature_played(pattern, around.song) == signature => {
+    let signature = around.song().get(&TIME_SIGNATURE);
+    match around.song().own(&GROUPING) {
+        Some(grouping) if time_signature_played(pattern, around.song()) == signature => {
             GROUPING.kind().to_plain(&grouping)
         }
         _ => PlainValue::Nothing,
@@ -224,13 +244,13 @@ fn song_grouping(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
 
 /// The usual grouping of the time signature a pattern plays in, which plays where neither it nor its song chooses one.
 fn usual_pattern_grouping(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    Grouping::usual(time_signature_played(pattern, around.song)).to_plain()
+    Grouping::usual(time_signature_played(pattern, around.song())).to_plain()
 }
 
 /// The entry size a pattern plays where it leaves its own out: the song's, else one of its steps.
 fn song_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
-    let step_size = around.set.pattern_step_size(pattern);
-    ENTRY_SIZE.kind().to_plain(&entry_size_above(around.song, step_size))
+    let step_size = around.set().pattern_step_size(pattern);
+    ENTRY_SIZE.kind().to_plain(&entry_size_above(around.song(), step_size))
 }
 
 /// The entry size of a song a pattern leaves its own out in: the song's own, else one step of a step size.

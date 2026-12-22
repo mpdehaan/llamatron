@@ -228,8 +228,8 @@ impl AddressedObject for PatternRef {
         &'a self,
         scope: ReadScope<'a>,
     ) -> Option<(Cow<'a, Pattern>, PatternContext<'a>)> {
-        let (set, song) = (scope.setlist(), scope.song());
-        Some((Cow::Borrowed(set.pattern(&self.name)?), PatternContext { set, song }))
+        let pattern = scope.setlist().pattern(&self.name)?;
+        Some((Cow::Borrowed(pattern), PatternContext { scope, name: &self.name }))
     }
 
     fn change_in(

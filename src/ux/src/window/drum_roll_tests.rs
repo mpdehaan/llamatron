@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll on a drum voice's pattern (3895 A), by keys as a person uses it: the pattern's tabs are a melodic
 //! pattern's, its rows every half step named by its letter, it offers no chord, and a note's length only where the
-//! drum's engine plays it, a note on a drum whose hit rings out on its own drawn one step long.
+//! drum's engine plays it, a note on a drum whose hit rings out on its own drawn one step long; it opens on the octave
+//! the drum is played in, C1 its lowest row, the rows outside that octave shaded and taking notes as the others do.
 
 use std::collections::BTreeSet;
 
@@ -11,6 +12,7 @@ use llamatron_core::data::Data;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
+use llamatron_drawing::drawn::{Role, DOTS_DOWN};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{PatternRowWords, NOTE_LETTERS};
@@ -20,16 +22,17 @@ use llamatron_session::input::key::Key;
 
 use super::pattern_edits_tests::{down_into_drawing, press};
 use super::*;
+use crate::testing::{box_areas, UiDescriptionReader};
 use crate::window::input::UiGlassRoom;
 
 /// The set of two drum voice tracks and a melodic one, and its patterns: the beat of the drum whose hit rings out on
 /// its own, the beat of the drum played by voices that last as long as their notes, and the melodic track's tune.
 const DRUM_VOICES: &str = "pages/drum_voices.yml";
-const HIT_BEAT: &str = "hit beat";
+pub(super) const HIT_BEAT: &str = "hit beat";
 pub(super) const VOICED_BEAT: &str = "voiced beat";
 /// A step of both beats that holds no note, and the letter and the octave, as the file counts octaves, of the row under
 /// the kick's C1.
-const EMPTY_STEP: usize = 2;
+pub(super) const EMPTY_STEP: usize = 2;
 const B_LETTER: &str = "B";
 const B_OCTAVE: i64 = 2;
 /// The hit beat's tied note, and the step its tie is on.
@@ -167,4 +170,119 @@ fn a_tied_note_of_a_drum_whose_hit_rings_out_is_drawn_one_step_long() {
         Some(&0),
         "the voiced note is tied on"
     );
+}
+
+/// The octave the set plays its drums in, as the roll's rows are labeled, and the octave's lowest note.
+const DRUM_OCTAVE_LABEL: &str = "1";
+const LOWEST_NOTE: &str = "C1";
+/// The note under it, and the note over the octave's highest.
+const UNDER_LOWEST: &str = "B0";
+const OVER_HIGHEST: &str = "C2";
+/// The steps of each beat.
+const STEPS_OF_A_BEAT: usize = 8;
+/// The labels of a pattern's field for how long an entered note is, over its Roll and on its Details tab.
+const ENTRY_OVER_ROLL: &str = "Entry";
+const ENTRY_SIZE: &str = "Entry size";
+/// The tab of a pattern's settings.
+const DETAILS_TAB: &str = "Details";
+
+/// Whether a row's label names a note of the octave the drums are played in.
+fn is_in_drum_octave(label: &str) -> bool {
+    label.trim_start_matches(|letter: char| !letter.is_ascii_digit() && letter != '-')
+        == DRUM_OCTAVE_LABEL
+}
+
+/// The line of a drawing that names a row's note first, with the note named.
+fn named_line((line, text): (u32, &String)) -> Option<(u32, String)> {
+    let name = text.split_whitespace().next()?;
+    name.starts_with(|letter| NOTE_LETTERS.contains(letter)).then(|| (line, name.to_string()))
+}
+
+/// The rows of the piano roll the page shows, each by its line and its note.
+fn rows_shown(reader: &UiDescriptionReader) -> Vec<(u32, String)> {
+    let drawings = reader.drawings();
+    drawings.iter().flat_map(|drawing| (0..).zip(&drawing.lines)).filter_map(named_line).collect()
+}
+
+/// The note of the lowest row shown.
+fn lowest_note(reader: &UiDescriptionReader) -> Option<String> {
+    rows_shown(reader).pop().map(|(_, note)| note)
+}
+
+/// A drum voice's Roll opens with C1 its lowest row and as much of octave 1 above it as fits, and Down from there goes
+/// on to the row under it.
+#[test]
+fn a_drum_voice_roll_opens_with_c1_its_lowest_row_and_scrolls_on_from_there() {
+    for name in [HIT_BEAT, VOICED_BEAT] {
+        let mut reader = UiDescriptionReader::of(on_roll(name));
+        let rows = rows_shown(&reader);
+        assert_eq!(lowest_note(&reader).as_deref(), Some(LOWEST_NOTE), "{name}");
+        let in_octave = rows.iter().filter(|(_, note)| is_in_drum_octave(note)).count();
+        assert_eq!(in_octave, rows.len().min(HALF_STEPS_PER_OCTAVE), "{name}: {rows:?}");
+        reader.press(Key::Down);
+        assert_eq!(lowest_note(&reader).as_deref(), Some(UNDER_LOWEST), "{name}: Down goes on");
+    }
+}
+
+/// Every row of a drum voice's Roll outside octave 1 is shaded, and no row of octave 1 is; a melodic pattern's Roll
+/// shades none.
+#[test]
+fn the_rows_of_a_drum_voice_roll_outside_octave_1_are_shaded() {
+    let mut reader = UiDescriptionReader::of(on_roll(HIT_BEAT));
+    reader.send(UiUserInput::Room(UiGlassRoom { lines: TALL_GLASS, columns: WIDE_GLASS }));
+    for _ in 0..HALF_STEPS_PER_OCTAVE {
+        reader.press(Key::Up);
+    }
+    let shaded_boxes = |reader: &UiDescriptionReader| {
+        let drawings = reader.drawings();
+        drawings.iter().flat_map(|drawing| box_areas(drawing, Role::OutsideRow)).collect::<Vec<_>>()
+    };
+    let shaded = shaded_boxes(&reader);
+    let is_shaded = |line: u32| {
+        shaded.iter().any(|area| (area.top..area.top + area.height).contains(&(line * DOTS_DOWN)))
+    };
+    let rows = rows_shown(&reader);
+    for (line, note) in &rows {
+        assert_eq!(is_shaded(*line), !is_in_drum_octave(note), "{note}");
+    }
+    for note in [OVER_HIGHEST, LOWEST_NOTE, UNDER_LOWEST] {
+        assert!(rows.iter().any(|(_, shown)| shown == note), "{note} is shown: {rows:?}");
+    }
+    assert!(shaded_boxes(&UiDescriptionReader::of(on_roll(TUNE))).is_empty(), "none on a tune");
+}
+
+/// Entry size, how long an entered note is, is a field of the drum played by voices and of the tune, and none of the
+/// drum whose hit rings out on its own.
+#[test]
+fn entry_size_is_no_field_of_a_drum_whose_hit_rings_out() {
+    for (name, is_shown) in [(HIT_BEAT, false), (VOICED_BEAT, true), (TUNE, true)] {
+        let mut reader = UiDescriptionReader::of(on_roll(name));
+        assert_eq!(reader.field(ENTRY_OVER_ROLL).is_some(), is_shown, "{name}: over the Roll");
+        assert!(reader.click(DETAILS_TAB, UiClickCount::Single), "{name}: the Details tab");
+        assert_eq!(reader.field(ENTRY_SIZE).is_some(), is_shown, "{name}: on Details");
+    }
+}
+
+/// The line under the Roll says no gate of a drum whose hit rings out on its own, and that a step its note is tied onto
+/// is empty, as it is drawn; the drum played by voices has both.
+#[test]
+fn the_line_under_a_drum_voice_roll_says_a_notes_length_only_where_its_drum_plays_it() {
+    for (name, key, line) in [
+        (HIT_BEAT, Key::Left, "Step 1: C1"),
+        (HIT_BEAT, Key::Right, "Step 6: empty"),
+        (VOICED_BEAT, Key::Left, "Step 1: C1, gate 1/16"),
+        (VOICED_BEAT, Key::Left, "Step 2: tie, holding the note before it"),
+    ] {
+        let mut reader = UiDescriptionReader::of(on_roll(name));
+        let is_said = |reader: &UiDescriptionReader| {
+            reader.details_text().lines().any(|shown| shown.trim() == line)
+        };
+        for _ in 0..STEPS_OF_A_BEAT {
+            if is_said(&reader) {
+                break;
+            }
+            reader.press(key);
+        }
+        assert!(is_said(&reader), "{name}: {line} in {}", reader.details_text());
+    }
 }

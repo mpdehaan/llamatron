@@ -18,7 +18,7 @@ use std::path::Path;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Primitive, Role};
+use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
@@ -564,6 +564,15 @@ impl UiDescriptionReader {
         self.read();
     }
 
+    /// The details page's drawings on screen: its one drawing, or on a pattern's Grid the one above its sections, then each
+    /// open section's.
+    pub fn drawings(&self) -> Vec<&Drawing> {
+        let Some(details) = self.details() else { return Vec::new() };
+        let open = details.sections.iter().filter(|section| section.is_open);
+        let grids = details.grid.iter().chain(open.map(|section| &section.grid));
+        grids.map(|grid| &grid.drawing).collect()
+    }
+
     /// The shapes the details page's drawing draws in a role, such as the piano roll's notes or its cursor's outline.
     pub fn drawn_shapes(&self, role: Role) -> Vec<&Primitive> {
         let grid = self.details().and_then(|details| details.grid.as_ref());
@@ -890,6 +899,15 @@ impl Default for UiDescriptionReader {
     fn default() -> UiDescriptionReader {
         UiDescriptionReader::new()
     }
+}
+
+/// The areas of the boxes a drawing draws in a role.
+pub fn box_areas(drawing: &Drawing, role: Role) -> Vec<DotArea> {
+    let boxes = drawing.primitives.iter().filter_map(|shape| match shape {
+        Primitive::Box { area, role: drawn } if *drawn == role => Some(*area),
+        _ => None,
+    });
+    boxes.collect()
 }
 
 /// The choices' list open in the dropdown under the cell a drawing's cursor outlines, such as a pattern's row of

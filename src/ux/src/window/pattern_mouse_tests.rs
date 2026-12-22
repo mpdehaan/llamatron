@@ -4,13 +4,14 @@
 //! The piano roll and a kit's grid by the mouse, as the page sends a person's clicks and drags on their characters: a
 //! click on an empty cell of the roll puts a note there as Space does and plays it, a click on a note only moves the
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
-//! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
+//! over as it was; a press on an empty cell and a drag draws a note as long as the drag; two clicks on a note open its
+//! Chord dialog; a click on a kit's voice puts a hit there as Space does.
 //! On the steps one click, wherever the cursor stood, flips a toggle and opens a row of choices' picker under its cell.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
-use llamatron_drawing::drawn::{DotArea, Primitive, Role};
+use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_model::commands::dialog::DialogInput;
 use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords};
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
@@ -32,7 +33,7 @@ use llamatron_session::prompts::Reply;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::testing::{cell_dropdown, UiDescriptionReader};
+use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
 use crate::window::drum_roll_tests;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
@@ -43,8 +44,18 @@ use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
 const LISTEN_KEY: Key = Key::Character('l');
+/// Opens the Chord dialog on the note under the cursor, whose chords Down goes through and ENTER chooses.
+const CHORD_KEY: Key = Key::Character('h');
+const DOWN_KEY: Key = Key::Down;
+const ENTER_KEY: Key = Key::Enter;
 /// How many steps the tests drag a note along or stretch it by.
 const STEPS_DRAGGED: usize = 2;
+/// The steps a note entered on the voiced beat lasts, its Entry size 1/8 over steps of 1/16.
+const VOICED_ENTRY: usize = 2;
+/// Entry sizes of one step and of four, on a pattern with steps of 1/16.
+const SIXTEENTH: &str = "1/16";
+const QUARTER: &str = "1/4";
+const QUARTER_STEPS: usize = 4;
 
 /// The window on a melodic pattern's Roll, its notes taken away so that the tests' notes have room.
 fn on_empty_roll() -> UiWindow {
@@ -56,6 +67,7 @@ fn on_empty_roll() -> UiWindow {
         cleared.map_err(Refused::from)
     });
     assert!(cleared.is_ok(), "the pattern's notes are taken away");
+    assert!(window.session.document.record_edit(), "as an undo step of its own");
     window
 }
 
@@ -278,6 +290,126 @@ fn a_note_passed_over_in_a_drag_is_left_as_it_was() {
     assert_eq!(pitch_at(&window, beyond_step), Some(spot.pitch), "the note dragged");
 }
 
+/// A press on an empty cell and a drag along its row draws a note from that cell to the step let go on, on the row
+/// pressed though the pointer strays from it, the press and the drag one undo step.
+#[test]
+fn a_press_on_an_empty_cell_and_a_drag_draws_a_note_as_long_as_the_drag() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let before = set(&window);
+    let steps = window.session.document.undo_step_count();
+    let first = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    let next = spot_cell(&mut window, spot.pitch, spot.step + 1, RollGrip::Body);
+    let last = cell_where(&mut window, |each| {
+        each.step == spot.step + STEPS_DRAGGED
+            && each.pitch != spot.pitch
+            && each.grip == RollGrip::Body
+    });
+    drag(&mut window, first, &[next, last]);
+    assert_eq!(pitch_at(&window, spot.step), Some(spot.pitch), "the note starts where pressed");
+    assert_eq!(span_at(&window, spot.step), STEPS_DRAGGED + 1, "as long as the drag");
+    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(&window), before, "which takes the note back");
+}
+
+/// Sets the Entry size of the pattern the window shows to a length it offers, as an undo step of its own.
+fn set_entry_size(window: &mut UiWindow, length: &str) {
+    let size = ENTRY_SIZE.kind().lengths().into_iter().find(|size| size.to_string() == length);
+    let size = size.unwrap_or_else(|| panic!("Entry size offers {length}"));
+    let name = roll_name(window);
+    let sized = window.session.document.change_pattern(&name, |pattern| {
+        pattern.set(&ENTRY_SIZE, Some(size)).map_err(Refused::from)
+    });
+    assert!(sized.is_ok(), "Entry size {length}");
+    assert!(window.session.document.record_edit(), "as an undo step of its own");
+}
+
+/// With an Entry size that would reach the next note, a note drawn takes away only the notes the drag covers: a shorter
+/// drag leaves the next note, a drag over it takes it, and a drag that comes back from it brings it back.
+#[test]
+fn a_note_drawn_by_a_drag_takes_away_only_the_notes_the_drag_covers() {
+    let mut window = on_empty_roll();
+    set_entry_size(&mut window, SIXTEENTH);
+    let spot = empty_spot(&mut window);
+    let next_step = spot.step + QUARTER_STEPS - 1;
+    let next = spot_cell(&mut window, spot.pitch, next_step, RollGrip::Body);
+    click(&mut window, next);
+    set_entry_size(&mut window, QUARTER);
+    let before = set(&window);
+    let first = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    let short = spot_cell(&mut window, spot.pitch, spot.step + STEPS_DRAGGED, RollGrip::Body);
+    // Past the line before the next note's step, which is the right edge of a note that ends there.
+    let next = UiGridCell::new(next.line, next.column + 1);
+    for (through, length, next_note) in [
+        (vec![short], STEPS_DRAGGED + 1, Some(spot.pitch)),
+        (vec![short, next], QUARTER_STEPS, None),
+        (vec![next, short], STEPS_DRAGGED + 1, Some(spot.pitch)),
+    ] {
+        let steps = window.session.document.undo_step_count();
+        drag(&mut window, first, &through);
+        assert_eq!(span_at(&window, spot.step), length, "as long as the drag {through:?}");
+        assert_eq!(pitch_at(&window, next_step), next_note, "the next note after {through:?}");
+        assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+        window.session.step_history(HistoryDirection::Undo);
+        assert_eq!(set(&window), before, "which takes the note back");
+    }
+}
+
+/// A press on another row of a chord's step and a drag gives the chord that row's pitch, as a click there does, and the
+/// drag's length.
+#[test]
+fn a_drag_from_another_row_of_a_chord_moves_it_there_as_long_as_the_drag() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let root = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, root);
+    press(&mut window, &[CHORD_KEY, DOWN_KEY, ENTER_KEY]);
+    let name = roll_name(&window);
+    let chord = held(&window, &name, PatternRowWords::CHORD, spot.step);
+    assert!(chord.is_some(), "the note plays a chord");
+    let other = cell_where(&mut window, |each| each.step == spot.step && each.pitch != spot.pitch);
+    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top());
+    let pitch = window.roll_spot(&shown.expect("a pattern"), other).expect("a cell").pitch;
+    let far = spot_cell(&mut window, pitch, spot.step + STEPS_DRAGGED, RollGrip::Body);
+    drag(&mut window, other, &[far]);
+    assert_eq!(pitch_at(&window, spot.step), Some(pitch), "at the pitch of the row pressed");
+    assert_eq!(span_at(&window, spot.step), STEPS_DRAGGED + 1, "as long as the drag");
+    assert_eq!(held(&window, &name, PatternRowWords::CHORD, spot.step), chord, "still the chord");
+}
+
+/// A drag that ends on the cell pressed is a click, wherever it went between: the note stays the Entry size long, of
+/// two steps here, with the cursor on that cell.
+#[test]
+fn a_drag_let_go_on_the_cell_pressed_leaves_the_note_the_entry_size_long() {
+    let mut window = drum_roll_tests::on_roll(drum_roll_tests::VOICED_BEAT);
+    let spot = empty_spot(&mut window);
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    let far_step = spot.step + VOICED_ENTRY + 1;
+    let far = spot_cell(&mut window, spot.pitch, far_step, RollGrip::Body);
+    for between in [cell, far] {
+        drag(&mut window, cell, &[between, cell]);
+        assert_eq!(span_at(&window, spot.step), VOICED_ENTRY, "the Entry size");
+        let step = window.session.navigation.trail().top().pattern.step();
+        assert_eq!(step, spot.step, "the cursor on the cell pressed");
+        window.session.step_history(HistoryDirection::Undo);
+    }
+}
+
+/// A drum whose hit rings out on its own has no length to draw: a press on an empty cell and a drag puts its one step
+/// long note and moves it.
+#[test]
+fn a_drag_from_an_empty_cell_of_a_drum_whose_hit_rings_out_moves_the_note_put() {
+    let mut window = drum_roll_tests::on_roll(drum_roll_tests::HIT_BEAT);
+    let step = drum_roll_tests::EMPTY_STEP - 1;
+    let cell = cell_where(&mut window, |spot| spot.step == step && spot.grip == RollGrip::Body);
+    let to = step + STEPS_DRAGGED;
+    let along = cell_where(&mut window, |spot| spot.step == to && spot.grip == RollGrip::Body);
+    drag(&mut window, cell, &[along]);
+    assert_eq!(pitch_at(&window, step), None, "the note left the cell pressed");
+    assert!(pitch_at(&window, to).is_some(), "for the cell let go on");
+}
+
 /// How many steps the note starting on a step lasts.
 fn span_at(window: &UiWindow, step: usize) -> usize {
     let name = roll_name(window);
@@ -310,14 +442,7 @@ fn a_note_dragged_by_its_right_edge_ends_on_the_step_let_go() {
 fn a_note_on_the_first_step_dragged_past_the_steps_drawn_stretches_to_the_patterns_end() {
     let mut window = on_empty_roll();
     let name = roll_name(&window);
-    let sixteenth = "1/16";
-    let lengths = ENTRY_SIZE.kind().lengths();
-    let sixteenth = lengths.into_iter().find(|size| size.to_string() == sixteenth);
-    let sixteenth = sixteenth.expect("Entry size offers 1/16");
-    let sized = window.session.document.change_pattern(&name, |pattern| {
-        pattern.set(&ENTRY_SIZE, Some(sixteenth)).map_err(Refused::from)
-    });
-    assert!(sized.is_ok(), "Entry size 1/16");
+    set_entry_size(&mut window, SIXTEENTH);
     let pitch = empty_spot(&mut window).pitch;
     let first = spot_cell(&mut window, pitch, 0, RollGrip::Body);
     click(&mut window, first);
@@ -339,14 +464,9 @@ fn a_note_on_the_first_step_dragged_past_the_steps_drawn_stretches_to_the_patter
 
 /// The area of the one box the page's drawing draws in a role.
 fn one_box(reader: &UiDescriptionReader, role: Role) -> DotArea {
-    let shapes = reader.drawn_shapes(role);
-    let areas: Vec<DotArea> = shapes
-        .iter()
-        .filter_map(|shape| match shape {
-            Primitive::Box { area, .. } => Some(*area),
-            _ => None,
-        })
-        .collect();
+    let drawings = reader.drawings();
+    let areas: Vec<DotArea> =
+        drawings.into_iter().flat_map(|drawing| box_areas(drawing, role)).collect();
     assert_eq!(areas.len(), 1, "one box of {role:?}: {areas:?}");
     areas[0]
 }

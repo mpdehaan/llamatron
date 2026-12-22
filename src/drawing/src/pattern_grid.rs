@@ -17,6 +17,8 @@ use crate::{fit, Styles, SPACE};
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
+/// The dots of glass left clear between the cursor's frame and what its cell holds.
+const FRAME_GAP_DOTS: u32 = 1;
 /// The dots a box filling a cell stands short of its line's top and its foot.
 const BOX_MARGIN_DOTS: u32 = 1;
 
@@ -134,17 +136,47 @@ pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Opt
     rules.iter().find(|(_, kind)| *kind == wanted).map(|(line, _)| line_middle(*line))
 }
 
-/// The cursor's outline on a line of a grid, around the dots across from a left to a right and into the lines between
-/// cells beside them, as far as the drawing's left edge.
-pub fn outline((left, right): (u32, u32), line: u32) -> Primitive {
+/// The area of the cursor's outline on a line of a grid, around the dots across from a left to a right and into the
+/// lines between cells beside them, as far as the drawing's left edge.
+fn outline_area((left, right): (u32, u32), line: u32) -> DotArea {
     let outer_left = left.saturating_sub(HALF_EDGE_DOTS);
-    let area = DotArea {
+    DotArea {
         left: outer_left,
         top: line * DOTS_DOWN,
         width: right + HALF_EDGE_DOTS - outer_left,
         height: DOTS_DOWN,
+    }
+}
+
+/// The cursor's outline on a line of a grid, around the dots across from a left to a right.
+pub fn outline(across: (u32, u32), line: u32) -> Primitive {
+    Primitive::Box { area: outline_area(across, line), role: Role::Cursor }
+}
+
+/// The spans down from a dot to a dot that leave out each of some lines, given in order from the top.
+pub fn spans_around((from, to): (u32, u32), lines: &[u32]) -> Vec<(u32, u32)> {
+    let tops = std::iter::once(from).chain(lines.iter().map(|line| (line + 1) * DOTS_DOWN));
+    let ends = lines.iter().map(|line| line * DOTS_DOWN).chain(std::iter::once(to));
+    tops.zip(ends).filter(|(top, end)| end > top).collect()
+}
+
+/// The boxes of a role along the inside of an area's four edges, a dot thick.
+fn inner_edges(area: DotArea, role: Role) -> Vec<Primitive> {
+    let DotArea { left, top, width, height } = area;
+    let across = DotArea { height: FRAME_GAP_DOTS, ..area };
+    let down = DotArea {
+        top: top + FRAME_GAP_DOTS,
+        width: FRAME_GAP_DOTS,
+        height: height - 2 * FRAME_GAP_DOTS,
+        ..area
     };
-    Primitive::Box { area, role: Role::Cursor }
+    let edges = [
+        across,
+        DotArea { top: top + height - FRAME_GAP_DOTS, ..across },
+        down,
+        DotArea { left: left + width - FRAME_GAP_DOTS, ..down },
+    ];
+    edges.into_iter().map(|area| Primitive::Box { area, role }).collect()
 }
 
 /// A frame through the middles of the cells at its corners, from a left column to a right one and a top line to a
@@ -271,10 +303,37 @@ impl StepColumns<'_> {
         Some(Primitive::Box { area, role })
     }
 
-    /// The cursor's outline around a step's cell on a line.
-    pub fn cell_outline(&self, step: usize, line: u32) -> Option<Primitive> {
-        let left = self.cell_dot(step)?;
-        Some(outline((left, left + self.cell_dots()), line))
+    /// The cursor's frame around a step's cell on a line, over the glass left clear just inside it; nothing for a step
+    /// off screen.
+    pub fn cursor_frame(&self, step: usize, line: u32) -> Vec<Primitive> {
+        let Some(left) = self.cell_dot(step) else { return Vec::new() };
+        let across = (left, left + self.cell_dots());
+        let gap = inner_edges(outline_area(across, line), Role::CursorGap);
+        gap.into_iter().chain([outline(across, line)]).collect()
+    }
+
+    /// A box of a role across the whole grid, its labels included, from a line to a line.
+    pub fn row_box(&self, (first, last): (u32, u32), role: Role) -> Primitive {
+        let left = column_middle(0);
+        let area = DotArea {
+            left,
+            top: first * DOTS_DOWN,
+            width: column_middle(self.right_column()) - left,
+            height: (last + 1 - first) * DOTS_DOWN,
+        };
+        Primitive::Box { area, role }
+    }
+
+    /// The cursor's step's column lit down from a dot to a dot, and the line of the grid the cursor is on, where it is
+    /// in this grid, lit whole, the column broken there so that no dot is lit twice; nothing for a step off screen.
+    pub fn cursor_lines(&self, step: usize, line: Option<u32>, span: (u32, u32)) -> Vec<Primitive> {
+        let Some(left) = self.cell_dot(step).and(self.line_dot(step)) else { return Vec::new() };
+        let column = spans_around(span, line.as_slice()).into_iter().map(|(top, end)| {
+            let area = DotArea { left, top, width: self.step_dots(), height: end - top };
+            Primitive::Box { area, role: Role::CursorLine }
+        });
+        let row = line.map(|line| self.row_box((line, line), Role::CursorLine));
+        column.chain(row).collect()
     }
 
     /// The dot across of the line at the left of a step, the step after the last on screen's at the grid's right edge;
@@ -335,7 +394,7 @@ pub struct RowLines {
     pub cells: Vec<Vec<String>>,
     pub first: usize,
     pub last: usize,
-    pub selected: Option<(usize, usize)>,
+    pub selected: Option<usize>,
     pub blocked: Vec<usize>,
     /// The steps whose cells show the value their track or song gives, having none of their own.
     pub inherited: Vec<usize>,
@@ -442,9 +501,16 @@ pub struct RollRow {
     pub beats: BeatSteps,
     /// Whether the row's pitch is the lowest of its octave, the octave's boundary drawn under it.
     pub starts_an_octave: bool,
+    /// Whether the row is of a drum voice's roll, outside the octave its drum is played in.
+    pub is_outside_drum_octave: bool,
 }
 
 impl RollRow {
+    /// The step on screen of the row's cell the cursor is on; none where it is on another row.
+    pub fn cursor_step(&self) -> Option<usize> {
+        self.steps.iter().find(|(_, _, cell)| cell.selected).map(|(step, _, _)| *step)
+    }
+
     /// What stands before the row's cell on a step; none for a step off screen.
     pub fn edge_at(&self, step: usize) -> Option<CellEdge> {
         self.steps.iter().find(|(each, _, _)| *each == step).map(|(_, edge, _)| *edge)

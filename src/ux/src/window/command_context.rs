@@ -11,6 +11,7 @@ use llamatron_model::commands::availability::{Availability, CommandContext, Fact
 use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::input::key::Key;
@@ -254,6 +255,7 @@ impl UiWindow {
         let drawing = self.drawing_with_cursor();
         // A setting's own editor whose setting is locked, such as a factory groove's cells, offers none of its edits.
         let is_open = !self.is_own_editor_locked();
+        let roll = self.shown_roll();
         vec![
             (Fact::OnPattern, self.page_address().is_pattern()),
             (Fact::OnGrid, drawing == Some(tabs::GRID) || self.own_editor().is_some() && is_open),
@@ -267,8 +269,8 @@ impl UiWindow {
             (Fact::HasKitInstrument, self.has_kit_instrument()),
             (Fact::OnNotePattern, self.is_on_note_pattern()),
             (Fact::RecordsKeys, self.records_keys()),
-            (Fact::HasChords, self.shown_roll_has(|roll| roll.has_chords())),
-            (Fact::HasNoteLengths, self.shown_roll_has(|roll| roll.plays_lengths())),
+            (Fact::HasChords, roll.as_ref().is_some_and(Roll::has_chords)),
+            (Fact::HasNoteLengths, roll.as_ref().is_some_and(Roll::plays_lengths)),
         ]
     }
 

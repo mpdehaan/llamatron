@@ -188,12 +188,12 @@ impl StepsGrid<'_> {
 
     /// A row's part of the grid as drawn: its outline, and a row that is no heading its cells on every step shown.
     fn row_part(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> StepGridPart {
-        let RowsGridView { span: StepSpan { first, last, .. }, step, .. } = *view;
+        let RowsGridView { span: StepSpan { first, last, .. }, .. } = *view;
         let mut lines = self.row_outline(row, on_row, view);
         let cursor_line = lines.labels.len() - 1;
         if !lines.heading {
             lines.cells = (first..last).map(|each| self.cell_lines(row, each)).collect();
-            lines.selected = on_row.then_some((step, cursor_line));
+            lines.selected = on_row.then_some(cursor_line);
             lines.blocked =
                 self.steps_where(row, (first, last), |rows, name, step| rows.blocked(name, step));
             lines.inherited = self
@@ -236,6 +236,7 @@ impl StepsGrid<'_> {
             parts,
             first: view.span.first,
             last: view.span.last,
+            cursor_step: view.step,
             beats: view.span.beats.clone(),
             widths: PatternGridWidths::with_label(view.label_width),
         }

@@ -9,11 +9,26 @@ use crate::pattern_grid::CELL_WIDTH;
 use crate::viewport::ScrollingList;
 use crate::LABEL_GAP;
 
-/// The piano roll's pitch rows, the one with the cursor, and the lines there are for them.
+/// Where the piano roll's highest row on screen stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum RollTop {
+    /// Where the roll opens: its lowest row on screen the lowest of the octave a drum is played in, else its cursor's
+    /// row centered.
+    #[default]
+    Opening,
+    /// Where the cursor's row is centered.
+    Centered,
+    /// On a pitch.
+    Pitch(i64),
+}
+
+/// The piano roll's pitch rows, the one with the cursor, the lines there are for them, and the lowest row on screen
+/// when the roll opens, where it opens on an octave.
 pub struct PitchSpan<'a> {
     pub rows: &'a [i64],
     pub pitch: i64,
     pub room: usize,
+    pub opening: Option<i64>,
 }
 
 /// How many steps fit across a width beside labels of a width.
@@ -33,23 +48,29 @@ pub fn steps_window(
         .visible_items()
 }
 
-/// The highest pitch on screen once the roll scrolls to keep its cursor's row in sight, from the highest shown before
-/// (none centers the cursor's row), a line a row.
-pub fn scroll_top_pitch(top_pitch: Option<i64>, span: &PitchSpan<'_>) -> i64 {
-    let PitchSpan { rows, pitch, room } = *span;
+/// The highest pitch on screen once the roll scrolls to keep its cursor's row in sight, from where it stood before, a
+/// line a row.
+pub fn scroll_top_pitch(top: RollTop, span: &PitchSpan<'_>) -> i64 {
+    let PitchSpan { rows, pitch, room, opening } = *span;
     let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
-    let top_pitch = top_pitch.unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
-    let previous_first = rows.iter().position(|row| *row <= top_pitch).unwrap_or(cursor);
+    let first_at_or_below = |pitch: i64| rows.iter().position(|row| *row <= pitch);
+    let centered = cursor.saturating_sub(room / 2);
+    let previous_first = match (top, opening) {
+        (RollTop::Pitch(top), _) => first_at_or_below(top).unwrap_or(cursor),
+        (RollTop::Opening, Some(lowest)) => {
+            first_at_or_below(lowest).map_or(centered, |last| (last + 1).saturating_sub(room))
+        }
+        (RollTop::Opening | RollTop::Centered, _) => centered,
+    };
     let list =
         ScrollingList { item_count: rows.len(), visible_count: room, previous_first, cursor };
     rows[list.visible_items().start]
 }
 
-/// The pitch rows on screen from the highest shown (none from the highest row), as many as fit the room, a line a
-/// row.
-pub fn visible_pitches(top_pitch: Option<i64>, span: &PitchSpan<'_>) -> Vec<i64> {
+/// The pitch rows on screen, the cursor's in sight, as many as fit the room, a line a row.
+pub fn visible_pitches(top: RollTop, span: &PitchSpan<'_>) -> Vec<i64> {
     let PitchSpan { rows, room, .. } = *span;
-    let top_pitch = top_pitch.unwrap_or(rows[0]);
+    let top_pitch = scroll_top_pitch(top, span);
     let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
     rows[top..(top + room).min(rows.len())].to_vec()
 }

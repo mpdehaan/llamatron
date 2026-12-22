@@ -16,6 +16,7 @@ use llamatron_strings::text::messages::MSG_RENAME_GROUP_PROMPT;
 use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
+use crate::looks::lists::{describe_sidebar, place_cursors};
 use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
@@ -271,4 +272,61 @@ fn n_on_the_heading_of_the_patterns_in_no_group_asks_nothing() {
     reader.press(RENAME_KEY);
     assert_eq!(reader.subwindow_title(), None, "nothing asked");
     assert_eq!(reader.window().session.document.setlist().pattern_groups(), groups);
+}
+
+/// The sidebar the page shows is the set's as it stands, as if it were described anew.
+fn assert_sidebar_is_current(reader: &UiDescriptionReader, after: &str) {
+    let window = reader.window();
+    let state = window.session.navigation.sidebar();
+    let mut anew = describe_sidebar(&window.session.document, state);
+    place_cursors(&mut anew, state);
+    let shown = reader.sidebar().expect("the sidebar");
+    assert_eq!(shown.list.rows, anew.list.rows, "{after}: the rows");
+    assert_eq!(shown.modes, anew.modes, "{after}: the modes");
+}
+
+/// The sidebar's list is described again only where the set or the sidebar changed, and is never out of date: after its
+/// cursor moves, a group folds and opens, a search is typed and cleared, a group is renamed, a pattern is copied,
+/// renamed and taken away, each change is undone, and another mode is chosen and left, it shows what the set holds.
+#[test]
+fn the_sidebars_list_is_current_after_every_change_of_the_set_or_the_sidebar() {
+    let mut reader = reader_on_heading();
+    let keys = [
+        (Key::Down, "the cursor down"),
+        (Key::Up, "the cursor up"),
+        (Key::Enter, "the group folded"),
+        (Key::Enter, "the group open"),
+        (RENAME_KEY, "a new name asked"),
+    ];
+    for (key, after) in keys {
+        reader.press(key);
+        assert_sidebar_is_current(&reader, after);
+    }
+    let named_in = |reader: &UiDescriptionReader, name: &str| {
+        reader.sidebar_rows().iter().any(|row| row.contains(name))
+    };
+    assert!(reader.type_in_box(RENAMED));
+    reader.press(Key::Enter);
+    assert!(named_in(&reader, RENAMED), "the group's new name shows");
+    assert_sidebar_is_current(&reader, "the group renamed");
+    reader.press(UNDO_KEY);
+    assert!(!named_in(&reader, RENAMED), "its old name shows");
+    assert_sidebar_is_current(&reader, "the new name undone");
+    for text in [FIRST_OF_GROUP, ""] {
+        assert!(reader.type_in_filter(text));
+        assert_sidebar_is_current(&reader, "a search");
+    }
+    assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Single));
+    assert_sidebar_is_current(&reader, "a pattern clicked");
+    let rows = reader.sidebar_rows().len();
+    reader.press(COPY_ITEM_KEY);
+    assert_eq!(reader.sidebar_rows().len(), rows + 1, "the copy shows");
+    assert_sidebar_is_current(&reader, "a pattern copied");
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.sidebar_rows().len(), rows, "the copy is gone");
+    assert_sidebar_is_current(&reader, "the copy undone");
+    for mode in ["Scales", "Patterns"] {
+        assert!(reader.click_mode(mode));
+        assert_sidebar_is_current(&reader, mode);
+    }
 }

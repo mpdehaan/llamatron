@@ -83,6 +83,10 @@ The line under the fields shows which steps are in view when they do not
 fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
 the cursor.
 
+On the Roll, the Grid and the Kit the cursor is a frame around its cell, and
+its whole row and whole column are lit in a faint tint. The frame can be seen
+inside a long note too.
+
 The Roll, the Grid and the Kit draw the lines between steps in four weights,
 from the pattern's time signature and grouping at its step size. A double
 line stands at the start and the end of a bar. A heavy line starts each
@@ -160,7 +164,8 @@ as `Step 1: G1 in G Major, gate 1/8`.
 
 | Mouse | What it does |
 | --- | --- |
-| Click on an empty cell | Draws a note |
+| Click on an empty cell | Draws a note of the entry size |
+| Drag from an empty cell | Draws a note as long as the drag |
 | Double click on a note | Opens the Chord dialog for the note |
 | Right click | Erases the note |
 | Drag a note | Moves it to another step or pitch |
@@ -169,8 +174,7 @@ as `Step 1: G1 in G Major, gate 1/8`.
 ### Drawing
 
 A held note is one unbroken bar. A note shorter than a step fills part of the
-cell. The cursor is an outline around the note or the empty cell it is on.
-Over a note's right edge, the pointer turns into a left-and-right arrow, and
+cell. Over a note's right edge, the pointer turns into a left-and-right arrow, and
 dragging there makes the note longer or shorter. A drag past the steps on
 screen goes on a step at a time as the pointer moves, and the roll scrolls
 along with it, as far as the pattern's last step.
@@ -209,8 +213,14 @@ as `C1`, `C#1` and `D1`, with no degrees. The kick's note is `C1` with
 its letter, sharp or flat and octave in the step's Note row. A drum voice has no chords,
 so `H` and the other notes of a chord are not offered. Where the track's drum
 rings out on its own whatever a note's length, as MechaDrum's does, each note
-is drawn one step long, and `E`, `[`, `]`, `X` and dragging a note's right
-edge are not offered.
+is drawn one step long. `E`, `[`, `]`, `X`, the Entry size field and dragging a
+note's right edge are not offered, a drag from an empty cell moves the note it
+draws, and the line under the roll gives no gate.
+
+The Roll opens with `C1` as its lowest row and as much of octave 1 above it as
+fits. The rows outside octave 1 are lightly shaded, and take notes as the
+others do. A set with another [Drum octave](MODEL.md#set-tab) opens and
+shades its drums' rolls by that octave.
 
 ## Grid
 

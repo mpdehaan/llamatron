@@ -28,7 +28,8 @@ use crate::arrange::UiSetShare;
 use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, boot, components, details, keyboard, lists, main_paths, menus, UiDoorStep, UiPageDoor,
+    arrange, boot, components, details, keyboard, lists, main_paths, menus, roll, UiDoorStep,
+    UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -562,6 +563,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
 fn a_tour_of_a_patterns_roll_and_grid_in_each_meter_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     main_paths::a_patterns_roll_and_grid_are_pictured_in_each_meter(&mut tour);
+    roll::a_drum_voices_roll_is_pictured_as_it_opens(&mut tour);
     tour.finish();
 }
 

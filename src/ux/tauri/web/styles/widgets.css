@@ -334,8 +334,29 @@
   color: var(--glass-backlight);
 }
 
-/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A). A note's drag handle: its drag
-   area, never drawn, where the pointer is the left-and-right resize arrow (the user, 2026-12-17). */
+/* The rows of a drum voice's piano roll outside the octave its drum is played in, in the lightest tint of the ink. */
+.drawing-shapes .role-OutsideRow {
+  fill: var(--outside-row-ink);
+}
+
+/* The cursor's row and column, from end to end in a faint tint of the ink, in every drawing of the steps while the
+   cursor is in one of them, as the Grid's sections are drawings each. */
+.drawing-shapes .role-CursorLine {
+  display: none;
+  fill: var(--cursor-line-ink);
+}
+
+.tab-frame:has(.character-grid.cursor) .role-CursorLine {
+  display: inline;
+}
+
+/* The cursor in a drawing: a heavy outline in the ink around its cell, the glass left clear just inside it, so that it
+   is seen inside a long note. A note's drag handle: its drag area, never drawn, where the pointer is the left-and-right
+   resize arrow (the user, 2026-12-17). */
+.drawing-shapes .role-CursorGap {
+  fill: var(--glass-backlight);
+}
+
 .drawing-shapes .role-Cursor {
   stroke: var(--glass-ink);
   stroke-width: var(--cursor-outline);

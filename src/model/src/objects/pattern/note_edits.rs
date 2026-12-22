@@ -32,7 +32,7 @@ pub struct NotePlace {
 
 /// A note of a pattern dragged by the pointer, made on the pattern as it stood when the drag began, so that each step
 /// of the drag takes the place of the one before and a note passed over is left as it was: moved by its body to start
-/// on another step at another pitch, or stretched by its right edge to end on another step.
+/// on another step at another pitch, stretched by its right edge to end on another step, or drawn where none was.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NoteDrag {
     pub name: String,
@@ -43,11 +43,13 @@ pub struct NoteDrag {
     pub is_new_pitch: bool,
 }
 
-/// How a dragged note changes: moved, or stretched from the step it starts on to its last.
+/// How a dragged note changes: moved, stretched from the step it starts on to its last, or drawn from the step it
+/// starts on to its last, in place of what sounded there, the entry size long where the drag gives it no last step.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DragShape {
     Move(NoteMove),
     Stretch { start: usize, last: usize },
+    Draw { note: StepNote, start: usize, last: Option<usize> },
 }
 
 /// Space or ENTER: a note of the entry size put on the cursor's step, or the note the cursor is on taken away.
@@ -171,18 +173,29 @@ fn drag_note(
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let Target::NoteDrag(drag) = &request.target else { return Ok(Outcome::default()) };
-    let step_size = scope.setlist.pattern_step_size(&drag.before);
+    let Some(sizes) = note_sizes(scope, &drag.name) else { return Ok(Outcome::default()) };
     let Some(pattern) = scope.setlist.pattern_mut(&drag.name) else {
         return Ok(Outcome::default());
     };
     *pattern = drag.before.clone();
     match &drag.shape {
         DragShape::Move(moved) => {
-            notes::move_note(pattern, moved, step_size)?;
+            notes::move_note(pattern, moved, sizes.step)?;
             Ok(Outcome::hearing(drag.is_new_pitch.then_some(moved.to)))
         }
         DragShape::Stretch { start, last } => {
-            notes::stretch_note(pattern, *start, *last, step_size)?;
+            notes::stretch_note(pattern, *start, *last, sizes.step)?;
+            Ok(Outcome::default())
+        }
+        DragShape::Draw { note, start, last } => {
+            let to_last = |last: usize| sizes.step * Rational::whole((last + 1 - start) as i128);
+            let length = last.map_or(sizes.entry, to_last);
+            let span = NoteSpan { step: *start, length, step_size: sizes.step };
+            notes::draw_note(pattern, note.clone(), &span)?;
+            // A chord on the step takes the note's pitch and leaves its own length, which the drag then changes.
+            if let Some(last) = last {
+                notes::stretch_note(pattern, *start, *last, sizes.step)?;
+            }
             Ok(Outcome::default())
         }
     }

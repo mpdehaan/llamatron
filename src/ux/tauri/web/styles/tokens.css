@@ -62,6 +62,8 @@
   /* The tints a drawing's lines take: a step line a light grey, clearly lighter than a beat line; the ink's tints for a
      pitch's row line and an octave's boundary (the user's mockup). */
   --step-line-ink: rgb(128 128 128 / 45%);
+  --cursor-line-ink: color-mix(in srgb, var(--glass-ink) 10%, transparent);
+  --outside-row-ink: color-mix(in srgb, var(--glass-ink) 6%, transparent);
   --pitch-line-ink: color-mix(in srgb, var(--glass-ink) 15%, transparent);
   --octave-line-ink: color-mix(in srgb, var(--glass-ink) 70%, transparent);
 

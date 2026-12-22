@@ -4,11 +4,14 @@
 //! The piano roll by the mouse, through the real page as a person's pointer reaches it, on a pattern's Roll: a click
 //! on an empty cell draws a note there, the note dragged by its body two steps on leaves its cell empty and is drawn
 //! there, the pointer over its right edge is the resize arrow and over its body is not, and dragged by its right edge a
-//! step on is drawn a step longer; each is taken back by Undo.
+//! step on is drawn a step longer; each is taken back by Undo. A drum voice pattern's Roll is pictured as it opens.
+
+use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::constants::UNDO;
+use crate::arrange::open_dropped;
+use crate::constants::{DRUM_VOICE_PATTERN, DRUM_VOICE_SET, UNDO};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -140,4 +143,12 @@ pub(crate) fn the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(tour: &mu
         format!("the note's right edge dragged a step on reaches {after} columns, not more than {before}"),
     );
     tour.press(&[UNDO, UNDO, UNDO]);
+}
+
+/// A drum voice pattern's Roll as it opens from the sidebar, pictured at a stop of its own: the rows outside the drums'
+/// octave are shaded.
+pub(crate) fn a_drum_voices_roll_is_pictured_as_it_opens(tour: &mut UiTour) {
+    open_dropped(tour, Path::new(DRUM_VOICE_SET));
+    tour.click_row(DRUM_VOICE_PATTERN);
+    tour.stop_named("drum voice pattern");
 }

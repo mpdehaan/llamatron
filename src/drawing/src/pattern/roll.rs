@@ -15,7 +15,9 @@ use crate::drawn::{Drawing, LineKind};
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text};
-use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, visible_step_count, PitchSpan};
+use crate::pattern::scroll::{
+    scroll_top_pitch, visible_pitches, visible_step_count, PitchSpan, RollTop,
+};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
     CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLineKind, CELL_DOTS,
@@ -67,9 +69,14 @@ fn append_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text>
     lines
 }
 
-/// The pitch rows' room in a body of a height.
-fn pitch_room(height: usize) -> usize {
-    height.saturating_sub(LINES_AROUND_ROWS).max(1)
+/// A roll's pitch rows and the cursor's in a body of a height, a drum's opening on the octave the drum is played in.
+fn pitch_span<'r>(
+    roll: &Roll<'_>,
+    (rows, pitch): (&'r [i64], i64),
+    height: usize,
+) -> PitchSpan<'r> {
+    let room = height.saturating_sub(LINES_AROUND_ROWS).max(1);
+    PitchSpan { rows, pitch, room, opening: roll.drum_octave().map(|octave| octave.start) }
 }
 
 impl<'a> PatternDrawing<'a> {
@@ -85,8 +92,8 @@ impl<'a> PatternDrawing<'a> {
         let rows = roll.rows();
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
         laid.cursor.pitch = Some(pitch);
-        let span = PitchSpan { rows: &rows, pitch, room: pitch_room(body.height) };
-        laid.scroll.top_pitch = Some(scroll_top_pitch(laid.scroll.top_pitch, &span));
+        let span = pitch_span(&roll, (&rows, pitch), body.height);
+        laid.scroll.roll_top = RollTop::Pitch(scroll_top_pitch(laid.scroll.roll_top, &span));
         laid
     }
 
@@ -147,6 +154,9 @@ impl<'a> PatternDrawing<'a> {
             steps,
             beats: beats.clone(),
             starts_an_octave: roll.starts_an_octave(pitch),
+            is_outside_drum_octave: roll
+                .drum_octave()
+                .is_some_and(|octave| !octave.contains(&pitch)),
         })
     }
 
@@ -159,8 +169,8 @@ impl<'a> PatternDrawing<'a> {
         let label_width = self.label_width(&self.rows(), &roll);
         let count = roll.pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
-        let span = PitchSpan { rows: &rows, pitch, room: pitch_room(height) };
-        let pitches = visible_pitches(self.scroll.top_pitch, &span);
+        let span = pitch_span(&roll, (&rows, pitch), height);
+        let pitches = visible_pitches(self.scroll.roll_top, &span);
         let beats = BeatSteps::of(roll.pattern, self.scope);
         let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };

@@ -39,6 +39,9 @@ struct KitView<'a> {
     height: usize,
 }
 
+/// The one line of a voice's row or a lane's.
+const ROW_LINE: usize = 0;
+
 /// A row with nothing selected in it, of a cell a step.
 fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) -> RowLines {
     RowLines {
@@ -131,9 +134,8 @@ impl<'a> PatternDrawing<'a> {
             return drawn;
         }
         drawn.label_kinds = vec![LabelKind::Cursor];
-        let line = 0;
         let step = self.cursor.step;
-        drawn.selected = Some((step, line));
+        drawn.selected = Some(ROW_LINE);
         let hit = pattern.hits().at(voice.sound, step);
         if let Some(hit @ KitHit { velocity: HitVelocity::Own(_), .. }) = hit {
             drawn.cells[step - steps.first] = vec![KitLane::Velocity.cell(hit)];
@@ -158,8 +160,7 @@ impl<'a> PatternDrawing<'a> {
             .filter(|(_, hit)| hit.is_none())
             .map(|(step, _)| step)
             .collect();
-        let line = 0;
-        drawn.selected = has_cursor.then_some((self.cursor.step, line));
+        drawn.selected = has_cursor.then_some(ROW_LINE);
         drawn
     }
 
@@ -229,6 +230,7 @@ impl<'a> PatternDrawing<'a> {
             parts: self.kit_grid_parts(pattern, KitView { steps, height }),
             first,
             last,
+            cursor_step: self.cursor.step,
             beats: beats.clone(),
             widths,
         };

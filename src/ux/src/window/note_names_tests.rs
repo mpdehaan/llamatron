@@ -58,7 +58,7 @@ const OCTAVE_NAMES: [UiOctaveNames; 2] = [
     UiOctaveNames {
         labels: MSG_LIVE_OCTAVES,
         kick: "C1",
-        kick_described: "Step 1: C1,",
+        kick_described: "Step 1: C1",
         kick_octave: "1",
         highest_octave: "8",
         b_refused: "B8 is outside the MIDI range: its number would be 131",
@@ -66,7 +66,7 @@ const OCTAVE_NAMES: [UiOctaveNames; 2] = [
     UiOctaveNames {
         labels: MSG_LLAMATRON_OCTAVES,
         kick: "C3",
-        kick_described: "Step 1: C3,",
+        kick_described: "Step 1: C3",
         kick_octave: "3",
         highest_octave: "10",
         b_refused: "B10 is outside the MIDI range: its number would be 131",
@@ -167,7 +167,7 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_gri
         assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
         assert!(cursor_line(&reader).starts_with(&[names.kick]), "its row is {}", names.kick);
         let text = reader.details_text();
-        let is_described = |line: &str| line.trim().starts_with(names.kick_described);
+        let is_described = |line: &str| line.trim() == names.kick_described;
         assert!(text.lines().any(is_described), "{} in {text}", names.kick_described);
         go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
         let text = reader.details_text();

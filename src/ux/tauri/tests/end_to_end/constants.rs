@@ -76,3 +76,7 @@ pub(crate) const PASTE: &str = "v";
 
 /// The page's call that asks what the window shows.
 pub(crate) const DESCRIBE_CALL: &str = "describe";
+/// A set with a drum voice pattern whose notes are in the drums' octave, and the pattern's name.
+pub(crate) const DRUM_VOICE_SET: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/learning/09_groove.yml");
+pub(crate) const DRUM_VOICE_PATTERN: &str = "kick_snare";

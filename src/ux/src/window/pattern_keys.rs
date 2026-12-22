@@ -11,6 +11,7 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_drawing::pattern::scroll::RollTop;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
@@ -83,7 +84,7 @@ impl UiWindow {
 
     /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so
     /// that the keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto
-    /// its scale's root in the default octave on the first step, the roll scrolled to center that row; on the Grid and
+    /// its scale's root in the default octave on the first step, the roll scrolled to where it opens; on the Grid and
     /// the Kit onto the first step. Nothing on a tab of the pattern's settings or another page.
     pub(crate) fn land_in_drawing(&mut self) {
         let document = &self.session.document;
@@ -97,7 +98,7 @@ impl UiWindow {
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
         visit.cursor = Some(place);
-        let scroll = PatternScroll { top_pitch: None, ..self.pattern_scroll() };
+        let scroll = PatternScroll { roll_top: RollTop::Opening, ..self.pattern_scroll() };
         self.store_pattern_scroll(scroll);
     }
 
@@ -119,7 +120,7 @@ impl UiWindow {
         visit.cursor = Some(place);
         self.session.navigation.give_keys(KeyRegion::Page);
         if is_centered {
-            let scroll = PatternScroll { top_pitch: None, ..self.pattern_scroll() };
+            let scroll = PatternScroll { roll_top: RollTop::Centered, ..self.pattern_scroll() };
             self.store_pattern_scroll(scroll);
         }
     }

@@ -21,11 +21,10 @@ use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Whether the pattern shown, as its piano roll draws it, answers yes to a question of the roll's, such as whether
-    /// it plays chords; false off a pattern's page.
-    pub(crate) fn shown_roll_has(&self, question: impl Fn(&Roll<'_>) -> bool) -> bool {
-        let scope = self.session.document.scope();
-        self.shown_pattern().is_some_and(|shown| question(&Roll::of(scope, &shown.name)))
+    /// The pattern shown as its piano roll draws it; none off a pattern's page.
+    pub(crate) fn shown_roll(&self) -> Option<Roll<'_>> {
+        let shown = self.shown_pattern()?;
+        Some(Roll::of(self.session.document.scope(), &shown.name))
     }
 
     /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first where

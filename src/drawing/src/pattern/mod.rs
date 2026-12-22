@@ -20,19 +20,18 @@ use llamatron_model::pages::pattern_cursor::PatternCursor;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
 
-use crate::pattern::scroll::steps_window;
+use crate::pattern::scroll::{steps_window, RollTop};
 use crate::pattern::steps::StepsGrid;
 use crate::text::cell_width;
 use crate::LABEL_GAP;
 
 /// How far a pattern's drawing is scrolled: the first step on screen, which the roll and the steps share, the roll's
-/// highest pitch on screen (none until the roll first places it), a kit's first line of voices on screen, and the
-/// play head's step the steps on screen follow in place of the cursor's, where they follow the play head (none where
-/// they follow the cursor).
+/// highest row on screen, a kit's first line of voices on screen, and the play head's step the steps on screen follow in
+/// place of the cursor's, where they follow the play head (none where they follow the cursor).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PatternScroll {
     pub first_step: usize,
-    pub top_pitch: Option<i64>,
+    pub roll_top: RollTop,
     pub first_line: usize,
     pub play_head_step: Option<usize>,
 }

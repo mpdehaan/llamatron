@@ -4,6 +4,7 @@
 //! Converts between a pattern's notes and the piano roll's rows, and gives each row its label.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
@@ -24,7 +25,7 @@ use crate::objects::pattern::notes::{
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
-use crate::objects::setlist::shown::{shown_note_name, shown_octave};
+use crate::objects::setlist::shown::{drums_from, shown_note_name, shown_octave};
 use crate::objects::setlist::Setlist;
 use crate::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use crate::values::scale::SPELLING_OCTAVE;
@@ -407,6 +408,12 @@ impl<'a> Roll<'a> {
                 )
             })
             .collect()
+    }
+
+    /// The rows of the octave the set plays its drums in, on a drum voice's roll; none on a melodic pattern's.
+    pub fn drum_octave(&self) -> Option<Range<i64>> {
+        let lowest = drums_from(self.setlist);
+        (self.pitches == RollPitches::HalfSteps).then(|| lowest..lowest + HALF_STEPS_PER_OCTAVE)
     }
 
     pub fn starts_an_octave(&self, pitch: i64) -> bool {

@@ -51,6 +51,8 @@ mod chords_editor_tests;
 #[cfg(test)]
 mod clip_patterns_dragging_tests;
 #[cfg(test)]
+mod cursor_lines_tests;
+#[cfg(test)]
 mod dragging_tests;
 #[cfg(test)]
 mod drum_roll_tests;

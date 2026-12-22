@@ -30,6 +30,10 @@ pub enum Role {
     ValueError,
     /// The drawing's own cursor, shown while the page's cursor is in the drawing.
     Cursor,
+    /// The glass left clear just inside the cursor's frame, so that the frame is seen on a note longer than its cell.
+    CursorGap,
+    /// The row and the column of a grid the cursor stands in, lit from end to end.
+    CursorLine,
     ChordKey,
     ScaleKey,
     OutsideKey,
@@ -63,6 +67,8 @@ pub enum Role {
     OctaveBoundary,
     /// The line under a pitch's row, where no octave's boundary stands.
     PitchLine,
+    /// A row of a drum voice's piano roll outside the octave its drum is played in.
+    OutsideRow,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
     /// A kit's hit, a box filling its cell, by how hard it is.

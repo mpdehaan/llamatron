@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sentence that describes a step of a pattern: the note it plays and in which scale, its gate and its chord.
+//! The sentence that describes a step of a pattern: the note it plays and in which scale, its gate where its instrument
+//! plays notes' lengths, and its chord.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -26,17 +27,26 @@ use crate::values::note::{Expression, Note, Spelling};
 const REFERENCE_OCTAVE: i64 = 5;
 
 /// The sentence describing a step of the roll's pattern, played in a song: an empty or tied step said as such, else the
-/// note it plays (or that it grabs), its scale, its gate with its dot, and its chord.
+/// note it plays (or that it grabs), its scale, its gate with its dot, and its chord. Where the roll offers no lengths,
+/// no gate is said and a tied step, drawn as an empty cell, is empty.
 pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
     let number = step + 1;
     if !notes::has_sound(roll.pattern, step) {
-        let tied = value(roll.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true);
+        let tied = roll.plays_lengths()
+            && value(roll.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true);
         return named(
             if tied { messages::MSG_DESCRIBE_TIED } else { messages::MSG_DESCRIBE_EMPTY },
             &[(fill::STEP, number.into())],
         );
     }
     let sound = sound_text(roll, song, step);
+    let gate = match roll.plays_lengths() {
+        true => named(
+            messages::MSG_DESCRIBE_GATE,
+            &[(fill::GATE, gate_text(roll, step).as_str().into())],
+        ),
+        false => String::new(),
+    };
     let chord = value(roll.pattern, PatternRowWords::CHORD, step)
         .map(data_text)
         .map_or(String::new(), |chord| {
@@ -47,7 +57,7 @@ pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
         &[
             (fill::STEP, number.into()),
             (fill::SOUND, sound.as_str().into()),
-            (fill::GATE, gate_text(roll, step).as_str().into()),
+            (fill::GATE, gate.as_str().into()),
             (fill::CHORD, chord.as_str().into()),
         ],
     )

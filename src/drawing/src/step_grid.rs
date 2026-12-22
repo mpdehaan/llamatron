@@ -49,6 +49,14 @@ impl StepGridPart {
         matches!(self, StepGridPart::Row(row) if row.heading)
     }
 
+    /// The line of the cell the cursor is on, the part drawn from a line; none where the cursor is on no cell of it.
+    fn cursor_line(&self, top: u32) -> Option<u32> {
+        match self {
+            StepGridPart::Row(row) => row.selected.map(|at| top + at as u32),
+            StepGridPart::Rule(_) | StepGridPart::StepNumbers => None,
+        }
+    }
+
     /// Whether the part's lines hold cells, which the lines between steps run down: the step numbers or a row that is
     /// not a heading.
     fn has_cells(&self) -> bool {
@@ -60,11 +68,30 @@ impl StepGridPart {
     }
 }
 
+/// The dots down a grid's lines of cells, from the first to the last, each end reaching the middle of a rule next to it;
+/// none where no part has cells.
+fn cells_span(
+    placed: &[(u32, &StepGridPart)],
+    rules: &[(u32, RuledLineKind)],
+) -> Option<(u32, u32)> {
+    let cells = placed.iter().filter(|(_, part)| part.has_cells());
+    let mut lines = cells.flat_map(|(line, part)| *line..line + part.height() as u32);
+    let first = lines.next()?;
+    let last = lines.last().unwrap_or(first);
+    let is_rule = |line: u32| rules.iter().any(|(at, _)| *at == line);
+    let top =
+        if first > 0 && is_rule(first - 1) { line_middle(first - 1) } else { first * DOTS_DOWN };
+    let bottom = if is_rule(last + 1) { line_middle(last + 1) } else { (last + 1) * DOTS_DOWN };
+    Some((top, bottom))
+}
+
 /// `first` to `last` are the steps on screen.
 pub struct StepGrid {
     pub parts: Vec<StepGridPart>,
     pub first: usize,
     pub last: usize,
+    /// The step the cursor is on, whose column is lit in every part of a grid cut into sections.
+    pub cursor_step: usize,
     pub beats: BeatSteps,
     pub widths: PatternGridWidths,
 }
@@ -84,6 +111,7 @@ impl StepGrid {
             parts,
             first: self.first,
             last: self.last,
+            cursor_step: self.cursor_step,
             beats: self.beats.clone(),
             widths: self.widths,
         }
@@ -110,8 +138,8 @@ impl StepGrid {
     }
 
     /// The grid's shapes over its text, which a drawing holds from a line: where the line of the moment playing can
-    /// stand, down its rows; its rules and the frame's sides; the lines between its
-    /// steps down its cells, reaching the middle of a rule next to them; and the cursor's outline.
+    /// stand, down its rows; the cursor's row and column lit; its rules and the frame's sides; the lines between its
+    /// steps down its cells, reaching the middle of a rule next to them; and the cursor's frame.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let columns = self.columns();
         let placed = self.placed_parts(top as u32);
@@ -131,17 +159,26 @@ impl StepGrid {
             })
             .collect();
         let end = placed.last().map_or(top as u32, |(line, part)| line + part.height() as u32);
+        let cells = cells_span(&placed, &rules);
+        if let Some(cells) = cells {
+            let cursor = placed.iter().find_map(|(line, part)| part.cursor_line(*line));
+            let lit = columns.cursor_lines(self.cursor_step, cursor, cells);
+            drawing.primitives.extend(lit);
+        }
         columns.add_frame(drawing, &rules, (top as u32, end));
-        self.add_step_lines(drawing, &placed, &rules);
+        if let Some(cells) = cells {
+            let lines = columns.line_steps().filter_map(|step| columns.step_line(step, cells));
+            drawing.primitives.extend(lines);
+        }
         for (line, part) in &placed {
             let StepGridPart::Row(row) = part else { continue };
             self.add_gauge(drawing, row, *line);
             let filled =
                 row.filled.iter().filter_map(|(step, role)| columns.cell_box(*step, *line, *role));
             drawing.primitives.extend(filled);
-            let outline =
-                row.selected.and_then(|(step, at)| columns.cell_outline(step, line + at as u32));
-            drawing.primitives.extend(outline);
+            let frame =
+                part.cursor_line(*line).map(|at| columns.cursor_frame(self.cursor_step, at));
+            drawing.primitives.extend(frame.into_iter().flatten());
         }
         drawing.widen_to_shapes();
     }
@@ -161,30 +198,6 @@ impl StepGrid {
                 .filter_map(|(line, fill)| bar_box(*fill, line, (column, self.widths.cell)));
             drawing.primitives.extend(bars);
         }
-    }
-
-    /// The line at the left of each step, down the grid's lines of cells from the first to the last, each end reaching
-    /// the middle of a rule next to it.
-    fn add_step_lines(
-        &self,
-        drawing: &mut Drawing,
-        placed: &[(u32, &StepGridPart)],
-        rules: &[(u32, RuledLineKind)],
-    ) {
-        let cells = placed.iter().filter(|(_, part)| part.has_cells());
-        let mut lines = cells.flat_map(|(line, part)| *line..line + part.height() as u32);
-        let Some(first) = lines.next() else { return };
-        let last = lines.last().unwrap_or(first);
-        let is_rule = |line: u32| rules.iter().any(|(at, _)| *at == line);
-        let top = if first > 0 && is_rule(first - 1) {
-            line_middle(first - 1)
-        } else {
-            first * DOTS_DOWN
-        };
-        let bottom = if is_rule(last + 1) { line_middle(last + 1) } else { (last + 1) * DOTS_DOWN };
-        let columns = self.columns();
-        let lines = columns.line_steps().filter_map(|step| columns.step_line(step, (top, bottom)));
-        drawing.primitives.extend(lines);
     }
 
     /// The lines the grid draws its section headings on, from its top.
@@ -242,9 +255,9 @@ impl StepGrid {
         if row.heading {
             return self.cursor_heading(row, top);
         }
-        let (step, line) = row.selected?;
+        let line = row.selected?;
         Some(WidgetArea {
-            left: self.widths.cell_column(self.first, step)?,
+            left: self.widths.cell_column(self.first, self.cursor_step)?,
             top: top + line,
             size: Size { width: self.widths.cell, height: 1 },
         })
@@ -303,7 +316,7 @@ mod tests {
             cells,
             first,
             last,
-            selected: Some((cursor_step, 0)),
+            selected: Some(0),
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
@@ -318,6 +331,7 @@ mod tests {
             ],
             first,
             last,
+            cursor_step,
             beats: BeatSteps::default(),
             widths: PatternGridWidths::with_label(label_width),
         }
@@ -456,6 +470,7 @@ mod tests {
             parts: vec![StepGridPart::StepNumbers, StepGridPart::Row(Box::new(row))],
             first,
             last,
+            cursor_step: CURSOR_STEP,
             beats: BeatSteps::default(),
             widths: PatternGridWidths::with_label(label_width),
         };

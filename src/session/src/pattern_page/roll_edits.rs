@@ -12,11 +12,13 @@ use llamatron_model::objects::pattern::Pattern;
 use crate::pattern_page::PatternPage;
 
 /// A note of the piano roll dragged by the pointer, by the step it starts on: by its body, so that it starts on another
-/// step at another pitch, or by its right edge, so that it ends on another step.
+/// step at another pitch, by its right edge, so that it ends on another step, or from an empty cell, which draws it from
+/// there to its last step, the entry size long where it has none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RollDrag {
     Move { start: usize, to: usize, pitch: i64 },
     Stretch { start: usize, last: usize },
+    Draw { start: usize, pitch: i64, last: Option<usize> },
 }
 
 impl PatternPage<'_> {
@@ -42,13 +44,16 @@ impl RollDrag {
     /// The drag as the model makes it of a pattern as it stood when the drag began, its pitch the roll's note; a move
     /// to another pitch than the cursor's, where the drag's step before left it, is a new pitch to be heard.
     pub fn to_note_drag(self, page: &PatternPage<'_>, before: &Pattern) -> NoteDrag {
+        let note_at = |pitch| Roll::of(page.document.scope(), page.name).note_at(pitch);
         let (shape, is_new_pitch) = match self {
             RollDrag::Move { start, to, pitch } => {
-                let note = Roll::of(page.document.scope(), page.name).note_at(pitch);
                 let is_new_pitch = page.view.pitch().is_some_and(|last| last != pitch);
-                (DragShape::Move(NoteMove { start, to, note }), is_new_pitch)
+                (DragShape::Move(NoteMove { start, to, note: note_at(pitch) }), is_new_pitch)
             }
             RollDrag::Stretch { start, last } => (DragShape::Stretch { start, last }, false),
+            RollDrag::Draw { start, pitch, last } => {
+                (DragShape::Draw { note: note_at(pitch), start, last }, false)
+            }
         };
         NoteDrag { name: page.name.to_string(), before: before.clone(), shape, is_new_pitch }
     }
