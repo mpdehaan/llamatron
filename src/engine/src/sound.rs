@@ -412,7 +412,7 @@ pub(crate) fn triad_above(
     scale: &llamatron_model::values::scale::Scale,
 ) -> Option<Vec<i64>> {
     let steps = scale.scale_type().shape();
-    let place = (note.midi - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let place = scale.half_steps_above_root(note.midi);
     let index = steps.iter().position(|step| *step == place)? as i64;
     let size = steps.len() as i64;
     Some(

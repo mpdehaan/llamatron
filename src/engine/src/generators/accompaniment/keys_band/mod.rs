@@ -176,7 +176,7 @@ fn scale_interval(root: i64, scale: Option<&Scale>, steps: usize) -> Option<i64>
     if shape.len() != SEVEN_NOTE_SCALE {
         return None;
     }
-    let above_key = (root - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let above_key = scale.half_steps_above_root(root);
     let place = shape.iter().position(|offset| *offset == above_key)?;
     let other = shape[(place + steps) % SEVEN_NOTE_SCALE];
     Some((other - shape[place]).rem_euclid(HALF_STEPS_PER_OCTAVE))

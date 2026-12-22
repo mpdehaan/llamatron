@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_music_theory::constants::units::MINOR_THIRD;
+use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, MINOR_THIRD};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, marks, messages, TemplateValue};
 
@@ -134,5 +134,10 @@ impl Scale {
 
     pub fn scale_type(&self) -> ScaleType {
         self.kind
+    }
+
+    /// How many half steps a note, by its MIDI number, lies above the root nearest below it, in whatever octave.
+    pub fn half_steps_above_root(&self, midi: i64) -> i64 {
+        (midi - self.root.midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE)
     }
 }

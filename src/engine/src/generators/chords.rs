@@ -371,7 +371,7 @@ impl Progression {
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.
 fn place_in(midi: i64, scale: &Scale) -> (i64, i64) {
     let shape = scale.scale_type().shape();
-    let within = (midi - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let within = scale.half_steps_above_root(midi);
     let place = scale_place(shape, within);
     (place as i64, within - shape[place])
 }
@@ -467,7 +467,7 @@ pub(crate) fn to_followed_chord(note: NoteSound, chord: &HeardChord, scale: &Sca
     let (root, _) = chord;
     let (steps, extra) = place_in(*root, scale);
     let moved = if extra != 0 {
-        note.half_step((root - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE))
+        note.half_step(scale.half_steps_above_root(*root))
             .ok_or_else(|| NoteRangeError(String::new()))
     } else {
         along_scale(note, steps, Some(scale))
