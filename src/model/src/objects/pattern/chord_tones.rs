@@ -14,7 +14,6 @@ use crate::file::constants::file_format::{
     Accidental, PatternRowWords, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
 };
 use crate::fundamentals::chord_text::{borrowed, own_half_steps, with_tensions, ChordScale};
-use crate::fundamentals::fixed_chords::fixed_chord;
 use crate::fundamentals::role_of;
 use crate::fundamentals::tables::chord_shapes;
 use crate::objects::choices::note_doubling::NoteDoubling;
@@ -39,27 +38,14 @@ fn accidental_steps(accidental: Option<&str>) -> i64 {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(crate) struct SpelledDegree<'a> {
-    pub(crate) degree: i64,
-    pub(crate) octave: i64,
-    pub(crate) accidental: Option<&'a str>,
-}
-
-pub(crate) fn degree_above(
+fn degree_above(
     scale: &ChordScale,
-    from: &SpelledDegree<'_>,
+    from: &SpelledDegreeTuple,
     half_steps: i64,
 ) -> Option<SpelledDegreeTuple> {
-    let SpelledDegree { degree, octave, accidental } = *from;
     let steps = &scale.shape;
     let length = steps.len() as i64;
-    let (octaves_up, place) =
-        ((degree - MIN_DEGREE).div_euclid(length), (degree - MIN_DEGREE).rem_euclid(length));
-    let total = (octave + octaves_up) * HALF_STEPS_PER_OCTAVE
-        + steps[place as usize]
-        + accidental_steps(accidental)
-        + half_steps;
+    let total = tone_half_steps(from, scale) + half_steps;
     let (tone_octave, within) =
         (total.div_euclid(HALF_STEPS_PER_OCTAVE), total.rem_euclid(HALF_STEPS_PER_OCTAVE));
     let below = steps.iter().rposition(|step| *step <= within).unwrap_or(0);
@@ -92,6 +78,28 @@ pub fn value_text(pattern: &Pattern, row: &str, step: usize) -> Option<String> {
     }
 }
 
+/// The scale a step's notes are of: the scale type its Scale row borrows, on the root of the clip's scale, else the
+/// clip's scale; none where the clip has none.
+pub(crate) fn step_scale(
+    pattern: &Pattern,
+    step: usize,
+    scale: Option<&ChordScale>,
+) -> Option<ChordScale> {
+    borrowed(scale, value(pattern, PatternRowWords::CHORD_SCALE, step).and_then(Data::as_str))
+}
+
+/// How many half steps above the scale's root in octave 0 a note spelled in the scale is.
+pub(crate) fn tone_half_steps(tone: &SpelledDegreeTuple, scale: &ChordScale) -> i64 {
+    let (degree, octave, accidental) = tone;
+    let length = scale.shape.len() as i64;
+    let (octaves_up, place) =
+        ((degree - MIN_DEGREE).div_euclid(length), (degree - MIN_DEGREE).rem_euclid(length));
+    (octave + octaves_up) * HALF_STEPS_PER_OCTAVE
+        + scale.shape[place as usize]
+        + accidental_steps(accidental.as_deref())
+}
+
+/// The notes a step's chord and its Bass add to its root, spelled in the step's own scale, which `step_scale` gives.
 pub fn chord_tones(
     pattern: &Pattern,
     step: usize,
@@ -142,7 +150,18 @@ pub fn chord_tones(
         value_text(pattern, PatternRowWords::DOUBLE, step).as_deref(),
     );
     let bass = bass_tones(pattern, step, &root, scale);
-    add_bass_tones(&root, tones, inverted, &bass)
+    let bass = tones_below(&sounding_tones(&root, &tones, inverted), bass, scale);
+    tones.into_iter().chain(bass).collect()
+}
+
+/// The notes a step sounds: its chord's tones, and its root where they do not hold it already.
+fn sounding_tones(
+    root: &SpelledDegreeTuple,
+    tones: &[SpelledDegreeTuple],
+    inverted: bool,
+) -> Vec<SpelledDegreeTuple> {
+    let root = (!inverted).then_some(root);
+    root.into_iter().chain(tones).cloned().collect()
 }
 
 #[derive(Clone, Copy)]
@@ -150,12 +169,6 @@ struct StepChord<'c> {
     root: &'c SpelledDegreeTuple,
     symbol: &'c str,
     omitted: &'c [&'c str],
-}
-
-#[derive(Clone, Copy)]
-struct BorrowedParts<'b> {
-    tensions: &'b [String],
-    kind: Option<&'b str>,
 }
 
 fn tones_above(
@@ -171,13 +184,9 @@ fn tones_above(
         .map_or(Vec::new(), |tensions| {
             tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
         });
-    let kind = value_text(pattern, PatternRowWords::CHORD_SCALE, step);
-    let leaves_scale = !tensions.is_empty() || kind.is_some();
-    if let Some(scale) = scale.filter(|_| leaves_scale) {
-        let borrowed_parts = BorrowedParts { tensions: &tensions, kind: kind.as_deref() };
-        return Some(tones_outside_scale(scale, chord, &borrowed_parts));
-    }
-    if let Some((_, scale_steps)) = SCALE_CHORDS.iter().find(|(name, _)| *name == symbol) {
+    let has_only_scale_notes = scale.is_none() || tensions.is_empty();
+    let scale_chord = SCALE_CHORDS.iter().find(|(name, _)| *name == symbol);
+    if let Some((_, scale_steps)) = scale_chord.filter(|_| has_only_scale_notes) {
         let role = |above: i64| lookup(&SCALE_CHORD_ROLES, &above).copied();
         return Some(
             scale_steps
@@ -190,48 +199,18 @@ fn tones_above(
         );
     }
     let scale = scale?;
-    let half_steps = fixed_chord(symbol)?;
-    let root = SpelledDegree { degree, octave, accidental: accidental.as_deref() };
+    let own_steps = own_half_steps(Some(scale), degree, Some(symbol), None);
+    let own = own_steps.len();
     Some(
-        half_steps
-            .iter()
-            .filter(|steps| role_of(**steps).is_none_or(|role| !omitted.contains(&role)))
-            .filter_map(|steps| degree_above(scale, &root, *steps))
+        with_tensions(own_steps, &tensions)
+            .into_iter()
+            .enumerate()
+            .filter(|(place, steps)| {
+                *place >= own || role_of(*steps).is_none_or(|role| !omitted.contains(&role))
+            })
+            .filter_map(|(_, steps)| degree_above(scale, root, steps))
             .collect(),
     )
-}
-
-fn tones_outside_scale(
-    scale: &ChordScale,
-    chord: &StepChord<'_>,
-    borrowed_parts: &BorrowedParts<'_>,
-) -> Vec<SpelledDegreeTuple> {
-    let StepChord { root, symbol, omitted } = *chord;
-    let BorrowedParts { tensions, kind } = *borrowed_parts;
-    let (degree, octave, accidental) = root.clone();
-    let source = borrowed(Some(scale), kind).unwrap_or_else(|| scale.clone());
-    let at = |shape: &[i64]| {
-        let length = shape.len() as i64;
-        (degree - MIN_DEGREE).div_euclid(length) * HALF_STEPS_PER_OCTAVE
-            + shape[(degree - MIN_DEGREE).rem_euclid(length) as usize]
-            + accidental_steps(accidental.as_deref())
-    };
-    let root_steps = at(&source.shape);
-    let own_steps = own_half_steps(Some(&source), degree, Some(symbol), None);
-    let own = own_steps.len();
-    let mut above: Vec<i64> = with_tensions(own_steps, tensions)
-        .into_iter()
-        .enumerate()
-        .filter(|(place, steps)| {
-            *place >= own || role_of(*steps).is_none_or(|role| !omitted.contains(&role))
-        })
-        .map(|(_, steps)| steps)
-        .collect();
-    if root_steps != at(&scale.shape) {
-        above.insert(0, 0);
-    }
-    let first = SpelledDegree { degree: MIN_DEGREE, octave, accidental: None };
-    above.iter().filter_map(|steps| degree_above(scale, &first, root_steps + steps)).collect()
 }
 
 fn inverted_rootless(tones: &[SpelledDegreeTuple], inversion: usize) -> Vec<SpelledDegreeTuple> {
@@ -274,11 +253,7 @@ fn doubled_tones(
     let Some(doubling) = doubling.and_then(NoteDoubling::from_word) else {
         return tones;
     };
-    let sounding: Vec<SpelledDegreeTuple> = if inverted {
-        tones.clone()
-    } else {
-        std::iter::once(root.clone()).chain(tones.iter().cloned()).collect()
-    };
+    let sounding = sounding_tones(root, &tones, inverted);
     let mut added: Vec<SpelledDegreeTuple> = Vec::new();
     for (degree, octave, accidental) in doubling.doubled(&sounding) {
         let tone = (*degree, octave + doubling.octaves(), accidental.clone());
@@ -318,35 +293,23 @@ fn bass_tones(
     vec![tone]
 }
 
-fn add_bass_tones(
-    root: &SpelledDegreeTuple,
-    tones: Vec<SpelledDegreeTuple>,
-    inverted: bool,
-    bass: &[SpelledDegreeTuple],
+/// The Bass's notes moved together by octaves, the first to the nearest octave below the lowest note that sounds.
+fn tones_below(
+    sounding: &[SpelledDegreeTuple],
+    bass: Vec<SpelledDegreeTuple>,
+    scale: Option<&ChordScale>,
 ) -> Vec<SpelledDegreeTuple> {
-    let Some((degree, octave, accidental)) = bass.first().cloned() else {
-        return tones;
+    let per_octave = scale.map_or(DIATONIC_NOTES, |_| HALF_STEPS_PER_OCTAVE);
+    let height = |tone: &SpelledDegreeTuple| match scale {
+        Some(scale) => tone_half_steps(tone, scale),
+        None => tone.1 * DIATONIC_NOTES + tone.0,
     };
-    let sounding: Vec<SpelledDegreeTuple> = if inverted {
-        tones.clone()
-    } else {
-        std::iter::once(root.clone()).chain(tones.iter().cloned()).collect()
+    let lowest = sounding.iter().map(height).min();
+    let Some((first, lowest)) = bass.first().map(height).zip(lowest) else {
+        return bass;
     };
-    let lowest = sounding
-        .iter()
-        .map(|(degree, octave, _)| (*octave, *degree))
-        .min()
-        .unwrap_or((octave, degree));
-    let mut octave = octave;
-    while (octave, degree) >= lowest {
-        octave -= 1;
-    }
-    while (octave + 1, degree) < lowest {
-        octave += 1;
-    }
-    let mut placed = vec![(degree, octave, accidental.clone())];
-    if bass.len() > 1 {
-        placed.push((degree, octave - 1, accidental));
-    }
-    tones.into_iter().chain(placed).collect()
+    let moved = (lowest - 1 - first).div_euclid(per_octave);
+    bass.into_iter()
+        .map(|(degree, octave, accidental)| (degree, octave + moved, accidental))
+        .collect()
 }

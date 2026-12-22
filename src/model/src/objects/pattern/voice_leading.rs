@@ -8,13 +8,14 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
-use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::fundamentals::chord_text::ChordScale;
 use crate::fundamentals::voice_leading::{inversion, movement};
-use crate::objects::pattern::chord_tones::{chord_tones, SpelledDegreeTuple};
+use crate::objects::pattern::chord_tones::{
+    chord_tones, step_scale, tone_half_steps, SpelledDegreeTuple,
+};
 use crate::objects::pattern::notes::value;
-use crate::objects::pattern::rows::{INVERSIONS, MIN_DEGREE};
+use crate::objects::pattern::rows::INVERSIONS;
 use crate::objects::pattern::Pattern;
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
@@ -26,19 +27,6 @@ fn voice_chord(pitches: &[i64], number: usize, shift: i64) -> Vec<i64> {
         .into_iter()
         .map(|pitch| pitch + shift * HALF_STEPS_PER_OCTAVE)
         .collect()
-}
-
-fn tone_half_steps(tone: &SpelledDegreeTuple, scale: &ChordScale) -> i64 {
-    let (degree, octave, accidental) = tone;
-    let length = scale.shape.len() as i64;
-    let (octaves_above, position) =
-        ((degree - MIN_DEGREE).div_euclid(length), (degree - MIN_DEGREE).rem_euclid(length));
-    let shift = match accidental.as_deref() {
-        Some("#") => 1,
-        Some(file_format::Accidental::FLAT) => -1,
-        _ => 0,
-    };
-    (octave + octaves_above) * HALF_STEPS_PER_OCTAVE + scale.shape[position as usize] + shift
 }
 
 fn octave_at(pattern: &Pattern, step: usize, default_octave: i64) -> i64 {
@@ -59,12 +47,15 @@ fn chord_pitches(
         .map(str::to_string);
     let mut rooted = pattern.clone();
     rooted.set_value(PatternRowWords::INVERSION, step, None)?;
-    let tones = chord_tones(&rooted, step, octave, Some(scale));
+    let Some(scale) = step_scale(pattern, step, Some(scale)) else {
+        return Ok(Vec::new());
+    };
+    let tones = chord_tones(&rooted, step, octave, Some(&scale));
     if tones.is_empty() {
         return Ok(Vec::new());
     }
     let root: SpelledDegreeTuple = (degree, octave, accidental);
-    Ok(std::iter::once(&root).chain(&tones).map(|tone| tone_half_steps(tone, scale)).collect())
+    Ok(std::iter::once(&root).chain(&tones).map(|tone| tone_half_steps(tone, &scale)).collect())
 }
 
 fn nearest_voicing(

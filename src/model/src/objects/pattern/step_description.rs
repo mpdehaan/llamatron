@@ -8,15 +8,15 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{fill, messages, named};
 
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::choices::step_dot::StepDot;
-use crate::objects::pattern::notes::{self, letter_name, scale_half_steps, scale_root, value};
+use crate::objects::pattern::chord_tones::{step_scale, tone_half_steps};
+use crate::objects::pattern::notes::{self, letter_name, scale_root, value};
 use crate::objects::pattern::roll::Roll;
-use crate::objects::pattern::rows::{MAX_GATE, MIN_DEGREE};
+use crate::objects::pattern::rows::MAX_GATE;
 use crate::objects::setlist::shown::shown_note_name;
 use crate::objects::song::{self, Song};
 use crate::pages::pattern_rows::data_text;
@@ -122,18 +122,10 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         return Some(shown_note_name(setlist, Spelling { name: &name, octave }));
     }
     let scale = scale?;
-    let half_steps = scale_half_steps(setlist, scale);
-    let degree = degree.as_i64()?;
-    let (octaves_up, place) = (
-        (degree - MIN_DEGREE).div_euclid(half_steps.len() as i64),
-        (degree - MIN_DEGREE).rem_euclid(half_steps.len() as i64),
-    );
-    let shift = match accidental {
-        file_format::Accidental::SHARP => 1,
-        file_format::Accidental::FLAT => -1,
-        _ => 0,
-    };
-    let moved = half_steps[place as usize] + octaves_up * HALF_STEPS_PER_OCTAVE + shift;
+    let own_scale = setlist.named_scale(scale)?.chord_scale();
+    let step_scale = step_scale(roll.pattern, step, own_scale.as_ref())?;
+    let in_first_octave = (degree.as_i64()?, 0, Some(accidental.to_string()));
+    let moved = tone_half_steps(&in_first_octave, &step_scale);
     let root = scale_root(setlist, scale);
     let note = Note::new(Spelling { name: &root, octave: REFERENCE_OCTAVE }, Expression::default())
         .ok()?

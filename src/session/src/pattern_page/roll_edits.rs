@@ -35,7 +35,7 @@ impl PatternPage<'_> {
             step,
             note_under_cursor,
             covering,
-            note: roll.note_at(pitch),
+            note: roll.drawn_note(roll.pattern, step, pitch),
         }
     }
 }
@@ -44,15 +44,17 @@ impl RollDrag {
     /// The drag as the model makes it of a pattern as it stood when the drag began, its pitch the roll's note; a move
     /// to another pitch than the cursor's, where the drag's step before left it, is a new pitch to be heard.
     pub fn to_note_drag(self, page: &PatternPage<'_>, before: &Pattern) -> NoteDrag {
-        let note_at = |pitch| Roll::of(page.document.scope(), page.name).note_at(pitch);
+        let roll = Roll::of(page.document.scope(), page.name);
         let (shape, is_new_pitch) = match self {
             RollDrag::Move { start, to, pitch } => {
                 let is_new_pitch = page.view.pitch().is_some_and(|last| last != pitch);
-                (DragShape::Move(NoteMove { start, to, note: note_at(pitch) }), is_new_pitch)
+                let note = roll.moved_note(before, start, pitch);
+                (DragShape::Move(NoteMove { start, to, note }), is_new_pitch)
             }
             RollDrag::Stretch { start, last } => (DragShape::Stretch { start, last }, false),
             RollDrag::Draw { start, pitch, last } => {
-                (DragShape::Draw { note: note_at(pitch), start, last }, false)
+                let note = roll.drawn_note(before, start, pitch);
+                (DragShape::Draw { note, start, last }, false)
             }
         };
         NoteDrag { name: page.name.to_string(), before: before.clone(), shape, is_new_pitch }

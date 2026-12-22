@@ -22,8 +22,7 @@ use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
-use crate::objects::pattern::gate_dots::gate_modifier;
-use crate::objects::pattern::rows::MAX_GATE;
+use crate::objects::pattern::gate_dots::{dotted_gate, GateDot};
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{KIND, ROOT};
 use crate::objects::scene::Scene;
@@ -31,7 +30,6 @@ use crate::objects::setlist::uses::clip_slots_naming;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track;
-use crate::schema::validation::written_length;
 use crate::values::note::semitones_above_c;
 use crate::values::scale::ScaleType;
 
@@ -60,13 +58,39 @@ fn tied_end(pattern: &Pattern, step: usize) -> usize {
     end
 }
 
-pub(crate) fn gate_length(pattern: &Pattern, step: usize) -> Option<Rational> {
-    let gate = value(pattern, PatternRowWords::GATE, step)?;
-    let length = written_length(gate, Rational::whole(MAX_GATE as i128)).ok()?;
-    match value(pattern, PatternRowWords::DOT, step).and_then(Data::as_str) {
-        None => Some(length),
-        Some(modifier) => Some(length * gate_modifier(modifier).unwrap_or(Rational::whole(1))),
+/// Whether ties hold the note of a step.
+fn is_tied(pattern: &Pattern, step: usize) -> bool {
+    tied_end(pattern, step) > step + 1
+}
+
+/// So many steps as a length.
+fn length_of_steps(steps: usize, step_size: Rational) -> Rational {
+    step_size * Rational::whole(steps as i128)
+}
+
+/// How long the note of a step sounds: as long as its ties hold it, else as its gate and its dot say, never past the
+/// pattern's end.
+fn note_length(pattern: &Pattern, step: usize, step_size: Rational) -> Rational {
+    if is_tied(pattern, step) {
+        return length_of_steps(tied_end(pattern, step) - step, step_size);
     }
+    let dot = value(pattern, PatternRowWords::DOT, step).and_then(Data::as_str);
+    let gate = value(pattern, PatternRowWords::GATE, step);
+    let steps_left = (pattern.step_count() as usize).saturating_sub(step);
+    dotted_gate(gate, dot.and_then(GateDot::named), step_size)
+        .min(length_of_steps(steps_left, step_size))
+}
+
+/// Make a note that no tie holds last a length, written as its gate, left out where the note lasts one step.
+fn set_note_length(
+    pattern: &mut Pattern,
+    step: usize,
+    length: Rational,
+    step_size: Rational,
+) -> EditResult {
+    let gate = (length != step_size).then(|| Data::text(&length.to_string()));
+    set_step_value(pattern, PatternRowWords::GATE, step, gate)?;
+    set_step_value(pattern, PatternRowWords::DOT, step, None)
 }
 
 fn round_up_to_steps(length: Rational, step_size: Rational) -> usize {
@@ -79,17 +103,9 @@ fn round_up_to_steps(length: Rational, step_size: Rational) -> usize {
     }
 }
 
+/// How many steps the note of a step sounds in, the last one perhaps only in part.
 pub fn note_span(pattern: &Pattern, step: usize, step_size: Rational) -> usize {
-    let steps = pattern.step_count() as usize;
-    let mut end = tied_end(pattern, step);
-    if let Some(gate) = gate_length(pattern, step) {
-        let reach = step + round_up_to_steps(gate, step_size).max(1);
-        end = end.max(reach.min(steps));
-        while end < steps && is_true(value(pattern, PatternRowWords::TIE, end)) {
-            end += 1;
-        }
-    }
-    end - step
+    round_up_to_steps(note_length(pattern, step, step_size), step_size).max(1)
 }
 
 pub fn covering_notes(pattern: &Pattern, step_size: Rational) -> BTreeMap<usize, usize> {
@@ -106,16 +122,11 @@ pub fn covering_notes(pattern: &Pattern, step_size: Rational) -> BTreeMap<usize,
     covering
 }
 
+/// How much of its last step the note of a step sounds for, where it ends inside it.
 pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Option<Rational> {
-    let gate = gate_length(pattern, step)?;
-    let steps = gate / step_size;
-    let whole = steps.numerator().div_euclid(steps.denominator());
-    if whole * steps.denominator() == steps.numerator()
-        || whole as usize + 1 != note_span(pattern, step, step_size)
-    {
-        return None;
-    }
-    Some(Rational::new(steps.numerator() - whole * steps.denominator(), steps.denominator()))
+    let steps = note_length(pattern, step, step_size) / step_size;
+    let part = steps - Rational::whole(steps.floor());
+    (part != Rational::ZERO).then_some(part)
 }
 
 fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
@@ -308,12 +319,12 @@ pub fn split_note(
     let Some(start) = start_before(pattern, step, step_size) else {
         return Ok(false);
     };
-    let before = step_size * Rational::whole((step - start) as i128);
-    let left = gate_length(pattern, start).map(|gate| gate - before);
-    cut_gate_before(pattern, step, step_size)?;
+    let left = note_length(pattern, start, step_size) - length_of_steps(step - start, step_size);
+    let is_tied = is_tied(pattern, start);
+    cut_note_before(pattern, step, step_size)?;
     pattern.copy_note_without_length(start, step);
-    if let Some(left) = left.filter(|left| *left > Rational::whole(0) && *left != step_size) {
-        set_step_value(pattern, PatternRowWords::GATE, step, Some(Data::text(&left.to_string())))?;
+    if !is_tied {
+        set_note_length(pattern, step, left, step_size)?;
     }
     Ok(true)
 }
@@ -377,30 +388,28 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
     Ok(())
 }
 
-fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> EditResult {
+/// Make the note sounding on a step end there, for another to start on the step in place of the tie it may hold; ties
+/// left before the step set the note's length still.
+fn cut_note_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> EditResult {
     let Some(start) = start_before(pattern, step, step_size) else {
         return Ok(());
     };
-    let Some(gate) = gate_length(pattern, start) else {
-        return Ok(());
-    };
-    if start + round_up_to_steps(gate, step_size) <= step {
+    if tied_end(pattern, start).min(step) > start + 1 {
         return Ok(());
     }
-    set_step_value(
-        pattern,
-        PatternRowWords::GATE,
-        start,
-        Some(Data::text(&(step_size * Rational::whole((step - start) as i128)).to_string())),
-    )?;
-    set_step_value(pattern, PatternRowWords::DOT, start, None)
+    set_note_length(pattern, start, length_of_steps(step - start, step_size), step_size)
+}
+
+/// Whether a chord starts on a step, which takes the pitch of a note drawn there and leaves the rest of the step as it
+/// was.
+pub(crate) fn starts_chord(pattern: &Pattern, step: usize) -> bool {
+    value(pattern, PatternRowWords::DEGREE, step).is_some()
+        && value(pattern, PatternRowWords::CHORD, step).is_some()
 }
 
 pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> EditResult {
     let NoteSpan { step, length, step_size } = *span;
-    let starts_chord = value(pattern, PatternRowWords::DEGREE, step).is_some()
-        && value(pattern, PatternRowWords::CHORD, step).is_some();
-    if starts_chord {
+    if starts_chord(pattern, step) {
         set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
         set_step_value(pattern, PatternRowWords::OCTAVE, step, Some(Data::whole(note.octave)))?;
         return set_step_value(
@@ -410,7 +419,7 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
             note.accidental.map(Data::text),
         );
     }
-    cut_gate_before(pattern, step, step_size)?;
+    cut_note_before(pattern, step, step_size)?;
     let placement = if length < step_size {
         StepPlacement { step, step_count: 1, step_size, gate: Some(length.to_string()) }
     } else {
@@ -420,49 +429,48 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     place_note(pattern, note, placement)
 }
 
+/// Make a note a step longer, or one shorter than a step last the step: a note long by its gate or its dot by a longer
+/// gate, any other by a tie. Whether there was room for it before the next note.
 pub fn lengthen_note(
     pattern: &mut Pattern,
     start: usize,
     step_size: Rational,
 ) -> Result<bool, Refused> {
-    if gate_length(pattern, start).is_some_and(|gate| gate < step_size) {
-        set_step_value(pattern, PatternRowWords::GATE, start, None)?;
-        set_step_value(pattern, PatternRowWords::DOT, start, None)?;
+    let length = note_length(pattern, start, step_size);
+    if length < step_size {
+        set_note_length(pattern, start, step_size, step_size)?;
         return Ok(true);
     }
     let end = start + note_span(pattern, start, step_size);
     if end >= pattern.step_count() as usize || has_sound(pattern, end) {
         return Ok(false);
     }
-    set_step_value(pattern, PatternRowWords::TIE, end, Some(Data::Bool(true)))?;
+    if is_tied(pattern, start) || length == step_size {
+        set_step_value(pattern, PatternRowWords::TIE, end, Some(Data::Bool(true)))?;
+    } else {
+        set_note_length(pattern, start, length + step_size, step_size)?;
+    }
     Ok(true)
 }
 
+/// Make a note a step shorter, by its last tie or by its gate; whether it was longer than a step.
 pub fn shorten_note(
     pattern: &mut Pattern,
     start: usize,
     step_size: Rational,
 ) -> Result<bool, Refused> {
-    let last = start + note_span(pattern, start, step_size) - 1;
-    if last > start && value(pattern, PatternRowWords::TIE, last).is_some_and(|tie| tie.is_true()) {
+    let length = note_length(pattern, start, step_size);
+    if length <= step_size {
+        return Ok(false);
+    }
+    if is_tied(pattern, start) {
+        let last = tied_end(pattern, start) - 1;
         set_step_value(pattern, PatternRowWords::TIE, last, Some(Data::Bool(false)))?;
-        return Ok(true);
+        if is_tied(pattern, start) {
+            return Ok(true);
+        }
     }
-    let Some(gate_text) =
-        value(pattern, PatternRowWords::GATE, start).and_then(Data::as_str).map(str::to_string)
-    else {
-        return Ok(false);
-    };
-    let Ok(gate) = written_length(&Data::text(&gate_text), Rational::whole(MAX_GATE as i128))
-    else {
-        return Ok(false);
-    };
-    if gate <= step_size {
-        return Ok(false);
-    }
-    let shorter = gate - step_size;
-    let gate = (shorter != step_size).then(|| Data::text(&shorter.to_string()));
-    set_step_value(pattern, PatternRowWords::GATE, start, gate)?;
+    set_note_length(pattern, start, length - step_size, step_size)?;
     Ok(true)
 }
 
@@ -487,7 +495,7 @@ pub fn move_note(pattern: &mut Pattern, moved: &NoteMove, step_size: Rational) -
     // What clearing the step changed is the note's own; the rest stays on the step.
     let own: Vec<(&str, Data)> =
         held.into_iter().filter(|(row, data)| value(pattern, row, start) != Some(data)).collect();
-    cut_gate_before(pattern, to, step_size)?;
+    cut_note_before(pattern, to, step_size)?;
     let placement = StepPlacement { step: to, step_count: steps_held, step_size, gate: None };
     place_note(pattern, moved.note.clone(), placement)?;
     for (row, data) in own.into_iter().filter(|(row, _)| !PLACED_ROWS.contains(row)) {

@@ -129,6 +129,8 @@ pub const RENAMED_VOICE: &str = "deep snare";
 /// the tests step onto a MIDI CC.
 pub const MATRIX_TRACK: &str = "lead";
 pub const MATRIX_LANE: usize = 1;
+/// The scale types that the tests' step of a Roll borrows.
+pub const BORROWED_SCALES: [&str; 4] = ["major", "minor", "harmonic_minor", "phrygian"];
 /// The patterns of the clip's Patterns the user found a fault with (2026-12-19), "pattern-9, pattern-1, pattern-9,
 /// foo": the pattern named twice, the one between and the one after.
 pub const REPEATED_PATTERN: &str = "pattern-9";

@@ -6,9 +6,8 @@
 //! a length, the time until the next position of the clip starts, exact, or none for one that takes the clip's note length.
 //! A chord's length is its longest note's.
 
-use llamatron_core::editing::plain::FINEST_NUMBER;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_math::{Number, Rational};
+use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::values::note::{Expression, Note, NoteError, Spelling};
 use llamatron_model::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SHARP_NAMES};
@@ -25,16 +24,6 @@ impl From<NoteRangeError> for NoteError {
     /// A note moved out of the MIDI range is a value refused, in the same words.
     fn from(error: NoteRangeError) -> NoteError {
         ValueError::new(error.0).into()
-    }
-}
-
-/// A number as an exact length: a rational or whole number as it is, a float, or a rational finer than a millionth, as the
-/// nearest length no finer than FINEST_NUMBER, so that three twelfths make a quarter.
-pub(crate) fn exact_length(value: Number) -> Rational {
-    match value {
-        Number::Exact(rational) if rational.denominator() <= FINEST_NUMBER => rational,
-        Number::Whole(whole) => Rational::whole(whole),
-        other => other.to_rational().limit_denominator(FINEST_NUMBER),
     }
 }
 

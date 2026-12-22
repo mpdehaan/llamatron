@@ -16,8 +16,11 @@ use llamatron_strings::{fill, labels, marks, named};
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
+use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::instrument::listened_instrument::listened_instrument;
-use crate::objects::pattern::chord_tones::chord_tones;
+use crate::objects::pattern::chord_tones::{
+    chord_tones, step_scale, tone_half_steps, SpelledDegreeTuple,
+};
 use crate::objects::pattern::notes::{
     self, covering_notes, letter_name, pattern_octave_range, pattern_scale, scale_half_steps,
     scale_root, value, StepNote,
@@ -161,31 +164,26 @@ impl<'a> Roll<'a> {
         if self.grabs(start) || !self.has_chords() {
             return ghosts;
         }
-        let scale = self
-            .scale()
-            .and_then(|name| self.setlist.named_scale(name))
-            .and_then(NamedScale::chord_scale);
-        for (degree, octave, accidental) in
-            chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref())
-        {
-            let (octaves_up, place) = (
-                (degree - MIN_DEGREE).div_euclid(self.size),
-                (degree - MIN_DEGREE).rem_euclid(self.size),
-            );
-            let mut pitch =
-                (octave + octaves_up) * self.per_octave + self.scale_steps[place as usize];
-            if self.scale().is_some() {
-                pitch += match accidental.as_deref() {
-                    Some("#") => 1,
-                    Some(file_format::Accidental::FLAT) => -1,
-                    _ => 0,
-                };
-            }
-            if (0..=self.highest_pitch()).contains(&pitch) {
-                ghosts.insert(pitch);
-            }
-        }
+        let scale = self.scale_of_step(self.pattern, start);
+        let tones = chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref());
+        let pitches = tones.iter().map(|tone| self.tone_pitch(tone, scale.as_ref()));
+        ghosts.extend(pitches.filter(|pitch| (0..=self.highest_pitch()).contains(pitch)));
         ghosts
+    }
+
+    /// The scale the notes of a step of the pattern, as it stands or stood, are of: the one it borrows, else the
+    /// pattern's; none where the rows are no scale's.
+    fn scale_of_step(&self, pattern: &Pattern, step: usize) -> Option<ChordScale> {
+        let scale = self.scale().and_then(|name| self.setlist.named_scale(name));
+        step_scale(pattern, step, scale.and_then(NamedScale::chord_scale).as_ref())
+    }
+
+    /// The row of a note spelled in its step's scale, or in degrees where the pattern plays in no scale.
+    fn tone_pitch(&self, tone: &SpelledDegreeTuple, scale: Option<&ChordScale>) -> i64 {
+        match scale {
+            Some(scale) => tone_half_steps(tone, scale),
+            None => tone.1 * self.per_octave + tone.0 - MIN_DEGREE,
+        }
     }
 
     pub fn is_root_moved_or_omitted(&self, start: usize) -> bool {
@@ -243,20 +241,10 @@ impl<'a> Roll<'a> {
                 None if self.grabs(step) => MIN_DEGREE,
                 None => return None,
             };
-        let (octaves_up, place) = (
-            (degree - MIN_DEGREE).div_euclid(self.size),
-            (degree - MIN_DEGREE).rem_euclid(self.size),
-        );
-        let mut pitch = (self.step_octave(step) + octaves_up) * self.per_octave
-            + self.scale_steps[place as usize];
-        if self.scale().is_some() {
-            pitch += match self.accidental_symbol(step) {
-                Some("#") => 1,
-                Some(file_format::Accidental::FLAT) => -1,
-                _ => 0,
-            };
-        }
-        Some(self.clamp_pitch(pitch))
+        let accidental = self.accidental_symbol(step).map(str::to_string);
+        let tone = (degree, self.step_octave(step), accidental);
+        let scale = self.scale_of_step(self.pattern, step);
+        Some(self.clamp_pitch(self.tone_pitch(&tone, scale.as_ref())))
     }
 
     /// The MIDI note a drum's step plays: its letter, its sign and its octave, as the step sounds it; a grab with no
@@ -277,9 +265,25 @@ impl<'a> Roll<'a> {
         self.scale_steps.contains(&pitch.rem_euclid(self.per_octave))
     }
 
-    /// The note a step holds to sound a row's pitch.
-    pub fn note_at(&self, pitch: i64) -> StepNote {
-        let (degree, octave, accidental) = self.degree_at(pitch);
+    /// The note drawn on a step of the pattern, as it stood before, to sound a row's pitch: a chord there goes on
+    /// borrowing its scale, and any other note takes the pattern's.
+    pub fn drawn_note(&self, before: &Pattern, step: usize, pitch: i64) -> StepNote {
+        match notes::starts_chord(before, step) {
+            true => self.moved_note(before, step, pitch),
+            false => self.note_in(&self.scale_steps, pitch),
+        }
+    }
+
+    /// The note of a step of the pattern, as it stood before, moved to sound a row's pitch: it goes on borrowing its
+    /// scale.
+    pub fn moved_note(&self, before: &Pattern, start: usize, pitch: i64) -> StepNote {
+        let scale = self.scale_of_step(before, start);
+        self.note_in(scale.as_ref().map_or(&self.scale_steps, |scale| &scale.shape), pitch)
+    }
+
+    /// The note that sounds a row's pitch in a scale of these steps above the root.
+    fn note_in(&self, scale_steps: &[i64], pitch: i64) -> StepNote {
+        let (degree, octave, accidental) = self.degree_at(scale_steps, pitch);
         let degree_note = StepNote { degree: Data::whole(degree), octave, accidental };
         match self.pitches {
             RollPitches::HalfSteps => StepNote::from_drum_key(pitch).unwrap_or(degree_note),
@@ -287,22 +291,23 @@ impl<'a> Roll<'a> {
         }
     }
 
-    /// The degree a row's pitch is, its octave, and the sign that raises or lowers the degree to it.
-    fn degree_at(&self, pitch: i64) -> (i64, i64, Option<&'static str>) {
+    /// The degree a row's pitch is in a scale of these steps above the root, its octave, and the sign that raises or
+    /// lowers the degree to it.
+    fn degree_at(&self, scale_steps: &[i64], pitch: i64) -> (i64, i64, Option<&'static str>) {
         let (octave, within) =
             (pitch.div_euclid(self.per_octave), pitch.rem_euclid(self.per_octave));
-        if let Some(place) = self.scale_steps.iter().position(|step| *step == within) {
+        if let Some(place) = scale_steps.iter().position(|step| *step == within) {
             return (place as i64 + MIN_DEGREE, octave, None);
         }
-        let below = self.scale_steps.iter().rposition(|step| *step < within).unwrap_or(0);
-        let above = self.scale_steps.get(below + 1).copied().unwrap_or(self.per_octave);
+        let below = scale_steps.iter().rposition(|step| *step < within).unwrap_or(0);
+        let above = scale_steps.get(below + 1).copied().unwrap_or(self.per_octave);
         let flats = self
             .scale()
             .is_some_and(|scale| scale_root(self.setlist, scale).ends_with(characters::FLAT_MARK));
-        if within - self.scale_steps[below] == 1 && !(flats && above - within == 1) {
+        if within - scale_steps[below] == 1 && !(flats && above - within == 1) {
             return (below as i64 + MIN_DEGREE, octave, Some("#"));
         }
-        let length = self.scale_steps.len();
+        let length = scale_steps.len();
         (
             (below + 1) as i64 % length as i64 + MIN_DEGREE,
             octave + ((below + 1) / length) as i64,
@@ -343,7 +348,7 @@ impl<'a> Roll<'a> {
     /// The label of a row's pitch: its note's name, and its degree where the rows have degrees; its octave and its
     /// degree where the pattern plays in no scale.
     pub fn row_label(&self, pitch: i64) -> String {
-        let (degree, octave, accidental) = self.degree_at(pitch);
+        let (degree, octave, accidental) = self.degree_at(&self.scale_steps, pitch);
         let shown =
             |name: &str, octave: i64| shown_note_name(self.setlist, Spelling { name, octave });
         let label = |note: String, degree: String| {
@@ -355,7 +360,7 @@ impl<'a> Roll<'a> {
         let root = match &self.pitches {
             RollPitches::Scale(scale) => scale_root(self.setlist, scale),
             RollPitches::HalfSteps => {
-                let note = self.note_at(pitch);
+                let note = self.note_in(&self.scale_steps, pitch);
                 let name = letter_name(&note.degree, note.accidental.unwrap_or(""));
                 return label(shown(&name, note.octave), String::new()).trim_end().to_string();
             }

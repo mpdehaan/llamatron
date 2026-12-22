@@ -56,6 +56,8 @@ use crate::realtime::held_keys::trial_instrument;
 use crate::realtime::player::ClipLaunch;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
+#[cfg(feature = "testing")]
+use crate::realtime::timeline::TimelineEvent;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{
     device_of, fluidsynth_port, instrument, routes, PlaybackEnd, Transport,
@@ -335,6 +337,12 @@ impl PatternPreview {
     #[cfg(feature = "testing")]
     pub fn use_test_clock(&mut self, clock: &TestClock) {
         self.transport.use_test_clock(clock);
+    }
+
+    /// The events the preview's sender was given and has not been told to forget, for a test of what is heard.
+    #[cfg(feature = "testing")]
+    pub fn sent_events(&self) -> &[TimelineEvent] {
+        self.transport.sent_events()
     }
 
     /// Stop what the preview plays.

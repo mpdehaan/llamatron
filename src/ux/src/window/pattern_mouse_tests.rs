@@ -33,13 +33,14 @@ use llamatron_session::prompts::Reply;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::testing::constants::BORROWED_SCALES;
 use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
 use crate::window::drum_roll_tests;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
 use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section};
-use crate::window::roll_keys_tests::{is_heard, on_roll};
+use crate::window::roll_keys_tests::{is_heard, on_empty_roll, roll_name};
 use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
@@ -56,20 +57,9 @@ const VOICED_ENTRY: usize = 2;
 const SIXTEENTH: &str = "1/16";
 const QUARTER: &str = "1/4";
 const QUARTER_STEPS: usize = 4;
-
-/// The window on a melodic pattern's Roll, its notes taken away so that the tests' notes have room.
-fn on_empty_roll() -> UiWindow {
-    let mut window = on_roll();
-    let name = roll_name(&window);
-    let cleared = window.session.document.change_pattern(&name, |pattern| {
-        let steps = 0..pattern.step_count() as usize;
-        let cleared = steps.into_iter().try_for_each(|step| pattern.clear_sound(step));
-        cleared.map_err(Refused::from)
-    });
-    assert!(cleared.is_ok(), "the pattern's notes are taken away");
-    assert!(window.session.document.record_edit(), "as an undo step of its own");
-    window
-}
+/// The chord a note that borrows a scale holds, and how many half steps it is dragged down by at most.
+const TRIAD: &str = "3";
+const HALF_STEPS_DRAGGED: i64 = 5;
 
 /// The target of the page's drawing.
 fn drawing(window: &mut UiWindow) -> UiTargetId {
@@ -130,13 +120,6 @@ fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
             (0..text.chars().count() as u32).map(move |column| UiGridCell::new(line, column))
         })
         .collect()
-}
-
-/// The roll of the pattern the window shows.
-fn roll_name(window: &UiWindow) -> String {
-    shown_pattern(&window.session.document, window.session.navigation.trail().top())
-        .expect("a pattern")
-        .name
 }
 
 /// The cell of a step at a pitch, on its body or its right edge.
@@ -245,6 +228,44 @@ fn a_note_dragged_by_its_body_moves_and_one_undo_takes_it_back() {
     assert_eq!(pitch_at(&window, to.step), Some(to.pitch), "the note starts where it was dropped");
     window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "one undo step takes the whole drag back");
+}
+
+/// A note that borrows a scale goes to each row it is dragged to, and a chord that does to each row clicked on its
+/// step, and it goes on borrowing the scale.
+#[test]
+fn a_note_that_borrows_a_scale_goes_to_the_row_it_is_dragged_to() {
+    let chords = [None, Some(TRIAD)];
+    let steps = BORROWED_SCALES.into_iter().flat_map(|kind| chords.map(|chord| (kind, chord)));
+    for (kind, chord) in steps {
+        let mut window = on_empty_roll();
+        let name = roll_name(&window);
+        let spot = empty_spot(&mut window);
+        let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+        click(&mut window, cell);
+        let borrowed = window.session.document.change_pattern(&name, |pattern| {
+            pattern.set_value(PatternRowWords::CHORD, spot.step, chord.map(Data::text))?;
+            let scale = Some(Data::text(kind));
+            pattern.set_value(PatternRowWords::CHORD_SCALE, spot.step, scale).map_err(Refused::from)
+        });
+        assert!(borrowed.is_ok(), "the step takes its values");
+        // The scale's own rows, which are drawn whatever the pattern plays, under the row the note was put on.
+        let roll = Roll::of(window.session.document.scope(), &name);
+        let below = spot.pitch - HALF_STEPS_DRAGGED..spot.pitch;
+        let rows: Vec<i64> = below.rev().filter(|row| roll.is_degree(*row)).collect();
+        for pitch in rows {
+            let from = pitch_at(&window, spot.step).expect("the note");
+            let start = spot_cell(&mut window, from, spot.step, RollGrip::Body);
+            let end = spot_cell(&mut window, pitch, spot.step, RollGrip::Body);
+            match chord {
+                None => drag(&mut window, start, &[end]),
+                Some(_) => click(&mut window, end),
+            }
+            assert_eq!(pitch_at(&window, spot.step), Some(pitch), "{kind}, its chord {chord:?}");
+        }
+        let roll = Roll::of(window.session.document.scope(), &name);
+        let scale = value(roll.pattern, PatternRowWords::CHORD_SCALE, spot.step);
+        assert_eq!(scale, Some(&Data::text(kind)), "the scale goes with the note");
+    }
 }
 
 /// A note dragged up or down is heard at its new pitch, with Audition notes on, and a note dragged sideways along its

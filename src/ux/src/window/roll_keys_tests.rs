@@ -6,6 +6,7 @@
 //! asks the entry size.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role, DOTS_DOWN};
 use llamatron_model::commands::command::Command;
@@ -69,6 +70,27 @@ pub(super) fn on_roll() -> UiWindow {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     down_into_drawing(&mut window, tabs::ROLL);
+    window
+}
+
+/// The pattern the window's Roll shows.
+pub(super) fn roll_name(window: &UiWindow) -> String {
+    shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern")
+        .name
+}
+
+/// The window on a melodic pattern's Roll, its notes taken away so that the tests' notes have room.
+pub(super) fn on_empty_roll() -> UiWindow {
+    let mut window = on_roll();
+    let name = roll_name(&window);
+    let cleared = window.session.document.change_pattern(&name, |pattern| {
+        let steps = 0..pattern.step_count() as usize;
+        let cleared = steps.into_iter().try_for_each(|step| pattern.clear_sound(step));
+        cleared.map_err(Refused::from)
+    });
+    assert!(cleared.is_ok(), "the pattern's notes are taken away");
+    assert!(window.session.document.record_edit(), "as an undo step of its own");
     window
 }
 

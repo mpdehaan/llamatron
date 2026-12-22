@@ -25,16 +25,16 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
 use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::gate_dots::dotted_gate;
 use llamatron_model::objects::pattern::notes::letter_name;
 use llamatron_model::objects::pattern::rows::{
-    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY,
+    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_PROBABILITY,
 };
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::shown::note_error_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{self, Track};
-use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{NoteError, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -209,21 +209,6 @@ fn drum_sound(play: &StepInputs<'_>, slice: Slice, octave: i64) -> Result<Playab
             .into()
         })
     })
-}
-
-/// How long a step's note sounds: its gate, or one step, made dotted or a triplet by its Dot row.
-fn gate_of(values: &StepValues, step_length: Rational) -> Rational {
-    let gate = values
-        .gate
-        .as_ref()
-        .and_then(|gate| written_length(gate, Rational::whole(MAX_GATE as i128)).ok())
-        .map(llamatron_math::Number::Exact)
-        .map(crate::sound::exact_length)
-        .unwrap_or(step_length);
-    match values.dot {
-        None => gate,
-        Some(dot) => gate * dot.multiplier(),
-    }
 }
 
 /// A step's slices as its probability plays them, each a rest where its roll fails.
@@ -460,7 +445,8 @@ impl<'a> PatternPlayer<'a> {
         so_far.tied_to = Some(so_far.sounding.len());
         let added = plan.added_by_draws(values, &current);
         let accent = if values.accent { self.accent } else { 0 };
-        let gate = gate_of(values, plan.step_length).min(plan.pass_length - now.time);
+        let gate = dotted_gate(values.gate.as_ref(), values.dot, plan.step_length)
+            .min(plan.pass_length - now.time);
         so_far.switch_on(&now, gate);
         let step_call = StepCall {
             values,
