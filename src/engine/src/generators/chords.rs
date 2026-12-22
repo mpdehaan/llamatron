@@ -90,7 +90,7 @@ impl<'a> ChordsPlan<'a> {
             .collect();
         let inversions = chords.iter().map(|chord| chord.inversion).collect();
         let scales =
-            chords.iter().map(|chord| chord.scale.as_deref().and_then(scale_type_named)).collect();
+            chords.iter().map(|chord| chord.scale.as_deref().and_then(ScaleType::named)).collect();
         let tension_names: Vec<Option<&[String]>> = chords
             .iter()
             .map(|chord| (!chord.tensions.is_empty()).then_some(chord.tensions.as_slice()))
@@ -150,11 +150,6 @@ impl<'a> ChordsPlan<'a> {
         let voicing = self.voices().then(|| self.voicing(continuation));
         ChordsGenerator { moving, voicing }
     }
-}
-
-/// The scale type a chord's Scale names, its words joined as the scale types write them.
-fn scale_type_named(kind: &str) -> Option<ScaleType> {
-    ScaleType::named(&kind.trim().to_uppercase().replace(' ', "_"))
 }
 
 /// The tensions a chord's value holds, in the order the tensions come, as half steps above the root.

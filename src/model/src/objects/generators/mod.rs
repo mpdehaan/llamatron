@@ -148,19 +148,18 @@ impl GeneratorSettings {
         let Some(entry) = registry_entry(kind) else {
             return Ok(GeneratorSettings::of_checked("", &Data::Map(Vec::new())));
         };
-        let mut read = GeneratorSettings::of_checked(entry.name, &data);
-        if kind == generators::CHORDS {
-            chords::leave_out_crossed_voicing(&mut read);
-        }
-        Ok(read)
+        Ok(GeneratorSettings::of_checked(entry.name, &data))
     }
 
     /// A generator of a kind from data its holder has read already, such as a built-in generator's, read through its
-    /// kind's layout.
+    /// kind's layout; a Chords's lowest and highest octaves both left out where they cross.
     pub(crate) fn of_checked(kind: &'static str, data: &Data) -> GeneratorSettings {
         let mut read = GeneratorSettings { kind, settings: Settings::default() };
         if let Some(layout) = read.layout() {
             read.settings = layout.settings_of(data);
+        }
+        if kind == generators::CHORDS {
+            chords::leave_out_crossed_voicing(&mut read);
         }
         read
     }

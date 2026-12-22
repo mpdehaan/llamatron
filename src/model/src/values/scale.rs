@@ -25,7 +25,8 @@ pub struct ScaleType {
 }
 
 impl ScaleType {
-    /// The scale type a file's name names, lowercase as a file writes it (`harmonic_minor`), aliases leading to their member.
+    /// The scale type a file's name names in any spelling a file may use, `Natural Minor` as `natural_minor`, aliases
+    /// leading to their member.
     pub fn named(name: &str) -> Option<ScaleType> {
         let entry = entry_named(name)?;
         Some(ScaleType { name: entry.member(), shape: entry.shape() })
@@ -96,8 +97,8 @@ fn check_scale_type(
     value: &Data,
     _names: Option<&dyn KnownNames>,
 ) -> Result<(), NearestValueError> {
-    let member = value.as_written().trim().to_uppercase().replace(' ', "_");
-    refused_unless(ScaleType::named(&member).is_some(), errors::ERR_UNKNOWN_SCALE_TYPE, || {
+    let is_known = ScaleType::named(&value.as_written()).is_some();
+    refused_unless(is_known, errors::ERR_UNKNOWN_SCALE_TYPE, || {
         vec![
             (file_format::FileLayout::KIND, TemplateValue::from(value)),
             (problem_keys::NAMES, ScaleType::file_names().join(messages::MSG_LIST_JOIN).into()),
@@ -105,13 +106,14 @@ fn check_scale_type(
     })
 }
 
-/// The notes of a seven-note scale, the place of the third degree among them, and a minor third in half steps.
-/// The scale type a file's name names, by any name a file may use for it, aliases included.
+/// The scale type a file's name names, by any name a file may use for it, aliases included, capitals, the spaces
+/// around it and spaces for underscores aside.
 fn entry_named(name: &str) -> Option<&'static ScaleTypeEntry> {
-    let upper = name.to_ascii_uppercase();
-    SCALE_TYPES.iter().find(|entry| entry.name() == upper)
+    let member = name.trim().to_ascii_uppercase().replace(' ', "_");
+    SCALE_TYPES.iter().find(|entry| entry.name() == member)
 }
 
+/// The notes of a seven-note scale, and the place of the third degree among them.
 const SEVEN_NOTES: usize = 7;
 const THIRD_PLACE: usize = 2;
 

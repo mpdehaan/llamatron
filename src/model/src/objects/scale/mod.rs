@@ -65,7 +65,7 @@ impl NamedScale {
     }
 
     pub(crate) fn scale_type(&self) -> Option<ScaleType> {
-        ScaleType::named(&self.get(&KIND).trim().to_uppercase().replace(' ', "_"))
+        ScaleType::named(&self.get(&KIND))
     }
 
     /// The scale as chord names and numerals are spelled in it, or None for a type no chord text knows.
