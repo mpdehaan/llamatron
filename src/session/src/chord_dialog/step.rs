@@ -11,6 +11,7 @@ use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBO
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::written_chord::chord_said;
+use llamatron_model::objects::pattern::chord_tones::value_text;
 use llamatron_model::objects::pattern::notes::{pattern_chord_scale, value};
 use llamatron_model::objects::pattern::rows::INVERSIONS;
 use llamatron_model::objects::pattern::step_rows::StepRows;
@@ -73,20 +74,15 @@ fn step_offer(name: &str, step: usize) -> ChordOffer {
 
 /// The chord a step of a pattern holds.
 fn step_choice(pattern: &Pattern, step: usize) -> ChordChoice {
-    let text_of = |row: &str| match value(pattern, row, step) {
-        Some(Data::Text(text)) => Some(text.clone()),
-        Some(Data::Whole(whole)) => Some(whole.to_string()),
-        _ => None,
-    };
     let tensions = value(pattern, PatternRowWords::TENSION, step).and_then(Data::as_list);
     ChordChoice {
-        quality: text_of(PatternRowWords::CHORD),
+        quality: value_text(pattern, PatternRowWords::CHORD, step),
         inversion: value(pattern, PatternRowWords::INVERSION, step).and_then(Data::as_i64),
         tensions: tensions.map(|tensions| {
             tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
         }),
-        kind: text_of(PatternRowWords::CHORD_SCALE),
-        doubling: text_of(PatternRowWords::DOUBLE),
+        kind: value_text(pattern, PatternRowWords::CHORD_SCALE, step),
+        doubling: value_text(pattern, PatternRowWords::DOUBLE, step),
     }
 }
 

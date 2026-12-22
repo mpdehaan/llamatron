@@ -82,7 +82,9 @@ pub(crate) fn degree_above(
     None
 }
 
-fn value_text(pattern: &Pattern, row: &str, step: usize) -> Option<String> {
+/// A step's value on a row as text, whether the pattern holds it as text or as a whole number, such as a chord's 7;
+/// None where the step is blank there.
+pub fn value_text(pattern: &Pattern, row: &str, step: usize) -> Option<String> {
     match value(pattern, row, step)? {
         Data::Text(text) => Some(text.clone()),
         Data::Whole(whole) => Some(whole.to_string()),
