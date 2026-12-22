@@ -7,7 +7,7 @@
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…"; a scene's header dragged onto another scene takes its place.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use llamatron_model::commands::bars::SIDEBAR_FOOT;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -16,7 +16,6 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::page::UiPageDescription;
-use llamatron_ux::testing::constants::TEST_SET;
 use llamatron_ux::testing::{window_of, UiDescriptionReader};
 use llamatron_ux::window::targets::UiTargetId;
 use serde::Deserialize;
@@ -104,15 +103,14 @@ struct UiPlus {
     down: f64,
 }
 
-/// What Arrange's cursor is on: its words, and the grid's cell under it, none where the cursor is off the grid.
-#[derive(Deserialize, PartialEq, Debug)]
-pub(crate) struct UiArrangeCursor {
-    text: Option<String>,
+/// What Arrange's cursor is on: the grid's cell under it, none where the cursor is off the grid.
+#[derive(Deserialize)]
+struct UiArrangeCursor {
     arrange_cell: Option<UiGridCursor>,
 }
 
 /// The grid's cell the cursor is on: its target, what it shows, and whether it stands whole inside the grid's box.
-#[derive(Deserialize, PartialEq, Debug, Clone)]
+#[derive(Deserialize, Debug)]
 pub(crate) struct UiGridCursor {
     target: String,
     text: String,
@@ -232,17 +230,8 @@ pub(crate) fn press_until_the_cursor_stops(
     tour: &mut UiTour,
     key: &str,
 ) -> Vec<Option<UiGridCursor>> {
-    let mut stops = Vec::new();
-    let mut before: UiArrangeCursor = tour.ask(&UiDoorStep::Cursor);
-    loop {
-        tour.press(&[key]);
-        let after: UiArrangeCursor = tour.ask(&UiDoorStep::Cursor);
-        if after == before {
-            return stops;
-        }
-        stops.push(after.arrange_cell.clone());
-        before = after;
-    }
+    let stops: Vec<UiArrangeCursor> = tour.press_until_stopped(key);
+    stops.into_iter().map(|cursor| cursor.arrange_cell).collect()
 }
 
 /// Right from where Left past the glass's edge left the keys in the sidebar, until the cursor stands on Arrange again:
@@ -278,61 +267,91 @@ fn targets_of(stops: &[Option<UiGridCursor>]) -> Vec<String> {
     stops.iter().flatten().map(|cell| cell.target.clone()).collect()
 }
 
-/// Every set, each demo and each of the tests' sets, dropped on the window in turn, its Arrange walked by the arrows as
-/// a person walks it (3262): Right from where the cursor starts (the first scene's header, else the corner) through
-/// every cell of its row and each kind's `+` column; Up the drums' `+` column to the headers; Left along them through
-/// every track and the others' `+` to the corner; Down the Scenes column to the `+` that adds a scene; every cell the
-/// cursor stands on scrolled whole into view; each "+" in its cell's middle; a drop between two places landing on the
-/// nearer; the tests' set dropped again after.
+/// The shares every set is divided into, each walked by a test of its own on a page of its own, side by side.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum UiSetShare {
+    First,
+    Second,
+    Third,
+    Fourth,
+}
+
+impl UiSetShare {
+    /// Every share, in order.
+    const ALL: [UiSetShare; 4] =
+        [UiSetShare::First, UiSetShare::Second, UiSetShare::Third, UiSetShare::Fourth];
+
+    /// The share's sets: each set found falls to the shares in turn, so that together they hold every set there is.
+    fn sets(self) -> impl Iterator<Item = PathBuf> {
+        let shares = UiSetShare::ALL.into_iter().cycle();
+        every_set()
+            .into_iter()
+            .zip(shares)
+            .filter(move |(_, share)| *share == self)
+            .map(|(set, _)| set)
+    }
+}
+
+/// Each set of a share of every demo and every one of the tests' sets, dropped on the window in turn: its Arrange
+/// walked by the arrows, every cell the cursor stands on scrolled whole into view; each "+" in its cell's middle; a
+/// drop between two places landing on the nearer.
 pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
     tour: &mut UiTour,
+    share: UiSetShare,
 ) {
-    for set in every_set() {
+    for set in share.sets() {
         open_dropped(tour, &set);
         let shown = set.display().to_string();
-        let rows = grid_rows(&set);
-        let header_rows = TrackHalf::ALL.len();
-        let has_scenes = rows.len() > header_rows + 1;
-        let first_row =
-            rows.get(if has_scenes { header_rows } else { 0 }).cloned().unwrap_or_default();
-        let right = press_until_the_cursor_stops(tour, RIGHT);
-        let expected: Vec<String> = first_row.into_iter().skip(1).collect();
-        let reached = targets_of(&right);
-        tour.expect(reached == expected, format!("{shown}: Right reaches {right:?}"));
-        if press_until_the_cursor_stops(tour, UP).last().is_some_and(Option::is_none) {
-            tour.press(&[DOWN]);
-        }
-        let left = press_until_the_cursor_stops(tour, LEFT);
-        let headers = rows.first().cloned().unwrap_or_default();
-        let expected: Vec<String> = headers.into_iter().rev().skip(1).collect();
-        tour.expect(targets_of(&left) == expected, format!("{shown}: Left reaches {left:?}"));
-        if left.last().is_some_and(Option::is_none) {
-            right_back_to_the_glass(tour);
-        }
-        let down = press_until_the_cursor_stops(tour, DOWN);
-        let add_scene = rows.last().and_then(|row| row.first()).cloned();
-        let last = targets_of(&down).last().cloned();
-        tour.expect(last == add_scene, format!("{shown}: Down reaches {down:?}"));
-        let unseen: Vec<&UiGridCursor> =
-            right.iter().chain(&left).chain(&down).flatten().filter(|cell| !cell.is_seen).collect();
-        tour.expect(
-            unseen.is_empty(),
-            format!("{shown}: the cursor stands out of view on {unseen:?}"),
-        );
-        let pluses: Vec<UiPlus> = tour.ask(&UiDoorStep::Pluses);
-        let kinds = pluses.iter().filter(|plus| plus.cell.contains(TRACK_HEADER)).count();
-        tour.expect(kinds == TRACK_KINDS && pluses.len() > kinds, format!("{shown}: {pluses:?}"));
-        let off: Vec<&UiPlus> = pluses
-            .iter()
-            .filter(|plus| plus.across.abs() > ONE_PIXEL || plus.down.abs() > ONE_PIXEL)
-            .collect();
-        tour.expect(
-            off.is_empty(),
-            format!("{shown}: a \"+\" stands off its cell's middle: {off:?}"),
-        );
+        the_arrows_reach_each_plus_in_view(tour, &shown, &grid_rows(&set));
+        each_plus_is_in_its_cells_middle(tour, &shown);
         a_drop_between_two_places_lands_on_the_nearer(tour, &shown);
     }
-    open_dropped(tour, Path::new(TEST_SET));
+}
+
+/// Arrange walked by the arrows as a person walks it (3262): Right from where the cursor starts (the first scene's
+/// header, else the corner) through every cell of its row and each kind's `+` column; Up the drums' `+` column to the
+/// headers; Left along them through every track and the others' `+` to the corner; Down the Scenes column to the `+`
+/// that adds a scene; every cell the cursor stands on in view.
+fn the_arrows_reach_each_plus_in_view(tour: &mut UiTour, shown: &str, rows: &[Vec<String>]) {
+    let header_rows = TrackHalf::ALL.len();
+    let has_scenes = rows.len() > header_rows + 1;
+    let first_row = rows.get(if has_scenes { header_rows } else { 0 }).cloned().unwrap_or_default();
+    let right = press_until_the_cursor_stops(tour, RIGHT);
+    let expected: Vec<String> = first_row.into_iter().skip(1).collect();
+    tour.expect(targets_of(&right) == expected, format!("{shown}: Right reaches {right:?}"));
+    if press_until_the_cursor_stops(tour, UP).last().is_some_and(Option::is_none) {
+        tour.press(&[DOWN]);
+    }
+    let left = press_until_the_cursor_stops(tour, LEFT);
+    let headers = rows.first().cloned().unwrap_or_default();
+    let expected: Vec<String> = headers.into_iter().rev().skip(1).collect();
+    tour.expect(targets_of(&left) == expected, format!("{shown}: Left reaches {left:?}"));
+    if left.last().is_some_and(Option::is_none) {
+        right_back_to_the_glass(tour);
+    }
+    let down = press_until_the_cursor_stops(tour, DOWN);
+    let add_scene = rows.last().and_then(|row| row.first()).cloned();
+    let last = targets_of(&down).last().cloned();
+    tour.expect(last == add_scene, format!("{shown}: Down reaches {down:?}"));
+    let cells = right.iter().chain(&left).chain(&down).flatten();
+    let unseen: Vec<(&str, &str)> = cells
+        .filter(|cell| !cell.is_seen)
+        .map(|cell| (cell.target.as_str(), cell.text.as_str()))
+        .collect();
+    tour.expect(unseen.is_empty(), format!("{shown}: the cursor stands out of view on {unseen:?}"));
+}
+
+/// The "+" of each kind of track over its column, and those that add a track or a scene elsewhere, each shown in its
+/// cell's middle.
+fn each_plus_is_in_its_cells_middle(tour: &mut UiTour, shown: &str) {
+    let pluses: Vec<UiPlus> = tour.ask(&UiDoorStep::Pluses);
+    let kinds = pluses.iter().filter(|plus| plus.cell.contains(TRACK_HEADER)).count();
+    tour.expect(kinds == TRACK_KINDS && pluses.len() > kinds, format!("{shown}: {pluses:?}"));
+    let off: Vec<&UiPlus> = pluses
+        .iter()
+        .filter(|plus| plus.across.abs() > ONE_PIXEL || plus.down.abs() > ONE_PIXEL)
+        .collect();
+    tour.expect(off.is_empty(), format!("{shown}: a \"+\" stands off its cell's middle: {off:?}"));
 }
 
 /// Every point of the room between two places side by side on Arrange's grid, as a drop there finds it, belongs to the

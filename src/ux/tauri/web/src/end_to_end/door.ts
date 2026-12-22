@@ -43,6 +43,7 @@ const STEP = {
   Stop: 'Stop',
   Press: 'Press',
   Keys: 'Keys',
+  KeyUntilStopped: 'KeyUntilStopped',
   Click: 'Click',
   ClickRow: 'ClickRow',
   ClickPlace: 'ClickPlace',
@@ -95,6 +96,7 @@ type DoorStep =
   | { step: typeof STEP.Stop }
   | { step: typeof STEP.Press; keys: string[]; count: number }
   | { step: typeof STEP.Keys; keys: string[] }
+  | { step: typeof STEP.KeyUntilStopped; key: string }
   | { step: typeof STEP.Click; text: string }
   | { step: typeof STEP.ClickRow; text: string }
   | { step: typeof STEP.ClickPlace; target: number; count: number }
@@ -548,7 +550,7 @@ function field(label: string): object {
  * area it scrolls in, where it stands in one, and the sidebar's inside the area its list scrolls in, and what the mode
  * icon under the icons' cursor says under the pointer, where the keys are on the icons; whether the keys are on the
  * group's name, and whether the filter box has the caret. */
-function cursor(): object {
+function cursor(): { text: string | null; arrange_cell: object | null; [part: string]: unknown } {
   const row = document.querySelector('.sidebar-list .cursor');
   const area = row?.closest(`.${SCROLL_AREA}`);
   const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
@@ -1516,6 +1518,31 @@ async function pressAll(keys: string[]): Promise<object> {
   return {};
 }
 
+/** An arrow pressed until the cursor stops moving, each press answered before the next: what the cursor was on after
+ * each press that moved it, in order, and what held the web engine's focus after any press. No frame is waited for: an
+ * answer applied has drawn the page and scrolled the cursor into view, and each reading lays the page out. */
+async function pressUntilStopped(key: string): Promise<object> {
+  const read = () => {
+    const { text, arrange_cell } = cursor();
+    return { text, arrange_cell };
+  };
+  const stops = [];
+  const holders: string[] = [];
+  let before = read();
+  for (;;) {
+    pressKey(key);
+    await lastAnswer;
+    await settled();
+    holders.push(...[focused()].filter((holder) => holder !== null));
+    const after = read();
+    if (JSON.stringify(after) === JSON.stringify(before)) {
+      return { stops, holders };
+    }
+    stops.push(after);
+    before = after;
+  }
+}
+
 async function press(keys: string[], count: number): Promise<object> {
   const ownWork: number[] = [];
   const whole: number[] = [];
@@ -1695,6 +1722,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return press(step.keys, step.count);
     case STEP.Keys:
       return pressAll(step.keys);
+    case STEP.KeyUntilStopped:
+      return pressUntilStopped(step.key);
     case STEP.Boxes:
       return fieldBoxes();
     case STEP.Cursor:

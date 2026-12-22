@@ -26,6 +26,7 @@ use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
+use crate::arrange::UiSetShare;
 use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS, PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
@@ -48,6 +49,14 @@ const CLOSED_MARK: &str = "+";
 struct UiClickResult {
     error: Option<String>,
     focused: Option<String>,
+}
+
+/// An arrow pressed until the cursor stopped: what the cursor was on after each press that moved it, and what held the
+/// web engine's focus after any press, where anything but the page or a text box typed into did.
+#[derive(Deserialize)]
+struct UiKeyStops<T> {
+    stops: Vec<T>,
+    holders: Vec<String>,
 }
 
 /// The arrows walked over a page's controls: those never reached from where the cursor opened, and the places not led
@@ -164,6 +173,17 @@ impl UiTour {
         let keys: Vec<String> = keys.iter().map(|key| (*key).to_string()).collect();
         let pressed: UiClickResult = self.ask(&UiDoorStep::Keys { keys: keys.clone() });
         self.check_focus(pressed.focused, &format!("{keys:?}"));
+    }
+
+    /// An arrow pressed until the cursor stops moving: what the cursor was on after each press that moved it, in order;
+    /// nothing but a text box typed into holds the web engine's focus after any press.
+    pub(crate) fn press_until_stopped<T: DeserializeOwned>(&mut self, key: &str) -> Vec<T> {
+        let pressed: UiKeyStops<T> =
+            self.ask(&UiDoorStep::KeyUntilStopped { key: key.to_string() });
+        for holder in pressed.holders {
+            self.check_focus(Some(holder), key);
+        }
+        pressed.stops
     }
 
     /// A fault where anything but a text box the person types into holds the web engine's focus, which would take the
@@ -465,7 +485,7 @@ fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_unti
     tour.finish();
 }
 
-// The tour runs as four, each on a headless page of its own, side by side.
+// The tours run side by side, each on a headless page of its own.
 #[test]
 fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
@@ -483,10 +503,36 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     );
     arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
     menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
+    tour.finish();
+}
+
+/// A share of every set walked on a headless page of its own.
+fn walk_every_set_of(share: UiSetShare) {
+    let mut tour = UiTour::start();
     arrange::on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
-        &mut tour,
+        &mut tour, share,
     );
     tour.finish();
+}
+
+#[test]
+fn on_the_first_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
+    walk_every_set_of(UiSetShare::First);
+}
+
+#[test]
+fn on_the_second_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
+    walk_every_set_of(UiSetShare::Second);
+}
+
+#[test]
+fn on_the_third_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
+    walk_every_set_of(UiSetShare::Third);
+}
+
+#[test]
+fn on_the_fourth_share_of_every_set_arranges_arrows_reach_each_plus_in_view_in_its_cells_middle() {
+    walk_every_set_of(UiSetShare::Fourth);
 }
 
 #[test]

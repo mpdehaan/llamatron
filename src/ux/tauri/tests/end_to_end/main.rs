@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page's tests, through its test door. The tour (`tour.rs`), four tests side by side, each runs the built page
+//! The page's tests, through its test door. The tours (`tour.rs`), tests side by side, each run the built page
 //! headless, with no window, in Playwright's WebKit (`src/ux/tauri/web/headless_page.mjs`), started once, its calls
 //! answered by the program's own calls on Tauri's test runtime: `make -f Makefile.dev test-page`. Those that need the real window open it, so
 //! they are ignored and run only by `make -f Makefile.dev test-window`, never in the check.
@@ -233,7 +233,8 @@ pub fn least_window() -> (u32, u32) {
 
 /// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
 /// stop of the tour checks (`tour::UiStopReport`); press keys in turn, each press timed to the frame that shows its
-/// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; click the place a
+/// change, or untimed, each answered before the next; press an arrow until the cursor stops, saying what it was on
+/// after each press; click the thing on the glass with these words, or the sidebar's row with them; click the place a
 /// target names a number of times in a row; drag a field's gauge to a share of its width; report the tab
 /// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
@@ -277,6 +278,7 @@ pub enum UiDoorStep {
     PressInSidebar { text: String },
     Press { keys: Vec<String>, count: u32 },
     Keys { keys: Vec<String> },
+    KeyUntilStopped { key: String },
     Click { text: String },
     ClickRow { text: String },
     ClickPlace { target: UiTargetId, count: u32 },

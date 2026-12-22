@@ -178,7 +178,9 @@ shared reader of the page's description. The end-to-end tests
 (`src/ux/tauri/tests/end_to_end/`) run the real page in a headless web engine:
 the main paths a person takes, and the tours, which stop on every page, tab
 and dialog and check the layout rules at each stop (text inside its lines,
-nothing cut, the cursor visible).
+nothing cut, the cursor visible). Four of them walk Arrange by the arrows on
+every set and demo, each taking every fourth set found in their folders, so
+that a set added later is walked too.
 
 `llamatron-helper record-window FOLDER` records the application: each of
 those tests' lights and requests, and a picture of each look the tours
