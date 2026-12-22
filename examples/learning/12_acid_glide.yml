@@ -46,6 +46,7 @@ patterns:
     degree: [1, 1, 1, 1, 3, 1, 5, 1, 1, 7, 1, 4, 1, 3, 1, 5]
     octave: [2, 2, 3, 2, 2, 2, 3, 2, 2, 3, 2, 3, 2, 2, 3, 2]
     velocity: [87, 67, 67, 67, 87, 67, 67, 67, 87, 67, 67, 67, 87, 67, 67, 67]
+    accent: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false]
   - name: kick
     steps: 4
     track_type: drum
@@ -80,7 +81,7 @@ songs:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
       - { id: 2, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
       - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
-      - { id: 4, name: acid, instrument: { sound_engine: built_in, sound: { volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -1 }] } } }
+      - { id: 4, name: acid, accent: 0, instrument: { sound_engine: built_in, sound: { volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate, accent: 0 }], filter: { type: diode, cutoff: 444, resonance: 60, env_amount: 0 }, matrix: [{ source: env2, via: accent, destination: cutoff, amount: 47 }] } } }
 
     scenes:
       - { id: 1, name: no glide }

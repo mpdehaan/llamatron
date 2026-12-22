@@ -75,6 +75,7 @@ patterns:
     degree: [1, ~, 1, 1, ~, 3, 1, ~, 5, ~, 7, 1, ~, 4, ~, 5, 1, ~, 1, 1, ~, 3, 1, ~, 6, ~, 5, ~, 4, 3, ~, 7]
     octave: [2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, ~, 2, 2, ~, 1]
     velocity: [94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, 67, ~, 67, ~, 67, 94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, ~, 94, 67, ~, 67]
+    accent: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, true, false, true, false, false, false, true, false, false, false]
     glide: [false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false]
     cc1: [127, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: acid filtered
@@ -84,6 +85,7 @@ patterns:
     degree: [1, ~, 1, 1, ~, 3, 1, ~, 5, ~, 7, 1, ~, 4, ~, 5, 1, ~, 1, 1, ~, 3, 1, ~, 6, ~, 5, ~, 4, 3, ~, 7]
     octave: [2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, ~, 2, 2, ~, 1]
     velocity: [94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, 67, ~, 67, ~, 67, 94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, ~, 94, 67, ~, 67]
+    accent: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, true, false, true, false, false, false, true, false, false, false]
     glide: [false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false]
     cc1: [100, ~, ~, ~, ~, ~, 127, ~, ~, ~, 92, ~, ~, ~, ~, ~, 120, ~, ~, ~, ~, ~, 86, ~, ~, ~, ~, ~, 127, ~, ~, 105]
     slide: [true, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false]
@@ -117,7 +119,7 @@ songs:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
       - { id: 2, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
       - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
-      - { id: 4, name: acid, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 17 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -45 }] } } }
+      - { id: 4, name: acid, accent: 0, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate, accent: 0 }], filter: { type: diode, cutoff: 531, resonance: 60, env_amount: 15 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: accent, destination: cutoff, amount: 46 }] } } }
       - { id: 5, name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
       - { id: 6, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
