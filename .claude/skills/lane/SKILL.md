@@ -45,7 +45,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - A run MUST take its work from the brief, the queue, the designs and its messages with the coordinator, and work its items in order.
 - A run MUST build and test on the cores the coordinator gave it (`CARGO_BUILD_JOBS`, `NEXTEST_TEST_THREADS`).
 - A run MUST prove each step changed nothing a person sees but what it requires, by every export comparison byte for byte and by its record of the window (`llamatron-helper record-window`) compared with a fresh one of `main` (`compare-records`), stored only as `scratch/records/{lane}/main` and `scratch/records/{lane}/branch`, written over on every run.
-- A run MUST check with `pwd` that it is in its worktree, then commit with a call that starts with `development/scripts/commit.sh` and names each file; if it is elsewhere, it MUST hand back without committing.
+- A run MUST check with `pwd` that it is in its worktree, then commit with a call that starts with `development/scripts/commit.sh` and has the path of each file typed out, with no `$(...)`, variable or `*` and nothing joined to it; if it is elsewhere, it MUST hand back without committing. A run MUST look up every number and name in a commit message before that call.
 - A run MUST wait for another lane's landing lock.
 - A run MUST set aside an item a question for the user blocks, and go on with the next.
 - A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, which records still apply (their paths and commit), and the next command to run.
