@@ -28,7 +28,7 @@ use llamatron_model::file::version::PROGRAM_VERSION;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::new_set::new_set;
-use llamatron_model::objects::setlist::{self, Setlist};
+use llamatron_model::objects::setlist::{self, ReadSet, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named};
@@ -152,16 +152,18 @@ impl Document {
         self.path.as_deref().is_some_and(is_same)
     }
 
-    fn read_file_data(&self) -> Option<Data> {
-        let path = self.path.as_ref()?;
-        let text = std::fs::read_to_string(path).ok()?;
-        let setlist = Setlist::read_text(&text).ok()?;
-        Some(without_version(&setlist.to_data()))
+    /// The set's file read again, with what converting it changed; none where there is none, or it does not read.
+    fn read_own_file(&self) -> Option<ReadSet> {
+        let text = std::fs::read_to_string(self.path.as_ref()?).ok()?;
+        Setlist::read_text_with_conversion(&text).ok()
     }
 
-    /// Whether the set's file holds the set as it stands.
+    /// Whether the set's file holds the set as it stands, in the layout of today.
     pub fn file_holds_set(&self) -> bool {
-        self.read_file_data().is_some_and(|held| held == without_version(&self.setlist.to_data()))
+        let is_same = |set: &Setlist| {
+            without_version(&set.to_data()) == without_version(&self.setlist.to_data())
+        };
+        self.read_own_file().is_some_and(|read| !read.conversion.moved && is_same(&read.setlist))
     }
 
     pub fn mark_saved_if_file_matches(&mut self) -> bool {
@@ -180,7 +182,7 @@ impl Document {
         if !path.exists() {
             return false;
         }
-        self.read_file_data() != self.saved
+        self.read_own_file().map(|read| without_version(&read.setlist.to_data())) != self.saved
     }
 
     /// A set opened with the note an older file's conversion gives; a converted set counts as unsaved.

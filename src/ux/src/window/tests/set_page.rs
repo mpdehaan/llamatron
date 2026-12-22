@@ -22,9 +22,11 @@ use llamatron_strings::labels::{
     MSG_DESCRIPTION_LABEL, MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB,
 };
 use llamatron_strings::messages::{
-    MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE, MSG_QUIT_WITHOUT_SAVING_TITLE, MSG_STARTED_NEW,
+    MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE,
+    MSG_QUIT_WITHOUT_SAVING_TITLE, MSG_SAVED, MSG_STARTED_NEW,
 };
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
+use llamatron_strings::{fill, named};
 
 use crate::description::details::UiFieldControl;
 use crate::description::page::UiPageDescription;
@@ -232,6 +234,27 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     window.perform(choose(Command::Save));
     let read = Document::open(&file).expect("the saved set opens");
     assert!(read.setlist().song(NEW_SONG).is_some(), "Save writes the edit");
+}
+
+/// A set an older version wrote opens converted and unsaved, and Save, with nothing edited, writes it in the layout of
+/// today, so that it opens again with nothing to convert.
+#[test]
+fn save_writes_a_set_converted_from_an_older_version_with_nothing_edited() {
+    let older = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/data/opening/older_version.yml");
+    let file = saved_path("converted.yml");
+    std::fs::copy(older, &file).expect("the older set is copied");
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(Command::Open));
+    let path = file.display().to_string();
+    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(path.clone()) }));
+    let status = |reader: &UiDescriptionReader| reader.window().session.status().text.clone();
+    assert!(status(&reader).contains(MSG_CONVERTED), "{}", status(&reader));
+    reader.send(choose(Command::Save));
+    assert_eq!(status(&reader), named(MSG_SAVED, &[(fill::PATH, path.as_str().into())]));
+    let again = Document::open_with_note(&file).expect("the saved set opens");
+    assert_eq!(again.note, None, "the file has nothing left to convert");
+    reader.send(choose(Command::Save));
+    assert_eq!(status(&reader), named(MSG_FILE_UNCHANGED, &[(fill::PATH, path.as_str().into())]));
 }
 
 /// The top bar's Save button as it stands; none where the bar has no Save.
