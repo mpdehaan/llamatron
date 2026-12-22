@@ -30,7 +30,9 @@ The path above the page names the track after the llama, such as
 track from either half.
 
 The Track page is divided into tabs. The tabs that do not fit stand past More
-and its forward arrow at the right.
+and its forward arrow at the right. A small gap sets the tabs apart in five
+groups: Track Settings, MIDI CCs, Chords to Accompaniment, Musician to
+Phrasing, and More Generators.
 
 | Tab | What it holds |
 | --- | --- |

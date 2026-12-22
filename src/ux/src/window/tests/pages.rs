@@ -7,6 +7,8 @@
 use std::path::Path;
 
 use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -14,6 +16,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -33,7 +36,7 @@ use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{ENGINE_FIELD, SET_PAGE, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{every_page_window, every_tab};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -418,6 +421,63 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     assert_eq!(reader.chosen_tab(), Some("Instrument Settings"));
     reader.click("Envelopes", UiClickCount::Single);
     assert!(reader.field("Attack").is_some());
+}
+
+/// The titles of tabs, each by its name.
+fn titled(tabs: &[TabName]) -> Vec<String> {
+    tabs.iter().map(TabName::label).collect()
+}
+
+/// A melodic track's Track page draws its tabs in five groups, a small gap before each but the first: Track Settings,
+/// MIDI CCs, then Chords, Arp and Accompaniment, then Musician, Timing and Phrasing, then More Generators.
+#[test]
+fn a_melodic_tracks_page_draws_its_tabs_in_five_groups() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click(TEST_TRACK, UiClickCount::Double);
+    let groups = [
+        titled(&[tabs::TRACK_SETTINGS]),
+        titled(&[tabs::CC_LANES]),
+        titled(&[tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT]),
+        titled(&[tabs::MUSICIAN, tabs::TIMING, tabs::PHRASING]),
+        titled(&[tabs::MORE_GENERATORS]),
+    ];
+    assert_eq!(reader.tab_groups(), groups);
+}
+
+/// A kit's Track page, which shows none of Chords, Arp, Accompaniment and Phrasing, draws Musician and Timing as a group
+/// of their own between MIDI CCs and More Generators.
+#[test]
+fn a_kit_tracks_page_draws_the_generators_it_shows_in_their_groups() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click(KIT_TRACK, UiClickCount::Double);
+    let groups = [
+        titled(&[tabs::TRACK_SETTINGS]),
+        titled(&[tabs::CC_LANES]),
+        titled(&[tabs::MUSICIAN, tabs::TIMING]),
+        titled(&[tabs::MORE_GENERATORS]),
+    ];
+    assert_eq!(reader.tab_groups(), groups);
+}
+
+/// A built-in synth's Instrument page draws its tabs in three groups: Instrument Settings; Oscillators, Envelopes,
+/// Filter, Amp and FX; and Modulators and Mod Matrix.
+#[test]
+fn a_synths_instrument_page_draws_its_tabs_in_three_groups() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    let parts = [
+        part_tabs::OSCILLATORS,
+        part_tabs::ENVELOPES,
+        part_tabs::FILTER,
+        part_tabs::AMP,
+        part_tabs::FX,
+    ];
+    let groups = [
+        titled(&[tabs::INSTRUMENT_SETTINGS]),
+        titled(&parts),
+        titled(&[part_tabs::MODULATORS, part_tabs::MATRIX]),
+    ];
+    assert_eq!(reader.tab_groups(), groups);
 }
 
 #[test]

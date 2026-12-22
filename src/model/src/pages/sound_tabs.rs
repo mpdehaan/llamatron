@@ -129,8 +129,7 @@ impl SoundTabs<'_> {
         top.extend(self.sound_rows(&voice));
         let mut columns = self.kit_columns(kit_voice);
         columns.extend(self.part_columns(VoicePlace::Part(OSCILLATORS)));
-        let is_group_start = true;
-        PageTab { top, columns, is_group_start, ..PageTab::new(part_tabs::OSCILLATORS) }
+        PageTab { top, columns, ..PageTab::new(part_tabs::OSCILLATORS) }
     }
 
     /// The columns of a kit: its voices' names, the one of a number from 1 chosen, else the nearest the kit has, then the
@@ -200,7 +199,7 @@ impl SoundTabs<'_> {
             self.item_block(&ModulatorSlot::block(), item)
         };
         let blocks = (1..=LFO_COUNT).map(block).collect();
-        PageTab { blocks, is_group_start: true, ..PageTab::new(part_tabs::MODULATORS) }
+        PageTab { blocks, ..PageTab::new(part_tabs::MODULATORS) }
     }
 
     /// The Mod Matrix tab: its table of lanes.

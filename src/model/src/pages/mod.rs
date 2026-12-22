@@ -57,34 +57,47 @@ use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::artwork::{Artwork, PageArtwork};
 use crate::pages::page::{
-    Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageStripe, TabDrawings, TabList,
-    TabSource,
+    Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageStripe, PageTabs, TabDrawings,
+    TabList, TabSource,
 };
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
+use crate::pages::sound_tabs::part_tabs;
 
-/// A track's Track page: its name above its own tabs, then the generators built into it, a group of their own, then
-/// the generators it lists.
+/// A track's Track page: its name above its own tabs, then the generators built into it, then the generators it lists,
+/// in five groups of tabs.
 pub static TRACK_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_TRACK_CAPTION) },
     PageHead::Name,
-    &[
+    PageTabs::new(&[
         TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
-        TabSource::Generators { is_group_start: true },
+        TabSource::Generators,
         TabSource::List(LISTED_GENERATORS),
-    ],
+    ])
+    .with_groups(&[
+        &[tabs::TRACK_SETTINGS],
+        &[tabs::CC_LANES],
+        &[tabs::CHORDS, tabs::ARP, tabs::ACCOMPANIMENT],
+        &[tabs::MUSICIAN, tabs::TIMING, tabs::PHRASING],
+        &[tabs::MORE_GENERATORS],
+    ]),
     Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
 
-/// A track's Instrument page: the tabs of the instrument it plays.
+/// A track's Instrument page: the tabs of the instrument it plays, a built-in synth's parts in two groups after its
+/// settings; the effects stand in the group of the tab before them, a synth's Amp or a player's Voice, which starts no
+/// group.
 pub static INSTRUMENT_PAGE: Page = Page::new(
     PageStripe {
         group: PageGroup::Instruments,
         caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
     },
     PageHead::Nothing,
-    &[TabSource::Instrument],
+    PageTabs::new(&[TabSource::Instrument]).with_groups(&[
+        &[part_tabs::OSCILLATORS, part_tabs::ENVELOPES, part_tabs::FILTER, part_tabs::AMP],
+        &[part_tabs::MODULATORS, part_tabs::MATRIX],
+    ]),
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
@@ -92,10 +105,10 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
 pub static SCENE_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_SCENE_CAPTION) },
     PageHead::Name,
-    &[
+    PageTabs::new(&[
         TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
         TabSource::List(LISTED_GENERATORS),
-    ],
+    ]),
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 
@@ -104,12 +117,12 @@ pub static SCENE_PAGE: Page = Page::new(
 pub static CLIP_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Arrange, caption: PageCaption::Filled(clip_caption) },
     PageHead::Nothing,
-    &[
+    PageTabs::new(&[
         TabSource::List(CLIP_PATTERNS),
         TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
-        TabSource::Generators { is_group_start: false },
+        TabSource::Generators,
         TabSource::List(LISTED_GENERATORS),
-    ],
+    ]),
     Some(PageArtwork::new(Artwork::Paperclip, PageName::CLIP)),
 );
 
@@ -117,7 +130,7 @@ pub static CLIP_PAGE: Page = Page::new(
 pub static GENERATOR_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Generators, caption: PageCaption::Filled(generator_caption) },
     PageHead::Name,
-    &[TabSource::Generators { is_group_start: false }],
+    PageTabs::new(&[TabSource::Generators]),
     Some(PageArtwork::new(Artwork::Tree, PageName::GENERATOR)),
 );
 
@@ -125,7 +138,7 @@ pub static GENERATOR_PAGE: Page = Page::new(
 pub static SCALE_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Scales, caption: PageCaption::Named(MSG_WINDOW_SCALE_CAPTION) },
     PageHead::Name,
-    &[TabSource::Own(PageTab::all_placed::<NamedScale, ()>)],
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<NamedScale, ()>)]),
     Some(PageArtwork::new(Artwork::School, PageName::SCALE)),
 );
 
@@ -133,7 +146,7 @@ pub static SCALE_PAGE: Page = Page::new(
 pub static DRAW_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Draws, caption: PageCaption::Named(MSG_WINDOW_DRAW_CAPTION) },
     PageHead::Nothing,
-    &[TabSource::Own(PageTab::all_placed::<Draw, ()>)],
+    PageTabs::new(&[TabSource::Own(PageTab::all_placed::<Draw, ()>)]),
     Some(PageArtwork::new(Artwork::Cards, PageName::DRAW)),
 );
 
@@ -142,14 +155,14 @@ pub static DRAW_PAGE: Page = Page::new(
 pub static PATTERN_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
     PageHead::Name,
-    &[
+    PageTabs::new(&[
         TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
         TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
         TabSource::OwnTab(OwnTab {
             placed: PageTab::all_placed::<Pattern, PatternContext<'static>>,
             name: tabs::FADES,
         }),
-    ],
+    ]),
     Some(PageArtwork::new(Artwork::Rectangles, PageName::PATTERN)),
 );
 
@@ -160,7 +173,7 @@ pub static GROOVE_PAGE: Page = Page::new(
         caption: PageCaption::Named(MSG_WINDOW_GROOVE_CAPTION),
     },
     PageHead::Nothing,
-    &[],
+    PageTabs::new(&[]),
     Some(PageArtwork::new(Artwork::RecordPlayer, PageName::GROOVE)),
 );
 
@@ -168,7 +181,7 @@ pub static GROOVE_PAGE: Page = Page::new(
 pub static MIXERS_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Mixers, caption: PageCaption::Text(labels::Crumb::MIXERS) },
     PageHead::Nothing,
-    &[TabSource::Mixers],
+    PageTabs::new(&[TabSource::Mixers]),
     Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 
@@ -180,11 +193,11 @@ pub static SET_PAGE: Page = Page::new(
         caption: PageCaption::Text(MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION),
     },
     PageHead::Nothing,
-    &[
+    PageTabs::new(&[
         TabSource::Global,
         TabSource::Own(PageTab::all_placed::<Setlist, ()>),
         TabSource::CurrentSong,
-    ],
+    ]),
     None,
 );
 

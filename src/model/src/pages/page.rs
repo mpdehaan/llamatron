@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A page of one of the set's objects, declared as data for every front end: its stripe, what stands above its tabs,
-//! and where its tabs come from, in order; and the tabs it gives for an object as it stands.
+//! where its tabs come from, in order, and the groups they stand in; and the tabs it gives for an object as it stands.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
@@ -23,20 +23,55 @@ use crate::pages::{
     SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
-/// A page: its stripe, what stands above its tabs, the sources of its tabs in order, and the picture printed under its
-/// glass, where it has one.
+/// A page: its stripe, what stands above its tabs, where its tabs come from and the groups they stand in, and the
+/// picture printed under its glass, where it has one.
 pub struct Page {
     stripe: PageStripe,
     head: PageHead,
-    tabs: &'static [TabSource],
+    tabs: PageTabs,
     artwork: Option<PageArtwork>,
+}
+
+/// Where a page's tabs come from, in order, and the groups they stand in, each group by the names of its tabs, a small
+/// gap drawn before each group but the first; a tab no group names stands in the group of the tab before it.
+#[derive(Clone, Copy)]
+pub struct PageTabs {
+    sources: &'static [TabSource],
+    groups: &'static [&'static [TabName]],
+}
+
+impl PageTabs {
+    /// Tabs from their sources, in no groups.
+    pub const fn new(sources: &'static [TabSource]) -> PageTabs {
+        PageTabs { sources, groups: &[] }
+    }
+
+    /// The tabs in groups, each by the names of its tabs.
+    pub const fn with_groups(self, groups: &'static [&'static [TabName]]) -> PageTabs {
+        PageTabs { groups, ..self }
+    }
+
+    /// The place among the groups of the group that names a tab; none where no group names it.
+    fn group(&self, name: TabName) -> Option<usize> {
+        self.groups.iter().position(|group| group.contains(&name))
+    }
+
+    /// Each tab marked where it starts a group: where it stands in a group other than the tab before it.
+    fn mark_group_starts(&self, tabs: &mut [PageTab]) {
+        let mut group_before = None;
+        for tab in tabs {
+            let group = self.group(tab.name).or(group_before);
+            tab.is_group_start = group.is_some() && group != group_before;
+            group_before = group;
+        }
+    }
 }
 
 impl Page {
     pub const fn new(
         stripe: PageStripe,
         head: PageHead,
-        tabs: &'static [TabSource],
+        tabs: PageTabs,
         artwork: Option<PageArtwork>,
     ) -> Page {
         Page { stripe, head, tabs, artwork }
@@ -78,11 +113,12 @@ impl Page {
         scope: ReadScope<'_>,
         kit_voice: usize,
     ) -> Vec<PageTab> {
-        let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
+        let sources = self.tabs.sources;
+        let later: Vec<TabName> = sources.iter().filter_map(TabSource::own_tab_name).collect();
         let asked = TabsAsked { later: &later, kit_voice };
         let mut tabs = Vec::new();
         let mut first_shown = None;
-        for source in self.tabs {
+        for source in sources {
             if first_shown.is_none() && !matches!(source, TabSource::Drawings(_)) {
                 first_shown = Some(tabs.len());
             }
@@ -94,6 +130,7 @@ impl Page {
         if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
             first.head = object.own_name(scope).map(TabHead::Name);
         }
+        self.tabs.mark_group_starts(&mut tabs);
         tabs
     }
 }
@@ -186,7 +223,7 @@ pub enum PageHead {
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
 /// those another source of the page places on their own; one of those tabs, where its source stands; the global
 /// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
-/// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs a front end draws
+/// itself; a tab that is a list of the object's; the tabs a front end draws
 /// the object on, as it stands; a tab for each of the current song's mixers; or the tabs of the instrument the object
 /// is, its settings and each part of its sound, a kit's first voice chosen.
 #[derive(Clone, Copy)]
@@ -197,7 +234,7 @@ pub enum TabSource {
     CurrentSong,
     Mixers,
     Instrument,
-    Generators { is_group_start: bool },
+    Generators,
     List(TabList),
     Drawings(TabDrawings),
 }
@@ -260,12 +297,9 @@ impl TabSource {
                 }
                 tabs
             }
-            TabSource::Generators { is_group_start } => {
-                let tab = |(place, generator): (usize, GeneratorAddress)| {
-                    let tab = generator.tab(scope)?;
-                    Some(PageTab { is_group_start: *is_group_start && place == 0, ..tab })
-                };
-                object.generators(scope).into_iter().enumerate().filter_map(tab).collect()
+            TabSource::Generators => {
+                let tab = |generator: GeneratorAddress| generator.tab(scope);
+                object.generators(scope).into_iter().filter_map(tab).collect()
             }
             TabSource::List(list) => vec![list.tab(object, scope)],
             TabSource::Drawings(drawings) => {

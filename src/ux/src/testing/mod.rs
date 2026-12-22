@@ -563,6 +563,19 @@ impl UiDescriptionReader {
         labels.map(|tab| tab.title.clone()).collect()
     }
 
+    /// The titles of the tabs of the page shown, in order, in their groups, a small gap drawn before each but the first.
+    pub fn tab_groups(&self) -> Vec<Vec<String>> {
+        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
+        let mut groups: Vec<Vec<String>> = Vec::new();
+        for tab in labels {
+            match groups.last_mut() {
+                Some(group) if !tab.is_group_start => group.push(tab.title.clone()),
+                _ => groups.push(vec![tab.title.clone()]),
+            }
+        }
+        groups
+    }
+
     /// The tab shown.
     pub fn chosen_tab(&self) -> Option<&str> {
         self.details()?.chosen_tab().map(|tab| tab.title.as_str())
