@@ -509,8 +509,8 @@ fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
     }
 }
 
-/// A gauge's segments, each lit or not: those between where it fills from and its number, the level above's where the
-/// object leaves it out, else the one in effect, else what it shows while left out, as far along as its growth puts it.
+/// A gauge's segments, each lit or not: those between where it fills from and its number, the one that plays, else
+/// what it shows while left out, as far along as its growth puts it.
 /// It fills from zero where its range runs either side of zero, else from its lowest; a number off that place lights
 /// one segment at least (the user, 2026-12-14); with the cells of the widest text it can show.
 fn gauge_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
@@ -529,13 +529,11 @@ fn gauge_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
     UiFieldControl::Gauge { lit: lit.collect(), widest_cells }
 }
 
-/// A gauge's number and its range: the level above's where the object leaves it out, else the one in effect, else
-/// what it shows while left out, else its lowest.
+/// A gauge's number and its range: the number that plays, else what it shows while left out, else its lowest.
 fn gauge_number(row: &ResolvedRow) -> (i64, (i64, i64)) {
     let (lowest, highest) = row.range.unwrap_or_default();
-    let value = row.inherited.as_ref().map_or(&row.effective, |(_, value)| value);
     let unset = row.unset_value.as_ref().and_then(whole_part);
-    let number = whole_part(value).or(unset).unwrap_or(lowest).clamp(lowest, highest);
+    let number = whole_part(row.played()).or(unset).unwrap_or(lowest).clamp(lowest, highest);
     (number, (lowest, highest))
 }
 

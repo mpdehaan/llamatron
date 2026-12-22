@@ -5,11 +5,13 @@
 //! lengths in order, stopping at none and the longest, and a typed length standing among them in its place.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MSG_OVER_RAMP_PART, MSG_RAMP_IN_HEADING, MSG_TEMPO_RAMPS_TAB};
+use llamatron_strings::labels::{
+    MSG_OVER_RAMP_PART, MSG_RAMP_IN_HEADING, MSG_TEMPO_RAMPS_TAB, MSG_VELOCITY_TAB,
+};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use crate::description::details::UiFieldControl;
-use crate::testing::constants::TEST_SCENE;
+use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{field_named, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 
@@ -105,4 +107,38 @@ fn a_length_typed_in_words_is_refused() {
     typed(&mut reader, HALF_TYPED);
     typed(&mut reader, IN_WORDS);
     assert_eq!(over(&reader).0, HALF);
+}
+
+/// The segments of the Ramp In's Over, each lit or not.
+fn segments(reader: &UiDescriptionReader) -> Vec<bool> {
+    let details = reader.details().expect("the page shows its settings");
+    let id = field_named(details, Some(MSG_RAMP_IN_HEADING), MSG_OVER_RAMP_PART);
+    let field = details.fields().find(|field| field.id().is_some() && field.id() == id.as_ref());
+    match field.map(|field| &field.control) {
+        Some(UiFieldControl::Gauge { lit, .. }) => lit.clone(),
+        control => panic!("the Over is a gauge, not {control:?}"),
+    }
+}
+
+/// A clip's own Over is drawn as long as it says, whether or not its scene has an Over too.
+#[test]
+fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
+    let own_over = |scene_over: Option<&str>| {
+        let mut reader = UiDescriptionReader::new();
+        if let Some(length) = scene_over {
+            assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+            assert!(reader.click(MSG_VELOCITY_TAB, UiClickCount::Single));
+            assert!(reader.move_to(MSG_OVER_RAMP_PART));
+            typed(&mut reader, length);
+            reader.press(Key::Escape);
+        }
+        assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+        assert!(reader.click(MSG_VELOCITY_TAB, UiClickCount::Single));
+        assert!(reader.move_to(MSG_OVER_RAMP_PART));
+        typed(&mut reader, HALF_TYPED);
+        (over(&reader).0, segments(&reader))
+    };
+    let alone = own_over(None);
+    assert_eq!(alone.0, HALF);
+    assert_eq!(own_over(Some(LONGEST_TYPED)), alone, "its scene's is the longest");
 }
