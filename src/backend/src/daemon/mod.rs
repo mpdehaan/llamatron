@@ -156,7 +156,7 @@ pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
-/// what the window shows of dropouts, whether the safety guard has muted the output, and whether the output has gone;
+/// what the window shows of dropouts, how often the safety guard has muted the output, and whether the output has gone;
 /// until the sender closes, which lets go of its end of the channel.
 pub(crate) fn start_reporter(
     player: &AudioStream,
@@ -186,7 +186,7 @@ pub(crate) fn start_reporter(
                 voices: statistics.voices.load(Ordering::Relaxed),
                 dropouts: statistics.stream_errors.load(Ordering::Relaxed),
                 late_notes: statistics.late.load(Ordering::Relaxed),
-                muted: statistics.muted.load(Ordering::Relaxed),
+                mutes: statistics.mutes.load(Ordering::Relaxed),
                 has_lost_output: statistics.has_lost_output(output_name.as_deref()),
             };
             tell(&answers, BackendAnswer::Load(report));

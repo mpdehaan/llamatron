@@ -162,7 +162,9 @@ pub(crate) struct Statistics {
     pub(crate) busy_ns: AtomicU64,
     pub(crate) longest_ns: AtomicU64,
     pub(crate) window_longest_ns: AtomicU64,
-    pub(crate) muted: AtomicBool,
+    /// Whether the safety guard mutes the output, and how many times it has muted it.
+    is_muted: AtomicBool,
+    pub(crate) mutes: AtomicU64,
     histogram: Vec<AtomicU64>,
     latency_bits: AtomicU64,
     started: AtomicBool,
@@ -184,7 +186,8 @@ impl Statistics {
             busy_ns: AtomicU64::new(0),
             longest_ns: AtomicU64::new(0),
             window_longest_ns: AtomicU64::new(0),
-            muted: AtomicBool::new(false),
+            is_muted: AtomicBool::new(false),
+            mutes: AtomicU64::new(0),
             histogram: (0..HISTOGRAM_BINS).map(|_| AtomicU64::new(0)).collect(),
             latency_bits: AtomicU64::new(0),
             started: AtomicBool::new(false),
@@ -641,7 +644,11 @@ impl Callback {
         statistics.dropped.store(counts.dropped_notes, Ordering::Relaxed);
         statistics.voices.store(counts.voices, Ordering::Relaxed);
         statistics.faults.store(self.engine.guard.faults, Ordering::Relaxed);
-        statistics.muted.store(is_muted(&self.engine), Ordering::Relaxed);
+        let is_muted = is_muted(&self.engine);
+        let was_muted = statistics.is_muted.swap(is_muted, Ordering::Relaxed);
+        if is_muted && !was_muted {
+            statistics.mutes.fetch_add(1, Ordering::Relaxed);
+        }
     }
 }
 
@@ -681,6 +688,39 @@ mod tests {
             assert!(!statistics.has_lost_output(Some("made-up output")));
             statistics.take_error(kind);
             assert!(statistics.has_lost_output(Some("made-up output")), "{kind:?}");
+        }
+    }
+
+    /// An output that the safety guard mutes, that is silenced and so sounds again, and that is muted again is counted as
+    /// muted twice, however soon the one follows the other, so that the next load report tells of the second.
+    #[test]
+    fn an_output_muted_again_as_soon_as_it_sounds_is_counted_again() {
+        let (block, times) = (128, 2);
+        let (mut commands, inbox) = rtrb::RingBuffer::new(times);
+        let (_orders, order_inbox) = rtrb::RingBuffer::new(1);
+        let mut callback = Callback {
+            engine: AudioEngine::new(SILENT_RATE, None),
+            inbox,
+            order_inbox,
+            statistics: Arc::new(Statistics::new()),
+            played: 0,
+            delay: 0.0,
+            left: vec![0.0; MOST_FRAMES],
+            right: vec![0.0; MOST_FRAMES],
+            channels: STEREO,
+        };
+        let mut out = vec![0.0_f32; block * STEREO];
+        for time in 1..=times as u64 {
+            while !callback.engine.guard.is_muted() {
+                callback.engine.guard.fault();
+            }
+            for _ in 0..times {
+                callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
+                assert_eq!(callback.statistics.mutes.load(Ordering::Relaxed), time);
+            }
+            commands.push(AudioCommand::Silence).expect("room for the command");
+            callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
+            assert!(!is_muted(&callback.engine), "the output sounds again");
         }
     }
 

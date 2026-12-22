@@ -145,15 +145,15 @@ pub struct BackendSender {
 }
 
 /// The built-in synths' and FluidSynth's latest load report: the share of the time the audio callback was busy, as the
-/// bits of a float, how many dropouts the sound card has reported, whether the safety guard has muted the output,
-/// whether that has still to be told, and whether the output has gone; each in an atomic so that no lock is taken.
+/// bits of a float, how many dropouts the sound card has reported, how often the safety guard has muted the output, how
+/// many of those times have been told, and whether the output has gone; each in an atomic so that no lock is taken.
 #[derive(Default)]
 pub struct SynthLoad {
     busy_bits: AtomicU64,
     dropouts: AtomicU64,
     reported: AtomicBool,
-    is_muted: AtomicBool,
-    has_newly_muted: AtomicBool,
+    mutes: AtomicU64,
+    told_mutes: AtomicU64,
     has_lost_output: AtomicBool,
 }
 
@@ -163,10 +163,7 @@ impl SynthLoad {
         self.busy_bits.store(report.load.to_bits(), Ordering::Relaxed);
         self.dropouts.store(report.dropouts, Ordering::Relaxed);
         self.reported.store(true, Ordering::Relaxed);
-        let was_muted = self.is_muted.swap(report.muted, Ordering::Relaxed);
-        if report.muted && !was_muted {
-            self.has_newly_muted.store(true, Ordering::Relaxed);
-        }
+        self.mutes.store(report.mutes, Ordering::Relaxed);
         if report.has_lost_output {
             leave_missing_output();
             self.has_lost_output.store(true, Ordering::Release);
@@ -249,7 +246,8 @@ impl BackendSender {
 
     /// Whether the safety guard has muted the output since last asked, for the status that says so.
     pub(crate) fn take_newly_muted(&self) -> bool {
-        self.load.has_newly_muted.swap(false, Ordering::Relaxed)
+        let mutes = self.load.mutes.load(Ordering::Relaxed);
+        self.load.told_mutes.swap(mutes, Ordering::Relaxed) != mutes
     }
 
     /// Whether the sound output it plays through has gone, after which nothing it is sent is heard.
