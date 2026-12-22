@@ -1425,8 +1425,10 @@
 
 /* A picture printed under the glass (UX-96): behind everything its area shows, taking no pointer, at the area's lower
    right, against its right edge inset by the margin the text keeps on the left and on its bottom margin; drawn smooth
-   in solid shades. A sidebar mode's stands at the foot of the list, inset as the list's rows are; a page's at the
-   page's lower right, its words over its foot, left out where it would cover anything the page shows. */
+   in solid shades. A sidebar mode's stands at the foot of the list, its room from the sidebar glass's edge and from
+   the foot buttons counting the glass's padding and the gap over the buttons; a page's at the page's lower right, a
+   little above the rule under it, its words inside its foot, left out where it would cover anything the page
+   shows. */
 .artwork {
   position: absolute;
   right: 0;
@@ -1481,11 +1483,13 @@
 }
 
 .sidebar-artwork {
-  right: var(--gap);
+  right: calc(var(--sidebar-artwork-room) - var(--gap));
+  bottom: calc(var(--sidebar-artwork-room) - var(--gap));
   width: var(--sidebar-artwork-size);
 }
 
 .page-artwork {
+  bottom: var(--page-artwork-rise);
   width: var(--page-artwork-width);
 }
 
@@ -1495,8 +1499,8 @@
 
 .artwork-label {
   position: absolute;
-  right: 0;
-  bottom: var(--artwork-label-rise);
+  right: var(--artwork-label-inset);
+  bottom: var(--artwork-label-inset);
   font-family: var(--font-glass);
   font-size: var(--artwork-label-size);
   line-height: round(var(--artwork-label-size), 1px);

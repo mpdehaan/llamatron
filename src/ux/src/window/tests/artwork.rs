@@ -47,7 +47,7 @@ fn every_objects_page_shows_its_picture_and_its_kind_in_words_on_every_tab() {
     }
 }
 
-/// The set's page shows the current song's picture, the treble clef with "Song", on the Song tab the gear opens, and
+/// The set's page shows the current song's picture, a staff of sixteenth notes with "Song", on the Song tab the gear opens, and
 /// none on its Global tab, which is the set's own.
 #[test]
 fn the_sets_page_shows_the_songs_picture_on_the_song_tab_alone() {

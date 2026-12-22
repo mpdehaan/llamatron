@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A picture printed under the glass (UX-96), one way wherever it stands: drawn smooth in its solid shades at the lower
 // right of its area, behind everything the area shows; on a page with the page's kind in words, in the glass's own type
-// and full ink, standing across the bottom of the picture, and shown only while it covers none of the page's text, so
+// and full ink, standing inside the bottom of the picture, and shown only while it covers none of the page's text, so
 // that it never covers a field: where the page leaves it no room, it is left out.
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';

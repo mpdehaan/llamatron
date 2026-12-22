@@ -431,6 +431,7 @@ body {
 
 .path-part {
   display: flex;
+  align-items: center;
 }
 
 .path-link {
@@ -438,8 +439,10 @@ body {
   cursor: pointer;
 }
 
-/* The llama in place of Arrange's name, its dots the glass's own, drawn sharp (UX-96). */
+/* The llama in place of Arrange's name, its dots the glass's own, drawn sharp, a box of its own centered in the bar
+   rather than standing on the line of the text (UX-96). */
 .path-link .icon {
+  display: block;
   width: var(--llama-size);
   height: var(--llama-size);
   shape-rendering: crispEdges;
