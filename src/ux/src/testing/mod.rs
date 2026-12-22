@@ -955,7 +955,7 @@ pub fn cell_dropdown(window: &UiWindow) -> Option<Vec<Vec<String>>> {
     let cursor = window.describe_page().cursor();
     match window.subwindow() {
         UiSubwindowDescription::Dropdown { anchor, list, .. }
-            if Some(anchor) == cursor.map(UiDropdownAnchor::DrawingCursor) =>
+            if Some(anchor) == cursor.map(|target| UiDropdownAnchor::DrawingCursor { target }) =>
         {
             Some(list.rows.iter().map(|row| row.cells.clone()).collect())
         }

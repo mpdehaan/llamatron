@@ -177,8 +177,8 @@ function Cell({
   );
 }
 
-/** The class of each half of a track's header, top to bottom, and of the symbol standing on it. */
-const HALF_CLASSES = ['upper', 'lower'];
+/** The halves of a track's header, top to bottom, each the class of its half and of the symbol standing on it. */
+const HALVES = ['upper', 'lower'] as const;
 
 /** A track's header, two lines tall, with no line between its halves: each half a place for the cursor across the
  * header's whole width, inverted where the cursor is on it; over them, taking no pointer, the header's face, its
@@ -197,23 +197,23 @@ function TrackHeader({
   cursor: UiTargetId | null;
   marks: string;
 }) {
-  const chosen = track.halves.findIndex((half) => half.target === cursor);
-  const header = chosen >= 0 ? `${base} cursor-${HALF_CLASSES[chosen]}` : base;
+  const chosen = HALVES.find((half) => track[half].target === cursor);
+  const header = chosen ? `${base} cursor-${chosen}` : base;
   return (
-    <div class={`${header} ${marks}`} data-target={track.halves[0].target}>
-      {track.halves.map((half, at) => (
+    <div class={`${header} ${marks}`} data-target={track.upper.target}>
+      {HALVES.map((half) => (
         <span
-          class={`track-half ${HALF_CLASSES[at]} ${boxMarks(half.target, cursor, null)}`}
-          data-target={half.target}
+          class={`track-half ${half} ${boxMarks(track[half].target, cursor, null)}`}
+          data-target={track[half].target}
           title={track.name}
         />
       ))}
       <span class="track-face">
         <Light light={track.light} />
         <Name text={track.name} />
-        {track.halves.map((half, at) => (
-          <span class={`symbol ${HALF_CLASSES[at]}`}>
-            <Icon icon={ICON_DRAWINGS[half.icon]} />
+        {HALVES.map((half) => (
+          <span class={`symbol ${half}`}>
+            <Icon icon={ICON_DRAWINGS[track[half].icon]} />
           </span>
         ))}
       </span>
@@ -280,8 +280,8 @@ function Headers({
             <ShownTrackHeader
               track={track}
               base={trackColumn('track-header', group, at)}
-              cursor={track.halves.some((half) => half.target === arrange.cursor) ? arrange.cursor : null}
-              marks={boxMarks(track.halves[0].target, null, drag)}
+              cursor={HALVES.some((half) => track[half].target === arrange.cursor) ? arrange.cursor : null}
+              marks={boxMarks(track.upper.target, null, drag)}
             />
           ))}
           <div class={`${addColumn('track-header', group)} ${marksOf(group.add_track)}`} data-target={group.add_track}>
@@ -379,7 +379,7 @@ function barPlace(arrange: UiArrangeDescription, target: UiTargetId): UiBarPlace
     return { lines: { gridRow: oneTrackLines(scene + FIRST_SCENE_LINE), gridColumn: EVERY_LINE }, way: ACROSS };
   }
   const headers = arrange.track_groups.flatMap((group) => [
-    ...group.tracks.map((track) => track.halves[0].target),
+    ...group.tracks.map((track) => track.upper.target),
     group.add_track,
   ]);
   const column = headers.indexOf(target);

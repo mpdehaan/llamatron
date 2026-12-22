@@ -108,7 +108,7 @@ impl UiSubwindowDescription {
     /// leaves it and that control (the user, 2026-12-12).
     pub fn dropdown(anchor: UiDropdownAnchor, list: UiListDescription) -> UiSubwindowDescription {
         let leaving_closes =
-            matches!(anchor, UiDropdownAnchor::TopBarButton(_)).then_some(Command::Back);
+            matches!(anchor, UiDropdownAnchor::SongButton).then_some(Command::Back);
         UiSubwindowDescription::Dropdown { anchor, list, search: None, leaving_closes }
     }
 
@@ -154,10 +154,11 @@ pub struct UiTextBox {
 }
 
 /// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; the cell a
-/// drawing's cursor outlines, by the drawing's target; or one of the top bar's buttons, by its action.
+/// drawing's cursor outlines, by the drawing's target; or the top bar's button of the song, whole.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(tag = "kind")]
 pub enum UiDropdownAnchor {
-    Target(UiTargetId),
-    DrawingCursor(UiTargetId),
-    TopBarButton(Command),
+    Target { target: UiTargetId },
+    DrawingCursor { target: UiTargetId },
+    SongButton,
 }

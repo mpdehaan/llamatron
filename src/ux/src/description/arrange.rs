@@ -79,7 +79,7 @@ impl UiArrangeDescription {
         let corner = is_upper.then_some((self.corner.target, Focus::Corner));
         let headers = self.track_groups.iter().flat_map(|group| {
             let tracks = group.tracks.iter().map(move |track| {
-                let target = track.half(half)?.target;
+                let target = track.half(half).target;
                 Some((target, Focus::TrackHeader { track: track.id, half }))
             });
             let plus = Focus::AddTrack { is_drums: group.is_drums, scene: None };
@@ -150,25 +150,29 @@ pub struct UiTrackGroup {
 pub struct UiTrackHeader {
     pub name: String,
     pub light: UiLightId,
-    pub halves: Vec<UiTrackHalf>,
+    pub upper: UiTrackHalf,
+    pub lower: UiTrackHalf,
     #[serde(skip)]
     pub id: TrackId,
 }
 
 impl UiTrackHeader {
     /// One of its halves.
-    pub fn half(&self, half: TrackHalf) -> Option<&UiTrackHalf> {
-        self.halves.iter().find(|shown| shown.half == half)
+    pub fn half(&self, half: TrackHalf) -> &UiTrackHalf {
+        match half {
+            TrackHalf::Track => &self.upper,
+            TrackHalf::Instrument => &self.lower,
+        }
     }
 
     /// The target the whole header stands for, its upper half's, which a drag of the track starts from and lands on.
-    pub fn target(&self) -> Option<UiTargetId> {
-        self.half(TrackHalf::Track).map(|upper| upper.target)
+    pub fn target(&self) -> UiTargetId {
+        self.upper.target
     }
 
     /// The symbol of the track's kind, on its lower half.
-    pub fn kind_icon(&self) -> Option<Icon> {
-        self.half(TrackHalf::Instrument).map(|lower| lower.icon)
+    pub fn kind_icon(&self) -> Icon {
+        self.lower.icon
     }
 }
 
@@ -179,8 +183,6 @@ impl UiTrackHeader {
 pub struct UiTrackHalf {
     pub target: UiTargetId,
     pub icon: Icon,
-    #[serde(skip)]
-    pub half: TrackHalf,
 }
 
 /// A scene's header, its cells, a cell a track, and its cell of each group's `+` column, which adds a track there as

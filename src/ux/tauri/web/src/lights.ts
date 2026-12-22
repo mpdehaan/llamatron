@@ -17,8 +17,6 @@ import {
   PLAY_HEAD_SHARE_TOKEN,
 } from './widgets/PlayHead';
 
-/** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
-const MOVING: UiLightState[] = ['Playing', 'Looping', 'QueuedToStart', 'QueuedToStop'];
 /** The attribute naming the light an element shows. */
 const LIGHT_ATTRIBUTE = 'data-light';
 
@@ -98,7 +96,7 @@ async function showLights(): Promise<boolean> {
     await describeAgain();
   }
   show(report);
-  return report.is_playing || report.lights.some((reading) => MOVING.includes(reading.state));
+  return report.is_moving;
 }
 
 /** One frame of the loop, which ends where nothing moves and where a call to Rust fails, the next description

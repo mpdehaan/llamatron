@@ -93,13 +93,13 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
                 .filter(|track| track.is_drum() == is_drums)
                 .map(|track| {
                     let kind = track.get(&TRACK_TYPE);
-                    let half = |half: TrackHalf| UiTrackHalf {
+                    let mut half = |half: TrackHalf| UiTrackHalf {
                         target: numbers.target(),
                         icon: half.icon(kind),
-                        half,
                     };
                     UiTrackHeader {
-                        halves: TrackHalf::ALL.into_iter().map(half).collect(),
+                        upper: half(TrackHalf::Track),
+                        lower: half(TrackHalf::Instrument),
                         name: song.track_name(track.id()),
                         light: numbers.light(),
                         id: track.id(),
@@ -250,7 +250,7 @@ mod tests {
         let mut kinds = HashSet::new();
         for header in arrange.tracks() {
             let kind = song.track_type(header.id);
-            let icons: Vec<Icon> = header.halves.iter().map(|half| half.icon).collect();
+            let icons = [header.upper.icon, header.kind_icon()];
             assert_eq!(icons, [Icon::Music, kind.icon()], "{}", header.name);
             kinds.insert(kind.word());
         }

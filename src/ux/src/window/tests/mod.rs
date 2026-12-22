@@ -425,7 +425,7 @@ fn the_close_button_while_the_box_is_off_switches_it_on_and_asks_about_unsaved_c
 fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name() {
     let mut window = test_window();
     window.perform(choose(Command::Songs));
-    let anchor = UiDropdownAnchor::TopBarButton(Command::SongSettings);
+    let anchor = UiDropdownAnchor::SongButton;
     let songs = songs_by_name(window.session.document.setlist());
     let count = songs.len();
     let rows = [songs.clone(), vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
@@ -1561,8 +1561,8 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     assert!(!buttons.contains(&Command::Listen), "the song's page has nothing to listen to");
 }
 
-/// The light report says that something plays from the moment Listen is pressed, before the pattern's first step
-/// sounds, so that the page's lights go on asking from the first frame; nothing plays before Listen, and nothing once
+/// The light report says that something moves from the moment Listen is pressed, before the pattern's first step
+/// sounds, so that the page's lights go on asking from the first frame; nothing moves before Listen, and nothing once
 /// Stop stops it.
 #[test]
 fn the_light_report_says_listen_plays_from_the_moment_it_is_pressed() {
@@ -1570,11 +1570,11 @@ fn the_light_report_says_listen_plays_from_the_moment_it_is_pressed() {
     let pattern = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
     let pattern = pattern.into_iter().next().expect("the tests' set has a pattern");
     assert!(window.open(PageAddress::Item { mode: SidebarMode::Patterns, name: pattern }));
-    assert!(!window.lights().is_playing, "nothing plays");
+    assert!(!window.lights().is_moving, "nothing plays");
     window.perform(choose(Command::Listen));
-    assert!(window.lights().is_playing, "Listen plays at once");
+    assert!(window.lights().is_moving, "Listen plays at once");
     window.perform(choose(Command::Stop));
-    assert!(!window.lights().is_playing, "Stop stops it");
+    assert!(!window.lights().is_moving, "Stop stops it");
 }
 
 /// What shows the keys' cursor in the window's whole description: the page, the sidebar's list, the top bar.

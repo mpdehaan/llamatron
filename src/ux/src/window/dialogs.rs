@@ -6,7 +6,6 @@
 //! pointer.
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
@@ -83,13 +82,13 @@ impl UiWindow {
         }
         let anchor = match prompt.dropdown() {
             None => None,
-            Some(Dropdown::Songs) => Some(UiDropdownAnchor::TopBarButton(Command::SongSettings)),
+            Some(Dropdown::Songs) => Some(UiDropdownAnchor::SongButton),
             Some(Dropdown::Field(name)) => {
-                let field = Focus::Field(name.clone());
-                Some(UiDropdownAnchor::Target(self.page_targets().target(&field)?))
+                let target = self.page_targets().target(&Focus::Field(name.clone()))?;
+                Some(UiDropdownAnchor::Target { target })
             }
             Some(Dropdown::Cell(_)) => {
-                Some(UiDropdownAnchor::DrawingCursor(self.describe_page().cursor()?))
+                Some(UiDropdownAnchor::DrawingCursor { target: self.describe_page().cursor()? })
             }
         };
         let frame = anchor.map_or_else(|| UiPickerFrame::dialog(title), UiPickerFrame::Dropdown);

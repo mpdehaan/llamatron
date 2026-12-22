@@ -51,7 +51,7 @@ pub fn describe_drag(
         (&Carried::Track(id), UiPageDescription::Arrange(arrange)) => {
             let header = arrange.tracks().find(|header| header.id == id);
             let (icon, from) =
-                (header.and_then(UiTrackHeader::kind_icon), header.and_then(UiTrackHeader::target));
+                (header.map(UiTrackHeader::kind_icon), header.map(UiTrackHeader::target));
             described(icon, header.map_or("", |header| &header.name), from)
         }
         (Carried::Item { name, .. }, _) => {

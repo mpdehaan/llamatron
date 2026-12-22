@@ -35,15 +35,25 @@ pub enum UiLightState {
     Soloed,
 }
 
-/// The clock's text, every light's state, whether anything plays, the dot across the page's drawing, a part of a
-/// dot carried, where its play head stands, and whether the drawing scrolled to follow the play head, so that the
+impl UiLightState {
+    /// Whether a light in this state goes on changing: one that plays, and one that blinks until it starts or stops.
+    fn is_moving(self) -> bool {
+        match self {
+            Self::Playing | Self::Looping | Self::QueuedToStart | Self::QueuedToStop => true,
+            Self::Stopped | Self::Muted | Self::Soloed => false,
+        }
+    }
+}
+
+/// The clock's text, every light's state, whether anything plays or blinks, the dot across the page's drawing, a part of
+/// a dot carried, where its play head stands, and whether the drawing scrolled to follow the play head, so that the
 /// page asks for its description again.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
     pub clock_text: String,
     pub lights: Vec<UiLightReading>,
-    pub is_playing: bool,
+    pub is_moving: bool,
     pub play_head: Option<f64>,
     pub is_page_scrolled: bool,
 }
@@ -67,9 +77,9 @@ pub struct UiLightReading {
 
 impl UiLightReport {
     /// Every light of Arrange as the session plays, with the play head of each scene and clip playing; the clock:
-    /// where the song is and how long it lasts while it plays, else the song's length; whether anything plays; and
-    /// where the play head stands across the drawing of the pattern shown, where it plays now, in its Listen or in a
-    /// playing clip.
+    /// where the song is and how long it lasts while it plays, else the song's length; whether anything plays or
+    /// blinks; and where the play head stands across the drawing of the pattern shown, where it plays now, in its Listen
+    /// or in a playing clip.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
@@ -107,8 +117,9 @@ impl UiLightReport {
             .zip(place)
             .and_then(|(span, place)| span.dot(u32::try_from(place.step).ok()?, place.across()));
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
-        let is_playing = session.playback.is_playing();
-        UiLightReport { clock_text, lights, is_playing, play_head, is_page_scrolled: false }
+        let is_moving =
+            session.playback.is_playing() || lights.iter().any(|reading| reading.state.is_moving());
+        UiLightReport { clock_text, lights, is_moving, play_head, is_page_scrolled: false }
     }
 }
 

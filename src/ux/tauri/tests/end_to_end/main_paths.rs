@@ -260,7 +260,7 @@ impl UiArrangeFirsts {
         let thing = |name: &str, target| UiArrangeThing { name: name.to_string(), target };
         let row = arrange.scenes.first()?;
         let track = arrange.tracks().next()?;
-        let track = thing(&track.name, track.target()?);
+        let track = thing(&track.name, track.target());
         let clip = row
             .cells
             .iter()

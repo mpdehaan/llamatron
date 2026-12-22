@@ -111,7 +111,7 @@ function TabBox({ details, drag }: { details: UiDetailsDescription; drag: UiDrag
         )}
         {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
         {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
-        {hasSections && details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
+        {details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
         {hasPlayHead(details) && <PlayHead />}
       </div>
       <ScrollMark />

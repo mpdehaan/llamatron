@@ -13,6 +13,7 @@ import { useLayoutEffect } from 'preact/hooks';
 import { DROPDOWN, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
 import {
   type UiDropdownAnchor,
+  UiDropdownAnchorKinds,
   type UiSearchLine,
   type UiSubwindowDescription,
   UiSubwindowDescriptionStates,
@@ -150,24 +151,23 @@ function DialogBox({ box }: { box: UiTextBox }) {
 }
 
 /** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, the
- * outline of a drawing's cursor among the drawing's shapes, or one of the top bar's buttons by its action. */
+ * outline of a drawing's cursor among the drawing's shapes, or the song's button, whose width the dropdown takes. */
 function anchorSelector(anchor: UiDropdownAnchor): string {
-  if ('Target' in anchor) {
-    return `[data-target="${anchor.Target}"]`;
+  switch (anchor.kind) {
+    case UiDropdownAnchorKinds.Target:
+      return `[data-target="${anchor.target}"]`;
+    case UiDropdownAnchorKinds.DrawingCursor:
+      return `[data-target="${anchor.target}"] .${SHAPES_CLASS} .${roleClass(RoleValues.Cursor)}`;
+    case UiDropdownAnchorKinds.SongButton:
+      return `.${SONG_BUTTON}`;
   }
-  if ('DrawingCursor' in anchor) {
-    return `[data-target="${anchor.DrawingCursor}"] .${SHAPES_CLASS} .${roleClass(RoleValues.Cursor)}`;
-  }
-  return `.${TOP_BAR} [data-action="${anchor.TopBarButton}"]`;
 }
 
 /** The thing a dropdown opened from, by where the page finds it: the last drawn so, as the page shown stands over
- * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. A part of the top bar's song button
- * stands for the whole button, whose width the dropdown takes. */
+ * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. */
 export function anchorOf(selector: string): Element | null {
   const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest(`.${LEAVING}`));
-  const last = drawn.at(-1);
-  return last?.closest(`.${SONG_BUTTON}`) ?? last ?? null;
+  return drawn.at(-1) ?? null;
 }
 
 /** Whether an element is drawn, not left off the top bar as the window narrowed (leaving.ts). */
@@ -231,7 +231,7 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
   if (!open) {
     return null;
   }
-  const kind = 'TopBarButton' in open.anchor ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN;
+  const kind = open.anchor.kind === UiDropdownAnchorKinds.SongButton ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN;
   return (
     <div
       class={`${kind} ${SCROLL_FRAME}`}

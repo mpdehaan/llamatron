@@ -167,7 +167,7 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     let onto_first = track_header(&reader, &first);
     let letting_go = reader.carry(&last, &onto_first).expect("both are shown");
     let header = arrange(&reader).tracks().find(|track| track.name == last).cloned();
-    let icon = header.and_then(|header| header.kind_icon());
+    let icon = header.map(|header| header.kind_icon());
     let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
     assert_eq!(
         label,

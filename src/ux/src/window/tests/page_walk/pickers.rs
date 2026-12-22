@@ -27,9 +27,9 @@ type UiShownPicker = (Option<UiTargetId>, Vec<String>, (Option<String>, Option<S
 fn shown_picker(walk: &UiPageWalk) -> UiShownPicker {
     let subwindow = &walk.window.subwindow();
     let anchor = match subwindow {
-        UiSubwindowDescription::Dropdown { anchor: UiDropdownAnchor::Target(anchor), .. } => {
-            Some(*anchor)
-        }
+        UiSubwindowDescription::Dropdown {
+            anchor: UiDropdownAnchor::Target { target }, ..
+        } => Some(*target),
         _ => None,
     };
     (anchor, subwindow_rows(subwindow), subwindow_marks(subwindow))
