@@ -10,6 +10,7 @@ use llamatron_synthesis::synth::note_details::NoteMarks;
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::parts::{parts_of, ClipEvent};
+use crate::positions::notes_of;
 use crate::sound::{struck_sounds, NoteSound, Playable};
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
@@ -79,19 +80,11 @@ impl ChordSource {
 
 /// The lowest note of a note or a chord struck; none for anything else.
 fn lowest_note(sound: &Playable) -> Option<NoteSound> {
-    match sound {
-        Playable::Note(note) => Some(*note),
-        Playable::Chord { notes, .. } => notes.iter().min_by_key(|note| note.midi).copied(),
-        _ => None,
-    }
+    notes_of(sound).into_iter().min_by_key(|note| note.midi)
 }
 
 fn chord_of(sound: &Playable) -> HeardChord {
-    let numbers: Vec<i64> = match sound {
-        Playable::Note(note) => vec![note.midi],
-        Playable::Chord { notes, .. } => notes.iter().map(|note| note.midi).collect(),
-        _ => Vec::new(),
-    };
+    let numbers: Vec<i64> = notes_of(sound).iter().map(|note| note.midi).collect();
     let mut within: Vec<i64> =
         numbers.iter().map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     within.sort();

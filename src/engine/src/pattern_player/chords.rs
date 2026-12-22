@@ -17,6 +17,7 @@ use llamatron_strings::errors;
 use crate::error::{refused, RenderError, Rendered};
 use crate::pattern_player::step_values::{BassAbove, BorrowedScale, StepValues};
 use crate::pattern_player::PatternPlayer;
+use crate::positions::notes_of;
 use crate::sound::{NoteSound, Playable, ScaleNote};
 
 /// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
@@ -97,11 +98,10 @@ fn omitted(sound: Playable, chord_tones: usize, roles: &[&str]) -> Playable {
 /// A note or chord with the notes its Double row names played again an octave away; one the chord holds already, or that
 /// would leave the MIDI range, is left out.
 fn doubled(sound: Playable, doubling: NoteDoubling) -> Playable {
-    let mut notes = match &sound {
-        Playable::Note(note) => vec![*note],
-        Playable::Chord { notes, .. } => notes.clone(),
-        _ => return sound,
-    };
+    let mut notes = notes_of(&sound);
+    if notes.is_empty() {
+        return sound;
+    }
     let mut by_pitch = notes.clone();
     by_pitch.sort_by_key(|note| note.midi);
     let half_steps = doubling.octaves() * HALF_STEPS_PER_OCTAVE;
@@ -180,16 +180,14 @@ impl<'a> PatternPlayer<'a> {
         }
         let ScalePlace { octave, shift } = under.place;
         let BassAbove { steps, half_steps } = under.bass;
-        let notes = match &sound {
-            Playable::Note(note) => vec![*note],
-            Playable::Chord { notes, .. } => notes.clone(),
-            _ => return Ok(sound),
+        let notes = notes_of(&sound);
+        let Some(first) = notes.first() else {
+            return Ok(sound);
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
         let scale = self
             .scale_at(&asked)?
             .map_err(|problem| RenderError::from_note_error(self.setlist, problem))?;
-        let first = notes[0];
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = ScaleNote::new(degree + steps, shift, half_steps, first.velocity)
             .with_length(first.length)

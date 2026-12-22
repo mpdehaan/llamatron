@@ -8,6 +8,7 @@ use llamatron_math::Rational;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
+use crate::positions::notes_of;
 use crate::sound::{struck_sounds, Playable};
 
 pub(crate) struct GrabSource {
@@ -34,9 +35,5 @@ impl GrabSource {
 }
 
 fn root(sound: &Playable) -> i64 {
-    match sound {
-        Playable::Note(note) => note.midi,
-        Playable::Chord { notes, .. } => notes.first().map(|note| note.midi).unwrap_or(0),
-        _ => 0,
-    }
+    notes_of(sound).first().map_or(0, |note| note.midi)
 }
