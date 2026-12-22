@@ -41,21 +41,20 @@ pub(crate) fn plain_choices<N: AsRef<str>>(names: &[N]) -> Vec<LabeledChoice> {
     names.iter().map(|name| choice_of(name.as_ref(), ChoiceNaming::AsWritten)).collect()
 }
 
-/// The set's scales, by name, in the set's order.
 /// Choices sorted by their names, as a picker lists them.
 pub(crate) fn in_name_order(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
     choices.sort_by_key(|choice| name_order(&choice.label));
     choices
 }
 
+/// The set's scales, by name, in the set's order.
 pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
-    let scales = set.items(SetSectionWords::SCALES);
-    plain_choices(&scales.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>())
+    plain_choices(&set.names_in(SetSectionWords::SCALES))
 }
 
 /// Every groove, the factory grooves' and the set's own, each by its label in its place among the grooves.
 pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
-    let own = set.items(SetSectionWords::GROOVES).iter().map(|(name, _)| name.as_str());
+    let own = set.names_in(SetSectionWords::GROOVES);
     let mut names: Vec<&str> = FACTORY_GROOVE_NAMES.iter().copied().chain(own).collect();
     names.sort_by_key(|name| groove_place(name));
     names

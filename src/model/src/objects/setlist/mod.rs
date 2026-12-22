@@ -379,7 +379,7 @@ impl Setlist {
     }
 
     /// The names of a section's items.
-    fn names_in(&self, section: &str) -> Vec<&str> {
+    pub(crate) fn names_in(&self, section: &str) -> Vec<&str> {
         self.items(section).iter().map(|(name, _)| name.as_str()).collect()
     }
 
@@ -618,7 +618,7 @@ impl KnownNames for Setlist {
 
 impl Setlist {
     pub fn song_names(&self) -> Vec<&str> {
-        self.items(SetSectionWords::SONGS).iter().map(|(name, _)| name.as_str()).collect()
+        self.names_in(SetSectionWords::SONGS)
     }
 
     pub fn song(&self, name: &str) -> Option<&Song> {
