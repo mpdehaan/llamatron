@@ -21,6 +21,7 @@ use llamatron_synthesis::constants::spec::{
     BYPASS, DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
 };
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
@@ -146,22 +147,13 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
 }
 
 /// Every setting of every type of every part: moved across its range, at least two of its values sound different. The
-/// settings are tried side by side, one thread a setting, since each plays many notes.
+/// settings are shared among threads, since each plays many notes.
 #[test]
 fn every_synth_control_changes_the_sound() {
-    let trials = every_tried_setting();
-    let unwired: Vec<String> = std::thread::scope(|scope| {
-        let running: Vec<_> = trials
-            .iter()
-            .map(|(part, part_type, setting)| {
-                scope.spawn(move || unwired_control(part, part_type, setting))
-            })
-            .collect();
-        running
-            .into_iter()
-            .filter_map(|thread| thread.join().expect("a trial runs to its end"))
-            .collect()
+    let tried = map_on_threads(&every_tried_setting(), |(part, part_type, setting)| {
+        unwired_control(part, part_type, setting)
     });
+    let unwired: Vec<String> = tried.into_iter().flatten().collect();
     assert!(unwired.is_empty(), "these controls change nothing: {unwired:#?}");
 }
 
@@ -190,25 +182,14 @@ fn unwired_control(part: &'static str, part_type: &str, setting: &str) -> Option
     (!any_differ).then(|| format!("{part} {part_type} {setting}"))
 }
 
-/// The trials' controls that change nothing: each trial plays a note with the control at two settings, the trials side
-/// by side, one thread a trial, since each plays a note twice.
+/// The trials' controls that change nothing: each trial plays a note with the control at two settings, the trials
+/// shared among threads, since each plays a note twice.
 fn unheard_trials() -> Vec<String> {
-    std::thread::scope(|scope| {
-        let running: Vec<_> = trials()
-            .into_iter()
-            .map(|(control, first, second)| {
-                scope.spawn(move || {
-                    (control, differs(&played(&instrument(first)), &played(&instrument(second))))
-                })
-            })
-            .collect();
-        running
-            .into_iter()
-            .map(|thread| thread.join().expect("a trial runs to its end"))
-            .filter(|(_, changes)| !changes)
-            .map(|(control, _)| control)
-            .collect()
-    })
+    let played_with = |setting: &Data| played(&instrument(setting.clone()));
+    let tried = map_on_threads(&trials(), |(control, first, second)| {
+        (!differs(&played_with(first), &played_with(second))).then(|| control.clone())
+    });
+    tried.into_iter().flatten().collect()
 }
 
 /// The controls with a memory or a restart that change nothing over two notes: the vactrol's Memory and
