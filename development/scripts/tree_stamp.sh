@@ -8,12 +8,11 @@
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
-# The folders the commit check reads, the code, the examples, the recorded answers and the tools.
-checked='src development examples'
+. development/scripts/checked_files.sh
 index=scratch/stamp_index
 mkdir -p scratch
 rm -f "$index"
 # A scratch index, so that the real one is left as it is.
-GIT_INDEX_FILE=$index git add -A -- $checked
+GIT_INDEX_FILE=$index git add -A -- $checked_files
 GIT_INDEX_FILE=$index git write-tree
 rm -f "$index"

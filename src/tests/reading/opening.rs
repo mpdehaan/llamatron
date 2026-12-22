@@ -35,7 +35,7 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::synth::oscillators::organ::constants::DRAWBARS;
 use llamatron_synthesis::synth::oscillators::{grain, kit};
-use llamatron_tests::{set_path, set_text, test_names, track_id};
+use llamatron_tests::{set_path, set_text, test_names, track_id, with_replaced};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
 const BORROWER: &str = "answer track";
@@ -239,7 +239,8 @@ fn a_pattern_written_with_a_scale_length_opens_and_is_saved_without_it() {
 
 /// `data/opening/older_ramps.yml` as a version wrote it, opened.
 fn older_ramps(version: &str) -> Setlist {
-    let text = set_text("opening/older_ramps.yml").replace(OLDER_RAMPS_VERSION, version);
+    let written = set_text("opening/older_ramps.yml");
+    let text = with_replaced(written, &[(OLDER_RAMPS_VERSION, version)]);
     Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message))
 }
 

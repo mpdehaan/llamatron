@@ -79,6 +79,15 @@ pub struct ImportedSong {
     pub refused: Vec<String>,
 }
 
+impl ImportedSong {
+    /// The warning that some of its tracks are silent, where some are.
+    pub fn silence_warning(&self) -> Option<String> {
+        let counts =
+            [(fill::COUNT, self.silent.into()), (fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())];
+        (self.silent > 0).then(|| named(importing::MSG_WARN_SILENT, &counts))
+    }
+}
+
 fn text(value: &str) -> Data {
     Data::text(value)
 }

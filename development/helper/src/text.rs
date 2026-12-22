@@ -129,6 +129,7 @@ glass, drawn from a fixed seed as board.jpg, all that never changes, and over it
 the lights, the red display and the printed words; written to src/ux/tauri/web/art or the folder named.";
 
 pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [all] [RATE]";
+pub(crate) const ERR_HEADROOM_WORD: &str = "show-headroom takes {arguments}, not {text}";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \
 of each kind, every one with all, or only the effects' or the oscillators' table, at 44.1 and 48 kHz or the rate given.";
 pub(crate) const MSG_SHOW_STEP_ARGUMENTS: &str = "STEP SET";
@@ -159,6 +160,7 @@ engine requests byte for byte, its lights apart, since they follow playback in r
 colors, but for the web engine's own rounding of them, listed where it differs, as two records of one commit differ in \
 the few pictures of something playing. It fails only where descriptions differ.";
 pub(crate) const MSG_RECORD_FAILED: &str = "the tests failed: {file}";
+pub(crate) const MSG_RECORD_EMPTY: &str = "no record of the window: {file}";
 pub(crate) const MSG_RECORDED: &str = "recorded: {count} tests, {total} pictures";
 pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {name}";
 pub(crate) const MSG_RECORD_LIGHTS_DIFFER: &str = "lights alone differ: {name}";
@@ -176,6 +178,10 @@ pub(crate) const MSG_COMPARE_COUNT: &str = "{count} of {total} sets differ";
 pub(crate) const MSG_COMPARE_COUNT_SKIPPING: &str =
     "{count} of {total} sets differ, {number} skipped as the step does not apply";
 pub(crate) const MSG_NO_ANSWER_RECORDED: &str = "no answer recorded";
+pub(crate) const MSG_NO_ANSWER_MADE: &str = "the step gave no answer";
+pub(crate) const MSG_STEP_NO_LONGER_APPLIES: &str =
+    "an answer is recorded, but the step does not apply to it";
+pub(crate) const MSG_COMPARE_NOTHING: &str = "nothing was compared";
 pub(crate) const MSG_STEP_PANICKED: &str = "{path}: the step panicked";
 pub(crate) const MSG_DIFFERS_FROM_CHECKSUM: &str =
     "differs from the checksum of the approved answer";

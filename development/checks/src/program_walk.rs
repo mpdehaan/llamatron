@@ -366,9 +366,9 @@ fn every_other_case() -> Pat {
     })
 }
 
-/// Walk the files named, or else every file of the program, in the order of their paths, with the check made from the
-/// names the whole program defines; and say whether every file could be read. A file built only for the tests is not
-/// walked, and defines no name.
+/// Walk every file of the program, and any other file named, in the order of their paths, with the check made from the
+/// names they define; and say whether every file could be read. A file built only for the tests is not walked, and
+/// defines no name.
 pub(crate) fn walk_program<R: CodeReader>(
     arguments: &[String],
     new_reader: impl FnOnce(ProgramNames) -> R,
@@ -381,9 +381,7 @@ pub(crate) fn walk_program<R: CodeReader>(
     let test_modules = TestModules::from_files(&trees);
     trees.retain(|(path, _)| !test_modules.has_file(path));
     let mut reader = new_reader(ProgramNames::from_files(&trees));
-    let is_walked =
-        |path: &str| arguments.is_empty() || arguments.iter().any(|named| named == path);
-    for (path, tree) in trees.iter().filter(|(path, _)| is_walked(path)) {
+    for (path, tree) in &trees {
         let mut walk = ProgramWalk {
             context: CodeContext::new(path),
             reader: &mut reader,
@@ -391,6 +389,11 @@ pub(crate) fn walk_program<R: CodeReader>(
         walk.visit_file(tree);
     }
     (reader, reading)
+}
+
+/// Whether a report asked about some files says what stands in a file: one of them, or any where none is named.
+pub(crate) fn is_asked_about(arguments: &[String], path: &str) -> bool {
+    arguments.is_empty() || arguments.iter().any(|named| named == path)
 }
 
 /// How a check in report mode ends: failed where a file could not be read, and clean whatever it printed.

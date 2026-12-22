@@ -86,12 +86,12 @@ fn lowest(numbers: &Numbers) -> i64 {
 }
 
 /// The same calls in four places.
-fn texts(names: &Names) -> [Option<i64>; 4] {
+fn sizes(names: &Names) -> [Option<u32>; 4] {
     [
-        names.first.parse().ok(),
-        names.second.parse().ok(),
-        names.third.parse().ok(),
-        names.fourth.parse().ok(),
+        names.first.len().checked_ilog2(),
+        names.second.len().checked_ilog2(),
+        names.third.len().checked_ilog2(),
+        names.fourth.len().checked_ilog2(),
     ]
 }
 

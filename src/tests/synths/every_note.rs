@@ -31,6 +31,8 @@ const NEIGHBORS: usize = 2;
 /// quarter second resolves a note's harmonics (3863 A).
 const MOST_MIDDLE_CENTS: f64 = 5.0;
 const TUNED_NOTES: std::ops::RangeInclusive<u8> = 36..=108;
+/// The engines that suggest no range: the drums and Speech, in the registry's order.
+const WITHOUT_A_RANGE: [&str; 4] = [spec::DRUM, spec::KIT, spec::GLITCH_DRUM, spec::SPEECH];
 /// The most energy that may fold back under a note, against the whole, in decibels, unless its aliasing is the
 /// engine's own sound (3863 A).
 const MOST_FOLDED_DECIBELS: f64 = -40.0;
@@ -181,9 +183,10 @@ fn outside_pitch_limits(notes: &[NoteReading]) -> Vec<String> {
 /// limits. The engines are shared among threads.
 #[test]
 fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune() {
-    let entries: Vec<&OscillatorEntry> =
-        oscillators::REGISTRY.iter().filter(|entry| entry.suggested_range.is_some()).collect();
-    assert!(!entries.is_empty(), "the engines' ranges are walked");
+    let (entries, without): (Vec<&OscillatorEntry>, Vec<&OscillatorEntry>) =
+        oscillators::REGISTRY.iter().partition(|entry| entry.suggested_range.is_some());
+    let without: Vec<&str> = without.iter().map(|entry| entry.name).collect();
+    assert_eq!(without, WITHOUT_A_RANGE, "every other engine has a range to walk");
     let failures: Vec<String> =
         map_on_threads(&entries, |entry| failures(entry)).into_iter().flatten().collect();
     assert!(failures.is_empty(), "{} notes or engines: {failures:#?}", failures.len());

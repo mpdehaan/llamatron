@@ -15,6 +15,9 @@ pub static TRIGGER_IN_AMP: Setting<FlagKind> =
 pub static STYLE: Setting<ListedWordKind> = // flagged
     Setting::optional(STYLE_WORD, STYLE_LABEL, ListedWordKind::named(STYLES))
         .defaulting_to(SHORT_CHORDS);
+pub static DRIVE: Setting<WholeKind> = // flagged
+    Setting::new(DRIVE_WORD, DRIVE_LABEL, WholeKind::between(0, 10));
+pub static TONE: Setting<WholeKind> = Setting::new(TONE_WORD, TONE_LABEL, WholeKind::between(0, 10));
 pub static PARTS: [&Setting<WholeKind>; 2] = [&LEVEL, &DEPTH];
 
 /// The ramps, by their place.

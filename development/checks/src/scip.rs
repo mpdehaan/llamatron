@@ -68,15 +68,20 @@ enum Value<'bytes> {
     Bytes(&'bytes [u8]),
 }
 
-/// The fields of a message's bytes, in order, ending at the first that cannot be read.
+/// The fields of a message's bytes, in order, ending at the first that cannot be read, which breaks the message.
 struct Fields<'bytes> {
     bytes: &'bytes [u8],
     at: usize,
+    is_broken: bool,
 }
 
 impl<'bytes> Fields<'bytes> {
     fn new(bytes: &'bytes [u8]) -> Fields<'bytes> {
-        Fields { bytes, at: 0 }
+        Fields {
+            bytes,
+            at: 0,
+            is_broken: false,
+        }
     }
 
     /// The variable-length number at the reading place, the place moved past it.
@@ -100,12 +105,9 @@ impl<'bytes> Fields<'bytes> {
         self.at += length;
         Some(taken)
     }
-}
 
-impl<'bytes> Iterator for Fields<'bytes> {
-    type Item = (u64, Value<'bytes>);
-
-    fn next(&mut self) -> Option<(u64, Value<'bytes>)> {
+    /// The field at the reading place, the place moved past it.
+    fn field(&mut self) -> Option<(u64, Value<'bytes>)> {
         let key = self.number()?;
         let value = match key & WIRE_TYPE_MASK {
             WIRE_NUMBER => Value::Number(self.number()?),
@@ -118,6 +120,19 @@ impl<'bytes> Iterator for Fields<'bytes> {
             _ => return None,
         };
         Some((key >> WIRE_TYPE_BITS, value))
+    }
+}
+
+impl<'bytes> Iterator for Fields<'bytes> {
+    type Item = (u64, Value<'bytes>);
+
+    fn next(&mut self) -> Option<(u64, Value<'bytes>)> {
+        if self.at == self.bytes.len() {
+            return None;
+        }
+        let field = self.field();
+        self.is_broken = field.is_none();
+        field
     }
 }
 
@@ -197,13 +212,14 @@ fn read_document(bytes: &[u8]) -> IndexedFile {
     document
 }
 
-/// The index an index file's bytes hold.
-pub(crate) fn read_index(bytes: &[u8]) -> Index {
+/// The index an index file's bytes hold, none where they end or break off before its last document does.
+pub(crate) fn read_index(bytes: &[u8]) -> Option<Index> {
     let mut index = Index {
         project_root: String::new(),
         documents: Vec::new(),
     };
-    for (number, value) in Fields::new(bytes) {
+    let mut fields = Fields::new(bytes);
+    for (number, value) in fields.by_ref() {
         let Value::Bytes(bytes) = value else {
             continue;
         };
@@ -217,5 +233,5 @@ pub(crate) fn read_index(bytes: &[u8]) -> Index {
             index.project_root = root.unwrap_or_default();
         }
     }
-    index
+    (!fields.is_broken).then_some(index)
 }

@@ -27,7 +27,7 @@ use crate::repeated_code::{RepeatRule, RepeatedCode};
 use crate::rust_names;
 
 /// The check's name in the table of accepted findings.
-const CHECK: &str = "repeated-chains";
+pub(crate) const CHECK: &str = "repeated-chains";
 /// How many places make a finding of each kind of run, and what the report says of each.
 const OWN_RUNS: RepeatRule = RepeatRule {
     fewest_places: 3,
@@ -129,8 +129,14 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
         texts: RepeatedCode::default(),
     });
     let mut accepted = AcceptedFindings::new(CHECK);
-    finder.own.report(&OWN_RUNS, &mut accepted, report);
-    finder.texts.report(&TEXT_RUNS, &mut accepted, report);
+    finder
+        .own
+        .in_files(arguments)
+        .report(&OWN_RUNS, &mut accepted, report);
+    finder
+        .texts
+        .in_files(arguments)
+        .report(&TEXT_RUNS, &mut accepted, report);
     accepted.report_unused(arguments, report);
     report_mode_exit_code(reading)
 }

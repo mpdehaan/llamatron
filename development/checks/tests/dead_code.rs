@@ -5,7 +5,7 @@
 //! one only a `#[cfg(test)]` module reaches, leaves out one the program uses, and lists a trait's item apart; it fails
 //! where an item nothing uses is kept by no table, and passes what only tests reach and what it lists apart.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use llamatron_checks::dead_code::run;
@@ -112,22 +112,41 @@ fn sample_index(root: &Path, occurrences: &[Vec<u8>]) -> Vec<u8> {
     index
 }
 
-/// The list's report of an index of the sample holding the occurrences given, written under a name, and how it ends.
+/// The folder the sample's index is made of.
 #[cfg(test)]
-fn listed_of(occurrences: &[Vec<u8>], name: &str) -> (Vec<String>, ExitCode) {
-    let root = std::env::current_dir().unwrap().join(SAMPLE_FOLDER);
-    let index = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    std::fs::write(&index, sample_index(&root, occurrences)).unwrap();
+fn sample_root() -> PathBuf {
+    std::env::current_dir().unwrap().join(SAMPLE_FOLDER)
+}
+
+/// The list's report of an index, written under a name, and how it ends.
+#[cfg(test)]
+fn listed_of(index: &[u8], name: &str) -> (Vec<String>, ExitCode) {
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::write(&file, index).unwrap();
     let mut report = Vec::new();
-    let code = run(&[index.display().to_string()], &mut report);
+    let code = run(&[file.display().to_string()], &mut report);
     (report, code)
+}
+
+/// An index that defines nothing, one that breaks off, and one made of another folder fail the list, each of which
+/// would else list nothing and pass.
+#[test]
+fn an_index_that_says_nothing_of_the_repository_fails_the_list() {
+    let whole = sample_index(&sample_root(), &passing_occurrences());
+    let without_uses = sample_index(&sample_root(), &[]);
+    let of_another_folder = sample_index(Path::new("/elsewhere"), &every_occurrence());
+    let cut_short = &whole[..whole.len() - 1];
+    for index in [&[], cut_short, &without_uses, &of_another_folder] {
+        let (report, code) = listed_of(index, "dead_code_unusable.scip");
+        assert_ne!(code, ExitCode::SUCCESS, "{report:?}");
+    }
 }
 
 /// An item nothing uses fails the list, and with it the item only it calls.
 #[test]
 fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() {
-    let index_name = "dead_code_sample.scip";
-    let (report, code) = listed_of(&every_occurrence(), index_name);
+    let index = sample_index(&sample_root(), &every_occurrence());
+    let (report, code) = listed_of(&index, "dead_code_sample.scip");
     assert_eq!(code, ExitCode::from(REPORTED));
     let listed = |line: u64| {
         let place = format!("{SAMPLE_FOLDER}/{SAMPLE_FILE}:{line}:");
@@ -145,8 +164,8 @@ fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() 
 /// An item only tests reach, and a trait's item listed apart, are listed and pass.
 #[test]
 fn what_only_tests_reach_and_what_is_listed_apart_pass_the_list() {
-    let index_name = "dead_code_passing.scip";
-    let (report, code) = listed_of(&passing_occurrences(), index_name);
+    let index = sample_index(&sample_root(), &passing_occurrences());
+    let (report, code) = listed_of(&index, "dead_code_passing.scip");
     assert_eq!(code, ExitCode::SUCCESS);
     let tests_only = format!("{SAMPLE_FOLDER}/{SAMPLE_FILE}:{TESTS_ONLY_LINE}:");
     assert!(report.iter().any(|said| said.starts_with(&tests_only)));

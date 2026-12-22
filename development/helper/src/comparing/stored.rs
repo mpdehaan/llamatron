@@ -93,28 +93,31 @@ impl ApprovedAnswers {
     }
 
     /// Store answers as approved for a step, each for the set it is given beside, in place of the step's earlier
-    /// answer for that set.
+    /// answer for that set, which goes where the step no longer applies to the set.
     pub(super) fn record(&self, step: &str, approvals: &[Approval]) -> std::io::Result<()> {
         let mut checksums = self.checksums();
         for approval in approvals {
             let steps = checksums.entry(approval.key.clone()).or_default();
             steps.remove(step);
+            let Some(answer) = &approval.answer else {
+                continue;
+            };
             if step == commands::RENDER {
-                self.write_notes(approval)?;
-            } else if !SET_STEPS.contains(&step) || !is_set_text(approval) {
-                steps.insert(step.to_string(), sha512_hex(approval.answer.as_bytes()));
+                self.write_notes(&approval.key, answer)?;
+            } else if !SET_STEPS.contains(&step) || !is_set_text(approval, answer) {
+                steps.insert(step.to_string(), sha512_hex(answer.as_bytes()));
             }
         }
         self.write_checksums(&checksums)
     }
 
     /// Store a set's rendered notes whole, beside where its checksums are kept.
-    fn write_notes(&self, approval: &Approval) -> std::io::Result<()> {
-        let path = self.notes_path(&approval.key);
+    fn write_notes(&self, key: &str, notes: &str) -> std::io::Result<()> {
+        let path = self.notes_path(key);
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder)?;
         }
-        std::fs::write(&path, format!("{}{NEWLINE}", approval.answer))
+        std::fs::write(&path, format!("{notes}{NEWLINE}"))
     }
 }
 
@@ -140,8 +143,8 @@ fn set_as_answer(key: &str, set_bytes: &[u8]) -> Option<String> {
 }
 
 /// Whether an approved answer is the set's own text, which is then the answer and needs no checksum.
-fn is_set_text(approval: &Approval) -> bool {
-    set_as_answer(&approval.key, &approval.bytes).as_ref() == Some(&approval.answer)
+fn is_set_text(approval: &Approval, answer: &str) -> bool {
+    set_as_answer(&approval.key, &approval.bytes).as_deref() == Some(answer)
 }
 
 /// Whether a place the answers name is a set, and not a MIDI file the import reads.

@@ -74,6 +74,14 @@ pub fn set_text(set: &str) -> String {
     std::fs::read_to_string(set_path(set)).expect("the set is there")
 }
 
+/// A set's text with each text it is written with replaced, where it first stands, by the one beside it.
+pub fn with_replaced(set: String, replacements: &[(&str, &str)]) -> String {
+    replacements.iter().fold(set, |text, (written, new)| {
+        assert!(text.contains(written), "the set holds {written:?}");
+        text.replacen(written, new, 1)
+    })
+}
+
 /// One of the tests' sets, read as it is written.
 pub fn read_set(set: &str) -> Setlist {
     Setlist::read_text(&set_text(set)).expect("the set is valid")

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that every function a change touches is brought up whole (.claude/core/CODE.md, "The code"): each function
-//! holding a line the working tree adds to the last commit, a change that only renames aside, or every function of a
+//! the working tree adds a line to or takes one from since the last commit, a change that only renames aside, or every function of a
 //! file git does not track yet, is read from the file's syntax tree and held to what the shape rules can be counted
 //! by: at most four parameters, `self` among them; no `true` or `false` passed to a call bare or labelled by a `let`;
 //! three blocks deep at most; at most three steps of one chain given a closure; and no `let` holding a half-finished
@@ -21,7 +21,8 @@ use syn::visit::{self, Visit};
 use syn::{Attribute, Block, Expr, ExprLit, ImplItemFn, ItemFn, Lit, Signature};
 
 use crate::chains::{block_chains, working_steps};
-use crate::{rust_names, touched_lines, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
+use crate::changed_lines::{touched_lines, ChangedFiles, ChangedLines};
+use crate::{rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 
 /// The most parameters a function takes, `self` among them, and the most blocks deep its body goes.
 const MOST_PARAMETERS: usize = 4;
@@ -243,7 +244,7 @@ fn breakages(signature: &Signature, body: &Block, attributes: &[Attribute]) -> V
 /// The functions of a file a change touches, each with what it breaks.
 struct TouchedFunctionFinder<'l> {
     path: &'l str,
-    touched: Option<&'l BTreeSet<usize>>,
+    touched: Option<&'l ChangedLines>,
     found: Vec<String>,
 }
 
@@ -265,9 +266,7 @@ impl TouchedFunctionFinder<'_> {
             span,
         } = *function;
         let (first, last) = (span.start().line, span.end().line);
-        let is_touched = self
-            .touched
-            .is_none_or(|lines| lines.range(first..=last).next().is_some());
+        let is_touched = self.touched.is_none_or(|lines| lines.touches(first, last));
         if !is_touched {
             return;
         }
@@ -302,7 +301,7 @@ impl<'tree> Visit<'tree> for TouchedFunctionFinder<'_> {
 }
 
 /// Every breakage of the functions a change touches in a file, or why the file cannot be read.
-fn file_breakages(path: &str, touched: Option<&BTreeSet<usize>>) -> Result<Vec<String>, String> {
+fn file_breakages(path: &str, touched: Option<&ChangedLines>) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(path).map_err(|problem| format!("{path}: {problem}"))?;
     let tree = syn::parse_file(&text).map_err(|problem| format!("{path}: {problem}"))?;
     let mut finder = TouchedFunctionFinder {
@@ -316,12 +315,20 @@ fn file_breakages(path: &str, touched: Option<&BTreeSet<usize>>) -> Result<Vec<S
 
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let named: Vec<String> = arguments.to_vec();
-    let chosen = if named.is_empty() {
-        let mut changed = touched_lines();
-        changed.retain(|path, _| !path.starts_with(SAMPLES));
-        changed
+    let chosen: Result<ChangedFiles, String> = if named.is_empty() {
+        touched_lines().map(|mut changed| {
+            changed.retain(|path, _| !path.starts_with(SAMPLES));
+            changed
+        })
     } else {
-        named.into_iter().map(|file| (file, None)).collect()
+        Ok(named.into_iter().map(|file| (file, None)).collect())
+    };
+    let chosen = match chosen {
+        Ok(chosen) => chosen,
+        Err(problem) => {
+            eprintln!("{problem}");
+            return ExitCode::from(FAILED);
+        }
     };
     let (mut reported, mut unreadable) = (false, false);
     for (path, touched) in &chosen {

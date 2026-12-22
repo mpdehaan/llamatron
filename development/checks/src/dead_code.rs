@@ -11,9 +11,9 @@
 //! field shorthand, an inline format argument, a macro's tokens).
 //!
 //! Run with the index files as its arguments, from the repository's top folder. It fails where an item nothing uses
-//! is not listed apart and neither `legacy_uses.txt` nor `unused_exceptions.txt` lists it, and where a line of
-//! `unused_exceptions.txt` names no such item; what only tests reach, and what is listed apart, are for a person to
-//! read.
+//! is not listed apart and neither `legacy_uses.txt` nor `unused_exceptions.txt` lists it, where a line of
+//! `unused_exceptions.txt` names no such item, and where an index breaks off, defines nothing in the repository or
+//! names a file that cannot be read; what only tests reach, and what is listed apart, are for a person to read.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
@@ -35,9 +35,8 @@ use crate::{
     UNREADABLE,
 };
 
-/// The address an index gives its project root by; the file that makes a folder a crate; a crate's build script.
+/// The address an index gives its project root by; a crate's build script.
 const FILE_ADDRESS: &str = "file://";
-const CRATE_FILE: &str = "Cargo.toml";
 const BUILD_SCRIPT: &str = "build.rs";
 /// The marks that end a symbol's descriptor, and those between its parts, around the item's own name.
 const DESCRIPTOR_ENDS: [char; 6] = ['(', ')', '.', '#', '/', '!'];
@@ -62,6 +61,10 @@ const REMOVE: &str =
     "items nothing uses: remove each, or list it with its reason in unused_exceptions.txt";
 const STALE_EXCEPTION: &str =
     "is not an item nothing uses: take its line out of unused_exceptions.txt";
+/// What is said of an index file that breaks off, and of indexes that define nothing in the repository.
+const BROKEN_INDEX: &str = "breaks off: make the index again";
+const EMPTY_INDEX: &str =
+    "the code index defines nothing in this repository: make it again, from the top folder";
 /// The items nothing uses that are kept, each with its reason.
 const EXCEPTIONS: &str = include_str!("unused_exceptions.txt");
 /// The mark that ends a type's name before its item's, in a descriptor's last part, as `[Song]name`.
@@ -223,6 +226,20 @@ struct Symbols {
 }
 
 impl Symbols {
+    /// What the index files named hold, or why the list cannot be read from them.
+    fn read(paths: &[String], top: &Path) -> Result<Symbols, String> {
+        let mut symbols = Symbols::default();
+        for path in paths {
+            let bytes = std::fs::read(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
+            let index = read_index(&bytes).ok_or_else(|| format!("{path}: {BROKEN_INDEX}"))?;
+            symbols.add(index, top);
+        }
+        if symbols.definitions.is_empty() {
+            return Err(EMPTY_INDEX.to_string());
+        }
+        Ok(symbols)
+    }
+
     /// Add an index's files, each path made relative to the repository's top folder, a file read once.
     fn add(&mut self, index: Index, top: &Path) {
         let root = index
@@ -263,13 +280,11 @@ struct Code {
 }
 
 impl Code {
-    /// Read every Rust file the indexes hold.
-    fn read(files: &BTreeSet<String>) -> Code {
+    /// Read every Rust file the indexes hold, or say which cannot be read.
+    fn read(files: &BTreeSet<String>) -> Result<Code, String> {
         let mut code = Code::default();
         for path in files.iter().filter(|path| path.ends_with(RUST_SUFFIX)) {
-            let Ok(tree) = read_tree(path) else {
-                continue;
-            };
+            let tree = read_tree(path)?;
             let mut regions = FileRegions::default();
             regions.visit_file(&tree);
             if !is_test_file(path) {
@@ -280,7 +295,7 @@ impl Code {
             }
             code.regions.insert(path.clone(), regions);
         }
-        code
+        Ok(code)
     }
 
     /// Whether a place is the tests' code: a file of tests, a module compiled only for the tests, a test or a
@@ -329,7 +344,7 @@ fn crate_of(path: &str) -> String {
     Path::new(path)
         .ancestors()
         .skip(1)
-        .find(|folder| folder.join(CRATE_FILE).is_file())
+        .find(|folder| folder.join(rust_names::MANIFEST).is_file())
         .map_or_else(|| path.to_string(), |folder| folder.display().to_string())
 }
 
@@ -394,15 +409,15 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let Ok(top) = std::env::current_dir() else {
         return ExitCode::from(FAILED);
     };
-    let mut symbols = Symbols::default();
-    for path in arguments {
-        let Ok(bytes) = std::fs::read(path) else {
-            eprintln!("{path}: {UNREADABLE}");
+    let read = Symbols::read(arguments, &top)
+        .and_then(|symbols| Code::read(&symbols.files).map(|code| (symbols, code)));
+    let (symbols, code) = match read {
+        Ok(read) => read,
+        Err(problem) => {
+            eprintln!("{problem}");
             return ExitCode::from(FAILED);
-        };
-        symbols.add(read_index(&bytes), &top);
-    }
-    let code = Code::read(&symbols.files);
+        }
+    };
     let mut by_crate: BTreeMap<String, BTreeMap<(Option<Unseen>, Place), String>> = BTreeMap::new();
     let mut gate = Gate::new();
     for (symbol, place) in &symbols.definitions {

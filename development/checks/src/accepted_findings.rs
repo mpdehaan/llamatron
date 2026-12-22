@@ -77,6 +77,9 @@ mod tests {
 
     use super::*;
     use crate::repeated_code::{RepeatRule, RepeatedCode};
+    use crate::{
+        bool_parameters, duplicate_functions, repeated_chains, repeated_closures, repeated_matches,
+    };
 
     const CHECK: &str = "repeated-chains";
     const FOLDER: &str = "src/session/";
@@ -96,6 +99,33 @@ mod tests {
 
     fn place(path: &str, name: &str) -> CodePlace {
         CodePlace::new(path, (Span::call_site(), Span::call_site()), name)
+    }
+
+    /// The checks that read the table.
+    const CHECKS: [&str; 5] = [
+        bool_parameters::CHECK,
+        duplicate_functions::CHECK,
+        repeated_chains::CHECK,
+        repeated_closures::CHECK,
+        repeated_matches::CHECK,
+    ];
+
+    /// The lines of a table that start with no check's name, which no check would read.
+    fn lines_of_no_check(table: &str) -> Vec<String> {
+        let is_of_a_check = |(check, _): &(String, String)| CHECKS.contains(&check.as_str());
+        let mut lines = listed_items(table);
+        lines.retain(|line| !is_of_a_check(line));
+        lines
+            .into_iter()
+            .map(|(check, place)| format!("{check} {place}"))
+            .collect()
+    }
+
+    #[test]
+    fn every_line_of_the_table_starts_with_the_name_of_a_check() {
+        assert_eq!(lines_of_no_check(TABLE), Vec::<String>::new());
+        let mistyped = format!("duplicate-function {PATH} played reads as it is\n");
+        assert_eq!(lines_of_no_check(&mistyped).len(), 1);
     }
 
     #[test]

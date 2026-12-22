@@ -26,10 +26,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::ExitCode;
 
-use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
+use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::{ImplItem, Item, Visibility};
 
+use crate::mentions::{imported, is_module_file, mentions_in, Mention, NameReach, OWNED};
 use crate::{
     every_file, every_rust_file, is_test_file, is_test_only, listed_items, rust_names, type_name,
     FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
@@ -43,19 +44,10 @@ const NOT_DEFINED: &str = "is not defined there: take its line out of legacy_use
 /// The items the port still needs, each a file and a name on a line, the lines starting `#` comments; the folder of
 /// the text UI whose names keep them in use is `rust_names::LEGACY`.
 pub(crate) const LEGACY_USES: &str = include_str!("legacy_uses.txt");
-/// The marks around an inline format argument's name, as in `"{name}"` or `"{name:>4}"`.
-const ARGUMENT_OPEN: char = '{';
-const ARGUMENT_ENDS: [char; 2] = ['}', ':'];
-/// The marks around a name that say it is no function's: a path's separator or a field's type after it, a field read
-/// before it; and the turbofish's mark after a path's separator, where it is a function's after all.
-const PATH_MARK: char = ':';
-const FIELD_READ: char = '.';
-const TURBOFISH: char = '<';
 
 /// An item by its file and its name, an impl block's item's name written after its type's, as `Canvas::new`.
 type ItemKey = (String, String);
-/// The mark between a type's name and its item's in a key; the name an impl block's items call its type by.
-const OWNED: &str = "::";
+/// The name an impl block's items call its type by.
 pub(crate) const SELF_TYPE: &str = "Self";
 
 /// Whether an item is the one a line of the table names: of its file, and of its name, of whatever type.
@@ -66,21 +58,6 @@ fn is_listed(key: &ItemKey, line: &ItemKey) -> bool {
 /// An item's own name, its type's left out.
 fn bare_name(name: &str) -> &str {
     name.rsplit(OWNED).next().unwrap_or(name)
-}
-
-/// How a name is reached: plainly; by a path, from the module or type written before it where one is; or as a method.
-enum NameReach {
-    Plain,
-    Path(Option<String>),
-    Method,
-}
-
-/// One name an item holds, whether it can be a function's (no path's segment, field's name or field read), and how
-/// it is reached.
-struct Mention {
-    name: String,
-    is_callable: bool,
-    reach: NameReach,
 }
 
 /// An item whose names keep others in use: its file and name, whether it is test code, and the names it holds.
@@ -128,30 +105,6 @@ struct Workspace {
     waiting: Vec<ItemKey>,
 }
 
-/// How the name at a place is reached: by a path after `::`, its module or type the name before that; as a method
-/// after `.`; else plainly.
-fn reach_at(tokens: &[TokenTree], place: usize) -> NameReach {
-    let before = |back: usize| place.checked_sub(back);
-    if before(1).is_some_and(|at| is_punct_at(tokens, at, FIELD_READ)) {
-        return NameReach::Method;
-    }
-    if !before(1).is_some_and(|at| is_punct_at(tokens, at, PATH_MARK)) {
-        return NameReach::Plain;
-    }
-    let qualifier = before(OWNED.len() + 1).and_then(|at| match tokens.get(at) {
-        Some(TokenTree::Ident(name)) => Some(name.to_string()),
-        _ => None,
-    });
-    NameReach::Path(qualifier)
-}
-
-/// Whether a file is a module of a name: `name.rs`, or `name/mod.rs`.
-fn is_module_file(path: &str, module: &str) -> bool {
-    let separator = std::path::MAIN_SEPARATOR_STR;
-    path.ends_with(&[separator, module, RUST_SUFFIX].concat())
-        || path.ends_with(&[separator, module, separator, rust_names::MOD_FILE].concat())
-}
-
 /// Each type a file imports under another name, as `use crate::drawn::Drawing as Picture;`, by that name: wherever the
 /// `use` stands, in a function's body too. A cast, `as usize`, names no type of the program's and is passed over.
 fn aliases_in(tokens: TokenStream, aliases: &mut BTreeMap<String, String>) {
@@ -177,83 +130,6 @@ fn alias_at(tokens: &[TokenTree], place: usize) -> Option<(String, String)> {
             Some((alias.to_string(), real.to_string()))
         }
         _ => None,
-    }
-}
-
-/// Each name a `use` tree imports, by the module or type it is imported from.
-fn imported(tree: &syn::UseTree, from: Option<String>, names: &mut BTreeMap<String, String>) {
-    match tree {
-        syn::UseTree::Path(path) => imported(&path.tree, Some(path.ident.to_string()), names),
-        syn::UseTree::Name(name) => {
-            if let Some(from) = from {
-                names.insert(name.ident.to_string(), from);
-            }
-        }
-        syn::UseTree::Group(group) => {
-            for each in &group.items {
-                imported(each, from.clone(), names);
-            }
-        }
-        syn::UseTree::Rename(_) | syn::UseTree::Glob(_) => {}
-    }
-}
-
-/// Each name a stream of tokens holds, its groups' and its string literals' format arguments included.
-fn mentions_in(tokens: TokenStream, mentions: &mut Vec<Mention>) {
-    let tokens: Vec<TokenTree> = tokens.into_iter().collect();
-    for (place, token) in tokens.iter().enumerate() {
-        match token {
-            TokenTree::Ident(name) => mentions.push(Mention {
-                name: name.to_string(),
-                is_callable: is_callable_at(&tokens, place),
-                reach: reach_at(&tokens, place),
-            }),
-            TokenTree::Group(group) => mentions_in(group.stream(), mentions),
-            TokenTree::Literal(literal) => arguments_in(&literal.to_string(), mentions),
-            TokenTree::Punct(_) => {}
-        }
-    }
-}
-
-/// Whether the name at a place can be a function's: not followed by a path's separator (but for a turbofish) or a
-/// field's type, nor a field read that no call follows, a call's turbofish before it or not.
-fn is_callable_at(tokens: &[TokenTree], place: usize) -> bool {
-    let is_punct = |at: usize, mark: char| is_punct_at(tokens, at, mark);
-    let is_called = matches!(tokens.get(place + 1), Some(TokenTree::Group(group))
-        if group.delimiter() == Delimiter::Parenthesis);
-    let names_types = is_punct(place + 1, PATH_MARK) && is_turbofish(tokens, place + 1);
-    let before_path = is_punct(place + 1, PATH_MARK) && !names_types;
-    let field_read = place > 0 && is_punct(place - 1, FIELD_READ) && !is_called && !names_types;
-    !before_path && !field_read
-}
-
-/// Whether the token at a place is a mark.
-fn is_punct_at(tokens: &[TokenTree], place: usize, mark: char) -> bool {
-    matches!(tokens.get(place), Some(TokenTree::Punct(punct)) if punct.as_char() == mark)
-}
-
-/// Whether a path's separator at a place opens a turbofish, `::<`.
-fn is_turbofish(tokens: &[TokenTree], place: usize) -> bool {
-    let joined = matches!(tokens.get(place), Some(TokenTree::Punct(punct)) if punct.spacing() == Spacing::Joint);
-    let opens = matches!(tokens.get(place + OWNED.len()), Some(TokenTree::Punct(punct)) if punct.as_char() == TURBOFISH);
-    joined && opens
-}
-
-/// Each inline format argument's name in a string literal, such as `name` in `"{name:>4}"`.
-fn arguments_in(literal: &str, mentions: &mut Vec<Mention>) {
-    for (at, _) in literal.match_indices(ARGUMENT_OPEN) {
-        let rest = &literal[at + ARGUMENT_OPEN.len_utf8()..];
-        let length = rest
-            .find(|character: char| !(character.is_alphanumeric() || character == '_'))
-            .unwrap_or(rest.len());
-        if length > 0 && rest[length..].starts_with(ARGUMENT_ENDS) {
-            let name = rest[..length].to_string();
-            mentions.push(Mention {
-                name,
-                is_callable: true,
-                reach: NameReach::Plain,
-            });
-        }
     }
 }
 

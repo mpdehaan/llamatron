@@ -17,7 +17,10 @@
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
+. development/scripts/checked_files.sh
 check_started=$(date +%s)
+# The files as they stand when the check starts, which must stand so when it ends.
+stamp=$(sh development/scripts/tree_stamp.sh)
 # Each step's output, kept for reading after a failure, in a folder of this run's own, so that two checks running at
 # once (one in a worktree) never read each other's results.
 mkdir -p scratch
@@ -65,15 +68,14 @@ settle() {
 first repository sh development/scripts/check_repository.sh
 # The integration tests take every file as changed, so that each step below runs whole; the functional tests take
 # what changed since the branch left main, committed or not.
-code_folders='src development examples'
 if [ "$1" = --everything ] || [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then
     level=integration
-    changed=$(git ls-files -- $code_folders)
+    changed=$(git ls-files -- $checked_files)
 else
     level=functional
     changed=$( {
-        git diff --name-only "$(git merge-base HEAD main)" -- $code_folders
-        git ls-files --others --exclude-standard -- $code_folders
+        git diff --name-only "$(git merge-base HEAD main)" -- $checked_files
+        git ls-files --others --exclude-standard -- $checked_files
     } | sort -u)
 fi
 # The window's page, which the window's program embeds when it compiles, where the change touches the window or the
@@ -241,6 +243,12 @@ fi
 times=$(for timed in "$results"/*.seconds; do echo "$(cat "$timed") $(basename "$timed" .seconds)"; done | sort -rn | awk '{ printf "%s%s %s s", (NR > 1 ? " · " : ""), $2, $1 }')
 echo "check times: $times"
 echo "check took $(( $(date +%s) - check_started )) s"
-# Everything passed: the level and the stamp of the files as they stand, which development/scripts/commit.sh asks for
+# A file written while the check ran was read by some of its steps as it was and by others as it is, so that nothing
+# was checked whole.
+if [ "$(sh development/scripts/tree_stamp.sh)" != "$stamp" ]; then
+    echo 'check before commit: a checked file changed while the check ran: run it again' >&2
+    exit 1
+fi
+# Everything passed: the level and the stamp of the files checked, which development/scripts/commit.sh asks for
 # before committing code.
-echo "$level $(sh development/scripts/tree_stamp.sh)" > scratch/check_passed_stamp
+echo "$level $stamp" > scratch/check_passed_stamp

@@ -72,6 +72,8 @@ pub(crate) const MAIN: &str = "main";
 /// The word of a `cfg` that builds an item everywhere but where it names.
 pub(crate) const NOT: &str = "not";
 pub(crate) const MAIN_FILE: &str = "main.rs";
+/// The file that makes a folder a crate or a workspace.
+pub(crate) const MANIFEST: &str = "Cargo.toml";
 pub(crate) const MATCHES: &str = "matches";
 pub(crate) const MOD_FILE: &str = "mod.rs";
 pub(crate) const NEW: &str = "new";

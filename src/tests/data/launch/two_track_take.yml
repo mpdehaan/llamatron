@@ -1,8 +1,0 @@
-songs:
-  - name: song
-    tracks:
-      - { id: 1, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { id: 2, name: lead }
-
-    scenes:
-      - { id: 1, name: one }

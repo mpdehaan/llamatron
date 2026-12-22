@@ -20,8 +20,8 @@ use std::process::ExitCode;
 use toml_edit::{DocumentMut, Item};
 
 use crate::rust_names::{
-    BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS, IMPORTERS, MATH,
-    MEMBERS, MIDI, MODEL, MUSIC_THEORY, PATH, PLAYBACK, SESSION, SONG_WRITING, SRC, STRINGS,
+    BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS, IMPORTERS, MANIFEST,
+    MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, PATH, PLAYBACK, SESSION, SONG_WRITING, SRC, STRINGS,
     SYNTHESIS, TARGET, TESTS, UX, UX_TAURI, WORKSPACE,
 };
 use crate::{FAILED, REPORTED, UNREADABLE};
@@ -138,8 +138,6 @@ const CRATES: [(&str, Uses); 19] = [
 
 /// The rules file with the crates' lines, which the check reads by default with the workspace of `src/`.
 const RULES: &str = ".claude/core/CODE.md";
-/// The manifest of a crate or a workspace.
-const MANIFEST: &str = "Cargo.toml";
 /// How a member outside the workspace's folder starts, and the mark between a crate's folders that its name writes
 /// as an underscore.
 const OUTSIDE: &str = "..";

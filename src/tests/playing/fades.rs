@@ -19,7 +19,7 @@ use llamatron_playback::realtime::timeline::{
 };
 use llamatron_playback::realtime::transport::routes;
 use llamatron_tests::scenarios::{midi_device, rendered};
-use llamatron_tests::{exported_track_id, set_text, test_names, track_id};
+use llamatron_tests::{exported_track_id, set_text, test_names, track_id, with_replaced};
 
 use super::fluidsynth_wav::exported_set;
 use super::midi_file;
@@ -59,7 +59,7 @@ const FLUIDSYNTH_ORGAN: &str = "instrument: { sound_engine: fluidsynth, gm_sound
 /// A set's text with fades written into its lines: each pair a line's start and the settings added after it.
 fn with_fades(mut text: String, fades: &[(&str, &str)]) -> Setlist {
     for (line, settings) in fades {
-        text = text.replacen(line, &format!("{line} {settings}"), 1);
+        text = with_replaced(text, &[(line, &format!("{line} {settings}"))]);
     }
     Setlist::read_text(&text).expect("the faded set reads")
 }
@@ -148,7 +148,7 @@ fn a_fluidsynth_tracks_fade_is_heard_whole() {
         return;
     }
     let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
-    let organ = set_text(SCENARIO).replacen(BUILT_IN_LEAD, FLUIDSYNTH_ORGAN, 1);
+    let organ = with_replaced(set_text(SCENARIO), &[(BUILT_IN_LEAD, FLUIDSYNTH_ORGAN)]);
     let plain = with_fades(organ.clone(), &[]);
     let faded = with_fades(organ, &[(DRONE_SCENE, fades)]);
     let half = 1.0;
@@ -253,7 +253,7 @@ fn a_fluidsynth_drum_hit_at_a_fades_start_is_heard_at_the_fades_level_from_its_a
         eprintln!("FluidSynth is not installed here, so its WAV export cannot be heard");
         return;
     }
-    let drums = set_text(DRUM_SCENARIO).replacen(BUILT_IN_DRUM, FLUIDSYNTH_DRUM, 1);
+    let drums = with_replaced(set_text(DRUM_SCENARIO), &[(BUILT_IN_DRUM, FLUIDSYNTH_DRUM)]);
     assert_drum_hits_follow_a_fade_from_silence("a FluidSynth drum", drums);
 }
 

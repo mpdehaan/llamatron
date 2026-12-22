@@ -442,6 +442,13 @@ enum Breadth {
     EveryComponent,
 }
 
+/// The first argument that is no word of the report's and no rate, which would have been passed over.
+pub(crate) fn unknown_argument(arguments: &[String]) -> Option<&String> {
+    let words = [EFFECTS_TABLE, OSCILLATORS_TABLE, generators::ALL];
+    let is_known = |argument: &str| words.contains(&argument) || argument.parse::<f64>().is_ok();
+    arguments.iter().find(|argument| !is_known(argument))
+}
+
 /// Print the report at each rate asked for, or both: the costliest of each kind found from one instrument of every
 /// component, then the worst combination's count; with everything asked for, every component's count too.
 pub(crate) fn report(arguments: &[String]) {
@@ -682,5 +689,27 @@ fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
     match measured(&settings(&pairs), rate) {
         Ok(worst) => println!("{}", line(&name, &worst, rate)),
         Err(problem) => println!("  {name}: {problem}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mistyped_word_is_told_apart_from_the_reports_words_and_a_rate() {
+        let given = |words: &[&str]| {
+            words
+                .iter()
+                .map(|word| word.to_string())
+                .collect::<Vec<_>>()
+        };
+        let mistyped = "efects";
+        assert_eq!(
+            unknown_argument(&given(&[EFFECTS_TABLE, generators::ALL, "48000"])),
+            None
+        );
+        let found = unknown_argument(&given(&["48000", mistyped])).cloned();
+        assert_eq!(found.as_deref(), Some(mistyped));
     }
 }

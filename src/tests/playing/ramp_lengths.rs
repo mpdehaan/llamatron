@@ -7,7 +7,7 @@
 use llamatron_exporters::midi::SongFileKind;
 use llamatron_importers::reading::read_midi;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_tests::set_text;
+use llamatron_tests::{set_text, with_replaced};
 
 use super::midi_file;
 
@@ -20,9 +20,8 @@ const ONE_BAR_RAMP: &str = "velocity_in_over: 1";
 
 /// The velocities of the set's notes in its MIDI export, in time order, the set's ramp written as given.
 fn exported_velocities(ramp: &str) -> Vec<i64> {
-    let text = set_text(RAMP_SET);
-    assert!(text.contains(HALF_BAR_RAMP), "the set writes its ramp");
-    let setlist = Setlist::read_text(&text.replace(HALF_BAR_RAMP, ramp)).expect("the set reads");
+    let text = with_replaced(set_text(RAMP_SET), &[(HALF_BAR_RAMP, ramp)]);
+    let setlist = Setlist::read_text(&text).expect("the set reads");
     let contents =
         read_midi(&midi_file(&setlist, SongFileKind::Plain)).expect("the file reads back");
     contents.parts.iter().flat_map(|part| part.notes.iter().map(|note| note.velocity)).collect()

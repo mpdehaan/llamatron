@@ -17,13 +17,13 @@ use syn::{Block, FnArg, PatType, Signature, Type};
 use crate::accepted_findings::AcceptedFindings;
 use crate::code_text::CodePlace;
 use crate::program_walk::{
-    report_mode_exit_code, walk_program, CodeContext, CodeReader, ProgramNames,
+    is_asked_about, report_mode_exit_code, walk_program, CodeContext, CodeReader, ProgramNames,
 };
 use crate::rust_names;
 use crate::touched_functions::STORING_METHODS;
 
 /// The check's name in the table of accepted findings.
-const CHECK: &str = "bool-parameters";
+pub(crate) const CHECK: &str = "bool-parameters";
 /// How the name of a method that stores one value starts.
 const SETTER_START: &str = "set_";
 /// What the report says of each parameter, and of how many there are.
@@ -80,7 +80,9 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
         found: Vec::new(),
     });
     let mut accepted = AcceptedFindings::new(CHECK);
-    finder.found.retain(|place| !accepted.accept(place));
+    finder
+        .found
+        .retain(|place| is_asked_about(arguments, &place.path) && !accepted.accept(place));
     for place in &finder.found {
         let CodePlace { path, name, .. } = place;
         report.push(format!("{path}:{}: {TAKES_A_BOOL}: {name}", place.line()));

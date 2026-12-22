@@ -16,7 +16,7 @@ use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
 use llamatron_tests::loudness::integrated_loudness;
-use llamatron_tests::set_text;
+use llamatron_tests::{set_text, with_replaced};
 
 use crate::playing::fluidsynth_wav::exported_set;
 
@@ -77,12 +77,14 @@ pub(crate) fn engine_set_text(entry: &OscillatorEntry) -> String {
     let (tune, chord) =
         if entry.range == Suitability::Kit { SYNTH_GROOVES } else { (SYNTH_TUNE, SYNTH_CHORD) };
     let kind = kind.expect("a track takes every type").word();
-    set_text(ENGINES)
-        .replace(PIANO, PIANO_MUTED)
-        .replace(ENGINE_TYPE, &format!("type: {}", entry.name))
-        .replace(TRACK_TYPE, &format!("track_type: {kind}"))
-        .replace(SYNTH_TUNE, tune)
-        .replace(SYNTH_CHORD, chord)
+    let replacements = [
+        (PIANO, PIANO_MUTED),
+        (ENGINE_TYPE, &format!("type: {}", entry.name)),
+        (TRACK_TYPE, &format!("track_type: {kind}")),
+        (SYNTH_TUNE, tune),
+        (SYNTH_CHORD, chord),
+    ];
+    with_replaced(set_text(ENGINES), &replacements)
 }
 
 /// How loud an engine at its defaults plays the tune and the chord, in LUFS: a kit its groove.
@@ -92,7 +94,7 @@ fn engine_loudness(entry: &OscillatorEntry) -> f64 {
 
 /// How much louder a saw's chord comes out of an effect at its defaults than it goes in, in LU.
 fn effect_apart(name: &str) -> f64 {
-    let text = set_text(EFFECTS).replace(EFFECT, &format!("effect: {name}"));
+    let text = with_replaced(set_text(EFFECTS), &[(EFFECT, &format!("effect: {name}"))]);
     let (dry, wet) = loudness_before_and_after(&text, DRY_SCENES);
     wet - dry
 }

@@ -26,7 +26,7 @@ use crate::rust_names;
 use crate::unused_items::SELF_TYPE;
 
 /// The check's name in the table of accepted findings.
-const CHECK: &str = "repeated-matches";
+pub(crate) const CHECK: &str = "repeated-matches";
 /// How many places make a finding, and what the report says of each.
 const REPEATED_MATCHES: RepeatRule = RepeatRule {
     fewest_places: 3,
@@ -267,6 +267,7 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let mut accepted = AcceptedFindings::new(CHECK);
     finder
         .found
+        .in_files(arguments)
         .report(&REPEATED_MATCHES, &mut accepted, report);
     accepted.report_unused(arguments, report);
     report_mode_exit_code(reading)

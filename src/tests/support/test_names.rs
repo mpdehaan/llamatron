@@ -42,3 +42,20 @@ pub const X: &str = "x";
 pub const Y: &str = "y";
 pub const YML: &str = "yml";
 pub const Z: &str = "z";
+
+/// The keys of the settings no single value in the small set stands for: a list or a map of cells or names, an object of
+/// its own (a sound, a mixer, what is built into a clip), the name of a second pattern or track, a subgenre, which stands
+/// with its genre, and the version, which the program writes.
+pub mod unsampled {
+    pub const OF_THE_SET: [&str; 2] = ["version", "generator_order"];
+    pub const OF_A_SONG: [&str; 4] = ["subgenre", "wizard", "mixers", "master"];
+    pub const OF_A_TRACK: [&str; 2] = ["chains", "built_in"];
+    pub const OF_A_SCENE: [&str; 1] = ["chains"];
+    pub const OF_A_CLIP: [&str; 5] = ["patterns", "chains", "morph_to", "grab_track", "built_in"];
+    pub const OF_AN_INSTRUMENT: [&str; 3] = ["keyswitches", "track", "sound"];
+    pub const OF_CHORDS: [&str; 6] =
+        ["chords", "accidentals", "inversions", "scales", "qualities", "tensions"];
+    pub const OF_AN_ACCOMPANIMENT: [&str; 2] = ["bar", "accents"];
+    pub const OF_A_MUSICIAN: [&str; 1] = ["by_section"];
+    pub const OF_TIMING: [&str; 4] = ["rush_steps", "drag_steps", "shorten_steps", "glide_steps"];
+}

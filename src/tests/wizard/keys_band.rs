@@ -113,7 +113,8 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
 
 #[test]
 fn every_state_with_a_keys_band_style_plays_accompaniment_then_musician_then_timing() {
-    summed_over_subgenres(styles_held);
+    let held = summed_over_subgenres(styles_held);
+    assert!(held > 0, "no state plays a keys/band style");
 }
 
 /// Holds that each state with a keys/band style in a subgenre's song from a seed plays it; the states held.

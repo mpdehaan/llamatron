@@ -12,7 +12,7 @@ use llamatron_midi::MIN_VELOCITY;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY};
 use llamatron_playback::constants::spec;
-use llamatron_tests::{read_set, set_text};
+use llamatron_tests::{read_set, set_text, with_replaced};
 
 use super::midi_file;
 
@@ -57,9 +57,9 @@ fn the_songs_default_velocity_changed_is_heard_in_the_export() {
 
 #[test]
 fn a_step_at_velocity_zero_plays_at_the_softest_never_at_the_default() {
-    let text = set_text(DEFAULT_VELOCITY_SET);
-    assert!(text.contains(BLANK_VELOCITY), "the set writes its blank step");
-    let zero = Setlist::read_text(&text.replace(BLANK_VELOCITY, ZERO_VELOCITY)).expect("it reads");
+    let written = set_text(DEFAULT_VELOCITY_SET);
+    let text = with_replaced(written, &[(BLANK_VELOCITY, ZERO_VELOCITY)]);
+    let zero = Setlist::read_text(&text).expect("it reads");
     assert_eq!(
         exported_velocities(&zero),
         [vec![MIN_VELOCITY, TYPED_VELOCITY], vec![MIN_VELOCITY, TYPED_VELOCITY]]

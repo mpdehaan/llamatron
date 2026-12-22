@@ -4,19 +4,21 @@
 //! The check that the shape lints' limits only go down (.claude/core/CODE.md, "The code"): each crate's `clippy.toml`
 //! holds its limits on a function's lines, its nesting, its arguments and its cognitive complexity (how many branches
 //! and how deeply nested), set at the crate's worst function and lowered
-//! as functions are brought up, and no change may raise one.
+//! as functions are brought up, and no change may raise one or take one out.
 //!
-//! Run with no arguments, it holds every crate's limits against the last commit's, a crate new since then against
-//! nothing; with two files named, the second against the first, as the check's own tests do. It prints each limit
-//! raised, and fails where it prints any.
+//! Run with no arguments, it compares the limits of every crate the last commit held, wherever its folder stands, with
+//! the last commit's, a crate taken out since then left alone; with two files named, the second with the first, as the
+//! check's own tests do. It prints each limit raised or taken out, and fails where it prints any.
 
-use std::process::{Command, ExitCode};
+use std::path::Path;
+use std::process::ExitCode;
 
 use toml_edit::DocumentMut;
 
-use crate::{rust_names, FAILED, REPORTED, RUST_FOLDERS};
+use crate::changed_lines::{git, LAST_COMMIT};
+use crate::{rust_names, FAILED, REPORTED};
 
-/// Where the crates are, the file in each that holds its limits, and the limits held.
+/// The file in each crate that holds its limits, and the limits held.
 const LIMITS_FILE: &str = "clippy.toml";
 const LIMITS: [&str; 4] = [
     "too-many-lines-threshold",
@@ -24,12 +26,20 @@ const LIMITS: [&str; 4] = [
     "too-many-arguments-threshold",
     "cognitive-complexity-threshold",
 ];
-/// How the last commit's copy of a file is read.
-const LAST_COMMIT: &str = "HEAD:";
-const PATH_SEPARATOR: char = '/';
-/// What a report says after the limit's name, its value before and after, and the exit code of a file that cannot be
-/// read.
+/// How the last commit's files are listed, each from the top folder.
+const COMMITTED_FILES: [&str; 8] = [
+    "ls-tree",
+    "-r",
+    "--name-only",
+    "--full-tree",
+    LAST_COMMIT,
+    "--",
+    rust_names::SRC,
+    rust_names::DEVELOPMENT,
+];
+/// What a report says after the limit's name and its value before, and what an error says of a file that is no TOML.
 const RAISED: &str = "is raised: the shape lints' limits only go down";
+const TAKEN_OUT: &str = "is taken out: each crate's file states every limit of the shape lints";
 const UNREADABLE: &str = "cannot be read as TOML";
 
 /// Each limit a text of TOML holds, by name, where it holds it as a whole number.
@@ -44,101 +54,103 @@ fn limits_of(text: &str) -> Result<Vec<(&'static str, i64)>, String> {
     Ok(held)
 }
 
-/// Each limit the newer text raises above the older's, with both values; a limit the older lacks is new, not raised.
-fn raised(older: &str, newer: &str) -> Result<Vec<(&'static str, i64, i64)>, String> {
-    let before = limits_of(older)?;
-    let after = limits_of(newer)?;
-    let mut found = Vec::new();
-    for (name, value) in after {
-        let earlier = before.iter().find(|(held, _)| *held == name);
-        if let Some((_, was)) = earlier.filter(|(_, was)| value > *was) {
-            found.push((name, *was, value));
+/// A crate's limits file before a change and after it.
+struct LimitsChange {
+    path: String,
+    older: String,
+    newer: String,
+}
+
+impl LimitsChange {
+    /// What the change does to each limit it raises or takes out.
+    fn faults(&self) -> Result<Vec<String>, String> {
+        let after = limits_of(&self.newer)?;
+        let mut faults = Vec::new();
+        for (name, was) in limits_of(&self.older)? {
+            let now = after.iter().find(|(limit, _)| *limit == name);
+            match now {
+                None => faults.push(format!("{}: {name} {was} {TAKEN_OUT}", self.path)),
+                Some((_, now)) if *now > was => {
+                    faults.push(format!("{}: {name} {was} -> {now} {RAISED}", self.path));
+                }
+                Some(_) => {}
+            }
         }
+        Ok(faults)
     }
-    Ok(found)
 }
 
-/// The last commit's copy of a file, or None where it held none.
-fn committed(path: &str) -> Option<String> {
-    let shown = Command::new(rust_names::GIT)
-        .arg(rust_names::SHOW)
-        .arg(format!("{LAST_COMMIT}{path}"))
-        .output()
-        .ok()?;
-    shown
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&shown.stdout).to_string())
+/// The limits file of every crate the last commit held, as a path from the top folder.
+fn committed_limits_files() -> Result<Vec<String>, String> {
+    let listed = git(&COMMITTED_FILES)?;
+    let named = |path: &&str| Path::new(path).file_name() == Some(LIMITS_FILE.as_ref());
+    Ok(listed.lines().filter(named).map(str::to_string).collect())
 }
 
-/// The limits file of each crate standing in a folder, as a path from the top folder.
-fn limits_files_in(folder: &str) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    let files = entries
-        .flatten()
-        .map(|entry| entry.path().join(LIMITS_FILE))
-        .filter(|path| path.is_file());
-    files
-        .filter_map(|path| path.to_str().map(str::to_string))
-        .collect()
+fn read(path: &str) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|problem| format!("{path}: {problem}"))
 }
 
-/// Every crate's limits file, the program's and the development tools', as a path from the top folder.
-fn limits_files() -> Vec<String> {
-    let mut files: Vec<String> = RUST_FOLDERS
-        .iter()
-        .flat_map(|folder| limits_files_in(folder))
-        .collect();
-    files.sort();
-    files
+/// A limits file as it now stands: empty where it is gone and its crate is not, and none where the crate is gone.
+fn standing_limits(path: &str) -> Result<Option<String>, String> {
+    let file = Path::new(path);
+    if file.is_file() {
+        return read(path).map(Some);
+    }
+    let has_crate = file.with_file_name(rust_names::MANIFEST).is_file();
+    Ok(has_crate.then(String::new))
 }
 
-/// The pairs held against each other: two files named, or each crate's file against the last commit's copy.
-fn pairs(named: &[String]) -> Result<Vec<(String, String, String)>, String> {
-    let read =
-        |path: &str| std::fs::read_to_string(path).map_err(|problem| format!("{path}: {problem}"));
+/// The changes checked: of one file named to another, or of each crate's file since the last commit.
+fn changes(named: &[String]) -> Result<Vec<LimitsChange>, String> {
     if let [older, newer] = named {
-        return Ok(vec![(newer.clone(), read(older)?, read(newer)?)]);
+        return Ok(vec![LimitsChange {
+            path: newer.clone(),
+            older: read(older)?,
+            newer: read(newer)?,
+        }]);
     }
     let mut every = Vec::new();
-    for path in limits_files() {
-        let shown_path = path.replace(std::path::MAIN_SEPARATOR, &PATH_SEPARATOR.to_string());
-        if let Some(older) = committed(&shown_path) {
-            every.push((shown_path, older, read(&path)?));
-        }
+    for path in committed_limits_files()? {
+        let Some(newer) = standing_limits(&path)? else {
+            continue;
+        };
+        let older = git(&[rust_names::SHOW, &format!("{LAST_COMMIT}:{path}")])?;
+        every.push(LimitsChange { path, older, newer });
     }
     Ok(every)
 }
 
-/// Report every limit raised, and fail where one was or a file cannot be read.
+/// Report every limit raised or taken out, and fail where one was or a file cannot be read.
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
-    let pairs = match pairs(arguments) {
-        Ok(pairs) => pairs,
+    let faults = changes(arguments).and_then(|changes| {
+        let faults: Result<Vec<Vec<String>>, String> =
+            changes.iter().map(LimitsChange::faults).collect();
+        faults.map(|faults| faults.concat())
+    });
+    match faults {
+        Ok(faults) if faults.is_empty() => ExitCode::SUCCESS,
+        Ok(faults) => {
+            report.extend(faults);
+            ExitCode::from(REPORTED)
+        }
         Err(problem) => {
             eprintln!("{problem}");
-            return ExitCode::from(FAILED);
-        }
-    };
-    let mut reported = false;
-    for (path, older, newer) in pairs {
-        match raised(&older, &newer) {
-            Ok(found) => {
-                for (name, was, now) in found {
-                    report.push(format!("{path}: {name} {was} -> {now} {RAISED}"));
-                    reported = true;
-                }
-            }
-            Err(problem) => {
-                eprintln!("{path}: {problem}");
-                return ExitCode::from(FAILED);
-            }
+            ExitCode::from(FAILED)
         }
     }
-    if reported {
-        ExitCode::from(REPORTED)
-    } else {
-        ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The limits file of the window's program, whose crate stands inside another's folder.
+    const NESTED: &str = "src/ux/tauri/clippy.toml";
+
+    #[test]
+    fn the_limits_of_a_crate_inside_anothers_folder_are_checked() {
+        let files = committed_limits_files().unwrap();
+        assert!(files.iter().any(|file| file == NESTED), "{files:?}");
     }
 }

@@ -42,6 +42,8 @@ const SONG: &str = "arena rock song";
 /// The pitch classes of a power chord: its root and its fifth.
 const ROOT_AND_FIFTH: usize = 2;
 const SEEDS: [i64; 2] = [1, 17];
+/// Enough seeds that some of their songs take a form with a solo, as two forms in the subgenre's list do.
+const SEEDS_WITH_SOLOS: std::ops::RangeInclusive<i64> = 1..=20;
 /// How many times longer the last chorus's guitar notes are than the first verse's, at least (WIZ-21.16).
 const CHORUS_RINGS_LONGER: f64 = 2.0;
 /// The share of the first verse's guitar strokes that are palm-muted, at least.
@@ -65,6 +67,16 @@ fn pattern_in<'s>(set: &'s Setlist, scene: usize, track: &str) -> Option<&'s Pat
     let song = set.song(SONG)?;
     let names = song.scenes()[scene].clip_slot(track_id(song, track))?.get(&PATTERNS);
     set.pattern(names.first()?)
+}
+
+/// Every pattern a track plays, with the place of its scene, at least one.
+#[cfg(test)]
+fn patterns_of<'s>(set: &'s Setlist, track: &str) -> Vec<(usize, &'s Pattern)> {
+    let scenes = set.song(SONG).expect("the song").scenes().len();
+    let patterns: Vec<(usize, &Pattern)> =
+        (0..scenes).filter_map(|scene| Some((scene, pattern_in(set, scene, track)?))).collect();
+    assert!(!patterns.is_empty(), "{track} plays in a scene");
+    patterns
 }
 
 /// The place of the first and the last section of a kind.
@@ -143,11 +155,8 @@ fn players_in(chart: &Chart, set: &Setlist, scene: usize) -> usize {
 #[test]
 fn the_guitar_plays_only_power_chords() {
     for seed in SEEDS {
-        let (chart, set) = made(seed);
-        for scene in 0..chart.sections.len() {
-            let Some(pattern) = pattern_in(&set, scene, MSG_WIZARD_GUITAR_TRACK) else {
-                continue;
-            };
+        let (_, set) = made(seed);
+        for (scene, pattern) in patterns_of(&set, MSG_WIZARD_GUITAR_TRACK) {
             for step in sounding(pattern) {
                 assert!(
                     holds(pattern, PatternRowWords::OMIT, step, Omission::NO_THIRD),
@@ -180,6 +189,7 @@ fn the_guitar_sounds_only_roots_and_fifths() {
     let (chart, set) = made(SEEDS[0]);
     let song = set.song(SONG).expect("the song");
     let grid = SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the song plays");
+    let mut sounding_bars = 0;
     for (scene, section) in chart.sections.iter().enumerate() {
         if section.part == SectionKind::Ending {
             continue;
@@ -188,8 +198,10 @@ fn the_guitar_sounds_only_roots_and_fifths() {
             classes_by_bar(&grid, scene, MSG_WIZARD_GUITAR_TRACK).iter().enumerate()
         {
             assert!(classes.len() <= ROOT_AND_FIFTH, "scene {scene}, bar {bar}: {classes:?}");
+            sounding_bars += usize::from(!classes.is_empty());
         }
     }
+    assert!(sounding_bars > 0, "the guitar sounds in a bar");
 }
 
 #[test]
@@ -212,13 +224,10 @@ fn every_drum_track_plays_through_the_drummers_musician() {
 #[test]
 fn every_drum_bar_accents_some_strokes_over_others() {
     let (chart, set) = made(SEEDS[0]);
-    for (scene, section) in chart.sections.iter().enumerate() {
-        if section.part == SectionKind::Ending {
+    for (scene, hats) in patterns_of(&set, MSG_WIZARD_HATS_TRACK) {
+        if chart.sections[scene].part == SectionKind::Ending {
             continue;
         }
-        let Some(hats) = pattern_in(&set, scene, MSG_WIZARD_HATS_TRACK) else {
-            continue;
-        };
         let mut velocities: Vec<i128> = hats
             .row(PatternRowWords::VELOCITY)
             .unwrap_or(&[])
@@ -236,6 +245,8 @@ fn no_clip_plays_an_empty_pattern() {
     for seed in SEEDS {
         let (_, set) = made(seed);
         let song = set.song(SONG).expect("the song");
+        let clips = song.scenes().iter().map(|scene| scene.clip_slots().len()).sum::<usize>();
+        assert!(clips > 0, "seed {seed}: the song has clips");
         for scene in song.scenes() {
             for (track, clip) in scene.clip_slots() {
                 let names = clip.get(&PATTERNS);
@@ -281,6 +292,7 @@ fn the_first_verse_guitar_is_palm_muted() {
             .into_iter()
             .filter(|stroke| *stroke != StrokeWords::NOTHING)
             .collect();
+        assert!(!strokes.is_empty(), "seed {seed}: the guitar strums the first verse");
         let muted = strokes.iter().filter(|stroke| *stroke == StrokeWords::MUTE).count();
         assert!(muted as f64 >= strokes.len() as f64 * MUTED_SHARE, "seed {seed}: {strokes:?}");
     }
@@ -343,13 +355,16 @@ fn the_backing_voices_sing_only_in_the_last_chorus() {
 
 #[test]
 fn the_lead_plays_every_solo() {
-    for seed in SEEDS {
+    let mut solos = 0;
+    for seed in SEEDS_WITH_SOLOS {
         let (chart, set) = made(seed);
         for (scene, section) in chart.sections.iter().enumerate() {
             if section.part != SectionKind::Solo {
                 continue;
             }
             assert!(pattern_in(&set, scene, MSG_WIZARD_LEAD_TRACK).is_some(), "seed {seed}");
+            solos += 1;
         }
     }
+    assert!(solos > 0, "a song of these seeds has a solo");
 }

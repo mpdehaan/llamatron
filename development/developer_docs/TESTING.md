@@ -42,8 +42,9 @@ tests. A change to the application also checks the page's TypeScript as the Rust
 with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
 `make -f Makefile.dev land` lands one branch at a time: a second landing waits
-for the first to end, for two hours at most. It rebases the branch onto
-`main`, then runs the integration tests on the result: every test, the page
+for the first to end, for two hours at most, and takes its place at once
+where the first was killed. It rebases the branch onto `main`, then runs
+the integration tests on the result: every test, the page
 walk, every tour and main path, and every comparison. It then moves `main`
 forward to the branch and builds the release. If `main` moved while the tests
 ran, it stops without landing and says so, and the landing is run again. On
@@ -54,8 +55,9 @@ landing or push runs it. The check's build is
 as optimized as the release but quick to rebuild; `make build` always makes
 the full release, and `make -f Makefile.dev push` tests it. The check prints
 each step's time, slowest first, and its exit code says whether everything
-passed. `make -f Makefile.dev push` runs every check, whatever changed,
-before any push, with the architecture diagram.
+passed. It fails where a file it reads changed while it ran.
+`make -f Makefile.dev push` runs every check, whatever changed, before any
+push, with the architecture diagram.
 
 ## The Rust's Own Tests
 
@@ -182,7 +184,9 @@ is stored in the smallest way that still holds it:
 
 A saved set is held to the set's own file: as text first and, where the text
 differs, as the data both read back as, so that formatting alone fails
-nothing. A checksum says that an answer changed, and not where.
+nothing. A checksum says that an answer changed, and not where. A comparison
+fails too where it compared nothing, and where a set with a recorded answer
+gives none.
 
 ## The Application's Tests
 

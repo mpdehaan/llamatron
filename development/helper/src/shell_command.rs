@@ -375,10 +375,9 @@ fn redirect_targets(bare: &str) -> Vec<String> {
     targets
 }
 
-/// Whether a `>` at a byte starts a redirect: not the second of `>>`, and not after a descriptor's number or `&`.
+/// Whether a `>` at a byte starts a redirect, a descriptor's number or `&` before it or not: not the second of `>>`.
 fn is_redirect_start(bare: &str, at: usize) -> bool {
-    let before = bare[..at].chars().last();
-    !before.is_some_and(|before| before == REDIRECT || before == '&' || before.is_ascii_digit())
+    !bare[..at].ends_with(REDIRECT)
 }
 
 /// What `tee` copies into, where the command holds one.
@@ -946,6 +945,19 @@ mod tests {
     fn echo_to_the_null_device_or_a_descriptor_passes() {
         for command in ["echo text > /dev/null", "echo text >&2", "echo text 2>&1"] {
             assert_eq!(refusal_at_top(command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_redirect_of_a_numbered_descriptor_writes_into_its_file() {
+        let file = "scratch/notes.txt";
+        for redirect in ["1>", "2>", "1>>"] {
+            let command = format!("echo text {redirect}{file}");
+            assert_eq!(
+                refusal_at_top(&command),
+                printed_into_refusal(file),
+                "{command}"
+            );
         }
     }
 

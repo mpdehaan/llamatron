@@ -13,13 +13,15 @@ use llamatron_checks::{
     touched_functions, type_names, unused_items,
 };
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
 
 use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::records::{compare_records, record_window};
 use crate::text::{
-    MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
+    ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
     MSG_CHECK_DUPLICATE_FUNCTIONS, MSG_CHECK_ERROR_TYPES, MSG_CHECK_IMPORT_GROUPS,
     MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS, MSG_CHECK_MAIN_PATHS,
@@ -33,7 +35,7 @@ use crate::text::{
     MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
     MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
 };
-use crate::{headroom, shell_command, show_step, stale_build};
+use crate::{headroom, shell_command, show_step, stale_build, MISUSED};
 
 /// A code reader's run: the arguments given, and the report it adds a line to for each finding.
 type Reader = fn(&[String], &mut Vec<String>) -> ExitCode;
@@ -358,6 +360,14 @@ fn print_reading(reader: Reader, arguments: &[String]) -> ExitCode {
 }
 
 fn show_headroom(arguments: &[String]) -> ExitCode {
+    if let Some(unknown) = headroom::unknown_argument(arguments) {
+        let words = [
+            (fill::ARGUMENTS, MSG_SHOW_HEADROOM_ARGUMENTS.into()),
+            (fill::TEXT, unknown.as_str().into()),
+        ];
+        eprintln!("{}", named(ERR_HEADROOM_WORD, &words));
+        return ExitCode::from(MISUSED);
+    }
     headroom::report(arguments);
     ExitCode::SUCCESS
 }

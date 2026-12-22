@@ -8,7 +8,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::Rational;
-use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_model::objects::setlist::{Setlist, SongFileError};
 use llamatron_model::values::time_signature::TimeSignature;
@@ -210,12 +209,7 @@ impl MidiImport {
         };
         let mut warnings = self.warnings(&made);
         warnings.extend(song.refused.iter().cloned());
-        if song.silent > 0 {
-            warnings.push(named(
-                llamatron_strings::importing::MSG_WARN_SILENT,
-                &[(fill::COUNT, song.silent.into()), (fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())],
-            ));
-        }
+        warnings.extend(song.silence_warning());
         ImportResult {
             patterns: song.patterns.len(),
             song,

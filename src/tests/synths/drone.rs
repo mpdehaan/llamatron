@@ -17,8 +17,8 @@ use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_tests::loudness::integrated_loudness;
-use llamatron_tests::set_text;
 use llamatron_tests::sounds::settings;
+use llamatron_tests::{set_text, with_replaced};
 
 use crate::playing::fluidsynth_wav::exported_set;
 use crate::synths::testing::{
@@ -50,9 +50,9 @@ const LEAST_SHARE: f64 = 0.75;
 
 /// The scenario with Drone's settings written into its oscillators and the first scene's patterns as given.
 fn scenario(drone_settings: &str, first_scene: &str) -> Setlist {
-    let text = set_text(SCENARIO)
-        .replacen(DRONE_TYPE, &format!("{DRONE_TYPE}{drone_settings}"), 1)
-        .replacen(TWO_PASSES, first_scene, 1);
+    let drone = format!("{DRONE_TYPE}{drone_settings}");
+    let replacements = [(DRONE_TYPE, drone.as_str()), (TWO_PASSES, first_scene)];
+    let text = with_replaced(set_text(SCENARIO), &replacements);
     Setlist::read_text(&text).expect("the scenario reads")
 }
 

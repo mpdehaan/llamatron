@@ -4,7 +4,8 @@
 //! llamatron held to its own approved answers: every example set put through a step, and what llamatron makes compared
 //! with the answer committed for the same file under development/comparisons/answers/, which changes only through
 //! --record-approved-export-change, run in the commit that makes the change asked for (CLAUDE.md). A set with no
-//! answer recorded fails, as a demo whose answer is a failure always does.
+//! answer recorded fails, as a demo whose answer is a failure always does, and so do a set whose recorded answer
+//! the step no longer makes and a comparison that compares nothing.
 
 mod constants;
 mod matching;
@@ -23,12 +24,13 @@ use llamatron_strings::text::fill;
 
 use self::constants::{MIDI_SUFFIX, SET_SUFFIX};
 use self::matching::{difference, is_same};
-use self::stored::ApprovedAnswers;
+use self::stored::{ApprovedAnswers, StoredAnswer};
 use crate::constants::commands;
 use crate::steps::run_step;
 use crate::text::{
     ERR_ANSWERS_NOT_RECORDED, MSG_COMPARE_COUNT, MSG_COMPARE_COUNT_SKIPPING, MSG_COMPARE_DIFFERS,
-    MSG_COMPARE_NOT_HELD, MSG_COMPARE_RECORDED, MSG_NO_ANSWER_RECORDED, MSG_STEP_PANICKED,
+    MSG_COMPARE_NOTHING, MSG_COMPARE_NOT_HELD, MSG_COMPARE_RECORDED, MSG_NO_ANSWER_MADE,
+    MSG_NO_ANSWER_RECORDED, MSG_STEP_NO_LONGER_APPLIES, MSG_STEP_PANICKED,
 };
 use crate::workspace::EXAMPLES;
 use crate::DOES_NOT_APPLY;
@@ -41,6 +43,8 @@ const OWN_ANSWERS: &str = "development/comparisons/answers";
 const ONLY_OPTION: &str = "--only";
 const RECORD_OPTION: &str = "--record-approved-export-change";
 const PRINT_OPTION: &str = "--print";
+/// The suffixes of every kind of example.
+const EXAMPLE_SUFFIXES: [&str; 2] = [SET_SUFFIX, MIDI_SUFFIX];
 /// How much of why a set is not held is shown.
 const SHOWN: usize = 120;
 
@@ -107,7 +111,7 @@ pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
     if let Some(file) = &request.printed {
         return print_answer(step, &top, file);
     }
-    let sets: Vec<ComparedSet> = sets_for(&top, &request)
+    let sets: Vec<ComparedSet> = examples_named(&top, &request, step_suffixes(step))
         .into_iter()
         .map(|path| ComparedSet::read(&top, path))
         .collect();
@@ -120,13 +124,20 @@ pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
     comparison.report()
 }
 
-/// The sets a step is held on: every example set, and for the import every example MIDI file, those whose path holds
-/// --only's text alone where it is given, in order.
-fn sets_for(top: &Path, request: &ComparisonRequest) -> Vec<PathBuf> {
+/// The suffixes of the examples a step is held on: every set's, and for the import every MIDI file's.
+fn step_suffixes(step: &str) -> &'static [&'static str] {
+    if step == commands::IMPORT {
+        &EXAMPLE_SUFFIXES
+    } else {
+        &[SET_SUFFIX]
+    }
+}
+
+/// The examples with the suffixes given, those whose path holds --only's text alone where it is given, in order.
+fn examples_named(top: &Path, request: &ComparisonRequest, suffixes: &[&str]) -> Vec<PathBuf> {
     let mut found = Vec::new();
-    files_under(&top.join(EXAMPLES), SET_SUFFIX, &mut found);
-    if request.step == commands::IMPORT {
-        files_under(&top.join(EXAMPLES), MIDI_SUFFIX, &mut found);
+    for suffix in suffixes {
+        files_under(&top.join(EXAMPLES), suffix, &mut found);
     }
     found.retain(|path| {
         request
@@ -240,11 +251,12 @@ fn print_answer(step: &str, top: &Path, file: &Path) -> ExitCode {
     }
 }
 
-/// An answer to record as approved: the set's place, its bytes and llamatron's answer for it.
+/// An answer to record as approved: the set's place, its bytes and llamatron's answer for it, none where the step no
+/// longer applies to the set.
 struct Approval {
     key: String,
     bytes: Vec<u8>,
-    answer: String,
+    answer: Option<String>,
 }
 
 /// One comparison as it runs: what was asked, where, the answers it holds sets to, and the counts it reports.
@@ -274,34 +286,46 @@ impl Comparison {
         }
     }
 
-    /// Count one set's answer against its approved one: skipped where the step is not one for the set, recorded where
-    /// recording is asked for, and unheld where no answer is approved or a demo fails.
+    /// Count one set's answer against its approved one, a set whose answer was never made unheld.
     fn count(&mut self, set: &ComparedSet, answer: Option<&ComparisonAnswer>) {
         self.total += 1;
-        let Some(ComparisonAnswer::Made(made)) = answer else {
-            self.skipped += 1;
-            return;
-        };
-        let failed = made.starts_with(FAILED);
-        let demo_failing = set.path.starts_with(self.top.join(EXAMPLES)) && failed;
-        if self.request.record && !demo_failing {
-            self.recorded.push(Approval {
-                key: set.key.clone(),
-                bytes: set.bytes.clone(),
-                answer: made.clone(),
-            });
-            return;
-        }
         let approved = self
             .stored
             .approved(&set.key, self.request.step, &set.bytes);
+        match answer {
+            Some(ComparisonAnswer::Made(made)) => self.count_made(set, made, approved),
+            Some(ComparisonAnswer::NotApplicable) if approved.is_none() => self.skipped += 1,
+            Some(ComparisonAnswer::NotApplicable) if self.request.record => self.approve(set, None),
+            Some(ComparisonAnswer::NotApplicable) => {
+                self.leave_unheld(set, MSG_STEP_NO_LONGER_APPLIES);
+            }
+            None => self.leave_unheld(set, MSG_NO_ANSWER_MADE),
+        }
+    }
+
+    fn leave_unheld(&mut self, set: &ComparedSet, why: &str) {
+        self.unheld.push((set.path.clone(), why.to_string()));
+    }
+
+    fn approve(&mut self, set: &ComparedSet, answer: Option<String>) {
+        self.recorded.push(Approval {
+            key: set.key.clone(),
+            bytes: set.bytes.clone(),
+            answer,
+        });
+    }
+
+    /// Count an answer made: recorded where recording is asked for, and unheld where none is approved or a demo
+    /// fails.
+    fn count_made(&mut self, set: &ComparedSet, made: &str, approved: Option<StoredAnswer>) {
+        let failed = made.starts_with(FAILED);
+        let demo_failing = set.path.starts_with(self.top.join(EXAMPLES)) && failed;
+        if self.request.record && !demo_failing {
+            self.approve(set, Some(made.to_string()));
+            return;
+        }
         let Some(held) = approved.filter(|_| !demo_failing) else {
-            let why = if failed {
-                made.clone()
-            } else {
-                MSG_NO_ANSWER_RECORDED.to_string()
-            };
-            self.unheld.push((set.path.clone(), why));
+            self.leave_unheld(set, if failed { made } else { MSG_NO_ANSWER_RECORDED });
             return;
         };
         if is_same(self.request.step, &held, made) {
@@ -315,10 +339,11 @@ impl Comparison {
                 (fill::TEXT, difference(&held, made).into()),
             ],
         );
-        println!("{shown}");
+        eprintln!("{shown}");
     }
 
-    /// Print what the comparison found, record what it was asked to, and say whether it passed.
+    /// Print what the comparison found, what fails it among the errors, record what it was asked to, and say whether it
+    /// passed.
     fn report(&self) -> ExitCode {
         if !self.recorded.is_empty() {
             if let Err(problem) = self.stored.record(self.request.step, &self.recorded) {
@@ -346,21 +371,37 @@ impl Comparison {
                     (fill::TEXT, shown.into()),
                 ],
             );
-            println!("{line}");
+            eprintln!("{line}");
         }
         println!("{}", self.count_line());
-        if self.differing > 0 || !self.unheld.is_empty() {
+        let compares_nothing = self.compares_nothing();
+        if compares_nothing {
+            eprintln!("{MSG_COMPARE_NOTHING}");
+        }
+        if self.differing > 0 || !self.unheld.is_empty() || compares_nothing {
             return ExitCode::FAILURE;
         }
         ExitCode::SUCCESS
     }
 
+    /// How many sets were held to an approved answer.
+    fn compared(&self) -> usize {
+        self.total - self.skipped - self.unheld.len() - self.recorded.len()
+    }
+
+    /// Whether no set was held to an answer or had one recorded, unless the examples --only names are none of the
+    /// step's.
+    fn compares_nothing(&self) -> bool {
+        let names_other_examples = self.request.only.is_some()
+            && !examples_named(&self.top, &self.request, &EXAMPLE_SUFFIXES).is_empty();
+        self.compared() == 0 && self.recorded.is_empty() && !names_other_examples
+    }
+
     /// How many of the sets compared differ, and how many the step does not apply to.
     fn count_line(&self) -> String {
-        let compared = self.total - self.skipped - self.unheld.len() - self.recorded.len();
         let counts = [
             (fill::COUNT, self.differing.into()),
-            (fill::TOTAL, compared.into()),
+            (fill::TOTAL, self.compared().into()),
             (fill::NUMBER, self.skipped.into()),
         ];
         if self.skipped > 0 {
@@ -376,4 +417,45 @@ fn relative(top: &Path, path: &Path) -> String {
         .unwrap_or(path)
         .to_string_lossy()
         .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A set whose WAV answer is recorded, played on the built-in synths alone, and a set of no example.
+    const WITH_WAV_ANSWER: &str = "examples/by_genre/video_game/duck_blur.yml";
+    const NO_EXAMPLE: &str = "no such example";
+
+    /// A comparison of the WAV step, over the examples a text names or over all.
+    fn wav_comparison(only: Option<&str>) -> Comparison {
+        let request = ComparisonRequest {
+            step: commands::WAV,
+            only: only.map(str::to_string),
+            record: false,
+            printed: None,
+        };
+        Comparison::new(request, top())
+    }
+
+    #[test]
+    fn a_set_with_a_recorded_answer_that_gives_none_fails_the_comparison() {
+        let set = ComparedSet::read(&top(), top().join(WITH_WAV_ANSWER));
+        for answer in [None, Some(&ComparisonAnswer::NotApplicable)] {
+            let mut comparison = wav_comparison(Some(WITH_WAV_ANSWER));
+            comparison.count(&set, answer);
+            assert_eq!(comparison.unheld.len(), 1);
+            assert_eq!(comparison.report(), ExitCode::FAILURE);
+        }
+    }
+
+    /// A comparison that holds no set to an answer fails, unless it was asked only for examples its step has none of.
+    #[test]
+    fn a_comparison_of_nothing_fails() {
+        assert_eq!(wav_comparison(None).report(), ExitCode::FAILURE);
+        let misspelled = wav_comparison(Some(NO_EXAMPLE));
+        assert_eq!(misspelled.report(), ExitCode::FAILURE);
+        let of_other_steps = wav_comparison(Some(WITH_WAV_ANSWER));
+        assert_eq!(of_other_steps.report(), ExitCode::SUCCESS);
+    }
 }

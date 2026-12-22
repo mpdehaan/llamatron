@@ -4,7 +4,9 @@
 //! The check that every declared setting is listed by an object (.claude/core/CODE.md, "Objects and settings"): each
 //! static declaring a setting, a ramp's settings or a shape's is named by code of its own crate that builds an object's
 //! entries or layout, directly or through a constant or static that code names, since a setting no object lists is one
-//! nothing reads or writes. An optional setting, which plays nothing of its own when left out, names no default.
+//! nothing reads or writes. A name means the declaration of the file it is written in where that file declares it, else
+//! that of the module the file imports it from, so that a part's own setting is not taken for another part's of the
+//! same name. An optional setting, which plays nothing of its own when left out, names no default.
 //!
 //! Run with no arguments, it reads every Rust file of `src/` but the tests, each crate on its own; with files named,
 //! those files together, as one crate. It prints each declaration it finds unlisted or optional with a default, and
@@ -13,11 +15,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
-use proc_macro2::{TokenStream, TokenTree};
+use proc_macro2::TokenStream;
 use quote::ToTokens;
 use syn::visit::Visit;
-use syn::{ImplItemConst, ImplItemFn, ItemConst, ItemFn, ItemMod, ItemStatic, Type};
+use syn::{ImplItemConst, ImplItemFn, ItemConst, ItemFn, ItemMod, ItemStatic, ItemUse, Type};
 
+use crate::mentions::{imported, is_module_file, mentions_in, Mention, NameReach};
 use crate::{exit_code, is_test_only, program_files, read_trees, rust_names};
 
 /// The types of a static that declares settings: one setting, a ramp's three and a shape's four.
@@ -35,9 +38,12 @@ const UNLISTED: &str =
 const OPTIONAL_WITH_DEFAULT: &str =
     "is optional and names a default: an optional setting plays nothing of its own";
 
-/// A static declaring settings: its name and line, and whether it is optional and names a default.
+/// A constant or static by its file and its name.
+type ValueKey = (String, String);
+
+/// A static declaring settings: its file and name, its line, and whether it is optional and names a default.
 struct DeclaredStatic {
-    name: String,
+    key: ValueKey,
     line: usize,
     is_optional_with_default: bool,
 }
@@ -45,24 +51,25 @@ struct DeclaredStatic {
 /// What a crate's files declare and list.
 #[derive(Default)]
 struct CrateSettings {
-    declared: Vec<(String, DeclaredStatic)>,
-    /// The names code that lists settings names.
-    listed: BTreeSet<String>,
-    /// Each constant and static by name, with the names its value names.
-    values: BTreeMap<String, BTreeSet<String>>,
+    declared: Vec<DeclaredStatic>,
+    /// The names code that lists settings holds, each with its file.
+    listed: Vec<(String, Mention)>,
+    /// Each constant and static, with the names its value holds.
+    values: BTreeMap<ValueKey, Vec<Mention>>,
+    /// The module each file imports a name from, by the name.
+    imports: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 /// Every name a stream of tokens holds, at any depth.
-fn names_in(tokens: TokenStream, names: &mut BTreeSet<String>) {
-    for token in tokens {
-        match token {
-            TokenTree::Ident(name) => {
-                names.insert(name.to_string());
-            }
-            TokenTree::Group(group) => names_in(group.stream(), names),
-            _ => {}
-        }
-    }
+fn names_in(tokens: TokenStream) -> Vec<Mention> {
+    let mut names = Vec::new();
+    mentions_in(tokens, &mut names);
+    names
+}
+
+/// Whether some names hold one.
+fn holds_name(names: &[Mention], name: &str) -> bool {
+    names.iter().any(|held| held.name == name)
 }
 
 /// The reader of one file into its crate's settings.
@@ -74,18 +81,21 @@ struct SettingsReader<'a> {
 impl SettingsReader<'_> {
     /// Put a function's names among those listed, where it builds an object's entries or layout.
     fn read_function(&mut self, tokens: TokenStream) {
-        let mut names = BTreeSet::new();
-        names_in(tokens, &mut names);
-        if LISTING_TYPES.iter().any(|listing| names.contains(*listing)) {
-            self.settings.listed.extend(names);
+        let names = names_in(tokens);
+        if LISTING_TYPES
+            .iter()
+            .any(|listing| holds_name(&names, listing))
+        {
+            let of_file = names.into_iter().map(|name| (self.path.to_string(), name));
+            self.settings.listed.extend(of_file);
         }
     }
 
-    /// Note a constant or static by name with the names its value names.
+    /// Note a constant or static with the names its value holds.
     fn read_value(&mut self, name: String, value: TokenStream) {
-        let mut names = BTreeSet::new();
-        names_in(value, &mut names);
-        self.settings.values.entry(name).or_default().extend(names);
+        let key = (self.path.to_string(), name);
+        let names = names_in(value);
+        self.settings.values.entry(key).or_default().extend(names);
     }
 }
 
@@ -94,6 +104,11 @@ impl<'tree> Visit<'tree> for SettingsReader<'_> {
         if !is_test_only(&module.attrs) {
             syn::visit::visit_item_mod(self, module);
         }
+    }
+
+    fn visit_item_use(&mut self, used: &'tree ItemUse) {
+        let names = self.settings.imports.entry(self.path.to_string());
+        imported(&used.tree, None, names.or_default());
     }
 
     fn visit_item_fn(&mut self, function: &'tree ItemFn) {
@@ -128,46 +143,72 @@ impl<'tree> Visit<'tree> for SettingsReader<'_> {
         if !type_name.is_some_and(|name| DECLARATION_TYPES.contains(&name.as_str())) {
             return;
         }
-        let mut value_names = BTreeSet::new();
-        names_in(declared.expr.to_token_stream(), &mut value_names);
-        let declaration = DeclaredStatic {
-            name,
+        let value_names = names_in(declared.expr.to_token_stream());
+        self.settings.declared.push(DeclaredStatic {
+            key: (self.path.to_string(), name),
             line: declared.ident.span().start().line,
-            is_optional_with_default: value_names.contains(OPTIONAL)
-                && value_names.contains(DEFAULTING),
-        };
-        self.settings
-            .declared
-            .push((self.path.to_string(), declaration));
+            is_optional_with_default: holds_name(&value_names, OPTIONAL)
+                && holds_name(&value_names, DEFAULTING),
+        });
     }
 }
 
 impl CrateSettings {
-    /// The names listed, with every name a listed constant or static names, as far as such names reach.
-    fn every_listed(&self) -> BTreeSet<String> {
-        let mut listed = self.listed.clone();
-        loop {
-            let reached: BTreeSet<String> = listed
-                .iter()
-                .filter_map(|name| self.values.get(name))
-                .flatten()
-                .filter(|name| !listed.contains(*name))
-                .cloned()
-                .collect();
-            if reached.is_empty() {
-                return listed;
+    /// The constants and statics a name in a file means: the file's own where it is written plainly and the file has
+    /// one, else those of the module it is imported from or written after, else every one of the name.
+    fn meant(&self, path: &str, mention: &Mention) -> Vec<&ValueKey> {
+        let named: Vec<&ValueKey> = self
+            .values
+            .keys()
+            .filter(|(_, name)| *name == mention.name)
+            .collect();
+        let is_own = |key: &&ValueKey| key.0 == path;
+        let module = match &mention.reach {
+            NameReach::Plain if named.iter().any(is_own) => {
+                return named.into_iter().filter(is_own).collect();
             }
-            listed.extend(reached);
+            NameReach::Plain => self
+                .imports
+                .get(path)
+                .and_then(|names| names.get(&mention.name)),
+            NameReach::Path(module) => module.as_ref(),
+            NameReach::Method => None,
+        };
+        let is_of_module =
+            |key: &&ValueKey| module.is_some_and(|module| is_module_file(&key.0, module));
+        let of_module: Vec<&ValueKey> = named.iter().copied().filter(is_of_module).collect();
+        if of_module.is_empty() {
+            named
+        } else {
+            of_module
         }
+    }
+
+    /// The constants and statics listed, with every one that a listed one names, as far as such names reach.
+    fn every_listed(&self) -> BTreeSet<&ValueKey> {
+        let mut listed = BTreeSet::new();
+        let mut waiting: Vec<&ValueKey> = self
+            .listed
+            .iter()
+            .flat_map(|(path, name)| self.meant(path, name))
+            .collect();
+        while let Some(key) = waiting.pop() {
+            if listed.insert(key) {
+                let names = self.values.get(key).into_iter().flatten();
+                waiting.extend(names.flat_map(|name| self.meant(&key.0, name)));
+            }
+        }
+        listed
     }
 
     /// Each declaration unlisted or optional with a default, as `path:line: name what`.
     fn faults(&self) -> Vec<String> {
         let listed = self.every_listed();
         let mut faults = Vec::new();
-        for (path, declaration) in &self.declared {
-            let DeclaredStatic { name, line, .. } = declaration;
-            if !listed.contains(name) {
+        for declaration in &self.declared {
+            let DeclaredStatic { key, line, .. } = declaration;
+            let (path, name) = key;
+            if !listed.contains(key) {
                 faults.push(format!("{path}:{line}: {name} {UNLISTED}"));
             }
             if declaration.is_optional_with_default {

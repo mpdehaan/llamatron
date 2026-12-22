@@ -24,7 +24,7 @@ use crate::repeated_code::{RepeatRule, RepeatedCode};
 use crate::rust_names;
 
 /// The check's name in the table of accepted findings.
-const CHECK: &str = "duplicate-functions";
+pub(crate) const CHECK: &str = "duplicate-functions";
 /// The fewest tokens of a function's parameters, result and body that make it worth writing once.
 const FEWEST_TOKENS: usize = 40;
 /// How many places make a finding, and what the report says of each.
@@ -188,8 +188,12 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let (finder, reading) = walk_program(arguments, |_| FunctionFinder::default());
     let (duplicates, of_traits) = finder.into_kinds();
     let mut accepted = AcceptedFindings::new(CHECK);
-    duplicates.report(&DUPLICATES, &mut accepted, report);
-    of_traits.report(&TRAIT_DUPLICATES, &mut accepted, report);
+    duplicates
+        .in_files(arguments)
+        .report(&DUPLICATES, &mut accepted, report);
+    of_traits
+        .in_files(arguments)
+        .report(&TRAIT_DUPLICATES, &mut accepted, report);
     accepted.report_unused(arguments, report);
     report_mode_exit_code(reading)
 }

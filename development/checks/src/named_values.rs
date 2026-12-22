@@ -23,17 +23,18 @@
 //! it reads every line of `src/`; with files named, every line of each. It fails where it reports anything. The places
 //! where names are defined, the program's shown texts and the generated tables are passed over.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use proc_macro2::Span;
 use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro};
 
+use crate::changed_lines::{changed_lines, ChangedFiles, ChangedLines};
 use crate::macro_arguments::{macro_name, parse_macro, MacroArguments};
 use crate::{
-    added_lines, every_rust_file, is_test_file, is_test_only, read_tree, rust_names, BUILT, FAILED,
-    REPORTED, RUST_SUFFIX,
+    every_rust_file, is_test_file, is_test_only, read_tree, rust_names, BUILT, FAILED, REPORTED,
+    RUST_SUFFIX,
 };
 
 /// The numbers that need no name, in their plain sense.
@@ -527,12 +528,12 @@ fn is_read(path: &str) -> bool {
 /// reported; or why the file cannot be read.
 fn report_file(
     path: &str,
-    chosen: Option<&BTreeSet<usize>>,
+    chosen: Option<&ChangedLines>,
     report: &mut Vec<String>,
 ) -> Result<usize, String> {
     let mut reported = 0;
     for (line, literals) in typed_in_place(path)? {
-        if chosen.is_some_and(|lines| !lines.contains(&line)) {
+        if chosen.is_some_and(|lines| !lines.is_added(line)) {
             continue;
         }
         let joined = literals.join(LITERALS_JOIN);
@@ -542,41 +543,52 @@ fn report_file(
     Ok(reported)
 }
 
-/// Report the literals typed in place in the lines chosen, by file, and how many lines report one where every line
-/// is read; fail where any does or a file cannot be read.
-pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
-    let everything = arguments.iter().any(|argument| argument == EVERYTHING);
-    let named: Vec<&String> = arguments
-        .iter()
-        .filter(|argument| *argument != EVERYTHING)
-        .collect();
-    let chosen: BTreeMap<String, Option<BTreeSet<usize>>> = if everything {
-        let files = every_rust_file();
-        files.into_iter().map(|file| (file, None)).collect()
-    } else if !named.is_empty() {
-        named.into_iter().map(|file| (file.clone(), None)).collect()
+/// The lines the arguments ask about, by file: every line of every file, or of the files named, or else the lines the
+/// working tree adds; or why git could not tell those.
+fn asked_lines(arguments: &[String]) -> Result<ChangedFiles, String> {
+    let whole = |files: Vec<String>| files.into_iter().map(|file| (file, None)).collect();
+    if arguments.iter().any(|argument| argument == EVERYTHING) {
+        Ok(whole(every_rust_file()))
+    } else if arguments.is_empty() {
+        changed_lines()
     } else {
-        added_lines()
-    };
-    let (mut reported, mut unreadable) = (0, false);
-    for (path, lines) in &chosen {
-        if !is_read(path) {
-            continue;
-        }
+        Ok(whole(arguments.to_vec()))
+    }
+}
+
+/// Report the literals typed in place in the lines asked about, and count the lines reported; or every reason a file
+/// could not be read, the others reported all the same.
+fn report_files(asked: &ChangedFiles, report: &mut Vec<String>) -> Result<usize, String> {
+    let mut reported = 0;
+    let mut problems = Vec::new();
+    for (path, lines) in asked.iter().filter(|(path, _)| is_read(path)) {
         match report_file(path, lines.as_ref(), report) {
             Ok(count) => reported += count,
-            Err(problem) => {
-                eprintln!("{problem}");
-                unreadable = true;
-            }
+            Err(problem) => problems.push(problem),
         }
     }
-    if everything {
+    if problems.is_empty() {
+        Ok(reported)
+    } else {
+        Err(problems.join("\n"))
+    }
+}
+
+/// Report the literals typed in place in the lines asked about, and how many lines report one where every line is
+/// read; fail where any does, a file cannot be read or git cannot tell what changed.
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let counted = asked_lines(arguments).and_then(|asked| report_files(&asked, report));
+    let reported = match counted {
+        Ok(reported) => reported,
+        Err(problem) => {
+            eprintln!("{problem}");
+            return ExitCode::from(FAILED);
+        }
+    };
+    if arguments.iter().any(|argument| argument == EVERYTHING) {
         report.push(format!("{reported} {COUNTED}"));
     }
-    if unreadable {
-        ExitCode::from(FAILED)
-    } else if reported > 0 {
+    if reported > 0 {
         ExitCode::from(REPORTED)
     } else {
         ExitCode::SUCCESS

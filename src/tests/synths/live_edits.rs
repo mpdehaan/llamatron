@@ -474,6 +474,7 @@ fn every_effect_edited_while_it_rings_rings_on() {
             let unedited = played_with(&before, None, Chord::LetGo);
             let edited = played_with(&before, Some(&after), Chord::LetGo);
             let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
+            assert!(tail > 0.0, "{effect} as {company} is heard after the chord is let go");
             assert!(
                 edited_tail >= LEAST_TAIL_SHARE * tail,
                 "{effect} as {company} rings on: {edited_tail} of {tail}"

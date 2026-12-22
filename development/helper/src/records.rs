@@ -20,8 +20,8 @@ use crate::constants::records::{
     WINDOW_TESTS, WORKTREE, WORKTREES,
 };
 use crate::text::{
-    MSG_RECORDED, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME, MSG_RECORD_FAILED,
-    MSG_RECORD_LIGHTS_DIFFER, MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE,
+    MSG_RECORDED, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME, MSG_RECORD_EMPTY,
+    MSG_RECORD_FAILED, MSG_RECORD_LIGHTS_DIFFER, MSG_RECORD_ONLY_AFTER, MSG_RECORD_ONLY_BEFORE,
     MSG_RECORD_PICTURE_DIFFERS, MSG_RECORD_SIZES,
 };
 use crate::MISUSED;
@@ -99,6 +99,14 @@ pub(crate) fn compare_records(arguments: &[String]) -> ExitCode {
         return ExitCode::from(MISUSED);
     };
     let (before, after) = (Path::new(before), Path::new(after));
+    if let Some(empty) = [before, after]
+        .into_iter()
+        .find(|record| is_empty_record(record))
+    {
+        let folder = [(fill::FILE, empty.display().to_string().into())];
+        eprintln!("{}", named(MSG_RECORD_EMPTY, &folder));
+        return ExitCode::FAILURE;
+    }
     let mut is_same = true;
     let tests = file_names(&before.join(DESCRIPTIONS));
     let after_tests = file_names(&after.join(DESCRIPTIONS));
@@ -148,6 +156,11 @@ pub(crate) fn compare_records(arguments: &[String]) -> ExitCode {
     }
     println!("{MSG_RECORD_DESCRIPTIONS_SAME}");
     ExitCode::SUCCESS
+}
+
+/// Whether a folder lacks what a record holds: a test's descriptions, or a picture.
+fn is_empty_record(record: &Path) -> bool {
+    file_names(&record.join(DESCRIPTIONS)).is_empty() || pictures(&record.join(PICTURES)).is_empty()
 }
 
 /// Whether both records hold a picture and it shows the same in both: as large, no pixel's red, green, blue or opacity
@@ -235,6 +248,13 @@ mod tests {
         let mut pixels = Pixmap::new(side, side)?;
         pixels.fill(Color::from_rgba8(red, green, blue, u8::MAX));
         pixels.encode_png().ok()
+    }
+
+    #[test]
+    fn two_folders_that_hold_no_record_do_not_compare_as_the_same() {
+        let missing = "scratch/no record of the window".to_string();
+        let code = compare_records(&[missing.clone(), missing]);
+        assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::FAILURE));
     }
 
     #[test]
