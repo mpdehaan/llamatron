@@ -45,8 +45,9 @@ const RAMP_RESIDUAL_SQUARE: f64 = 2.0;
 const RAMP_RESIDUAL_QUARTIC: f64 = 0.5;
 const RAMP_RESIDUAL_QUINTIC: f64 = 0.15;
 const SQUARE: i32 = 2;
-/// The one-sample-delayed BLEP's halving of its share's square.
+/// The one-sample-delayed BLEP's halving of its share's square, and its integral's sixth of its share's cube.
 const DELAYED_HALF: f64 = 0.5;
+const DELAYED_SIXTH: f64 = 6.0;
 
 /// The two-sided polyBLEP's correction near a jump of two at a cycle's start, at a place in the cycle and a step a sample.
 #[inline]
@@ -178,6 +179,19 @@ pub(crate) fn this_sample(fraction: f64) -> f64 {
 pub(crate) fn next_sample(fraction: f64) -> f64 {
     let rest = 1.0 - fraction;
     -DELAYED_HALF * rest * rest
+}
+
+/// The one-sample-delayed correction's share of a corner of unit change of slope a sample, falling a fraction of a
+/// sample before this sample's end, in this sample: the step's integral.
+#[inline]
+pub(crate) fn this_corner(fraction: f64) -> f64 {
+    fraction.powi(CUBE) / DELAYED_SIXTH
+}
+
+/// Its share in the next sample.
+#[inline]
+pub(crate) fn next_corner(fraction: f64) -> f64 {
+    (1.0 - fraction).powi(CUBE) / DELAYED_SIXTH
 }
 
 #[cfg(test)]

@@ -17,5 +17,7 @@ pub(crate) const MSG_RING_ON: &str = "Ring";
 pub(crate) const MSG_SYNC_ON: &str = "Sync";
 pub(crate) const MSG_INTERVAL: &str = "Interval";
 pub(crate) const MSG_ARPEGGIO: &str = "Arpeggio";
+pub(crate) const MSG_ARPEGGIO_SPEED: &str = "Speed";
+pub(crate) const MSG_FRAME_RATE: &str = "Frame rate";
 pub(crate) const MSG_SID_NAME: &str = "SID";
 pub(crate) const MSG_INTERVAL_OFFER: &str = "Osc / Interval";

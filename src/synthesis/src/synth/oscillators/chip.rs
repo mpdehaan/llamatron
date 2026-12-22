@@ -47,6 +47,17 @@ impl Duty {
     }
 }
 
+/// The one of a chip's clocks nearest a wanted one by ratio, from its clocks slowest first.
+pub(crate) fn nearest_clock(clocks: &[f64], wanted: f64) -> f64 {
+    let faster = clocks.partition_point(|clock| *clock < wanted).min(clocks.len() - 1);
+    let (above, below) = (clocks[faster], clocks[faster.saturating_sub(1)]);
+    if wanted * wanted < above * below {
+        below
+    } else {
+        above
+    }
+}
+
 /// How long the noise's shift register runs before it repeats: long, a hiss, or short, a metallic buzz.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum NoiseLength {

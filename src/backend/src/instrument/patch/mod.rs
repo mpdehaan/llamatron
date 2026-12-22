@@ -331,7 +331,7 @@ impl Patch {
     /// randomness and the instrument's memory are left as they are, since no new note is struck.
     pub(crate) fn carry(&self, voice: &mut Voice, from: &Patch) {
         let (new, old) = (self.sound.modular(), from.sound.modular());
-        new.oscillator.carry(&mut voice.oscillator);
+        new.oscillator.carry(&mut voice.oscillator, &old.oscillator, voice.pitch);
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
             let words_line = voice.oscillator.words_line;
             new.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);

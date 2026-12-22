@@ -6,6 +6,7 @@
 
 pub(crate) mod blep;
 pub(crate) mod clocked_line;
+pub(crate) mod cubic;
 pub(crate) mod cutoff;
 pub(crate) mod delay_line;
 pub(crate) mod ear;
@@ -21,6 +22,7 @@ pub(crate) mod pitch_shifter;
 pub(crate) mod resample;
 pub(crate) mod saturation;
 pub mod smoother;
+pub(crate) mod steps;
 pub mod stereo_chorus;
 pub(crate) mod svf;
 pub(crate) mod tape_transport;

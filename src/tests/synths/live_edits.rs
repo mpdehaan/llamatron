@@ -28,8 +28,8 @@ use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec, shown_rows};
 
 use crate::synths::testing::{
-    differs, edit_turns, energy_of, instrument, route, sound, text, typed, whole, EditPlayings,
-    CHUNK, PITCH, RATE, VELOCITY,
+    differs, edit_turns, energy_of, held_through_edit, hertz_of, instrument, route, sound, text,
+    typed, whole, EditPlayings, CHUNK, EDITED_AT, PITCH, RATE, VELOCITY,
 };
 use crate::synths::tried::{companies, effect_rows, stored, EffectRow, FULL_MIX};
 
@@ -185,6 +185,122 @@ fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
             "Drone's {setting} is heard on a held chord"
         );
     }
+}
+
+/// The samples left out after an edit where a sound's pitch is read, so that the edit itself is not, and the samples a
+/// sweeping pitch is read over: few enough that the sweep moves it little.
+const EDIT_LEFT_OUT: usize = 1024;
+const SWEPT_SAMPLES: usize = 2048;
+
+/// An engine's sound with the settings given, through no filter.
+fn unfiltered(engine: &str, settings: &[(&'static str, Data)]) -> Instrument {
+    let mut oscillators = vec![(spec::TYPE, text(engine))];
+    oscillators.extend(settings.iter().cloned());
+    instrument(sound(&[
+        (OSCILLATORS, sound(&oscillators)),
+        (SoundWords::FILTER, typed(spec::NONE)),
+    ]))
+}
+
+/// How often a stretch of a playing rises through zero, a second.
+fn rises_a_second(playing: &[f32]) -> f64 {
+    hertz_of(&playing.iter().map(|sample| f64::from(*sample)).collect::<Vec<f64>>())
+}
+
+/// The SID, Pocket and Oh3 with each of the choices and switches that change what a voice of theirs remembers.
+fn chip_and_acid_sounds() -> Vec<(&'static str, Instrument)> {
+    let sid = |settings: &[(&'static str, Data)]| unfiltered(spec::SID, settings);
+    let pocket = |voice: &str| unfiltered(spec::POCKET, &[(spec::CHIP_VOICE, text(voice))]);
+    let oh3 = |wave: &str| unfiltered(spec::OH3, &[(spec::ACID_WAVE, text(wave))]);
+    let wave = |word: &str| (spec::WAVE, text(word));
+    let switched_on = |setting: &'static str| (setting, Data::Bool(true));
+    let (octave, slow, fast) = (12, 4, 200);
+    let arpeggio = || (spec::ARPEGGIO, list(vec![whole(0), whole(octave)]));
+    vec![
+        ("SID Triangle", sid(&[wave(spec::TRIANGLE)])),
+        ("SID Saw", sid(&[wave(spec::SAW)])),
+        ("SID Pulse", sid(&[wave(spec::PULSE)])),
+        ("SID Noise", sid(&[wave(spec::NOISE)])),
+        ("SID with Ring", sid(&[wave(spec::TRIANGLE), switched_on(spec::RING_ON)])),
+        ("SID with Sync", sid(&[wave(spec::SAW), switched_on(spec::SYNC_ON)])),
+        ("SID with an Arpeggio", sid(&[wave(spec::PULSE), arpeggio()])),
+        (
+            "SID at another Speed",
+            sid(&[wave(spec::PULSE), arpeggio(), (spec::ARPEGGIO_SPEED, whole(slow))]),
+        ),
+        (
+            "SID at another Frame rate",
+            sid(&[wave(spec::PULSE), arpeggio(), (spec::FRAME_RATE, whole(fast))]),
+        ),
+        ("Pocket Pulse", pocket(spec::PULSE)),
+        ("Pocket Wave", pocket(spec::WAVE)),
+        ("Pocket Noise", pocket(spec::NOISE)),
+        ("Oh3 Saw", oh3(spec::SAW)),
+        ("Oh3 Square", oh3(spec::SQUARE)),
+    ]
+}
+
+/// A note sounding as its SID, Pocket or Oh3 is changed to any other of them, or has its Wave, Voice, Ring, Sync,
+/// Arpeggio, Speed or Frame rate changed, goes on at the pitch, or the color of noise, the changed sound gives it. The
+/// limit stands between an octave, which halves the rises or doubles them, and how far a short stretch of noise strays.
+#[test]
+fn a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes() {
+    let sounds = chip_and_acid_sounds();
+    let most_apart = 0.35;
+    let after = EDITED_AT + EDIT_LEFT_OUT;
+    let faults = map_on_threads(&sounds, |(name, sound)| {
+        let alone = rises_a_second(&held_through_edit(sound, sound)[after..]);
+        let from_each = sounds.iter().filter_map(|(old_name, old)| {
+            let edited = rises_a_second(&held_through_edit(old, sound)[after..]);
+            let is_apart = (edited / alone - 1.0).abs() > most_apart;
+            is_apart.then(|| format!("{old_name} to {name}: {edited:.0} Hz, not {alone:.0}"))
+        });
+        from_each.collect::<Vec<String>>()
+    });
+    let faults: Vec<String> = faults.into_iter().flatten().collect();
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+/// Pocket's voice sweeping down, its step a share of its pitch's register, its Wave a square, which rises through zero
+/// once a cycle however its level settles after an edit, as the steps of a triangle do not.
+fn sweeping_down(voice: &str, pace: i128, step: i128) -> Instrument {
+    let settings = [
+        (spec::CHIP_VOICE, text(voice)),
+        (spec::WAVE_SHAPE, text(spec::SQUARE)),
+        (spec::SWEEP_PACE, whole(pace)),
+        (spec::SWEEP_STEP, whole(step)),
+    ];
+    unfiltered(spec::POCKET, &settings)
+}
+
+/// Pocket's Sweep goes on from the pitch a sounding note stands at as its Voice or its Sweep pace changes, as the Sweep
+/// is switched on, and as another engine's note becomes Pocket's.
+#[test]
+fn a_sweep_goes_on_from_where_a_sounding_note_stands() {
+    let (off, quick, slow) = (0, 1, 2);
+    let (wide, middling, narrow) = (5, 6, 7);
+    let pulse = sweeping_down(spec::PULSE, slow, wide);
+    let wave = sweeping_down(spec::WAVE, slow, narrow);
+    let quick_pulse = sweeping_down(spec::PULSE, quick, middling);
+    let edits = [
+        ("Voice, Pulse to Wave", &pulse, &wave),
+        ("Voice, Wave to Pulse", &wave, &sweeping_down(spec::PULSE, slow, narrow)),
+        ("Sweep pace", &pulse, &sweeping_down(spec::PULSE, quick, wide)),
+        ("Sweep switched on", &sweeping_down(spec::PULSE, off, middling), &quick_pulse),
+        ("SID to Pocket", &unfiltered(spec::SID, &[(spec::WAVE, text(spec::PULSE))]), &quick_pulse),
+    ];
+    let most_apart = 0.08;
+    let from = EDITED_AT + EDIT_LEFT_OUT;
+    let pitch_of = |before: &Instrument, after: &Instrument| {
+        rises_a_second(&held_through_edit(before, after)[from..from + SWEPT_SAMPLES])
+    };
+    let faults: Vec<String> = edits
+        .into_iter()
+        .map(|(edit, before, after)| (edit, pitch_of(before, before), pitch_of(before, after)))
+        .filter(|(_, stands, goes_on)| (goes_on / stands - 1.0).abs() > most_apart)
+        .map(|(edit, stands, goes_on)| format!("{edit}: {goes_on:.1} Hz, from {stands:.1}"))
+        .collect();
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
 
 /// An instrument whose notes end at once when let go, through one effect at a Mix, so that only the effect rings

@@ -19,6 +19,16 @@ trials:
     oscillators:
       type: sid
       arpeggio: [0, 4, 7]
+- name: sid arpeggio speed
+  before:
+    oscillators: {type: sid, arpeggio: [0, 4, 7]}
+  after:
+    oscillators: {type: sid, arpeggio: [0, 4, 7], arpeggio_speed: 2}
+- name: sid frame rate
+  before:
+    oscillators: {type: sid, arpeggio: [0, 4, 7]}
+  after:
+    oscillators: {type: sid, arpeggio: [0, 4, 7], frame_rate: 100}
 - name: basic wave
   before:
     oscillators:

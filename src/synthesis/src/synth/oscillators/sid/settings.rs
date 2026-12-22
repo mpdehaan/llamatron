@@ -9,7 +9,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::{ARPEGGIO, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
+use super::{ARPEGGIO, ARPEGGIO_SPEED, FRAME_RATE, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
 use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{
@@ -42,8 +42,8 @@ impl HasLayout for SidOscillators {
         SidOscillators { settings }
     }
 
-    /// One column: its Wave, Pulse width, Ring, Sync and Interval, its Arpeggio edited on a page of its own, then its
-    /// Detune and Fine.
+    /// One column: its Wave, Pulse width, Ring, Sync and Interval, its Arpeggio edited on a page of its own with
+    /// its Speed and Frame rate, then its Detune and Fine.
     fn layout() -> ObjectLayout<SidOscillators> {
         let mut entries = vec![
             ObjectSetting::of(&WAVE),
@@ -52,6 +52,8 @@ impl HasLayout for SidOscillators {
             ObjectSetting::of(&SYNC_ON),
             ObjectSetting::of(&INTERVAL),
             ObjectSetting::of(&ARPEGGIO),
+            ObjectSetting::of(&ARPEGGIO_SPEED),
+            ObjectSetting::of(&FRAME_RATE),
         ];
         entries.extend(detuning::entries());
         oscillators_layout(entries)

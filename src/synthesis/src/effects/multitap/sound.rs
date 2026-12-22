@@ -23,21 +23,13 @@ use super::{
 };
 use crate::dsp::hiss::TAIL_SECONDS;
 use crate::dsp::{
-    flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
+    cubic, flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
 };
 use crate::effects::sides::Side;
 use crate::synth::speeds;
 
 /// The taps, and the longest time a tap reaches, in seconds: a bar of 4/4 at 60 quarter notes a minute.
 pub(crate) const TAP_COUNT: usize = 4;
-/// The 4-point Hermite interpolation's points, the farthest's place past the sample read, and its coefficients:
-/// half, the near point's two and a half, the far point's two, and the cube's one and a half.
-const HERMITE_POINTS: usize = 4;
-const HERMITE_FAR: usize = 2;
-const HERMITE_HALF: f64 = 0.5;
-const HERMITE_NEAR_WEIGHT: f64 = 2.5;
-const HERMITE_FAR_WEIGHT: f64 = 2.0;
-const HERMITE_CUBE_WEIGHT: f64 = 1.5;
 /// A tap's crossfade lasts half its new delay, within its shortest and longest.
 const FADE_SHARE: f64 = 0.5;
 const LONGEST_DELAY_SECONDS: f64 = 4.0;
@@ -160,7 +152,7 @@ impl MultiTap {
         for (tap, keys) in taps.iter_mut().zip(&TAPS) {
             read_tap(tap, effect, keys, synced);
         }
-        let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
+        let length = ((LONGEST_DELAY_SECONDS * rate) as usize + cubic::POINTS).next_power_of_two();
         let mut delay = MultiTap {
             line: vec![0.0; length],
             mask: length - 1,
@@ -210,7 +202,7 @@ impl MultiTap {
 
     /// Each tap's time in samples at a tempo, held between the shortest the interpolation reads and the line's length.
     fn targets(&self, tempo: f64) -> [f64; TAP_COUNT] {
-        let longest = (self.line.len() - HERMITE_POINTS) as f64;
+        let longest = (self.line.len() - cubic::POINTS) as f64;
         std::array::from_fn(|place| {
             let seconds = match self.taps[place].time {
                 TapTime::Quarters(quarters) => quarters * SECONDS_A_MINUTE / tempo.max(1.0),
@@ -270,12 +262,7 @@ impl MultiTap {
         let whole = behind.floor();
         let t = behind - whole;
         let whole = whole as usize;
-        let (newer, x0, x1, older) =
-            (self.at(whole - 1), self.at(whole), self.at(whole + 1), self.at(whole + HERMITE_FAR));
-        let c1 = HERMITE_HALF * (x1 - newer);
-        let c2 = newer - HERMITE_NEAR_WEIGHT * x0 + HERMITE_FAR_WEIGHT * x1 - HERMITE_HALF * older;
-        let c3 = HERMITE_HALF * (older - newer) + HERMITE_CUBE_WEIGHT * (x0 - x1);
-        ((c3 * t + c2) * t + c1) * t + x0
+        cubic::between(std::array::from_fn(|place| self.at(whole - 1 + place)), t)
     }
 
     /// A tap's sound now: its read head, or the crossfade from its old one while a Fade runs.

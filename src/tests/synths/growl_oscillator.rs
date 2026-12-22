@@ -25,8 +25,8 @@ use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_tests::sounds::{list, sent_spec};
 
 use crate::synths::testing::{
-    differs, energy_of, energy_of_bin, engine_of, held_for, instrument, mono, played_notes,
-    rendered, sound, squared, struck, text, typed, whole, PITCH, RATE,
+    differs, energy_of, energy_of_bin, engine_of, held_for, hertz_of, instrument, mono,
+    played_notes, rendered, rises, sound, squared, struck, text, typed, whole, PITCH, RATE,
 };
 
 /// How long the start of a held note is left out of a measure, while the couplings and the envelope settle, and how
@@ -89,24 +89,6 @@ fn heard_for(instrument: &Instrument, pitch: f64, seconds: f64) -> Vec<f64> {
 /// What an instrument plays of a note held for the measured time past the settling.
 fn heard(instrument: &Instrument, pitch: f64) -> Vec<f64> {
     heard_for(instrument, pitch, MEASURED_SECONDS)
-}
-
-/// The times, in samples, at which a sound rises through zero, each placed between its two samples.
-fn rises(samples: &[f64]) -> Vec<f64> {
-    let pair_length = 2;
-    samples
-        .windows(pair_length)
-        .enumerate()
-        .filter(|(_, pair)| pair[0] < 0.0 && pair[1] >= 0.0)
-        .map(|(place, pair)| place as f64 + pair[0] / (pair[0] - pair[1]))
-        .collect()
-}
-
-/// The frequency of a wave that rises through zero once a cycle, from its first and last rises, in hertz.
-fn hertz_of(samples: &[f64]) -> f64 {
-    let times = rises(samples);
-    let (first, last) = (times[0], times[times.len() - 1]);
-    (times.len() - 1) as f64 * RATE / (last - first)
 }
 
 /// A note's sound expected near a frequency with its harmonics taken down, for its rises to be read: through a low

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A delay line read between its samples.
 
-use crate::dsp::flushed;
+use crate::dsp::{cubic, flushed};
 
 pub(crate) struct DelayLine {
     samples: Vec<f64>,
@@ -92,14 +92,7 @@ impl DelayLine {
         let delay = delay.max(1.0);
         let whole = delay as usize;
         let share = delay - whole as f64;
-        let newer = self.at(whole - 1);
-        let near = self.at(whole);
-        let far = self.at(whole + 1);
-        let older = self.at(whole + 1 + 1);
-        let slope = (far - newer) / 2.0;
-        let bend = newer - near * NEAR_BEND + far * 2.0 - older / 2.0;
-        let turn = (older - newer) / 2.0 + (near - far) * NEAR_TURN;
-        near + share * (slope + share * (bend + share * turn))
+        cubic::between(std::array::from_fn(|place| self.at(whole - 1 + place)), share)
     }
 
     /// What was pushed a number of samples ago, at least three, by a seventh-order Lagrange polynomial through the
@@ -143,10 +136,6 @@ const FINE_RECIPROCALS: [f64; FINE_POINTS] = [
     -1.0 / 720.0,
     1.0 / 5040.0,
 ];
-
-/// The cubic Hermite's weights.
-const NEAR_BEND: f64 = 2.5;
-const NEAR_TURN: f64 = 1.5;
 
 #[cfg(test)]
 mod tests {

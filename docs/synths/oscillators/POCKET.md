@@ -20,8 +20,14 @@ outside it also play.
 | Detune | Tunes it in cents, for beating against another track |
 | Fine | Tunes it in tenths of a cent |
 
-A sweep up that goes out of range stops the note. Pitches are the chip's own,
-and are slightly out of tune.
+A sweep up that goes out of range stops the note. Each sweep moves the Wave
+farther than the Pulse on the same note, so a sweep up can stop a high Wave note
+at once, before any rise is heard. A higher Sweep step moves it less each time.
+
+Pitches are the chip's own, and are slightly out of tune. The Pulse and the
+Noise go no lower than C2, and the Wave no lower than C1. Lower notes play at
+that pitch. The Noise has only the chip's own speeds, so neighboring notes can
+sound the same.
 
 Pocket is designed to use the envelope
 [Chip Steps](../envelopes/CHIP_STEPS.md).

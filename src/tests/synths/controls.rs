@@ -130,14 +130,14 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
     out
 }
 
-/// The settings tried apart from the rest: a list of steps, what one note leaves the next, Drone's joining of notes
+/// The settings tried apart from the rest: a list of steps and how fast it goes, what one note leaves the next, Drone's joining of notes
 /// that touch (`synths/drone.rs`), Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`),
 /// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), and the drum's knobs,
 /// which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
-        (spec::SID, spec::ARPEGGIO)
+        (spec::SID, spec::ARPEGGIO | spec::ARPEGGIO_SPEED | spec::FRAME_RATE)
             | (spec::VACTROL, spec::MEMORY)
             | (drone::NAME, drone::GATE)
             | (growl::NAME, growl::DUO)

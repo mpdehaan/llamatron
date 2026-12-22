@@ -3,18 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! SID: the home computer chip's voice, its four waves, ring modulation and sync, and an arpeggio of its own.
 
+mod converter;
+pub(crate) mod noise;
 pub(crate) mod settings;
 mod sound;
+pub(crate) mod synced;
 pub(crate) mod text;
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::{errors, marks, synths};
+use llamatron_strings::{errors, marks, shown, synths};
 
 pub(crate) use self::sound::*;
 use super::{
@@ -35,8 +39,10 @@ const STARTING_INTERVAL: i64 = 7;
 /// steps an arpeggio holds.
 const MOST_INTERVAL: i64 = 24;
 pub const MOST_ARPEGGIO_STEPS: usize = 8;
-/// The frames a second the arpeggio steps at, a step a frame, as the chip's player stepped it.
-pub const FRAMES_PER_SECOND: f64 = 50.0;
+/// The most frames a step of the arpeggio lasts, and the frames a second its Frame rate offers, first the chip's
+/// player's, where it starts.
+const MOST_FRAMES_A_STEP: i64 = 4;
+const FRAME_RATES: [i64; 4] = [50, 60, 100, 200];
 
 pub(crate) static WAVE: Setting<ChoiceKind<SidWave>> =
     Setting::new(spec::WAVE, text::MSG_WAVE, ChoiceKind::named(text::MSG_SID_WAVE_NAMES))
@@ -66,6 +72,17 @@ pub static ARPEGGIO: Setting<OptionalListKind<WholeKind>> = Setting::optional(
 .error_text(errors::ERR_BAD_VALUE)
 .drawn(ControlKind::OwnEditor)
 .short(synths::MSG_ARPEGGIO_LABEL);
+/// The frames each step of the arpeggio lasts.
+pub(crate) static ARPEGGIO_SPEED: Setting<WholeKind> = declared::bounded(
+    spec::ARPEGGIO_SPEED,
+    text::MSG_ARPEGGIO_SPEED,
+    (1, MOST_FRAMES_A_STEP),
+    synths::MSG_NUMBER_SHOWN,
+)
+.defaulting_to(1);
+/// The frames a second the arpeggio counts.
+pub(crate) static FRAME_RATE: Setting<ListedNumberKind> =
+    declared::steps(spec::FRAME_RATE, text::MSG_FRAME_RATE, &FRAME_RATES, shown::hertz);
 
 pub(crate) static SID: Part = Part {
     name: spec::SID,

@@ -5,12 +5,12 @@
 //!
 //! - Basic: up to three band-limited table oscillators, each a waveform, a detune in cents and a level.
 //! - SID: one voice of the 1982 home computer's chip: a triangle, saw, pulse whose width can sweep, or noise clocked by
-//!   the pitch, ring modulated or synced by a second oscillator an interval away, an arpeggio stepped 50 times a second.
+//!   the pitch, ring modulated or synced by a second oscillator an interval away, an arpeggio stepped by its frames.
 //! - Pocket: one voice of the handheld's chip: a pulse of one of four duties, a drawn wave of 32 steps, or a shift
 //!   register's noise, and its pitch sweep moving the chip's period register 128 times a second.
 //! - Acid: the acid bass's band-limited saw, or the square a transistor shapes from it.
 //!
-//! Tables are read with linear interpolation between samples, so that a slow note is smooth. Everything a part needs is
+//! Tables are read between their samples, so that a slow note is smooth. Everything a part needs is
 //! made when it is compiled; a sample is plain arithmetic.
 
 pub mod asheville;
@@ -28,6 +28,7 @@ pub mod kit;
 pub(crate) mod offers;
 pub(crate) mod oh3;
 pub mod organ;
+pub(crate) mod phases;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
 pub mod sid;
@@ -39,6 +40,7 @@ pub(crate) mod tables;
 pub(crate) mod testing;
 pub mod text;
 pub(crate) mod ultrasawrus;
+pub(crate) mod wave_tables;
 
 use std::ops::RangeInclusive;
 use std::sync::Arc;
@@ -48,10 +50,12 @@ use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting}
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_strings::utils::pairs::lookup;
 
-use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
+use self::tables::{Waveform, TABLE_MASK, TABLE_SIZE};
+use self::wave_tables::WaveTables;
 use crate::constants::{spec, tabs};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::smoother::GlidingValue;
+use crate::dsp::steps::{StepKernel, SteppedLevel};
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
@@ -76,9 +80,7 @@ const MOST_STEP: f64 = 0.45;
 /// the same however the song is cut into chunks: 1.3 ms at 48 kHz.
 pub const BAND_SPAN: i64 = 64;
 const NOISE_STEPS_PER_CYCLE: f64 = 16.0;
-const SID_NOISE_STEPS_PER_CYCLE: f64 = 64.0;
 const SWEEP_TICKS: f64 = 128.0;
-const CHIP_CLOCK: f64 = 131072.0;
 const LONGEST_PERIOD: i64 = 2047;
 const PERIODS: f64 = 2048.0;
 
@@ -127,7 +129,8 @@ pub struct OscillatorState {
     pub(crate) phases: [f64; MOST_OSCILLATORS],
     pub(crate) second_phase: f64,
     pub(crate) period: i64,
-    pub(crate) ticks: i64,
+    /// The handheld chip's sweep clock, counted from the note's first sample; None before it.
+    pub(crate) ticks: Option<i64>,
     pub(crate) band: usize,
     /// The pitch the read speeds were last worked out for, and those speeds, so that a note whose pitch nothing
     /// moves works out its powers of two once, not every sample.
@@ -144,9 +147,12 @@ pub struct OscillatorState {
     pub(crate) last_out: f64,
     /// Asheville: each oscillator's sub-oscillator's phase.
     pub(crate) sub_phases: [f64; OWN_OSCILLATORS],
-    /// The SID's synced wave: its phase in cycles, and the share of a jump's smoothing owed to the next sample.
-    pub(crate) sync_phase: f64,
+    /// The SID's synced wave's next sample as far as it is known.
     pub(crate) sync_next: f64,
+    /// The chips' noise: the SID's register and the handheld's, and the level they jump between.
+    pub(crate) noise_register: sid::noise::NoiseRegister,
+    pub(crate) chip_register: pocket::noise::ChipRegister,
+    pub(crate) stepped: SteppedLevel,
     pub(crate) began: f64,
     pub(crate) random: f64,
     /// Asheville: each oscillator's fast jitter, in cents before Drift scales it, and the seeded noise it is drawn from.
@@ -184,9 +190,11 @@ pub enum CompiledOscillators {
     Sid {
         wave: SidWave,
         /// The chip's own saw and triangle, through its uneven DAC.
-        chip_saw: Tables,
-        triangle: Tables,
-        noise: Arc<Vec<f32>>,
+        chip_saw: Arc<WaveTables>,
+        triangle: Arc<WaveTables>,
+        /// The chip's noise's levels, by the word its register shows, and the steps they are drawn with.
+        noise_levels: Box<[f64]>,
+        steps: &'static StepKernel,
         pulse_width: f64,
         /// The chip's Ring and Sync switches, each on or off, both on together as the chip allows.
         ring: bool,
@@ -194,10 +202,13 @@ pub enum CompiledOscillators {
         interval: f64,
         /// The arpeggio's steps in half steps, a blank step silent.
         arpeggio: Vec<Option<f64>>,
+        /// The arpeggio's steps a second.
+        arpeggio_rate: f64,
     },
     Pocket {
-        tables: Option<Tables>,
-        noise: Option<Arc<Vec<f32>>>,
+        voice: pocket::PocketVoice,
+        /// How often its cycle repeats at the chip's shortest period, in hertz.
+        clock: f64,
         sweep_pace: i64,
         sweep_up: bool,
         sweep_step: i64,
@@ -206,7 +217,7 @@ pub enum CompiledOscillators {
     Asheville(Box<asheville::Asheville>),
     /// Oh3: Open303's saw or its shaped square, each its own band-limited tables (acid.rs).
     Acid {
-        tables: Tables,
+        tables: Arc<WaveTables>,
         tuning: f64,
         rate: f64,
     },
@@ -680,9 +691,10 @@ impl CompiledOscillators {
 
     /// Ready a voice carried into this sound from another while it sounds: the read speeds it worked out from the old
     /// sound's tuning (Basic's Detune and Fine, Oh3's) are worked out again at its next sample, so that a voice holds
-    /// nothing of a setting.
-    pub fn carry(&self, state: &mut OscillatorState) {
+    /// nothing of a setting; and the handheld chip's register, for the note's pitch, goes over to the new sound's clock.
+    pub fn carry(&self, state: &mut OscillatorState, from: &CompiledOscillators, pitch: f64) {
         state.speeds_for = f64::NAN;
+        self.carry_register(state, from, pitch);
         if let CompiledOscillators::Growl(growl) = self {
             growl.carry(state);
         }
@@ -693,11 +705,11 @@ impl CompiledOscillators {
     /// struck, as one written to the chip does, and going on through a slide. A type that reads the pitch as it plays
     /// holds nothing of it.
     pub fn retune(&self, state: &mut OscillatorState, pitch: f64, sweep: Sweep) {
-        if let CompiledOscillators::Pocket { .. } = self {
-            state.period = ((PERIODS - CHIP_CLOCK / frequency_of(pitch)).round() as i64)
-                .clamp(0, LONGEST_PERIOD);
+        if let CompiledOscillators::Pocket { clock, .. } = self {
+            state.period = pocket::register_of(*clock, pitch);
             if sweep == Sweep::Restarts {
-                state.ticks = 0;
+                state.ticks = None;
+                state.chip_register = pocket::noise::ChipRegister::default();
             }
         }
         if let CompiledOscillators::PowerCart(cart) = self {
@@ -759,6 +771,9 @@ impl CompiledOscillators {
                 for (place, phase) in state.phases.iter_mut().enumerate() {
                     *phase = free_phase(random, place);
                 }
+            }
+            CompiledOscillators::Sid { .. } => {
+                state.noise_register = sid::noise::NoiseRegister::from_share(free_phase(random, 0));
             }
             CompiledOscillators::GlitchComputer(computer) => {
                 computer.free_run(state, free_phase(random, 0));
@@ -824,13 +839,15 @@ impl CompiledOscillators {
             _ => 0.0,
         };
         let frequency = match self {
-            CompiledOscillators::Pocket { .. } => {
-                CHIP_CLOCK / (PERIODS - state.period as f64)
-                    * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE)
+            CompiledOscillators::Pocket { clock, .. } => {
+                clock / (PERIODS - state.period as f64) * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE)
             }
             _ => frequency_of(pitch + reach + highest_step),
         };
-        state.band = tables::band_of(frequency);
+        state.band = match self {
+            CompiledOscillators::PowerCart(_) => tables::band_of(frequency),
+            _ => WaveTables::band_of(frequency),
+        };
     }
 
     /// Whether its left and right differ.
@@ -994,9 +1011,11 @@ mod tests {
     fn a_synced_saw_is_smoothed_at_its_jumps() {
         let mut state = OscillatorState::default();
         let (frequency, master, width) = (3_100.0, 440.0, 0.5);
-        let synced = sid::SyncedWave { wave: SidWave::Saw, width, frequency, master };
+        let paces =
+            phases::Paces { own: frequency / RATE, second: master / RATE, synced_to: Some(0.0) };
+        let synced = sid::synced::SyncedWave { wave: SidWave::Saw, width, paces, is_rung: false };
         let values: Vec<f64> =
-            (0..TENTH_SECOND).map(|_| sid::sid_synced(&mut state, synced, RATE)).collect();
+            (0..TENTH_SECOND).map(|_| sid::synced::synced_sample(&mut state, synced)).collect();
         let pair = 2;
         let most_leap =
             values.windows(pair).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f64::max);

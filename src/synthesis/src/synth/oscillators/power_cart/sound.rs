@@ -11,7 +11,7 @@ use super::settings::{CartChannel, Channel, PowerCartOscillators};
 use super::{CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOICE};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
-use crate::synth::oscillators::chip::{NoiseLength, SweepDirection, DUTY, NOISE};
+use crate::synth::oscillators::chip::{nearest_clock, NoiseLength, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
     free_phase, frequency_of, read, wrapped, CompiledOscillators, OscillatorState, SampledNote,
@@ -26,10 +26,26 @@ const HALF_FRAMES_A_SECOND: f64 = 120.0;
 const LONGEST_PERIOD: i64 = 2047;
 const SHORTEST_PULSE_PERIOD: i64 = 8;
 const SHORTEST_TRIANGLE_PERIOD: i64 = 2;
-const NOISE_PERIODS: [f64; 16] = [
-    4.0, 8.0, 16.0, 32.0, 64.0, 96.0, 128.0, 160.0, 202.0, 254.0, 380.0, 508.0, 762.0, 1016.0,
-    2034.0, 4068.0,
+/// The noise's clocks, slowest first, and the fastest of them.
+const NOISE_CLOCKS: [f64; 16] = [
+    CPU_CLOCK / 4068.0,
+    CPU_CLOCK / 2034.0,
+    CPU_CLOCK / 1016.0,
+    CPU_CLOCK / 762.0,
+    CPU_CLOCK / 508.0,
+    CPU_CLOCK / 380.0,
+    CPU_CLOCK / 254.0,
+    CPU_CLOCK / 202.0,
+    CPU_CLOCK / 160.0,
+    CPU_CLOCK / 128.0,
+    CPU_CLOCK / 96.0,
+    CPU_CLOCK / 64.0,
+    CPU_CLOCK / 32.0,
+    CPU_CLOCK / 16.0,
+    CPU_CLOCK / 8.0,
+    FASTEST_NOISE_CLOCK,
 ];
+const FASTEST_NOISE_CLOCK: f64 = CPU_CLOCK / 4.0;
 const TRIANGLE_LEVELS: [f64; 32] = [
     15.0, 14.0, 13.0, 12.0, 11.0, 10.0, 9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0, 0.0, 1.0,
     2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0,
@@ -160,18 +176,6 @@ fn triangle_chip_frequency(frequency: f64) -> f64 {
     CPU_CLOCK / (TRIANGLE_CLOCKS * (held + 1) as f64)
 }
 
-/// The chip's noise clock nearest to one wanted.
-fn noise_chip_clock(wanted: f64) -> f64 {
-    let mut nearest = CPU_CLOCK / NOISE_PERIODS[0];
-    for period in NOISE_PERIODS {
-        let clock = CPU_CLOCK / period;
-        if (clock / wanted).ln().abs() < (nearest / wanted).ln().abs() {
-            nearest = clock;
-        }
-    }
-    nearest
-}
-
 impl PowerCart {
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let cycle = match self.voice {
@@ -262,8 +266,8 @@ impl PowerCart {
     fn noise_sample(&self, state: &mut PowerCartState, frequency: f64, tap: u16) -> f64 {
         let wanted = frequency * NOISE_STEPS_A_CYCLE;
         let clock = match self.tuning {
-            PitchTable::Chip => noise_chip_clock(wanted),
-            PitchTable::Exact => wanted.min(CPU_CLOCK / NOISE_PERIODS[0]),
+            PitchTable::Chip => nearest_clock(&NOISE_CLOCKS, wanted),
+            PitchTable::Exact => wanted.min(FASTEST_NOISE_CLOCK),
         };
         let mut left = clock / self.rate;
         let whole = left;

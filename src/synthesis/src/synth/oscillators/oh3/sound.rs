@@ -9,9 +9,9 @@ use llamatron_core::editing::described::HasSettings;
 
 use super::settings::{AcidWave, Oh3Oscillators};
 use super::{ACID_WAVE, TUNING};
+use crate::synth::oscillators::wave_tables::WaveTables;
 use crate::synth::oscillators::{
-    frequency_of, read, tables, wrapped, CompiledOscillators, OnePoleHighpass, OscillatorState,
-    Tables, TABLE_SIZE,
+    frequency_of, wrapped, CompiledOscillators, OnePoleHighpass, OscillatorState, TABLE_SIZE,
 };
 
 /// The square: the saw through a tanh this steep, offset so that it switches a little off the middle, shifted half a
@@ -65,7 +65,7 @@ pub(crate) fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillat
         AcidWave::Square => square_cycle(TABLE_SIZE),
     };
     CompiledOscillators::Acid {
-        tables: tables::cycle_tables(&cycle, rate),
+        tables: WaveTables::shared(cycle, rate),
         tuning: settings.get(&TUNING) as f64,
         rate,
     }
@@ -74,7 +74,7 @@ pub(crate) fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillat
 /// One sample of Oh3: its table read at the note's pitch, inverted and coupled through the high-pass, as Open303's
 /// oscillator feeds its filter.
 pub(crate) fn acid_sample(
-    tables: &Tables,
+    tables: &WaveTables,
     state: &mut OscillatorState,
     pitch: f64,
     rate: f64,
@@ -86,7 +86,7 @@ pub(crate) fn acid_sample(
     let speed = state.speeds[0];
     let position = state.phases[0];
     state.phases[0] = wrapped(position + speed);
-    let out = -read(&tables[state.band], position);
+    let out = -tables.read(state.band, position);
     state
         .coupling
         .get_or_insert_with(|| OnePoleHighpass::new(COUPLING_HIGHPASS_HZ, rate))

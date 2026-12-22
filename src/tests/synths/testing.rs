@@ -246,6 +246,24 @@ pub(crate) fn mono(left: &[f32], right: &[f32]) -> Vec<f64> {
     left.iter().zip(right).map(|(left, right)| f64::from(*left) + f64::from(*right)).collect()
 }
 
+/// The times, in samples, at which a sound rises through zero, each placed between its two samples.
+pub(crate) fn rises(samples: &[f64]) -> Vec<f64> {
+    let pair_length = 2;
+    samples
+        .windows(pair_length)
+        .enumerate()
+        .filter(|(_, pair)| pair[0] < 0.0 && pair[1] >= 0.0)
+        .map(|(place, pair)| place as f64 + pair[0] / (pair[0] - pair[1]))
+        .collect()
+}
+
+/// The frequency of a wave that rises through zero once a cycle, from its first and last rises, in hertz.
+pub(crate) fn hertz_of(samples: &[f64]) -> f64 {
+    let times = rises(samples);
+    let (first, last) = (times[0], times[times.len() - 1]);
+    (times.len() - 1) as f64 * RATE / (last - first)
+}
+
 /// The energy of samples at one frequency, read by one bin of a Fourier transform.
 pub(crate) fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
     let turn = std::f64::consts::TAU * hertz / RATE;
