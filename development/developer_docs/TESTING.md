@@ -12,10 +12,18 @@ make -f Makefile.dev test                                  # the Rust's own test
 make -f Makefile.dev compare STEP=render                   # one comparison step
 ```
 
-`make -f Makefile.dev check` first runs the checks that take seconds, then
-rustfmt and clippy, the tests and a build of its own side by side, then the
-comparisons of the exports the changed crates can affect, side by side on
-that build. On a branch other than `main` it runs the functional tests: the
+`make -f Makefile.dev check` first runs the checks that take seconds. It then
+builds every crate and every test program once, with the tests' features and
+the window's test door, and that one build serves the tests, the window's
+main paths and tours, the helper's style checks and the comparisons. Clippy
+and the code index build into folders of their own beside it. The short
+steps run one after another on one core beside the long ones: rustfmt, the
+licenses, the unused dependencies and the page's checks while the build
+runs, then the style checks and the comparisons of the exports the changed
+crates can affect. The tests, the window's walks and the code index run side
+by side meanwhile. Every run records each test's time in
+`src/target/nextest/default/junit.xml` (`src/.config/nextest.toml`). On a
+branch other than `main` it runs the functional tests: the
 tests of every crate changed since the branch left `main` and of every crate
 that depends on one, chosen by nextest's `rdeps()` from the workspace's own
 dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
@@ -109,7 +117,9 @@ of one error into another that belongs in a `From` written once.
 No item stands that nothing uses. `llamatron-helper check-unused-items`
 follows names through the source on every commit. The integration tests also
 run `development/scripts/dead_code.sh`, which reads rust-analyzer's code
-index of the workspace, the uses worked out with their types. It fails where
+index of the workspace, the uses worked out with their types. One index
+covers `src/` and the development tools, made beside the tests in its own
+build folder. It fails where
 an item nothing uses is not listed apart as one whose use the index may miss.
 An item kept on purpose stands in
 `development/checks/src/unused_exceptions.txt` with its reason. An item that

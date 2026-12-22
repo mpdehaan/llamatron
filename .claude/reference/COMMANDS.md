@@ -110,9 +110,11 @@ src/target/release/llamatron-helper check-crate-lines [WORKSPACE RULES]        #
 src/target/release/llamatron-helper check-shell-command   # before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format, fix or commit followed by ;, && or ||, the check piped, git add, git rm, git reset, python3 -c and pgrep wherever they stand, on any line of the command, a heredoc's body read as text (one table of forbidden commands; git add passes while a rebase stands stopped in the repository it works in), echo, printf or a heredoc writing into any file, the scratch folder's included, a write into the repository from the shell, an edit in place of its files, and an inline script that writes files; runs on any build
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
 make -f Makefile.dev dead-code                   # development/scripts/dead_code.sh after make -f Makefile.dev helper: rust-analyzer's code
-                                                 #   indexes of src/, development/helper and development/checks written to scratch/dead_code/,
+                                                 #   index of the whole workspace, development/helper and development/checks with it, made
+                                                 #   once into scratch/dead_code/ in a build folder of its own (src/target/code_index),
                                                  #   then read by llamatron-helper check-dead-code; the commit check runs the script
-                                                 #   with its own helper in the integration tests, and it fails as check-dead-code does
+                                                 #   with its own helper beside the tests in the integration tests, and it fails as
+                                                 #   check-dead-code does
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,

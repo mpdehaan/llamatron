@@ -1,0 +1,4 @@
+{
+  "linkedProjects": ["src/Cargo.toml"],
+  "cargo": { "targetDir": "target/code_index" }
+}

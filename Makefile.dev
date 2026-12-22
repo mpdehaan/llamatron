@@ -42,10 +42,12 @@ test-release:  ## every crate's tests, in the release build the push holds
 	$(CARGO) test $(MANIFEST) --workspace --release --quiet
 
 # The page's tests through its test door: those of the page, run headless in Playwright's WebKit, which opens no
-# window; and, ignored by the rest, those that open the real window, one at a time, run only when a person asks.
-WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-to-end --profile commit-check \
-	--test end_to_end
-.PHONY: test-page test-main-paths test-boot-frames page-for-tests page-browser test-window measure-window
+# window; and, ignored by the rest, those that open the real window, one at a time, run only when a person asks. Built
+# with the whole workspace's features, as the commit check builds every crate, so that the check's one build serves
+# them and nothing is compiled twice.
+WINDOW_TESTS := $(CARGO) test $(MANIFEST) --workspace --features llamatron-ux-tauri/end-to-end \
+	--profile commit-check --test end_to_end
+.PHONY: test-page test-main-paths test-boot-frames page-for-tests test-window measure-window
 
 # The page built with the tests' door, into dist/, which the program embeds when it compiles: made again only where a
 # file of the page is newer than its mark, so that a test target run beside the check's build of the program, which
@@ -81,13 +83,18 @@ test-boot-frames: page-for-tests page-browser  ## the boot's frames timed, alone
 	$(WINDOW_TESTS) $(BOOT_FRAMES) -- --exact --nocapture | tee scratch/boot_frames.log
 	grep -q "test $(BOOT_FRAMES) ... ok" scratch/boot_frames.log
 
-# The headless WebKit the page's tests run in.
-page-browser:
-	PLAYWRIGHT_BROWSERS_PATH=scratch/playwright-browsers src/ux/tauri/web/node_modules/.bin/playwright install webkit
+# The headless WebKit the page's tests run in, fetched and marked once, and again only where the page's lock file names
+# another Playwright.
+BROWSERS := scratch/playwright-browsers
+PAGE_BROWSER := $(BROWSERS)/.installed
+page-browser: $(PAGE_BROWSER)
+$(PAGE_BROWSER): $(PAGE)/package-lock.json
+	PLAYWRIGHT_BROWSERS_PATH=$(BROWSERS) $(PAGE)/node_modules/.bin/playwright install webkit
 	# WebKit's app starts as an app of the Dock and only then hides, flickering in the Dock at each start: marked an
 	# app with no Dock icon from the first.
-	for plist in scratch/playwright-browsers/webkit-*/Playwright.app/Contents/Info.plist; do \
+	for plist in $(BROWSERS)/webkit-*/Playwright.app/Contents/Info.plist; do \
 		plutil -replace LSUIElement -bool YES "$$plist"; done
+	touch $@
 
 test-window: page-for-tests  ## the tests that need the real window, each opening it; run only by a person
 	$(WINDOW_TESTS) -- --ignored --skip inside_the_budget --test-threads=1
