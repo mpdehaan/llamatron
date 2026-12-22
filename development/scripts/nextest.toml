@@ -2,7 +2,8 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: how cargo-nextest runs the workspace's tests: each test's time recorded on every run (3938 A).
+# What it does: how cargo-nextest runs the workspace's tests in the commit check
+# (development/scripts/check_before_commit.sh): each test's time recorded on every run (3938 A).
 
 # Every run's tests, each with its time, in src/target/nextest/default/junit.xml, so that the slowest can be read after
 # any check.

@@ -141,7 +141,8 @@ if [ -n "$changed" ]; then
     fi
     tests=''
     if [ -n "$test_scope" ]; then
-        beside tests cargo nextest run --manifest-path src/Cargo.toml --workspace $door \
+        beside tests cargo nextest run --manifest-path src/Cargo.toml --config-file development/scripts/nextest.toml \
+            --workspace $door \
             -E "($test_scope) - binary_id(llamatron-ux-tauri::end_to_end)" --cargo-profile commit-check --cargo-quiet \
             --status-level fail --final-status-level fail --no-tests pass
         tests=tests

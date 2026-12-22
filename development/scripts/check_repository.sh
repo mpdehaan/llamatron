@@ -39,7 +39,8 @@ git ls-files '*.rs' '*.py' '*.sh' | while read -r file; do [ ! -e "$file" ] || p
     FNR > offset && FNR <= offset + 3 && $0 != wanted[FNR - offset] { print FILENAME ": the license header is missing or wrong"; nextfile }
 ' >> "$problems"
 git ls-files '*.sh' | awk -F / '$NF ~ /-/ { print $0 ": a script must be named with underscores" }' >> "$problems"
-git ls-files | awk -F / '{ for (i = 1; i < NF; i++) if ($i ~ /^\./ && $i != ".claude") { print $0 ": no folder starting with a dot but .claude/ is tracked"; break } }' >> "$problems"
+# A file deleted from the working tree, which its commit takes out, is no longer tracked.
+{ git ls-files; git ls-files --deleted; } | sort | uniq -u | awk -F / '{ for (i = 1; i < NF; i++) if ($i ~ /^\./ && $i != ".claude") { print $0 ": no folder starting with a dot but .claude/ is tracked"; break } }' >> "$problems"
 
 # No crate of the program names a development tool's crate.
 tools=$(for manifest in development/*/Cargo.toml; do
