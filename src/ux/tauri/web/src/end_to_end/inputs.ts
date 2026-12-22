@@ -447,7 +447,7 @@ export async function typeFilter(text: string): Promise<object> {
     await lastAnswer;
   }
   await painted();
-  return { taken, rows: document.querySelectorAll('.sidebar .table-row').length };
+  return { taken, longest: box.maxLength, rows: document.querySelectorAll('.sidebar .table-row').length };
 }
 
 /** A text typed into the box of the dialog open, in place of its text, as a person selects it all and types; the box's

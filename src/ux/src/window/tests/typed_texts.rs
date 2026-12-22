@@ -241,7 +241,8 @@ fn a_length_of_many_digits_is_taken_and_the_song_plays() {
 }
 
 /// The Patterns list's filter finds a pattern by each text it is renamed to, as typed, characters that show nothing
-/// left out, in the set saved and opened again too; and a text far too long finds nothing.
+/// left out, in the set saved and opened again too; a text far too long finds nothing, and the filter's box takes no
+/// more characters than the longest text of one line.
 #[test]
 fn a_text_typed_in_a_lists_filter_finds_the_name_that_holds_it() {
     let mut reader = UiDescriptionReader::new();
@@ -262,6 +263,8 @@ fn a_text_typed_in_a_lists_filter_finds_the_name_that_holds_it() {
     }
     assert!(reader.type_in_filter(&letters(TOO_MANY)));
     assert!(!reader.sidebar_rows().contains(&before));
+    let longest = reader.sidebar().map(|sidebar| sidebar.filter_longest as usize);
+    assert_eq!(longest, Some(LONGEST_LINE));
 }
 
 /// A file named with marks in Save As is saved under that name and opens again; a name with a null character, and one

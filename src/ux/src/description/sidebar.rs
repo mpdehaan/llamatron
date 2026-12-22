@@ -18,8 +18,8 @@ use crate::description::window::UiCursorRegion;
 use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
-/// cursor is on; the box its list is filtered by and what that box shows while it is empty, the list, and at its foot
-/// the mode's buttons, the one the keys' cursor is on while the keys are there.
+/// cursor is on; the box its list is filtered by, what that box shows while it is empty and the most characters it
+/// takes, the list, and at its foot the mode's buttons, the one the keys' cursor is on while the keys are there.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarDescription {
@@ -28,6 +28,7 @@ pub struct UiSidebarDescription {
     pub mode_cursor: usize,
     pub filter: UiTargetId,
     pub filter_placeholder: String,
+    pub filter_longest: u32,
     pub list: UiListDescription,
     pub buttons: Vec<UiBarButton>,
     pub foot_cursor: Option<Command>,

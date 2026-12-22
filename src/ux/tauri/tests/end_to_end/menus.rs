@@ -159,10 +159,12 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
     tour.expect(home.is_empty(), "the second ESC does not go back to Arrange");
 }
 
-/// What typing into the filter box did: how many keys the page took from the box, and the rows the list shows.
+/// What typing into the filter box did: how many keys the page took from the box, the most characters the box takes,
+/// and the rows the list shows.
 #[derive(Deserialize)]
 struct UiTyped {
     taken: u32,
+    longest: u32,
     rows: u32,
 }
 
@@ -172,6 +174,11 @@ pub(crate) fn letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_s
     let all: UiTyped = tour.ask(&UiDoorStep::TypeFilter { text: String::new() });
     let typed: UiTyped = tour.ask(&UiDoorStep::TypeFilter { text: "bass 1g".to_string() });
     tour.expect(typed.taken == 0, "a key typed into the box reaches the page or an action");
+    let longest = crate::first_sidebar().filter_longest;
+    tour.expect(
+        typed.longest == longest,
+        format!("the box takes {} characters, not the filter's {longest}", typed.longest),
+    );
     tour.expect(
         typed.rows < all.rows,
         format!("the box shows {} rows of {}", typed.rows, all.rows),

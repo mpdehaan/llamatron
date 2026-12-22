@@ -12,6 +12,9 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use crate::navigation::focus::Focus;
 use crate::navigation::KeyRegion;
 
+/// What the filter's box takes.
+pub const FILTER_LIMIT: TextLimit = TextLimit::ONE_LINE;
+
 /// What the sidebar's rows are described from: its mode, the text of its filter and the groups folded under their
 /// headings.
 pub type SidebarShown = (Option<SidebarMode>, String, BTreeSet<ListGroupKind>);
@@ -58,7 +61,7 @@ impl SidebarState {
 
     /// Filter the list by a text typed or pasted into its box.
     pub fn type_filter(&mut self, text: &str) {
-        self.filter = TextLimit::ONE_LINE.fit(text);
+        self.filter = FILTER_LIMIT.fit(text);
     }
 
     /// What the sidebar's rows are described from now.

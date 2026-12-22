@@ -94,6 +94,7 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
                 type="text"
                 spellcheck={false}
                 placeholder={sidebar.filter_placeholder}
+                maxLength={sidebar.filter_longest}
                 data-target={sidebar.filter}
                 data-keys={KeyRegionValues.Filter}
                 ref={box}

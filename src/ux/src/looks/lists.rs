@@ -10,7 +10,7 @@ use llamatron_document::Document;
 use llamatron_model::pages::lists::{ListGroup, ListedRow};
 use llamatron_model::pages::sidebar_modes::{ModeRows, SidebarMode};
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::navigation::sidebar::SidebarState;
+use llamatron_session::navigation::sidebar::{SidebarState, FILTER_LIMIT};
 use llamatron_strings::shown::SectionState;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_ROW_COLUMN};
@@ -124,6 +124,7 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
         mode_cursor: 0,
         filter: UiTargetId(UiTargetRange::SidebarFilter.first()),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
+        filter_longest: FILTER_LIMIT.longest(),
         list,
         buttons: Vec::new(),
         foot_cursor: None,
