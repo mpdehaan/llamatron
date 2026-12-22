@@ -43,7 +43,7 @@ fn arp_name() -> String {
 }
 
 /// A reader on the editor of an Arp's offsets, opened by ENTER on the field, with one step put in.
-fn on_offsets() -> UiDescriptionReader {
+pub(super) fn on_offsets() -> UiDescriptionReader {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let address = PageAddress::Item { mode: SidebarMode::Generators, name: arp_name() };

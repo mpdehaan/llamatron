@@ -85,7 +85,9 @@ silent. With Audition notes off, the pattern editor writes notes silently.
 
 On a track's page, a clip's page and an instrument page, the keys always play
 that track's instrument, every key held sounding as long as it is held, at
-Audition velocity, and write nothing. These pages show no marks. On Arrange the keys
+Audition velocity, and write nothing. They play it too on a page of its own
+opened from one of these to edit a setting, such as the steps of SID's
+Arpeggio or an arpeggiator's Offsets. These pages show no marks. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. A change to the instrument's sound made while a key is held
 reaches that key at once, without pressing it again.

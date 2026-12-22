@@ -167,6 +167,12 @@ impl PageTrail {
         }
     }
 
+    /// The page on top, or, where it is a setting's own editor, the page the editor was opened from.
+    pub fn page_under_editor(&self) -> &PageVisit {
+        let is_editor = |visit: &PageVisit| matches!(visit.address, PageAddress::OwnEditor(_));
+        self.over.iter().rfind(|visit| !is_editor(visit)).unwrap_or(&self.arrange)
+    }
+
     /// Open a page over the others, on its first tab; a page open already comes back to the top on its first tab, the
     /// pages opened over it closed, so that no page stands in the trail twice.
     pub(super) fn open(&mut self, address: PageAddress) {

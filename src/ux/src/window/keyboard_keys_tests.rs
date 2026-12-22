@@ -19,6 +19,7 @@ use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::clip;
+use llamatron_model::objects::generators::{arp, timing};
 use llamatron_model::objects::global::midi_input::{
     MidiRecording, AUDITION_NOTES, AUDITION_VELOCITY, CHORDS_ENABLED, MIDI_INPUT_CHANNEL,
     MIDI_RECORDING,
@@ -35,9 +36,11 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
-use llamatron_strings::synths::MSG_FILTER_TAB;
+use llamatron_strings::synths::{MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB};
 
+use super::arpeggio_editor_tests::on_arpeggio_field;
 use super::kit_keys_tests::{on_kit, INSTRUMENT_KEY};
+use super::offsets_editor_tests::on_offsets;
 use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
 };
@@ -488,6 +491,60 @@ fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     );
     let kick = u8::try_from(GmDrum::KICK).expect("a MIDI note");
     assert!(is_heard_as(&mut from_kit, C1, kick), "by I from a kit pattern");
+}
+
+/// Open the page of its own the field with a label is edited on, by ENTER, and check that a key there sounds the
+/// instrument it sounds on the page the field is on, and that its release ends it, writing nothing.
+fn assert_heard_on_editor(reader: &mut UiDescriptionReader, field: &str) {
+    let instrument = |reader: &UiDescriptionReader| reader.window().session.keys_instrument();
+    let on_page = instrument(reader);
+    assert!(on_page.is_some(), "{field}: the page it is on sounds the keys");
+    open_editor(reader, field);
+    let before = set(reader.window());
+    assert_eq!(instrument(reader), on_page, "{field}: the same instrument");
+    assert!(is_key_heard(reader), "{field}: a key sounds until it is let go");
+    assert_eq!(set(reader.window()), before, "{field}: nothing is written");
+}
+
+/// ENTER on a field, which opens the page of its own it is edited on.
+fn open_editor(reader: &mut UiDescriptionReader, field: &str) {
+    assert!(reader.move_to(field), "the cursor reaches {field}");
+    reader.press(Key::Enter);
+    assert!(
+        matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
+        "ENTER opens {field}'s page"
+    );
+}
+
+/// A field edited on a page of its own sounds the keys there as the page it is on does: SID's Arpeggio on a track's
+/// Instrument page, and an Arpeggiator's Offsets and a Timing's Rush steps on a track's and on a clip's.
+#[test]
+fn a_key_on_a_settings_own_page_sounds_the_instrument_of_the_track_or_clip_it_was_opened_from() {
+    assert_heard_on_editor(&mut on_arpeggio_field(), MSG_ARPEGGIO_LABEL);
+    let (track, scene) = track_with_clip(UiDescriptionReader::new().window());
+    let tabs = [
+        (arp::MSG_TAB_LABEL, arp::MSG_OFFSETS_LABEL),
+        (timing::MSG_TAB_LABEL, timing::MSG_RUSH_STEPS_LABEL),
+    ];
+    for place in
+        [Focus::TrackHeader { track, half: TrackHalf::Track }, Focus::Clip { track, scene }]
+    {
+        for (tab, field) in tabs {
+            let mut reader = UiDescriptionReader::new();
+            assert!(reader.click_place(&place, UiClickCount::Double), "{place:?} opens its page");
+            assert!(reader.click(tab, UiClickCount::Single), "{place:?} has the tab {tab}");
+            assert_heard_on_editor(&mut reader, field);
+        }
+    }
+}
+
+/// The Offsets of an Arpeggiator of the sidebar's list, opened from the generator's own page, sound nothing, as that
+/// page does.
+#[test]
+fn a_key_on_the_offsets_of_the_sidebars_arpeggiator_sounds_nothing() {
+    let mut reader = on_offsets();
+    reader.take_midi_key(pressed(G));
+    assert!(sounding(reader.window()).is_empty());
 }
 
 /// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the keys'
