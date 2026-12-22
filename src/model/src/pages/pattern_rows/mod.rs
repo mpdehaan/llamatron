@@ -168,6 +168,12 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
     }
 }
 
+/// A degree by its place in the scale, from 1, and the octaves it climbs past the scale's top.
+struct DegreeInScale {
+    degree: i64,
+    octaves: i64,
+}
+
 impl<'a> PatternRows<'a> {
     /// A pattern's rows, read on a song of the set, as the pattern plays on the track its page was opened from, where
     /// it was, with the sections open; none where the set has no pattern of that name.
@@ -209,11 +215,6 @@ impl<'a> PatternRows<'a> {
     /// The scale the pattern plays in where it has one.
     pub fn scale(&self) -> Option<&str> {
         self.scale.as_deref()
-    }
-
-    /// The octave a step without its own plays in.
-    pub fn default_octave(&self) -> i64 {
-        self.default_octave
     }
 
     /// The number a blank step of a number row plays at, which stepping or typing it starts from: the row's default; for
@@ -331,26 +332,33 @@ impl<'a> PatternRows<'a> {
         self.scale_size().unwrap_or(GAUGE_ROWS_WITHOUT_SCALE)
     }
 
-    pub fn shown_degree(&self, step: usize) -> Option<i64> {
-        let degree = value(self.pattern, PatternRowWords::DEGREE, step)?.as_i64()?;
-        match self.scale_size() {
-            Some(size) if self.has_gauge() => {
-                Some((degree - MIN_DEGREE).rem_euclid(size as i64) + MIN_DEGREE)
-            }
-            _ => Some(degree),
-        }
+    /// The degree a step holds as its place in the scale, and the octaves it climbs past the scale's top; the degree as
+    /// it is held where the pattern plays in no one scale. None on a rest and on a drum's letter.
+    fn degree_in_scale(&self, step: usize) -> Option<DegreeInScale> {
+        let held = value(self.pattern, PatternRowWords::DEGREE, step)?.as_i64()?;
+        let Some(size) = self.scale_size().filter(|_| self.has_gauge()) else {
+            return Some(DegreeInScale { degree: held, octaves: 0 });
+        };
+        let (from_root, size) = (held - MIN_DEGREE, size as i64);
+        let degree = from_root.rem_euclid(size) + MIN_DEGREE;
+        Some(DegreeInScale { degree, octaves: from_root.div_euclid(size) })
     }
 
-    pub fn octave_shift(&self, step: usize) -> i64 {
-        let Some(degree) =
-            value(self.pattern, PatternRowWords::DEGREE, step).and_then(Data::as_whole)
-        else {
-            return 0;
-        };
-        match self.scale_size() {
-            Some(size) if self.has_gauge() => (degree as i64 - MIN_DEGREE).div_euclid(size as i64),
-            _ => 0,
-        }
+    /// The Degree a step's cell shows.
+    pub fn shown_degree(&self, step: usize) -> Option<i64> {
+        self.degree_in_scale(step).map(|placed| placed.degree)
+    }
+
+    /// The octaves a step's degree climbs past the scale's top.
+    fn octaves_climbed(&self, step: usize) -> i64 {
+        self.degree_in_scale(step).map_or(0, |placed| placed.octaves)
+    }
+
+    /// The octave a step plays in, as the pattern stores octaves: its own, else the pattern's, raised by the octaves
+    /// its degree climbs past the scale's top.
+    fn played_octave(&self, step: usize) -> i64 {
+        let own = value(self.pattern, PatternRowWords::OCTAVE, step).and_then(Data::as_i64);
+        own.unwrap_or(self.default_octave) + self.octaves_climbed(step)
     }
 
     pub fn degree_limit(&self) -> usize {

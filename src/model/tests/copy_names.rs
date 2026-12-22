@@ -6,6 +6,7 @@
 //! copy takes its number in parentheses, 8th swing 58 (2), since a factory groove's name ends in a number that means
 //! its timing.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::listed_item::{ListedItem, COPY};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::Target;
@@ -15,7 +16,10 @@ use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
+use llamatron_model::objects::ids::SceneId;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
+use llamatron_model::objects::scene;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clipboard::{
     ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
@@ -25,7 +29,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{named, names};
 
 use crate::list_operations::{add_pattern, add_scene, drop_on, first_cell, focus_after};
-use crate::operations::{apply, one_song_set, RIFF, SONG};
+use crate::operations::{apply, first_prompt, one_song_set, RIFF, SONG};
 
 /// The names a copy of the riff and a copy of that copy take.
 const FIRST_RIFF_COPY: &str = "main riff-2";
@@ -47,6 +51,9 @@ const GROOVE_COPY: &str = "groove-1 (2)";
 /// The starting song's scene, and its copy pasted.
 const SCENE: &str = "scene-1";
 const SCENE_COPY: &str = "scene-2";
+/// What the second scene is called where it has no name of its own, and what a copy of it is.
+const SECOND_SCENE: &str = "scene-2";
+const SECOND_SCENE_COPY: &str = "scene-3";
 /// A track's name, and the names its copies pasted take.
 const BASS: &str = "low line";
 const BASS_COPY: &str = "low line-2";
@@ -157,4 +164,46 @@ fn a_pattern_a_second_clip_plays_is_given_to_it_as_a_copy_taking_a_hyphen() {
     assert!(drop_on(&mut set, second, track, RIFF));
     let copies = set.fracture(SONG, FracturedClips::Song).expect("each clip given its own pattern");
     assert_eq!(copies, vec![FIRST_RIFF_COPY.to_string()]);
+}
+
+/// A set whose song has three scenes, the second and third without a name of their own, and those two scenes' ids.
+fn unnamed_scenes() -> Option<(Setlist, SceneId, SceneId)> {
+    let mut set = one_song_set()?;
+    let second = add_scene(&mut set)?;
+    let third = add_scene(&mut set)?;
+    let song = set.song_mut(SONG)?;
+    for id in [second, third] {
+        let index = song.scene_index(id)?;
+        song.scene_mut(index)?.unset(&scene::NAME);
+    }
+    Some((set, second, third))
+}
+
+#[test]
+fn the_uses_of_a_pattern_call_a_scene_without_a_name_by_its_place() {
+    let (mut set, second, _) = unnamed_scenes().expect("a set of three scenes");
+    add_pattern(&mut set, RIFF).expect("a riff");
+    let (_, track) = first_cell(&set).expect("the first cell");
+    assert!(drop_on(&mut set, second, track, RIFF));
+    let uses = uses_of(&set, SetSectionWords::PATTERNS, RIFF).concat();
+    assert!(uses.contains(SECOND_SCENE), "{uses}");
+}
+
+#[test]
+fn a_copy_of_a_scene_without_a_name_is_named_after_its_place_and_asked_about_by_it() {
+    let (mut set, second, _) = unnamed_scenes().expect("a set of three scenes");
+    let place = ArrangePlace::Scene(second);
+    let item = ArrangeItem::of(set.song(SONG).expect("the song"), place).expect("the scene");
+    let paste = Target::Paste { item, taking: Taking::Copy, after: place };
+    let asked = first_prompt(&set, &PASTE, paste).expect("not refused").expect("a question");
+    assert!(asked.title.contains(SECOND_SCENE), "{}", asked.title);
+    let Some(FocusAfter::Scene(copy)) = pasted_copy(&mut set, place) else {
+        panic!("the cursor goes to the scene's copy");
+    };
+    let song = set.song(SONG).expect("the song");
+    let names: Vec<String> = (0..song.scenes().len()).map(|at| song.scene_own_name(at)).collect();
+    let copy = song.scene_index(copy).expect("the copy is the song's");
+    assert_eq!(names[copy], SECOND_SCENE_COPY);
+    let alike = names.iter().filter(|name| *name == SECOND_SCENE_COPY).count();
+    assert_eq!(alike, 1, "no other scene shows the copy's name: {names:?}");
 }

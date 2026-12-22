@@ -10,6 +10,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::lists::songs_by_name;
 
 const SONG: &str = "a made song";
 const SECOND_SONG: &str = "a made song-2";
@@ -52,4 +53,15 @@ fn an_item_name_its_section_holds_is_refused_and_the_next_free_one_is_offered() 
     let names: Vec<&str> =
         set.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(names, vec![RIFF, SECOND_RIFF]);
+}
+
+/// The songs' list counts, as every list of names does: a second song before a tenth.
+#[test]
+fn songs_are_listed_by_name_with_their_numbers_counted() {
+    let in_order = ["song 2", "Song 10", "song 11"];
+    let mut set = Setlist::empty().expect("an empty set");
+    for name in in_order.iter().rev() {
+        set.add_song(name, TEMPO).expect("the song");
+    }
+    assert_eq!(songs_by_name(&set), in_order);
 }

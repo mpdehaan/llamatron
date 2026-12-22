@@ -266,7 +266,7 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     let mut plays: Vec<(String, TrackId)> =
         clip_slots_naming(setlist, SetSectionWords::PATTERNS, name)
             .into_iter()
-            .map(|(song, _, _, track)| (song, track))
+            .map(|(song, _, track)| (song, track))
             .collect();
     plays.sort();
     plays.dedup();
@@ -278,13 +278,6 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
     Some((track.get(&track::LOWEST_OCTAVE), track.get(&track::HIGHEST_OCTAVE)))
 }
 
-const SPLIT_ROWS: [&str; 5] = [
-    PatternRowWords::DEGREE,
-    PatternRowWords::ACCIDENTAL,
-    PatternRowWords::OCTAVE,
-    PatternRowWords::CHORD,
-    PatternRowWords::VELOCITY,
-];
 /// The rows a placed note's pitch is written to.
 const PLACED_ROWS: [&str; 3] =
     [PatternRowWords::DEGREE, PatternRowWords::OCTAVE, PatternRowWords::ACCIDENTAL];
@@ -306,30 +299,30 @@ pub(crate) fn round_down_to_steps(length: Rational, step_size: Rational) -> usiz
     (steps.numerator().div_euclid(steps.denominator()) as usize).max(1)
 }
 
-pub(crate) fn tied_note_start(pattern: &Pattern, step: usize) -> Option<usize> {
-    let mut step = step as i64;
-    while value(pattern, PatternRowWords::DEGREE, step as usize).is_none() {
-        if !value(pattern, PatternRowWords::TIE, step as usize).is_some_and(|tie| tie.is_true()) {
-            return None;
-        }
-        step -= 1;
-        if step < 0 {
-            return None;
-        }
-    }
-    Some(step as usize)
-}
-
-pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, Refused> {
-    let Some(start) = tied_note_start(pattern, step).filter(|start| *start != step) else {
+/// Split the note sounding on a step in two there, whether ties or its Gate make it long: the second starts on the
+/// step with every value of the first but its length, and lasts what is left of it. Whether there was one to split,
+/// which there is not where a note starts on the step or none sounds.
+pub fn split_note(
+    pattern: &mut Pattern,
+    step: usize,
+    step_size: Rational,
+) -> Result<bool, Refused> {
+    let Some(start) = start_before(pattern, step, step_size) else {
         return Ok(false);
     };
-    for row in SPLIT_ROWS {
-        let source_value = value(pattern, row, start).cloned();
-        set_step_value(pattern, row, step, source_value)?;
+    let before = step_size * Rational::whole((step - start) as i128);
+    let left = gate_length(pattern, start).map(|gate| gate - before);
+    cut_gate_before(pattern, step, step_size)?;
+    pattern.copy_note_without_length(start, step);
+    if let Some(left) = left.filter(|left| *left > Rational::whole(0) && *left != step_size) {
+        set_step_value(pattern, PatternRowWords::GATE, step, Some(Data::text(&left.to_string())))?;
     }
-    set_step_value(pattern, PatternRowWords::TIE, step, Some(Data::Bool(false)))?;
     Ok(true)
+}
+
+/// The step the note sounding on a step starts on, where it starts before it.
+fn start_before(pattern: &Pattern, step: usize, step_size: Rational) -> Option<usize> {
+    covering_notes(pattern, step_size).get(&step).copied().filter(|start| *start != step)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -363,15 +356,16 @@ pub struct NoteSpan {
 struct StepPlacement {
     step: usize,
     step_count: usize,
+    step_size: Rational,
     gate: Option<String>,
 }
 
 fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -> EditResult {
-    let StepPlacement { step, step_count, gate } = placement;
+    let StepPlacement { step, step_count, step_size, gate } = placement;
     let steps = pattern.step_count() as usize;
     let end = step + step_count;
     if end < steps && value(pattern, PatternRowWords::TIE, end).is_some_and(|tie| tie.is_true()) {
-        split_note(pattern, end)?;
+        split_note(pattern, end, step_size)?;
     }
     pattern.clear_sound(step)?;
     set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
@@ -386,9 +380,7 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
 }
 
 fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> EditResult {
-    let Some(start) =
-        covering_notes(pattern, step_size).get(&step).copied().filter(|start| *start != step)
-    else {
+    let Some(start) = start_before(pattern, step, step_size) else {
         return Ok(());
     };
     let Some(gate) = gate_length(pattern, start) else {
@@ -422,9 +414,10 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     }
     cut_gate_before(pattern, step, step_size)?;
     let placement = if length < step_size {
-        StepPlacement { step, step_count: 1, gate: Some(length.to_string()) }
+        StepPlacement { step, step_count: 1, step_size, gate: Some(length.to_string()) }
     } else {
-        StepPlacement { step, step_count: round_down_to_steps(length, step_size), gate: None }
+        let step_count = round_down_to_steps(length, step_size);
+        StepPlacement { step, step_count, step_size, gate: None }
     };
     place_note(pattern, note, placement)
 }
@@ -497,7 +490,7 @@ pub fn move_note(pattern: &mut Pattern, moved: &NoteMove, step_size: Rational) -
     let own: Vec<(&str, Data)> =
         held.into_iter().filter(|(row, data)| value(pattern, row, start) != Some(data)).collect();
     cut_gate_before(pattern, to, step_size)?;
-    let placement = StepPlacement { step: to, step_count: steps_held, gate: None };
+    let placement = StepPlacement { step: to, step_count: steps_held, step_size, gate: None };
     place_note(pattern, moved.note.clone(), placement)?;
     for (row, data) in own.into_iter().filter(|(row, _)| !PLACED_ROWS.contains(row)) {
         set_step_value(pattern, row, to, Some(data))?;

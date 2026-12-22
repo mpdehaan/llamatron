@@ -232,7 +232,6 @@ pub const ERR_NOTHING_TO_PIVOT: &str = "there are no other steps to pivot around
 pub const ERR_ONE_STEP: &str = "a pattern of one step cannot be rearranged";
 pub const ERR_MUNGE_TOO_MANY_STEPS: &str = "the pattern would have {steps} steps, and {most} is the most";
 pub const ERR_PATTERN_CANNOT_INTERLEAVE: &str = "a pattern takes steps only from one of its kind, drum or melodic, and holds no more steps than a pattern may";
-pub const ERR_INTERLEAVE_DRUM_MISMATCH: &str = "a drum pattern and a melodic pattern cannot be combined";
 pub const ERR_MUNGE_NUMBER_OUT_OF_RANGE: &str = "the number must be from {low} to {high}";
 pub const ERR_INVERT_NEEDS_A_NOTE: &str = "the melody is inverted around a note, on a melodic pattern";
 pub const ERR_INVERT_OUT_OF_RANGE: &str = "a note would leave the octaves a pattern may hold";

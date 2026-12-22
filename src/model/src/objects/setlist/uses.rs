@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::text::fill;
-use llamatron_strings::{messages, named, names};
+use llamatron_strings::{messages, named};
 
 use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
@@ -73,13 +73,11 @@ fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     }
 }
 
-pub fn scene_label(number: usize, scene: &Scene) -> String {
-    let scene_name =
-        scene.own(&scene::NAME).unwrap_or_else(|| names::MSG_DOCUMENT_UNNAMED_SCENE.to_string());
-    named(
-        messages::MSG_USE_SCENE,
-        &[(fill::NUMBER, number.into()), (fill::NAME, scene_name.as_str().into())],
-    )
+/// A song's scene, by its index, as a list of scenes says it: its number and its name.
+pub fn scene_label(song: &Song, index: usize) -> String {
+    let name = song.scene_own_name(index);
+    let fills = [(fill::NUMBER, (index + 1).into()), (fill::NAME, name.as_str().into())];
+    named(messages::MSG_USE_SCENE, &fills)
 }
 
 fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
@@ -91,11 +89,8 @@ fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
-fn scenes_naming<'a>(
-    setlist: &'a Setlist,
-    section: &str,
-    name: &str,
-) -> Vec<(String, usize, &'a Scene)> {
+/// The scenes that name an item of a section, each as its song's name and its label.
+fn scenes_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
         let Some(song) = setlist.song(song_name) else {
@@ -103,7 +98,7 @@ fn scenes_naming<'a>(
         };
         for (index, scene) in song.scenes().iter().enumerate() {
             if scene_mentions(scene, section, name) {
-                found.push((song_name.to_string(), index + 1, scene));
+                found.push((song_name.to_string(), scene_label(song, index)));
             }
         }
     }
@@ -135,11 +130,12 @@ pub fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<TrackId
     tracks
 }
 
-pub(crate) fn clip_slots_naming<'a>(
-    setlist: &'a Setlist,
+/// The clips that name an item of a section, each as its song's name, its scene's index and its track.
+pub(crate) fn clip_slots_naming(
+    setlist: &Setlist,
     section: &str,
     name: &str,
-) -> Vec<(String, usize, &'a Scene, TrackId)> {
+) -> Vec<(String, usize, TrackId)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
         let Some(song) = setlist.song(song_name) else {
@@ -147,25 +143,23 @@ pub(crate) fn clip_slots_naming<'a>(
         };
         for (index, scene) in song.scenes().iter().enumerate() {
             for track in tracks_naming_in(scene, section, name) {
-                found.push((song_name.to_string(), index + 1, scene, track));
+                found.push((song_name.to_string(), index, track));
             }
         }
     }
     found
 }
 
+/// What uses an item of a section, a sentence for each song, scene, track and clip.
 pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     let mut uses = Vec::new();
     for song in songs_naming(setlist, section, name) {
         uses.push(named(messages::MSG_USE_SONG, &[(fill::NAME, song.as_str().into())]));
     }
-    for (song, number, scene) in scenes_naming(setlist, section, name) {
+    for (song, scene) in scenes_naming(setlist, section, name) {
         uses.push(named(
             messages::MSG_USE_SONG_SCENE,
-            &[
-                (fill::SONG, song.as_str().into()),
-                (fill::SCENE, scene_label(number, scene).as_str().into()),
-            ],
+            &[(fill::SONG, song.as_str().into()), (fill::SCENE, scene.as_str().into())],
         ));
     }
     for (song, track) in tracks_naming(setlist, section, name) {
@@ -174,9 +168,9 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
             &[(fill::SONG, song.as_str().into()), (fill::TRACK, track.as_str().into())],
         ));
     }
-    for (song, number, scene, track) in clip_slots_naming(setlist, section, name) {
-        let scene = scene_label(number, scene);
-        let track = setlist.song(&song).map(|held| held.track_name(track)).unwrap_or_default();
+    for (song, index, track) in clip_slots_naming(setlist, section, name) {
+        let Some(named_in) = setlist.song(&song) else { continue };
+        let (scene, track) = (scene_label(named_in, index), named_in.track_name(track));
         uses.push(named(
             messages::MSG_USE_SONG_SCENE_TRACK,
             &[

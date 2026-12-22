@@ -10,7 +10,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::labels::MSG_COPY_PATTERNS_CHOICES;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
-use llamatron_strings::{errors, messages, named, names};
+use llamatron_strings::{errors, messages, named};
 
 use crate::addresses::listed_item::{check_deletable, delete_item, ListedItem};
 use crate::addresses::scope::{EditScope, ReadScope};
@@ -35,11 +35,11 @@ pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, Change::Edit(
 pub static PASTE: Operation =
     Operation::asks_once(ActionTitle::PASTE, copied_patterns_choice, Change::Edit(apply_paste));
 
-/// What is on Arrange's clipboard: a scene with its clips, a track with its clip in each scene by the scene's place,
-/// or a clip.
+/// What is on Arrange's clipboard: a scene with its clips and the name it was shown by, a track with its clip in each
+/// scene by the scene's place, or a clip.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ArrangeItem {
-    Scene(Scene),
+    Scene { scene: Scene, name: String },
     Track { track: Box<Track>, clips: Vec<(usize, ClipSlot)> },
     Clip(ClipSlot),
 }
@@ -105,7 +105,9 @@ impl ArrangeItem {
     pub fn of(song: &Song, place: ArrangePlace) -> Option<ArrangeItem> {
         match place {
             ArrangePlace::Scene(id) => {
-                song.scenes().get(song.scene_index(id)?).cloned().map(ArrangeItem::Scene)
+                let index = song.scene_index(id)?;
+                let scene = song.scenes().get(index)?.clone();
+                Some(ArrangeItem::Scene { scene, name: song.scene_own_name(index) })
             }
             ArrangePlace::Track(id) => {
                 let track = song.track(id).cloned()?;
@@ -136,6 +138,15 @@ impl Song {
             ListedItem::Track(id) => (self.track_clip_count(*id) > 0 && is_playing)
                 .then_some(errors::ERR_TRACK_PLAYING_SHOWN),
             ListedItem::Named { .. } => None,
+        }
+    }
+
+    /// Name a scene, by its index, as a copy of a name, unlike the name any other scene is shown by.
+    fn name_scene_as_copy(&mut self, index: usize, name: &str) {
+        let others = (0..self.scenes().len()).filter(|other| *other != index);
+        let taken: Vec<String> = others.map(|other| self.scene_own_name(other)).collect();
+        if let Some(scene) = self.scene_mut(index) {
+            scene.put(&scene::NAME, Some(copy_name(name, &taken)));
         }
     }
 
@@ -217,7 +228,7 @@ fn copied_patterns_choice(
 ) -> Result<Option<Dialog>, Refused> {
     let Target::Paste { item, taking: Taking::Copy, .. } = target else { return Ok(None) };
     let (title, name) = match item {
-        ArrangeItem::Scene(scene) => (messages::MSG_COPY_SCENE_TITLE, scene_name(scene)),
+        ArrangeItem::Scene { name, .. } => (messages::MSG_COPY_SCENE_TITLE, name.clone()),
         ArrangeItem::Track { track, .. } => {
             check_track_added(scope.song(), track)?;
             (messages::MSG_COPY_TRACK_TITLE, track.name())
@@ -228,17 +239,12 @@ fn copied_patterns_choice(
     Ok(Some(Dialog::of_words(&title, CopiedPatterns::ALL.map(CopiedPatterns::label))))
 }
 
-/// A copy of a track refused, under its title, where FluidSynth has no channel for it.
+/// A track pasted refused, under its title, where FluidSynth has no channel for it.
 fn check_track_added(song: &Song, track: &Track) -> Result<(), Refused> {
     match song.can_add_track(track) {
         true => Ok(()),
         false => Err(fluidsynth_limit()),
     }
-}
-
-/// A scene's own name, or the word for a scene without one.
-fn scene_name(scene: &Scene) -> String {
-    scene.own(&scene::NAME).unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME.to_string())
 }
 
 /// The scene, track or clip at the place taken out, as Delete takes it out.
@@ -295,8 +301,8 @@ fn apply_paste(
     };
     let mut paste = Paste { setlist: scope.setlist, song: &mut song };
     let outcome = match (item, after) {
-        (ArrangeItem::Scene(scene), ArrangePlace::Scene(after)) => {
-            paste.scene(scene, after, copies)
+        (ArrangeItem::Scene { scene, name }, ArrangePlace::Scene(after)) => {
+            paste.scene((scene, name), after, copies)
         }
         (ArrangeItem::Track { track, clips }, ArrangePlace::Track(after)) => {
             paste.track((track, clips), after, copies)
@@ -320,22 +326,19 @@ struct Paste<'a> {
 }
 
 impl Paste<'_> {
-    /// A scene put just after another, a copy under a name of its own; the focus on it.
+    /// A scene put just after another, a copy named after the name the scene was shown by; the focus on it.
     fn scene(
         &mut self,
-        scene: &Scene,
+        (scene, name): (&Scene, &str),
         after: SceneId,
         copies: Option<CopiedPatterns>,
     ) -> Result<Outcome, Refused> {
         let song = &mut *self.song;
-        let mut pasted = scene.clone();
-        if copies.is_some() {
-            let taken: Vec<String> =
-                song.scenes().iter().filter_map(|each| each.own(&scene::NAME)).collect();
-            pasted.put(&scene::NAME, Some(copy_name(&scene_name(scene), &taken)));
-        }
         let at = song.scene_index(after).map_or(0, |index| index + 1).min(song.scenes().len());
-        song.insert_scene(at, pasted);
+        song.insert_scene(at, scene.clone());
+        if copies.is_some() {
+            song.name_scene_as_copy(at, name);
+        }
         if copies == Some(CopiedPatterns::Own) {
             let cells: Vec<(usize, TrackId)> =
                 scene.clip_slots().iter().map(|(track, _)| (at, *track)).collect();
@@ -345,8 +348,8 @@ impl Paste<'_> {
     }
 
     /// A track put, with its clips, just after another of its kind in the file's order, a copy under a name of its
-    /// own; the focus on it. Refused after a track of the other kind, and a copy under its title where FluidSynth has
-    /// no channel left for it.
+    /// own; the focus on it. Refused after a track of the other kind, and, under its title, where FluidSynth has no
+    /// channel left for it.
     fn track(
         &mut self,
         (track, clips): (&Track, &[(usize, ClipSlot)]),
@@ -357,9 +360,9 @@ impl Paste<'_> {
         if track.is_drum() != song.track_type(after).is_drum() {
             return Err(Refused::said(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string()));
         }
+        check_track_added(song, track)?;
         let mut pasted = track.clone();
         if copies.is_some() {
-            check_track_added(song, track)?;
             pasted.put(&track::NAME, Some(copy_name(&track.name(), &song.track_names())));
         }
         let place = song.place_after_track(after).unwrap_or_default();

@@ -94,11 +94,12 @@ pub static SHORTEN_NOTE: Operation = Operation::immediate(
 pub static SPLIT_NOTE: Operation = Operation::immediate(
     ActionTitle::SPLIT,
     Change::Edit(|scope, request, _| {
-        on_note(scope, request, |pattern, place, _| {
+        on_note(scope, request, |pattern, place, sizes| {
             if !place.note_under_cursor.is_some_and(|start| start != place.step) {
                 return Err(Refused::said(errors::ERR_NOTHING_TO_SPLIT.to_string()));
             }
-            reshape(notes::split_note(pattern, place.step), errors::ERR_NOTHING_TO_SPLIT)
+            let split = notes::split_note(pattern, place.step, sizes.step);
+            reshape(split, errors::ERR_NOTHING_TO_SPLIT)
         })
     }),
 );

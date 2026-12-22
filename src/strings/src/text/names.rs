@@ -13,8 +13,6 @@ pub const MSG_NUMBERED_NAME: &str = "{base}-{number}";
 pub const MSG_SPLIT_BASE: &str = "{name}-split";
 pub const MSG_DEFAULT_SCALE_NAME: &str = "{root}_{kind}";
 pub const MSG_LEGACY_SCALE_NAME: &str = "{root} {kind}";
-pub const MSG_DOCUMENT_UNNAMED_SCENE: &str = "unnamed";
-pub const MSG_SCENE_WITHOUT_A_NAME: &str = "scene";
 pub const MSG_NEW_SCENE_NAME: &str = "scene-{number}";
 /// A track's or a scene's name where another of its kind shares it, by its place among those sharing it.
 pub const MSG_DISPLAY_NAME: &str = "{name} ({number})";

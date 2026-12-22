@@ -534,7 +534,7 @@ impl Pattern {
     }
 
     /// Whether another pattern's steps can be put among its own: both are of one kind, and neither is a kit's.
-    fn mixes_with(&self, other: &Pattern) -> bool {
+    pub(super) fn mixes_with(&self, other: &Pattern) -> bool {
         self.get(&TRACK_TYPE) == other.get(&TRACK_TYPE) && self.get(&TRACK_TYPE) != TrackType::Kit
     }
 

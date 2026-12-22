@@ -27,7 +27,7 @@ pub fn loop_error_lines(setlist: &Setlist, song: &Song) -> Vec<String> {
             .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
     };
     let mut scenes = Vec::new();
-    for (place, scene) in song.scenes().iter().enumerate() {
+    for (index, scene) in song.scenes().iter().enumerate() {
         if !scene.every_clip_loops() {
             continue;
         }
@@ -37,7 +37,7 @@ pub fn loop_error_lines(setlist: &Setlist, song: &Song) -> Vec<String> {
             })
         });
         if !stops {
-            scenes.push(scene_label(place + 1, scene));
+            scenes.push(scene_label(song, index));
         }
     }
     if scenes.is_empty() {

@@ -288,8 +288,9 @@ impl PatternRows<'_> {
             (RowKind::Degree, RowAct::ToggleNote) => self.toggle_note(step),
             (RowKind::Degree, RowAct::Ask) => self.degree_prompt(step),
             (RowKind::Degree, RowAct::Clear) => RowEdit::clear_step_sound(),
-            (RowKind::Octave, RowAct::Digit) => self.type_octave(press),
+            (RowKind::Octave, RowAct::Digit) => self.type_octave(step, press),
             (RowKind::Octave, RowAct::Ask) => self.octave_prompt(step),
+            (RowKind::Octave, RowAct::Clear) => self.put_octave(step, None),
             (RowKind::Cycle | RowKind::NumberedCycle, RowAct::Choose) => self.choice_prompt(place),
             (RowKind::NumberedCycle, RowAct::Digit) => type_choice(row, press),
             (RowKind::Number, RowAct::Digit) => type_number(row, press),
@@ -342,7 +343,7 @@ impl PatternRows<'_> {
             .then(|| self.put_degree(place.step, degree.clamp(MIN_DEGREE, limit)))
     }
 
-    /// A step's note put at a degree, its default octave with it.
+    /// A step's note put at a degree, in the octave its cell shows.
     fn put_degree(&self, step: usize, degree: i64) -> RowEdit {
         self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(degree))))
     }
@@ -360,15 +361,25 @@ impl PatternRows<'_> {
         (described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE))
     }
 
-    fn type_octave(&self, press: &RowInput<'_>) -> RowEdit {
+    fn type_octave(&self, step: usize, press: &RowInput<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
         let shown = |octave| shown_octave(self.setlist(), octave);
         let digits =
             typed_number(press.typed, &press.typed_character(), shown(lowest), shown(highest));
-        write_typed(digits, |number| {
-            let stored = number - shown(0);
-            RowEdit::write(PatternRowWords::OCTAVE, Some(Data::whole(stored)))
-        })
+        write_typed(digits, |number| self.put_octave(step, Some(Data::whole(number - shown(0)))))
+    }
+
+    /// A step's Octave written, none for the pattern's own, its degree staying the one its cell shows.
+    fn put_octave(&self, step: usize, octave: Option<Data>) -> RowEdit {
+        let mut edit = RowEdit::write(PatternRowWords::OCTAVE, octave);
+        edit.rows.writes.extend(self.shown_degree_write(step));
+        edit
+    }
+
+    /// What writes the degree a step's cell shows; none where the step holds it so already.
+    fn shown_degree_write(&self, step: usize) -> Option<(String, Option<Data>)> {
+        let degree = self.shown_degree(step).filter(|_| self.octaves_climbed(step) != 0)?;
+        Some((PatternRowWords::DEGREE.to_string(), Some(Data::whole(degree))))
     }
 
     fn toggle_slot(&self, place: RowCell<'_>) -> RowEdit {
@@ -410,28 +421,27 @@ impl PatternRows<'_> {
         RowEdit::question(RowQuestion::Number(number_question(row, number_range(row), now)))
     }
 
-    /// The Degree asked in a box, from the first up to the scale's limit, as its digits type it; the step's note
-    /// written with it, as a typed Degree writes it.
+    /// The Degree asked in a box holding the one shown, from the first up to the scale's limit, as its digits type it;
+    /// the step's note written with it, as a typed Degree writes it.
     fn degree_prompt(&self, step: usize) -> RowEdit {
         let row = PatternRowWords::DEGREE;
         let range = (MIN_DEGREE, self.degree_limit() as i64);
-        let now = value(self.pattern(), row, step).and_then(Data::as_i64).unwrap_or(MIN_DEGREE);
+        let now = self.shown_degree(step).unwrap_or(MIN_DEGREE);
         let alongside = self.with_note(step, RowEdit::default()).rows.writes;
         let asked = NumberQuestion { alongside, ..number_question(row, range, now) };
         RowEdit::question(RowQuestion::Number(asked))
     }
 
-    /// The Octave asked in a box, numbered by the set's labels as its digits type it.
+    /// The Octave asked in a box holding the one shown, numbered by the set's labels as its digits type it.
     fn octave_prompt(&self, step: usize) -> RowEdit {
         let row = PatternRowWords::OCTAVE;
         let (lowest, highest) = Self::octave_range();
         let shown = |octave| shown_octave(self.setlist(), octave);
-        let now = value(self.pattern(), row, step)
-            .and_then(Data::as_i64)
-            .unwrap_or(self.default_octave());
-        let asked = number_question(row, (shown(lowest), shown(highest)), shown(now));
-        let shown_offset = shown(0);
-        RowEdit::question(RowQuestion::Number(NumberQuestion { shown_offset, ..asked }))
+        let now = shown(self.played_octave(step));
+        let asked = number_question(row, (shown(lowest), shown(highest)), now);
+        let alongside = self.shown_degree_write(step).into_iter().collect();
+        let asked = NumberQuestion { shown_offset: shown(0), alongside, ..asked };
+        RowEdit::question(RowQuestion::Number(asked))
     }
 
     /// A row's choices asked in a picker titled as the row, each as its cell shows it, opening on the step's value.
@@ -451,16 +461,15 @@ impl PatternRows<'_> {
         }))
     }
 
-    /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
+    /// Writes the octave the step plays in where it holds another or none, and removes a tie, because a step with a note
+    /// cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
         if value(self.pattern(), PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
             edit.rows.writes.push((PatternRowWords::TIE.to_string(), Some(Data::Bool(false))));
         }
-        if value(self.pattern(), PatternRowWords::OCTAVE, step).is_none() {
-            edit.rows.writes.push((
-                PatternRowWords::OCTAVE.to_string(),
-                Some(Data::whole(self.default_octave())),
-            ));
+        let octave = Some(Data::whole(self.played_octave(step)));
+        if value(self.pattern(), PatternRowWords::OCTAVE, step) != octave.as_ref() {
+            edit.rows.writes.push((PatternRowWords::OCTAVE.to_string(), octave));
         }
         edit
     }
@@ -485,8 +494,8 @@ impl PatternRows<'_> {
             RowKind::Degree => self.nudge_degree(step, offset),
             RowKind::Octave => {
                 let (lowest, highest) = Self::octave_range();
-                let now = whole.unwrap_or(self.default_octave());
-                RowEdit::write(row, Some(Data::whole((now + offset).clamp(lowest, highest))))
+                let moved = (self.played_octave(step) + offset).clamp(lowest, highest);
+                self.put_octave(step, Some(Data::whole(moved)))
             }
             RowKind::Gate => RowEdit::write(row, Some(Data::text(&self.next_gate(held, offset)))),
             RowKind::Statement => self.nudge_statement(row, step, offset),
@@ -505,51 +514,13 @@ impl PatternRows<'_> {
         }
     }
 
+    /// A step's Degree a step down or up from the one shown, stopping at the first and the last, refused there in a
+    /// scale's words; the first put on a step with no note.
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
-        let Some(size) = self.scale_size() else {
-            let now = value(self.pattern(), PatternRowWords::DEGREE, step)
-                .and_then(Data::as_i64)
-                .unwrap_or(0);
-            let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
-            return self.put_degree(step, moved);
-        };
-        let size = size as i64;
-        let mut edit = RowEdit::default();
-        let degree = match self.shown_degree(step) {
-            None => MIN_DEGREE,
-            Some(current) => {
-                let degree = current + offset;
-                let scale = self.scale().unwrap_or_default().to_string();
-                if degree > size {
-                    edit.refusal = Some(Refused::said(named(
-                        errors::ERR_TOP_OF_SCALE,
-                        &[(fill::SCALE, scale.as_str().into())],
-                    )));
-                    size
-                } else if degree < MIN_DEGREE {
-                    edit.refusal = Some(Refused::said(named(
-                        errors::ERR_BOTTOM_OF_SCALE,
-                        &[(fill::SCALE, scale.as_str().into())],
-                    )));
-                    MIN_DEGREE
-                } else {
-                    degree
-                }
-            }
-        };
-        let shift = self.octave_shift(step);
-        if shift != 0 {
-            let now = value(self.pattern(), PatternRowWords::OCTAVE, step)
-                .and_then(Data::as_whole)
-                .map_or(self.default_octave(), |whole| whole as i64);
-            let octave = Some(Data::whole(now + shift));
-            edit.rows.writes.push((PatternRowWords::OCTAVE.to_string(), octave));
-        }
-        edit.rows.writes.push((PatternRowWords::DEGREE.to_string(), Some(Data::whole(degree))));
-        // The octave above must not be replaced with the default one.
-        let mut filled = self.with_note(step, RowEdit::default());
-        filled.rows.writes.retain(|(row, _)| !(row == PatternRowWords::OCTAVE && shift != 0));
-        edit.rows.writes.extend(filled.rows.writes);
+        let last = self.degree_limit() as i64;
+        let moved = self.shown_degree(step).map_or(MIN_DEGREE, |degree| degree + offset);
+        let mut edit = self.put_degree(step, moved.clamp(MIN_DEGREE, last));
+        edit.refusal = self.scale().and_then(|scale| past_scale_refusal(moved, last, scale));
         edit
     }
 
@@ -570,6 +541,16 @@ impl PatternRows<'_> {
         };
         chosen.to_string()
     }
+}
+
+/// The refusal of a Degree stepped past the last or the first of a scale; none for one of its own.
+fn past_scale_refusal(degree: i64, last: i64, scale: &str) -> Option<Refused> {
+    let refusal = match degree {
+        above if above > last => errors::ERR_TOP_OF_SCALE,
+        below if below < MIN_DEGREE => errors::ERR_BOTTOM_OF_SCALE,
+        _ => return None,
+    };
+    Some(Refused::said(named(refusal, &[(fill::SCALE, scale.into())])))
 }
 
 fn type_number(row: &str, press: &RowInput<'_>) -> RowEdit {

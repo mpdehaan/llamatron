@@ -23,7 +23,7 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clipboard::{
-    ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
+    ArrangeItem, ArrangePlace, CopiedPatterns, Taking, CUT, PASTE,
 };
 use llamatron_model::objects::track::MUTE;
 use llamatron_model::objects::track_type::TrackType;
@@ -200,4 +200,21 @@ fn a_copy_of_a_fluidsynth_track_with_a_channel_free_asks_what_its_clips_play_and
     let one_more = 1;
     let tracks_after = set.song(SONG).map_or(0, |song| song.track_ids().len());
     assert_eq!(tracks_after, tracks_before + one_more);
+}
+
+/// A FluidSynth track cut frees its channel; another track given the channel leaves none for the cut one, whose Paste
+/// is then refused as a copy's is, and taken once a channel is free again.
+#[test]
+fn a_cut_fluidsynth_track_is_pasted_back_only_while_a_channel_is_free() {
+    let (mut set, first, more) = full_set().expect("a full set");
+    let place = ArrangePlace::Track(first);
+    let item = ArrangeItem::of(set.song(SONG).expect("the song"), place).expect("the track");
+    let cut = Target::Arranged { place, is_playing: false };
+    apply(&mut set, &CUT, cut, Vec::new()).expect("the track cut");
+    assert_eq!(give_engine(&mut set, more, SoundEngine::Fluidsynth), Ok(()));
+    let paste = Target::Paste { item, taking: Taking::Cut, after: ArrangePlace::Track(more) };
+    let refused = apply(&mut set, &PASTE, paste.clone(), Vec::new());
+    assert_eq!(refused.map(|_| ()), Err(fluidsynth_limit()));
+    assert_eq!(mute(&mut set, more), Ok(()));
+    assert!(apply(&mut set, &PASTE, paste, Vec::new()).is_ok(), "a channel is free");
 }

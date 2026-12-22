@@ -26,11 +26,10 @@ use crate::objects::naming::{new_name, split_trailing_number, MAX_NAME_LENGTH};
 use crate::objects::pattern::notes::{covering_notes, pattern_chord_scale, value};
 use crate::objects::pattern::voice_leading::apply_voice_leading;
 use crate::objects::pattern::whole_pattern::{
-    change_pattern, choose_pattern, other_pattern_names, WholePattern,
+    change_pattern, choose_pattern, patterns_to_mix_in, WholePattern,
 };
 use crate::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, WORDS};
 use crate::objects::setlist::{Item, Setlist};
-use crate::objects::track_type::TRACK_TYPE;
 
 /// The fewest steps a roll or a split moves, and the steps a split's parts have unless told.
 const MIN_ROLL: i64 = 1;
@@ -399,8 +398,8 @@ impl Munge {
     }
 
     /// What the munge asks of a pattern before it is made: a whole number typed, the box holding a first one where the
-    /// munge gives one, or another pattern chosen; none where it asks nothing. Refused where it cannot be made whatever
-    /// the answer.
+    /// munge gives one, or another pattern chosen among those whose steps it can take; none where it asks nothing.
+    /// Refused where it cannot be made whatever the answer.
     pub fn prompt(
         &self,
         setlist: &Setlist,
@@ -417,8 +416,7 @@ impl Munge {
                 Check::Whole(range(target)),
             ))),
             Asks::Pattern { title } => {
-                let names = other_pattern_names(setlist, &target.name);
-                choose_pattern(title, names).map(Some)
+                choose_pattern(title, patterns_to_mix_in(setlist, &target.name)).map(Some)
             }
         }
     }
@@ -583,7 +581,7 @@ enum Combined {
     SpliceAtCursor,
 }
 
-/// Interleaves or splices another pattern of the same kind into the pattern; the cursor stays on its note.
+/// Interleaves or splices another pattern into the pattern; the cursor stays on its note.
 fn combine(
     scope: &mut EditScope<'_>,
     input: &MungeInput<'_>,
@@ -596,9 +594,6 @@ fn combine(
     let Some(other) = scope.setlist.pattern(other).cloned() else {
         return Ok(Outcome::default());
     };
-    if other.get(&TRACK_TYPE) != target.kind {
-        return Err(Refused::said(errors::ERR_INTERLEAVE_DRUM_MISMATCH.to_string()));
-    }
     let added = match combined {
         Combined::Interleave => target.steps,
         _ => other.step_count() as usize,

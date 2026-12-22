@@ -111,6 +111,14 @@ impl Pattern {
         }
     }
 
+    /// Put a step's note on another step, every value of its sound but its length, so that it lasts one step there.
+    pub(super) fn copy_note_without_length(&mut self, from: usize, to: usize) {
+        for row in Self::sound_rows() {
+            let value = if LENGTH_ROWS.contains(&row) { blank(row) } else { self.held(row, from) };
+            self.hold(row, to, value);
+        }
+    }
+
     /// Make a note of every step a long note covers, by its ties or its gate, given the note covering each step: each
     /// takes the first step's pitch, loudness and the rest, and lasts one step.
     pub fn divide_long_notes(&mut self, covering: &BTreeMap<usize, usize>) {
@@ -118,11 +126,7 @@ impl Pattern {
             if step == start {
                 continue;
             }
-            for row in Self::sound_rows() {
-                let value =
-                    if LENGTH_ROWS.contains(&row) { blank(row) } else { self.held(row, start) };
-                self.hold(row, step, value);
-            }
+            self.copy_note_without_length(start, step);
             self.hold(
                 file_format::PatternRowWords::GATE,
                 start,

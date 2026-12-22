@@ -101,7 +101,7 @@ impl PatternRows<'_> {
         match description.cell {
             CellText::Degree => self.degree_text(step),
             CellText::Octave | CellText::NoteValue if !note => String::new(),
-            CellText::Octave => self.octave_text(held, step),
+            CellText::Octave => shown_octave(self.setlist, self.played_octave(step)).to_string(),
             CellText::NoteValue => held.map(data_text).unwrap_or_default(),
             CellText::DrawUse => draw_use_text(held),
             CellText::Value if !shows_on_rest => String::new(),
@@ -110,14 +110,6 @@ impl PatternRows<'_> {
             }
             CellText::Value => value_text(name, held),
         }
-    }
-
-    /// The Octave a note plays in, as the set's octave labels number it: its own, else the pattern's, raised by the
-    /// octaves its Degree climbs past the scale's top.
-    fn octave_text(&self, held: Option<&Data>, step: usize) -> String {
-        let octave =
-            held.and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
-        shown_octave(self.setlist, octave + self.octave_shift(step)).to_string()
     }
 
     /// A row's label: a section's heading with its open or closed mark, the Degree row's, a keyswitch slot's name, a CC
@@ -162,7 +154,7 @@ impl PatternRows<'_> {
     fn players(&self) -> &[(String, TrackId)] {
         self.players.get_or_init(|| {
             let mut plays: Vec<(String, TrackId)> = Vec::new();
-            for (song, _, _, track) in
+            for (song, _, track) in
                 clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, self.name)
             {
                 if !plays.contains(&(song.clone(), track)) {

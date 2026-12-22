@@ -83,7 +83,7 @@ pub fn arranged(place: &Focus) -> Option<ArrangePlace> {
 /// header it is, a clip into the cell.
 fn paste_place(item: &ArrangeItem, place: &Focus) -> Option<ArrangePlace> {
     match (item, place) {
-        (ArrangeItem::Scene(_), _) => place.row_scene().map(ArrangePlace::Scene),
+        (ArrangeItem::Scene { .. }, _) => place.row_scene().map(ArrangePlace::Scene),
         (ArrangeItem::Track { .. }, Focus::TrackHeader { .. })
         | (ArrangeItem::Clip(_), Focus::Clip { .. }) => arranged(place),
         _ => None,

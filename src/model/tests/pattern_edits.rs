@@ -12,22 +12,23 @@ use llamatron_math::rational::Rational;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::PatternRef;
-use llamatron_model::commands::dialog::Answer;
+use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::file::constants::file_format::{PatternRowWords, PatternWords};
+use llamatron_model::file::constants::file_format::{PatternRowWords, PatternWords, CHORD_SYMBOLS};
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::pattern::hit_edits::{
     KitPlace, FLIP_ACCENT, LOWER_HIT, PUT_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
+use llamatron_model::objects::pattern::munge_table::MUNGES;
 use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE,
     SPLIT_NOTE,
 };
-use llamatron_model::objects::pattern::notes::{has_sound, StepNote};
+use llamatron_model::objects::pattern::notes::{has_sound, note_span, note_steps, value, StepNote};
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{
@@ -36,6 +37,7 @@ use llamatron_model::objects::pattern::{
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_strings::labels::MungeLabel;
 
 use crate::operations::GLOBAL;
 
@@ -315,4 +317,110 @@ fn a_grouping_typed_that_is_not_twos_and_threes_is_refused_with_the_text_in_pare
     assert!(lines.contains(&format!("({not_one})")), "{lines}");
     let own = set.pattern(PATTERN).and_then(|pattern| pattern.own(&GROUPING));
     assert_eq!(own, None);
+}
+
+/// The steps the tests' long note lasts, and the step it is split at.
+const LONG_NOTE: usize = 4;
+const SPLIT_STEP: usize = 1;
+
+/// Some rows of a step of the test's pattern written.
+fn write_rows(set: &mut Setlist, step: usize, rows: Vec<(&str, Data)>) -> Result<(), Refused> {
+    let writes = rows.into_iter().map(|(row, value)| (row.to_string(), Some(value))).collect();
+    let rows = StepRows { writes, ..StepRows::default() };
+    let target = Target::Step(StepWrite { name: PATTERN.to_string(), step, rows });
+    apply(set, &WRITE_STEP, target, Vec::new()).map(drop)
+}
+
+/// The steps each note of the test's pattern starts on and lasts.
+fn notes_shown(set: &Setlist) -> Option<Vec<(usize, usize)>> {
+    let pattern = set.pattern(PATTERN)?;
+    let span = |step| (step, note_span(pattern, step, set.pattern_step_size(pattern)));
+    Some(note_steps(pattern).into_iter().map(span).collect())
+}
+
+/// A chord with a value on many rows, as a person builds it on the Grid.
+fn chord_rows() -> Vec<(&'static str, Data)> {
+    let (inversion, chance, ratchet) = (1, 50, 2);
+    vec![
+        (PatternRowWords::DEGREE, Data::whole(FIRST_DEGREE)),
+        (PatternRowWords::OCTAVE, Data::whole(OCTAVE)),
+        (PatternRowWords::CHORD, Data::text(CHORD_SYMBOLS[0])),
+        (PatternRowWords::INVERSION, Data::whole(inversion)),
+        (PatternRowWords::ACCENT, Data::Bool(true)),
+        (PatternRowWords::PROBABILITY, Data::whole(chance)),
+        (PatternRowWords::RATCHET, Data::whole(ratchet)),
+    ]
+}
+
+/// A value for a step's row: the step, the row and the value.
+type StepValue = (usize, &'static str, Data);
+
+/// The writes that make the first step's note long: ties on the steps after it, or its own Gate.
+fn lengthenings(set: &Setlist) -> Option<Vec<Vec<StepValue>>> {
+    let ties =
+        (FIRST_STEP + 1..LONG_NOTE).map(|step| (step, PatternRowWords::TIE, Data::Bool(true)));
+    let gate = set.pattern_step_size(set.pattern(PATTERN)?) * Rational::whole(LONG_NOTE as i128);
+    let by_gate = (FIRST_STEP, PatternRowWords::GATE, Data::text(&gate.to_string()));
+    Some(vec![ties.collect(), vec![by_gate]])
+}
+
+/// A long chord split plays the same chord twice: its second part has every value of the first but its length, whether
+/// ties or its Gate make it long, and the two together last as long as it did.
+#[test]
+fn a_long_note_split_has_every_value_of_the_note_on_both_parts_and_lasts_as_long() {
+    let blank = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    for lengthening in lengthenings(&blank).expect("the pattern") {
+        let by = format!("{lengthening:?}");
+        let mut set = blank.clone();
+        write_rows(&mut set, FIRST_STEP, chord_rows()).expect(PUT);
+        for (step, row, value) in lengthening {
+            write_rows(&mut set, step, vec![(row, value)]).expect(PUT);
+        }
+        assert_eq!(notes_shown(&set), Some(vec![(FIRST_STEP, LONG_NOTE)]), "long by {by}");
+        let target = note_at(SPLIT_STEP, Some(FIRST_STEP));
+        apply(&mut set, &SPLIT_NOTE, target, Vec::new()).expect(PUT);
+        let parts = vec![(FIRST_STEP, SPLIT_STEP), (SPLIT_STEP, LONG_NOTE - SPLIT_STEP)];
+        assert_eq!(notes_shown(&set), Some(parts), "long by {by}");
+        let pattern = set.pattern(PATTERN).expect("the pattern");
+        for (row, _) in chord_rows() {
+            let on_part = |step| value(pattern, row, step);
+            assert_eq!(on_part(SPLIT_STEP), on_part(FIRST_STEP), "{row}, long by {by}");
+        }
+    }
+}
+
+/// A munge that takes another pattern lists only the patterns it can take: those of the pattern's kind, and none for a
+/// kit's, which it refuses.
+#[test]
+fn interleave_and_splice_list_only_the_patterns_they_can_take() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    let (melodic, kit) = ("a tune", "a kit part");
+    let others = [
+        (melodic, TrackType::Normal),
+        ("a drum part", TrackType::Drum),
+        (kit, TrackType::Kit),
+        ("another kit part", TrackType::Kit),
+    ];
+    for (name, kind) in others {
+        let blank = BlankPattern { name, steps: STEPS, group: None, kind };
+        set.add_blank_pattern(&blank).expect("a pattern added");
+    }
+    let combining = [
+        MungeLabel::INTERLEAVE,
+        MungeLabel::SPLICE,
+        MungeLabel::SPLICE_BEFORE,
+        MungeLabel::SPLICE_AT_CURSOR,
+    ];
+    for label in combining {
+        let munge = MUNGES.iter().find(|munge| munge.label == label).expect("the munge");
+        let asked = |name: &str| {
+            let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
+            munge.prompt(&set, &WholePattern::new(scope, name, FIRST_STEP).expect("the pattern"))
+        };
+        let prompt = asked(PATTERN).expect("not refused").expect("a pattern asked");
+        let Some(DialogInput::Choice(choice)) = prompt.input() else { panic!("{label} lists") };
+        let listed: Vec<Answer> = choice.rows.iter().map(|row| row.answer.clone()).collect();
+        assert_eq!(listed, [Answer::Name(melodic.to_string())], "{label}");
+        assert!(asked(kit).is_err(), "{label} takes no kit");
+    }
 }

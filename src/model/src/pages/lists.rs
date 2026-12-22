@@ -24,6 +24,7 @@ use crate::objects::groove::factory::{groove_cells, is_factory_groove};
 use crate::objects::naming::ListPlace;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{NamedScale, KIND, ROOT};
+use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::uses::{pattern_use_counts, uses_of};
 use crate::objects::setlist::{Item, Setlist};
 use crate::objects::song;
@@ -252,11 +253,10 @@ pub static DRAWS: ItemList = ItemList {
     is_added_to: false,
 };
 
-/// The set's songs by name, in the order of the alphabet whatever their letters' case, as the song's pickers list them.
+/// The set's songs by name, in the order every list of names has, as the song's pickers list them.
 pub fn songs_by_name(setlist: &Setlist) -> Vec<String> {
-    let mut songs: Vec<String> = setlist.song_names().into_iter().map(str::to_string).collect();
-    songs.sort_by_key(|name| name.to_lowercase());
-    songs
+    let songs: Vec<String> = setlist.song_names().into_iter().map(str::to_string).collect();
+    sorted_names(&songs)
 }
 
 /// A row's name as it is.

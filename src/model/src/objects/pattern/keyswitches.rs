@@ -129,7 +129,7 @@ pub fn keyswitch_instrument(
     if let Some(track) = opened {
         names.push(instrument_key(setlist, current, track));
     } else {
-        for (song, _, _, track) in clip_slots_naming(setlist, SetSectionWords::PATTERNS, pattern) {
+        for (song, _, track) in clip_slots_naming(setlist, SetSectionWords::PATTERNS, pattern) {
             let instrument = instrument_key(setlist, &song, track);
             if !names.contains(&instrument) {
                 names.push(instrument);

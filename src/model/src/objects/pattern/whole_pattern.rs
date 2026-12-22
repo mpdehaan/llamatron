@@ -56,20 +56,30 @@ impl WholePattern {
     }
 }
 
-/// The set's patterns but one, by name.
-pub fn other_pattern_names(setlist: &Setlist, name: &str) -> Vec<String> {
-    let items = setlist.items(SetSectionWords::PATTERNS);
-    let others: Vec<String> =
-        items.iter().map(|(each, _)| each.clone()).filter(|each| each != name).collect();
-    sorted_names(&others)
+/// The set's other patterns an edit of a pattern can take, by name.
+fn other_patterns(
+    setlist: &Setlist,
+    name: &str,
+    can_take: fn(&Pattern, &Pattern) -> bool,
+) -> Vec<String> {
+    let Some(pattern) = setlist.pattern(name) else { return Vec::new() };
+    let is_taken = |each: &str| {
+        each != name && setlist.pattern(each).is_some_and(|other| can_take(pattern, other))
+    };
+    let names = setlist.items(SetSectionWords::PATTERNS).iter().map(|(each, _)| each.clone());
+    sorted_names(&names.filter(|each| is_taken(each)).collect::<Vec<String>>())
 }
 
 /// The patterns that may be loaded over a pattern: the set's others of its kind, by name.
 pub fn patterns_to_load_over(setlist: &Setlist, name: &str) -> Vec<String> {
-    let kind_of = |each: &str| setlist.pattern(each).map(|pattern| pattern.get(&TRACK_TYPE));
-    let kind = kind_of(name);
-    let others = other_pattern_names(setlist, name);
-    others.into_iter().filter(|other| kind_of(other) == kind).collect()
+    other_patterns(setlist, name, |pattern, other| {
+        pattern.get(&TRACK_TYPE) == other.get(&TRACK_TYPE)
+    })
+}
+
+/// The patterns whose steps can go among a pattern's own, by name.
+pub(super) fn patterns_to_mix_in(setlist: &Setlist, name: &str) -> Vec<String> {
+    other_patterns(setlist, name, Pattern::mixes_with)
 }
 
 /// A choice of other patterns under a title, each row a pattern's name; refused where there are none.
