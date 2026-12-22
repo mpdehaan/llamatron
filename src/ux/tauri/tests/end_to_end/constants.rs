@@ -47,6 +47,10 @@ pub(crate) const UNDO: &str = "Control+z";
 pub(crate) const NEXT_GLASS: &str = "Control+k";
 pub(crate) const LISTEN: &str = "l";
 pub(crate) const ADD: &str = "Control+n";
+/// The page's call for the lights (`src/ux/tauri/web/src/bridge.ts`), and the most answers of the page a test waits
+/// for it, a frame each at least.
+pub(crate) const LIGHTS_CALL: &str = "lights";
+pub(crate) const MOST_ANSWERS: usize = 100;
 /// ENTER, by the web engine's name, which answers a dialog with the answer the cursor is on.
 pub(crate) const ENTER: &str = "Enter";
 /// ESC, by the web engine's name, which puts a drag back.

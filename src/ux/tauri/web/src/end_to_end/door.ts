@@ -618,7 +618,7 @@ const BLOCK_DRAG = 10;
 
 /** The scroll mark of the area that scrolls in the place a selector names (the tab box, Help's text, Arrange's grid),
  * its block dragged down its track, or right for the mark across, as a person drags it: whether the area holds more
- * than it shows that way, whether its mark is shown, how far the drag moved the area, how far its block moved, and how
+ * than it shows that way, whether its mark is shown, how far the area stood scrolled before, how far the drag moved the area, how far its block moved, and how
  * far the glass itself scrolled. */
 async function scrollMark(place: string, isAcross: boolean): Promise<object> {
   const glass = shownGlass();
@@ -632,8 +632,9 @@ async function scrollMark(place: string, isAcross: boolean): Promise<object> {
   const track = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_MARK}${way}`);
   const block = track?.querySelector<HTMLElement>(`.${SCROLL_BLOCK}`);
   if (!track || !block || track.getClientRects().length === 0) {
-    return { overflows: isOverflowing, is_shown: false, moved: 0, block_moved: 0, glass: glass.scrollTop };
+    return { overflows: isOverflowing, is_shown: false, stood_at: 0, moved: 0, block_moved: 0, glass: glass.scrollTop };
   }
+  const stoodAt = isAcross ? area.scrollLeft : area.scrollTop;
   // From the area's start: keeping the cursor in view may have scrolled it, even to its end.
   area.scrollTop = 0;
   area.scrollLeft = 0;
@@ -650,6 +651,7 @@ async function scrollMark(place: string, isAcross: boolean): Promise<object> {
   return {
     overflows: isOverflowing,
     is_shown: true,
+    stood_at: stoodAt,
     moved: startOf() - before,
     block_moved: blockAt() - blockBefore,
     glass: glass.scrollTop,

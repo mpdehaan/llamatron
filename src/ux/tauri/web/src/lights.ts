@@ -82,13 +82,20 @@ function show(report: UiLightReport): void {
   }
 }
 
-async function frame(): Promise<void> {
+/** Shows the lights as Rust reports them now; whether anything goes on moving. */
+async function showLights(): Promise<boolean> {
   const report = await lights();
   if (report.is_page_scrolled) {
     await describeAgain();
   }
   show(report);
-  isRunning = report.is_playing || report.lights.some((reading) => MOVING.includes(reading.state));
+  return report.is_playing || report.lights.some((reading) => MOVING.includes(reading.state));
+}
+
+/** One frame of the loop, which ends where nothing moves and where a call to Rust fails, the next description
+ * starting it again. */
+async function frame(): Promise<void> {
+  isRunning = await showLights().catch(() => false);
   if (isRunning) {
     requestAnimationFrame(() => {
       void frame();

@@ -339,12 +339,14 @@ pub enum UiScrolledPlace {
 }
 
 /// A scroll mark's block dragged along its track: whether its area holds more than it shows that way, whether the mark
-/// shows, how far the area and the block moved, in the page's pixels, and how far the glass itself scrolled.
+/// shows, how far down or across the area stood before, how far the area and the block moved, in the page's pixels, and
+/// how far the glass itself scrolled.
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
 pub struct UiMarkScroll {
     pub overflows: bool,
     pub is_shown: bool,
+    pub stood_at: f64,
     pub moved: f64,
     pub block_moved: f64,
     pub glass: f64,
@@ -432,13 +434,14 @@ struct UiPageCall {
 }
 
 /// The page running with its door open, headless or in the real window: steps are written to it, and its answers
-/// read; the headless page's calls are answered on the way.
+/// read; the headless page's calls are answered on the way, the next of the name given as failing with a failure.
 #[cfg(test)]
 pub struct UiPageDoor {
     program: Child,
     steps: Option<ChildStdin>,
     answers: Lines<BufReader<ChildStdout>>,
     calls: Option<UiCallAnswerer>,
+    failing: Option<&'static str>,
     quits: usize,
     pictures: UiPictures,
 }
@@ -488,7 +491,7 @@ impl UiPageDoor {
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
         let pictures = UiPictures::from_environment();
-        UiPageDoor { program, steps, answers, calls, quits: 0, pictures }
+        UiPageDoor { program, steps, answers, calls, failing: None, quits: 0, pictures }
     }
 
     /// A line written to the page.
@@ -503,12 +506,25 @@ impl UiPageDoor {
         self.quits
     }
 
+    /// The next call of a name fails, as a call fails whose work in the program broke off.
+    pub fn fail_next(&mut self, call: &'static str) {
+        self.failing = Some(call);
+    }
+
+    /// Whether the call given to fail has been made.
+    pub fn has_failed(&self) -> bool {
+        self.failing.is_none()
+    }
+
     /// The headless page's call answered by the program's own call; the program quitting, which the test runtime
     /// cannot do, noted and answered by the window as it stands. The test runtime refuses to quit by panicking, as it
     /// refuses anything it has not built; any other panic goes on.
     fn answer(&mut self, call: &str) {
         let call: UiPageCall =
             serde_json::from_str(call).expect("a call reads as the page makes it");
+        if self.failing.take_if(|failing| *failing == call.cmd).is_some() {
+            return self.send(&format!("{RESULT_MARK}{}", json!({ "error": call.cmd })));
+        }
         let (_app, window) =
             self.calls.as_ref().expect("only the headless page makes its calls through the door");
         let performed =

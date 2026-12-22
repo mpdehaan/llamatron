@@ -72,13 +72,56 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
   return drawings.some((drawing) => drawing?.drawing.play_head);
 }
 
-export function Details({ details, drag = null }: { details: UiDetailsDescription; drag?: UiDragDescription | null }) {
+/** A page's details, how many pages stand open up to it, and the drag under way. */
+type DetailsShown = { details: UiDetailsDescription; depth?: number; drag?: UiDragDescription | null };
+
+/** What the chosen tab holds, in the box that scrolls it, its scroll mark beside it. */
+function TabBox({ details, drag }: { details: UiDetailsDescription; drag: UiDragDescription | null }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
   useGlassRoom(box, details.grid?.drawing.line_kind ?? null);
   const hasSections = details.sections.length > 0;
   const isDrawingAlone = details.grid !== null && !hasSections;
   const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
+  return (
+    <div class={`${TAB_FRAME} ${SCROLL_FRAME}`} ref={frame}>
+      <div class={kind} ref={box}>
+        {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
+        {(details.groups.length > 0 || details.table) && (
+          <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
+            {details.groups.map((group) => (
+              <ColumnRow style={group.style} shown={group}>
+                {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
+                {boxes(group.columns).map((run) =>
+                  run[0].frame === 'Unboxed' ? (
+                    <Column column={run[0]} cursor={details.cursor} />
+                  ) : (
+                    <div class="column-box">
+                      {run.map((column) => (
+                        <Column column={column} cursor={details.cursor} />
+                      ))}
+                    </div>
+                  ),
+                )}
+              </ColumnRow>
+            ))}
+            {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
+          </div>
+        )}
+        {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
+        {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
+        {hasSections && details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
+        {hasPlayHead(details) && <PlayHead />}
+      </div>
+      <ScrollMark />
+    </div>
+  );
+}
+
+/** A page's details; `depth`, how many pages stand open up to it, tells it from the page opened over it, so that each
+ * page, and each of its tabs, opens with its box at its top. */
+export function Details({ details, depth = 0, drag = null }: DetailsShown) {
+  const tab = details.tabs.labels.find((label) => label.is_chosen)?.title ?? '';
   return (
     <div class="details">
       {details.tabs.labels.length > 0 && (
@@ -91,37 +134,7 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
           )}
         </div>
       )}
-      <div class={`${TAB_FRAME} ${SCROLL_FRAME}`} ref={frame}>
-        <div class={kind} ref={box}>
-          {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
-          {(details.groups.length > 0 || details.table) && (
-            <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
-              {details.groups.map((group) => (
-                <ColumnRow style={group.style} shown={group}>
-                  {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
-                  {boxes(group.columns).map((run) =>
-                    run[0].frame === 'Unboxed' ? (
-                      <Column column={run[0]} cursor={details.cursor} />
-                    ) : (
-                      <div class="column-box">
-                        {run.map((column) => (
-                          <Column column={column} cursor={details.cursor} />
-                        ))}
-                      </div>
-                    ),
-                  )}
-                </ColumnRow>
-              ))}
-              {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
-            </div>
-          )}
-          {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
-          {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
-          {hasSections && details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
-          {hasPlayHead(details) && <PlayHead />}
-        </div>
-        <ScrollMark />
-      </div>
+      <TabBox key={`${depth} ${tab}`} details={details} drag={drag} />
       {details.buttons.length > 0 && (
         <div class="page-buttons">
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />

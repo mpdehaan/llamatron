@@ -2,6 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::BTreeSet;
+
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_drawing::drawn::{
@@ -216,16 +218,18 @@ const VALUES_BETWEEN: &str = " | ";
 /// What ends a declaration.
 const DECLARATION_END: char = ';';
 
-/// A union of names, as its declaration `type Availability = "Enabled" | "Active" | ...` writes it: its names as one
-/// constant the page's code reads in place of typing a name again, named after the type (`AvailabilityValues.Enabled`);
-/// nothing for a union of anything else.
-fn value_constants(name: &str, union: &str) -> String {
+/// The names of a union of names, as its declaration `type Availability = "Enabled" | "Active" | ...` writes it; none
+/// for a union of anything else.
+fn value_names(union: &str) -> Option<Vec<&str>> {
     let union = union.trim_end().trim_end_matches(DECLARATION_END);
-    let values: Option<Vec<&str>> = union
-        .split(VALUES_BETWEEN)
-        .map(|value| value.strip_prefix(QUOTE)?.strip_suffix(QUOTE))
-        .collect();
-    let Some(values) = values.filter(|values| values.len() > 1) else {
+    let values = union.split(VALUES_BETWEEN);
+    values.map(|value| value.strip_prefix(QUOTE)?.strip_suffix(QUOTE)).collect()
+}
+
+/// A union of names as one constant the page's code reads in place of typing a name again, named after the type
+/// (`AvailabilityValues.Enabled`); nothing for a union of anything else.
+fn value_constants(name: &str, union: &str) -> String {
+    let Some(values) = value_names(union).filter(|values| values.len() > 1) else {
         return String::new();
     };
     let tags: String = values.iter().map(|value| format!("{value}: \"{value}\", ")).collect();
@@ -291,6 +295,53 @@ fn the_page_types_and_measures_are_the_ones_generated_from_the_rust() {
 fn write_page_types() {
     std::fs::write(GENERATED_PATH, page_types()).expect("the generated types are written");
     std::fs::write(MEASURES_PATH, measures_css()).expect("the generated measures are written");
+}
+
+/// The style sheet that gives each role of a drawing its look, and how it names a role.
+const WIDGET_STYLES: &str = include_str!("../../tauri/web/styles/widgets.css");
+const ROLE_CLASS: &str = ".role-";
+/// The roles the style sheet gives no look, so that they are drawn as plain text.
+const PLAIN_ROLES: [Role; 15] = [
+    Role::Plain,
+    Role::Label,
+    Role::Chosen,
+    Role::Value,
+    Role::Heading,
+    Role::Key,
+    Role::Edge,
+    Role::DimEdge,
+    Role::ChosenEdge,
+    Role::ValueError,
+    Role::ChordKey,
+    Role::ScaleKey,
+    Role::OutsideKey,
+    Role::Sounding,
+    Role::Stock,
+];
+
+/// The roles the style sheet's rules name.
+fn styled_roles() -> BTreeSet<&'static str> {
+    let named = WIDGET_STYLES.split(ROLE_CLASS).skip(1);
+    let name = |rule: &'static str| {
+        let end = rule.find(|letter: char| !letter.is_ascii_alphanumeric());
+        &rule[..end.unwrap_or(rule.len())]
+    };
+    named.map(name).collect()
+}
+
+/// Every role a drawing gives its text and shapes has a rule in the style sheet, or is one of those named as plain,
+/// never both, so that a new role is not drawn plain unseen.
+#[test]
+fn every_role_of_a_drawing_has_a_look_or_is_named_as_plain() {
+    let union = Role::inline(&Config::default());
+    let roles: BTreeSet<&str> =
+        value_names(&union).expect("the roles are names").into_iter().collect();
+    let plain: BTreeSet<String> = PLAIN_ROLES.iter().map(|role| format!("{role:?}")).collect();
+    let styled = styled_roles();
+    for role in &roles {
+        assert_ne!(styled.contains(role), plain.contains(*role), "the look of {role}");
+    }
+    assert!(styled.is_subset(&roles), "a rule names a role no drawing gives: {styled:?}");
 }
 
 #[test]

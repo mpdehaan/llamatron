@@ -23,9 +23,10 @@ use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::arrange::UiSetShare;
-use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS};
+use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, boot, components, details, keyboard, lists, main_paths, menus, roll, UiDoorStep,
@@ -462,6 +463,25 @@ fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_unti
         &mut tour, &cell,
     );
     tour.finish();
+}
+
+/// The lights and the clock are asked for again at the next key after a call for them fails, so that they do not stand
+/// still for good.
+#[test]
+fn the_lights_and_the_clock_go_on_after_a_call_for_them_fails() {
+    let mut tour = UiTour::start();
+    assert!(is_asked_for_lights_after_a_key(&mut tour), "a key's answer asks for the lights");
+    assert!(is_asked_for_lights_after_a_key(&mut tour), "and so does the next, after a failure");
+}
+
+/// Whether the page asks for the lights after a key, the call for them then failing.
+fn is_asked_for_lights_after_a_key(tour: &mut UiTour) -> bool {
+    tour.door().fail_next(LIGHTS_CALL);
+    tour.press(&[DOWN]);
+    (0..MOST_ANSWERS).any(|_| {
+        let _: Value = tour.ask(&UiDoorStep::Cursor);
+        tour.door().has_failed()
+    })
 }
 
 // The tours run side by side, each on a headless page of its own.

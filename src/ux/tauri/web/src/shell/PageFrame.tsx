@@ -91,7 +91,7 @@ export function PageFrame({ path, color, page, legend, subwindow, drag }: Frame)
         {details && (
           <div class="glass arriving" key="details">
             <div class="glass-page">
-              <Details details={details} drag={drag} />
+              <Details details={details} depth={path?.parts.length} drag={drag} />
             </div>
             <Legend legend={legend} />
           </div>

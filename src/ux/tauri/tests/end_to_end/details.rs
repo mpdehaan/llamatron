@@ -181,7 +181,7 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
 }
 
 /// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both its pages
-/// whose own rows stand past the glass shows its scroll mark, whose block dragged down scrolls it, and every other
+/// opens at its top, and each whose own rows stand past the glass shows its scroll mark, whose block dragged down scrolls it, and every other
 /// shows none.
 fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
     tour: &mut UiTour,
@@ -198,6 +198,8 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
             let tab = show_tab(tour, page);
             let scrolled: UiMarkScroll = tour.ask(&down);
             tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
+            let is_at_top = scrolled.stood_at.abs() < f64::EPSILON;
+            tour.expect(is_at_top, format!("{tab} opens at its top: {scrolled:?}"));
             if scrolled.overflows {
                 overflowing += 1;
             }
