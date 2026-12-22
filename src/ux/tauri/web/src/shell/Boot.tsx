@@ -237,6 +237,15 @@ function renderLayer(layer: ComponentChild): void {
   }
 }
 
+/** The frame the layer is next drawn in. */
+let askedFrame = 0;
+
+/** Has the layer drawn in the next frame, once however often it is asked. */
+function askDraw(): void {
+  cancelAnimationFrame(askedFrame);
+  askedFrame = requestAnimationFrame(draw);
+}
+
 function draw(): void {
   if (!mode || !description) {
     return;
@@ -264,7 +273,7 @@ function draw(): void {
   }
   // The box that is off stands still, drawn again only as the pointer moves.
   if (mode !== MODE.Off) {
-    requestAnimationFrame(draw);
+    askDraw();
   }
 }
 
@@ -284,7 +293,7 @@ function begin(next: Mode, boot: UiBootDescription): void {
   if (next === MODE.Boot) {
     failsafe = setTimeout(endStalledBoot, bootLength(boot) + FAILSAFE_GRACE);
   }
-  requestAnimationFrame(draw);
+  askDraw();
 }
 
 /** The boot still playing after its time is up, its drawing stalled or broken, ended in the window; one whose clock
@@ -301,7 +310,7 @@ function finish(): void {
   if (mode === MODE.Shutdown) {
     mode = MODE.Off;
     document.documentElement.dataset.power = mode;
-    requestAnimationFrame(draw);
+    askDraw();
     return;
   }
   mode = null;
@@ -364,7 +373,7 @@ function onPointerMove(event: PointerEvent): void {
   const tiltAt = (at: number, size: number) => (at / size) * TILT_RANGE - 1;
   tilt = { x: tiltAt(event.clientX, window.innerWidth), y: tiltAt(event.clientY, window.innerHeight) };
   if (mode === MODE.Off) {
-    draw();
+    askDraw();
   }
 }
 

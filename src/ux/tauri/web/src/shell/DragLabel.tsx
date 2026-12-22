@@ -9,7 +9,7 @@ import { useEffect } from 'preact/hooks';
 import type { UiDragDescription } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 
-/** The properties of the page's root the label stands at: the pointer's place in the window. */
+/** The label's properties it stands at: the pointer's place in the window. */
 const POINTER_X = '--pointer-x';
 const POINTER_Y = '--pointer-y';
 /** The root's attribute while a drag can land nowhere under the pointer, which shows the pointer that says so. */
@@ -17,11 +17,15 @@ export const CANNOT_LAND = 'data-cannot-land';
 /** The label's class. */
 export const DRAG_LABEL = 'drag-label';
 
-/** The pointer's place in the window, where the label of a drag stands. */
+/** The pointer's last place while a press moves, which the label is first drawn at. */
+let place: Record<string, string> = {};
+
+/** The label of a drag, where one is drawn, moved to the pointer's place in the window: the properties are written on
+ * the label itself, as on the root every element would inherit them and be styled again at each move. */
 export function followPointer(event: PointerEvent): void {
-  const root = document.documentElement.style;
-  root.setProperty(POINTER_X, `${event.clientX}px`);
-  root.setProperty(POINTER_Y, `${event.clientY}px`);
+  place = { [POINTER_X]: `${event.clientX}px`, [POINTER_Y]: `${event.clientY}px` };
+  const label = document.querySelector<HTMLElement>(`.${DRAG_LABEL}`);
+  Object.entries(place).forEach(([name, value]) => label?.style.setProperty(name, value));
 }
 
 export function DragLabel({ drag }: { drag: UiDragDescription | null }) {
@@ -33,7 +37,7 @@ export function DragLabel({ drag }: { drag: UiDragDescription | null }) {
     return null;
   }
   return (
-    <div class={DRAG_LABEL}>
+    <div class={DRAG_LABEL} style={place}>
       {drag.icon && <Icon icon={ICON_DRAWINGS[drag.icon]} />}
       <span class="name">{drag.name}</span>
     </div>

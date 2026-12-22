@@ -19,6 +19,7 @@ import {
   type UiWindowDescription,
 } from './generated/descriptions';
 import { takeInputs } from './input';
+import { forgetLights } from './lights';
 import { power } from './shell/Boot';
 import { DragLabel } from './shell/DragLabel';
 import { PageFrame } from './shell/PageFrame';
@@ -116,6 +117,9 @@ export function apply(description: UiWindowDescription): void {
   }
   const { system_items_taken: systemItems, chord_keys: chordKeys } = description;
   takeInputs({ systemItems, chordKeys, subwindow: shown.subwindow });
+  if (description.top_bar ?? description.sidebar ?? description.page ?? description.subwindow) {
+    forgetLights();
+  }
   draw();
   if (description.scroll) {
     scrollFront(description.scroll);
@@ -137,5 +141,6 @@ export function drawAgain(): void {
   if (root) {
     render(null, root);
   }
+  forgetLights();
   draw();
 }

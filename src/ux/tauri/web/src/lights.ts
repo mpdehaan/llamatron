@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The screen-rate loop, outside the toolkit for speed: while anything plays or blinks, it asks Rust for the lights once
-// a frame and moves the clock and each light's element directly, from a table of each light's elements made once for
-// each description applied, writing only what changed since the last frame; and it moves each play head to where the
+// a frame and moves the clock and each light's element directly, from a table of each light's elements made again
+// where they may have been drawn again, writing only what changed since the last frame; and it moves each play head to where the
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
 // pattern's to the dot across its drawing, each of Arrange's boxes' to the share across the box its light's reading
 // gives. Where the report says the drawing scrolled to follow the play head, it asks for the description again first.
@@ -23,6 +23,8 @@ const MOVING: UiLightState[] = ['Playing', 'Looping', 'QueuedToStart', 'QueuedTo
 const LIGHT_ATTRIBUTE = 'data-light';
 
 let isRunning = false;
+/** Whether what was drawn since the table was made may have drawn the lights again. */
+let isTableOld = true;
 /** Each light's elements on the page and its boxes' play heads, the state each light was last given, and the clock's
  * text last written. */
 let elements = new Map<number, HTMLElement[]>();
@@ -40,9 +42,15 @@ function byLight(attribute: string): Map<number, HTMLElement[]> {
   return found;
 }
 
-/** Finds each light's elements and play heads anew, as a description applied may have drawn them again, and forgets
- * what was written, so that the next frame writes every light and the clock. */
+/** Has each light's elements found again, as after a region that shows any was drawn. */
+export function forgetLights(): void {
+  isTableOld = true;
+}
+
+/** Finds each light's elements and play heads anew, and forgets what was written, so that the next frame writes every
+ * light and the clock. */
 function findLights(): void {
+  isTableOld = false;
   elements = byLight(LIGHT_ATTRIBUTE);
   boxPlayHeads = byLight(PLAY_HEAD_LIGHT_ATTRIBUTE);
   lastStates = new Map();
@@ -104,10 +112,12 @@ async function frame(): Promise<void> {
   }
 }
 
-/** Finds the lights of the description just applied, and starts the loop where it is not running; asked after each
- * description applied, as an input may start playing. */
+/** Finds the lights where they may have been drawn again, and starts the loop where it is not running; asked after
+ * each description applied, as an input may start playing. */
 export function watchLights(): void {
-  findLights();
+  if (isTableOld) {
+    findLights();
+  }
   if (isRunning) {
     return;
   }

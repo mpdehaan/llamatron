@@ -58,18 +58,10 @@ function PlayingLights({ light, loopingMark }: { light: UiLightId; loopingMark: 
   );
 }
 
-/** What marks one box of the grid: whether the cursor is on it, and the drag under way. Given to a box as its own
- * values, so that a box whose marks and description are the very ones drawn before is not drawn again. */
-type BoxMarks = { isCursor: boolean; drag: UiDragDescription | null };
-
-/** The marks of the box of a target, where the cursor stands on the cursor's target. */
-function boxMarks(target: UiTargetId, cursor: UiTargetId | null, drag: UiDragDescription | null): BoxMarks {
-  return { isCursor: target === cursor, drag };
-}
-
-/** The class a thing on the grid takes: inverted where the cursor is on it, and marked where a drag touches it. */
-function marked(base: string, target: UiTargetId, { isCursor, drag }: BoxMarks): string {
-  return [base, isCursor && CURSOR, ...dragMarks(target, drag)].filter(Boolean).join(' ');
+/** The classes that mark the box of a target: inverted where the cursor is on it, and marked where a drag touches it.
+ * Given to a box as one text, so that a box whose marks and description are those drawn before is not drawn again. */
+function boxMarks(target: UiTargetId, cursor: UiTargetId | null, drag: UiDragDescription | null): string {
+  return [target === cursor && CURSOR, ...dragMarks(target, drag)].filter(Boolean).join(' ');
 }
 
 /** A name in a cell: cut with "…" where it is too long, the whole name shown under the pointer. */
@@ -157,17 +149,18 @@ function Cell({
   hint,
   addText,
   loopingMark,
-  ...marks
+  marks,
 }: {
   cell: UiArrangeCell;
   base: string;
   hint: string | null;
   addText: string;
   loopingMark: string;
-} & BoxMarks) {
+  marks: string;
+}) {
   const { clip } = cell;
   return (
-    <div class={marked(clip ? `${base} playable` : `${base} empty`, cell.target, marks)} data-target={cell.target}>
+    <div class={`${base} ${clip ? 'playable' : 'empty'} ${marks}`} data-target={cell.target}>
       {clip ? (
         <>
           <PlayButton target={clip.play} light={clip.light} hint={hint} />
@@ -197,20 +190,20 @@ function TrackHeader({
   track,
   base,
   cursor,
-  drag,
+  marks,
 }: {
   track: UiTrackHeader;
   base: string;
   cursor: UiTargetId | null;
-  drag: UiDragDescription | null;
+  marks: string;
 }) {
   const chosen = track.halves.findIndex((half) => half.target === cursor);
   const header = chosen >= 0 ? `${base} cursor-${HALF_CLASSES[chosen]}` : base;
   return (
-    <div class={marked(header, track.halves[0].target, { isCursor: false, drag })} data-target={track.halves[0].target}>
+    <div class={`${header} ${marks}`} data-target={track.halves[0].target}>
       {track.halves.map((half, at) => (
         <span
-          class={marked(`track-half ${HALF_CLASSES[at]}`, half.target, { isCursor: at === chosen, drag: null })}
+          class={`track-half ${HALF_CLASSES[at]} ${boxMarks(half.target, cursor, null)}`}
           data-target={half.target}
           title={track.name}
         />
@@ -234,10 +227,15 @@ function SceneHeader({
   header,
   hint,
   loopingMark,
-  ...marks
-}: { header: UiSceneHeader; hint: string | null; loopingMark: string } & BoxMarks) {
+  marks,
+}: {
+  header: UiSceneHeader;
+  hint: string | null;
+  loopingMark: string;
+  marks: string;
+}) {
   return (
-    <div class={marked('scene-header playable', header.target, marks)} data-target={header.target}>
+    <div class={`scene-header playable ${marks}`} data-target={header.target}>
       <PlayButton target={header.play} light={header.light} hint={hint} />
       <span class="line">
         <span class="number">{header.number}</span>
@@ -256,7 +254,7 @@ const ShownSceneHeader = memo(SceneHeader);
 const ShownCell = memo(Cell);
 
 /** The marks of each box of the grid, by its target. */
-type GridMarks = (target: UiTargetId) => BoxMarks;
+type GridMarks = (target: UiTargetId) => string;
 
 function Headers({
   arrange,
@@ -271,11 +269,7 @@ function Headers({
   return (
     <>
       <div class="corner">
-        <span
-          class={marked('gear', corner.target, marksOf(corner.target))}
-          data-target={corner.target}
-          title={arrange.song_settings?.hint}
-        >
+        <span class={`gear ${marksOf(corner.target)}`} data-target={corner.target} title={arrange.song_settings?.hint}>
           {arrange.song_settings?.icon && <Icon icon={ICON_DRAWINGS[arrange.song_settings.icon]} />}
           <span class="corner-title">{arrange.title}</span>
         </span>
@@ -287,13 +281,10 @@ function Headers({
               track={track}
               base={trackColumn('track-header', group, at)}
               cursor={track.halves.some((half) => half.target === arrange.cursor) ? arrange.cursor : null}
-              drag={drag}
+              marks={boxMarks(track.halves[0].target, null, drag)}
             />
           ))}
-          <div
-            class={marked(addColumn('track-header', group), group.add_track, marksOf(group.add_track))}
-            data-target={group.add_track}
-          >
+          <div class={`${addColumn('track-header', group)} ${marksOf(group.add_track)}`} data-target={group.add_track}>
             {arrange.add_text}
           </div>
         </>
@@ -319,7 +310,7 @@ function Scenes({
             header={header}
             hint={arrange.play_hint}
             loopingMark={arrange.looping_mark}
-            {...marksOf(header.target)}
+            marks={marksOf(header.target)}
           />
           {byGroupOf(arrange, cells).map((groupCells, group) => (
             <>
@@ -330,41 +321,30 @@ function Scenes({
                   hint={arrange.play_hint}
                   addText={arrange.add_text}
                   loopingMark={arrange.looping_mark}
-                  {...marksOf(cell.target)}
+                  marks={marksOf(cell.target)}
                 />
               ))}
               <div
-                class={marked(
-                  addColumn('clip-cell', arrange.track_groups[group]),
-                  add_tracks[group],
-                  marksOf(add_tracks[group]),
-                )}
+                class={`${addColumn('clip-cell', arrange.track_groups[group])} ${marksOf(add_tracks[group])}`}
                 data-target={add_tracks[group]}
               />
             </>
           ))}
         </>
       ))}
-      <div
-        class={marked('scene-header add', arrange.add_scene, marksOf(arrange.add_scene))}
-        data-target={arrange.add_scene}
-      >
+      <div class={`scene-header add ${marksOf(arrange.add_scene)}`} data-target={arrange.add_scene}>
         {arrange.add_text}
       </div>
       {byGroupOf(arrange, arrange.add_scene_drops.cells).map((groupCells, group) => (
         <>
           {groupCells.map((target, at) => (
             <div
-              class={marked(trackColumn(ADD_ROW_CELL, arrange.track_groups[group], at), target, marksOf(target))}
+              class={`${trackColumn(ADD_ROW_CELL, arrange.track_groups[group], at)} ${marksOf(target)}`}
               data-target={dropTarget(drag, target)}
             />
           ))}
           <div
-            class={marked(
-              addColumn(ADD_ROW_CELL, arrange.track_groups[group]),
-              arrange.add_scene_drops.add_tracks[group],
-              marksOf(arrange.add_scene_drops.add_tracks[group]),
-            )}
+            class={`${addColumn(ADD_ROW_CELL, arrange.track_groups[group])} ${marksOf(arrange.add_scene_drops.add_tracks[group])}`}
             data-target={dropTarget(drag, arrange.add_scene_drops.add_tracks[group])}
           />
         </>
