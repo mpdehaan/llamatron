@@ -24,7 +24,7 @@ use serde::Deserialize;
 use crate::arrange::UiDragShown;
 use crate::constants::{DOUBLE_CLICK, DOWN, ENTER, INSTRUMENT_PAGE, LEFT, RIGHT, UNDO, UP};
 use crate::dialog_tabs::problems_of_rule;
-use crate::lists::UiSidebarShown;
+use crate::lists::{cursor_after, UiSidebarShown};
 use crate::tour::UiTour;
 use crate::window::UiShown;
 use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
@@ -459,8 +459,18 @@ fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_he
         tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its page's {first:?}"));
         if page.table.is_some() {
             a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour, &tab);
+            the_cursor_stands_on_a_cell_of_a_table_of_fields(tour, &tab);
         }
     });
+}
+
+/// On a tab of a table of fields, as the Mod Matrix's: Down from the tab lands on a cell, a look of its own.
+fn the_cursor_stands_on_a_cell_of_a_table_of_fields(tour: &mut UiTour, tab: &str) {
+    tour.click(tab);
+    let on_cell = cursor_after(tour, &[DOWN]);
+    let is_on_the_tab = on_cell.text.as_deref() == Some(tab);
+    tour.expect(!is_on_the_tab, format!("Down from {tab} stays on it: {on_cell:?}"));
+    tour.stop_named(&format!("the cursor on a cell of {tab}"));
 }
 
 /// On a tab of a table of fields, as the Mod Matrix's: a size larger, where a character is no whole number of pixels

@@ -54,12 +54,14 @@ const WHOLE_PIXEL: f64 = 1.0;
 /// the window's least size.
 const GROOVES: &str = "Grooves";
 const ADDED_ITEMS: usize = 24;
+/// Presses of Down from a groove's page's tab that pass its last row, more than its rows.
+const DOWNS_PAST_A_GROOVE: usize = 40;
 /// A factory groove whose every second cell is late.
 const SWINGING_GROOVE: &str = "8th swing 58";
 
 /// The words of the glass's cursor and of the sidebar's, whether the glass's is in view inside the area it scrolls in,
 /// whether the sidebar's row is in view inside the list's area, what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
-/// are in the filter box, and the action of the top bar's or the foot's button they are on.
+/// are in the filter box, and the action of the top bar's, the foot's or the page's button they are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 pub(crate) struct UiCursorWords {
     pub(crate) text: Option<String>,
@@ -70,6 +72,7 @@ pub(crate) struct UiCursorWords {
     pub(crate) is_in_box: bool,
     pub(crate) top_bar: Option<String>,
     pub(crate) foot: Option<String>,
+    page_button: Option<String>,
 }
 
 /// The sidebar's modes with what each says under the pointer.
@@ -139,7 +142,23 @@ pub(crate) fn a_swinging_grooves_page_shows_its_amounts(tour: &mut UiTour) {
     tour.click_row(SWINGING_GROOVE);
     let shown = tour.stop_named("a groove's amounts");
     tour.expect(shown.names(SWINGING_GROOVE), "the groove opens a page that does not name it");
+    the_keys_stand_on_a_button_of_the_page_and_of_the_foot(tour);
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// On a page opened from the sidebar's list, whose page and list both have buttons: Down past the list's last row
+/// lands on the foot's first button; Right past the foot's last goes to the page, whose own first button Down past its
+/// last row lands on; each a look of its own.
+fn the_keys_stand_on_a_button_of_the_page_and_of_the_foot(tour: &mut UiTour) {
+    let list: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    let on_foot = cursor_after(tour, &vec![DOWN; list.rows.len()]);
+    tour.expect(on_foot.foot.is_some(), format!("Down past the list's last row: {on_foot:?}"));
+    tour.stop_named("the keys on a button of the foot");
+    let buttons = tour.door_window(|window| window.foot_buttons().len());
+    tour.press(&vec![RIGHT; buttons]);
+    let on_page = cursor_after(tour, &[DOWN; DOWNS_PAST_A_GROOVE]);
+    tour.expect(on_page.page_button.is_some(), format!("Down past the page's rows: {on_page:?}"));
+    tour.stop_named("the keys on a button of the page");
 }
 
 /// A list's row clicked and ENTER pressed: the row's own page, walked, which names it; every other row opens a page of

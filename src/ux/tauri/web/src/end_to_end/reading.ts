@@ -233,6 +233,7 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
     is_in_box: document.activeElement?.classList.contains(FILTER) ?? false,
     top_bar: topBarCursor(),
     foot: document.querySelector<HTMLElement>(`.sidebar-foot .${CURSOR}`)?.dataset.action ?? null,
+    page_button: document.querySelector<HTMLElement>(`.page-buttons .${CURSOR}`)?.dataset.action ?? null,
   };
 }
 

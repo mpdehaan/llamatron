@@ -223,7 +223,6 @@ body {
 }
 
 .status.refusal {
-  background: var(--glass-ink);
   color: var(--amber-light);
 }
 
@@ -740,7 +739,6 @@ body {
 }
 
 :is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor {
-  background: var(--glass-ink);
   color: var(--amber-light);
 }
 

@@ -37,7 +37,6 @@
   display: none;
   align-items: center;
   padding: 0 calc(var(--glass-cell) / 2);
-  background: var(--glass-ink);
   color: var(--glass-backlight);
   cursor: pointer;
 }
@@ -94,12 +93,10 @@
 }
 
 .tab.chosen {
-  background: var(--glass-ink);
   color: var(--glass-backlight);
 }
 
 .tab.cursor {
-  background: var(--glass-ink);
   color: var(--amber-light);
 }
 
@@ -563,7 +560,6 @@
 .field-cell.cursor,
 .arrange-grid .cursor,
 .character-grid .role-Cursor {
-  background: var(--glass-ink);
   color: var(--amber-light);
 }
 
@@ -658,7 +654,6 @@
 
 .toggle.on {
   padding: calc(var(--toggle-size) / 6);
-  background: currentColor;
   background-clip: content-box;
 }
 
@@ -673,10 +668,6 @@
 .gauge .segment {
   flex: 1;
   background: var(--glass-unlit);
-}
-
-.gauge .segment.lit {
-  background: currentColor;
 }
 
 /* A gauge under the cursor: its lit segments solid in the cursor's amber, its others outlined in it, so that what is
@@ -748,7 +739,6 @@
 
 /* The cursor on a heading inverts its marked title alone, as the tracker draws it, the box's sides left as they are. */
 .section-heading.cursor .cell {
-  background: var(--glass-ink);
   color: var(--amber-light);
 }
 
@@ -1270,21 +1260,32 @@
 
 /* Nothing on the glass is smooth: whatever it fills shows the lines of its dots, dark over the backlight
    (--glass-ground) and light over the ink, fixed to the window so that they run on unbroken from one fill to the next.
-   Last of the sheets, so that no fill's shorthand clears them. Arrange's headers lay their own, under their tint. */
+   Everything filled dark is in this one list, which gives its fill and its lines together, last of the sheets, so that
+   no other background clears them; each one's own rule gives its text's color. Arrange's headers lay their own, under
+   their tint. */
 .chevron,
 .tab.chosen,
 .tab.cursor,
 .field.cursor,
 .table-row.cursor:not(.sidebar-list *),
+.field-cell.cursor,
 .section-heading.cursor .cell,
 .arrange-grid .cursor,
 .character-grid .role-Cursor,
-.subwindow .bar-button.cursor,
+:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor,
+.page-legend-keys,
 .status.refusal,
 .toggle.on,
 .gauge .segment.lit {
+  background-color: var(--glass-ink);
   background-image: var(--ink-scanlines);
   background-attachment: fixed;
+}
+
+/* A switch's square and a gauge's lit segments are filled in the color of the text beside them. */
+.toggle.on,
+.gauge .segment.lit {
+  background-color: currentColor;
 }
 
 /* The cursor on a place of Arrange's grid inverts its box, its margin left as the glass, so that a header that stays
@@ -1423,7 +1424,6 @@
 
 .page-legend-keys {
   padding: 0 calc(var(--glass-cell) / 2);
-  background: var(--glass-ink);
   color: var(--glass-backlight);
 }
 

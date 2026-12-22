@@ -106,6 +106,7 @@ const RULE = {
   FirstRowOnFirstLine: 39,
   CursorsRowWhole: 40,
   TableColumnsWholePixels: 41,
+  DarkFillsShowLines: 42,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1118,6 +1119,24 @@ export function charactersDrawnAlone(): string[] {
   return [...joining].map((kind) => `37: ${kind} joins characters into ligatures`);
 }
 
+/** How the engine writes a background's lines, and that they are fixed to the window. */
+const LINES = 'repeating-linear-gradient';
+const FIXED = 'fixed';
+
+/** Rule 42: every text that stands on a fill of the glass's ink, wherever on the window, shows the light lines between
+ * the fill's rows of dots, so that no fill is smooth; each kind of fill that lacks them is named once. */
+function darkFillsShowLines(glass: HTMLElement): string[] {
+  const ink = getComputedStyle(glass).color;
+  const filled = all(document.body, '*').filter(
+    (element) => element.textContent.trim() && getComputedStyle(element).backgroundColor === ink,
+  );
+  const smooth = lookedAt(RULE.DarkFillsShowLines, filled).filter((element) => {
+    const { backgroundImage, backgroundAttachment } = getComputedStyle(element);
+    return !backgroundImage.startsWith(LINES) || backgroundAttachment !== FIXED;
+  });
+  return [...new Set(smooth.map((element) => element.className))].map((kind) => `42: ${kind} is filled with no lines`);
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -1260,6 +1279,7 @@ export function brokenRules(): string[] {
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
     ...charactersDrawnAlone(),
+    ...darkFillsShowLines(glass),
     ...artworkClearOfText(glass),
   ];
 }
