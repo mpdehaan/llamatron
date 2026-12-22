@@ -6,16 +6,18 @@
 //! sounding there with Audition notes on, and always on a track's and a clip's page; and a note written by a key of the
 //! computer heard once.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_document::testing::found::track_named;
 use llamatron_document::testing::sets::read_set;
+use llamatron_document::testing::test_names::LEAD;
 use llamatron_document::Document;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::clip;
 use llamatron_model::objects::global::midi_input::{
     MidiRecording, AUDITION_NOTES, AUDITION_VELOCITY, CHORDS_ENABLED, MIDI_INPUT_CHANNEL,
@@ -23,12 +25,12 @@ use llamatron_model::objects::global::midi_input::{
 };
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::pattern::kit_rows::kit_rows;
-use llamatron_model::objects::pattern::notes::played_scale;
+use llamatron_model::objects::pattern::notes::{played_scale, value};
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
@@ -564,8 +566,11 @@ const KIT_TRACK: &str = "drum kit";
 const KIT_BEAT: &str = "kit beat";
 const HIT_DRUM_TRACK: &str = "hit drum";
 const HIT_BEAT: &str = "hit beat";
-/// C1, the key of a kit's first voice, where General MIDI puts the bass drum.
+/// A step of the hit beat that holds no note.
+const EMPTY_HIT_STEP: usize = 2;
+/// C1, the key of a kit's first voice, where General MIDI puts the bass drum, and the keys of an octave.
 const C1: u8 = 36;
+const OCTAVE: u8 = 12;
 
 /// The window on the drum voices set, on the page of a track of a name.
 fn on_track_page(name: &str) -> UiWindow {
@@ -576,42 +581,102 @@ fn on_track_page(name: &str) -> UiWindow {
     window
 }
 
-/// On a built-in kit's track, the keys from C1 up play the kit's voices in order, one a key, the first, the kick, on
-/// C1 (3893 A), each as the kit's grid lists them, a voice starting on its sound's note; the key below C1 and the key
-/// past the last voice play nothing, and a key let go ends its voice.
+/// Whether a key pressed sounds one note while it is held, and nothing once it is let go.
+fn sounds_while_held(window: &mut UiWindow, key: u8, note: u8) -> bool {
+    window.take_key(pressed(key));
+    let is_heard = sounding(window) == [struck(note)];
+    window.take_key(released(key));
+    is_heard && sounding(window).is_empty()
+}
+
+/// On a built-in kit's track of twelve voices, a key plays the voice of its place in its octave, whatever the octave
+/// (3932 A): every C the first, the kick, every C# the second, and so on, each voice as the kit's grid lists it, a
+/// voice starting on its sound's note; a key let go ends its voice.
 #[test]
-fn the_keys_from_c1_play_a_kits_voices_in_order() {
+fn any_octaves_keys_play_a_kits_twelve_voices_in_order() {
     let mut window = on_track_page(KIT_TRACK);
     let track = track_named(window.session.document.song(), KIT_TRACK);
     let voices: Vec<i64> = kit_rows(window.session.document.scope(), KIT_BEAT, track)
         .into_iter()
         .map(|row| row.sound)
         .collect();
+    assert_eq!(voices.len(), OCTAVE as usize, "the kit has twelve voices");
     for (place, voice) in voices.iter().enumerate() {
-        let key = C1 + place as u8;
-        window.take_key(pressed(key));
         let voice = u8::try_from(*voice).expect("a MIDI note");
-        assert_eq!(sounding(&window), [struck(voice)], "the key {key} plays voice {place}");
-        window.take_key(released(key));
-        assert!(sounding(&window).is_empty(), "the key {key} let go ends its voice");
-    }
-    for key in [C1 - 1, C1 + voices.len() as u8] {
-        window.take_key(pressed(key));
-        assert!(sounding(&window).is_empty(), "the key {key} plays no voice");
-        window.take_key(released(key));
+        let in_c1 = C1 + place as u8;
+        for key in [in_c1 - OCTAVE, in_c1, in_c1 + 2 * OCTAVE] {
+            assert!(
+                sounds_while_held(&mut window, key, voice),
+                "the key {key} plays voice {place}"
+            );
+        }
     }
 }
 
-/// On a track of one drum, C1 plays the drum's note C in the set's drum octave, the note its pattern's C plays it at,
-/// and each key above plays it a half step higher.
+/// The track of a built-in kit of thirteen voices, the note its thirteenth voice answers to, and its first, second and
+/// twelfth voices' notes, as the drum voices set lists them.
+const BIG_KIT_TRACK: &str = "big kit";
+const THIRTEENTH_VOICE: u8 = 75;
+const FIRST_VOICE: u8 = 36;
+const SECOND_VOICE: u8 = 35;
+const TWELFTH_VOICE: u8 = 56;
+
+/// On a built-in kit of more than twelve voices, the keys counted up from C1 play the voices past the twelfth, C2 the
+/// thirteenth (3932 A); every other key plays the voice of its place in its octave, C# above C2 the second, since the
+/// kit has no fourteenth, and C3 the first.
 #[test]
-fn the_keys_play_one_drum_at_the_pitch_its_pattern_plays_it() {
+fn the_keys_from_c1_up_play_a_kits_voices_past_the_twelfth() {
+    let mut window = on_track_page(BIG_KIT_TRACK);
+    let c2 = C1 + OCTAVE;
+    assert!(sounds_while_held(&mut window, c2, THIRTEENTH_VOICE), "C2 plays the thirteenth voice");
+    assert!(sounds_while_held(&mut window, c2 + 1, SECOND_VOICE), "C#2 plays the second voice");
+    assert!(sounds_while_held(&mut window, c2 + OCTAVE, FIRST_VOICE), "C3 plays the first voice");
+    assert!(sounds_while_held(&mut window, C1 - 1, TWELFTH_VOICE), "B0 plays the twelfth voice");
+}
+
+/// On a drum voice track, a key plays the drum in the set's drum octave whatever its own, the note the pattern's C
+/// plays it at for any C (3931 A): C1, C3 and the C below C1 each play MIDI note 36, and C# two octaves up the half
+/// step above it.
+#[test]
+fn any_octaves_key_plays_a_drum_voice_in_the_drums_own_octave() {
     let mut window = on_track_page(HIT_DRUM_TRACK);
     let pattern_c = Roll::of(window.session.document.scope(), HIT_BEAT).pitch_of(0);
     assert_eq!(pattern_c, Some(i64::from(C1)), "the pattern's C sounds MIDI note 36");
-    for key in [C1, C1 + 1] {
-        window.take_key(pressed(key));
-        assert_eq!(sounding(&window), [struck(key)], "the key {key} plays the drum's note {key}");
-        window.take_key(released(key));
+    for key in [C1 - OCTAVE, C1, C1 + 2 * OCTAVE] {
+        assert!(sounds_while_held(&mut window, key, C1), "the key {key} plays the drum's C");
     }
+    let c_sharp = C1 + 2 * OCTAVE + 1;
+    assert!(sounds_while_held(&mut window, c_sharp, C1 + 1), "C# plays the drum's C#");
+}
+
+/// On a melodic track, each key plays its own note, in every octave.
+#[test]
+fn a_key_on_a_melodic_track_plays_its_own_note() {
+    let mut window = on_track_page(LEAD);
+    for key in [C1, C, C + 2 * OCTAVE] {
+        assert!(sounds_while_held(&mut window, key, key), "the key {key} plays itself");
+    }
+}
+
+/// A key recorded into a drum voice pattern's rows view is written in the set's drum octave, whatever the key's own,
+/// so that the step plays the note the key sounded (3931 A): C two octaves above C1 writes C in the drum octave, which
+/// the pattern plays as MIDI note 36.
+#[test]
+fn a_key_recorded_into_a_drum_voice_pattern_is_written_in_the_drums_own_octave() {
+    let document = Document::new(read_set(DRUM_VOICES), None);
+    let mut window = UiWindow::new(SetSession::new(document));
+    assert!(window.open(PageAddress::pattern(HIT_BEAT)));
+    window.session.navigation.trail_mut().top_mut().pattern.go_to_step(EMPTY_HIT_STEP);
+    down_into_drawing(&mut window, tabs::GRID);
+    set_global(&mut window, &MIDI_RECORDING, MidiRecording::Cursor);
+    let step = cursor_step(&window);
+    assert_eq!(step, EMPTY_HIT_STEP, "the cursor stands on the step with no note");
+    play(&mut window, &[C1 + 2 * OCTAVE]);
+    let document = &window.session.document;
+    let drum_octave = document.setlist().get(&DEFAULT_DRUM_OCTAVE);
+    let pattern = document.setlist().pattern(HIT_BEAT).expect("the beat");
+    let octave = value(pattern, PatternRowWords::OCTAVE, step).and_then(Data::as_whole);
+    assert_eq!(octave, Some(i128::from(drum_octave)), "the key is written in the drum octave");
+    let pitch = Roll::of(document.scope(), HIT_BEAT).pitch_of(step);
+    assert_eq!(pitch, Some(i64::from(C1)), "the step plays the drum's C");
 }

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keys played together on a MIDI keyboard written at a pattern's step through a scale, as one operation: one key as
 //! the step's note, several as the chord the Chord row names, by its root and inversion; a chord the Chord row cannot
-//! name as its lowest key alone, saying so.
+//! name as its lowest key alone, saying so. A drum's key is written in the set's drum octave, whatever its own.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
@@ -21,6 +21,7 @@ use crate::fundamentals::fixed_chords::FIXED_CHORDS;
 use crate::objects::pattern::note_edits::{note_sizes, NoteSizes};
 use crate::objects::pattern::notes::{self, NoteSpan, StepNote};
 use crate::objects::pattern::{Pattern, MAX_STEPS};
+use crate::objects::setlist::shown::drum_key;
 
 /// Keys played together, by their MIDI note numbers, to be written at a step of a pattern in a scale, in the rows view
 /// on the step alone, on the piano roll as a note of the Entry size.
@@ -67,7 +68,7 @@ fn write_played_keys(scope: &mut EditScope<'_>, played: &PlayedKeys) -> Result<O
         .then(|| Status::Told(messages::MSG_CHORD_NOT_RECOGNIZED.to_string()));
     let root = chord.as_ref().map_or(lowest, |chord| chord.root);
     let note = match is_drum {
-        true => StepNote::from_drum_key(root),
+        true => StepNote::from_drum_key(drum_key(scope.setlist, root)),
         false => step_note(played.scale.as_ref(), root),
     };
     let (Some(note), Some(sizes)) = (note, note_sizes(scope, &played.name)) else {

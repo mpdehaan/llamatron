@@ -1,6 +1,6 @@
 # llamatron: two drum voice tracks, the first a drum machine's drum whose hit rings out on its own, the second a drum
 # played by voices that last as long as their notes, each playing a beat of its own, a built-in kit's track playing a
-# kit's beat, and a melodic track's tune.
+# kit's beat, a built-in kit of thirteen voices, and a melodic track's tune.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -37,6 +37,28 @@ songs:
       - { id: 2, name: hit drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: drum } } } }
       - { id: 3, name: voiced drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: glitch_drum } } } }
       - { id: 4, name: drum kit, track_type: kit, instrument: { sound_engine: built_in, sound: { oscillators: { type: kit } } } }
+      - id: 5
+        name: big kit
+        track_type: kit
+        instrument:
+          sound_engine: built_in
+          sound:
+            oscillators:
+              type: kit
+              voices:
+                - { machine: kick, note: 36 }
+                - { machine: kick, note: 35 }
+                - { machine: snare, note: 38 }
+                - { machine: karplus, note: 63 }
+                - { machine: tom, note: 45 }
+                - { machine: tom, note: 47 }
+                - { machine: tom, note: 50 }
+                - { machine: hats, note: 42 }
+                - { machine: hats, note: 46 }
+                - { machine: rim, note: 37 }
+                - { machine: clap, note: 39 }
+                - { machine: cowbell, note: 56 }
+                - { machine: rim, note: 75 }
 
     scenes:
       - { id: 1, name: one }

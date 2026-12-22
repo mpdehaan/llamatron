@@ -8,6 +8,7 @@
 use llamatron_backend::constants::wire;
 use llamatron_backend::protocol::live::OpenedPort;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_math::Rational;
 use llamatron_midi::PAN_CONTROL;
@@ -15,7 +16,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
@@ -50,13 +51,14 @@ struct HeldKey {
 }
 
 /// What a key is sounded through: the route, the track whose instrument it is where it has one, the built-in sound
-/// the route's synth plays, none for an instrument outside llamatron, and the instrument, which says the note each key
-/// plays on it.
+/// the route's synth plays, none for an instrument outside llamatron, and the instrument with the kind of track it
+/// plays on, which say the note each key plays on it.
 struct KeyRoute {
     route: TrackOutput,
     track: Option<TrackId>,
     sound: Option<Data>,
     instrument: Instrument,
+    kind: TrackType,
 }
 
 /// The keys sounding, the sender they sound on while it is open, the port it is open on, the route they last sounded
@@ -83,7 +85,7 @@ impl HeldKeys {
         key: SoundingKey,
     ) -> Result<(), PlaybackError> {
         let found = key_route(document, listened)?;
-        let note = found.instrument.key_note(i64::from(key.note));
+        let note = found.instrument.key_note(i64::from(key.note), found.kind, document.setlist());
         let Some(note) = note.and_then(|note| u8::try_from(note).ok()) else { return Ok(()) };
         self.open_on(&found.route)?;
         if self.route.as_ref() != Some(&found.route) {
@@ -260,26 +262,25 @@ fn keys_track() -> TrackId {
 /// the one a MIDI input is tried on through FluidSynth's piano where FluidSynth is installed, else Basic (3640 A).
 /// Refused, by the instrument's key, where the set holds no such instrument, and where its sound cannot be compiled.
 fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, PlaybackError> {
-    let (held, name, track, is_drum) = match listened {
+    let (held, name, track, kind) = match listened {
         ListenInstrument::Held(key) => {
             let track = InstrumentOwner::of_key(key).map(|owner| owner.track);
             let song = document.song();
-            let is_drum =
-                track.and_then(|track| song.track(track)).is_some_and(|held| held.is_drum());
+            let kind = track
+                .and_then(|track| song.track(track))
+                .map_or(TrackType::Normal, |held| held.get(&TRACK_TYPE));
             let held =
                 instrument(document, key).cloned().ok_or_else(|| PlaybackError::not_found(key))?;
-            (held, key.clone(), track, is_drum)
+            (held, key.clone(), track, kind)
         }
-        ListenInstrument::New(kind) => {
-            (Instrument::starting(*kind), String::new(), None, kind.is_drum())
-        }
-        ListenInstrument::Trial => (trial_instrument(), String::new(), None, false),
+        ListenInstrument::New(kind) => (Instrument::starting(*kind), String::new(), None, *kind),
+        ListenInstrument::Trial => (trial_instrument(), String::new(), None, TrackType::Normal),
     };
     if !held.is_built_in() {
-        let route = outside_route(Some(&held), is_drum);
-        return Ok(KeyRoute { route, track, sound: None, instrument: held });
+        let route = outside_route(Some(&held), kind.is_drum());
+        return Ok(KeyRoute { route, track, sound: None, instrument: held, kind });
     }
     let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held))?;
     let route = built_in_route(&name, KEYS_SYNTH);
-    Ok(KeyRoute { route, track, sound: Some(sound), instrument: held })
+    Ok(KeyRoute { route, track, sound: Some(sound), instrument: held, kind })
 }

@@ -45,8 +45,9 @@ nothing into it.
 In the pattern editor, a key writes a note where the cursor stands once every
 key is let go. In the Grid it writes the step's Degree, `#/b` and Octave. On
 the [piano roll](PATTERNS.md#piano-roll) it writes a note of the Entry size.
-On a drum voice pattern it writes the step's Note. Each entry is one undo
-step. How hard a key is struck is not written.
+On a drum voice pattern it writes the step's Note in the set's Drum octave,
+whatever octave the key is in, so that any C writes the C the drum plays as
+C1. Each entry is one undo step. How hard a key is struck is not written.
 
 | Recording | What happens after an entry |
 | --- | --- |
@@ -88,8 +89,12 @@ play the instrument of the track whose header or clip the cursor is on, in
 the same way. A change to the instrument's sound made while a key is held
 reaches that key at once, without pressing it again.
 
-On a MechaDrum kit, the keys play the kit's voices in the order the kit
-lists them, one voice a key, from C1 (MIDI note 36) up. C1 plays the first
-kick, C#1 the second voice, and so on. The keys below C1 and past the last
-voice play nothing. On a drum voice track, each key plays the drum a half step
-higher than the key below it, and C1 plays it as the pattern's C1 does.
+On a drum track, the octave a key is in makes no difference, so the drums
+sound right whatever octave the keyboard plays in. On a drum voice track, a
+key plays the drum in the set's Drum octave, so that any C plays the drum as
+C1 (MIDI note 36) does. On a MechaDrum kit, the keys play the kit's voices in
+the order the kit lists them. Any C plays the first voice, the kick, any C#
+the second, and so on up to B, the twelfth. On a kit of more than twelve
+voices, the keys from C2 up play the voices past the twelfth, C2 the
+thirteenth, C#2 the fourteenth, and so on. Every other track plays each key's
+own note.

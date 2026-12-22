@@ -21,6 +21,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::MAX_CC_VALUE;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
@@ -44,10 +45,25 @@ pub use crate::objects::instrument::settings::{
 };
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
+use crate::objects::setlist::shown::drum_key;
+use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
 
-/// The key of a MIDI keyboard that plays a built-in kit's first voice: C1, where General MIDI puts the bass drum.
+/// The key of a MIDI keyboard that plays a built-in kit's first voice in its own octave: C1, where General MIDI puts
+/// the bass drum; the keys counted up from it play the voices past an octave's twelve.
 pub const FIRST_KIT_VOICE_KEY: i64 = GmDrum::KICK;
+
+/// The place, from 0, of the voice of a built-in kit of a number of voices that a key plays (3932 A): its place in the
+/// count of keys up from C1 where that reaches a voice past the twelfth, else its place in its octave, so that any C
+/// plays the first voice and any C# the second.
+fn kit_voice_place(key: i64, voice_count: usize) -> usize {
+    let counted = usize::try_from(key - FIRST_KIT_VOICE_KEY).ok();
+    let octave = HALF_STEPS_PER_OCTAVE as usize;
+    match counted.filter(|place| (octave..voice_count).contains(place)) {
+        Some(place) => place,
+        None => key.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize,
+    }
+}
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]
@@ -256,17 +272,21 @@ impl Instrument {
         self.set(&KEYSWITCHES, map)
     }
 
-    /// The note a key of a MIDI keyboard plays on it: on a built-in kit, the note of the kit's voice in the key's place
-    /// counted up from C1, its first voice's key (3893 A), none for a key below it or past the kit's last voice; on any
-    /// other instrument, the key's own.
-    pub fn key_note(&self, key: i64) -> Option<i64> {
+    /// The note a key of a MIDI keyboard plays on it, on a track of a kind, whatever the key's octave where the track
+    /// plays drums: on a built-in kit, the note of the kit's voice the key plays (`kit_voice_place`), none past its last
+    /// voice; on a drum voice track, the key's letter in the set's drum octave (3931 A); else the key's own.
+    pub fn key_note(&self, key: i64, track: TrackType, setlist: &Setlist) -> Option<i64> {
         let sound = sound::Sound::of(self);
         let is_kit = oscillators::plays(&sound.part_type(spec::OSCILLATORS)) == Polyphony::Kit;
-        if !self.is_built_in() || !is_kit {
-            return Some(key);
+        if self.is_built_in() && is_kit {
+            let kit = Kit::of(&sound.part(spec::OSCILLATORS));
+            let place = kit_voice_place(key, kit.voices().items.len());
+            return kit.voice(place + 1)?.own(&kit::NOTE);
         }
-        let number = usize::try_from(key - FIRST_KIT_VOICE_KEY + 1).ok()?;
-        Kit::of(&sound.part(spec::OSCILLATORS)).voice(number)?.own(&kit::NOTE)
+        match track {
+            TrackType::Drum => Some(drum_key(setlist, key)),
+            TrackType::Normal | TrackType::Kit => Some(key),
+        }
     }
 
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.

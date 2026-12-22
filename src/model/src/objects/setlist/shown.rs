@@ -37,3 +37,9 @@ pub fn sorted_names(names: &[String]) -> Vec<String> {
 pub fn drums_from(setlist: &Setlist) -> i64 {
     setlist.get(&setlist::DEFAULT_DRUM_OCTAVE) * HALF_STEPS_PER_OCTAVE
 }
+
+/// The note a key of a MIDI keyboard plays a drum voice at, whatever the key's octave: its letter in the set's drum
+/// octave, the drum's own, so that any C plays the drum as its pattern's C does (3931 A).
+pub fn drum_key(setlist: &Setlist, key: i64) -> i64 {
+    drums_from(setlist) + key.rem_euclid(HALF_STEPS_PER_OCTAVE)
+}
