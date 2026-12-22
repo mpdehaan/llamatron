@@ -14,6 +14,7 @@ mod pickers;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::FIXTURES;
@@ -255,8 +256,25 @@ pub(super) struct UiChange {
     global: GlobalSettings,
 }
 
-/// What a walk found: what went wrong, the inputs sent, and the settings entered.
-type UiWalkFindings = (Vec<String>, usize, BTreeSet<String>);
+/// The settings a test's walk has entered, one list shared among the threads that walk its tabs.
+#[derive(Default)]
+pub(super) struct UiEnteredSettings {
+    names: Mutex<BTreeSet<String>>,
+}
+
+impl UiEnteredSettings {
+    /// Add a setting about to be entered; false where a thread of the walk has entered it already.
+    pub(super) fn insert(&self, name: String) -> bool {
+        self.names.lock().unwrap_or_else(PoisonError::into_inner).insert(name)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.names.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
+    }
+}
+
+/// What a walk found: what went wrong, and the inputs sent.
+type UiWalkFindings = (Vec<String>, usize);
 
 /// A tab of a kind of page not met before, to be walked: the set it is on, by its place among the sets walked, the page
 /// as it shows that tab, and the name its problems carry.
@@ -267,24 +285,24 @@ struct UiUnmetTab {
 }
 
 /// Every page of a kind on every set walked, each tab of a kind of page not met before: the tabs are found in turn,
-/// then walked side by side, a thread a core, each taking the next tab left until none is.
-fn walk_kind(kind: UiWalkedKind) -> UiWalkFindings {
+/// then walked side by side, a thread a core, each taking the next tab left until none is, the settings entered added
+/// to the walk's one list.
+fn walk_kind(kind: UiWalkedKind, entered: &UiEnteredSettings) -> UiWalkFindings {
     let (tabs, mut problems, mut inputs) = unmet_tabs(kind);
     let next = AtomicUsize::new(0);
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     let walked: Vec<UiWalkFindings> = std::thread::scope(|scope| {
-        let threads: Vec<_> =
-            (0..cores.min(tabs.len())).map(|_| scope.spawn(|| walk_tabs(&tabs, &next))).collect();
+        let threads: Vec<_> = (0..cores.min(tabs.len()))
+            .map(|_| scope.spawn(|| walk_tabs(&tabs, &next, entered)))
+            .collect();
         let ended = threads.into_iter().map(|thread| thread.join());
         ended.map(|found| found.unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
     });
-    let mut settings = BTreeSet::new();
-    for (mut found, sent, entered) in walked {
+    for (mut found, sent) in walked {
         problems.append(&mut found);
         inputs += sent;
-        settings.extend(entered);
     }
-    (problems, inputs, settings)
+    (problems, inputs)
 }
 
 /// Every tab of a kind of page not met before on every set walked, each page opened as a person opens it and its tabs
@@ -337,9 +355,12 @@ fn page_unmet_tabs(
 
 /// The tabs a thread walks, each the next left, on a window of its set, one window a set, each page opened as a person
 /// opens it.
-fn walk_tabs(tabs: &[UiUnmetTab], next: &AtomicUsize) -> UiWalkFindings {
+fn walk_tabs(
+    tabs: &[UiUnmetTab],
+    next: &AtomicUsize,
+    entered: &UiEnteredSettings,
+) -> UiWalkFindings {
     let mut walks: BTreeMap<usize, UiPageWalk> = BTreeMap::new();
-    let mut settings = BTreeSet::new();
     while let Some(tab) = tabs.get(next.fetch_add(1, Ordering::Relaxed)) {
         let walk = walks.entry(tab.set).or_insert_with(|| UiPageWalk::new(tab.set));
         let address = &tab.visit.address;
@@ -347,14 +368,14 @@ fn walk_tabs(tabs: &[UiUnmetTab], next: &AtomicUsize) -> UiWalkFindings {
         walk.window.show_arrange();
         assert!(*address == PageAddress::Arrange || walk.window.open(address.clone()));
         *walk.window.session.navigation.trail_mut().top_mut() = tab.visit.clone();
-        walk_tab(walk, address, &mut settings);
+        walk_tab(walk, address, entered);
     }
     let (mut problems, mut inputs) = (Vec::new(), 0);
     for mut walk in walks.into_values() {
         problems.append(&mut walk.problems);
         inputs += walk.inputs;
     }
-    (problems, inputs, settings)
+    (problems, inputs)
 }
 
 /// Every tab of the page shown, each clicked in turn as a person does; one of None for a page of no tabs.
@@ -400,7 +421,7 @@ fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
 }
 
 /// Every check of one tab, each leaving the window on the tab again with nothing open and the set as it was.
-fn walk_tab(walk: &mut UiPageWalk, address: &PageAddress, settings: &mut BTreeSet<String>) {
+fn walk_tab(walk: &mut UiPageWalk, address: &PageAddress, entered: &UiEnteredSettings) {
     let visit = walk.window.session.navigation.trail().top().clone();
     let before = walk.window.session.document.setlist().clone();
     tab_shape_problems(walk, address);
@@ -410,7 +431,7 @@ fn walk_tab(walk: &mut UiPageWalk, address: &PageAddress, settings: &mut BTreeSe
         check(walk, address);
         walk.return_to(&visit);
     }
-    fields::walk(walk, settings);
+    fields::walk(walk, entered);
     walk.return_to(&visit);
     double_click_problems(walk, &visit);
     walk.return_to(&visit);
@@ -550,7 +571,8 @@ fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
 
 /// Walk every page of a kind, failing with every problem met.
 fn assert_walked(kind: UiWalkedKind) {
-    let (problems, inputs, entered) = walk_kind(kind);
+    let entered = UiEnteredSettings::default();
+    let (problems, inputs) = walk_kind(kind, &entered);
     assert!(inputs > 0, "{kind:?}: the walk sent no input");
     let is_arrange = kind == UiWalkedKind::Arrange;
     assert!(is_arrange || !entered.is_empty(), "{kind:?}: the walk entered no setting");

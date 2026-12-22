@@ -32,7 +32,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
-use super::{UiChange, UiPageWalk};
+use super::{UiChange, UiEnteredSettings, UiPageWalk};
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -117,7 +117,7 @@ impl UiWalkedSetting {
 
 /// Every field of the tab: a setting entered as its declaration says, a switch of a row of names flipped, and every
 /// other one of a fixed text, of a page of its own or of several choices; the settings entered are added to a list.
-pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
+pub(super) fn walk(walk: &mut UiPageWalk, entered: &UiEnteredSettings) {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
     let page = page.clone();
     let columns = page.groups.iter().flat_map(|group| &group.columns);
@@ -191,7 +191,7 @@ fn walk_setting(
     walk: &mut UiPageWalk,
     field: &UiWalkedSetting,
     control: &UiFieldControl,
-    entered: &mut BTreeSet<String>,
+    entered: &UiEnteredSettings,
 ) {
     let at = field.at();
     let Some(row) = walk.row(field) else {
@@ -554,7 +554,7 @@ fn pick_every_choice(
     walk: &mut UiPageWalk,
     field: &UiWalkedSetting,
     row: &ResolvedRow,
-    entered: &mut BTreeSet<String>,
+    entered: &UiEnteredSettings,
 ) {
     let picker = FieldPicker::of(row);
     let offered: BTreeSet<String> = row.choice_values().unwrap_or_default().into_iter().collect();
@@ -609,7 +609,7 @@ fn enter_brought(
     walk: &mut UiPageWalk,
     (field, at, key): (&UiWalkedSetting, usize, &Option<String>),
     shown_before: &BTreeSet<String>,
-    entered: &mut BTreeSet<String>,
+    entered: &UiEnteredSettings,
 ) {
     let change = walk.begin(format!("{key:?} picked for its own fields"));
     if pick(walk, field, at) {
