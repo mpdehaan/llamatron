@@ -26,7 +26,7 @@ use crate::objects::pattern::gate_dots::gate_modifier;
 use crate::objects::pattern::rows::MAX_GATE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{KIND, ROOT};
-use crate::objects::scene::{self, Scene};
+use crate::objects::scene::Scene;
 use crate::objects::setlist::uses::clip_slots_naming;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
@@ -137,9 +137,7 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
 
 /// The scale a clip plays in: its own, else its scene's, else its song's; none where none of them names one.
 fn clip_scale(song: &Song, scene: &Scene, clip: &ClipSlot) -> Option<String> {
-    let from_song = || song.own(&song::SCALE);
-    let from_above = || scene.own(&scene::SCALE).or_else(from_song);
-    clip.own(&clip::SCALE).or_else(from_above)
+    clip.own(&clip::SCALE).or_else(|| scene.scale_in(song))
 }
 
 /// The scale a clip of a song plays a pattern in; none where the song has no such clip or it does not play the pattern.

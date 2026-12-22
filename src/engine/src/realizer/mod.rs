@@ -73,7 +73,7 @@ impl SceneRepeat<'_> {
     pub(crate) fn write_out(song: &Song) -> Vec<SceneRepeat<'_>> {
         let mut written = Vec::new();
         for (index, scene) in song.scenes().iter().enumerate() {
-            let scale_name = scene.own(&scene::SCALE).or_else(|| song.own(&song::SCALE));
+            let scale_name = scene.scale_in(song);
             let repeat = scene.get(&scene::REPEAT);
             for play in 0..repeat {
                 let mut name = song.scene_own_name(index);

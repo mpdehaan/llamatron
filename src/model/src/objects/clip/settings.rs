@@ -47,7 +47,7 @@ pub use crate::objects::scene::{
     ARTICULATE, DENSITY, GENERATORS, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::objects::setlist::{self, Setlist};
-use crate::objects::song::{self, Song};
+use crate::objects::song::Song;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::{
     as_value_of, check_settings_map, check_track_id, refused, refused_unless, Blank, KnownNames,
@@ -354,8 +354,7 @@ fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
 /// The scene's scale, else the song's, else no scale.
 fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let scene = around.song.scenes().get(around.scene);
-    let scale =
-        scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.own(&song::SCALE));
+    let scale = scene.and_then(|scene| scene.scale_in(around.song));
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }
 

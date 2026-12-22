@@ -26,6 +26,7 @@ use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{item_id, with_id, SceneId, TrackId};
 use crate::objects::rename::{step_kind, Rename};
+use crate::objects::song::{self, Song};
 use crate::schema::validation::KnownNames;
 
 /// A scene: its id, its settings, and its clips, each on a track by the track's id.
@@ -66,6 +67,11 @@ impl Scene {
             Some(_) => named(words, &[(fill::NUMBER, number.into()), (fill::NAME, shown.into())]),
             None => shown.to_string(),
         }
+    }
+
+    /// The scale the scene plays in, by its name: its own, else its song's; None where neither names one.
+    pub fn scale_in(&self, song: &Song) -> Option<String> {
+        self.own(&SCALE).or_else(|| song.own(&song::SCALE))
     }
 
     /// The scene as a file writes it: its id, then its settings; its clips are the song's to write.

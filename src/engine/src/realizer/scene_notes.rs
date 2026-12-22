@@ -255,9 +255,8 @@ pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
         tempo = named(marks::MSG_SCENE_VIEW_TEMPO_RAMPS, &[(fill::TEMPO, tempo.as_str().into())]);
         tempo_source = marks::MSG_SCENE_VIEW_FROM_SCENE;
     }
-    let own_scale = scene.own(&scene::SCALE);
-    let scale = own_scale.clone().or_else(|| song.own(&song::SCALE));
-    let scale_source = if own_scale.is_some() {
+    let scale = scene.scale_in(song);
+    let scale_source = if scene.own(&scene::SCALE).is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
