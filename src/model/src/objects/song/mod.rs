@@ -481,9 +481,14 @@ impl Song {
         self.tracks.iter().map(Track::id).collect()
     }
 
+    /// A track's place in the file's order, by its id; None where the song has no such track.
+    fn track_index(&self, id: TrackId) -> Option<usize> {
+        self.tracks.iter().position(|track| track.id() == id)
+    }
+
     /// The place in the file's order just after a track.
     pub fn place_after_track(&self, track: TrackId) -> Option<usize> {
-        self.tracks.iter().position(|each| each.id() == track).map(|at| at + 1)
+        self.track_index(track).map(|at| at + 1)
     }
 
     /// The names of the tracks, which a new track's and a copy's name count up from.
@@ -527,10 +532,9 @@ impl Song {
         if self.track_type(id).is_drum() != self.track_type(onto).is_drum() {
             return Err(ValueError::new(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string()));
         }
-        let ids = self.track_ids();
-        let place = |wanted: TrackId| ids.iter().position(|each| *each == wanted);
-        let before = if place(id) <= place(onto) {
-            place(onto).and_then(|at| ids.get(at + 1).copied())
+        let to = self.track_index(onto);
+        let before = if self.track_index(id) <= to {
+            to.and_then(|at| self.tracks.get(at + 1)).map(Track::id)
         } else {
             Some(onto)
         };
@@ -543,13 +547,11 @@ impl Song {
     /// Move a track to just before another in the file's order, or to the end of the file when there is none to go before,
     /// as a paste on Arrange places it; false when the track is not found.
     pub fn move_track_before(&mut self, id: TrackId, before: Option<TrackId>) -> bool {
-        let Some(from) = self.tracks.iter().position(|track| track.id() == id) else {
+        let Some(from) = self.track_index(id) else {
             return false;
         };
         let moved = self.tracks.remove(from);
-        let to = before
-            .and_then(|other| self.tracks.iter().position(|track| track.id() == other))
-            .unwrap_or(self.tracks.len());
+        let to = before.and_then(|other| self.track_index(other)).unwrap_or(self.tracks.len());
         self.tracks.insert(to, moved);
         true
     }
@@ -769,7 +771,7 @@ impl Song {
     /// Adds a copy of a track right after it under a new name and the lowest id no track has, with a copy of its clip in
     /// every scene; the copy's id, None where the song has no such track.
     pub fn copy_track(&mut self, id: TrackId, name: &str) -> Option<TrackId> {
-        let place = self.tracks.iter().position(|track| track.id() == id)?;
+        let place = self.track_index(id)?;
         let new = self.free_track_id();
         let mut copy = self.tracks[place].with_new_id(new);
         copy.put(&track::NAME, Some(name.to_string()));
@@ -839,7 +841,7 @@ impl Song {
     /// A track's name as it is shown and chosen, by its id: its display name among the tracks' names; empty where the
     /// song holds no such track.
     pub fn track_name(&self, id: TrackId) -> String {
-        let Some(at) = self.tracks.iter().position(|track| track.id() == id) else {
+        let Some(at) = self.track_index(id) else {
             return String::new();
         };
         let names: Vec<String> = self.tracks.iter().map(Track::name).collect();
