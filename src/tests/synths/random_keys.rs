@@ -15,6 +15,7 @@ use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_synthesis::synth::{amp, filters};
 use llamatron_tests::sounds::list;
@@ -118,7 +119,7 @@ fn event(sample: i128, kind: i64, pitch: f64, velocity: f64) -> EngineEvent {
         pitch,
         velocity,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     }
 }
 

@@ -287,7 +287,7 @@ impl Musician {
         }
     }
 
-    /// The notes the musician leans on played louder.
+    /// The notes the musician leans on played louder, and accented.
     fn lean_on(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         if self.accents == AccentedBeats::None {
             return;
@@ -304,6 +304,7 @@ impl Musician {
             };
             if leaned {
                 parts[*place].louder_by(LEANED_LOUDER);
+                parts[*place].accent();
             }
         }
     }

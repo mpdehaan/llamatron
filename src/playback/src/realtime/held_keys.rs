@@ -17,6 +17,7 @@ use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 
 use crate::error::PlaybackError;
@@ -269,7 +270,7 @@ impl HeldKeys {
             value: event.value,
             tag: ClipTag { scene: KEYS_SCENE, track: keys_track(), play: 0 },
             switch: false,
-            words_line: event.words_line,
+            details: NoteDetails { words_line: event.words_line, ..NoteDetails::default() },
         };
         sender.add(vec![event]);
     }

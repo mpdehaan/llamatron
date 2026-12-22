@@ -27,6 +27,7 @@ use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::transport::fluid_channels;
 use llamatron_playback::sound_spec::mixers_spec;
 use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 use llamatron_tests::scenarios::pattern_of;
@@ -75,7 +76,7 @@ fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
         instrument: 0,
         pitch: f64::from(sounding.note),
         velocity: f64::from(velocity),
-        words_line,
+        details: NoteDetails { words_line, ..NoteDetails::default() },
     };
     let requests = [
         RenderRequest::Mixers(mixers),

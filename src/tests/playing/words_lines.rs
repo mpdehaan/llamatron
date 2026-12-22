@@ -116,7 +116,7 @@ fn lines_of(clip: &FinishedClip) -> Vec<(Rational, u16, i64, Rational)> {
     line_notes(clip, &notes)
         .iter()
         .filter_map(|note| {
-            let said = note.words_line?;
+            let said = note.details.words_line?;
             Some((note.start, said.line, note.midi_number, said.length))
         })
         .collect()

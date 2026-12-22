@@ -21,6 +21,7 @@ use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
 use llamatron_model::objects::ids::TrackId;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::realtime::clip_notes::{self, NoteId};
 use crate::realtime::score::{PlayableSong, Replay};
@@ -276,7 +277,7 @@ impl Player {
                 value: 0,
                 tag: ClipTag { scene: FIRST_SCENE, track: *track, play: 0 },
                 switch: false,
-                words_line: None,
+                details: NoteDetails::default(),
             })
             .collect();
         if !marks.is_empty() {
@@ -703,7 +704,7 @@ impl Player {
                 value: 0,
                 tag: tag.clone(),
                 switch: false,
-                words_line: None,
+                details: NoteDetails::default(),
             })
             .collect();
         sender.add(offs);

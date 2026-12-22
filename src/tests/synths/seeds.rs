@@ -11,6 +11,7 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_tests::sounds::sent_spec;
 
 use crate::synths::testing::{
@@ -38,7 +39,7 @@ fn played_as(number: usize, seed: PlaySeed) -> Vec<f32> {
         pitch: PITCH,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     });
     let (mut left, mut right) = (vec![0.0; CHUNK * CHUNKS], vec![0.0; CHUNK * CHUNKS]);
     for (place, (left, right)) in left.chunks_mut(CHUNK).zip(right.chunks_mut(CHUNK)).enumerate() {

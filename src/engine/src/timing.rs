@@ -7,7 +7,7 @@
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::objects::choices::guitar::StrumDirection;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clip::{Clip, FinishedClip, Glides};
 use crate::error::Rendered;
@@ -126,9 +126,9 @@ pub struct NoteEvent {
     pub end: Rational,
     pub midi_number: i64,
     pub velocity: i64,
-    /// The line of Words a pass of a pattern starts, on the note that says it (`said_lines::line_notes`), which only a speech
-    /// synth hears; None for every note the clip plays and for a keyswitch.
-    pub words_line: Option<SaidLine>,
+    /// What it carries to a built-in synth: its marks, or for a note that says a line of Words (`said_lines::line_notes`),
+    /// the line; nothing for a keyswitch.
+    pub details: NoteDetails,
 }
 
 /// A clip's notes as NoteEvents, and the clip's total length.
@@ -198,7 +198,7 @@ fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational)
                     end,
                     midi_number: *midi_number,
                     velocity: note.velocity,
-                    words_line: None,
+                    details: note.marks.into(),
                 });
             }
         }
@@ -247,7 +247,7 @@ fn strummed_events(
             end: heard.end_of(&note),
             midi_number: note.midi,
             velocity: faded(note.velocity, fading),
-            words_line: None,
+            details: note.marks.into(),
         };
         if event.end > event.start {
             events.push(event);
@@ -315,7 +315,7 @@ pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteE
                 end,
                 midi_number: note.midi_number,
                 velocity: KEYSWITCH_VELOCITY,
-                words_line: None,
+                details: NoteDetails::default(),
             });
         }
     }

@@ -353,7 +353,7 @@ impl Sender for BackendSender {
                 kind: event.kind as u8,
                 number: event.number as u8,
                 value: event.value as u8,
-                words_line: event.words_line,
+                details: event.details,
             });
         }
         self.send(LiveRequest::Add(sent));
@@ -419,6 +419,7 @@ mod tests {
     use llamatron_document::testing::test_names;
     use llamatron_math::Rational;
     use llamatron_model::objects::ids::TrackId;
+    use llamatron_synthesis::synth::note_details::NoteDetails;
 
     use super::*;
     use crate::realtime::transport::{built_in_route, opened_port};
@@ -456,7 +457,7 @@ mod tests {
             value: velocity,
             tag: tag.clone(),
             switch: false,
-            words_line: None,
+            details: NoteDetails::default(),
         };
         sender.add(vec![event]);
         sender.forget(&tag, crate::realtime::player::BEFORE_EVERYTHING);

@@ -23,6 +23,7 @@ use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::texture_space::constants as texture_space;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec, shown_rows};
@@ -71,7 +72,7 @@ fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) ->
         pitch,
         velocity,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     };
     let tenths = TEMPO * TEMPO_TENTHS;
     engine.schedule(event(0, TEMPO_COARSE, 0.0, (tenths / VALUE_PART) as f64));

@@ -33,6 +33,7 @@ use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::constants::environment;
 use crate::error::PlaybackError;
@@ -380,7 +381,7 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
         }
     }
     // A note saying a line of Words is a speech synth's alone.
-    for note in timed.notes.iter().filter(|note| note.words_line.is_none()) {
+    for note in timed.notes.iter().filter(|note| note.details.words_line.is_none()) {
         let kind = if note.velocity == 0 { NOTE_OFF_STATUS } else { NOTE_ON_STATUS };
         midi.push(at(note.seconds, kind, note.pitch, note.velocity));
     }
@@ -400,7 +401,7 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
 }
 
 /// A track's clip starts, notes, endings, tempos and fades' gains as the backend takes notes: seconds, kind,
-/// instrument, pitch and velocity, and a note's start the line of Words it says.
+/// instrument, pitch and velocity, and a note's details.
 fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
     let note = |seconds: f64, kind: i64, pitch: i64, velocity: i64| ScheduledNote {
         seconds,
@@ -408,7 +409,7 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
         instrument,
         pitch: pitch as f64,
         velocity: velocity as f64,
-        words_line: None,
+        details: NoteDetails::default(),
     };
     let song_start = 0.0;
     let mut notes = vec![note(song_start, PLAY_STARTED, 0, 0)];
@@ -416,7 +417,7 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
     for timed_note in &timed.notes {
         let kind = if timed_note.velocity == 0 { NOTE_OFF } else { NOTE_ON };
         let struck = note(timed_note.seconds, kind, timed_note.pitch, timed_note.velocity);
-        notes.push(ScheduledNote { words_line: timed_note.words_line, ..struck });
+        notes.push(ScheduledNote { details: timed_note.details, ..struck });
     }
     notes.extend(timed.endings.iter().map(|when| note(*when, ALL_OFF, 0, 0)));
     notes.extend(

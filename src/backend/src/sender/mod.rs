@@ -127,6 +127,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
 #[cfg(test)]
 mod tests {
     use llamatron_midi::{NOTE_OFF, NOTE_ON};
+    use llamatron_synthesis::synth::note_details::NoteDetails;
     use outputs::PortOutput;
 
     use super::*;
@@ -150,7 +151,7 @@ mod tests {
             kind: NOTE_ON,
             number: PITCH,
             value: VELOCITY,
-            words_line: None,
+            details: NoteDetails::default(),
         }]);
         let long_after = 50.0;
         engine.add(vec![TimedEvent {
@@ -161,7 +162,7 @@ mod tests {
             kind: NOTE_OFF,
             number: PITCH,
             value: 0,
-            words_line: None,
+            details: NoteDetails::default(),
         }]);
         engine.send_due();
         engine.stop_tag(1);

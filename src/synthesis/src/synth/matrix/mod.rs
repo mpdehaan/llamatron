@@ -441,6 +441,9 @@ pub struct SourceValues {
     /// Each Snail's outputs, by its slot, those the matrix reads.
     pub snails: [[f64; OUTPUT_COUNT]; LFO_COUNT],
     pub velocity: f64,
+    /// How far the note's accent and its glide are on, from 0 to 1.
+    pub accent: f64,
+    pub glide: f64,
     pub random: f64,
     /// The voice's oscillator a sample before, from -1 to 1.
     pub oscillator: f64,

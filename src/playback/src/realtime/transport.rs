@@ -36,6 +36,7 @@ use llamatron_strings::{errors, fill, marks, messages, named};
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clock::clock;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
@@ -882,7 +883,7 @@ fn program_changes(
             value: 0,
             tag: ClipTag { scene: EDIT_SCENE, track: *track, play: 0 },
             switch: false,
-            words_line: None,
+            details: NoteDetails::default(),
         });
     }
     changes

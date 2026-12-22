@@ -19,6 +19,7 @@ use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::dsp::PlaySeed;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows};
 
@@ -114,7 +115,7 @@ fn heard_in_play(sound: &Data, notes: &[(f64, i64)], seed: PlaySeed) -> KitStere
             pitch,
             velocity: VELOCITY,
             hit: hits.hit(&struck, RATE),
-            words_line: None,
+            details: NoteDetails::default(),
         });
     }
     let mut heard =

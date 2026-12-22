@@ -42,6 +42,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::clip::ControlChange;
 use crate::error::{refused, Rendered};
@@ -532,7 +533,9 @@ impl<'a> PatternPlayer<'a> {
                 let place = ScalePlace { octave, shift };
                 sound = self.voiced(sound, values, place)?;
             }
-            slices.push(sound);
+            let marks =
+                NoteMarks { accent: values.accent, glide: slice.glide == NoteGlide::IntoNext };
+            slices.push(sound.marked(marks));
         }
         // A step whose statement mutes it isn't heard, so a ratchet sounds all its slices or none; counting plays every slice.
         if !heard {
@@ -560,6 +563,7 @@ impl<'a> PatternPlayer<'a> {
             midi: number,
             velocity,
             glide,
+            marks: NoteMarks::default(),
             name: SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         };
         let scale = if drum { None } else { self.clip_scale.as_ref() };

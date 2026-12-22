@@ -6,7 +6,7 @@
 use std::cmp::Ordering;
 
 use llamatron_synthesis::drums::HitSamples;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::constants::wire::event::NOTE_OFF;
 use crate::fluid::Fluid;
@@ -63,9 +63,9 @@ pub struct EngineEvent {
     pub pitch: f64,
     pub velocity: f64,
     pub hit: Option<HitSamples>,
-    /// The line of Words a bar line starts, which only a speech synth says, its note's pitch the one the line starts
-    /// at; None for every other note and every event that is not a note's start.
-    pub words_line: Option<SaidLine>,
+    /// What a note carries beside its pitch and velocity, the pitch of one that says a line of Words the one the line
+    /// starts at; nothing for an event that is no note's.
+    pub details: NoteDetails,
 }
 
 impl EngineEvent {

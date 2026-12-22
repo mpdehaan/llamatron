@@ -1,18 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Timing generator: four rows of steps, each with
-//! its own step and amount. Its Glide holds a single note starting on a lit step into a next note of another pitch, and its
-//! Shorten plays such a note for a share of its length, both as a step of the clip's generators; its Rush and Drag move the notes on their
-//! lit steps early or late after every generator has run, on top of the groove.
+//! The Timing generator: four rows of steps, each with its own step and amount. Its Glide marks every note starting on a
+//! lit step as gliding and, where the instrument's Glide is on, holds a single one into a next note of another pitch,
+//! and its Shorten plays a single note for a share of its length, both as a step of the clip's generators; its Rush and
+//! Drag move the notes on their lit steps early or late after every generator has run, on top of the groove.
 
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{
     glide_amount, part_share, part_step, part_steps, TimingPart,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
-use crate::clip::Clip;
+use crate::clip::{Clip, Glides};
 use crate::error::Rendered;
 use crate::sound::{NoteSound, Playable};
 
@@ -49,10 +50,11 @@ enum NoteChange {
     Shorten(Rational),
 }
 
-/// Glide and then Shorten, the parts that change notes, each a lit row.
+/// Glide and then Shorten, the parts that change notes, each a lit row, and whether the track's instrument plays glides.
 pub(crate) struct TimingGenerator {
     rows: Vec<(StepRow, NoteChange)>,
     offset: Rational,
+    glides: Glides,
 }
 
 impl TimingGenerator {
@@ -70,18 +72,23 @@ impl TimingGenerator {
             let shorten = part_share(settings, TimingPart::Shorten);
             rows.push((row, NoteChange::Shorten(shorten)));
         }
-        Ok(TimingGenerator { rows, offset })
+        Ok(TimingGenerator { rows, offset, glides: Glides::Played })
     }
 
-    /// The generator without its Glide row, for a track whose instrument has Glide off, where a glide plays nothing.
-    pub(crate) fn without_glide(mut self) -> TimingGenerator {
-        self.rows.retain(|(_, change)| !matches!(change, NoteChange::Glide(_)));
-        self
+    /// The generator for a track whose instrument plays glides or ignores them, where a glide only marks its notes.
+    pub(crate) fn with_glides(self, glides: Glides) -> TimingGenerator {
+        TimingGenerator { glides, ..self }
     }
 
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut sounds = clip.resolved_sounds()?;
         for (row, change) in &self.rows {
+            if let NoteChange::Glide(_) = change {
+                sounds = self.glide_marked(row, sounds);
+                if self.glides == Glides::Ignored {
+                    continue;
+                }
+            }
             let mut result = Vec::new();
             let mut now = Rational::ZERO;
             for (place, sound) in sounds.iter().enumerate() {
@@ -96,6 +103,19 @@ impl TimingGenerator {
             sounds = result;
         }
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
+    }
+
+    /// The sounds with every note starting on a lit step of the Glide row marked as gliding.
+    fn glide_marked(&self, row: &StepRow, sounds: Vec<Playable>) -> Vec<Playable> {
+        let marks_at =
+            |time| NoteMarks { glide: row.is_on(time, self.offset), ..NoteMarks::default() };
+        let mut now = Rational::ZERO;
+        let marked = |sound: Playable| {
+            let start = now;
+            now = now + sound.place();
+            sound.marked_by(start, &marks_at)
+        };
+        sounds.into_iter().map(marked).collect()
     }
 }
 

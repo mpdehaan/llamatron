@@ -24,6 +24,7 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::synth::matrix::Source;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
@@ -104,7 +105,7 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     };
     engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
     engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));
@@ -482,7 +483,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             pitch,
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
-            words_line: None,
+            details: NoteDetails::default(),
         };
         engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
         engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));

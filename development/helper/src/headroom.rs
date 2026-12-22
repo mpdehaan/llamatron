@@ -32,6 +32,7 @@ use llamatron_synthesis::effects::EFFECT_BLOCKS;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
@@ -301,7 +302,10 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
                 pitch: base + step,
                 velocity: VELOCITY,
                 hit: None,
-                words_line,
+                details: NoteDetails {
+                    words_line,
+                    ..NoteDetails::default()
+                },
             };
             // Each note also starts the line, which only a speech synth says, the note then steering its pitch.
             if kind == NOTE_ON {

@@ -347,6 +347,8 @@ fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_synthesis::synth::note_details::NoteDetails;
+
     use super::*;
     use crate::daemon::BackendAnswers;
     use crate::protocol::answers::PortRecording;
@@ -393,7 +395,7 @@ mod tests {
             kind: NOTE_ON,
             number: PITCH,
             value: VELOCITY,
-            words_line: None,
+            details: NoteDetails::default(),
         };
         requests.send(LiveRequest::Open(setup)).expect("the sender takes its ports");
         let opened = wait_for("the sender to open", || answers.try_recv().ok());

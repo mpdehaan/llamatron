@@ -21,7 +21,7 @@ use llamatron_midi::{
     ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
 };
 use llamatron_synthesis::dsp::HIGHEST_NOTE;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
 use crate::constants::wire::NO_VELOCITY;
@@ -56,8 +56,7 @@ impl EventBytes {
 }
 
 /// One event: its seconds on the timeline, its play's tag, its port's place, its channel, kind, number and value, and
-/// for a note's start the line of its pattern's Words it says, which only a built-in speech synth reads and no MIDI
-/// message carries.
+/// what a note carries to a built-in synth, which no MIDI message holds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimedEvent {
     pub seconds: f64,
@@ -67,7 +66,7 @@ pub struct TimedEvent {
     pub kind: u8,
     pub number: u8,
     pub value: u8,
-    pub words_line: Option<SaidLine>,
+    pub details: NoteDetails,
 }
 
 impl TimedEvent {

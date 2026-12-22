@@ -102,6 +102,7 @@ mod tests {
     use llamatron_model::values::scale::ScaleType;
     use llamatron_model::values::tables::note::NoteName;
     use llamatron_music_theory::constants::units::{MAJOR_THIRD, PERFECT_FIFTH};
+    use llamatron_synthesis::synth::note_details::NoteMarks;
 
     use super::*;
     use crate::sound::NoteGlide;
@@ -121,6 +122,7 @@ mod tests {
             midi: MIDDLE_OCTAVE * HALF_STEPS_PER_OCTAVE,
             velocity: WRITTEN_VELOCITY,
             glide: NoteGlide::Off,
+            marks: NoteMarks::default(),
             name: NoteName::C,
         }
     }

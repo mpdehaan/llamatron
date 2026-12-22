@@ -28,7 +28,7 @@ use llamatron_strings::errors;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::chord_source::ChordSource;
-use crate::clip::{Clip, ControlChange};
+use crate::clip::{Clip, ControlChange, Glides};
 use crate::error::{refused, RenderError, Rendered};
 use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
@@ -325,11 +325,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     bar,
                     continuation.offset,
                 )?;
-                if self.realizer.glides_on(self.track) {
-                    Generator::Timing(timing)
-                } else {
-                    Generator::Timing(timing.without_glide())
-                }
+                let glides = Glides::of(self.realizer.glides_on(self.track));
+                Generator::Timing(timing.with_glides(glides))
             }
             // A shape works on the finished clip and a Hocket deals its notes out as the clip is finished: neither runs as
             // a step of the clip's generators.

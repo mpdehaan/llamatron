@@ -12,6 +12,7 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::FULL_PERCENT;
 
 use super::*;
@@ -108,7 +109,7 @@ fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
         pitch,
         velocity,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     }
 }
 

@@ -7,6 +7,7 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::sound::{NoteSound, Playable};
 
@@ -92,6 +93,12 @@ impl ClipEvent {
             Playable::Note(note) => Playable::Note(louder(note, steps)),
             other => other.clone(),
         };
+    }
+
+    /// Mark every note of the sound accented.
+    pub(crate) fn accent(&mut self) {
+        let accented = NoteMarks { accent: true, ..NoteMarks::default() };
+        self.sound = self.sound.clone().marked(accented);
     }
 
     /// The sounds that take this one's place: itself as heard, held where it outlasts its place and followed by a rest where

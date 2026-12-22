@@ -9,12 +9,14 @@ use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::note_details::{MarkLevels, NoteMarks};
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 use llamatron_synthesis::synth::oscillators::speech::SpokenLine;
 use llamatron_synthesis::synth::oscillators::OscillatorState;
 
 /// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
-/// it starts at, its level from 0 to 1, a drum's hit where it plays one, and the line of its pattern's Words it says.
+/// it starts at, its level from 0 to 1, a drum's hit where it plays one, the line of its pattern's Words it says, and its
+/// marks.
 pub struct NoteStart {
     pub id: u64,
     pub instrument: usize,
@@ -23,6 +25,7 @@ pub struct NoteStart {
     pub level: f64,
     pub hit: Option<HitSamples>,
     pub words_line: Option<SpokenLine>,
+    pub marks: NoteMarks,
 }
 
 /// A sounding note.
@@ -39,6 +42,9 @@ pub struct Voice {
     pub(crate) release_due: Option<i64>,
     pub(crate) cut_at: Option<i64>,
     pub(crate) level: f64,
+    /// The marks of the note it started with, which a note it slides to leaves as they are, as its level.
+    pub(crate) marks: NoteMarks,
+    pub(super) mark_levels: MarkLevels,
     pub(crate) silent: bool,
     pub(crate) hit: Option<HitSamples>,
     pub(super) oscillator: OscillatorState,
@@ -80,8 +86,8 @@ impl Voice {
     }
 
     /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
-    /// filter and its Key LFOs, so that a restruck voice neither clicks nor restarts its waves; its envelopes restart
-    /// from where the old one's had reached by their own types (Patch::restrike).
+    /// filter, its Key LFOs and its marks' levels, so that a restruck voice neither clicks nor restarts its waves; its
+    /// envelopes restart from where the old one's had reached by their own types (Patch::restrike).
     pub(crate) fn restrike_from(&mut self, old: &Voice) {
         // The note says its own line, never the one the voice it takes over was saying.
         let words_line = self.oscillator.words_line;
@@ -92,6 +98,7 @@ impl Voice {
         self.amp = old.amp;
         self.right_amp = old.right_amp;
         self.lfo_cycles = old.lfo_cycles;
+        self.mark_levels.carry(&old.mark_levels);
         self.last_wave = old.last_wave;
         self.reach = old.reach;
     }
@@ -105,7 +112,7 @@ impl Voice {
     }
 
     pub fn new(struck: NoteStart) -> Voice {
-        let NoteStart { id, pitch, start, level, hit, words_line, .. } = struck;
+        let NoteStart { id, pitch, start, level, hit, words_line, marks, .. } = struck;
         let mut oscillator = OscillatorState::default();
         oscillator.words_line = words_line;
         Voice {
@@ -118,6 +125,8 @@ impl Voice {
             release_due: None,
             cut_at: None,
             level,
+            marks,
+            mark_levels: MarkLevels::default(),
             silent: false,
             hit,
             oscillator,

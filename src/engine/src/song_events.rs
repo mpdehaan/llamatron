@@ -9,7 +9,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{control, midi_file, ALL_NOTES_OFF, ALL_SOUND_OFF};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::time_signature::TimeSignature;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clip::FinishedClip;
 use crate::error::Rendered;
@@ -43,8 +43,8 @@ pub struct SongEvent {
     pub kind: SongEventKind,
     pub number: i64,
     pub value: i64,
-    /// The line of Words a pass of a pattern starts, which only a speech synth says, on the note that says it.
-    pub words_line: Option<SaidLine>,
+    /// What a note carries to a built-in synth, which no file holds.
+    pub details: NoteDetails,
 }
 
 /// A fraction of a whole note in ticks, rounding once, so that times never drift.
@@ -58,7 +58,7 @@ pub fn time_signature_event(tick: i128, signature: &TimeSignature) -> SongEvent 
         kind: SongEventKind::TimeSignature,
         number: signature.beats(),
         value: signature.unit(),
-        words_line: None,
+        details: NoteDetails::default(),
     }
 }
 
@@ -69,7 +69,7 @@ pub fn tempo_event(tick: i128, tempo: f64) -> SongEvent {
         kind: SongEventKind::SetTempo,
         number: 0,
         value: microseconds_a_quarter(tempo),
-        words_line: None,
+        details: NoteDetails::default(),
     }
 }
 
@@ -154,17 +154,17 @@ pub enum Keyswitches {
     Unset,
 }
 
-/// A note's start, of a kind, and its end, as events from a start tick, none for a note of no length. A note saying a
-/// line of Words carries the line on both, so that only a speech synth hears either.
+/// A note's start, of a kind, and its end, as events from a start tick, none for a note of no length. Both carry the
+/// note's details, so that only a speech synth hears either end of a note saying a line of Words.
 fn note_events(note: &NoteEvent, kind: SongEventKind, start: i128) -> Vec<SongEvent> {
     let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
     if note_end <= note_start {
         return Vec::new();
     }
-    let (number, words_line) = (note.midi_number, note.words_line);
+    let (number, details) = (note.midi_number, note.details);
     vec![
-        SongEvent { tick: note_start, kind, number, value: note.velocity, words_line },
-        SongEvent { tick: note_end, kind: SongEventKind::NoteOff, number, value: 0, words_line },
+        SongEvent { tick: note_start, kind, number, value: note.velocity, details },
+        SongEvent { tick: note_end, kind: SongEventKind::NoteOff, number, value: 0, details },
     ]
 }
 
@@ -202,7 +202,7 @@ pub fn clip_events(
             kind: SongEventKind::ControlChange,
             number,
             value,
-            words_line: None,
+            details: NoteDetails::default(),
         });
     }
     Ok(events)
@@ -295,14 +295,14 @@ pub struct TimedTrack {
     pub gains: Vec<(f64, f64)>,
 }
 
-/// A note's start, with its pitch, its velocity and the line of Words it says, or its end, with a velocity of 0 and
-/// the same line, in seconds from the song's start.
+/// A note's start, with its pitch, its velocity and its details, or its end, with a velocity of 0 and the same details,
+/// in seconds from the song's start.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimedNote {
     pub seconds: f64,
     pub pitch: i64,
     pub velocity: i64,
-    pub words_line: Option<SaidLine>,
+    pub details: NoteDetails,
 }
 
 /// The controls that end every note, and the one the real-time player marks a clip's start with.
@@ -349,13 +349,12 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
                     seconds: now,
                     pitch: event.number,
                     velocity: event.value,
-                    words_line: event.words_line,
+                    details: event.details,
                 });
             }
             SongEventKind::NoteOn | SongEventKind::NoteOff => {
-                let words_line = event.words_line;
-                let ending =
-                    TimedNote { seconds: now, pitch: event.number, velocity: 0, words_line };
+                let details = event.details;
+                let ending = TimedNote { seconds: now, pitch: event.number, velocity: 0, details };
                 timed.notes.push(ending);
             }
             SongEventKind::ControlChange if ENDING_CONTROLS.contains(&event.number) => {

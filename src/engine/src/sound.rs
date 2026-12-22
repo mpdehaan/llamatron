@@ -14,6 +14,7 @@ use llamatron_model::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SHARP_NAMES};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 /// A note that would leave the MIDI range or the octaves, an error a caller may catch.
 #[derive(Clone, Debug, PartialEq)]
@@ -40,17 +41,19 @@ pub(crate) fn exact_length(value: Number) -> Rational {
 }
 
 /// A note's own parts. Its velocity is set where the note is made: the step's, else its track's Default velocity, else
-/// the song's (1993).
+/// the song's (1993). Its marks, which only a built-in synth hears, follow the note through everything that moves, cuts,
+/// doubles or repeats it, as its velocity does.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NoteSound {
     pub(crate) length: Option<Rational>,
     pub midi: i64,
     pub(crate) velocity: i64,
     pub(crate) glide: NoteGlide,
+    pub(crate) marks: NoteMarks,
     pub(crate) name: &'static str,
 }
 
-/// Whether a note glides into the note after it.
+/// Whether a note's end runs on into the note after it, as a glided step's does.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) enum NoteGlide {
     #[default]
@@ -76,7 +79,15 @@ impl Playable {
         glide: NoteGlide,
     ) -> Result<NoteSound, NoteError> {
         let note = Note::new(spelling, Expression::default())?;
-        Ok(NoteSound { length, midi: note.midi_number(), velocity, glide, name: note.name() })
+        let marks = NoteMarks::default();
+        Ok(NoteSound {
+            length,
+            midi: note.midi_number(),
+            velocity,
+            glide,
+            marks,
+            name: note.name(),
+        })
     }
 
     /// A chord of a root and the notes some half steps above it, or what is wrong where one leaves the MIDI range.
@@ -170,6 +181,41 @@ impl Playable {
         }
     }
 
+    /// The same sound with marks added to every note in it.
+    pub(crate) fn marked(self, marks: NoteMarks) -> Playable {
+        self.marked_by(Rational::ZERO, &|_| marks)
+    }
+
+    /// The same sound, starting at a time, with marks added to each note in it, those for the time the note starts at.
+    pub(crate) fn marked_by(
+        self,
+        start: Rational,
+        marks_at: &impl Fn(Rational) -> NoteMarks,
+    ) -> Playable {
+        let marked =
+            |note: NoteSound| NoteSound { marks: note.marks.with(marks_at(start)), ..note };
+        match self {
+            rest @ Playable::Rest(_) => rest,
+            Playable::Note(note) => Playable::Note(marked(note)),
+            Playable::Chord { length, notes } => {
+                Playable::Chord { length, notes: notes.into_iter().map(marked).collect() }
+            }
+            Playable::Held { length, sound } => {
+                Playable::held(sound.marked_by(start, marks_at), length)
+            }
+            Playable::Phrase { length, parts } => {
+                let mut now = start;
+                let mut marked = Vec::with_capacity(parts.len());
+                for part in parts {
+                    let place = part.place();
+                    marked.push(part.marked_by(now, marks_at));
+                    now = now + place;
+                }
+                Playable::phrase(marked, length)
+            }
+        }
+    }
+
     /// A note or chord with every note in it lasting a length.
     pub(crate) fn lasting(&self, length: Option<Rational>) -> Playable {
         match self {
@@ -259,6 +305,7 @@ impl ScaleNote {
             midi,
             velocity: self.velocity,
             glide: self.glide,
+            marks: NoteMarks::default(),
             name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         })
     }

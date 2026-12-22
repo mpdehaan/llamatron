@@ -43,6 +43,7 @@ use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValue
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::note_details::MarkLevels;
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
     self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
@@ -309,6 +310,7 @@ impl Patch {
         let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
         voice.random = modular.random.between(-1.0, 1.0);
+        voice.mark_levels = MarkLevels::new(voice.marks, rate);
         voice.filter.seed(voice.random);
         voice.right_filter.seed(voice.random);
         let seconds = voice.start as f64 / rate;
@@ -321,6 +323,13 @@ impl Patch {
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
         modular.newest = voice.id;
+    }
+
+    /// Start a voice that plays a drum's hit, which no oscillator or envelope starts: its marks, and the LFOs each note
+    /// restarts.
+    pub(crate) fn begin_hit(&mut self, voice: &mut Voice) {
+        self.lfos.note_on();
+        voice.mark_levels = MarkLevels::new(voice.marks, self.rate);
     }
 
     /// Ready a voice carried into this sound from another while it sounds, as a live edit swaps an instrument's sound:
@@ -590,6 +599,8 @@ impl Patch {
             let edit_left = edits.at(offset + place);
             let read = EnvelopeQuery { note, wants_env2, edit_left };
             envelope_levels(modular, voice, read, &mut sources.envelopes);
+            sources.accent = voice.mark_levels.next_accent();
+            sources.glide = voice.mark_levels.next_glide();
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
             for (value, number) in sources.controls.iter_mut().zip(&modular.matrix.controls) {

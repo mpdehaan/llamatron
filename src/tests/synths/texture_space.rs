@@ -15,6 +15,7 @@ use llamatron_synthesis::dsp::{MAX_CC_VALUE, MAX_VELOCITY};
 use llamatron_synthesis::effects::knobs::Knob;
 use llamatron_synthesis::effects::texture_space::constants as space;
 use llamatron_synthesis::synth::matrix::Destination;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::sound::{editor, SynthSound};
 use llamatron_tests::sounds::{destination_word, list, moved, sent_spec, shown_rows};
 
@@ -109,7 +110,7 @@ fn after_the_note(
         pitch,
         velocity,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     };
     let (note_ends, raised_at) = (0.2, 0.5);
     engine.schedule(event(0.0, NOTE_ON, PITCH, VELOCITY * MAX_VELOCITY));

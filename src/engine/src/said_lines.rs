@@ -12,6 +12,7 @@ use std::collections::HashMap;
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIDDLE_C};
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
 
 use crate::clip::FinishedClip;
@@ -98,9 +99,9 @@ pub(crate) fn count_said(counts: &mut PassCounts, plays: &[PatternPlay], cues: &
     }
 }
 
-/// Each piece a clip says as a note, for the time it is given, at the pitch and velocity of the clip's last note
-/// started by then, else its first note, else middle C at full velocity: a word said at its own speed from where the
-/// clip's timing moves its note, a line squeezed into its pass from the pass's start.
+/// Each piece a clip says as a note, for the time it is given, at the pitch and velocity and with the marks of the clip's
+/// last note started by then, else its first note, else middle C at full velocity: a word said at its own speed from
+/// where the clip's timing moves its note, a line squeezed into its pass from the pass's start.
 pub fn line_notes(clip: &FinishedClip, notes: &[NoteEvent]) -> Vec<NoteEvent> {
     clip.lines
         .iter()
@@ -119,7 +120,10 @@ pub fn line_notes(clip: &FinishedClip, notes: &[NoteEvent]) -> Vec<NoteEvent> {
                 end: start + cue.said.length,
                 midi_number: steering.map_or(MIDDLE_C, |note| note.midi_number),
                 velocity: steering.map_or(MAX_VELOCITY, |note| note.velocity),
-                words_line: Some(cue.said),
+                details: NoteDetails {
+                    words_line: Some(cue.said),
+                    ..steering.map(|note| note.details).unwrap_or_default()
+                },
             }
         })
         .collect()

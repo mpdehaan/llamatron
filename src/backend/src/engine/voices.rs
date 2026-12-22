@@ -36,7 +36,7 @@ impl AudioEngine {
             NOTE_ON => self.note_on(event),
             // A speech synth's line ends once it is said whole, whatever its notes do, and the end of a note saying a
             // line is no other instrument's (SYN-37.15).
-            NOTE_OFF if !self.says_words(instrument) && event.words_line.is_none() => {
+            NOTE_OFF if !self.says_words(instrument) && event.details.words_line.is_none() => {
                 self.release_pitch(instrument, event.pitch, event.sample);
             }
             NOTE_OFF => {}
@@ -151,7 +151,7 @@ impl AudioEngine {
             return;
         }
         // A line of Words starts only a speech synth's voice, which every other note only steers (SYN-37.15).
-        match (patch.says_words(), event.words_line) {
+        match (patch.says_words(), event.details.words_line) {
             (true, None) => return steer_lines(patch, playing, &event),
             (false, Some(_)) => return,
             _ => {}
@@ -176,7 +176,8 @@ impl AudioEngine {
             start: event.sample,
             level: event.velocity / MAX_VELOCITY,
             hit: event.hit.take(),
-            words_line: event.words_line.map(|said| said.spoken(patch.tempo())),
+            words_line: event.details.words_line.map(|said| said.spoken(patch.tempo())),
+            marks: event.details.marks,
         });
         voice.keys_down = keys_down_at(playing, event.sample);
         let Some(mut voice) = take_over_voice(patch, playing, voice) else {
@@ -184,7 +185,7 @@ impl AudioEngine {
         };
         if voice.hit.is_some() {
             self.cut_drums(patch, playing, &event);
-            patch.lfos.note_on();
+            patch.begin_hit(&mut voice);
         } else {
             patch.begin(&mut voice);
         }

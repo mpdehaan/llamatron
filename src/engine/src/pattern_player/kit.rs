@@ -11,6 +11,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::order::SeededRandom;
 use crate::sound::{NoteGlide, NoteSound, Playable};
@@ -48,6 +49,7 @@ impl KitNotes {
             midi,
             velocity: velocity.clamp(MIN_VELOCITY, MAX_VELOCITY),
             glide: NoteGlide::Off,
+            marks: NoteMarks { accent: hit.accent, ..NoteMarks::default() },
             name: SHARP_NAMES[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         }
     }

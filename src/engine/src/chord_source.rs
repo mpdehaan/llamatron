@@ -5,6 +5,7 @@
 
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
@@ -51,14 +52,15 @@ impl ChordSource {
 
     /// A follower's clip as an Accompaniment plays it over these chords: one with notes of its own as it is; one with
     /// none holding the followed clip's first note over its whole length, which the Accompaniment then cuts at each
-    /// chord as it cuts a written note (3545 A).
+    /// chord as it cuts a written note (3545 A). It takes none of that note's marks, which are the followed clip's.
     pub(crate) fn filling(&self, clip: &Clip) -> Rendered<Clip> {
         let sounds = clip.resolved_sounds()?;
         let has_notes = parts_of(&sounds).iter().any(ClipEvent::is_note);
         let Some(first) = self.first_note.filter(|_| !has_notes) else {
             return Ok(Clip { sounds, ..clip.clone() });
         };
-        let held = NoteSound { length: Some(clip.total_length()?), ..first };
+        let length = Some(clip.total_length()?);
+        let held = NoteSound { length, marks: NoteMarks::default(), ..first };
         Ok(Clip { sounds: vec![Playable::Note(held)], ..clip.clone() })
     }
 

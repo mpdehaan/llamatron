@@ -28,6 +28,7 @@ use llamatron_music_theory::constants::units::{
     HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH,
 };
 use llamatron_strings::errors;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::chord_source::{nearest, ChordSource, HeardChord};
 use crate::clip::Clip;
@@ -462,14 +463,11 @@ impl Guitar {
                 let accented = any_accent.then_some(*accent);
                 let share = stroke_share(*stroke, accented)
                     * fade_share(self.fade, string as i64, chosen.len() as i64);
-                events.push((
-                    begins,
-                    GuitarEvent::Struck(softened(
-                        NoteSound { length: Some(stops - begins), ..*note },
-                        share,
-                    )),
-                    stops,
-                ));
+                // In a bar with accents the strokes say which notes are accented; in one without, the chord does.
+                let accent = accented.unwrap_or(note.marks.accent);
+                let marks = NoteMarks { accent, ..note.marks };
+                let struck = NoteSound { length: Some(stops - begins), marks, ..*note };
+                events.push((begins, GuitarEvent::Struck(softened(struck, share)), stops));
             }
         }
         Ok(events)

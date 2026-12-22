@@ -16,6 +16,7 @@ use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings, SAID_LINE_PLACE};
@@ -38,6 +39,7 @@ pub(crate) fn first_note() -> NoteStart {
         level: VELOCITY,
         hit: None,
         words_line,
+        marks: NoteMarks::default(),
     }
 }
 
@@ -160,7 +162,7 @@ pub(crate) fn struck(pitch: f64) -> EngineEvent {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
-        words_line: None,
+        details: NoteDetails::default(),
     }
 }
 

@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The parts a voice is made of, by kind, each kind's types in a folder of its own, and what several kinds share: the
 //! speeds an LFO's rate sweeps, which Asheville's oscillators run at too (`speeds`), the photoresistor cell of the
-//! vactrol envelope (`photocell`), and what a whole sound shares (`sound`).
+//! vactrol envelope (`photocell`), what a note carries to a voice beside its pitch and velocity (`note_details`), and
+//! what a whole sound shares (`sound`).
 
 pub mod amp;
 pub(crate) mod circuit;
@@ -12,6 +13,7 @@ pub mod envelopes;
 pub mod filters;
 pub mod matrix;
 pub mod modulators;
+pub mod note_details;
 pub mod oscillators;
 pub(crate) mod photocell;
 pub mod sound;

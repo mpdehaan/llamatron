@@ -20,7 +20,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::realtime::transport::fluidsynth_port;
 
@@ -113,8 +113,8 @@ pub struct TimelineEvent {
     pub value: i64,
     pub tag: ClipTag,
     pub switch: bool,
-    /// The line of Words a pass of a pattern starts, which only a speech synth says, on the note that says it.
-    pub words_line: Option<SaidLine>,
+    /// What a note carries to a built-in synth, which no MIDI message holds.
+    pub details: NoteDetails,
 }
 
 impl TimelineEvent {
@@ -203,7 +203,7 @@ pub(crate) fn clip_timeline(
         value,
         tag: tag.clone(),
         switch: false,
-        words_line: None,
+        details: NoteDetails::default(),
     };
     let mut events = Vec::new();
     if let Some(program) = route.program {
@@ -243,13 +243,13 @@ pub(crate) fn clip_timeline(
     let lines = heard_line_notes(clip, route, &notes);
     for note in notes.iter().chain(&lines) {
         if note.end > note.start {
-            let words_line = note.words_line;
+            let details = note.details;
             events.push(TimelineEvent {
-                words_line,
+                details,
                 ..at(note.start, NOTE_ON, note.midi_number, note.velocity)
             });
             events.push(TimelineEvent {
-                words_line,
+                details,
                 ..at(note.end, NOTE_OFF, note.midi_number, NO_VELOCITY)
             });
         }

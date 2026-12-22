@@ -8,6 +8,7 @@
 use std::ops::{Index, IndexMut};
 
 use llamatron_synthesis::drums::HitSamples;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::instrument::patch::voice::{NoteStart, Voice};
 
@@ -124,6 +125,7 @@ fn resting_voice() -> Voice {
         level: 0.0,
         hit: None,
         words_line: None,
+        marks: NoteMarks::default(),
     })
 }
 
@@ -141,6 +143,7 @@ mod tests {
             level: 1.0,
             hit: None,
             words_line: None,
+            marks: NoteMarks::default(),
         })
     }
 

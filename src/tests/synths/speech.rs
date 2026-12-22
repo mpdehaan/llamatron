@@ -14,6 +14,7 @@ use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, MILLISECONDS_A_SECOND};
+use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::frames::{frames_of, Frame, FRAME_LENGTH};
 use llamatron_synthesis::synth::oscillators::speech::lengths::{SpeechTiming, PLAIN_CONSONANTS};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
@@ -190,7 +191,7 @@ fn said_under_a_melody(melody: Melody, pitch_glide: i128) -> Vec<f32> {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
-        words_line,
+        details: NoteDetails { words_line, ..NoteDetails::default() },
     };
     let line = SaidLine { line: 0, length: bar, fit: LineFit::Squeezed };
     engine.schedule(event(0, NOTE_ON, PITCH, Some(line)));
@@ -670,6 +671,7 @@ fn said_pieces(note_trigger: bool, lines: &[&str], pieces: &[NotePiece]) -> Vec<
         .set_instrument(0, Box::new(Patch::compiled(&said_spec(&instrument(voice), lines), RATE)));
     let length = Rational::new(SIXTEENTH.0, SIXTEENTH.1);
     for NotePiece { seconds, piece, fit } in pieces {
+        let words_line = Some(SaidLine { line: *piece, length, fit: *fit });
         engine.schedule(EngineEvent {
             sample: (seconds * RATE) as i64,
             order: 0,
@@ -678,7 +680,7 @@ fn said_pieces(note_trigger: bool, lines: &[&str], pieces: &[NotePiece]) -> Vec<
             pitch: PITCH,
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
-            words_line: Some(SaidLine { line: *piece, length, fit: *fit }),
+            details: NoteDetails { words_line, ..NoteDetails::default() },
         });
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
