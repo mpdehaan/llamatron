@@ -23,8 +23,8 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
-    MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB,
-    MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_PATTERN_ORDER_LABEL,
+    MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -558,9 +558,15 @@ fn a_shapes_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     assert_eq!(counts.last(), Some(&LONGEST_BARS), "{counts:?}");
 }
 
-/// A clip's page opens on its Settings, which list its patterns as their first column under its Name (UX-98): Down
-/// from the tab reaches the Name and then the first pattern, Right goes on to the fields beside the list and Left back
-/// to it, ENTER opens the pattern, and ESC from the pattern comes back to the clip on that pattern's row.
+/// The label of the field the page's cursor is on; none where it is on no field.
+fn field_label(reader: &UiDescriptionReader) -> Option<String> {
+    let Some(Focus::Field(id)) = reader.cursor() else { return None };
+    reader.details().and_then(|page| page.field(&id).map(|field| field.label.clone()))
+}
+
+/// A clip's page opens on its Settings, which list its patterns as their first column under its Name: Down from the
+/// tab reaches the Name and then Pattern order, Left the first pattern, Down and Up go along the list, Right goes back
+/// to Pattern order, ENTER opens the pattern, and ESC from the pattern comes back to the clip on that pattern's row.
 #[test]
 fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     let mut reader = UiDescriptionReader::new();
@@ -575,23 +581,20 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     assert_eq!(reader.chosen_tab(), Some(settings));
     assert_eq!(reader.cursor(), Some(reader.tab_place(settings)));
     reader.press(Key::Down);
-    let on_field = match reader.cursor() {
-        Some(Focus::Field(id)) => reader.details().and_then(|page| page.field(&id).cloned()),
-        _ => None,
-    };
-    let label = on_field.map(|field| field.label);
-    assert_eq!(label.as_deref(), Some(MSG_NAME_LABEL), "Down reaches the Name");
+    assert_eq!(field_label(&reader).as_deref(), Some(MSG_NAME_LABEL), "Down reaches the Name");
     reader.press(Key::Down);
+    let first_of_order = field_label(&reader);
+    assert_eq!(first_of_order.as_deref(), Some(MSG_PATTERN_ORDER_LABEL), "then Pattern order");
+    reader.press(Key::Left);
     let stabs = "stabs";
     let first_pattern = Focus::Row(ListRowId::new(stabs));
-    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "then the first pattern");
+    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "Left reaches the first pattern");
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(Focus::NewItem), "Down goes along the list");
     reader.press(Key::Up);
     reader.press(Key::Right);
-    assert!(matches!(reader.cursor(), Some(Focus::Field(_))), "Right reaches the fields beside");
+    assert_eq!(field_label(&reader), first_of_order, "Right goes back to the fields beside");
     reader.press(Key::Left);
-    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "Left comes back to the list");
     reader.press(Key::Enter);
     assert_eq!(reader.caption().as_deref(), Some("PATTERN: stabs"));
     reader.press(Key::Escape);
@@ -677,9 +680,10 @@ fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let clip = reader.window().page_address().clone();
-    // Down from the Settings tab reaches the clip's Name, and Down again its first pattern.
+    // Down from the Settings tab reaches the clip's Name, Down again Pattern order, and Left its first pattern.
     reader.press(Key::Down);
     reader.press(Key::Down);
+    reader.press(Key::Left);
     let on_row = reader.cursor();
     let pattern = listed_patterns(&reader).first().cloned().expect("the clip plays a pattern");
     assert_eq!(on_row, Some(Focus::Row(ListRowId::new(&pattern))));

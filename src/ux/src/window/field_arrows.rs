@@ -13,8 +13,9 @@
 //! it in the column beside it in its band, so that a column shorter than its neighbour is still reached. In a table of
 //! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
 //! column; Down from the foot of the columns reaches the table's first field, and Up from its first row the lowest field
-//! of the columns. A group's list, such as a clip's patterns, is its first column, each row a place as a field is, so
-//! that Left and Right move between the list and the fields and Up and Down along the list.
+//! of the columns. A group's list, such as a clip's patterns, is its first column, its rows reached only along it, by
+//! Up and Down, and from the column beside it, row by row, by Left and Right (its first row and Pattern order), never
+//! by an arrow crossing from another band, which goes on to the fields.
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -68,6 +69,11 @@ impl UiFieldBox {
             Focus::Field(id) => Some(id),
             _ => None,
         }
+    }
+
+    /// Whether it is a field rather than a row of a list, which only its own column and the column beside it reach.
+    fn is_field(&self) -> bool {
+        self.field().is_some()
     }
 
     /// Whether it stands at another place in its band than a field's own column, which Up and Down cross to only where
@@ -229,7 +235,7 @@ fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Optio
                 if is_down && from.is_joined {
                     return None;
                 }
-                let that_way = boxes.iter().filter(is_that_way);
+                let that_way = boxes.iter().filter(is_that_way).filter(|each| each.is_field());
                 that_way.min_by_key(|each| {
                     let is_beside = !each.overlaps_across(from);
                     let line = each.line.abs_diff(from.line);
@@ -244,6 +250,8 @@ fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Optio
             let is_right = key == Key::Right;
             let on_line = boxes.iter().filter(|each| {
                 each.line == from.line
+                    && each.is_field()
+                    && from.is_field()
                     && if is_right { each.left >= from.right } else { each.right <= from.left }
             });
             let nearest = on_line.min_by_key(|each| each.distance_across(from));

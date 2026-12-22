@@ -535,10 +535,10 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
     }
 }
 
-/// From Arrange's cursor on a clip: the clip opened, its first pattern opened over it by ENTER on its row and
-/// pictured, its crumbs the clip's; then Back to Arrange.
+/// From Arrange's cursor on a clip: the clip opened on its Settings, Down reaching its Name and then Pattern order, Left
+/// its first pattern, which ENTER opens over it, pictured, its crumbs the clip's; then Back to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
-    tour.press(&["Enter", DOWN, "Enter"]);
+    tour.press(&["Enter", DOWN, DOWN, LEFT, "Enter"]);
     let opened = tour.stop_named("a clip's pattern").covering;
     tour.expect(
         opened.caption.contains(PATTERN_CAPTION),
