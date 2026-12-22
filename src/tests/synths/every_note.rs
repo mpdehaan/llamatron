@@ -12,13 +12,14 @@ use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::note_readings::NoteSpectrum;
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::testing::{decibels, rms};
 use llamatron_synthesis::synth::oscillators::{
     self, frequency_of, Aliasing, OscillatorEntry, Tracking,
 };
 use llamatron_tests::sounds::sent_spec;
 
-use crate::synths::testing::{first_note, instrument, map_on_threads, sound, typed, CHUNK, RATE};
+use crate::synths::testing::{first_note, instrument, sound, typed, CHUNK, RATE};
 
 /// How long each note is played, in seconds, and the samples at its end it is read over, about a sixth of a second.
 const NOTE_SECONDS: f64 = 0.25;
@@ -177,7 +178,7 @@ fn outside_pitch_limits(notes: &[NoteReading]) -> Vec<String> {
 /// each: no two neighboring notes more than 3 dB apart in level, its middle tuning within 5 cents over C2 to C8 unless
 /// its tracking is its own sound, nothing folded back under a note louder than -40 dB of the whole, read with its
 /// Filter slot empty, unless its aliasing is its own sound, and every note's strongest frequency within the pitch
-/// limits. The engines are shared among threads, a share a core.
+/// limits. The engines are shared among threads.
 #[test]
 fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune() {
     let entries: Vec<&OscillatorEntry> =

@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, LFOS, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
@@ -15,9 +16,9 @@ use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
-    differs, largest_difference, largest_jump, map_on_threads, played_in_chunks, route,
-    shares_source, sharpest_turn, sound, struck, text, typed, whole, CHUNK, CLICK_ABOVE,
-    CLICK_MARGIN, ONE_SAMPLE, PITCH, RATE, SAME_WITHIN, UNDER_THE_LIMITER,
+    differs, largest_difference, largest_jump, played_in_chunks, route, shares_source,
+    sharpest_turn, sound, struck, text, typed, whole, CHUNK, CLICK_ABOVE, CLICK_MARGIN, ONE_SAMPLE,
+    PITCH, RATE, SAME_WITHIN, UNDER_THE_LIMITER,
 };
 use crate::synths::tried::FULL_MIX;
 
@@ -164,7 +165,7 @@ fn sweeps_of(word: &str, moves: Destination) -> Vec<DestinationSweep> {
 /// Every destination of the Mod Matrix, walked from what the parts offer, swept by a sine LFO twenty times a second
 /// while a note is held, on every engine, Modulators type and effect that hears it, moves without a zipper's steps or
 /// a click: played in the engine's chunks it turns no sharper than CLICK_MARGIN times, and jumps no further by
-/// CLICK_ABOVE, than the same sweep played one sample at a time. The sweeps are played side by side, a share a thread.
+/// CLICK_ABOVE, than the same sweep played one sample at a time. The sweeps are shared among threads.
 #[test]
 fn every_destination_swept_fast_moves_without_steps_or_clicks() {
     let sweeps = sweeps();

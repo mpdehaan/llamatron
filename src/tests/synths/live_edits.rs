@@ -19,6 +19,7 @@ use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords
 use llamatron_synthesis::constants::spec::{
     self, EFFECT, EFFECTS, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS,
 };
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::texture_space::constants as texture_space;
@@ -294,25 +295,20 @@ enum EditDirection {
 /// highest and back while a chord is held and while it rings after the chord is let go, glides there: no delay's read point
 /// jumps, no echo or tail starts again from silence, and the sound turns no sharper across the edit than CLICK_MARGIN
 /// times either sound alone, or a thousandth of what a cut from the old sound to the new makes, where a cut clicks.
-/// The settings are tried side by side, one thread a setting.
+/// The settings are tried side by side, shared among threads.
 #[test]
 fn every_effect_setting_edited_while_it_sounds_glides_without_a_click() {
     let trials: Vec<EffectTrial> =
         effects::REGISTRY.iter().flat_map(|entry| EffectTrial::every_one_of(entry.name)).collect();
-    let failures: Vec<String> = std::thread::scope(|scope| {
-        let running: Vec<_> = trials
-            .iter()
-            .flat_map(|trial| [(trial, Chord::Held), (trial, Chord::LetGo)])
-            .flat_map(|(trial, chord)| {
-                [EditDirection::Up, EditDirection::Down].map(|way| (trial, chord, way))
-            })
-            .map(|(trial, chord, way)| scope.spawn(move || trial.unglided_edit(chord, way)))
-            .collect();
-        running
-            .into_iter()
-            .filter_map(|thread| thread.join().expect("a trial runs to its end"))
-            .collect()
-    });
+    let edits: Vec<(&EffectTrial, Chord, EditDirection)> = trials
+        .iter()
+        .flat_map(|trial| [(trial, Chord::Held), (trial, Chord::LetGo)])
+        .flat_map(|(trial, chord)| {
+            [EditDirection::Up, EditDirection::Down].map(|way| (trial, chord, way))
+        })
+        .collect();
+    let unglided = map_on_threads(&edits, |(trial, chord, way)| trial.unglided_edit(*chord, *way));
+    let failures: Vec<String> = unglided.into_iter().flatten().collect();
     assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
 }
 

@@ -8,6 +8,7 @@ use llamatron_backend::constants::wire::event::CONTROL;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_CC_VALUE;
 use llamatron_tests::sounds::list;
 
@@ -92,21 +93,13 @@ fn unglided_edit(part: &'static str, part_type: &str, setting: &str) -> Option<S
 /// Every setting of a number of every type of every part, walked from the registries, edited on a held note from the
 /// lowest of its range to the highest, glides there: the note turns no sharper across the edit than CLICK_MARGIN
 /// times either sound alone, or a thousandth of what a cut from the old sound to the new makes, where a cut clicks.
-/// The settings are tried side by side, one thread a setting.
+/// The settings are tried side by side, shared among threads.
 #[test]
 fn every_setting_edited_on_a_held_note_glides_without_a_click() {
     let trials = every_tried_setting();
-    let failures: Vec<String> = std::thread::scope(|scope| {
-        let running: Vec<_> = trials
-            .iter()
-            .map(|(part, part_type, setting)| {
-                scope.spawn(move || unglided_edit(part, part_type, setting))
-            })
-            .collect();
-        running
-            .into_iter()
-            .filter_map(|thread| thread.join().expect("a trial runs to its end"))
-            .collect()
+    let unglided = map_on_threads(&trials, |(part, part_type, setting)| {
+        unglided_edit(part, part_type, setting)
     });
+    let failures: Vec<String> = unglided.into_iter().flatten().collect();
     assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
 }

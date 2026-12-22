@@ -416,21 +416,3 @@ pub(crate) fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> D
     pairs.extend(connections.iter().cloned());
     sound(&pairs)
 }
-
-/// A walk's work done on each of its items, the items shared among threads, a share a core, since each plays much
-/// sound: what each came to, in the items' order.
-pub(crate) fn map_on_threads<Item: Sync, Outcome: Send>(
-    items: &[Item],
-    work: impl Fn(&Item) -> Outcome + Sync,
-) -> Vec<Outcome> {
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let share = items.len().div_ceil(threads).max(1);
-    let work = &work;
-    std::thread::scope(|scope| {
-        let workers: Vec<_> = items
-            .chunks(share)
-            .map(|part| scope.spawn(move || part.iter().map(work).collect::<Vec<_>>()))
-            .collect();
-        workers.into_iter().flat_map(|worker| worker.join().expect("a walk's thread")).collect()
-    })
-}

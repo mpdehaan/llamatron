@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::dsp::smoother::SETTLED;
+use crate::dsp::testing::threads::map_on_threads;
 use crate::dsp::testing::{
     difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
 };
@@ -129,22 +130,14 @@ pub(crate) fn is_steady(filter: &CompiledFilter, unheard: f64) -> bool {
 
 /// The largest any of some filters strays from a reference render of it, over the measured levels, in decibels under
 /// the sound's level: the reference the swept saw at a level through the filter, as a test renders it more exactly.
-/// The filters are rendered side by side, one thread each.
+/// The filters are rendered side by side, shared among threads.
 pub(crate) fn largest_difference(
     filters: &[CompiledFilter],
     reference: impl Fn(&CompiledFilter, f64) -> Vec<f64> + Sync,
 ) -> f64 {
-    let reference = &reference;
-    std::thread::scope(|scope| {
-        let running: Vec<_> = filters
-            .iter()
-            .map(|filter| scope.spawn(move || largest_at(filter, reference)))
-            .collect();
-        running
-            .into_iter()
-            .map(|thread| thread.join().expect("a setting renders to its end"))
-            .fold(f64::NEG_INFINITY, f64::max)
-    })
+    map_on_threads(filters, |filter| largest_at(filter, &reference))
+        .into_iter()
+        .fold(f64::NEG_INFINITY, f64::max)
 }
 
 /// The largest a filter at one setting strays from its reference render, over the measured levels.

@@ -12,14 +12,13 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::speaker_limits::SpeakerLimit;
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{list, moved, sent_spec};
 
-use crate::synths::testing::{
-    engine_of, instrument, map_on_threads, rendered_while, sound, struck, RATE,
-};
+use crate::synths::testing::{engine_of, instrument, rendered_while, sound, struck, RATE};
 use crate::synths::tried::{effect_rows, every_tried_setting, stored, EffectRow, TriedRow};
 
 /// The notes played, C1, C2 and C4, one after another, each held two seconds.
@@ -156,7 +155,8 @@ fn played(instrument: &Instrument, holding: Holding) -> (Vec<f32>, Vec<f32>) {
 /// seconds read as fully as the rest, no point between the
 /// samples over -1 dB of full scale, nothing over 20 kHz above -50 dBFS, and, unless an effect holds its sound, its
 /// last 50 ms, two seconds after its last note or when the engine stops playing it if later, 60 dB under its
-/// loudest: a tail that falls away before the engine stops it, and never runs on. The trials are shared among threads, a share a core.
+/// loudest: a tail that falls away before the engine stops it, and never runs on. The trials are shared
+/// among threads.
 #[test]
 fn every_part_at_its_extremes_keeps_to_a_speakers_limits() {
     let trials: Vec<ExtremeTrial> = part_trials().into_iter().chain(effect_trials()).collect();
