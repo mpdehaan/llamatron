@@ -21,6 +21,7 @@ description: |-
   than a song that leaves the tune. Morphing and directions have their own demos, so they
   don't belong here.
 real_time: true
+protected: true
 
 scales:
   - { name: A Major, root: A, type: major }

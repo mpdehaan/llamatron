@@ -31,10 +31,16 @@ pub fn every_set() -> Vec<PathBuf> {
             }
         }
     }
-    // The demos stand in folders of their own, every one read.
-    sets_within(&from_top(DEMOS_FOLDER), &mut sets);
+    sets.extend(every_demo());
     sets.sort();
     sets
+}
+
+/// Every demo in `examples/`, which stand in folders of their own.
+pub fn every_demo() -> Vec<PathBuf> {
+    let mut demos = Vec::new();
+    sets_within(&from_top(DEMOS_FOLDER), &mut demos);
+    demos
 }
 
 /// Whether a path is a set file.

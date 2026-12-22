@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Save As: it asks before it writes over a file the system's chooser did not ask about, a copy of a protected set is
-//! not protected, one that cannot be written changes nothing, and a protected set's own file is known however its path is
-//! written.
+//! not protected, one that cannot be written changes nothing, a protected set's own file is known however its path is
+//! written, and Save on every demo offers a copy.
 
 use std::path::{Path, PathBuf};
 
@@ -17,6 +17,7 @@ use llamatron_strings::messages::{
     MSG_FILE_IS_THERE, MSG_OVERWRITE_FILE_TITLE, MSG_PROTECTED_TITLE,
 };
 use llamatron_strings::{fill, named};
+use llamatron_tests::sets::every_demo;
 
 use super::exporting::short_song_reader;
 use super::set_page::saved_path;
@@ -34,8 +35,14 @@ mod test_names {
     pub(super) const REWRITTEN_PATH_SET: &str = "protected_by_another_path.yml";
     pub(super) const COPY: &str = "copy_of_protected.yml";
     pub(super) const IN_NO_FOLDER: &str = "protected_original.yml/copy.yml";
+    pub(super) const DEMO_SET: &str = "a_demo.yml";
 }
-use test_names::{COPY, IN_NO_FOLDER, PROTECTED_SET, REWRITTEN_PATH_SET, TAKEN_NAME, TAKEN_SET};
+use test_names::{
+    COPY, DEMO_SET, IN_NO_FOLDER, PROTECTED_SET, REWRITTEN_PATH_SET, TAKEN_NAME, TAKEN_SET,
+};
+
+/// The key that saves the set.
+const SAVE_KEY: Key = Key::Control('s');
 
 /// The parent folder, as a path names it.
 const PARENT_FOLDER: &str = "..";
@@ -51,10 +58,30 @@ fn text_of(file: &Path) -> String {
     std::fs::read_to_string(file).expect("the file reads")
 }
 
+/// A copy of a set, in a file of the test's own.
+fn copied_set(set: &Path, name: &str) -> PathBuf {
+    let file = saved_path(name);
+    std::fs::write(&file, text_of(set)).expect("the file writes");
+    file
+}
+
+/// Ctrl+S on every demo in `examples/`, pressed on a copy of it, asks to save a copy, and writes nothing over it.
+#[test]
+fn ctrl_s_on_every_demo_offers_a_copy() {
+    let demos = every_demo();
+    assert!(!demos.is_empty(), "the demos are found");
+    for demo in demos {
+        let file = copied_set(&demo, DEMO_SET);
+        let mut reader = UiDescriptionReader::of(window_of(&file));
+        reader.press(SAVE_KEY);
+        assert_eq!(reader.subwindow_title(), Some(MSG_PROTECTED_TITLE), "{}", demo.display());
+        assert_eq!(text_of(&file), text_of(&demo), "{} is as it was", demo.display());
+    }
+}
+
 /// A copy of the tests' set, protected as the examples are, in a file of the test's own.
 fn protected_set(name: &str) -> PathBuf {
-    let file = saved_path(name);
-    std::fs::write(&file, text_of(Path::new(TEST_SET))).expect("the file writes");
+    let file = copied_set(Path::new(TEST_SET), name);
     let opened = Document::open(&file).expect("the set opens");
     assert!(opened.setlist().get(&PROTECTED), "the tests' set is protected");
     file

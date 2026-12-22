@@ -39,6 +39,8 @@ llamatron-song-writing = { path = "../song_writing" }
 llamatron-midi = { path = "../midi" }
 # Unzips a Live set the tests export, which they read back.
 flate2 = "1"
+# Finds every demo, which the test of Save on a demo walks.
+llamatron-tests = { path = "../tests" }
 
 [lints]
 workspace = true
