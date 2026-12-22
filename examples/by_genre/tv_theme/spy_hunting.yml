@@ -6,34 +6,26 @@ description: |-
   Rebuild version 4.
 
   One bar of low eighths on a twangy guitar, a piano and a bass, on one chord, that never stops; brass
-  chords that swell over it; a head in long blue notes and a wailing tenor sax solo; once, the riff
-  moves to iv and back.
+  chords that swell over it; a head in long blue notes.
 
   Subgenre: spy jazz of the late fifties. Drums: a straight rock beat with a ride. Tempo 120,
   straight. Bass: the riff itself, low eighths that never stop. Builds: brass grows over the riff.
-  Sounds: a twangy guitar, piano and bass on the riff, a brass section, a tenor sax. Melody manner:
-  long blue notes over the riff. Form: about a minute, as the theme ran on television, the tune first: riff, head, riff out.
+  Sounds: a twangy guitar, piano and bass on the riff, a brass section, a trumpet. Melody manner:
+  long blue notes over the riff. Form: about a minute, as the theme ran on television: riff, head, riff out.
 
   Checklist: it is good and memorable because the riff is menace on a loop. The hook is the riff; the
   emotion is cool danger; the lift is the brass swelling in; the contrast is the riff alone; the
-  sounds are an electric guitar, a piano, a brass section, a trumpet and a tenor sax.
+  sounds are an electric guitar, a piano, a brass section and a trumpet.
 
   Dynamics: every part keeps a full default velocity and moves a little from it by its rhythm: the
-  hats and shakers lean on the beats, the bass on the first beat of the bar, the chords on two and
-  four, and a tune on its downbeats; a note pushed ahead of the beat and held over it is accented. The
-  kick, snare and crashes are as the drummer plays them.
+  ride leans on the beats, the riff, the bass and the brass chords on the first beat of the bar, and
+  the tune on its downbeats. The kick and snare are as the drummer plays them.
 
   Run it with: llamatron examples/by_genre/tv_theme/spy_hunting.yml
 
   Scene 1, riff, 4 bars.
-  Scene 2, drums, 4 bars.
-  Scene 3, brass, 8 bars.
-  Scene 4, head, 16 bars.
-  Scene 5, sax, 16 bars.
-  Scene 6, to iv and back, 8 bars.
-  Scene 7, head 2, 16 bars.
-  Scene 8, shout, 8 bars.
-  Scene 9, riff out, 8 bars.
+  Scene 2, head, 16 bars.
+  Scene 3, riff out, 8 bars.
 
   When changing this demo:
   - Keep the drums as the Subgenre paragraph describes them, the kick first.
@@ -103,9 +95,6 @@ patterns:
     octave: [5, ~, ~, ~, ~, ~, 5, ~, 5, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 5, ~, ~, ~, ~, ~, 5, ~, 6, ~, ~, ~, 5, ~, ~, ~, 5, ~, ~, ~, ~, ~, 5, ~, 5, ~, ~, ~, ~, ~, ~, ~]
     velocity: [119, ~, ~, ~, ~, ~, 108, ~, 119, ~, ~, ~, 110, ~, ~, ~, 119, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 119, ~, ~, ~, ~, ~, 108, ~, 119, ~, ~, ~, 110, ~, ~, ~, 119, ~, ~, ~, ~, ~, 108, ~, 119, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, true, true, true, true, false, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, true, false, true, true, true, false, true, true, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true]
-
-generators:
-  - { name: move, kind: chords, mode: progression, chords: [4, 4, 1, 1] }
 
 songs:
   - name: spy_hunting

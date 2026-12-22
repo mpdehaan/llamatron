@@ -58,8 +58,8 @@ seventh, followed by a second strain, and a sax joins when the tune returns.
 <a id="forgot_your_name"></a>
 ## Sitcom Theme: `forgot_your_name.yml`
 
-A warm piano sitcom theme. The piano plays a quiet verse on I and V, then the
-band, strings and a choir join for a chorus on I bVII IV V. The piano ends
+A warm piano sitcom theme. The piano plays a quiet verse on I, V and vi, then
+the band, strings and a choir join for a chorus on I bVII IV V. The piano ends
 alone.
 
 [`examples/by_genre/tv_theme/forgot_your_name.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/forgot_your_name.yml) · Eb major · 92 BPM · 1:03 · 4 scenes · 11 tracks
