@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use llamatron_model::objects::global::GlobalSettings;
 
 use crate::error::DocumentError;
+use crate::file_replacing::replace_file;
 
 /// The folder of the home folder the global settings' file stands in.
 const GLOBAL_FOLDER: &str = ".llamatron";
@@ -61,7 +62,7 @@ impl GlobalFile {
             if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
                 std::fs::create_dir_all(folder)?;
             }
-            std::fs::write(path, self.settings.to_text())?;
+            replace_file(path, self.settings.to_text().as_bytes())?;
         }
         self.saved = self.settings.clone();
         Ok(())

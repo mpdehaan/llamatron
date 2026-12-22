@@ -5,6 +5,7 @@
 //! its random edits draw from and the global settings it is edited under, through which every change of the set passes.
 
 pub mod error;
+pub mod file_replacing;
 pub mod global_file;
 pub mod history;
 pub mod saving;
@@ -33,6 +34,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named};
 
 use crate::error::DocumentError;
+use crate::file_replacing::replace_file;
 use crate::global_file::GlobalFile;
 use crate::history::{describe_change, renamed_items, GestureStart, History, Renames, Snapshot};
 
@@ -134,7 +136,7 @@ impl Document {
         if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
             std::fs::create_dir_all(folder)?;
         }
-        std::fs::write(path, self.file_text())?;
+        replace_file(path, self.file_text().as_bytes())?;
         self.path = Some(path.to_path_buf());
         self.dirty = false;
         self.clean = self.setlist.clone();

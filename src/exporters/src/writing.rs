@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_document::file_replacing::replace_file;
 use llamatron_document::saving::save_as_offer;
 use llamatron_document::Document;
 use llamatron_engine::realizer::{draw_seed, SongRealizer};
@@ -51,8 +52,7 @@ impl ExportKind {
         };
         for (file, bytes) in files {
             let path = folder.join(file);
-            std::fs::write(&path, bytes)
-                .map_err(|problem| ExportError::of_file(&path, &problem))?;
+            replace_file(&path, &bytes).map_err(|problem| ExportError::of_file(&path, &problem))?;
         }
         Ok(self.shown_path(document, folder))
     }
