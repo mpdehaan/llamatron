@@ -111,6 +111,11 @@ fn live_boolean(value: bool) -> &'static str {
     }
 }
 
+/// The Value of the element at a path inside an element; None where the element or its Value is missing.
+fn value_at<'e>(element: &'e Element, path: &str) -> Option<&'e str> {
+    element.find(path)?.get(live_xml::VALUE)
+}
+
 /// Set the Value of the element at a path inside an element, refusing a template that lacks it.
 fn set_value(element: &mut Element, path: &str, value: &str) -> Rendered<()> {
     let Some(found) = element.find_mut(path) else {
@@ -157,9 +162,7 @@ pub fn live_set(grid: &ExportedSong, template: &[u8]) -> Rendered<Vec<u8>> {
     let Some(live_set) = root.find_mut(live_xml::LIVE_SET) else {
         return lacking(live_xml::LIVE_SET);
     };
-    let mut next_shared_id: i64 = live_set
-        .find(live_xml::NEXT_POINTEE_ID)
-        .and_then(|found| found.get(live_xml::VALUE))
+    let mut next_shared_id: i64 = value_at(live_set, live_xml::NEXT_POINTEE_ID)
         .and_then(|value| value.parse().ok())
         .unwrap_or(0);
     let starts = file_row_starts(grid)?;
@@ -211,10 +214,7 @@ fn envelope_events<'e>(
         .children
         .iter_mut()
         .find(|envelope| {
-            envelope
-                .find(live_xml::ENVELOPE_TARGET_POINTEE_ID)
-                .and_then(|found| found.get(live_xml::VALUE))
-                == Some(target.as_str())
+            value_at(envelope, live_xml::ENVELOPE_TARGET_POINTEE_ID) == Some(target.as_str())
         })
         .and_then(|envelope| envelope.find_mut(live_xml::AUTOMATION_EVENTS)))
 }
@@ -451,8 +451,7 @@ fn tracks_tagged(tracks: &[Element], tag: &str) -> Vec<Element> {
 
 /// A template track's color, or Live's first where it has none.
 fn color_of(track: &Element) -> String {
-    let color = track.find(live_xml::COLOR).and_then(|found| found.get(live_xml::VALUE));
-    color.unwrap_or(live_xml::FIRST_COLOR).to_string()
+    value_at(track, live_xml::COLOR).unwrap_or(live_xml::FIRST_COLOR).to_string()
 }
 
 /// The first track id past every one the template uses.
