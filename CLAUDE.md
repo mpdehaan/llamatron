@@ -116,7 +116,7 @@ This section comes before every rule but the section above.
 - Claude MUST run the build before the user tests.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
-- Claude MAY commit documents and `.claude/` files after `development/scripts/check_repository.sh` alone.
+- Claude MUST show the user each change to a document, `CLAUDE.md` or a file under `.claude/`, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`, or the full check where it holds `.claude/core/CODE.md`.
 
 **MUST NOT**
 - Claude MUST NOT use `git stash`, nor `git checkout` or `git restore` to undo an edit.
