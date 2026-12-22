@@ -1272,9 +1272,14 @@ impl UiWindow {
         is_done
     }
 
+    /// What each target of the page shown stands for.
+    pub(crate) fn page_targets(&self) -> UiTargetTable {
+        UiTargetTable::of(self.describe_page().places())
+    }
+
     /// The place a target of the page stands for.
     fn page_place(&self, target: UiTargetId) -> Option<Focus> {
-        UiTargetTable::of(self.describe_page().places()).place(target).cloned()
+        self.page_targets().place(target).cloned()
     }
 
     /// The row of the sidebar's list a target stands for.

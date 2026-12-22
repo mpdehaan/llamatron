@@ -114,7 +114,7 @@ impl UiWindow {
             FocusAfter::PageRow(row) => Focus::Row(row),
             FocusAfter::Voice(number) => Focus::Field(FieldId::KitVoice(number)),
         };
-        if UiTargetTable::of(self.describe_page().places()).target(&page_cursor).is_some() {
+        if self.page_targets().target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);
         }
     }

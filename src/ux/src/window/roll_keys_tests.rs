@@ -32,7 +32,6 @@ use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
 use crate::window::input::UiGlassRoom;
-use crate::window::targets::UiTargetTable;
 use crate::window::tests::{choose, type_and_answer};
 
 /// The keys this file presses, each by what it does here.
@@ -216,7 +215,7 @@ fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
     assert!(window.open(PageAddress::pattern(&name)));
     window.session.navigation.give_keys(KeyRegion::Page);
     let roll = Focus::Tab(tabs::ROLL);
-    let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
+    let target = window.page_targets().target(&roll);
     click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
     assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.describe_page();
@@ -273,7 +272,7 @@ fn the_roll_opens_centered_on_the_patterns_first_note_even_after_scrolling_away(
     press(&mut window, &vec![DOWN_KEY; rows_shown]);
     assert_ne!(roll_view(&mut window).1, first, "the cursor left the first note");
     let roll = Focus::Tab(tabs::ROLL);
-    let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
+    let target = window.page_targets().target(&roll);
     click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
     assert_eq!(centered(&mut window).0, first, "the Roll chosen again centers the first note");
 }

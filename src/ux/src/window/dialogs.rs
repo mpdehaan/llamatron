@@ -23,7 +23,6 @@ use crate::subwindows::settings_dialog::{settings_dialog_spot, settings_subwindo
 use crate::subwindows::step_dialog::step_dialog_spot;
 use crate::window::input::UiPointerPress;
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
-use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -86,8 +85,8 @@ impl UiWindow {
             None => None,
             Some(Dropdown::Songs) => Some(UiDropdownAnchor::TopBarButton(Command::SongSettings)),
             Some(Dropdown::Field(name)) => {
-                let table = UiTargetTable::of(self.describe_page().places());
-                Some(UiDropdownAnchor::Target(table.target(&Focus::Field(name.clone()))?))
+                let field = Focus::Field(name.clone());
+                Some(UiDropdownAnchor::Target(self.page_targets().target(&field)?))
             }
             Some(Dropdown::Cell(_)) => {
                 Some(UiDropdownAnchor::DrawingCursor(self.describe_page().cursor()?))
