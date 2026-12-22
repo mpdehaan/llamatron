@@ -11,6 +11,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::fluidsynth_installed;
+use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
 use llamatron_tests::loudness::integrated_loudness;
@@ -24,6 +25,9 @@ const ENGINES: &str = "playing/loudness_match.yml";
 const EFFECTS: &str = "playing/loudness_effects.yml";
 const ENGINE_TYPE: &str = "type: basic";
 const TRACK_TYPE: &str = "track_type: normal";
+/// The piano's track, and the same muted, so that an engine plays alone where it stands in the set.
+const PIANO: &str = "name: piano,";
+const PIANO_MUTED: &str = "name: piano, mute: true,";
 /// The synth's clips, on its track 2 in the scenes 3 and 4, and the same clips playing the groove.
 const SYNTH_TUNE: &str = "[3, 2, { patterns: [tune] }]";
 const SYNTH_CHORD: &str = "[4, 2, { patterns: [chord] }]";
@@ -31,6 +35,9 @@ const SYNTH_GROOVES: (&str, &str) =
     ("[3, 2, { patterns: [groove] }]", "[4, 2, { patterns: [groove] }]");
 const EFFECT: &str = "effect: drive";
 const SCENE_SECONDS: f64 = 4.0;
+/// How many scenes the piano plays before an engine plays as many, and a saw before it plays through an effect.
+const PIANO_SCENES: usize = 2;
+const DRY_SCENES: usize = 1;
 const MOST_APART: f64 = 1.0;
 const STEREO: usize = 2;
 
@@ -44,38 +51,45 @@ fn loudness_before_and_after(text: &str, scenes: usize) -> (f64, f64) {
     (integrated_loudness(&samples[..half], rate), integrated_loudness(&samples[half..end], rate))
 }
 
-/// How much louder an engine at its defaults plays the tune and the chord than the piano, in LU: a kit its groove.
-fn engine_apart(entry: &OscillatorEntry) -> f64 {
+/// How loud the piano plays the tune and the chord, in LUFS.
+fn piano_loudness() -> f64 {
+    loudness_before_and_after(&set_text(ENGINES), PIANO_SCENES).0
+}
+
+/// How loud an engine at its defaults plays the tune and the chord, in LUFS: a kit its groove.
+fn engine_loudness(entry: &OscillatorEntry) -> f64 {
     let kind = TrackType::ALL.iter().find(|kind| oscillators::is_taken(entry.name, kind.takes()));
     let (tune, chord) =
         if entry.range == Suitability::Kit { SYNTH_GROOVES } else { (SYNTH_TUNE, SYNTH_CHORD) };
     let kind = kind.expect("a track takes every type").word();
     let text = set_text(ENGINES)
+        .replace(PIANO, PIANO_MUTED)
         .replace(ENGINE_TYPE, &format!("type: {}", entry.name))
         .replace(TRACK_TYPE, &format!("track_type: {kind}"))
         .replace(SYNTH_TUNE, tune)
         .replace(SYNTH_CHORD, chord);
-    let scenes = 2;
-    let (piano, engine) = loudness_before_and_after(&text, scenes);
-    engine - piano
+    loudness_before_and_after(&text, PIANO_SCENES).1
 }
 
 /// How much louder a saw's chord comes out of an effect at its defaults than it goes in, in LU.
 fn effect_apart(name: &str) -> f64 {
     let text = set_text(EFFECTS).replace(EFFECT, &format!("effect: {name}"));
-    let (dry, wet) = loudness_before_and_after(&text, 1);
+    let (dry, wet) = loudness_before_and_after(&text, DRY_SCENES);
     wet - dry
 }
 
 /// Every engine at its defaults plays the tune and the chord as loud as the General MIDI piano, a kit a groove, and
 /// every effect at its defaults leaves a saw's chord as loud as it came in, each within 1 LU. Before the match, by the
 /// same measure, the SID played 5.5 LU over the piano and Asheville 4.9 under; Drive took 3.8 LU off and Rotary 3.6.
+/// The piano is measured once, and the exports of the engines and of the effects are shared among threads.
 #[test]
 fn every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level() {
     let mut apart: Vec<(&str, f64)> =
-        effects::REGISTRY.iter().map(|entry| (entry.name, effect_apart(entry.name))).collect();
+        map_on_threads(effects::REGISTRY, |entry| (entry.name, effect_apart(entry.name)));
     if fluidsynth_installed() {
-        apart.extend(oscillators::REGISTRY.iter().map(|entry| (entry.name, engine_apart(entry))));
+        let piano = piano_loudness();
+        let engine_apart = |entry: &OscillatorEntry| (entry.name, engine_loudness(entry) - piano);
+        apart.extend(map_on_threads(oscillators::REGISTRY, engine_apart));
     } else {
         eprintln!(
             "FluidSynth is not installed here, so the engines cannot be heard against its piano"
