@@ -31,6 +31,8 @@ use crate::constants::{environment, playback};
 use crate::error::PlaybackError;
 use crate::offline::{fluidsynth_path, soundfont_path};
 use crate::realtime::player::Sender;
+#[cfg(feature = "testing")]
+use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
@@ -117,6 +119,9 @@ pub struct BackendSender {
     started: Instant,
     /// The synths' latest load report, kept by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
+    /// The clock a test runs the timeline on in place of the time since the sender started.
+    #[cfg(feature = "testing")]
+    test_clock: Option<TestClock>,
 }
 
 /// The built-in synths' and FluidSynth's latest load report: the share of the time the audio callback was busy, as the
@@ -177,6 +182,8 @@ impl BackendSender {
             play_seed: None,
             started: Instant::now(),
             load: Arc::new(SynthLoad::default()),
+            #[cfg(feature = "testing")]
+            test_clock: None,
         };
         if !ready {
             sender.close();
@@ -203,9 +210,19 @@ impl BackendSender {
         self.load.latest()
     }
 
-    /// The seconds since the timeline's zero, the clock the events' seconds are on.
+    /// The seconds since the timeline's zero, the clock the events' seconds are on: a test's clock where it gave one.
     pub fn now(&self) -> f64 {
+        #[cfg(feature = "testing")]
+        if let Some(clock) = &self.test_clock {
+            return clock.seconds();
+        }
         self.started.elapsed().as_secs_f64()
+    }
+
+    /// Run the timeline on a test's clock from now on, so that where a play head stands repeats from run to run.
+    #[cfg(feature = "testing")]
+    pub fn use_test_clock(&mut self, clock: TestClock) {
+        self.test_clock = Some(clock);
     }
 
     /// Give a new play's seed to the sound, so that every sound and the mixers given after it are sent again, seeded

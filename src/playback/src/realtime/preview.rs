@@ -53,6 +53,8 @@ use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::output_port_names;
 use crate::realtime::held_keys::trial_instrument;
 use crate::realtime::player::ClipLaunch;
+#[cfg(feature = "testing")]
+use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
 
@@ -316,6 +318,12 @@ impl PatternPreview {
     #[cfg(feature = "testing")]
     pub fn seed_plays(&mut self, seed: i64) {
         self.transport.seed_plays(seed);
+    }
+
+    /// Run what the preview plays on a test's clock from now on.
+    #[cfg(feature = "testing")]
+    pub fn use_test_clock(&mut self, clock: &TestClock) {
+        self.transport.use_test_clock(clock);
     }
 
     /// Stop what the preview plays.

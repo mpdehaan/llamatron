@@ -22,6 +22,7 @@ use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -183,10 +184,12 @@ fn a_click_on_an_empty_cell_puts_a_note_as_space_does_and_plays_it() {
 }
 
 /// While the pattern is listened to, a note put by a click or by Space leaves the listening playing, which plays the
-/// note from its next time round, in place of hearing the note once (2937).
+/// note from its next time round, in place of hearing the note once (2937). The listening runs on a test's clock that
+/// stands still, so that the play head shows the same step on every run.
 #[test]
 fn a_note_put_while_listening_leaves_the_listening_playing() {
     let mut window = on_empty_roll();
+    window.session.playback.use_test_clock(&TestClock::default());
     let name = roll_name(&window);
     let spot = empty_spot(&mut window);
     press(&mut window, &[LISTEN_KEY]);

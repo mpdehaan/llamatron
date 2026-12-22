@@ -44,6 +44,8 @@ use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
 use crate::realtime::score::PlayableSong;
+#[cfg(feature = "testing")]
+use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
 use crate::sound_spec::{
     fluid_channel_effects, mixers_spec, sound_seed, synth_spec, FluidChannels, SetGiven,
@@ -69,6 +71,9 @@ pub struct Transport {
     /// How many scores this transport has made, for a test of whether an edit rendered the song again.
     #[cfg(feature = "testing")]
     scores_made: usize,
+    /// The clock a test runs every sender this transport starts on, in place of the real one.
+    #[cfg(feature = "testing")]
+    test_clock: Option<TestClock>,
 }
 
 /// What a play's score was made from, which an edit made while it plays is measured against: the set's revision heard,
@@ -339,7 +344,7 @@ impl Transport {
         let score = match PlayableSong::new(document.setlist(), song, &new_routes, self.seed) {
             Ok(score) => score,
             Err(problem) => {
-                let problem = format!("{problem:?}");
+                let problem = problem.to_string();
                 return Some(named(
                     messages::MSG_LIVE_EDIT_NOT_HEARD,
                     &[(fill::PROBLEM, problem.as_str().into())],
@@ -398,6 +403,13 @@ impl Transport {
     #[cfg(feature = "testing")]
     pub fn seed_plays(&mut self, seed: i64) {
         self.seeds = Some(MersenneTwister::new(Seed::Whole(seed.into())));
+    }
+
+    /// Run every sender this transport starts from now on on a test's clock, so that where a play head stands repeats
+    /// from run to run.
+    #[cfg(feature = "testing")]
+    pub fn use_test_clock(&mut self, clock: &TestClock) {
+        self.test_clock = Some(clock.clone());
     }
 
     /// The seed of the play now or last, which its draws take, or None before the first play.
@@ -567,13 +579,17 @@ impl Transport {
                     wanted.push(port);
                 }
             }
-            self.sender = Some(BackendSender::start(&wanted)?);
+            let mut sender = BackendSender::start(&wanted)?;
+            #[cfg(feature = "testing")]
+            if let Some(clock) = &self.test_clock {
+                sender.use_test_clock(clock.clone());
+            }
+            self.sender = Some(sender);
             self.ports = wanted;
         }
         let setlist = document.setlist();
         let song = document.song();
-        let score = PlayableSong::new(setlist, song, &routes, self.seed)
-            .map_err(|problem| PlaybackError::new(format!("{problem:?}")))?;
+        let score = PlayableSong::new(setlist, song, &routes, self.seed)?;
         #[cfg(feature = "testing")]
         {
             self.scores_made += 1;

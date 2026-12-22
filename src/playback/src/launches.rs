@@ -23,6 +23,8 @@ use crate::error::PlaybackError;
 use crate::realtime::held_keys::{HeldKeys, SoundingKey};
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
+#[cfg(feature = "testing")]
+use crate::realtime::test_clock::TestClock;
 use crate::realtime::transport::Transport;
 
 /// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
@@ -84,6 +86,14 @@ impl Playback {
     pub fn seed_plays(&mut self, seed: i64) {
         self.transport.seed_plays(seed);
         self.preview.seed_plays(seed);
+    }
+
+    /// Run what plays, the song and the pattern preview, on a test's clock from now on, which stands still until the
+    /// test moves it on, so that where a play head stands repeats exactly from run to run (3917 A).
+    #[cfg(feature = "testing")]
+    pub fn use_test_clock(&mut self, clock: &TestClock) {
+        self.transport.use_test_clock(clock);
+        self.preview.use_test_clock(clock);
     }
 
     /// Whether anything plays: the song, a clip or the pattern preview.

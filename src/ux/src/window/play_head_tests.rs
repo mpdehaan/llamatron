@@ -12,6 +12,7 @@ use core::time::Duration;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 
 use super::kit_keys_tests::on_kit;
@@ -30,8 +31,9 @@ const MOST_FRAMES: usize = 600;
 const CURSOR_STEP: usize = 1;
 const FIRST_STEP: usize = 0;
 
-/// Each drawing of a pattern, by its tab, on a window narrowed, the cursor in the drawing on the tests' step.
-fn every_drawing() -> Vec<(TabName, UiDescriptionReader)> {
+/// Each drawing of a pattern, by its tab, on a window narrowed, the cursor in the drawing on the tests' step, what
+/// plays there run on a test's clock that stands still until the test moves it on, so that every run shows the same.
+fn every_drawing() -> Vec<(TabName, UiDescriptionReader, TestClock)> {
     let melodic = melodic_pattern(&wizard_song());
     let on_tab = |tab: TabName| {
         let mut window = on_pattern(&melodic);
@@ -44,6 +46,8 @@ fn every_drawing() -> Vec<(TabName, UiDescriptionReader)> {
         .into_iter()
         .map(|(tab, mut window)| {
             window.perform(UiUserInput::Room(NARROW));
+            let clock = TestClock::default();
+            window.session.playback.use_test_clock(&clock);
             let mut reader = UiDescriptionReader::of(window);
             reader.press(Key::Home);
             reader.press(Key::Right);
@@ -52,7 +56,7 @@ fn every_drawing() -> Vec<(TabName, UiDescriptionReader)> {
                 Some(CURSOR_STEP),
                 "{tab:?}: on the tests' step"
             );
-            (tab, reader)
+            (tab, reader, clock)
         })
         .collect()
 }
@@ -68,26 +72,29 @@ fn is_cursor_on_screen(reader: &UiDescriptionReader) -> bool {
     reader.steps_on_screen().zip(step).is_some_and(|(steps, step)| steps.contains(&step))
 }
 
-/// Listen started, and frames shown until the play head has scrolled the drawing off the cursor's step; whether it
-/// did.
-fn listen_until_the_cursor_is_off_screen(reader: &mut UiDescriptionReader) -> bool {
+/// Listen started, and frames shown, the clock moved on a frame's time after each, until the play head has scrolled
+/// the drawing off the cursor's step; whether it did.
+fn listen_until_the_cursor_is_off_screen(
+    reader: &mut UiDescriptionReader,
+    clock: &TestClock,
+) -> bool {
     reader.send(choose(Command::Listen));
     for _ in 0..MOST_FRAMES {
         reader.frame();
         if !is_cursor_on_screen(reader) {
             return true;
         }
-        std::thread::sleep(Duration::from_millis(FRAME_MILLISECONDS));
+        clock.advance(Duration::from_millis(FRAME_MILLISECONDS));
     }
     false
 }
 
 #[test]
 fn while_listen_plays_each_drawing_follows_the_play_head_off_the_cursor() {
-    for (tab, mut reader) in every_drawing() {
+    for (tab, mut reader, clock) in every_drawing() {
         assert!(is_cursor_on_screen(&reader), "{tab:?}: the cursor on screen before Listen");
         assert!(
-            listen_until_the_cursor_is_off_screen(&mut reader),
+            listen_until_the_cursor_is_off_screen(&mut reader, &clock),
             "{tab:?}: the view follows the play head"
         );
         let first = reader.steps_on_screen().map(|steps| steps.start);
@@ -103,8 +110,8 @@ fn while_listen_plays_each_drawing_follows_the_play_head_off_the_cursor() {
 
 #[test]
 fn left_where_the_play_head_left_the_cursor_off_screen_puts_it_on_the_play_heads_step() {
-    for (tab, mut reader) in every_drawing() {
-        assert!(listen_until_the_cursor_is_off_screen(&mut reader), "{tab:?}: off screen");
+    for (tab, mut reader, clock) in every_drawing() {
+        assert!(listen_until_the_cursor_is_off_screen(&mut reader, &clock), "{tab:?}: off screen");
         reader.press(Key::Left);
         assert!(is_cursor_on_screen(&reader), "{tab:?}: Left brings the cursor on screen");
         assert_ne!(
@@ -118,8 +125,8 @@ fn left_where_the_play_head_left_the_cursor_off_screen_puts_it_on_the_play_heads
 
 #[test]
 fn right_where_the_play_head_left_the_cursor_off_screen_brings_the_view_to_the_cursor() {
-    for (tab, mut reader) in every_drawing() {
-        assert!(listen_until_the_cursor_is_off_screen(&mut reader), "{tab:?}: off screen");
+    for (tab, mut reader, clock) in every_drawing() {
+        assert!(listen_until_the_cursor_is_off_screen(&mut reader, &clock), "{tab:?}: off screen");
         reader.press(Key::Right);
         assert!(is_cursor_on_screen(&reader), "{tab:?}: Right shows the cursor");
         assert_eq!(
@@ -133,8 +140,8 @@ fn right_where_the_play_head_left_the_cursor_off_screen_brings_the_view_to_the_c
 
 #[test]
 fn left_once_listen_has_stopped_puts_the_cursor_off_screen_on_the_first_step() {
-    for (tab, mut reader) in every_drawing() {
-        assert!(listen_until_the_cursor_is_off_screen(&mut reader), "{tab:?}: off screen");
+    for (tab, mut reader, clock) in every_drawing() {
+        assert!(listen_until_the_cursor_is_off_screen(&mut reader, &clock), "{tab:?}: off screen");
         reader.send(choose(Command::Stop));
         reader.frame();
         assert!(
@@ -149,7 +156,7 @@ fn left_once_listen_has_stopped_puts_the_cursor_off_screen_on_the_first_step() {
 
 #[test]
 fn left_with_the_cursor_on_screen_moves_it_a_step_while_listen_plays() {
-    for (tab, mut reader) in every_drawing() {
+    for (tab, mut reader, _) in every_drawing() {
         reader.send(choose(Command::Listen));
         reader.frame();
         assert!(is_cursor_on_screen(&reader), "{tab:?}: the cursor on screen as Listen starts");

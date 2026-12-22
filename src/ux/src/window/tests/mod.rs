@@ -37,6 +37,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
+use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::availability::Availability;
@@ -1108,6 +1109,35 @@ fn play_where_nothing_can_play_is_refused_in_a_dialog() {
     assert_eq!(title, llamatron_strings::text::errors::ERR_NO_INSTRUMENTS_TITLE);
     let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
     assert_eq!(crate::testing::subwindow_rows(&window.subwindow()), vec![reason.to_string()]);
+    assert!(!window.is_playing());
+}
+
+/// The window's set with every scale taken out of it, the song and its scenes left naming theirs, so that the song
+/// cannot be played into clips; the plain reason its render gives, as WAV export says it.
+pub(super) fn without_its_scales(window: &mut UiWindow) -> String {
+    let scales = window.session.document.setlist().names_of(SetSectionWords::SCALES);
+    window.session.document.change_set(|set| {
+        for scale in &scales {
+            set.remove_item(SetSectionWords::SCALES, scale).expect("a scale of the set");
+        }
+    });
+    let document = &window.session.document;
+    let render = SongRealizer::new(document.setlist(), document.song(), None).render();
+    render.err().expect("a song whose clip has no pattern is refused").to_string()
+}
+
+/// Where the song cannot be played into clips, Play is refused in a dialog under "Cannot play" whose line is the plain
+/// reason, as WAV export gives it, never the error's own form (3916 A); nothing plays.
+#[test]
+fn play_where_the_song_cannot_be_played_shows_the_plain_reason() {
+    let mut window = test_window();
+    let reason = without_its_scales(&mut window);
+    window.perform(choose(Command::Play));
+    let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
+        panic!("a dialog says why the song cannot play");
+    };
+    assert_eq!(title, llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE);
+    assert_eq!(crate::testing::subwindow_rows(&window.subwindow()), vec![reason]);
     assert!(!window.is_playing());
 }
 

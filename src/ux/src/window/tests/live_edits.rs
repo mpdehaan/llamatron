@@ -10,12 +10,15 @@ use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::{synth_spec, SetGiven};
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_MUTE_LABEL;
+use llamatron_strings::messages::MSG_LIVE_EDIT_NOT_HEARD;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
 
 use crate::testing::constants::TEST_TRACK;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
-use crate::window::tests::choose;
+use crate::window::tests::{choose, without_its_scales};
 
 /// The window on the tests' set, its song playing from Arrange.
 fn playing() -> UiDescriptionReader {
@@ -61,6 +64,21 @@ fn a_sound_edit_while_the_song_plays_is_heard_at_the_next_tick_without_rendering
     tick_past_settle(&mut reader);
     assert_eq!(scores_made(&reader), scores, "the song is not rendered again");
     assert!(reader.window().is_playing(), "the song plays on");
+}
+
+/// An edit while the song plays that leaves it unable to be played into clips says on the status line, once the set
+/// has settled, that it cannot be heard, with the plain reason, never the error's own form (3916 A).
+#[test]
+fn an_edit_that_cannot_be_heard_while_playing_says_the_plain_reason() {
+    let mut window = test_window();
+    window.perform(choose(Command::Play));
+    assert!(window.is_playing(), "Play plays the song");
+    let reason = without_its_scales(&mut window);
+    window.tick();
+    std::thread::sleep(LIVE_SETTLE);
+    window.tick();
+    let said = named(MSG_LIVE_EDIT_NOT_HEARD, &[(fill::PROBLEM, reason.as_str().into())]);
+    assert_eq!(window.session.status().text, said);
 }
 
 /// The track's Mute stepped while the song plays, an edit of the music, is not taken at the next tick but once the set

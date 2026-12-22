@@ -12,5 +12,7 @@ pub mod keyboard;
 pub mod player;
 pub mod preview;
 pub mod score;
+#[cfg(feature = "testing")]
+pub mod test_clock;
 pub mod timeline;
 pub mod transport;
