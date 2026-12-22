@@ -13,11 +13,12 @@ use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_model::objects::setlist::{Setlist, SongFileError};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
+use llamatron_strings::{errors, named};
 
 pub use crate::constants::MIDI_EXTENSIONS;
 use crate::cutting::{
-    auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, CutSong,
-    Cutter, PatternLengthLimit, UncutSong,
+    auto_step_sizes, bar_lines, bar_starts, finest_step_size, grid_for, last_note_end, snapped,
+    step_size_for, CutSong, Cutter, PatternLengthLimit, UncutSong,
 };
 use crate::import_choices::{
     ImportChoices, CHORDS, CONTROLS, LONGEST_PATTERN, SONG_NAME, UNIQUE_NAMES,
@@ -72,19 +73,25 @@ fn keys(contents: &MidiContents) -> Vec<TimedFileChange<MusicalKey>> {
     keys
 }
 
-fn time_signature_text((beats, unit): (i64, i64)) -> Option<String> {
-    TimeSignature::new(beats, unit).ok().map(|signature| signature.to_text())
-}
-
 /// How large a share of the notes moved to a step says they were swung.
 const SWING_SHARE: f64 = 0.1;
+/// The most bars an import takes, hours of music; a file that says it lasts longer is damaged.
+const MOST_BARS: usize = 10_000;
+
+/// Whether a file's notes or CC messages go on past the most bars an import takes.
+fn has_too_many_bars(contents: &MidiContents) -> bool {
+    let controls = contents.parts.iter().flat_map(|part| &part.controls);
+    let last_control = controls.map(|control| control.time).max().unwrap_or(Rational::ZERO);
+    let last = last_note_end(&contents.parts).max(last_control);
+    bar_starts(&contents.time_signatures).nth(MOST_BARS).is_some_and(|start| start < last)
+}
 
 /// What a MIDI file holds, as the import dialog says it: its tracks that play notes, its bars, its first time signature and
 /// tempo, and its keys in order.
 pub struct MidiSummary {
     pub tracks: usize,
     pub bars: usize,
-    pub time_signature: Option<String>,
+    pub time_signature: TimeSignature,
     pub tempo: Data,
     pub keys: Vec<MusicalKey>,
 }
@@ -110,7 +117,11 @@ impl MidiImport {
     pub fn new(midi: &[u8]) -> Result<MidiImport, ImportError> {
         let contents = read_midi(midi).map_err(|problem| ImportError(problem.0))?;
         if contents.note_count() == 0 {
-            return Err(ImportError(llamatron_strings::errors::ERR_MIDI_NO_NOTES.to_string()));
+            return Err(ImportError(errors::ERR_MIDI_NO_NOTES.to_string()));
+        }
+        if has_too_many_bars(&contents) {
+            let most = [(fill::MOST, MOST_BARS.into())];
+            return Err(ImportError(named(errors::ERR_MIDI_TOO_MANY_BARS, &most)));
         }
         Ok(MidiImport { contents })
     }
@@ -118,20 +129,14 @@ impl MidiImport {
     /// What the file holds: its MIDI tracks that play notes, its bars, its first time signature and tempo, and its keys.
     pub fn found(&self) -> MidiSummary {
         let contents = &self.contents;
-        let end = contents
-            .parts
-            .iter()
-            .flat_map(|part| part.notes.iter().map(|note| note.end))
-            .max()
-            .unwrap_or(Rational::ZERO);
-        let bars = bar_lines(&contents.time_signatures, end, None);
+        let bars = bar_lines(&contents.time_signatures, last_note_end(&contents.parts), None);
         let mut names: Vec<&str> = contents.parts.iter().map(|part| part.name.as_str()).collect();
         names.sort_unstable();
         names.dedup();
         MidiSummary {
             tracks: names.len(),
             bars: bars.len().saturating_sub(1),
-            time_signature: time_signature_text(contents.time_signatures[0].value),
+            time_signature: contents.time_signatures[0].value,
             tempo: crate::writing::tempo_of(contents.tempos[0].value),
             keys: keys(contents).into_iter().map(|change| change.value).collect(),
         }
@@ -163,14 +168,9 @@ impl MidiImport {
                 voices_of(part, choices.get(&CHORDS), choices.get(&CONTROLS), Some(&in_key));
             voices.extend(part_voices);
         }
-        let end = parts
-            .iter()
-            .flat_map(|part| part.notes.iter().map(|note| note.end))
-            .max()
-            .unwrap_or(Rational::ZERO);
         let holding =
             voices.iter().flat_map(|voice| voice.controls.iter().map(|control| control.time)).max();
-        let bars = bar_lines(&contents.time_signatures, end, holding);
+        let bars = bar_lines(&contents.time_signatures, last_note_end(&parts), holding);
         let grid = match chosen_size {
             Some(size) => size,
             None => grid_for(&voices, step_size),
@@ -198,10 +198,7 @@ impl MidiImport {
             step_size: grid,
             share: !choices.get(&UNIQUE_NAMES),
         };
-        let song = writer.written(
-            &choices.get(&SONG_NAME),
-            time_signature_text(contents.time_signatures[0].value),
-        );
+        let song = writer.written(&choices.get(&SONG_NAME), contents.time_signatures[0].value);
         let made = ImportMade {
             voices: &voices,
             parts: &parts,
@@ -214,7 +211,7 @@ impl MidiImport {
         let mut warnings = self.warnings(&made);
         warnings.extend(song.refused.iter().cloned());
         if song.silent > 0 {
-            warnings.push(llamatron_strings::named(
+            warnings.push(named(
                 llamatron_strings::importing::MSG_WARN_SILENT,
                 &[(fill::COUNT, song.silent.into()), (fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())],
             ));
@@ -284,7 +281,7 @@ impl MidiImport {
             .iter()
             .filter(|(count, _)| *count != 0)
             .map(|(count, message)| {
-                llamatron_strings::named(
+                named(
                     message,
                     &[(fill::COUNT, (*count).into()), (fill::NUMBERS, numbers.as_str().into())],
                 )

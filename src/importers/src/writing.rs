@@ -24,6 +24,7 @@ use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::scene::settings::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_model::objects::setlist::{self, Item, Setlist};
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, put, put_first};
@@ -341,15 +342,15 @@ impl ImportedSongBuilder<'_> {
         names
     }
 
-    pub(crate) fn written(&self, name: &str, time_signature: Option<String>) -> ImportedSong {
+    pub(crate) fn written(&self, name: &str, time_signature: TimeSignature) -> ImportedSong {
         let track_names = self.track_names();
         let (patterns, shared, pattern_names) = self.patterns(&track_names);
         let (scales, scale_names) = self.scales();
-        let mut song = vec![(file_format::SongWords::TEMPO, tempo_of(self.song_microseconds()))];
-        if let Some(signature) = time_signature {
-            song.push((file_format::SongWords::TIME_SIGNATURE, text(&signature)));
-        }
-        song.push((file_format::SongWords::SCALE, text(&scale_names[0])));
+        let mut song = vec![
+            (file_format::SongWords::TEMPO, tempo_of(self.song_microseconds())),
+            (file_format::SongWords::TIME_SIGNATURE, text(&time_signature.to_text())),
+            (file_format::SongWords::SCALE, text(&scale_names[0])),
+        ];
         let mut tracks = Vec::new();
         let mut refused = Vec::new();
         for (place, ((track, voice), instrument)) in

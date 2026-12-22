@@ -322,3 +322,7 @@ pub const ERR_XML_ATTRIBUTE_NO_VALUE: &str = "an attribute has no value";
 pub const ERR_MIDI_FILE_ENDS_EARLY: &str = "the file ends early";
 pub const ERR_MIDI_RUNNING_STATUS_ALONE: &str = "running status with no status before";
 pub const ERR_MIDI_HEADER_NOT_FOUND: &str = "MThd not found";
+pub const ERR_MIDI_NO_TICKS: &str = "its header gives a beat no ticks";
+pub const ERR_MIDI_TIMED_IN_FRAMES: &str = "it is timed in frames, not in beats";
+pub const ERR_MIDI_LENGTH_TOO_LONG: &str = "a length takes more than four bytes";
+pub const ERR_MIDI_TOO_MANY_BARS: &str = "it lasts more than {most} bars";

@@ -8,6 +8,7 @@ mod arrange_deleting;
 mod artwork;
 mod button_keys;
 mod closing_question;
+mod damaged_midi;
 mod deleting;
 mod dialog_keys;
 mod drawing_scroll;

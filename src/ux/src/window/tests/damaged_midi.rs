@@ -1,0 +1,148 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Import MIDI of a damaged file: a time signature or a tempo no music has is passed over and the rest imported, and a
+//! file whose times cannot be read is refused, saying why; and of a sound one, all of it: a bar that no whole number of
+//! steps fills is imported to its end.
+
+use std::path::{Path, PathBuf};
+
+use llamatron_midi::{midi_file, NOTE_OFF, NOTE_ON};
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_session::input::key::Key;
+use llamatron_strings::errors::{
+    ERR_CANT_IMPORT_TITLE, ERR_MIDI_LENGTH_TOO_LONG, ERR_MIDI_NO_TICKS, ERR_MIDI_TIMED_IN_FRAMES,
+    ERR_MIDI_TOO_MANY_BARS,
+};
+use llamatron_strings::importing::{MSG_IMPORTED_TITLE, MSG_IMPORT_TITLE};
+
+use super::import_midi::chosen;
+use super::set_page::saved_path;
+use crate::testing::UiDescriptionReader;
+use crate::window::tests::choose;
+
+/// The header's ticks of a beat in most of these files, and a note's pitch and loudness.
+const TICKS: u16 = 4;
+const PITCH: u8 = 60;
+const LOUDNESS: u8 = 100;
+/// A header's ticks that say the file is timed in frames, 25 a second of 40 ticks.
+const FRAMES: u16 = 0xE728;
+/// The longest wait a file can write in the four bytes a length may take, and one written in five.
+const LONGEST_WAIT: [u8; 4] = [0xFF, 0xFF, 0xFF, 0x7F];
+const FIVE_BYTES: [u8; 5] = [0x81, 0x80, 0x80, 0x80, 0x00];
+/// Time signatures as a file writes one, its beats and its unit as a power of two, then the clocks of a metronome's
+/// click and the thirty-second notes of a quarter: one of 0 beats, one whose beat is no note there is, and 5/8.
+const NO_BEATS: [u8; 4] = [0, 2, 24, 8];
+const NO_SUCH_BEAT: [u8; 4] = [4, 200, 24, 8];
+const FIVE_EIGHTHS: [u8; 4] = [5, 3, 24, 8];
+/// The most keys a test presses to reach the dialog's Import button.
+const MOST_PRESSES: usize = 20;
+
+/// A note of a pitch that starts at once and lasts as long as a wait, in the bytes the file writes the wait in.
+fn note_at(pitch: u8, wait: &[u8]) -> Vec<u8> {
+    [&[0, NOTE_ON, pitch, LOUDNESS], wait, &[NOTE_OFF, pitch, 0]].concat()
+}
+
+/// The same note of these files' pitch.
+fn note(wait: &[u8]) -> Vec<u8> {
+    note_at(PITCH, wait)
+}
+
+/// A meta event at once, of a kind, with what it holds.
+fn meta(kind: u8, payload: &[u8]) -> Vec<u8> {
+    let length = u8::try_from(payload.len()).expect("the event is short");
+    [&[0, midi_file::META, kind, length], payload].concat()
+}
+
+/// A MIDI file of one track, its header saying the ticks of a beat, written to a file of the test's own.
+fn midi_of(name: &str, ticks: u16, events: &[Vec<u8>]) -> PathBuf {
+    let track = events.concat();
+    let length = u32::try_from(track.len()).expect("the track is short");
+    let [format, tracks] = [0u16, 1];
+    let bytes = [
+        midi_file::HEADER_CHUNK,
+        &midi_file::HEADER_LENGTH.to_be_bytes(),
+        &format.to_be_bytes(),
+        &tracks.to_be_bytes(),
+        &ticks.to_be_bytes(),
+        midi_file::TRACK_CHUNK,
+        &length.to_be_bytes(),
+        &track,
+    ]
+    .concat();
+    let file = saved_path(name);
+    std::fs::write(&file, bytes).expect("the file writes");
+    file
+}
+
+/// Import MIDI, a file chosen in the system's chooser.
+fn import(file: &Path) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(Command::ImportMidi));
+    reader.send(chosen(file));
+    reader
+}
+
+/// A dialog under a title says some words.
+fn assert_says(reader: &UiDescriptionReader, title: &str, words: &str) {
+    assert_eq!(reader.subwindow_title(), Some(title), "{:?}", reader.subwindow_rows());
+    let lines = [reader.subwindow_rows(), reader.dialog_lines()].concat();
+    assert!(lines.iter().any(|line| line.contains(words)), "{lines:?}");
+}
+
+/// A time signature of 0 beats, or whose beat is no note there is, and a tempo of 0 are passed over: the dialog opens,
+/// and the file plays in common time.
+#[test]
+fn a_time_signature_or_a_tempo_no_music_has_is_passed_over() {
+    let common_time = "4/4";
+    let ticks = [TICKS as u8];
+    let events = [
+        ("no_beats.mid", meta(midi_file::TIME_SIGNATURE, &NO_BEATS)),
+        ("no_such_beat.mid", meta(midi_file::TIME_SIGNATURE, &NO_SUCH_BEAT)),
+        ("no_tempo.mid", meta(midi_file::SET_TEMPO, &[0; midi_file::SET_TEMPO_LENGTH as usize])),
+    ];
+    for (name, damaged) in events {
+        let reader = import(&midi_of(name, TICKS, &[damaged, note(&ticks)]));
+        assert_says(&reader, MSG_IMPORT_TITLE, common_time);
+    }
+}
+
+/// A file whose header gives a beat no ticks, or times it in frames, one that writes a length in more bytes than MIDI
+/// allows, and one that says it lasts millions of bars are refused under the import's title, each saying why.
+#[test]
+fn a_file_whose_times_cannot_be_read_is_refused_and_says_why() {
+    let short = [TICKS as u8];
+    let files = [
+        (midi_of("no_ticks.mid", 0, &[note(&short)]), ERR_MIDI_NO_TICKS),
+        (midi_of("frames.mid", FRAMES, &[note(&short)]), ERR_MIDI_TIMED_IN_FRAMES),
+        (midi_of("five_bytes.mid", TICKS, &[note(&FIVE_BYTES)]), ERR_MIDI_LENGTH_TOO_LONG),
+        (midi_of("endless.mid", 1, &[note(&LONGEST_WAIT)]), ERR_MIDI_TOO_MANY_BARS),
+    ];
+    for (file, why) in files {
+        let why = why.split('{').next().expect("a text has a start");
+        assert_says(&import(&file), ERR_CANT_IMPORT_TITLE, why);
+    }
+}
+
+/// A bar of 5/8 whose notes start on quarters is imported whole: the last note, half a step before the bar's end, is
+/// there with the two before it.
+#[test]
+fn a_bar_no_whole_number_of_steps_fills_is_imported_to_its_end() {
+    let notes = 3;
+    let quarter = [TICKS as u8];
+    let eighth = [TICKS as u8 / 2];
+    let signature = meta(midi_file::TIME_SIGNATURE, &FIVE_EIGHTHS);
+    let events = [signature, note(&quarter), note_at(PITCH + 1, &quarter), note(&eighth)];
+    let mut reader = import(&midi_of("five_eighths.mid", TICKS, &events));
+    for _ in 0..MOST_PRESSES {
+        reader.press(Key::Down);
+    }
+    reader.press(Key::Enter);
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORTED_TITLE));
+    let document = &reader.window().session.document;
+    let [scene] = document.song().scenes() else { panic!("the bar is one scene") };
+    let [(_, clip)] = scene.clip_slots() else { panic!("the scene plays one clip") };
+    let pattern = document.setlist().pattern(&clip.first_pattern_name());
+    assert_eq!(pattern.map(Pattern::step_count), Some(notes), "a step for each note");
+}

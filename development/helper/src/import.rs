@@ -33,10 +33,7 @@ pub(super) fn import_choices(
     let shown = Data::List(vec![
         Data::Whole(found.tracks as i128),
         Data::Whole(found.bars as i128),
-        found
-            .time_signature
-            .as_deref()
-            .map_or(Data::Null, Data::text),
+        Data::text(&found.time_signature.to_text()),
         Data::text(&found.tempo.as_written()),
         Data::List(
             found

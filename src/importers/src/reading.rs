@@ -10,6 +10,7 @@ use llamatron_midi::{
     midi_file, CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, DATA_TOP, DRUM_CHANNEL, KIND_MASK,
     NOTE_OFF, NOTE_ON, PITCH_BEND, POLY_PRESSURE, PROGRAM_CHANGE, STATUS_BIT,
 };
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, push_onto, put_first};
 use llamatron_strings::{errors, importing, named};
@@ -17,8 +18,8 @@ use llamatron_strings::{errors, importing, named};
 /// The ticks of a beat where a file's header is too short to say, and the beats of a whole note.
 const DEFAULT_TICKS_PER_BEAT: i128 = 480;
 const BEATS_A_WHOLE_NOTE: i128 = 4;
-/// Common time, the signature a file without one plays in.
-const COMMON_TIME: i64 = 4;
+/// The two bytes a header gives a beat's ticks in, whose top bit says the file is timed in frames.
+const TICKS_BYTES: usize = 2;
 /// A tempo's low byte's place in its three; the two bytes a time signature's numerator and power of two take; and the
 /// two data bytes of a polyphonic pressure or a pitch bend, which the import passes over.
 const TEMPO_LOW_PLACE: usize = 2;
@@ -66,7 +67,7 @@ pub(crate) struct TimedFileChange<T> {
 pub struct MidiContents {
     pub parts: Vec<MidiPart>,
     pub(crate) tempos: Vec<TimedFileChange<i64>>,
-    pub(crate) time_signatures: Vec<TimedFileChange<(i64, i64)>>,
+    pub(crate) time_signatures: Vec<TimedFileChange<TimeSignature>>,
     pub(crate) keys: Vec<TimedFileChange<String>>,
     pub(crate) unended: i64,
     pub(crate) left_out: i64,
@@ -86,7 +87,7 @@ type OpenNotes = ((i64, i64), Vec<(Rational, i64)>);
 enum Message {
     TrackName(String),
     Tempo(i64),
-    TimeSignature(i64, i64),
+    TimeSignature(TimeSignature),
     Key(String),
     Unset,
     Program(i64, i64),
@@ -132,15 +133,17 @@ impl Bytes<'_> {
         Ok(u32::from_be_bytes(length) as usize)
     }
 
+    /// A length or a wait, seven bits a byte, in as many bytes as MIDI allows one.
     fn variable(&mut self) -> Result<u64, MidiFileError> {
         let mut value = 0u64;
-        loop {
+        for _ in 0..midi_file::MOST_LENGTH_BYTES {
             let byte = self.byte()?;
             value = (value << midi_file::DATA_BITS) | (byte as u64 & midi_file::DATA_MASK);
             if byte & midi_file::MORE_BYTES == 0 {
                 return Ok(value);
             }
         }
+        Err(MidiFileError(errors::ERR_MIDI_LENGTH_TOO_LONG.to_string()))
     }
 }
 
@@ -160,6 +163,21 @@ fn key_name(sharps: i8, minor: u8) -> String {
     }
 }
 
+/// A time signature's message, its beats and the power of two of its unit read; none of a signature no music has.
+fn time_signature_message(beats: u8, power: u8) -> Message {
+    let unit = 1i64.checked_shl(u32::from(power)).unwrap_or_default();
+    TimeSignature::new(i64::from(beats), unit).map_or(Message::Other, Message::TimeSignature)
+}
+
+/// A tempo's message, in microseconds a quarter note; none of 0, at which nothing would ever sound.
+fn tempo_message(microseconds: u32) -> Message {
+    if microseconds == 0 {
+        Message::Other
+    } else {
+        Message::Tempo(i64::from(microseconds))
+    }
+}
+
 /// A meta event's message by its kind: a track's name, a tempo, a time signature or a key; any other, or one too short
 /// to read, is none of these.
 fn meta_message(kind: u8, payload: &[u8]) -> Message {
@@ -169,10 +187,10 @@ fn meta_message(kind: u8, payload: &[u8]) -> Message {
         }
         midi_file::SET_TEMPO if payload.len() >= midi_file::SET_TEMPO_LENGTH as usize => {
             let [high, middle, low] = [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
-            Message::Tempo(u32::from_be_bytes([0, high, middle, low]) as i64)
+            tempo_message(u32::from_be_bytes([0, high, middle, low]))
         }
         midi_file::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => {
-            Message::TimeSignature(payload[0] as i64, 1i64 << payload[1])
+            time_signature_message(payload[0], payload[1])
         }
         midi_file::KEY_SIGNATURE if payload.len() >= midi_file::KEY_SIGNATURE_LENGTH => {
             Message::Key(key_name(payload[0] as i8, payload[1]))
@@ -312,6 +330,20 @@ fn parts_of_track(
     parts
 }
 
+/// The ticks of a beat a file's header gives, those of a header too short to say where it does not; a file timed in
+/// frames, or whose beat has no ticks, is refused.
+fn ticks_per_beat(header: &[u8]) -> Result<i128, MidiFileError> {
+    let place = midi_file::TICKS_PER_BEAT_PLACE;
+    let Some(&[high, low]) = header.get(place..place + TICKS_BYTES) else {
+        return Ok(DEFAULT_TICKS_PER_BEAT);
+    };
+    match i16::from_be_bytes([high, low]) {
+        0 => Err(MidiFileError(errors::ERR_MIDI_NO_TICKS.to_string())),
+        ..0 => Err(MidiFileError(errors::ERR_MIDI_TIMED_IN_FRAMES.to_string())),
+        ticks => Ok(i128::from(ticks)),
+    }
+}
+
 /// What a MIDI file's bytes hold: a part for each channel of each track that plays notes.
 pub fn read_midi(data: &[u8]) -> Result<MidiContents, MidiFileError> {
     let mut bytes = Bytes { data, place: 0 };
@@ -319,13 +351,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, MidiFileError> {
         return Err(MidiFileError(errors::ERR_MIDI_HEADER_NOT_FOUND.to_string()));
     }
     let length = bytes.chunk_length()?;
-    let header = bytes.take(length)?.to_vec();
-    let ticks_place = midi_file::TICKS_PER_BEAT_PLACE;
-    let ticks_per_beat = if header.len() > ticks_place + 1 {
-        u16::from_be_bytes([header[ticks_place], header[ticks_place + 1]]) as i128
-    } else {
-        DEFAULT_TICKS_PER_BEAT
-    };
+    let ticks_per_beat = ticks_per_beat(bytes.take(length)?)?;
     let whole_notes = |tick: u64| Rational::new(tick as i128, ticks_per_beat * BEATS_A_WHOLE_NOTE);
     let contents = MidiContents {
         parts: Vec::new(),
@@ -354,7 +380,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, MidiFileError> {
     }
     contents.keys.sort_by_key(|change: &TimedFileChange<String>| change.time);
     contents.tempos = from_the_start(contents.tempos, midi_file::STARTING_TEMPO);
-    contents.time_signatures = from_the_start(contents.time_signatures, (COMMON_TIME, COMMON_TIME));
+    contents.time_signatures = from_the_start(contents.time_signatures, TimeSignature::COMMON);
     Ok(contents)
 }
 
@@ -390,8 +416,8 @@ fn read_track(
                     Some(text.trim_matches(|character| " \t:".contains(character)).to_string());
             }
             Message::Tempo(tempo) => contents.tempos.push(TimedFileChange { time, value: tempo }),
-            Message::TimeSignature(beats, unit) => {
-                contents.time_signatures.push(TimedFileChange { time, value: (beats, unit) });
+            Message::TimeSignature(signature) => {
+                contents.time_signatures.push(TimedFileChange { time, value: signature });
             }
             Message::Key(key) => contents.keys.push(TimedFileChange { time, value: key }),
             Message::Unset => contents.left_out += 1,

@@ -12,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 use llamatron_engine::units::PERCENT;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
+use llamatron_model::values::time_signature::TimeSignature;
 
 use crate::keys::MusicalKey;
 use crate::reading::{value_at, MidiPart, PartNote, TimedFileChange};
@@ -211,21 +212,37 @@ pub(crate) fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>
     (snapped_parts, moved)
 }
 
+/// Where each bar starts, on and on, by the time signatures as they change.
+pub(crate) fn bar_starts(
+    time_signatures: &[TimedFileChange<TimeSignature>],
+) -> impl Iterator<Item = Rational> + '_ {
+    std::iter::successors(Some(Rational::ZERO), |time| {
+        Some(*time + value_at(time_signatures, *time).bar_length())
+    })
+}
+
 /// Where each bar starts, to the end of the bar the last note ends in, and past holding, the last CC message's time.
 pub(crate) fn bar_lines(
-    time_signatures: &[TimedFileChange<(i64, i64)>],
+    time_signatures: &[TimedFileChange<TimeSignature>],
     end: Rational,
     holding: Option<Rational>,
 ) -> Vec<Rational> {
     let mut lines = Vec::new();
-    let mut time = Rational::ZERO;
-    while lines.is_empty() || time < end || holding.is_some_and(|holding| time <= holding) {
+    for time in bar_starts(time_signatures) {
+        let is_played = time < end || holding.is_some_and(|holding| time <= holding);
+        let is_past = !lines.is_empty() && !is_played;
         lines.push(time);
-        let (beats, unit) = value_at(time_signatures, time);
-        time = time + Rational::new(beats as i128, unit as i128);
+        if is_past {
+            break;
+        }
     }
-    lines.push(time);
     lines
+}
+
+/// When the last note of any part ends, the start of the file where none plays.
+pub(crate) fn last_note_end(parts: &[MidiPart]) -> Rational {
+    let ends = parts.iter().flat_map(|part| part.notes.iter().map(|note| note.end));
+    ends.max().unwrap_or(Rational::ZERO)
 }
 
 /// The longest a pattern may be: its steps, or its bars where asked, and a bar's length.
@@ -287,7 +304,7 @@ impl<'v> Cutter<'v> {
         if sizes.is_empty() {
             sizes = vec![step_size];
         }
-        let end = (bars[bars.len() - 1] / step_size).floor() as i64;
+        let end = (bars[bars.len() - 1] / step_size).ceil() as i64;
         let mut blocked = HashSet::new();
         for voice in voices {
             for played in &voice.played {

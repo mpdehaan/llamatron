@@ -35,8 +35,6 @@ use crate::writing::{add_imported, default_scale_name};
 const MAX_NAMED_KEYS: usize = 2;
 /// The import's one part, its choices.
 const CHOICES: PendingPart = PendingPart { kind: CHOICES_PART, place: 0 };
-/// What the found line shows of a file of no time signature.
-const NO_TIME_SIGNATURE: &str = "None";
 
 /// A MIDI file's import as the dialog asks it: the file read, the choices made so far, and what they make of the set.
 #[derive(Clone)]
@@ -72,7 +70,7 @@ impl ImportDialog {
             ),
             _ => names.join(importing::MSG_IMPORT_KEYS_JOIN),
         };
-        let signature = found.time_signature.unwrap_or_else(|| NO_TIME_SIGNATURE.to_string());
+        let signature = found.time_signature.to_text();
         named(
             importing::MSG_IMPORT_FOUND,
             &[

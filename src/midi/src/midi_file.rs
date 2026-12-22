@@ -23,10 +23,12 @@ pub const KEY_SIGNATURE: u8 = 0x59;
 pub const KEY_SIGNATURE_LENGTH: usize = 2;
 pub const MOST_SHARPS: i8 = 7;
 pub const MINOR_KEY: u8 = 1;
-/// A data byte's seven bits, and the high bit a variable-length number sets on every byte but its last.
+/// A data byte's seven bits, the high bit a variable-length number sets on every byte but its last, and the most bytes
+/// one takes.
 pub const DATA_BITS: u32 = 7;
 pub const DATA_MASK: u64 = 0x7F;
 pub const MORE_BYTES: u8 = 0x80;
+pub const MOST_LENGTH_BYTES: usize = 4;
 /// A file's header chunk and its length, and a track's chunk.
 pub const HEADER_CHUNK: &[u8] = b"MThd";
 pub const HEADER_LENGTH: u32 = 6;
