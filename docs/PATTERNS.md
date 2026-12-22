@@ -84,8 +84,8 @@ fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
 the cursor.
 
 On the Roll, the Grid and the Kit the cursor is a frame around its cell, and
-its whole row and whole column are lit in a faint tint. The frame can be seen
-inside a long note too.
+its whole row and whole column are slightly lighter than the glass. The frame
+can be seen inside a long note too.
 
 The Roll, the Grid and the Kit draw the lines between steps in four weights,
 from the pattern's time signature and grouping at its step size. A double

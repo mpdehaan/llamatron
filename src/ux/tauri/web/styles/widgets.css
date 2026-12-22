@@ -339,11 +339,11 @@
   fill: var(--outside-row-ink);
 }
 
-/* The cursor's row and column, from end to end in a faint tint of the ink, in every drawing of the steps while the
+/* The cursor's row and column, from end to end slightly lighter than the glass, in every drawing of the steps while the
    cursor is in one of them, as the Grid's sections are drawings each. */
 .drawing-shapes .role-CursorLine {
   display: none;
-  fill: var(--cursor-line-ink);
+  fill: var(--cursor-line-tint);
 }
 
 .tab-frame:has(.character-grid.cursor) .role-CursorLine {
