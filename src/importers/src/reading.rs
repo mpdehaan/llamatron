@@ -30,7 +30,7 @@ const TWO_DATA_BYTES: usize = 2;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PartNote {
     pub start: Rational,
-    pub(crate) end: Rational,
+    pub end: Rational,
     pub pitch: i64,
     pub velocity: i64,
 }

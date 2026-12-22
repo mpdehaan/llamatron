@@ -27,6 +27,7 @@ mod mixers;
 mod musician_over_accompaniment;
 mod note_marks;
 mod ramp_lengths;
+mod repeated_notes;
 mod shared_names;
 mod step_size;
 mod wav_seeds;

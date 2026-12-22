@@ -18,7 +18,7 @@ use llamatron_playback::realtime::timeline::{
     song_timeline, ClipTag, TimelineEvent, TrackOutput, CONTROL_CHANGE, FADE_COARSE, FADE_FINE,
 };
 use llamatron_playback::realtime::transport::routes;
-use llamatron_tests::scenarios::rendered;
+use llamatron_tests::scenarios::{midi_device, rendered};
 use llamatron_tests::{exported_track_id, set_text, test_names, track_id};
 
 use super::fluidsynth_wav::exported_set;
@@ -263,15 +263,7 @@ fn a_fluidsynth_drum_hit_at_a_fades_start_is_heard_at_the_fades_level_from_its_a
 fn an_external_midi_tracks_events_and_the_midi_export_are_unchanged_by_fades() {
     let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
     let set = faded(&[(DRONE_SCENE, fades), (SWELL, fades)]);
-    let device = TrackOutput {
-        port: "a device".to_string(),
-        channel: 0,
-        program: None,
-        pan: None,
-        keyswitches: true,
-        sound: None,
-        early: 0.0,
-    };
+    let device = midi_device();
     let built_in = TrackOutput { sound: Some(LEAD.to_string()), ..device.clone() };
     let timeline = |set: &Setlist, route: &TrackOutput| {
         let grid = rendered(set);
@@ -293,15 +285,7 @@ fn a_fade_in_from_silence_sends_its_gain_before_the_first_note() {
     let set = faded(&[(DRONE_SCENE, fades)]);
     let grid = rendered(&set);
     let lead = exported_track_id(&grid, LEAD);
-    let route = TrackOutput {
-        port: "a built-in synth".to_string(),
-        channel: 0,
-        program: None,
-        pan: None,
-        keyswitches: false,
-        sound: Some(LEAD.to_string()),
-        early: 0.0,
-    };
+    let route = TrackOutput { keyswitches: false, sound: Some(LEAD.to_string()), ..midi_device() };
     let timeline = song_timeline(&grid, &[(lead, route)]).expect("the timeline");
     let note_on = i64::from(llamatron_midi::NOTE_ON);
     let first_note = timeline.iter().position(|event| event.kind == note_on).expect("a note");

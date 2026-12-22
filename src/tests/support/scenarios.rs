@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scenario's pattern built step by step, the song that plays it, and that song as the tests hear it: played into
-//! clips with the tests' seed, the clip a track plays in its first scene, the chords a clip sounds, and a player of the
-//! song.
+//! A scenario's pattern built step by step, the song that plays it, a generator listed for its clip, and that song as
+//! the tests hear it: played into clips with the tests' seed, the clip a track plays in its first scene, the chords a
+//! clip sounds, a MIDI device it plays through, and a player of the song.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -16,7 +16,9 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::scale::NamedScale;
@@ -28,6 +30,7 @@ use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::player::Player;
 use llamatron_playback::realtime::score::PlayableSong;
+use llamatron_playback::realtime::timeline::TrackOutput;
 use llamatron_playback::realtime::transport::routes;
 
 use crate::{read_set, test_names, track_id};
@@ -74,6 +77,31 @@ pub fn song_of_pattern(pattern: Pattern, kind: TrackType, instrument: Instrument
     song.replace_or_add_clip(0, lead, clip);
     set.check_references().expect("the song reads");
     set
+}
+
+/// Add a generator of a kind to the set and list it alone for a track's clip in the first scene of the scenario's song.
+pub fn list_generator(set: &mut Setlist, track: &str, kind: &str, settings: GeneratorSettings) {
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind);
+    let section = entry.expect("a generator's kind").section;
+    set.add_item(section, test_names::TRIED, Item::Generator(settings)).expect("the generator");
+    let song = set.song_mut(spec::SONG).expect("the song");
+    let track = track_id(song, track);
+    let clip = song.scene_mut(0).and_then(|scene| scene.clip_slot_mut(track)).expect("the clip");
+    clip.set(&GENERATORS, Some(vec![test_names::TRIED.to_string()])).expect("it listed");
+    set.check_references().expect("the song reads");
+}
+
+/// Where a track that plays a MIDI device sends its events, its keyswitches among them.
+pub fn midi_device() -> TrackOutput {
+    TrackOutput {
+        port: "a device".to_string(),
+        channel: 0,
+        program: None,
+        pan: None,
+        keyswitches: true,
+        sound: None,
+        early: 0.0,
+    }
 }
 
 /// The scenario's song played into clips with the tests' seed.

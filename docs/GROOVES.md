@@ -66,5 +66,5 @@ are immutable and copies can be edited, and takes no edit. The Copy button
 under a groove's page, or `Ctrl+C` there, copies the groove.
 
 The row repeats from the start of each scene. A pattern's step size and
-direction do not change it. A note keeps its length when it moves, and its CC
-values move with it.
+direction do not change it. A note keeps its length when it moves, unless the
+same pitch plays again first, and its CC values move with it.

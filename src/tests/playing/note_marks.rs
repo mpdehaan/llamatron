@@ -15,7 +15,6 @@ use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::choices::musician::AccentedBeats;
-use llamatron_model::objects::clip::GENERATORS;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
 };
@@ -25,12 +24,11 @@ use llamatron_model::objects::generators::{accompaniment, musician, GeneratorSet
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::constants::spec;
 use llamatron_synthesis::synth::note_details::NoteMarks;
-use llamatron_tests::scenarios::{first_clip, song_of_pattern};
-use llamatron_tests::{test_names, track_id};
+use llamatron_tests::scenarios::{first_clip, list_generator, song_of_pattern};
+use llamatron_tests::test_names;
 
 use super::midi_file;
 
@@ -82,15 +80,7 @@ fn song_playing(bar: Pattern, kind: TrackType, generator: Option<KindAndSettings
     let instrument = Instrument::through_port(test_names::KEYS, CHANNEL).expect("an instrument");
     let mut set = song_of_pattern(bar, kind, instrument);
     if let Some((name, settings)) = generator {
-        let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == name);
-        let section = entry.expect("a generator's kind").section;
-        set.add_item(section, test_names::TRIED, Item::Generator(settings)).expect("the generator");
-        let song = set.song_mut(spec::SONG).expect("the song");
-        let track = track_id(song, TRACK);
-        let scene = song.scene_mut(0).expect("the scene");
-        let clip = scene.clip_slot_mut(track).expect("the clip");
-        clip.set(&GENERATORS, Some(vec![test_names::TRIED.to_string()])).expect("it listed");
-        set.check_references().expect("the song reads");
+        list_generator(&mut set, TRACK, name, settings);
     }
     set
 }

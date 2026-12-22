@@ -439,8 +439,8 @@ and after. By default, Basics and Timing are open.
 | Dot | `d` makes the gate dotted and `t` makes it a triplet |
 | Glide | Slides into the next note, on a synth with glide on |
 
-A note rings past later steps if its gate is long, and stops at the end of the
-pattern.
+A note rings past later steps if its gate is long, and stops when the same
+pitch plays again, or at the end of the pattern.
 
 A degree stays within the scale's range. To go higher or lower, change the
 octave. If the pattern plays in more than one scale, the gauge shows numbers

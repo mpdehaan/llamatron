@@ -2,7 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip's notes as they play: when each starts and ends,
-//! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut at the clip's end.
+//! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut where its pitch starts again and at the clip's end.
+
+use std::collections::HashMap;
 
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
@@ -132,17 +134,15 @@ pub struct NoteEvent {
     pub details: NoteDetails,
 }
 
-/// A clip's notes as NoteEvents, and the clip's total length.
+/// A clip's notes as NoteEvents, its own and those a Hocket hands it, in time order, each ending by the time its pitch
+/// starts again, and the clip's total length.
 pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)> {
     let positions = clip.resolved_sounds()?;
     let clip_length = clip.length.unwrap_or_else(|| total_length(&positions));
     let slots = slots_of(&positions);
     let mut timed = timed_slots(clip, &slots, clip_length);
-    if !clip.timing.handed.is_empty() {
-        timed.extend(timed_handed(clip, clip_length));
-        timed.sort_by_key(|event| event.start);
-    }
-    Ok((timed, clip_length))
+    timed.extend(timed_handed(clip, clip_length));
+    Ok((without_overlaps(timed), clip_length))
 }
 
 /// Where a clip's notes start as written, before any timing moves them, in order, notes starting together counted
@@ -317,24 +317,38 @@ pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteE
             });
         }
     }
-    // A stable sort keeps keyswitches that start together in the clip's order.
-    events.sort_by_key(|event| event.start);
     without_overlaps(events)
 }
 
-/// Keyswitch notes in time order with each cut where the same note starts again, as a lead can make it, so that the
-/// earlier one's end never silences the later.
+/// Notes in time order, each cut where its pitch starts again, as a groove, a long gate or a keyswitch's lead can make
+/// it, since a note's end is sent by its pitch and would silence the later one. A stable sort leaves notes that start
+/// together in the clip's order.
 fn without_overlaps(mut events: Vec<NoteEvent>) -> Vec<NoteEvent> {
-    let mut last: std::collections::HashMap<i64, usize> = std::collections::HashMap::new();
-    for place in 0..events.len() {
-        let event = events[place];
-        if let Some(before) = last.get(&event.midi_number).copied() {
-            if events[before].end > event.start {
-                events[before].end = event.start;
-            }
+    events.sort_by_key(|event| event.start);
+    let mut sounding = longest_starting_together(&events);
+    let mut next_starts: HashMap<i64, Rational> = HashMap::new();
+    for event in sounding.iter_mut().rev() {
+        if let Some(next_start) = next_starts.insert(event.midi_number, event.start) {
+            event.end = event.end.min(next_start);
         }
-        last.insert(event.midi_number, place);
     }
-    events.retain(|event| event.end > event.start);
-    events
+    sounding
+}
+
+/// Notes in time order, of those of a pitch that start together only the longest, in the place of the first.
+fn longest_starting_together(events: &[NoteEvent]) -> Vec<NoteEvent> {
+    let mut found: Vec<NoteEvent> = Vec::new();
+    for event in events {
+        let same = found
+            .iter_mut()
+            .rev()
+            .take_while(|before| before.start == event.start)
+            .find(|before| before.midi_number == event.midi_number);
+        match same {
+            Some(before) if before.end < event.end => *before = *event,
+            Some(_) => {}
+            None => found.push(*event),
+        }
+    }
+    found
 }
