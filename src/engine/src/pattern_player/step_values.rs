@@ -20,6 +20,7 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::error::{refused, Rendered};
 use crate::statements::Statement;
@@ -72,8 +73,7 @@ pub(crate) struct StepAccidental {
 impl StepAccidental {
     fn of(value: &Data) -> Option<StepAccidental> {
         let written = text(value)?;
-        let found = ACCIDENTALS.iter().find(|(word, _)| *word == written);
-        let half_steps = found.map(|(_, half_steps)| *half_steps).unwrap_or(0);
+        let half_steps = lookup(ACCIDENTALS, &written).copied().unwrap_or(0);
         Some(StepAccidental { written, half_steps })
     }
 }
@@ -88,7 +88,7 @@ pub(crate) struct BassAbove {
 impl BassAbove {
     /// The bass a Bass row's word names.
     fn named(word: &str) -> Option<BassAbove> {
-        let (_, parts) = BASS_NOTES.iter().find(|(name, _)| *name == word)?;
+        let parts = lookup(BASS_NOTES, &word)?;
         let (steps, half_steps) = (parts[0], parts[1]);
         Some(BassAbove { steps, half_steps })
     }
@@ -96,8 +96,7 @@ impl BassAbove {
 
 /// The roles a step's Omit row leaves out of its chord, by the row's word.
 fn omitted_roles(word: &str) -> Option<&'static [&'static str]> {
-    let (_, roles) = OMITTED_ROLES.iter().find(|(name, _)| *name == word)?;
-    Some(*roles)
+    lookup(OMITTED_ROLES, &word).copied()
 }
 
 /// The scale type a step borrows on its clip's root: as its Chord Scale row writes it, and the type the word names,

@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, labels, marks, named, shown};
 
 use super::cell_marks::MSG_CELL_MARKS;
@@ -43,11 +44,9 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
         None => marks::MSG_UNSET_MARK.to_string(),
         Some(held) => {
             let text = data_text(held);
-            MSG_CELL_MARKS
-                .iter()
-                .find(|(row, _)| *row == name)
-                .and_then(|(_, marks)| marks.iter().find(|(found, _)| *found == text))
-                .map_or(text.clone(), |(_, mark)| mark.to_string())
+            lookup(MSG_CELL_MARKS, &name)
+                .and_then(|marks| lookup(marks, &text))
+                .map_or(text.clone(), |mark| mark.to_string())
         }
     }
 }

@@ -6,6 +6,8 @@
 use std::fmt::Debug;
 use std::marker::PhantomData;
 
+use llamatron_strings::utils::pairs::lookup;
+
 use crate::data::Data;
 use crate::editing::allowed::{KindValues, LabeledChoice as Offering};
 use crate::editing::control::ControlKind;
@@ -79,7 +81,7 @@ impl<W: ClosedSet, S: OfferedSubset> ChoiceKind<W, S> {
 
     /// The name a person sees for a word; the word itself where the table names it not.
     fn shown(&self, word: &'static str) -> &'static str {
-        self.names.iter().find(|(named, _)| *named == word).map_or(word, |(_, name)| name)
+        lookup(self.names, &word).copied().unwrap_or(word)
     }
 }
 

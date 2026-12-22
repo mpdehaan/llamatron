@@ -10,6 +10,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::labels::MSG_COPY_PATTERNS_CHOICES;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named};
 
 use crate::addresses::listed_item::{check_deletable, delete_item, ListedItem};
@@ -411,10 +412,8 @@ impl Paste<'_> {
         }
         for (index, track) in cells {
             let Some(mut clip) = self.clip_at(*index, *track) else { continue };
-            let renamed = |name: &str| {
-                let copy = copies.iter().find(|(old, _)| old == name);
-                copy.map_or(name.to_string(), |(_, new)| new.clone())
-            };
+            let renamed =
+                |name: &str| lookup(&copies, name).map_or(name.to_string(), String::clone);
             clip.play_renamed_patterns(&renamed)?;
             self.song.replace_or_add_clip(*index, *track, clip);
         }

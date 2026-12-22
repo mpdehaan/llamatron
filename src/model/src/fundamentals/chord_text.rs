@@ -319,19 +319,15 @@ pub fn own_half_steps(
         return half_steps.to_vec();
     }
     let wanted = symbol.unwrap_or(ChordSymbol::SCALE_TRIAD);
-    let places: Vec<i64> = SCALE_CHORDS
-        .iter()
-        .find(|(found, _)| *found == wanted)
-        .map_or(Vec::new(), |(_, places)| {
-            places.iter().copied().filter(|place| *place != 0).collect()
-        });
+    let places: Vec<i64> = lookup(SCALE_CHORDS, &wanted)
+        .map_or(Vec::new(), |places| places.iter().copied().filter(|place| *place != 0).collect());
     scale_chord_half_steps(scale, own_degree.unwrap_or(degree), &places)
 }
 
 /// A chord's half steps with the tensions written on it added, each once.
 pub(crate) fn with_tensions(mut half_steps: Vec<i64>, tensions: &[String]) -> Vec<i64> {
     for tension in tensions {
-        if let Some((_, added)) = TENSIONS.iter().find(|(found, _)| found == tension) {
+        if let Some(added) = lookup(TENSIONS, tension) {
             if !half_steps.contains(added) {
                 half_steps.push(*added);
             }

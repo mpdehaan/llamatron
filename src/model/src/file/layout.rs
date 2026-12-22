@@ -10,6 +10,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_strings::utils::pairs::put;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords};
@@ -194,7 +195,7 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
             read.push((key.clone(), keyed(value, name, FileLayout::NAME)?));
         } else if name == FileLayout::GENERATORS {
             for (section, generators) in generators_by_kind(value)? {
-                set_in(&mut read, section, generators);
+                put(&mut read, Data::Text(section), generators);
             }
         } else if name == SetSectionWords::SONGS {
             let songs = keyed(value, name, FileLayout::NAME)?;
@@ -208,13 +209,6 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
         }
     }
     Ok(map(read))
-}
-
-fn set_in(pairs: &mut Vec<(Data, Data)>, key: String, value: Data) {
-    match pairs.iter_mut().find(|(found, _)| found.as_str() == Some(key.as_str())) {
-        Some(pair) => pair.1 = value,
-        None => pairs.push((Data::Text(key), value)),
-    }
 }
 
 /// A list of named items as the objects keep them, by name, each without its name.

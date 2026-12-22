@@ -13,6 +13,7 @@ use llamatron_model::objects::generators::phrasing::{
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_strings::errors;
+use llamatron_strings::utils::pairs::push_onto;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
@@ -72,11 +73,7 @@ impl Phrasing {
         let mut lines: Vec<(i128, Vec<usize>)> = Vec::new();
         for (place, part) in parts.iter().enumerate() {
             if part.is_note() {
-                let number = (part.start / self.line).floor();
-                match lines.iter_mut().find(|(found, _)| *found == number) {
-                    Some((_, line)) => line.push(place),
-                    None => lines.push((number, vec![place])),
-                }
+                push_onto(&mut lines, (part.start / self.line).floor(), place);
             }
         }
         lines.sort_by_key(|(number, _)| *number);

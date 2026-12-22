@@ -5,6 +5,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::clip::FinishedClip;
 use crate::error::Rendered;
@@ -50,8 +51,6 @@ impl ExportedScene {
 
     /// The clip a track plays in the row, or None where it plays none.
     pub fn clip_of(&self, track: TrackId) -> Option<&FinishedClip> {
-        let found = self.clips.iter().find(|(each, _)| *each == track);
-
-        found.map(|(_, clip)| clip)
+        lookup(&self.clips, &track)
     }
 }

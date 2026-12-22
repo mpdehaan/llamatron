@@ -8,6 +8,7 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::constants::characters::PLUS_SIGN;
 use llamatron_strings::text::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::values::tables::time_signature::{GROUP_SIZES, USUAL_ODD_GROUPINGS};
@@ -68,7 +69,7 @@ impl Grouping {
             vec![TRIPLE; (beats / TRIPLE) as usize]
         } else if signature.unit() < LONGEST_GATHERED_UNIT || beats < PAIR {
             vec![ONE_BEAT; beats as usize]
-        } else if let Some((_, groups)) = USUAL_ODD_GROUPINGS.iter().find(|(of, _)| *of == beats) {
+        } else if let Some(groups) = lookup(USUAL_ODD_GROUPINGS, &beats) {
             groups.to_vec()
         } else {
             let mut groups = vec![PAIR; (beats / PAIR) as usize];

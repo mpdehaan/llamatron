@@ -26,6 +26,7 @@ use llamatron_music_theory::constants::units::{
     MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
 };
 use llamatron_strings::errors;
+use llamatron_strings::utils::pairs::{lookup, put};
 
 use crate::chord_source::{pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
@@ -83,9 +84,8 @@ impl<'a> ChordsPlan<'a> {
         let accidentals = chords
             .iter()
             .map(|chord| {
-                let name = chord.accidental.as_deref();
-                name.and_then(|name| ACCIDENTALS.iter().find(|(found, _)| *found == name))
-                    .map(|(_, steps)| *steps)
+                let name = chord.accidental.as_deref()?;
+                lookup(ACCIDENTALS, &name).copied()
             })
             .collect();
         let inversions = chords.iter().map(|chord| chord.inversion).collect();
@@ -187,21 +187,13 @@ fn quality_place(half_steps: i64) -> Option<(i64, i64)> {
 
 /// The scale place a tension takes, by its name, with its half steps within an octave; None for a name no tension has.
 fn tension_place(name: &str) -> Option<(i64, i64)> {
-    let (_, steps) = TENSIONS.iter().find(|(found, _)| *found == name)?;
+    let steps = lookup(TENSIONS, &name)?;
     let place = match name {
         file_format::Tension::FLAT_NINTH | "9" | "#9" => NINTH_PLACE,
         "11" | "#11" => ELEVENTH_PLACE,
         _ => THIRTEENTH_PLACE,
     };
     Some((place, steps.rem_euclid(HALF_STEPS_PER_OCTAVE)))
-}
-
-/// Sets the half steps a scale place takes, the later of two for one place standing.
-fn put_place(places: &mut Vec<(i64, i64)>, place: i64, half_steps: i64) {
-    match places.iter_mut().find(|(found, _)| *found == place) {
-        Some(entry) => entry.1 = half_steps,
-        None => places.push((place, half_steps)),
-    }
 }
 
 /// For a progression's chord, the half steps above its root that a figure's notes take at each place of the scale above the
@@ -214,7 +206,7 @@ fn replaced_places(symbol: Option<&str>, tensions: Option<&[String]>) -> Vec<(i6
     let added = tensions.unwrap_or(&[]).iter().filter_map(|name| tension_place(name));
     let mut places = Vec::new();
     for (place, half_steps) in quality.into_iter().chain(added) {
-        put_place(&mut places, place, half_steps);
+        put(&mut places, place, half_steps);
     }
     places
 }
@@ -354,8 +346,7 @@ impl Progression {
             None => note,
         };
         let size = drawn_from.scale_type().shape().len();
-        let half_steps =
-            self.replaced[place].iter().find(|(found, _)| *found == above).map(|(_, steps)| *steps);
+        let half_steps = lookup(&self.replaced[place], &above).copied();
         let Some(half_steps) =
             half_steps.filter(|_| extra == 0 && size == PLACED_SCALE_SIZE && above != ROOT_PLACE)
         else {

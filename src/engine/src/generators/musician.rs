@@ -17,6 +17,7 @@ use llamatron_model::objects::generators::musician::{
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
@@ -72,8 +73,7 @@ const STAGES: usize = 7;
 
 /// The pitches a Musician's player can play, lowest and highest; None for a player of drums.
 fn pitches_of(settings: &GeneratorSettings) -> Option<(i64, i64)> {
-    let player = settings.get(&PLAYER);
-    PLAYER_RANGES.iter().find(|(each, _)| *each == player).map(|(_, range)| *range)
+    lookup(&PLAYER_RANGES, &settings.get(&PLAYER)).copied()
 }
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and

@@ -4,6 +4,7 @@
 //! The numbers that name what can be clicked or dragged on the page, and what each stands for.
 
 use llamatron_session::navigation::focus::Focus;
+use llamatron_strings::utils::pairs::lookup;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -68,7 +69,7 @@ impl UiTargetTable {
 
     /// The place a target stands for.
     pub fn place(&self, target: UiTargetId) -> Option<&Focus> {
-        self.entries.iter().find(|(id, _)| *id == target).map(|(_, place)| place)
+        lookup(&self.entries, &target)
     }
 
     /// The target that stands for a place.

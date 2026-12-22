@@ -6,6 +6,7 @@
 
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_strings::text::legends::KeyName;
+use llamatron_strings::utils::pairs::lookup;
 
 /// A key a person presses: a key named by a word, alone or with Shift; a letter, digit or mark, a letter by its lower
 /// case; or a letter or mark with Control, with Command, or with Shift and Command.
@@ -63,9 +64,7 @@ impl Key {
             Key::Control(character) => {
                 Some(format!("{}{}", KeyName::CONTROL, character.to_ascii_uppercase()))
             }
-            named => {
-                KEY_NAMES.iter().find(|(key, _)| *key == named).map(|(_, name)| name.to_string())
-            }
+            named => lookup(&KEY_NAMES, &named).map(|name| name.to_string()),
         }
     }
 

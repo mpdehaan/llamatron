@@ -19,6 +19,7 @@ use llamatron_engine::timing::{keyswitch_events, timed_events, NoteEvent};
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
@@ -163,7 +164,7 @@ pub fn song_timeline(
     for (place, row) in grid.rows.iter().enumerate() {
         let clock = RowClock::of(grid, row);
         for column in &grid.columns {
-            let Some((_, route)) = routes.iter().find(|(track, _)| *track == column.id) else {
+            let Some(route) = lookup(routes, &column.id) else {
                 continue;
             };
             let Some(clip) = row.clip_of(column.id) else {

@@ -14,6 +14,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::constants::problem_keys;
@@ -123,10 +124,8 @@ fn check_of(row: &str) -> StepCheck {
         }
         row if DRAW_RESET_ROWS.iter().any(|(_, name)| *name == row) => StepCheck::Toggle,
         row if CC_ROWS.contains(&row) => StepCheck::Number,
-        row => match STATEMENT_OF_ROW.iter().find(|(name, _)| *name == row) {
-            Some((_, parts)) if STATEMENT_VALUE_PARTS.contains(&parts[1]) => {
-                StepCheck::StatementValue
-            }
+        row => match lookup(STATEMENT_OF_ROW, &row) {
+            Some(parts) if STATEMENT_VALUE_PARTS.contains(&parts[1]) => StepCheck::StatementValue,
             Some(_) => StepCheck::Choice { problem: String::new(), on_drums: None },
             None if described(row).is_some_and(|description| description.lowest.is_some()) => {
                 StepCheck::Number

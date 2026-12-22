@@ -33,6 +33,7 @@ use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages};
 
 use crate::chord_source::ChordSource;
@@ -329,7 +330,7 @@ impl<'a> SongRealizer<'a> {
         let mut handed = Vec::new();
         for step in named {
             let dealt = self.notes_dealt(scene, step)?;
-            if let Some((_, notes)) = dealt.iter().find(|(each, _)| *each == track) {
+            if let Some(notes) = lookup(&dealt, &track) {
                 handed.extend(notes.iter().copied());
             }
         }

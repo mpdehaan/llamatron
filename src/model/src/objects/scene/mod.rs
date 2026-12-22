@@ -13,6 +13,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_strings::utils::pairs::{lookup, put};
 use llamatron_strings::{errors, fill, named};
 
 pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
@@ -114,7 +115,7 @@ impl Scene {
     }
 
     pub fn clip_slot(&self, track: TrackId) -> Option<&ClipSlot> {
-        self.clip_slots.iter().find(|(found, _)| *found == track).map(|(_, clip)| clip)
+        lookup(&self.clip_slots, &track)
     }
 
     /// The tracks it has clips on, in the order of its clips.
@@ -135,10 +136,7 @@ impl Scene {
     /// Puts a clip in the scene's cell on a track in place of the one there, or after the scene's others where there is
     /// none.
     pub(crate) fn replace_or_add_clip(&mut self, track: TrackId, clip: ClipSlot) {
-        match self.clip_slots.iter_mut().find(|(found, _)| *found == track) {
-            Some((_, held)) => *held = clip,
-            None => self.clip_slots.push((track, clip)),
-        }
+        put(&mut self.clip_slots, track, clip);
     }
 
     /// Puts a clip in the scene's cell on a track, its clips in the order of the song's tracks.

@@ -8,6 +8,7 @@
 
 use llamatron_session::commands::keys::is_bound;
 use llamatron_session::input::key::Key;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::window::input::UiKeyStroke;
 
@@ -45,8 +46,7 @@ pub(crate) const TYPE_SIZE_KEYS: [(&str, char); 4] =
 /// The key pressed; none for a key the window does not take.
 pub fn key_of(stroke: &UiKeyStroke) -> Option<Key> {
     let held = stroke.modifiers;
-    let type_size =
-        TYPE_SIZE_KEYS.iter().find(|(web, _)| *web == stroke.key).map(|(_, mark)| *mark);
+    let type_size = lookup(&TYPE_SIZE_KEYS, &stroke.key).copied();
     if held.command {
         return type_size.map(Key::Command);
     }

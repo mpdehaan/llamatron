@@ -12,6 +12,7 @@ use llamatron_strings::text::labels::{
 };
 use llamatron_strings::text::legends::LegendWord;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
@@ -809,7 +810,7 @@ impl Command {
     /// The command's definition; none for a command the table has no row of, which the walks of every command
     /// report.
     pub fn definition(self) -> Option<&'static CommandDefinition> {
-        DEFINITIONS.iter().find(|(command, _)| *command == self).map(|(_, definition)| definition)
+        lookup(&DEFINITIONS, &self)
     }
 
     /// What the command does.

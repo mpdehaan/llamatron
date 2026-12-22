@@ -29,6 +29,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::PatternPage;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
@@ -54,8 +55,7 @@ impl UiWindow {
     /// How far the drawing of the pattern's page on top is scrolled: as the window last laid it out, else not at all.
     pub(crate) fn pattern_scroll(&self) -> PatternScroll {
         let shown = self.session.navigation.trail().top().id;
-        let stored = self.pattern_scrolls.iter().find(|(visit, _)| *visit == shown);
-        stored.map(|(_, scroll)| *scroll).unwrap_or_default()
+        lookup(&self.pattern_scrolls, &shown).copied().unwrap_or_default()
     }
 
     /// Store how far the drawing of the pattern's page on top is scrolled.

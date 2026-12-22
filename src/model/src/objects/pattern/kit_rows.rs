@@ -8,6 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::synth::oscillators::kit::Kit;
 use llamatron_synthesis::synth::sound::settings;
@@ -32,8 +33,7 @@ pub fn voice_line(voice: usize, count: usize) -> usize {
 
 /// What General MIDI calls a drum sound, or its number if it has no name.
 fn gm_name(sound: i64) -> String {
-    let found = MSG_DRUM_NAMES.iter().find(|(number, _)| *number == sound);
-    found.map_or(sound.to_string(), |(_, name)| capitalized(name))
+    lookup(MSG_DRUM_NAMES, &sound).map_or(sound.to_string(), |name| capitalized(name))
 }
 
 fn gm_rows() -> Vec<KitRow> {

@@ -28,6 +28,7 @@ use llamatron_music_theory::constants::units::{
     HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH,
 };
 use llamatron_strings::errors;
+use llamatron_strings::utils::pairs::{lookup, push_onto};
 use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
@@ -527,10 +528,8 @@ impl Guitar {
             GuitarStroke::String1
             | GuitarStroke::String2
             | GuitarStroke::String3
-            | GuitarStroke::String4 => ONE_STRING_STROKES
-                .iter()
-                .find(|(one, _)| *one == stroke)
-                .map_or_else(Vec::new, |(_, counted)| from_the_top(strings, *counted)),
+            | GuitarStroke::String4 => lookup(&ONE_STRING_STROKES, &stroke)
+                .map_or_else(Vec::new, |counted| from_the_top(strings, *counted)),
         })
     }
 
@@ -725,10 +724,7 @@ fn missing_cost(missing: i64, root: i64) -> i64 {
 fn positions(events: Vec<Timed>, total: Rational) -> Vec<Playable> {
     let mut groups: Vec<(Rational, Vec<(GuitarEvent, Rational)>)> = Vec::new();
     for (start, event, end) in events {
-        match groups.iter_mut().find(|(found, _)| *found == start) {
-            Some((_, group)) => group.push((event, end)),
-            None => groups.push((start, vec![(event, end)])),
-        }
+        push_onto(&mut groups, start, (event, end));
     }
     groups.sort_by_key(|(start, _)| *start);
     let mut positions = Vec::new();

@@ -13,6 +13,7 @@ use llamatron_model::values::note::{NoteError, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::error::{refused, RenderError, Rendered};
 use crate::pattern_player::step_values::{BassAbove, BorrowedScale, StepValues};
@@ -59,7 +60,7 @@ fn with_tensions(sound: Playable, tensions: &[String]) -> Playable {
     let held: Vec<i64> = notes.iter().map(|note| note.midi).collect();
     let mut notes = notes.clone();
     for tension in tensions {
-        let Some((_, steps)) = TENSIONS.iter().find(|(name, _)| name == tension) else {
+        let Some(steps) = lookup(TENSIONS, tension) else {
             continue;
         };
         if held.contains(&(root.midi + steps)) {

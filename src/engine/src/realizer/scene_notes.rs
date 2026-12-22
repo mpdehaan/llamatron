@@ -198,7 +198,7 @@ pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendere
         }
         for column in &grid.columns {
             let track = column.id;
-            let Some((_, clip)) = row.clips.iter().find(|(each, _)| *each == track) else {
+            let Some(clip) = row.clip_of(track) else {
                 continue;
             };
             let Some(track_index) = tracks.iter().position(|each| *each == track) else {

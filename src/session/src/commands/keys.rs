@@ -5,6 +5,7 @@
 
 use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::command::Command;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::input::key::Key;
 
@@ -133,7 +134,7 @@ static KEY_TABLE: [(Command, CommandKeys); 85] = [
 
 /// The keys a command is pressed with; none for a command given only by its button or menu item.
 pub fn command_keys(command: Command) -> CommandKeys {
-    KEY_TABLE.iter().find(|(each, _)| *each == command).map_or(NO_KEYS, |(_, keys)| *keys)
+    lookup(&KEY_TABLE, &command).copied().unwrap_or(NO_KEYS)
 }
 
 /// Whether some command is pressed with a key.

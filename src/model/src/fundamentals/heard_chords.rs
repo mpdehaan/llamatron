@@ -82,11 +82,7 @@ fn chord_shapes() -> Vec<(&'static str, Vec<i64>)> {
 }
 
 fn symbol_shape(symbol: &str) -> Vec<i64> {
-    chord_shapes()
-        .into_iter()
-        .find(|(found, _)| *found == symbol)
-        .map(|(_, shape)| shape)
-        .unwrap_or_default()
+    lookup(&chord_shapes(), &symbol).cloned().unwrap_or_default()
 }
 
 type Candidate = ((Rational, usize, usize, bool), i64, &'static str, Vec<i64>);

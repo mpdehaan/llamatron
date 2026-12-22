@@ -7,6 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
 use llamatron_strings::text::marks;
+use llamatron_strings::utils::pairs::put;
 use llamatron_strings::{errors, fill, messages, named};
 
 use super::edits::{RowCell, RowEdit, RowQuestion};
@@ -46,10 +47,7 @@ fn new_statement(register: &str) -> Data {
 
 fn with_part(statement: &Data, part: &str, value: Data) -> Data {
     let mut pairs: Vec<(Data, Data)> = statement.pairs().to_vec();
-    match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(part)) {
-        Some(pair) => pair.1 = value,
-        None => pairs.push((Data::text(part), value)),
-    }
+    put(&mut pairs, Data::text(part), value);
     Data::Map(pairs)
 }
 

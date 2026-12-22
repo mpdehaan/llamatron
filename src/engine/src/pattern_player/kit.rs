@@ -11,6 +11,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 
 use crate::order::SeededRandom;
@@ -36,8 +37,7 @@ impl KitNotes {
     }
 
     fn note_of(&self, sound: i64) -> i64 {
-        let found = self.0.iter().find(|(own, _)| *own == sound);
-        found.map_or(sound, |(_, note)| *note)
+        lookup(&self.0, &sound).copied().unwrap_or(sound)
     }
 
     fn note(&self, sound: i64, hit: &KitHit, play: &HitAdditions) -> NoteSound {

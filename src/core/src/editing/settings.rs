@@ -6,6 +6,8 @@
 //! such as a synth
 //! part's in its engine's part config: a setting it leaves out then plays the value given.
 
+use llamatron_strings::utils::pairs::lookup;
+
 use crate::data::Data;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::setting::Setting;
@@ -28,8 +30,7 @@ impl PartialEq for Settings {
 
 /// Whether two lists of values hold the same value under each word, in any order.
 fn same_values(one: &[(&'static str, Data)], two: &[(&'static str, Data)]) -> bool {
-    let held_in_two = |name: &str| two.iter().find(|(held, _)| *held == name).map(|(_, data)| data);
-    one.len() == two.len() && one.iter().all(|(name, data)| held_in_two(name) == Some(data))
+    one.len() == two.len() && one.iter().all(|(name, data)| lookup(two, name) == Some(data))
 }
 
 impl Settings {
@@ -52,7 +53,7 @@ impl Settings {
 
     /// The value as the data writes it, under a setting's word; None where the setting is left out.
     pub fn held(&self, name: &str) -> Option<&Data> {
-        self.values.iter().find(|(held, _)| *held == name).map(|(_, data)| data)
+        lookup(&self.values, &name)
     }
 
     /// The value the object is set to under a setting, as the data writes it, for a kind of the model's to read without
@@ -73,8 +74,8 @@ impl Settings {
 
     /// What plays where the setting is left out: the value the store stands on, else the setting's default.
     pub(crate) fn default_value<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
-        let given = self.starts.iter().find(|(name, _)| *name == setting.name());
-        let taken = given.and_then(|(_, data)| setting.taken(data).ok());
+        let given = lookup(&self.starts, &setting.name());
+        let taken = given.and_then(|data| setting.taken(data).ok());
         taken.unwrap_or_else(|| setting.default_value())
     }
 

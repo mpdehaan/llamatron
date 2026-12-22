@@ -9,6 +9,7 @@ use llamatron_math::constants::characters;
 use llamatron_math::constants::characters::{DECIMAL_RADIX, HEX_RADIX};
 use llamatron_math::rational::is_grouped_digit;
 use llamatron_strings::text::fill;
+use llamatron_strings::utils::pairs::put;
 use llamatron_strings::{errors, named};
 use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
@@ -127,10 +128,7 @@ impl Builder {
                 None => *key = Some(value),
                 Some(found) => {
                     // A key given twice keeps its first place and its last value, as a Python dict does.
-                    match pairs.iter_mut().find(|(existing, _)| *existing == found) {
-                        Some(pair) => pair.1 = value,
-                        None => pairs.push((found, value)),
-                    }
+                    put(pairs, found, value);
                 }
             },
             _ => {}

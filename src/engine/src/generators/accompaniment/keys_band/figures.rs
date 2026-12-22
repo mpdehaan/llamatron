@@ -6,6 +6,7 @@
 //! The rhythms and degrees are the music theory notes' catalog of accompaniment styles.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_strings::utils::pairs::lookup;
 
 /// A figure's lengths, in sixteenths.
 pub(super) const SIXTEENTH: i64 = 1;
@@ -323,10 +324,7 @@ static FIGURES: [(AccompanimentStyle, StyleFigure); 17] = [
 
 /// The figure a style plays; every style has one, and short beat chords stands in for a style the table lacks.
 pub(super) fn figure_of(style: AccompanimentStyle) -> &'static StyleFigure {
-    FIGURES
-        .iter()
-        .find(|(each, _)| *each == style)
-        .map_or(&SHORT_BEAT_CHORDS_FIGURE, |(_, figure)| figure)
+    lookup(&FIGURES, &style).unwrap_or(&SHORT_BEAT_CHORDS_FIGURE)
 }
 
 /// Short beat chords as a figure, for a style the table lacks.

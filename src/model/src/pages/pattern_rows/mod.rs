@@ -14,6 +14,7 @@ use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
 use llamatron_strings::reprs;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::file_format::LfoWords;
 
 use crate::addresses::scope::ReadScope;
@@ -121,12 +122,8 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
             .map(|(_, row)| *row)
             .collect()
     };
-    let statements = |kind: &str| {
-        STATEMENT_ROWS
-            .iter()
-            .find(|(found, _)| *found == kind)
-            .map_or(Vec::new(), |(_, rows)| rows.to_vec())
-    };
+    let statements =
+        |kind: &str| lookup(STATEMENT_ROWS, &kind).map_or(Vec::new(), |rows| rows.to_vec());
     match section {
         RowSection::Basics => {
             vec![PatternRowWords::ACCIDENTAL, PatternRowWords::VELOCITY, PatternRowWords::ACCENT]
@@ -266,11 +263,7 @@ impl<'a> PatternRows<'a> {
                 .collect();
             names = [DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS, DRAW_RESET_ROWS]
                 .iter()
-                .flat_map(|by_draw| {
-                    filled.iter().filter_map(|draw| {
-                        by_draw.iter().find(|(name, _)| name == draw).map(|(_, row)| *row)
-                    })
-                })
+                .flat_map(|by_draw| filled.iter().filter_map(|draw| lookup(by_draw, draw).copied()))
                 .collect();
         }
         if self.is_drum() {
@@ -383,7 +376,7 @@ impl<'a> PatternRows<'a> {
 
     /// The parts of a step's statement, or None if the step has no statement of this kind.
     pub fn statement(&self, kind: &str, step: usize) -> Option<Vec<Option<&'a Data>>> {
-        let rows = STATEMENT_ROWS.iter().find(|(found, _)| *found == kind)?.1;
+        let rows = lookup(STATEMENT_ROWS, &kind)?;
         let parts: Vec<Option<&Data>> =
             rows.iter().map(|row| value(self.pattern, row, step)).collect();
         parts[0]?;

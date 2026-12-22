@@ -6,6 +6,7 @@
 //! the copies once every clip has its names.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::commands::operation::Target;
 use crate::objects::clip::{ClipSlot, PATTERNS};
@@ -140,8 +141,7 @@ impl CopiedClip {
 
     /// The pattern the clip plays for one it names: its copy, else the pattern itself.
     pub(crate) fn renamed(&self, name: &str) -> String {
-        let copy = self.renames.iter().find(|(old, _)| old == name);
-        copy.map_or(name.to_string(), |(_, new)| new.clone())
+        lookup(&self.renames, name).map_or(name.to_string(), String::clone)
     }
 }
 

@@ -7,7 +7,7 @@
 
 use llamatron_math::constants::characters::HEX_RADIX;
 use llamatron_strings::text::fill;
-use llamatron_strings::utils::pairs::lookup;
+use llamatron_strings::utils::pairs::{lookup, put};
 use llamatron_strings::{characters, errors, named};
 
 use crate::constants::xml_entities;
@@ -68,10 +68,7 @@ impl Element {
 
     /// Set an attribute, in its place where the element has it, else after the others.
     pub fn set(&mut self, name: &str, value: &str) {
-        match self.attributes.iter_mut().find(|(found, _)| found == name) {
-            Some(attribute) => attribute.1 = value.to_string(),
-            None => self.attributes.push((name.to_string(), value.to_string())),
-        }
+        put(&mut self.attributes, name.to_string(), value.to_string());
     }
 
     /// The first element down a path of tags from this one, such as `DeviceChain/Mixer/Tempo`.

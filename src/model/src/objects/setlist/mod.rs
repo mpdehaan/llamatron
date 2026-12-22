@@ -29,6 +29,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use self::generator_order::order_step;
@@ -98,7 +99,7 @@ impl NamedItems {
     }
 
     fn get(&self, name: &str) -> Option<&Item> {
-        self.items.as_ref()?.iter().find(|(found, _)| found == name).map(|(_, item)| item)
+        lookup(self.items.as_ref()?, name)
     }
 }
 
