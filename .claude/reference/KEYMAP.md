@@ -10,7 +10,8 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page but the song wizard's; in
-  the wizard and in the Import MIDI dialog, the choices made there; in any other dialog, nothing
+  the wizard and in the Import MIDI dialog, the choices made there; on an instrument's Presets tab, the choices made
+  there since it was opened or its preset applied, then the set's changes; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the songs' dropdown, Arrange); `Cmd+N` is New set
 - `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a

@@ -109,8 +109,10 @@ Apply, under the tab, is clicked or `ENTER` is pressed on it.
 
 Apply replaces the oscillators, the envelopes, the filter, the Amp with its
 Volume, the effects, the modulators and the Mod Matrix. The track's volume, pan
-and patterns and the Keyswitch Map stay as they are. One `Ctrl+Z` brings the
-old sound back.
+and patterns and the Keyswitch Map stay as they are.
+
+Before Apply, `Ctrl+Z` on the tab puts your last choice back and `Ctrl+Y` makes
+it again. After Apply, one `Ctrl+Z` brings the old sound back.
 
 A drum voice track is offered single drums, and a drum kit track whole kits.
 
