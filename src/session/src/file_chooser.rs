@@ -15,6 +15,7 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::exports::FolderExport;
+use llamatron_model::file::set_file::SavedCopy;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
 use llamatron_strings::messages::MSG_EXPORTED;
 use llamatron_strings::named;
@@ -33,12 +34,20 @@ pub enum FileChoice {
     ExportFolder(ExportKind),
 }
 
-/// What a path chosen led to: what a save said, or why it could not; an export to write into the folder chosen; or a
-/// set file to open.
+/// What a path chosen led to: a copy of the set to save there, or why it cannot be; an export to write into the folder
+/// chosen; or a set file to open.
 pub enum Chosen {
-    Written(Result<String, Refused>),
+    Copy(SavedCopy),
+    Refused(Refused),
     Export(FolderExport),
     SetFile(String),
+}
+
+/// The copy to save at the path a typed name saves to. The system's chooser asked about a file of the typed name
+/// itself, so that only one the name was completed to is still to ask about.
+fn copy_at(path: &Path, typed: &str) -> SavedCopy {
+    let overwrites = path != Path::new(typed) && path.exists();
+    SavedCopy { path: path.display().to_string(), overwrites }
 }
 
 impl SetSession {
@@ -62,7 +71,7 @@ impl SetSession {
         Some(choice)
     }
 
-    /// The chooser's answer: a copy of the set saved there unless it is the set's own protected file, an export to write
+    /// The chooser's answer: a copy of the set to save there unless it is the set's own protected file, an export to write
     /// into the folder, a MIDI file's import asked (`offer_import`), else the set file to open; none where it closed
     /// with no path, or the path has no name, and for an import.
     pub fn take_chosen(&mut self, path: Option<String>) -> Option<Chosen> {
@@ -73,8 +82,8 @@ impl SetSession {
             }
             (Some(FileChoice::SaveAs { .. }), typed) => {
                 let path = typed_set_path(&typed)?;
-                let refused = self.document.protected_copy(&path).map(Err);
-                Some(Chosen::Written(refused.unwrap_or_else(|| self.document.save_copy(&path))))
+                let refused = self.document.protected_copy(&path).map(Chosen::Refused);
+                Some(refused.unwrap_or_else(|| Chosen::Copy(copy_at(&path, &typed))))
             }
             (Some(FileChoice::ExportFolder(kind)), folder) => {
                 Some(Chosen::Export(self.folder_export(kind, folder)))

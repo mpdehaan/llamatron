@@ -93,6 +93,11 @@ impl<T> History<T> {
         &mut self.current
     }
 
+    /// Every copy the history holds: the thing as it now stands, and as each step back and forward again makes it.
+    pub(crate) fn copies_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        std::iter::once(&mut self.current).chain(&mut self.undo).chain(&mut self.redo)
+    }
+
     /// Record the thing as a change left it: a step, or part of the last step where the change continues that; whether
     /// it changed anything. A change to the same, as the caller compares, makes no step, and a step continued back to
     /// where it began is no step any more.

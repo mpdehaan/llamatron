@@ -351,9 +351,12 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
         [UiEngineRequest::ChooseFile(FileChoice::SaveAs { offer })],
         "Save asks where"
     );
-    let path = saved_path(NEW_SET_FILE).with_file_name(NEW_SONG);
+    let path = saved_path(NEW_SONG);
+    let file = typed_set_path(&path.display().to_string()).expect("the file is named");
+    std::fs::write(&file, "").expect("the file writes");
     let chosen = UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) });
-    assert_eq!(window.perform(chosen), [UiEngineRequest::Quit], "saved, then quit");
+    assert_eq!(window.perform(chosen), [], "a set there already is asked about first");
+    assert_eq!(window.perform(key(Key::Enter)), [UiEngineRequest::Quit], "saved, then quit");
 }
 
 /// "Save, then Quit" is given up where the system's chooser closes with no file chosen: the window stays, and a Save

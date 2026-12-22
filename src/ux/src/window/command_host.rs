@@ -96,8 +96,8 @@ impl CommandHost for UiWindow {
 
     /// Carry out what only the program can do: the box's look switched off (only a cosmetic simulation); the system's
     /// chooser asked for a set file, a MIDI file to import, where to save a copy or the folder an export of a kind goes
-    /// to; the glass's color and type size stepped; the set written to its file, or marked saved where its file holds
-    /// it; quitting, at once or once the set is saved; a song turned to; a new set started; a set file opened; an export
+    /// to; the glass's color and type size stepped; the set written to its file or as a copy, or marked saved where
+    /// its file holds it; quitting, at once or once the set is saved; a song turned to; a new set started; a set file opened; an export
     /// written.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
@@ -114,6 +114,7 @@ impl CommandHost for UiWindow {
             ProgramRequest::LargerType => self.step_type_size(UiTypeSizeStep::Larger),
             ProgramRequest::SmallerType => self.step_type_size(UiTypeSizeStep::Smaller),
             ProgramRequest::Write => self.write_in_place(),
+            ProgramRequest::WriteCopy(path) => self.write_copy(&path),
             ProgramRequest::MarkSaved => {
                 self.session.document.mark_saved_if_file_matches();
             }

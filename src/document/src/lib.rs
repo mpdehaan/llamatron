@@ -115,17 +115,7 @@ impl Document {
     }
 
     pub fn file_text(&self) -> String {
-        use file_format::SetlistWords;
-        let mut data = self.setlist.to_data();
-        if let Data::Map(pairs) = &mut data {
-            let version = Data::text(SetlistWords::VERSION);
-            match pairs.iter_mut().find(|(key, _)| *key == version) {
-                Some(pair) => pair.1 = Data::text(PROGRAM_VERSION),
-                None => pairs.insert(0, (version, Data::text(PROGRAM_VERSION))),
-            }
-        }
-        let file = as_file_layout(&data);
-        dump_file_layout(&file)
+        text_of_set(&self.setlist)
     }
 
     pub fn save(&mut self, path: &Path) -> Result<(), DocumentError> {
@@ -133,23 +123,33 @@ impl Document {
             let words = [(fill::PATH, path.display().to_string().as_str().into())];
             return Err(DocumentError::new(named(errors::ERR_FILE_PROTECTED, &words)));
         }
-        if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
-            std::fs::create_dir_all(folder)?;
-        }
-        replace_file(path, self.file_text().as_bytes())?;
+        write_set_text(&self.file_text(), path)?;
+        self.set_saved_at(path);
+        Ok(())
+    }
+
+    /// The set as it stands is what the file at a path holds, and that file is its own from now on.
+    fn set_saved_at(&mut self, path: &Path) {
         self.path = Some(path.to_path_buf());
         self.dirty = false;
         self.clean = self.setlist.clone();
         self.saved = Some(without_version(&self.clean.to_data()));
-        Ok(())
     }
 
+    /// Whether the file at a path, the set's own where none is given, is there and is the set's own protected one.
     pub fn file_is_protected(&self, path: Option<&Path>) -> bool {
         let path = path.or(self.path.as_deref());
         self.setlist.get(&setlist::PROTECTED)
-            && path.is_some()
-            && path == self.path.as_deref()
-            && path.is_some_and(Path::exists)
+            && path.is_some_and(|path| path.exists() && self.is_own_file(path))
+    }
+
+    /// Whether a path names the set's own file, however either is written.
+    fn is_own_file(&self, path: &Path) -> bool {
+        let is_same = |own: &Path| match (own.canonicalize(), path.canonicalize()) {
+            (Ok(own), Ok(path)) => own == path,
+            _ => own == path,
+        };
+        self.path.as_deref().is_some_and(is_same)
     }
 
     fn read_file_data(&self) -> Option<Data> {
@@ -378,6 +378,29 @@ impl Document {
         self.dirty = self.setlist != self.clean;
         HistoryStep { what, renames }
     }
+}
+
+/// The text of a set's file, saying this version of the program wrote it.
+fn text_of_set(set: &Setlist) -> String {
+    use file_format::SetlistWords;
+    let mut data = set.to_data();
+    if let Data::Map(pairs) = &mut data {
+        let version = Data::text(SetlistWords::VERSION);
+        match pairs.iter_mut().find(|(key, _)| *key == version) {
+            Some(pair) => pair.1 = Data::text(PROGRAM_VERSION),
+            None => pairs.insert(0, (version, Data::text(PROGRAM_VERSION))),
+        }
+    }
+    dump_file_layout(&as_file_layout(&data))
+}
+
+/// Write a set's text to a file, its folder made where there is none.
+fn write_set_text(text: &str, path: &Path) -> Result<(), DocumentError> {
+    if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
+        std::fs::create_dir_all(folder)?;
+    }
+    replace_file(path, text.as_bytes())?;
+    Ok(())
 }
 
 /// Saving always updates the version, so it is left out when sets are compared.

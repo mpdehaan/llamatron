@@ -39,6 +39,7 @@ mod presets;
 mod program_keys;
 mod ramp_lengths;
 mod replacing_files;
+mod saving_as;
 mod scene_names;
 mod set_page;
 mod sidebar_groups;

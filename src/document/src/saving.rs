@@ -15,7 +15,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named};
 
 use crate::error::DocumentError;
-use crate::Document;
+use crate::{text_of_set, write_set_text, Document};
 
 /// The environment variable naming the person's home folder.
 pub const HOME: &str = "HOME";
@@ -53,13 +53,24 @@ impl Document {
     /// Write the set as a copy at a path, which is not protected where it is not the set's own file; what that says,
     /// or why it could not.
     pub fn save_copy(&mut self, path: &Path) -> Result<String, Refused> {
-        if self.setlist.get(&setlist::PROTECTED)
-            && self.path.as_deref().is_some_and(|own| own != path)
-        {
-            self.setlist.unset(&setlist::PROTECTED);
-        }
-        let written = self.save(path);
+        let leaves_protected =
+            self.setlist.get(&setlist::PROTECTED) && self.path.is_some() && !self.is_own_file(path);
+        let written = if leaves_protected { self.save_unprotected(path) } else { self.save(path) };
         said_of(written, path)
+    }
+
+    /// Write the set to another file than its protected one, unprotected; once it is written, the set and every step of
+    /// its undo history are unprotected too, and until then nothing of them is changed.
+    fn save_unprotected(&mut self, path: &Path) -> Result<(), DocumentError> {
+        let mut unprotected = self.setlist.clone();
+        unprotected.unset(&setlist::PROTECTED);
+        write_set_text(&text_of_set(&unprotected), path)?;
+        for step in self.history.copies_mut() {
+            step.set.unset(&setlist::PROTECTED);
+        }
+        self.setlist = unprotected;
+        self.set_saved_at(path);
+        Ok(())
     }
 
     /// Why a copy of the set cannot be saved at a path: the set's own protected file; none where it can.

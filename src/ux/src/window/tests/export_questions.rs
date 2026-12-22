@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::messages::{MSG_EXPORT_IS_THERE, MSG_OVERWRITE_EXPORT_TITLE};
+use llamatron_strings::text::messages::{MSG_FILE_IS_THERE, MSG_OVERWRITE_EXPORT_TITLE};
 use llamatron_strings::{fill, named};
 
 use super::exporting::{empty_folder, export_into, files_in, short_song_reader};
@@ -52,7 +52,7 @@ fn holds_work(file: &Path) -> bool {
 fn assert_asks_about(reader: &UiDescriptionReader, file: &Path) {
     assert_eq!(reader.subwindow_title(), Some(MSG_OVERWRITE_EXPORT_TITLE));
     let path = file.display().to_string();
-    let line = named(MSG_EXPORT_IS_THERE, &[(fill::PATH, path.as_str().into())]);
+    let line = named(MSG_FILE_IS_THERE, &[(fill::PATH, path.as_str().into())]);
     assert_eq!(reader.subwindow_rows(), [line]);
 }
 

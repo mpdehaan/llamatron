@@ -11,6 +11,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::typed::WholeRange;
+use llamatron_strings::{fill, messages, named};
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
 use crate::fields::shown_numbers::numbered;
@@ -129,6 +130,12 @@ impl Dialog {
     /// A question under a title, with lines under it, answered YES or NO.
     pub fn yes_no(title: String, message: Vec<String>) -> Dialog {
         Dialog::new(title, message, Vec::new(), CONFIRM_BUTTONS)
+    }
+
+    /// A question under a title, whether to write over a file that is there already, naming it.
+    pub(crate) fn overwrite(title: &str, path: &str) -> Dialog {
+        let line = named(messages::MSG_FILE_IS_THERE, &[(fill::PATH, path.into())]);
+        Dialog::yes_no(title.to_string(), vec![line])
     }
 
     /// A notice under a title, a titled refusal included, its lines under it, asking nothing.

@@ -4,10 +4,12 @@
 //! Save, Save As and Quit in the window, run as the model's operations on the set's file, and the system chooser's
 //! answer: what a save or an export says stands in the status; why one could not, in a dialog on the glass.
 
+use std::path::Path;
+
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::exports::EXPORT_TO_FOLDER;
-use llamatron_model::file::set_file::{QUIT, SAVE};
+use llamatron_model::file::set_file::{QUIT, SAVE, SAVE_COPY};
 use llamatron_session::file_chooser::Chosen;
 
 use crate::window::UiWindow;
@@ -29,10 +31,14 @@ impl UiWindow {
         self.run_on_set_file(&SAVE);
     }
 
-    /// A file chosen in the system's chooser: what a save said, an export written, or the set file opened.
+    /// A file chosen in the system's chooser: a copy of the set saved, or why it cannot be; an export written; or the set
+    /// file opened.
     pub(crate) fn take_chosen(&mut self, path: Option<String>) {
         match self.session.take_chosen(path) {
-            Some(Chosen::Written(written)) => self.tell_saved(written),
+            Some(Chosen::Copy(copy)) => {
+                self.run_operation(&SAVE_COPY, Request::new(Target::SavingCopy(copy)));
+            }
+            Some(Chosen::Refused(refused)) => self.session.show_refusal(refused),
             Some(Chosen::Export(export)) => {
                 self.run_operation(&EXPORT_TO_FOLDER, Request::new(Target::Exporting(export)));
             }
@@ -44,6 +50,12 @@ impl UiWindow {
     /// Write the set to its own file.
     pub(in crate::window) fn write_in_place(&mut self) {
         let written = self.session.document.save_in_place();
+        self.tell_saved(written);
+    }
+
+    /// Write the set as a copy at a path.
+    pub(in crate::window) fn write_copy(&mut self, path: &str) {
+        let written = self.session.document.save_copy(Path::new(path));
         self.tell_saved(written);
     }
 

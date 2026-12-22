@@ -6,8 +6,8 @@
 //! program carries both out.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_strings::messages;
 use llamatron_strings::text::labels::PageName;
-use llamatron_strings::{fill, messages, named};
 
 use crate::addresses::scope::ReadScope;
 use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
@@ -60,8 +60,7 @@ fn overwrite_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog
     let Target::Exporting(FolderExport { overwritten: Some(path), .. }) = target else {
         return Ok(None);
     };
-    let line = named(messages::MSG_EXPORT_IS_THERE, &[(fill::PATH, path.as_str().into())]);
-    Ok(Some(Dialog::yes_no(messages::MSG_OVERWRITE_EXPORT_TITLE.to_string(), vec![line])))
+    Ok(Some(Dialog::overwrite(messages::MSG_OVERWRITE_EXPORT_TITLE, path)))
 }
 
 /// The program asked to write the export into its folder.

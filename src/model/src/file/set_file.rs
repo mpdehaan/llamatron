@@ -6,7 +6,8 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_strings::text::labels::{
-    PageName, MSG_NEW_SET_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON,
+    PageName, MSG_NEW_SET_BUTTON, MSG_QUIT_WITHOUT_SAVING_BUTTON, MSG_SAVE_AS_BUTTON,
+    MSG_SAVE_THEN_QUIT_BUTTON,
 };
 use llamatron_strings::{fill, messages, named};
 
@@ -27,6 +28,17 @@ pub struct SetFile {
     pub holds_set: bool,
     pub is_changed_elsewhere: bool,
 }
+
+/// A copy of the set to save at a path, and whether a file is there that a person has not been asked about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SavedCopy {
+    pub path: String,
+    pub overwrites: bool,
+}
+
+/// Save a copy at the path chosen: asked first where it writes over a file nothing asked about yet, then written.
+pub static SAVE_COPY: Operation =
+    Operation::asks_once(MSG_SAVE_AS_BUTTON, copy_question, Change::Request(save_copy));
 
 /// Save: refused while a draft is held; asked first, of a protected file, whether to save a copy, and of a file changed
 /// elsewhere, whether to write over it; then the system's chooser asked where a set with no file or a copy goes, the
@@ -92,6 +104,19 @@ fn save(request: &Request) -> Outcome {
         Some(_) if !file.is_protected => Outcome::requesting(ProgramRequest::Write),
         _ => Outcome::requesting(ProgramRequest::ChooseSavePath),
     }
+}
+
+/// Whether to write a copy over the file at its path; none where there is nothing to ask about.
+fn copy_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    let Target::SavingCopy(copy) = target else { return Ok(None) };
+    let question = Dialog::overwrite(messages::MSG_OVERWRITE_FILE_TITLE, &copy.path);
+    Ok(copy.overwrites.then_some(question))
+}
+
+/// The program asked to write the copy at its path.
+fn save_copy(request: &Request) -> Outcome {
+    let Target::SavingCopy(copy) = &request.target else { return Outcome::default() };
+    Outcome::requesting(ProgramRequest::WriteCopy(copy.path.clone()))
 }
 
 /// Whether to go on where the set has unsaved changes, which would be lost; none where it has none.
