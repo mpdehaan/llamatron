@@ -23,6 +23,7 @@ import {
 } from '../classNames';
 import { RoleValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
+import { UNSEEN_TAB } from '../shell/Subwindow';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { TEXT_LINES } from '../widgets/FieldRow';
@@ -43,6 +44,8 @@ import {
 const SAME_EDGE = 0.5;
 /** A half: the middle of a box, a character or a line, and a median. */
 export const HALF = 0.5;
+/** How far a row may stand past the area that scrolls it, which scrolls by whole pixels. */
+const ROW_EDGE = 1;
 /** How far a text may run past a box that clips it, in pixels: none a person could see, for WebKit cuts a text with an
  * ellipsis that runs past by the least part of a pixel. */
 const CUT_EDGE = 0.01;
@@ -101,6 +104,7 @@ const RULE = {
   CharactersDrawnAlone: 37,
   ScrollBoxesEndOnWholeLines: 38,
   FirstRowOnFirstLine: 39,
+  CursorsRowWhole: 40,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -589,6 +593,21 @@ function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
     return cut > SAME_EDGE && line - cut > SAME_EDGE
       ? [`38: a scroll box cuts a line, ${Math.round(cut)}px of it shown`]
       : [];
+  });
+}
+
+/** Rule 40: the row the keys' cursor is on shows whole in the area that scrolls it, where the area holds more than it
+ * shows, so that a page, a list or a dropdown that opens on a row past its foot shows that row uncut. */
+function cursorsRowWhole(): string[] {
+  const cursors = all(document.body, `.${SCROLL_AREA} .${CURSOR}`).flatMap((row) => {
+    const area = row.closest<HTMLElement>(`.${SCROLL_AREA}`);
+    const isShown = row.getClientRects().length > 0 && !row.closest(`.${LEAVING}, .${UNSEEN_TAB}`);
+    return area && isShown && holdsMoreDown(area) ? [{ row, area }] : [];
+  });
+  return lookedAt(RULE.CursorsRowWhole, cursors).flatMap(({ row, area }) => {
+    const [place, room] = [row.getBoundingClientRect(), area.getBoundingClientRect()];
+    const isWhole = place.top >= room.top - ROW_EDGE && place.bottom <= room.bottom + ROW_EDGE;
+    return isWhole ? [] : [`40: the cursor's row "${row.textContent}" is cut by the area that scrolls it`];
   });
 }
 
@@ -1217,6 +1236,7 @@ export function brokenRules(): string[] {
     ...marksShowOnlyForWhatIsHeld(),
     ...everyScrollingBoxHasItsMark(),
     ...scrollBoxesEndOnWholeLines(glass),
+    ...cursorsRowWhole(),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
     ...charactersDrawnAlone(),

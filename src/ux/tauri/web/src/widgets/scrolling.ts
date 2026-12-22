@@ -5,6 +5,7 @@
 // never changes a value. The cursor's element is brought into view when the cursor moves, past what stays in place at
 // the area's top and left (its scroll padding); dragging a scroll mark's block moves its area with it (3387 A, 3552), a
 // chevron a row of tabs by a tab, and a row of columns by a whole column.
+import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ARRIVING, CHARACTER_GRID, CURSOR, DROPDOWN, GLASS_PAGE, SUBWINDOW } from '../classNames';
 import type { UiScroll, UiTargetId } from '../generated/descriptions';
@@ -62,19 +63,6 @@ export function scrollFront(way: UiScroll): void {
     const shown = area.clientHeight - padding(getComputedStyle(area).scrollPaddingTop);
     area.scrollTop += way === UiScrollValues.Up ? -shown : shown;
   }
-}
-
-/** The reference for an area that scrolls inside its box, which brings the cursor's element into view whenever the
- * cursor moves, or a search typed changes the rows round it. */
-export function useCursorInView(cursor: UiTargetId | null, search?: string) {
-  const area = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const element = area.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
-    if (area.current && element) {
-      keepInView(area.current, element);
-    }
-  }, [cursor, search]);
-  return area;
 }
 
 /** The class of a row of columns, whose columns move in blocks. */
@@ -396,30 +384,41 @@ type UiAreaEnd = (typeof AREA_END)[keyof typeof AREA_END];
 /** The mark on a holder whose area stops anywhere. */
 export const ENDS_ANYWHERE = 'data-ends-anywhere';
 
-/** The reference for what holds an area that scrolls and its scroll marks, marked whenever it is drawn, changes size or
- * what it holds does, with whether the area holds more than it shows up and down and across, the area ending where its
- * kind ends, and its scroll marks' blocks placed then and whenever the area scrolls. */
-export function useOverflowMark(end: UiAreaEnd = AREA_END.WholeLine) {
+/** What an area that scrolls inside its frame shows: the thing the cursor is on, the search typed that changes the rows
+ * round it, where the area stops, and what places the frame, where its room follows from its place. */
+export interface UiScrolling {
+  cursor: UiTargetId | null;
+  search?: string | undefined;
+  end?: UiAreaEnd;
+  place?: (frame: HTMLElement) => void;
+}
+
+/** The reference for the frame of an area that scrolls. Whenever it is drawn it is placed; then, and whenever it or what
+ * it holds changes size, its area ends where its kind ends and the frame is marked with whether the area holds more
+ * than it shows, up and down and across; and last, where the cursor moved or a search typed changed the rows round it,
+ * the cursor's element is brought into view, in the area as it then ends, so that its row shows whole. The scroll
+ * marks' blocks are placed each time, and whenever the area scrolls. */
+export function useScrollFrame(shown: RefObject<HTMLDivElement | null>, scrolling: UiScrolling) {
+  const { cursor, search, end = AREA_END.WholeLine, place } = scrolling;
   const holder = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const held = holder.current;
-    const area = held?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-    held?.toggleAttribute(ENDS_ANYWHERE, end === AREA_END.Anywhere);
-    const mark = () => {
-      if (held && area && end === AREA_END.WholeLine) {
-        endOnWholeLine(held, area);
-      }
-      held?.toggleAttribute(OVERFLOWS, !!area && holdsMoreDown(area));
-      held?.toggleAttribute(OVERFLOWS_ACROSS, !!area && holdsMoreAcross(area));
-      if (held && area) {
-        placeScrollBlocks(held, area);
-      }
-    };
-    mark();
+    const area = shown.current;
     const room = held?.parentElement;
     if (!held || !area || !room) {
       return;
     }
+    place?.(held);
+    held.toggleAttribute(ENDS_ANYWHERE, end === AREA_END.Anywhere);
+    const mark = () => {
+      if (end === AREA_END.WholeLine) {
+        endOnWholeLine(held, area);
+      }
+      held.toggleAttribute(OVERFLOWS, holdsMoreDown(area));
+      held.toggleAttribute(OVERFLOWS_ACROSS, holdsMoreAcross(area));
+      placeScrollBlocks(held, area);
+    };
+    mark();
     const sizes = new ResizeObserver(mark);
     sizes.observe(room);
     // What the area holds grows with the glass's type, its room unchanged.
@@ -435,5 +434,11 @@ export function useOverflowMark(end: UiAreaEnd = AREA_END.WholeLine) {
       area.removeEventListener('scroll', scrolled);
     };
   });
+  useLayoutEffect(() => {
+    const element = shown.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
+    if (shown.current && element) {
+      keepInView(shown.current, element);
+    }
+  }, [cursor, search]);
   return holder;
 }

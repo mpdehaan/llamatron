@@ -9,7 +9,6 @@
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
-import { useLayoutEffect } from 'preact/hooks';
 import { DROPDOWN, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
 import {
   type UiDropdownAnchor,
@@ -27,8 +26,8 @@ import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { GlassTabs } from '../widgets/GlassTabs';
-import { ScrollMark } from '../widgets/ScrollBox';
-import { AREA_END, SCROLL_AREA, SCROLL_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { ScrollFrame } from '../widgets/ScrollFrame';
+import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 export const SHADE = 'subwindow-shade';
@@ -75,25 +74,26 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
 /** A dialog's tabs' looks, the one shown over those drawn unseen. */
 function TabLooks({ subwindow }: { subwindow: UiOpenDialog }) {
   // A dialog keeps its size whatever its box shows, so its text stops anywhere rather than on a whole line.
-  const frame = useOverflowMark(AREA_END.Anywhere);
   return (
-    <div class={`${SCROLL_FRAME} dialog-frame`} ref={frame}>
-      <div class={`glass tab-looks ${SCROLL_AREA}`}>
-        <div class="tab-look">
-          <SearchLine line={subwindow.search} />
-          <Look page={subwindow.look} />
-          <HiddenRows line={subwindow.search} />
-        </div>
-        {subwindow.unseen_tabs.map((page) => (
-          <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
-            <SearchLine line={subwindow.search} />
-            <Look page={page} />
-          </div>
-        ))}
-        {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
+    <ScrollFrame
+      frame={{ class: 'dialog-frame' }}
+      area={{ class: 'glass tab-looks' }}
+      cursor={subwindow.look.cursor}
+      end={AREA_END.Anywhere}
+    >
+      <div class="tab-look">
+        <SearchLine line={subwindow.search} />
+        <Look page={subwindow.look} />
+        <HiddenRows line={subwindow.search} />
       </div>
-      <ScrollMark />
-    </div>
+      {subwindow.unseen_tabs.map((page) => (
+        <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
+          <SearchLine line={subwindow.search} />
+          <Look page={page} />
+        </div>
+      ))}
+      {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
+    </ScrollFrame>
   );
 }
 
@@ -217,34 +217,32 @@ function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
 }
 
 export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
-  const frame = useOverflowMark();
-  const open = subwindow?.state === UiSubwindowDescriptionStates.Dropdown ? subwindow : null;
-  const anchor = open && anchorSelector(open.anchor);
-  useLayoutEffect(() => {
-    const found = anchor === null ? null : anchorOf(anchor);
-    if (frame.current && found) {
-      placeDropdown(frame.current, found);
-    }
-  });
-  // The cursor's row brought into view as the keys move it past the rows shown or a letter typed moves its row; the pointer scrolls it freely between.
-  const area = useCursorInView(open?.list.cursor ?? null, open?.search?.text);
-  if (!open) {
+  if (subwindow?.state !== UiSubwindowDescriptionStates.Dropdown) {
     return null;
   }
-  const kind = open.anchor.kind === UiDropdownAnchorKinds.SongButton ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN;
+  const { search, list } = subwindow;
+  const anchor = anchorSelector(subwindow.anchor);
+  const place = (frame: HTMLElement) => {
+    const found = anchorOf(anchor);
+    if (found) {
+      placeDropdown(frame, found);
+    }
+  };
+  const isSongs = subwindow.anchor.kind === UiDropdownAnchorKinds.SongButton;
   return (
-    <div
-      class={`${kind} ${SCROLL_FRAME}`}
-      ref={frame}
-      data-anchor={anchor}
-      data-leaving-closes={open.leaving_closes ?? undefined}
+    <ScrollFrame
+      frame={{
+        class: isSongs ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN,
+        'data-anchor': anchor,
+        'data-leaving-closes': subwindow.leaving_closes ?? undefined,
+      }}
+      cursor={list.cursor}
+      search={search?.text}
+      place={place}
     >
-      <div class={SCROLL_AREA} ref={area}>
-        <SearchLine line={open.search} />
-        <List list={open.list} />
-        <HiddenRows line={open.search} />
-      </div>
-      <ScrollMark />
-    </div>
+      <SearchLine line={search} />
+      <List list={list} />
+      <HiddenRows line={search} />
+    </ScrollFrame>
   );
 }

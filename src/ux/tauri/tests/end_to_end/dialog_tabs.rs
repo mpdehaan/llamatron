@@ -17,6 +17,8 @@ const ESCAPE_KEY: &str = "Escape";
 /// The layout rule that holds a row of tabs' ends, and the one that holds that nothing runs past what holds it.
 const TAB_ROW_RULE: &str = "24:";
 pub(crate) const NOTHING_RUNS_PAST_RULE: &str = "3:";
+/// The layout rule that holds the cursor's row whole in the area that scrolls it.
+const CURSORS_ROW_RULE: &str = "40:";
 /// The regions whose problems are told after their name, as "sidebar: 3: …".
 const NAMED_REGIONS: [&str; 2] = ["sidebar: ", "top bar: "];
 
@@ -28,6 +30,12 @@ pub(crate) fn problems_of_rule(tour: &mut UiTour, rule: &str) -> Vec<String> {
         told.unwrap_or(each).starts_with(rule)
     };
     report.layout_problems().iter().filter(|each| rule_of(each)).cloned().collect()
+}
+
+/// The cursor's row shows whole, in the page, the list or the dropdown that scrolls it.
+pub(crate) fn hold_the_cursors_row_whole(tour: &mut UiTour, place: &str) {
+    let broken = problems_of_rule(tour, CURSORS_ROW_RULE);
+    tour.expect(broken.is_empty(), format!("{place}: {broken:?}"));
 }
 
 /// Munge's row of tabs at one tab, in a window of one width: rule 24's problems told, the picture recorded under the

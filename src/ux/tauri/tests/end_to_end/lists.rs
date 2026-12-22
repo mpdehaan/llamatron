@@ -8,6 +8,8 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_model::objects::generators::accompaniment;
+use llamatron_model::objects::generators::ready_bars::READY_BARS;
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use llamatron_ux::testing::UiDescriptionReader;
@@ -15,10 +17,13 @@ use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, RIGHT, SINGLE_CLICK, UNDO, UP};
+use crate::constants::{
+    ADD, DOWN, ENTER, ESCAPE, LEFT, READY_MADE_KEY, RIGHT, SINGLE_CLICK, UNDO, UP,
+};
+use crate::dialog_tabs::hold_the_cursors_row_whole;
 use crate::menus::longest_name;
 use crate::tour::{kind_of, UiTour};
-use crate::{UiDoorStep, UiPageBox};
+use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
 /// The sidebar's heading, its rows' words, how many group headings stand above its first row, the boxes of its
 /// filter box, of the filter box's row, and of its scroll mark's track and block where the mark shows, how far right
@@ -390,6 +395,28 @@ pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_b
     tour: &mut UiTour,
 ) {
     tour.at_least_size(the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one);
+}
+
+/// In the window's least size, the ready-made bars an Accompaniment's Bar offers, a dialog's list longer than its
+/// glass, gone down row by row to the last: the cursor's row shows whole at each. The Accompaniment is added first, and
+/// taken out after.
+pub(crate) fn a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(tour: &mut UiTour) {
+    choose_mode(tour, GENERATORS);
+    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
+    tour.press(&[ADD]);
+    tour.click(accompaniment::MSG_LABEL);
+    tour.click(accompaniment::MSG_BAR_LABEL);
+    tour.press(&[ENTER, READY_MADE_KEY]);
+    let bars: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    let is_offered = bars.as_ref().is_some_and(|bars| bars.rows.len() == READY_BARS.len());
+    tour.expect(is_offered, format!("every ready-made bar is offered: {bars:?}"));
+    tour.at_least_size(|tour| {
+        for ready in READY_BARS {
+            hold_the_cursors_row_whole(tour, ready.shown);
+            tour.press(&[DOWN]);
+        }
+    });
+    tour.press(&[ESCAPE, UNDO]);
 }
 
 /// Items added to a mode's list as a person adds them, a click on the sidebar's blank then the keys that add one, each

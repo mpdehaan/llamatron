@@ -24,8 +24,7 @@ import { Icon, ICON_DRAWINGS } from '../icons';
 import { SidebarArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
-import { ScrollMark } from '../widgets/ScrollBox';
-import { SCROLL_AREA, SCROLL_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { ScrollFrame } from '../widgets/ScrollFrame';
 import { ColorDot } from './ColorDot';
 
 /** A mode icon's classes: chosen where its mode is shown, under the cursor where the keys are on the icons and the
@@ -76,8 +75,6 @@ function SidebarHeading({ sidebar }: { sidebar: UiSidebarDescription }) {
 }
 
 export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | null; drag: UiDragDescription | null }) {
-  const area = useCursorInView(sidebar?.list.cursor ?? null);
-  const frame = useOverflowMark();
   const box = useRef<HTMLInputElement>(null);
   const keysIn = sidebar?.keys_in ?? null;
   useCaretWhileKeysIn(box, keysIn === KeyRegionValues.Filter);
@@ -100,13 +97,13 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
                 ref={box}
               />
             </div>
-            <div class={`${SIDEBAR_LIST} ${SCROLL_FRAME}`} ref={frame}>
-              {chosen && <SidebarArtwork picture={chosen.artwork} />}
-              <div class={SCROLL_AREA} ref={area}>
-                <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} drag={drag} />
-              </div>
-              <ScrollMark />
-            </div>
+            <ScrollFrame
+              frame={{ class: SIDEBAR_LIST }}
+              behind={chosen && <SidebarArtwork picture={chosen.artwork} />}
+              cursor={sidebar.list.cursor}
+            >
+              <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} drag={drag} />
+            </ScrollFrame>
             <div class="sidebar-foot">
               <ButtonBar buttons={sidebar.buttons} cursor={sidebar.foot_cursor} />
             </div>

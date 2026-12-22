@@ -13,7 +13,10 @@
 // drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed; and behind them all, at the
 // glass's lower right, the page's picture with its kind in words, where it has one. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
+import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 import {
+  type LineKind,
   type UiColumnDescription,
   UiColumnFrameValues,
   type UiDetailsDescription,
@@ -29,10 +32,10 @@ import { FieldTable } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { PlayHead } from '../widgets/PlayHead';
-import { ScrollMark } from '../widgets/ScrollBox';
+import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { SCROLL_AREA, SCROLL_FRAME, TAB_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { TAB_FRAME } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
   const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
@@ -79,39 +82,58 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
 /** A page's details, how many pages stand open up to it, and the drag under way. */
 type DetailsShown = { details: UiDetailsDescription; depth?: number; drag?: UiDragDescription | null };
 
-/** What the chosen tab holds, in the box that scrolls it, its scroll mark beside it. */
-function TabBox({ details, drag }: { details: UiDetailsDescription; drag: UiDragDescription | null }) {
-  const box = useCursorInView(details.cursor);
-  const frame = useOverflowMark();
-  useGlassRoom(box, details.grid?.drawing.line_kind ?? null);
-  const hasSections = details.sections.length > 0;
-  const isDrawingAlone = details.grid !== null && !hasSections;
-  const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
+/** What the chosen tab holds, top to bottom. */
+function TabContents({ details, drag }: { details: UiDetailsDescription; drag: UiDragDescription | null }) {
   return (
-    <div class={`${TAB_FRAME} ${SCROLL_FRAME}`} ref={frame}>
-      <div class={kind} ref={box}>
-        {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
-        {(details.groups.length > 0 || details.table) && (
-          <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
-            {details.groups.map((group) => (
-              <ColumnRow style={group.style} shown={group}>
-                {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
-                {columnRuns(group.columns).map((run) => {
-                  const columns = run.columns.map((column) => <Column column={column} cursor={details.cursor} />);
-                  return run.isBoxed ? <div class="column-box">{columns}</div> : columns;
-                })}
-              </ColumnRow>
-            ))}
-            {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
-          </div>
-        )}
-        {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
-        {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
-        {details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
-        {hasPlayHead(details) && <PlayHead />}
+    <>
+      {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
+      {(details.groups.length > 0 || details.table) && (
+        <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
+          {details.groups.map((group) => (
+            <ColumnRow style={group.style} shown={group}>
+              {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
+              {columnRuns(group.columns).map((run) => {
+                const columns = run.columns.map((column) => <Column column={column} cursor={details.cursor} />);
+                return run.isBoxed ? <div class="column-box">{columns}</div> : columns;
+              })}
+            </ColumnRow>
+          ))}
+          {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
+        </div>
+      )}
+      {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
+      {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
+      {details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
+      {hasPlayHead(details) && <PlayHead />}
+    </>
+  );
+}
+
+/** A tab's box, the kind of lines its drawing has, where it has one, and what it holds. */
+type UiTabBox = { cursor: UiTargetId | null; lineKind: LineKind | null; children: ComponentChildren };
+
+/** The box of a tab that draws alone, whose drawing Rust gives as many lines as the box has room for, so that it never
+ * scrolls. */
+function DrawnTab({ lineKind, children }: UiTabBox) {
+  const box = useRef<HTMLDivElement>(null);
+  useGlassRoom(box, lineKind);
+  return (
+    <div class={TAB_FRAME}>
+      <div class="tab-box drawing" ref={box}>
+        {children}
       </div>
-      <ScrollMark />
     </div>
+  );
+}
+
+/** The box of any other tab, which scrolls what it holds. */
+function ScrolledTab({ cursor, lineKind, children }: UiTabBox) {
+  const box = useRef<HTMLDivElement>(null);
+  useGlassRoom(box, lineKind);
+  return (
+    <ScrollFrame frame={{ class: TAB_FRAME }} area={{ class: 'tab-box' }} areaRef={box} cursor={cursor}>
+      {children}
+    </ScrollFrame>
   );
 }
 
@@ -119,6 +141,8 @@ function TabBox({ details, drag }: { details: UiDetailsDescription; drag: UiDrag
  * page, and each of its tabs, opens with its box at its top. */
 export function Details({ details, depth = 0, drag = null }: DetailsShown) {
   const tab = details.tabs.labels.find((label) => label.is_chosen)?.title ?? '';
+  const isDrawingAlone = details.grid !== null && details.sections.length === 0;
+  const TabBox = isDrawingAlone ? DrawnTab : ScrolledTab;
   return (
     <div class="details">
       {details.tabs.labels.length > 0 && (
@@ -131,7 +155,9 @@ export function Details({ details, depth = 0, drag = null }: DetailsShown) {
           )}
         </div>
       )}
-      <TabBox key={`${depth} ${tab}`} details={details} drag={drag} />
+      <TabBox key={`${depth} ${tab}`} cursor={details.cursor} lineKind={details.grid?.drawing.line_kind ?? null}>
+        <TabContents details={details} drag={drag} />
+      </TabBox>
       {details.buttons.length > 0 && (
         <div class="page-buttons">
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />

@@ -28,6 +28,7 @@ use llamatron_ux::window::input::UiClickCount;
 use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, RIGHT, UNDO};
+use crate::dialog_tabs::hold_the_cursors_row_whole;
 use crate::lists::UiCursorWords;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiMarkScroll, UiScrolledPlace};
@@ -54,7 +55,7 @@ const MOST_DOWNS: usize = 30;
 const LEAST_SIZE_STOP: &str = "least size";
 
 /// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it,
-/// its choice, and whether the field already holds it.
+/// its choice, and whether the field already holds it and whether it is the last its picker offers.
 #[derive(Clone, Debug)]
 struct UiPartStop {
     track: UiKindTrack,
@@ -62,6 +63,7 @@ struct UiPartStop {
     field: String,
     choice: String,
     is_current: bool,
+    is_last: bool,
 }
 
 /// A track a kind of track's parts are chosen on: the kind's label, the track's name, and whether the drums' `+` adds
@@ -202,6 +204,7 @@ impl UiPartsSeen {
                     field: field.label.clone(),
                     choice: choice.clone(),
                     is_current: place == field.current,
+                    is_last: place + 1 == field.choices.len(),
                 });
             }
         }
@@ -285,6 +288,9 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         let name = format!("{} {} {}", stop.track.kind, stop.field, stop.choice);
         let shown = tour.stop_named(&name).shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
+        if stop.is_last {
+            a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, &stop.field, &name);
+        }
         if stop.choice == TWO_ROWS_PART {
             a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(tour, &name);
         }
@@ -293,6 +299,18 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         }
     }
     let _: Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// The field's picker opened again, on the last of its choices: the choice's row shows whole, past the rows a picker
+/// shows at once too; closed by ESC.
+fn a_picker_opened_on_its_last_choice_shows_its_row_whole(
+    tour: &mut UiTour,
+    field: &str,
+    name: &str,
+) {
+    tour.click(field);
+    hold_the_cursors_row_whole(tour, &format!("{name}'s picker"));
+    tour.press(&[ESCAPE]);
 }
 
 /// At the window's least size, a tab taller than its glass shows the tab box's scroll mark, whose block dragged scrolls
