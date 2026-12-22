@@ -46,7 +46,8 @@ Each voice has the Machine, the Model and the five gauges above, and these:
 A kit plays through one filter, the Amp and the effects, all acting on the
 whole kit. By default the Filter slot is empty. Choose a filter on the Filter
 tab to darken or sweep every drum at once, moved by a modulator or the Mod
-Matrix. Volume on the Amp tab sets how loud the whole kit is, and the Amp's
+Matrix. The filter does not follow the notes of the drums, so Key track does
+nothing. Volume on the Amp tab sets how loud the whole kit is, and the Amp's
 character colors it. A kit has no envelopes.
 
 A single drum plays each hit through its own envelopes and filter, as a synth

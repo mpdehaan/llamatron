@@ -19,9 +19,8 @@ Oh3 is designed to use the envelope
 | Detune | Tunes it in cents |
 | Fine | Tunes it in tenths of a cent |
 
-**Accents.** A note with velocity at or above the acid gate's Accent at is
-accented. It plays louder. To open the filter further on an accent, see
-[Acid Gate](../envelopes/ACID_GATE.md).
+**Accents.** Turn on Accent for a step to accent it. It plays louder. To open
+the filter further on an accent, see [Acid Gate](../envelopes/ACID_GATE.md).
 
 **Slides.** Turn on Glide on the Oscillators tab, which is off by default, and
 raise Glide time, which is 0 ms by default. Then turn on Glide for a step to

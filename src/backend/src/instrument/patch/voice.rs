@@ -6,7 +6,7 @@
 
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::amp::AmpState;
-use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
+use llamatron_synthesis::synth::envelopes::{EnvelopeState, StruckNote, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::note_details::{MarkLevels, NoteMarks};
@@ -101,6 +101,12 @@ impl Voice {
         self.mark_levels.carry(&old.mark_levels);
         self.last_wave = old.last_wave;
         self.reach = old.reach;
+    }
+
+    /// The note as its envelopes hear it struck, at a sample rate.
+    pub(super) fn struck_note(&self, rate: f64) -> StruckNote {
+        let seconds = self.start as f64 / rate;
+        StruckNote { velocity: self.level, accent: self.marks.accent, seconds }
     }
 
     /// Release the note at the sample its release waits for, once that falls before a span's end.

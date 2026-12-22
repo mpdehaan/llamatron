@@ -307,16 +307,16 @@ impl Patch {
     pub fn begin(&mut self, voice: &mut Voice) {
         let rate = self.rate;
         self.lfos.note_on();
+        self.start_marks(voice);
         let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
         voice.random = modular.random.between(-1.0, 1.0);
-        voice.mark_levels = MarkLevels::new(voice.marks, rate);
         voice.filter.seed(voice.random);
         voice.right_filter.seed(voice.random);
-        let seconds = voice.start as f64 / rate;
+        let note = voice.struck_note(rate);
         for place in 0..ENVELOPE_COUNT {
             voice.envelopes[place] =
-                modular.envelopes[place].start(&mut modular.memory[place], voice.level, seconds);
+                modular.envelopes[place].start(&mut modular.memory[place], note);
         }
         let words_line = voice.oscillator.words_line;
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
@@ -325,11 +325,21 @@ impl Patch {
         modular.newest = voice.id;
     }
 
-    /// Start a voice that plays a drum's hit, which no oscillator or envelope starts: its marks, and the LFOs each note
-    /// restarts.
+    /// Start a voice that plays a drum's hit, which no oscillator or envelope starts: its marks, the LFOs each note
+    /// restarts, and the hit as the newest note, whose routes move what a kit's hits share.
     pub(crate) fn begin_hit(&mut self, voice: &mut Voice) {
         self.lfos.note_on();
+        self.start_marks(voice);
+        self.sound.modular_mut().newest = voice.id;
+    }
+
+    /// Start a note's marks: there from its first sample, or, while a filter the notes share still rings, moving from
+    /// where the newest note's stand, so that the filter makes no step under the notes sounding through it.
+    fn start_marks(&self, voice: &mut Voice) {
         voice.mark_levels = MarkLevels::new(voice.marks, self.rate);
+        if self.is_shared_filter_ringing() {
+            voice.mark_levels.carry(&self.sound.modular().newest_marks);
+        }
     }
 
     /// Ready a voice carried into this sound from another while it sounds, as a live edit swaps an instrument's sound:
@@ -347,7 +357,7 @@ impl Patch {
             let began = voice.start as f64 / self.rate;
             new.oscillator.free_run(&mut voice.oscillator, voice.random, began);
         }
-        let seconds = voice.start as f64 / self.rate;
+        let note = voice.struck_note(self.rate);
         for place in 0..ENVELOPE_COUNT {
             let (part, was) = (&new.envelopes[place], &old.envelopes[place]);
             if std::mem::discriminant(part) == std::mem::discriminant(was) {
@@ -357,7 +367,7 @@ impl Patch {
             // Started without the instrument's memory, so that carrying a note changes nothing another note hears.
             let mut memory = EnvelopeMemory::default();
             let reached = voice.envelopes[place].last;
-            let mut state = part.start(&mut memory, voice.level, seconds);
+            let mut state = part.start(&mut memory, note);
             part.restart_from(&mut state, &mut memory, reached);
             voice.envelopes[place] = state;
         }
@@ -751,6 +761,7 @@ impl Patch {
         }
         if is_newest && count > 0 {
             modular.newest_bend = last_bend;
+            modular.newest_marks = voice.mark_levels;
         }
         if is_newest && !modular.own_filter && count > 0 {
             modular.last_octaves = modular.shared_octaves[offset + count - 1];

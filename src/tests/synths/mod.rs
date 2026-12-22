@@ -19,6 +19,7 @@ mod growl_oscillator;
 mod held_keys;
 mod kits;
 mod live_edits;
+mod mark_sources;
 mod matrix_offers;
 mod organ;
 mod random_keys;

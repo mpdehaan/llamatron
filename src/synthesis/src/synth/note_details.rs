@@ -12,8 +12,8 @@ use crate::synth::oscillators::speech::SaidLine;
 const MARKED: f64 = 1.0;
 const UNMARKED: f64 = 0.0;
 /// How long a mark takes to move from one note's to the next's where the next takes over a voice that still sounds, in
-/// seconds: short beside an envelope's attack, and long enough not to click.
-const MOVE_SECONDS: f64 = 0.003;
+/// seconds: as fast as the Acid Gate's accented attack, and long enough not to click.
+const MOVE_SECONDS: f64 = 0.001;
 
 /// A note's marks: whether its step, its hit or a generator accents it, and whether its step glides, whatever its
 /// synth's own Glide.
@@ -47,7 +47,8 @@ impl From<NoteMarks> for NoteDetails {
 }
 
 /// How far each of a sounding note's marks is on, from 0 to 1, as the Mod Matrix reads them: there from the start on a
-/// fresh voice, and moving from the last note's on a voice taken over while it sounds.
+/// fresh voice, and moving from the last note's on a voice taken over while it sounds or while a filter the
+/// notes share rings.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct MarkLevels {
     accent: TwoPoleSmoother,

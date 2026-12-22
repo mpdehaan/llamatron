@@ -153,6 +153,15 @@ pub enum CompiledEnvelope {
     Off,
 }
 
+/// A note as an envelope hears it struck: its velocity from 0 to 1, whether it is accented, and when it starts, in
+/// seconds on the voice's clock.
+#[derive(Clone, Copy, Debug)]
+pub struct StruckNote {
+    pub velocity: f64,
+    pub accent: bool,
+    pub seconds: f64,
+}
+
 /// What the vactrol remembers across the notes of its instrument: how many hits it has had, its last note, from which
 /// the cell's light at any later moment is worked out, and its tiredness.
 #[derive(Clone, Copy, Default)]
@@ -363,11 +372,11 @@ impl CompiledEnvelope {
         matches!(self, CompiledEnvelope::Photocell(_))
     }
 
-    /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock.
-    pub fn start(&self, memory: &mut EnvelopeMemory, velocity: f64, seconds: f64) -> EnvelopeState {
+    /// Start a note's envelope, from what its instrument remembers.
+    pub fn start(&self, memory: &mut EnvelopeMemory, note: StruckNote) -> EnvelopeState {
         match self {
-            CompiledEnvelope::Photocell(cell) => cell.start(memory, velocity, seconds),
-            CompiledEnvelope::AcidGate(gate) => gate.start(velocity),
+            CompiledEnvelope::Photocell(cell) => cell.start(memory, note.velocity, note.seconds),
+            CompiledEnvelope::AcidGate(gate) => gate.start(note),
             _ => EnvelopeState::default(),
         }
     }

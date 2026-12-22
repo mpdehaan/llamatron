@@ -4,17 +4,23 @@
 //! Values that move while a note sounds, as playback writes the sound and the engine plays it: each glides to its new
 //! place, so that no move is heard as a click or a zipper.
 
-use llamatron_backend::constants::wire::event::CONTROL;
+use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF};
+use llamatron_backend::engine::EngineEvent;
+use llamatron_core::data::Data;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_CC_VALUE;
-use llamatron_tests::sounds::list;
+use llamatron_synthesis::synth::matrix::Source;
+use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
     energy_of, engine_of, instrument, rendered, route, sharpest_turn, sound, struck, text,
-    turns_of_edit, CHUNK, PITCH,
+    turns_of_edit, whole, CHUNK, PITCH,
 };
 use crate::synths::tried::{every_tried_setting, TriedRow};
 
@@ -26,21 +32,33 @@ const BEFORE_MOVE: usize = 256;
 const AFTER_MOVE: usize = 2048;
 /// The most a glide may turn the sound, as a share of the turn a step from the old place to the new makes there.
 const GLIDE_UNDER_STEP: f64 = 0.05;
+/// The most a note's mark may turn the sound where it moves, against the sharpest turn the notes make there alone.
+const MARK_AGAINST_NOTES: f64 = 1.1;
 /// How near the moved sound's energy at its end comes to the sound played at its new place from the start.
 const SETTLED_WITHIN: f64 = 0.01;
 
-/// The mod wheel's number among the CCs, and its route's Amount on the Amp, in percent, which doubles the level at the
-/// wheel's top.
+/// The mod wheel's number among the CCs, and a route's Amount on the Amp, in percent, which doubles the level with its
+/// source at the top.
 const MOD_WHEEL: f64 = 1.0;
-const WHEEL_ON_AMP: i128 = 100;
+const AMOUNT_ON_AMP: i128 = 100;
 
-/// Basic's one sine, its level moved by the mod wheel.
-fn wheel_on_amp() -> Instrument {
-    let wheel_source = "cc1";
+/// The filter the notes share, nearly closed on the test pitch, a route's Amount that opens it two octaves, in
+/// percent, the voices of a synth whose notes sound over each other, and a velocity too soft to hear.
+const LOW_CUTOFF: i128 = 100;
+const OPENING: i128 = 33;
+const TWO_VOICES: i128 = 2;
+const UNHEARD: f64 = 0.01;
+
+/// Basic's oscillators: one sine.
+fn one_sine() -> Data {
     let sine = sound(&[(spec::WAVEFORM, text(spec::SINE))]);
-    let oscillators = sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![sine]))]);
-    let routes = list(vec![route(wheel_source, spec::AMP, WHEEL_ON_AMP)]);
-    instrument(sound(&[(OSCILLATORS, oscillators), (spec::MATRIX, routes)]))
+    sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![sine]))])
+}
+
+/// Basic's one sine, its level moved by a source of the Mod Matrix.
+fn sine_moved_by(source: &str) -> Instrument {
+    let routes = list(vec![route(source, spec::AMP, AMOUNT_ON_AMP)]);
+    instrument(sound(&[(OSCILLATORS, one_sine()), (spec::MATRIX, routes)]))
 }
 
 /// A held note's sound, the mod wheel sent to its top at a sample, or never.
@@ -62,7 +80,8 @@ fn held_with_wheel(instrument: &Instrument, at: Option<usize>) -> Vec<f32> {
 /// settles at the level the wheel at its top plays.
 #[test]
 fn the_mod_wheel_moved_on_a_held_note_glides_without_a_step() {
-    let wheel = wheel_on_amp();
+    let wheel_source = "cc1";
+    let wheel = sine_moved_by(wheel_source);
     let moved = held_with_wheel(&wheel, Some(MOVED_AT));
     let (still, top) = (held_with_wheel(&wheel, None), held_with_wheel(&wheel, Some(0)));
     let stepped: Vec<f32> = still[..MOVED_AT].iter().chain(&top[MOVED_AT..]).copied().collect();
@@ -72,6 +91,77 @@ fn the_mod_wheel_moved_on_a_held_note_glides_without_a_step() {
     let end = moved.len() - AFTER_MOVE..moved.len();
     let (settled, at_top) = (energy_of(&moved[end.clone()]), energy_of(&top[end]));
     assert!((settled / at_top - 1.0).abs() < SETTLED_WITHIN, "{settled} against {at_top}");
+}
+
+/// Asserts that a sound a mark moves turns no sharper there than the sound before the move and the sound after it do
+/// alone, where a step from the one to the other would.
+fn assert_glides(moved: &[f32], [before, after]: [&[f32]; PAIR]) {
+    let turn =
+        |samples: &[f32]| sharpest_turn(&samples[MOVED_AT - BEFORE_MOVE..MOVED_AT + AFTER_MOVE]);
+    let stepped: Vec<f32> = before[..MOVED_AT].iter().chain(&after[MOVED_AT..]).copied().collect();
+    let most = MARK_AGAINST_NOTES * turn(before).max(turn(after));
+    assert!(turn(moved) < most, "{} against {most}", turn(moved));
+    assert!(turn(&stepped) > most, "a step is told apart: {} against {most}", turn(&stepped));
+}
+
+/// Two notes of one pitch on a one-voice sine whose level Accent doubles, the second struck as the first ends and so in
+/// its sounding voice, each accented or not.
+fn struck_twice(accented: [bool; PAIR]) -> Vec<f32> {
+    let mut engine = engine_of(&sine_moved_by(source_word(Source::Accent)));
+    let mut let_go = struck(PITCH);
+    let_go.kind = NOTE_OFF;
+    let_go.sample = MOVED_AT as i64;
+    engine.schedule(let_go);
+    for (accent, sample) in accented.into_iter().zip([0, MOVED_AT as i64]) {
+        let mut note = struck(PITCH);
+        note.sample = sample;
+        note.details = NoteMarks { accent, ..NoteMarks::default() }.into();
+        engine.schedule(note);
+    }
+    rendered(&mut engine, (HELD_CHUNKS * CHUNK) as i64).0
+}
+
+/// An accented note struck in a voice that sounds an unaccented one, and an unaccented one after an accented, glides
+/// what its Accent moves: the sound turns no sharper than two notes alike do.
+#[test]
+fn an_accent_that_comes_or_goes_in_a_sounding_voice_glides_without_a_step() {
+    for second in [true, false] {
+        let moved = struck_twice([!second, second]);
+        let (before, after) = (struck_twice([!second; PAIR]), struck_twice([second; PAIR]));
+        assert_glides(&moved, [&before, &after]);
+    }
+}
+
+/// A sine held through a filter the notes share, and a second struck over it too softly to hear, one of the two
+/// accented or neither, on a route from Accent to the Cutoff.
+fn struck_over(accented: [bool; PAIR]) -> Vec<f32> {
+    let filter = sound(&[(spec::TYPE, text(spec::LADDER)), (spec::CUTOFF, whole(LOW_CUTOFF))]);
+    let from_accent = route(source_word(Source::Accent), spec::CUTOFF, OPENING);
+    let mut engine = engine_of(&instrument(sound(&[
+        (OSCILLATORS, one_sine()),
+        (SoundWords::FILTER, filter),
+        (spec::FILTER_SHARING, text(FilterSharingWords::SHARED)),
+        (spec::VOICES, whole(TWO_VOICES)),
+        (spec::MATRIX, list(vec![from_accent])),
+    ])));
+    let heard = struck(PITCH);
+    let over = EngineEvent { sample: MOVED_AT as i64, velocity: UNHEARD, ..struck(PITCH) };
+    for (note, accent) in [heard, over].into_iter().zip(accented) {
+        let details = NoteMarks { accent, ..NoteMarks::default() }.into();
+        engine.schedule(EngineEvent { details, ..note });
+    }
+    rendered(&mut engine, (HELD_CHUNKS * CHUNK) as i64).0
+}
+
+/// An accented note over one that rings through the filter they share, and an unaccented one after an accented, glides
+/// the filter from where the first left it: the sound turns no sharper than two notes alike do.
+#[test]
+fn an_accent_glides_the_filter_the_notes_share() {
+    for second in [true, false] {
+        let moved = struck_over([!second, second]);
+        let (before, after) = (struck_over([!second; PAIR]), struck_over([second; PAIR]));
+        assert_glides(&moved, [&before, &after]);
+    }
 }
 
 /// What is wrong with an edit of a setting on a held note, from the lowest of its range to the highest, named by its

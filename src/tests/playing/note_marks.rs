@@ -12,12 +12,10 @@ use llamatron_engine::timing::timed_events;
 use llamatron_exporters::midi::SongFileKind;
 use llamatron_math::Rational;
 use llamatron_midi::drums::GmDrum;
-use llamatron_model::file::constants::file_format::{
-    ChordQualityWords, PatternRowWords, SetSectionWords,
-};
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::choices::musician::AccentedBeats;
-use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
+use llamatron_model::objects::clip::GENERATORS;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
 };
@@ -27,15 +25,11 @@ use llamatron_model::objects::generators::{accompaniment, musician, GeneratorSet
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
-use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 use llamatron_synthesis::synth::note_details::NoteMarks;
-use llamatron_tests::scenarios::first_clip;
+use llamatron_tests::scenarios::{first_clip, song_of_pattern};
 use llamatron_tests::{test_names, track_id};
 
 use super::midi_file;
@@ -85,31 +79,19 @@ type KindAndSettings = (&'static str, GeneratorSettings);
 
 /// A song in C major whose one clip plays a bar once through a generator, or none, on an instrument with Glide off.
 fn song_playing(bar: Pattern, kind: TrackType, generator: Option<KindAndSettings>) -> Setlist {
-    let mut set = Setlist::empty().expect("an empty set");
-    set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
-    let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
-    set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
-        .expect("the scale");
-    set.add_item(SetSectionWords::PATTERNS, TRACK, Item::Pattern(bar)).expect("the pattern");
-    let mut clip = ClipSlot::playing(TRACK).expect("a clip plays the pattern");
-    clip.set_repeat(Some(1)).expect("played once");
+    let instrument = Instrument::through_port(test_names::KEYS, CHANNEL).expect("an instrument");
+    let mut set = song_of_pattern(bar, kind, instrument);
     if let Some((name, settings)) = generator {
         let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == name);
         let section = entry.expect("a generator's kind").section;
         set.add_item(section, test_names::TRIED, Item::Generator(settings)).expect("the generator");
+        let song = set.song_mut(spec::SONG).expect("the song");
+        let track = track_id(song, TRACK);
+        let scene = song.scene_mut(0).expect("the scene");
+        let clip = scene.clip_slot_mut(track).expect("the clip");
         clip.set(&GENERATORS, Some(vec![test_names::TRIED.to_string()])).expect("it listed");
+        set.check_references().expect("the song reads");
     }
-    let song = set.song_mut(spec::SONG).expect("the song");
-    song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
-    let new_track = NewTrack { name: TRACK, place: None, kind };
-    song.add_track(
-        &new_track,
-        Instrument::through_port(test_names::KEYS, CHANNEL).expect("an instrument"),
-    );
-    let track = track_id(song, TRACK);
-    song.add_scene(0, test_names::ONE);
-    song.replace_or_add_clip(0, track, clip);
-    set.check_references().expect("the song reads");
     set
 }
 

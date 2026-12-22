@@ -88,6 +88,9 @@ pub enum Source {
     /// One of a Snail's nine outputs, by its slot's place and the output's.
     Snail(usize, usize),
     Velocity,
+    /// Whether the note is accented, and whether its step glides, whatever the synth's own Glide.
+    Accent,
+    Glide,
     Random,
     /// The voice's own oscillator, as it sounded a sample before: an audio-rate source, for FM and AM from the voice itself.
     Oscillator,
@@ -196,10 +199,13 @@ const RATE_OCTAVES: f64 = 2.0;
 /// How far everything else moves at a full Amount: across the whole of its range.
 const FULL_RANGE: f64 = 1.0;
 
-/// What every note offers the matrix, whatever the instrument's parts: its velocity and a random value to read.
+/// What every note offers the matrix, whatever the instrument's parts: its velocity, its accent, its glide and a random
+/// value to read.
 pub(crate) const NOTE_OFFERS: MatrixOffers = MatrixOffers {
     sources: &[
         SourceOffer::new(spec::VELOCITY, text::MSG_VELOCITY, Source::Velocity),
+        SourceOffer::new(spec::ACCENT, text::MSG_ACCENT, Source::Accent),
+        SourceOffer::new(spec::GLIDE, text::MSG_GLIDE, Source::Glide),
         SourceOffer::new(spec::RANDOM, text::MSG_RANDOM, Source::Random),
     ],
     destinations: &[],
@@ -461,6 +467,8 @@ impl SourceValues {
             Source::Lfo(place) => self.lfos[place],
             Source::Snail(slot, output) => self.snails[slot][output],
             Source::Velocity => self.velocity,
+            Source::Accent => self.accent,
+            Source::Glide => self.glide,
             Source::Random => self.random,
             Source::Oscillator => self.oscillator,
             Source::Osc(place) => self.oscs[place],

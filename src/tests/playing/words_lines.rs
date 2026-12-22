@@ -15,21 +15,17 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::scale::NamedScale;
-use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
-use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::values::tables::note::NoteName;
+use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
 use llamatron_playback::offline::render_song;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SpeechCue};
-use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, STEP_SIZE};
+use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, song_of_pattern, STEP_SIZE};
 use llamatron_tests::sounds::speech;
 use llamatron_tests::{test_names, track_id};
 
@@ -73,23 +69,14 @@ impl<'a> Played<'a> {
     }
 
     fn set(&self) -> Setlist {
-        let mut set = Setlist::empty().expect("an empty set");
-        set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
-        let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
-        set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
-            .expect("the scale");
-        let pattern = Item::Pattern(pattern_of(self.degrees, self.words));
-        set.add_item(SetSectionWords::PATTERNS, TRACK, pattern).expect("the pattern");
+        let pattern = pattern_of(self.degrees, self.words);
+        let mut set = song_of_pattern(pattern, TrackType::Normal, self.instrument.clone());
         let song = set.song_mut(spec::SONG).expect("the song");
-        song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string()))
-            .expect("the scale just added");
-        let new_track = NewTrack { name: TRACK, place: None, kind: TrackType::Normal };
-        song.add_track(&new_track, self.instrument.clone());
         let track = track_id(song, TRACK);
-        for (index, name) in
-            [test_names::ONE, test_names::AFTER].into_iter().take(self.scenes).enumerate()
-        {
-            song.add_scene(index, name);
+        for index in 1..self.scenes {
+            song.add_scene(index, test_names::AFTER);
+        }
+        for index in 0..self.scenes {
             let mut clip = ClipSlot::playing(TRACK).expect("a clip plays the pattern");
             clip.set_repeat(Some(self.clip_repeat)).expect("the clip's repeat");
             song.replace_or_add_clip(index, track, clip);

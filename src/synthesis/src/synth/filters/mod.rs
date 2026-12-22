@@ -415,6 +415,11 @@ impl CompiledFilter {
         }
     }
 
+    /// The filter with no Key track, for notes that have no key.
+    pub fn without_key_track(self) -> CompiledFilter {
+        CompiledFilter { key_track: GlidingValue::new(0.0), ..self }
+    }
+
     /// Glide its Cutoff, Resonance, Env amount and Key track, the Ladder's and Growl's Drive and the Ladder's Bass
     /// compensation from where the filter an edit replaces had them, with as much of that edit's move left.
     pub fn glide_from(&mut self, old: &CompiledFilter, left: f64) {

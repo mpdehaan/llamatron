@@ -61,6 +61,8 @@ impl OfferingPlace {
             Source::Lfo(_)
             | Source::Snail(..)
             | Source::Velocity
+            | Source::Accent
+            | Source::Glide
             | Source::Random
             | Source::Control(_) => None,
         }
@@ -363,6 +365,22 @@ fn a_type_of_several_oscillators_offers_osc_1_only_where_it_plays_it_alone() {
         };
         assert_eq!(names.tuned_alone(), numbers, "{}", entry.name);
         assert_eq!(names.is_read(FIRST_OSCILLATOR), !numbers.is_empty(), "{}", entry.name);
+    }
+}
+
+/// Every synth lists a note's Accent and its Glide under a route's Source and under its Via, whatever its oscillators.
+#[test]
+fn every_synth_lists_accent_and_glide_under_source_and_under_via() {
+    let unrouted = Data::map_of(Vec::new());
+    for entry in oscillators::REGISTRY {
+        let sound = tried_in(OSCILLATORS, entry.name);
+        for end in [SOURCE.id(), VIA.id()] {
+            let names = picked(&sound, &unrouted, end);
+            for mark in ["Accent", "Glide"] {
+                let is_listed = names.iter().any(|name| name == mark);
+                assert!(is_listed, "{}: {mark} in {names:?}", entry.name);
+            }
+        }
     }
 }
 

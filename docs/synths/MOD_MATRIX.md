@@ -30,6 +30,7 @@ old part and its slots together.
 | Vibrato | Mod 1 with an LFO to `Osc (All) / Pitch`, at a small Amount |
 | A chip trill | The same with a Square shape and a large Amount |
 | Brighter hard notes | Velocity to `Filter / Cutoff` |
+| Brighter accents | Accent to `Filter / Cutoff`, or Env 2 to `Filter / Cutoff` with Accent as Via |
 | Slightly different notes | Per Note S&H to `Osc (All) / Detune` |
 | Vibrato only on loud notes | Mod 1 to `Osc (All) / Pitch`, with Velocity as Via |
 | Oscillator FM | Osc (All) to `Osc (All) / Pitch`, or an LFO at Very High speed |
@@ -43,13 +44,37 @@ old part and its slots together.
 | Env 1 to Env 3 | The envelopes |
 | Mod 1 to Mod 4 | The LFOs, or the outputs of a [Snail](modulators/SNAIL.md) |
 | Velocity | How hard the note is played |
+| Accent | Whether the note is accented. See [Accent and Glide](#accent-and-glide). |
+| Glide | Whether the note's step has Glide on. See [Accent and Glide](#accent-and-glide). |
 | Per Note S&H | A random value for each note. It cannot be a Via. |
 | Osc (All) | The sound of all the note's own oscillators together. Drums and kits have none. |
 | Osc 1 to Osc 3 | The sound of one oscillator. See [One Oscillator](#one-oscillator). |
 | MIDI CC | A controller. See [MIDI CC Sources](#midi-cc-sources). |
 
-Sources that only rise, such as an envelope or Velocity, move from nothing to
-the Amount.
+Sources that only rise, such as an envelope, Velocity or Accent, move from
+nothing to the Amount.
+
+## Accent and Glide
+
+Accent and Glide are each on or off for a whole note. A slot from one of them
+plays at its full Amount on the notes that have it and does nothing on the
+others.
+
+| Source | The notes that have it |
+| --- | --- |
+| Accent | Every note of a step with [Accent](../PATTERNS.md#basic-and-timing-rows) on, the hits of a kit with Accent on, and the notes that the [Accompaniment](../generators/ACCOMPANIMENT.md) and the [Musician](../generators/MUSICIAN.md) accent |
+| Glide | Every note of a step with Glide on, and of a [Timing](../generators/TIMING.md) generator's Glide steps, whether or not the synth's own Glide is on |
+
+To brighten accents and make them no louder, set the track's Accent to 0 on
+the [Track page](../TRACKS.md).
+
+When a note slides into the next on a synth with one voice, the next note goes
+on with the Accent, the Glide and the Velocity of the note that started the
+slide.
+
+Notes played on a MIDI keyboard have neither, so a slot from Accent or Glide
+does nothing on them. The MIDI that llamatron sends or exports has no mark for
+either, only an accent's velocity.
 
 ## What Moves
 

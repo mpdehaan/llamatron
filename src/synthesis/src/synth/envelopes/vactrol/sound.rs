@@ -41,7 +41,7 @@ mod tests {
     use crate::constants::spec;
     use crate::dsp::smoother::SETTLED;
     use crate::dsp::PERCENT;
-    use crate::synth::envelopes::testing::spec;
+    use crate::synth::envelopes::testing::{spec, struck};
     use crate::synth::envelopes::{compiled, EnvelopeMemory, EnvelopeState, NoteTime};
     use crate::synth::photocell;
 
@@ -60,7 +60,7 @@ mod tests {
             ]));
             let strike = seconds_from_tenths(strike_tenths);
             let mut memory = EnvelopeMemory::default();
-            let mut state = part.start(&mut memory, 1.0, 0.0);
+            let mut state = part.start(&mut memory, struck(1.0, 0.0));
             let level_at = |state: &mut EnvelopeState, age: f64| {
                 part.level(state, NoteTime { age, released: None }, SETTLED)
             };
@@ -89,20 +89,21 @@ mod tests {
             (spec::MEMORY, Data::whole(0)),
         ]));
         let mut memory = EnvelopeMemory::default();
-        let rested = part.start(&mut memory, 1.0, 0.0);
+        let rested = part.start(&mut memory, struck(1.0, 0.0));
         let (held, apart) = (1.0, 1.5);
         let notes = 8;
         memory.note_released(0.0, held);
         let mut tired = rested;
         for note in 1..=notes {
             let began = note as f64 * apart;
-            tired = part.start(&mut memory, 1.0, began);
+            tired = part.start(&mut memory, struck(1.0, began));
             memory.note_released(began, began + held);
         }
         let (slower, as_fast) = (1.5, 1.05);
         assert!(tired.rise > rested.rise * slower, "a tired cell rises more slowly");
         let long_rest = 600.0;
-        let recovered = part.start(&mut memory, 1.0, notes as f64 * apart + held + long_rest);
+        let rested_at = notes as f64 * apart + held + long_rest;
+        let recovered = part.start(&mut memory, struck(1.0, rested_at));
         assert!(recovered.rise < rested.rise * as_fast, "a rested cell rises as fast as before");
     }
 }

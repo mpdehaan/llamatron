@@ -6,7 +6,7 @@
 
 use crate::dsp::MAX_VELOCITY;
 use crate::synth::envelopes::{
-    EnvelopeState, NoteTime, ACCENT_ATTACK, ACCENT_LOUDER, END_FADE, T60,
+    EnvelopeState, NoteTime, StruckNote, ACCENT_ATTACK, ACCENT_LOUDER, END_FADE, T60,
 };
 
 /// The acid gate: how much an accent swells the note and how loud a step must be to be one, how fast the accent and the
@@ -21,9 +21,10 @@ pub struct AcidGate {
 }
 
 impl AcidGate {
-    /// Start a note, accented where its velocity reaches the gate's threshold.
-    pub(crate) fn start(&self, velocity: f64) -> EnvelopeState {
-        let accented = (velocity * MAX_VELOCITY).round() >= self.threshold;
+    /// Start a note, accented where the note is or where its velocity reaches the gate's threshold.
+    pub(crate) fn start(&self, note: StruckNote) -> EnvelopeState {
+        let is_loud = (note.velocity * MAX_VELOCITY).round() >= self.threshold;
+        let accented = note.accent || is_loud;
         EnvelopeState { accented, ..EnvelopeState::default() }
     }
 
@@ -59,10 +60,11 @@ mod tests {
     use crate::constants::spec;
     use crate::dsp::smoother::SETTLED;
     use crate::dsp::{MAX_VELOCITY, MILLISECONDS_A_SECOND};
-    use crate::synth::envelopes::testing::spec;
+    use crate::synth::envelopes::testing::{spec, struck};
     use crate::synth::envelopes::{compiled, EnvelopeMemory};
 
-    /// An acid gate's accented note swells above an unaccented one, and both decay over the amp decay.
+    /// An acid gate's accented note swells above an unaccented one, whether it is loud enough or its step accents it,
+    /// and all decay over the amp decay.
     #[test]
     fn an_accented_acid_note_swells_above_an_unaccented_one() {
         let accented_from = 110;
@@ -70,9 +72,8 @@ mod tests {
             (spec::TYPE, Data::text(spec::ACID_GATE)),
             (spec::ACCENT_THRESHOLD, Data::whole(accented_from)),
         ]));
-        let peak_of = |velocity: f64| {
-            let mut memory = EnvelopeMemory::default();
-            let mut state = part.start(&mut memory, velocity / MAX_VELOCITY, 0.0);
+        let peak_of = |note: StruckNote| {
+            let mut state = part.start(&mut EnvelopeMemory::default(), note);
             let fifth_of_a_second = 200;
             (0..fifth_of_a_second)
                 .map(|ms| {
@@ -84,13 +85,12 @@ mod tests {
                 })
                 .fold(0.0_f64, f64::max)
         };
-        let (soft, accented) = (90.0, 120.0);
+        let (soft_velocity, loud_velocity) = (90.0, 120.0);
+        let soft = struck(soft_velocity / MAX_VELOCITY, 0.0);
+        let loud = struck(loud_velocity / MAX_VELOCITY, 0.0);
+        let accented = StruckNote { accent: true, ..soft };
         let swells = 1.1;
-        assert!(
-            peak_of(accented) > peak_of(soft) * swells,
-            "{} against {}",
-            peak_of(accented),
-            peak_of(soft)
-        );
+        assert!(peak_of(loud) > peak_of(soft) * swells, "{} loud", peak_of(loud));
+        assert_eq!(peak_of(accented), peak_of(loud), "an accented note swells as a loud one");
     }
 }

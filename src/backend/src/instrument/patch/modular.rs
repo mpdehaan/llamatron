@@ -13,6 +13,7 @@ use llamatron_synthesis::synth::filters::{CompiledFilter, FilterModulation};
 use llamatron_synthesis::synth::matrix::ModMatrix;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::note_details::MarkLevels;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 
 use crate::instrument::patch::shared_filter::{loudest, ChunkSamples, SharedFilter};
@@ -39,6 +40,8 @@ pub(crate) struct PartsVoice {
     /// How far the newest note's pitch modulation moved it at the end of its last span, in semitones, which bends a
     /// shared source through the next.
     pub(super) newest_bend: f64,
+    /// How far the newest note's marks were on at the end of its last span, which a shared filter stands at.
+    pub(super) newest_marks: MarkLevels,
     pub(super) matrix: ModMatrix,
     /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless To Filter is off.
     pub(super) env2_to_filter: bool,
@@ -65,7 +68,8 @@ pub(crate) struct PartsVoice {
 impl PartsVoice {
     /// Go on from the memory of the parts an edit replaces: the random numbers the next notes draw; which note is the
     /// newest, with how far its pitch
-    /// modulation bent a shared source and what its routes last moved the Snails and the effects by; the shared filter,
+    /// modulation bent a shared source, how far its marks were on and what its routes last moved the Snails and the
+    /// effects by; the shared filter,
     /// its movement and the whole sound's Amp where they stood; each envelope's memory of the notes before,
     /// where its part is of the same kind; and the shared source's clock. Each part's settings that move glide from
     /// where the old part had them, with as much of the old sound's edit glide left.
@@ -74,6 +78,7 @@ impl PartsVoice {
         self.random = from.random.clone();
         self.newest = from.newest;
         self.newest_bend = from.newest_bend;
+        self.newest_marks = from.newest_marks;
         self.last_pitch = from.last_pitch;
         self.noted_weights = from.noted_weights;
         self.noted_knobs = from.noted_knobs;

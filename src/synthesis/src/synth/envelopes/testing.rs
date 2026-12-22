@@ -19,6 +19,11 @@ pub(crate) fn spec(pairs: &[(&str, Data)]) -> Data {
     Data::map_of(pairs.to_vec())
 }
 
+/// An unaccented note struck at a velocity from 0 to 1, a number of seconds into the voice's clock.
+pub(crate) fn struck(velocity: f64, seconds: f64) -> StruckNote {
+    StruckNote { velocity, accent: false, seconds }
+}
+
 pub(crate) fn play(
     part: &CompiledEnvelope,
     released: Option<f64>,

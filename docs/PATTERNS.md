@@ -305,7 +305,7 @@ over other drums does not change it.
 | Lane | What it does | Keys |
 | --- | --- | --- |
 | Velocity | How hard the hit is, from 1 to 127; `?` is the track's Default velocity | `[`, `]`, `ENTER` to type |
-| Accent | Adds the track's Accent to the velocity | `Space` or `ENTER` |
+| Accent | Adds the track's Accent to the velocity, and is a source of the [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) | `Space` or `ENTER` |
 | Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
 
 On a step with no hit, `Space` or a click on the Velocity or Chance lane adds
@@ -433,7 +433,7 @@ and after. By default, Basics and Timing are open.
 | Octave | The note's octave |
 | #/b | Raises or lowers the note a half step |
 | Velocity | How hard the note plays, from 1 to 127. A blank velocity shows `?` and plays at the track's Default velocity, else the song's. `Bksp` blanks it. |
-| Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)) |
+| Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)), and is a source of a built-in synth's [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) |
 | Tie | Holds the note before it through this step. See [Ties](#ties). |
 | Gate | How long the note sounds, as a fraction of a whole note, such as 1/16. By default it is one step. |
 | Dot | `d` makes the gate dotted and `t` makes it a triplet |
@@ -462,10 +462,12 @@ quarter note. Ties can be put only on empty steps.
 
 ### Glide and Probability
 
-Glide does nothing before a rest or before the same pitch. A glide step plays
-only when the track's instrument plays glides: a built-in synth or a MIDI
-instrument with its Glide on, or FluidSynth, which always plays them. Glide is
-off by default.
+A step slides only into a note of another pitch right after it, and only when
+the track's instrument plays glides: a built-in synth or a MIDI instrument with
+its Glide on, or FluidSynth, which always plays them. Glide is off by default.
+On a built-in synth, Glide on a step is also a source of the
+[Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide), with the synth's Glide on
+or off.
 
 Probability is the chance that a step plays. It is decided again on each
 repeat, for each ratchet, and each time the song plays or exports. Edits made

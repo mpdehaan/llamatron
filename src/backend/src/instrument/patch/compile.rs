@@ -26,6 +26,7 @@ use llamatron_synthesis::synth::matrix::{self, Source};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::note_details::MarkLevels;
 use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
 use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
@@ -115,6 +116,7 @@ pub(super) fn modular(
         last_octaves: 0.0,
         last_resonance: 0.0,
         newest_bend: 0.0,
+        newest_marks: MarkLevels::default(),
         matrix,
         last_pitch: None,
         newest: u64::MAX,
@@ -125,7 +127,8 @@ pub(super) fn modular(
 }
 
 /// What a drum's hits play through, after the hit stands in for the oscillators: a kit's through one filter and Amp
-/// for the whole kit and no envelopes, a single drum's each through envelopes and a filter of its own.
+/// for the whole kit, no envelopes, and no key for the filter to follow, a hit's note only choosing its drum; a single
+/// drum's each through envelopes and a filter of its own.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum DrumPath {
     WholeKit,
@@ -145,6 +148,7 @@ fn drum_voice(
         voice.envelopes = std::array::from_fn(|_| CompiledEnvelope::Off);
         voice.env1_to_amp = false;
         voice.own_filter = false;
+        voice.filter = voice.filter.map(CompiledFilter::without_key_track);
         voice.amp_on_whole = true;
     }
     voice

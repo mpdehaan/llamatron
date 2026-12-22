@@ -272,6 +272,23 @@ fn a_kits_and_a_drums_filter_darken_their_hits() {
     }
 }
 
+/// A kit's filter follows no key: a hit's note only chooses its drum, so Key track at its top plays the same as at 0.
+#[test]
+fn a_kits_filter_is_the_same_at_any_key_track() {
+    let following = |percent: i128| {
+        let filter = settings(&[
+            (spec::TYPE, Data::text(spec::LADDER)),
+            (spec::KEY_TRACK, Data::Whole(percent)),
+        ]);
+        let mut kit = a_kit();
+        kit.set(SoundWords::FILTER, filter);
+        heard(&kit, &[(FIRST, GmDrum::KICK), (SECOND, GmDrum::SNARE)]).left
+    };
+    let whole_key = 100;
+    assert!(loudest(&following(0)) > SILENT);
+    assert_eq!(following(0), following(whole_key));
+}
+
 /// A single drum's Env 1, placed in its slot, shapes each hit's level on top of the hit's own decay: a short envelope
 /// cuts its tail.
 #[test]

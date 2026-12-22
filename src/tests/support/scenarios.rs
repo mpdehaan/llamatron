@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scenario's pattern built step by step, and its song as the tests hear it: played into clips with the tests' seed,
-//! the clip a track plays in its first scene, the chords a clip sounds, and a player of the song.
+//! A scenario's pattern built step by step, the song that plays it, and that song as the tests hear it: played into
+//! clips with the tests' seed, the clip a track plays in its first scene, the chords a clip sounds, and a player of the
+//! song.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -12,16 +13,24 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::file::constants::file_format::{
+    ChordQualityWords, PatternRowWords, SetSectionWords,
+};
+use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{Pattern, WORDS};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::scale::NamedScale;
+use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
+use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::player::Player;
 use llamatron_playback::realtime::score::PlayableSong;
 use llamatron_playback::realtime::transport::routes;
 
-use crate::{read_set, track_id};
+use crate::{read_set, test_names, track_id};
 
 /// What a clip sounds: each note or chord's start, and its MIDI numbers, lowest first.
 pub type HeardChord = (Rational, Vec<i64>);
@@ -44,6 +53,27 @@ pub fn pattern_of(degrees: &[Option<i64>], words: &[&str]) -> Pattern {
     let lines: Vec<String> = words.iter().map(|line| line.to_string()).collect();
     pattern.set(&WORDS, Some(lines)).expect("the words");
     pattern
+}
+
+/// A song in C major whose one track, the lead, of a kind and on an instrument, plays a pattern once in its one scene.
+pub fn song_of_pattern(pattern: Pattern, kind: TrackType, instrument: Instrument) -> Setlist {
+    let mut set = Setlist::empty().expect("an empty set");
+    set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
+    let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
+    set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
+        .expect("the scale");
+    set.add_item(SetSectionWords::PATTERNS, test_names::LEAD, Item::Pattern(pattern))
+        .expect("the pattern");
+    let song = set.song_mut(spec::SONG).expect("the song");
+    song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
+    song.add_track(&NewTrack { name: test_names::LEAD, place: None, kind }, instrument);
+    let lead = track_id(song, test_names::LEAD);
+    song.add_scene(0, test_names::ONE);
+    let mut clip = ClipSlot::playing(test_names::LEAD).expect("a clip plays the pattern");
+    clip.set_repeat(Some(1)).expect("played once");
+    song.replace_or_add_clip(0, lead, clip);
+    set.check_references().expect("the song reads");
+    set
 }
 
 /// The scenario's song played into clips with the tests' seed.
@@ -73,7 +103,12 @@ pub fn heard_chords(clip: &FinishedClip) -> Vec<HeardChord> {
 
 /// A player of a scenario's song, read from its file, sending straight away.
 pub fn scenario_player(file: &str) -> Player {
-    let document = Document::new(read_set(file), None);
+    player_of(read_set(file))
+}
+
+/// A player of a set's song, sending straight away.
+pub fn player_of(set: Setlist) -> Player {
+    let document = Document::new(set, None);
     let score =
         PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));
     let no_lead = 0.0;

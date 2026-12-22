@@ -32,4 +32,6 @@ pub(crate) const MSG_NONE: &str = "(none)";
 pub(crate) const MSG_SLOT_OFFER: &str = "Mod {number} / {name}";
 /// What every note offers to read, whatever the instrument's parts.
 pub(crate) const MSG_VELOCITY: &str = "Velocity";
+pub(crate) const MSG_ACCENT: &str = "Accent";
+pub(crate) const MSG_GLIDE: &str = "Glide";
 pub(crate) const MSG_RANDOM: &str = "Per Note S&H";

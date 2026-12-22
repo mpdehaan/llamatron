@@ -9,7 +9,7 @@ use super::*;
 use crate::constants::spec;
 use crate::dsp::smoother::SETTLED;
 use crate::synth::constants::part_values;
-use crate::synth::envelopes::testing::{spec, CHIP_TOP_LEVEL, HALF_PERCENT};
+use crate::synth::envelopes::testing::{spec, struck, CHIP_TOP_LEVEL, HALF_PERCENT};
 use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
 /// An envelope set to Off holds at nothing while its note sounds and after it ends, so that Env2 sweeps no filter and
@@ -83,14 +83,14 @@ fn every_envelope_restarts_from_where_it_is() {
     for entry in REGISTRY.iter().filter(|entry| entry.name != OFF) {
         let part = compiled(&spec(&[(spec::TYPE, Data::text(entry.name))]));
         let mut memory = EnvelopeMemory::default();
-        let mut first = part.start(&mut memory, velocity, 0.0);
+        let mut first = part.start(&mut memory, struck(velocity, 0.0));
         let mut reached = 0.0;
         for sample in 0..(restruck_at * rate) as usize {
             let age = sample as f64 / rate;
             reached = part.level(&mut first, NoteTime { age, released: None }, SETTLED);
         }
         assert!(reached > audible, "{} sounds before the restrike: {reached}", entry.name);
-        let mut restruck = part.start(&mut memory, velocity, restruck_at);
+        let mut restruck = part.start(&mut memory, struck(velocity, restruck_at));
         part.restart_from(&mut restruck, &mut memory, reached);
         let mut last = reached;
         for sample in 0..(heard_after * rate) as usize {
@@ -108,7 +108,7 @@ fn every_envelope_restarts_from_where_it_is() {
 fn assert_steps_no_more_than(envelope: &Data, most_step: f64, heard: NoteTime, rate: f64) {
     let part = compiled(envelope);
     let (full_velocity, struck_at) = (1.0, 0.0);
-    let mut state = part.start(&mut EnvelopeMemory::default(), full_velocity, struck_at);
+    let mut state = part.start(&mut EnvelopeMemory::default(), struck(full_velocity, struck_at));
     let mut last = 0.0;
     for sample in 0..(heard.age * rate) as usize {
         let age = sample as f64 / rate;

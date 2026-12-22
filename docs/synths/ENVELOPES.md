@@ -23,8 +23,7 @@ Choose a kind of envelope with Type. Any synth can use any of them.
 
 ## Acid Gate
 
-The envelope of an acid bass. Notes with velocity at or above Accent at are
-accented. An accent is louder.
+The envelope of an acid bass. It makes accented notes louder.
 
 See [Acid Gate](envelopes/ACID_GATE.md).
 
