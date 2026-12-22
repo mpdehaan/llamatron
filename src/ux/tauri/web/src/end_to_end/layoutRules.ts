@@ -63,7 +63,16 @@ function cellWidth(glass: HTMLElement): number {
 }
 
 function isOneEdge(edges: number[]): boolean {
-  return edges.every((edge) => Math.abs(edge - edges[0]) < SAME_EDGE);
+  const [first = 0] = edges;
+  return edges.every((edge) => Math.abs(edge - first) < SAME_EDGE);
+}
+
+/** Each thing of a list with the one after it. */
+export function pairs<Thing>(things: Thing[]): [Thing, Thing][] {
+  return things.flatMap((thing, at) => {
+    const after = things[at + 1];
+    return after === undefined ? [] : [[thing, after]];
+  });
 }
 
 /** Every element of a region a selector names that is drawn: one inside a column hidden whole is not. */
@@ -240,9 +249,9 @@ function tablesTouch(region: HTMLElement): string[] {
     });
     const gaps = all(table, '.table-row').flatMap((row) => {
       const cells = all(row, '.cell').map((cell) => cell.getBoundingClientRect());
-      return cells.slice(1).map((cell, before) => cell.left - cells[before].right);
+      return pairs(cells).map(([before, after]) => after.left - before.right);
     });
-    const isParted = rows.slice(1).some((row, before) => Math.abs(row.top - rows[before].bottom) > SAME_EDGE);
+    const isParted = pairs(rows).some(([before, after]) => Math.abs(after.top - before.bottom) > SAME_EDGE);
     return [
       ...(isOneEdge(gaps) ? [] : [`6: the gaps between table ${at + 1}'s columns differ`]),
       ...(isParted ? [`6: table ${at + 1}'s rows do not touch`] : []),
@@ -512,11 +521,12 @@ function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
 function fieldsAboveDrawing(glass: HTMLElement): string[] {
   const drawing = glass.querySelector('.tab-box > .character-grid');
   const fields = [...glass.querySelectorAll('.tab-box .field')].map((field) => field.getBoundingClientRect());
-  if (!drawing || fields.length === 0) {
+  const [first] = fields;
+  if (!drawing || !first) {
     return [];
   }
   const isHeader = glass.querySelector('.tab-box .column-row.header') !== null;
-  const line = isHeader ? HEADER_GAP : fields[0].height;
+  const line = isHeader ? HEADER_GAP : first.height;
   const lowest = Math.max(...fields.map((field) => field.bottom));
   const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
   return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];

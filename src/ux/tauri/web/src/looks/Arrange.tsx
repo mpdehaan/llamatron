@@ -109,11 +109,20 @@ function gridColumns(arrange: UiArrangeDescription): string {
   return ['var(--arrange-scene-width)', ...groups].join(' ');
 }
 
-/** A row's cells, one for each track in Arrange's order, as a list for each group of tracks. */
-function byGroupOf<Cell>(arrange: UiArrangeDescription, cells: Cell[]): Cell[][] {
-  const groups = arrange.track_groups;
-  const first = (at: number) => groups.slice(0, at).reduce((sum, group) => sum + group.tracks.length, 0);
-  return groups.map((group, at) => cells.slice(first(at), first(at) + group.tracks.length));
+/** A row's part under one group of tracks: the group, a cell for each of its tracks, and the cell of its add column. */
+type UiGroupCells<Cell> = { group: UiTrackGroup; cells: Cell[]; addTrack: UiTargetId };
+
+/** A row's cells, one for each track in Arrange's order, and its cells of the add columns, by group of tracks. */
+function byGroupOf<Cell>(
+  { track_groups }: UiArrangeDescription,
+  row: { cells: Cell[]; add_tracks: UiTargetId[] },
+): UiGroupCells<Cell>[] {
+  const first = (at: number) => track_groups.slice(0, at).reduce((sum, group) => sum + group.tracks.length, 0);
+  return track_groups.flatMap((group, at) => {
+    const addTrack = row.add_tracks[at];
+    const cells = row.cells.slice(first(at), first(at) + group.tracks.length);
+    return addTrack === undefined ? [] : [{ group, cells, addTrack }];
+  });
 }
 
 /** Whether a column, by its place in its group, the add column last, is the last before the drums: the others' add
@@ -304,30 +313,27 @@ function Scenes({
 }) {
   return (
     <>
-      {arrange.scenes.map(({ header, cells, add_tracks }) => (
+      {arrange.scenes.map((row) => (
         <>
           <ShownSceneHeader
-            header={header}
+            header={row.header}
             hint={arrange.play_hint}
             loopingMark={arrange.looping_mark}
-            marks={marksOf(header.target)}
+            marks={marksOf(row.header.target)}
           />
-          {byGroupOf(arrange, cells).map((groupCells, group) => (
+          {byGroupOf(arrange, row).map(({ group, cells, addTrack }) => (
             <>
-              {groupCells.map((cell, at) => (
+              {cells.map((cell, at) => (
                 <ShownCell
                   cell={cell}
-                  base={trackColumn('clip-cell', arrange.track_groups[group], at)}
+                  base={trackColumn('clip-cell', group, at)}
                   hint={arrange.play_hint}
                   addText={arrange.add_text}
                   loopingMark={arrange.looping_mark}
                   marks={marksOf(cell.target)}
                 />
               ))}
-              <div
-                class={`${addColumn('clip-cell', arrange.track_groups[group])} ${marksOf(add_tracks[group])}`}
-                data-target={add_tracks[group]}
-              />
+              <div class={`${addColumn('clip-cell', group)} ${marksOf(addTrack)}`} data-target={addTrack} />
             </>
           ))}
         </>
@@ -335,17 +341,17 @@ function Scenes({
       <div class={`scene-header add ${marksOf(arrange.add_scene)}`} data-target={arrange.add_scene}>
         {arrange.add_text}
       </div>
-      {byGroupOf(arrange, arrange.add_scene_drops.cells).map((groupCells, group) => (
+      {byGroupOf(arrange, arrange.add_scene_drops).map(({ group, cells, addTrack }) => (
         <>
-          {groupCells.map((target, at) => (
+          {cells.map((target, at) => (
             <div
-              class={`${trackColumn(ADD_ROW_CELL, arrange.track_groups[group], at)} ${marksOf(target)}`}
+              class={`${trackColumn(ADD_ROW_CELL, group, at)} ${marksOf(target)}`}
               data-target={dropTarget(drag, target)}
             />
           ))}
           <div
-            class={`${addColumn(ADD_ROW_CELL, arrange.track_groups[group])} ${marksOf(arrange.add_scene_drops.add_tracks[group])}`}
-            data-target={dropTarget(drag, arrange.add_scene_drops.add_tracks[group])}
+            class={`${addColumn(ADD_ROW_CELL, group)} ${marksOf(addTrack)}`}
+            data-target={dropTarget(drag, addTrack)}
           />
         </>
       ))}

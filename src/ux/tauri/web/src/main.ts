@@ -27,6 +27,9 @@ const LEAST_HEIGHT = '--window-least-height';
 
 /** The page never drawn smaller than the window's least size. */
 function showLeastSize(): void {
+  if (!MAIN_WINDOW) {
+    return;
+  }
   const root = document.documentElement.style;
   root.setProperty(LEAST_WIDTH, `${MAIN_WINDOW.minWidth}px`);
   root.setProperty(LEAST_HEIGHT, `${MAIN_WINDOW.minHeight}px`);

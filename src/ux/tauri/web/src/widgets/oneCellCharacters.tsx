@@ -110,9 +110,9 @@ function fitChildren(children: ComponentChildren): ComponentChildren {
  * holds. */
 export function fitCharactersToOneCell(): void {
   const before = options.vnode?.bind(options);
-  options.vnode = (vnode: VNode) => {
+  options.vnode = (vnode: VNode<{ children?: ComponentChildren; class?: string }>) => {
     if (typeof vnode.type === 'string' || vnode.type === Fragment) {
-      const props = vnode.props as { children?: ComponentChildren; class?: string };
+      const { props } = vnode;
       if (props.children !== undefined && props.class !== ONE_CELL) {
         props.children = fitChildren(props.children);
       }

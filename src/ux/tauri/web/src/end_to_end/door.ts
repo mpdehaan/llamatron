@@ -35,6 +35,7 @@ import {
   dialogTabsWhole,
   fieldBoxes,
   isInside,
+  pairs,
   shownGlass,
   textsUnderChevrons,
 } from './layoutRules';
@@ -506,9 +507,9 @@ function drawnStepLines(drawing: HTMLElement): { column: number; top: number; bo
   const selector = STEP_LINE_ROLES.map((role) => `.${roleClass(role)}`).join(', ');
   const lines = drawing.querySelectorAll<SVGLineElement>(selector);
   return [...lines].map((line) => {
-    const [x, from, to] = ['x1', 'y1', 'y2'].map((name) => Number(line.getAttribute(name)));
-    const lineAt = (y: number) => Math.floor(y / dots.down);
-    return { column: Math.floor(x / dots.across), top: lineAt(from), bottom: lineAt(to) };
+    const lineAt = (end: string) => Math.floor(Number(line.getAttribute(end)) / dots.down);
+    const column = Math.floor(Number(line.getAttribute('x1')) / dots.across);
+    return { column, top: lineAt('y1'), bottom: lineAt('y2') };
   });
 }
 
@@ -517,8 +518,9 @@ function drawnNotes(drawing: HTMLElement): { line: number; left: number; right: 
   const dots = cellDots();
   const boxes = drawing.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.Note)}`);
   return [...boxes].map((box) => {
-    const [x, y, width] = ['x', 'y', 'width'].map((name) => Number(box.getAttribute(name)));
-    return { line: Math.floor(y / dots.down), left: x / dots.across, right: (x + width) / dots.across };
+    const at = (name: string) => Number(box.getAttribute(name));
+    const right = (at('x') + at('width')) / dots.across;
+    return { line: Math.floor(at('y') / dots.down), left: at('x') / dots.across, right };
   });
 }
 
@@ -934,7 +936,7 @@ async function reach(): Promise<object> {
   const top = (await toEnd(UP, start)).pop() ?? start;
   const line = await toEnd(DOWN, top);
   const stuck: string[] = [];
-  let at = line[line.length - 1];
+  let at = line.at(-1) ?? top;
   for (let index = line.length - 1; index >= 0 && stuck.length === 0; index -= 1) {
     at = await walkTo(line, at, index);
     let rowEnd = at;
@@ -1092,8 +1094,7 @@ function isUncovered(place: HTMLElement): boolean {
 /** Each pair of places of Arrange's grid side by side in one row, both uncovered, in order across. */
 function neighbours(): [HTMLElement, HTMLElement][] {
   const places = [...(shownGlass()?.querySelectorAll<HTMLElement>(ARRANGE_PLACES) ?? [])].filter(isUncovered);
-  const pairs = places.slice(1).map((right, at): [HTMLElement, HTMLElement] => [places[at], right]);
-  return pairs.filter(([left, right]) => {
+  return pairs(places).filter(([left, right]) => {
     const [one, other] = [left.getBoundingClientRect(), right.getBoundingClientRect()];
     return one.top === other.top && one.right <= other.left;
   });
@@ -1304,7 +1305,8 @@ function movePointer(from: [number, number], to: [number, number]): void {
   const steps = Math.ceil(Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])));
   let over = document.elementFromPoint(...from) ?? document.body;
   for (let step = 1; step <= steps; step += 1) {
-    const [clientX, clientY] = [0, 1].map((axis) => from[axis] + ((to[axis] - from[axis]) * step) / steps);
+    const along = (start: number, end: number) => start + ((end - start) * step) / steps;
+    const [clientX, clientY] = [along(from[0], to[0]), along(from[1], to[1])];
     const under = document.elementFromPoint(clientX, clientY) ?? document.body;
     if (under !== over) {
       over.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: under, clientX, clientY }));
@@ -1556,7 +1558,7 @@ async function press(keys: string[], count: number): Promise<object> {
   watchFrames(true);
   for (let index = 0; index < count; index += 1) {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * FRAME));
-    const key = keys[index % keys.length];
+    const key = keys[index % keys.length] ?? '';
     const before = shownText();
     const started = performance.now();
     pressKey(key);

@@ -84,6 +84,11 @@ const RUN_AREA = 'data-first-shown';
 /** The mark on a row's area of the room it had when last fitted, in pixels. */
 const FITTED_ROOM = 'data-fitted-room';
 
+/** The items of a row's area, in order. */
+function itemsIn(area: HTMLElement): HTMLElement[] {
+  return [...area.children].filter((item) => item instanceof HTMLElement);
+}
+
 /** An item's width in its row, with its margins, such as a tab's before its group and the border it shares with the
  * next. */
 function widthInRow(item: HTMLElement): number {
@@ -131,7 +136,7 @@ function markShownHeight(area: HTMLElement, shown: HTMLElement[]): void {
  * area keeps the height of its tallest item, shown or hidden, so that fitting it never changes its size, which would
  * fit it again. */
 export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
-  const items = [...area.children] as HTMLElement[];
+  const items = itemsIn(area);
   if (items.length === 0) {
     return;
   }
@@ -142,15 +147,14 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   const style = getComputedStyle(area);
   const gap = padding(style.columnGap);
   const room = area.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
-  const widths = items.map(widthInRow);
-  const reaches = items.map(reachInRow);
+  const sizes = items.map((item) => ({ width: widthInRow(item), reach: reachInRow(item) }));
   // A run fits where the text of each of its items, standing after the ones before it, reaches no further than the room.
   const fits = (start: number, end: number) => {
     let left = 0;
     let reach = 0;
-    for (let at = start; at <= end; at += 1) {
-      reach = Math.max(reach, left + reaches[at]);
-      left += widths[at] + gap;
+    for (const size of sizes.slice(start, end + 1)) {
+      reach = Math.max(reach, left + size.reach);
+      left += size.width + gap;
     }
     return reach <= room + ROUNDING;
   };
@@ -196,7 +200,7 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
     if (!row) {
       return;
     }
-    const items = [...row.children] as HTMLElement[];
+    const items = itemsIn(row);
     const item = kept(items);
     const isAsFitted = fitted.current?.shown === shown && fitted.current.kept === item;
     if (isAsFitted && !items[item]?.hidden) {

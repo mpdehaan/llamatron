@@ -215,7 +215,7 @@ function showCount(count: string): void {
   const shown = count === EVERY_SEGMENT ? digits.map(() => EVERY_SEGMENT) : lastDigits(count, digits.length);
   digits.forEach((digit, at) => {
     for (const segment of digit.querySelectorAll<SVGElement>('.segment')) {
-      segment.classList.toggle('lit', shown[at].includes(segment.dataset.segment ?? ''));
+      segment.classList.toggle('lit', shown[at]?.includes(segment.dataset.segment ?? '') ?? false);
     }
   });
 }
@@ -226,7 +226,7 @@ function lastDigits(count: string, digits: number): string[] {
     return new Array<string>(digits).fill('');
   }
   const number = Number(count) % DECIMAL ** digits;
-  return characters(String(number).padStart(digits, '0')).map((digit) => DIGIT_SEGMENTS[Number(digit)]);
+  return characters(String(number).padStart(digits, '0')).map((digit) => DIGIT_SEGMENTS[Number(digit)] ?? '');
 }
 
 /** Draws the layer, or nothing, in the page's element for the boot. */

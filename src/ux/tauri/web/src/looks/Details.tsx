@@ -52,16 +52,19 @@ function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTar
   );
 }
 
+/** Columns that stand side by side, in one box or in none. */
+type UiColumnRun = { isBoxed: boolean; columns: UiColumnDescription[] };
+
 /** A group's columns in the runs that stand side by side: each unboxed column alone, and each boxed column with the
  * columns joined to its box after it, so that a box is shown or hidden whole. */
-function boxes(columns: UiColumnDescription[]): UiColumnDescription[][] {
-  const runs: UiColumnDescription[][] = [];
+function columnRuns(columns: UiColumnDescription[]): UiColumnRun[] {
+  const runs: UiColumnRun[] = [];
   for (const column of columns) {
     const last = runs.at(-1);
     if (column.frame === UiColumnFrameValues.Joined && last) {
-      last.push(column);
+      last.columns.push(column);
     } else {
-      runs.push([column]);
+      runs.push({ isBoxed: column.frame !== UiColumnFrameValues.Unboxed, columns: [column] });
     }
   }
   return runs;
@@ -93,17 +96,10 @@ function TabBox({ details, drag }: { details: UiDetailsDescription; drag: UiDrag
             {details.groups.map((group) => (
               <ColumnRow style={group.style} shown={group}>
                 {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
-                {boxes(group.columns).map((run) =>
-                  run[0].frame === UiColumnFrameValues.Unboxed ? (
-                    <Column column={run[0]} cursor={details.cursor} />
-                  ) : (
-                    <div class="column-box">
-                      {run.map((column) => (
-                        <Column column={column} cursor={details.cursor} />
-                      ))}
-                    </div>
-                  ),
-                )}
+                {columnRuns(group.columns).map((run) => {
+                  const columns = run.columns.map((column) => <Column column={column} cursor={details.cursor} />);
+                  return run.isBoxed ? <div class="column-box">{columns}</div> : columns;
+                })}
               </ColumnRow>
             ))}
             {details.table && <FieldTable table={details.table} cursor={details.cursor} />}

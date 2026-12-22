@@ -63,7 +63,7 @@ function pointerDot(element: Element, event: PointerEvent): { x: number; y: numb
  * drawing's text, which stretch over it, so that no character is measured as the pointer moves. */
 function isOnHandle(grid: HTMLElement, event: PointerEvent): boolean {
   const areas = grid.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.DragHandle)}`);
-  const shapes = areas.length > 0 ? areas[0].ownerSVGElement : null;
+  const shapes = areas[0]?.ownerSVGElement;
   if (!shapes) {
     return false;
   }
