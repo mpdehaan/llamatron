@@ -1,0 +1,22 @@
+# llamatron: a set for the test of a fade on a drum voice track. A drum machine's drum, whose hit rings out on its own,
+# hits on every quarter note through one scene of four bars of 4/4 at 120 quarter notes a minute, two seconds a bar.
+# The test writes the scene's fade into its line.
+scales:
+  - { name: c_major, root: C, type: major }
+
+patterns:
+  - { name: beat, steps: 4, track_type: drum, step_size: 1/4, degree: [C, C, C, C], octave: [3, 3, 3, 3] }
+
+songs:
+  - name: song
+    tempo: 120
+    scale: c_major
+
+    tracks:
+      - { id: 1, name: drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: drum } } } }
+
+    scenes:
+      - { name: beaten, id: 1 }
+
+    clips:
+      - [1, 1, { patterns: [beat, beat, beat, beat] }]

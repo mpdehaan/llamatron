@@ -147,7 +147,7 @@ impl AudioEngine {
                 continue;
             };
             match patch.worked {
-                BlockOutcome::Silent => self.instrument_gains[number].settle(),
+                BlockOutcome::Silent => self.instrument_gains[number].rest(),
                 BlockOutcome::RanAway => self.recover(number),
                 BlockOutcome::Sounded => {
                     let (left, right) = patch.sides_mut(frames);

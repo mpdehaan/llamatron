@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scene's and a pattern's fades as they sound: the WAV export's level measured along a fade in and a fade out, once
-//! and each time, two fades multiplying, the fade's end without a click, a FluidSynth track's fade heard whole; an external MIDI track's events and the MIDI
-//! export left as they were; and a clip played after one stopped mid-fade starting at full gain.
+//! and each time, two fades multiplying, the fade's end without a click, a FluidSynth track's fade heard whole, a
+//! drum's first hit at a fade from silence heard at the fade's level from its attack; an external MIDI track's events
+//! and the MIDI export left as they were; and a clip played after one stopped mid-fade starting at full gain.
 
 use llamatron_backend::constants::wire::{FADE_HUNDREDTHS, QUIETEST_FADE_DECIBELS, VALUE_PART};
 use llamatron_document::Document;
@@ -30,6 +31,13 @@ const DRONE_SCENE: &str = "{ name: held,";
 const DRONE: &str = "{ name: drone,";
 const SWELL: &str = "{ name: swell,";
 const LEAD: &str = test_names::LEAD;
+/// The set of a drum voice track's beat, and its scene's line, which the test writes a fade into.
+const DRUM_SCENARIO: &str = "playing/drum_fade.yml";
+const DRUM_SCENE: &str = "{ name: beaten,";
+/// The drum's built-in instrument as that set writes it, and a FluidSynth drum in its place.
+const BUILT_IN_DRUM: &str =
+    "instrument: { sound_engine: built_in, sound: { oscillators: { type: drum } } }";
+const FLUIDSYNTH_DRUM: &str = "instrument: { sound_engine: fluidsynth }";
 /// How long a stretch of sound a level is measured over, in seconds, and how far a measured level may stand from the
 /// one the fade's curve gives, in decibels.
 const WINDOW_SECONDS: f64 = 0.05;
@@ -38,6 +46,8 @@ const STEREO: usize = 2;
 /// Seconds a bar lasts at the scenario's tempo, and where the second scene starts.
 const BAR_SECONDS: f64 = 2.0;
 const SECOND_SCENE: f64 = 8.0;
+/// The quarter notes a bar of the sets' 4/4 holds.
+const BEATS_A_BAR: u8 = 4;
 /// Decibels a factor of ten in amplitude makes.
 const DECIBELS_A_DECADE: f64 = 20.0;
 
@@ -206,6 +216,45 @@ fn a_fades_end_never_clicks() {
     let half_gain = DECIBELS_A_DECADE * half.log10();
     assert!((before - half_gain).abs() < MOST_APART_DECIBELS, "{before} dB before the end");
     assert!(after.abs() < MOST_APART_DECIBELS, "{after} dB after the end");
+}
+
+/// A drum voice track's scene fading in from silence over a bar, a hit on each quarter note, the drum's set text
+/// given: the first hit's attack is silent, never heard at full gain before the fade turns it down, and the second, a
+/// quarter of the way through, is 45 dB down, as the fade's curve gives; each hit measured over its first milliseconds
+/// against the same hit with no fade.
+fn assert_drum_hits_follow_a_fade_from_silence(what: &str, drums: String) {
+    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
+    let plain = with_fades(drums.clone(), &[]);
+    let faded = with_fades(drums, &[(DRUM_SCENE, fades)]);
+    let (attack, middle) = (0.01, 0.005);
+    let quarter_note = BAR_SECONDS / f64::from(BEATS_A_BAR);
+    let (first_hit, second_hit) = (0.0, quarter_note);
+    let moments = [first_hit + middle, second_hit + middle];
+    let measured = decibels_between(&plain, &faded, &moments, attack);
+    eprintln!("{what}'s hits at a fade's start: {measured:.2?} dB");
+    let quietest = -55.0;
+    assert!(measured[0] < quietest, "{what}'s first attack is {:.2} dB down", measured[0]);
+    let forty_five_down = -45.0;
+    assert_levels(what, &moments[1..], &measured[1..], &[forty_five_down]);
+}
+
+/// A built-in drum's first hit at a fade from silence is heard at the fade's level from its attack (the user: "parts
+/// of samples should not be able to "cheat" by it like the start of that first drum attack").
+#[test]
+fn a_built_in_drum_hit_at_a_fades_start_is_heard_at_the_fades_level_from_its_attack() {
+    assert_drum_hits_follow_a_fade_from_silence("a built-in drum", set_text(DRUM_SCENARIO));
+}
+
+/// A FluidSynth drum's first hit at a fade from silence is heard at the fade's level from its attack, as a built-in
+/// drum's is.
+#[test]
+fn a_fluidsynth_drum_hit_at_a_fades_start_is_heard_at_the_fades_level_from_its_attack() {
+    if !fluidsynth_installed() {
+        eprintln!("FluidSynth is not installed here, so its WAV export cannot be heard");
+        return;
+    }
+    let drums = set_text(DRUM_SCENARIO).replacen(BUILT_IN_DRUM, FLUIDSYNTH_DRUM, 1);
+    assert_drum_hits_follow_a_fade_from_silence("a FluidSynth drum", drums);
 }
 
 /// A track playing a MIDI device is never sent a fade: its events and the MIDI export are as they were with no fades,
