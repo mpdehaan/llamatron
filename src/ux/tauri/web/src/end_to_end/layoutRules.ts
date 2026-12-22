@@ -105,6 +105,7 @@ const RULE = {
   ScrollBoxesEndOnWholeLines: 38,
   FirstRowOnFirstLine: 39,
   CursorsRowWhole: 40,
+  TableColumnsWholePixels: 41,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -357,6 +358,24 @@ function tablesTouch(region: HTMLElement): string[] {
       ...(isOneEdge(gaps) ? [] : [`6: the gaps between table ${at + 1}'s columns differ`]),
       ...(isParted ? [`6: table ${at + 1}'s rows do not touch`] : []),
     ];
+  });
+}
+
+/** The cells of the tables whose columns are their measures alone: neither those of a table as wide as its room, with
+ * pictures at its right, nor those with the room of a line at their left. */
+const MEASURED_CELLS = '.table:not(.with-icons) .cell:not(.ruled), .field-table .cell';
+/** The least part of a pixel the engine places a box on. */
+const LEAST_PART = 0.02;
+
+/** Rule 41: each column of a table, of a list and of fields such as the Mod Matrix's alike, is a whole number of pixels
+ * wide at every type size. */
+function tableColumnsWholePixels(glass: HTMLElement): string[] {
+  const cells = lookedAt(RULE.TableColumnsWholePixels, all(glass, MEASURED_CELLS));
+  return cells.flatMap((cell) => {
+    const { width } = cell.getBoundingClientRect();
+    return Math.abs(width - Math.round(width)) < LEAST_PART
+      ? []
+      : [`41: the column of "${cell.textContent}" is ${width} pixels wide`];
   });
 }
 
@@ -1216,6 +1235,7 @@ export function brokenRules(): string[] {
     ...rowsAlign(glass),
     ...pickerMarksAlign(glass),
     ...columnsMeasure(glass),
+    ...tableColumnsWholePixels(glass),
     ...firstRowOnFirstLine(glass),
     ...fieldsAboveDrawing(glass),
     ...drawingFillsItsBox(glass),

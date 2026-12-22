@@ -24,6 +24,7 @@ import { UiGroupStyleValues } from '../generated/descriptions';
 import { CURSOR } from '../classNames';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ColumnRow } from './ColumnRow';
+import { columnWidth } from './columnWidth';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
@@ -127,16 +128,15 @@ function GroupLine({ heading }: { heading: string }) {
   );
 }
 
-/** A part's columns as its rows' grid: the cursor's mark in the first, each column's measure in cells, rounded up to a
- * whole pixel, so that a text of as many characters in the numbers' type, whose letters the browser places a hair wider
- * than the glass's, still fits whole, with the room of its line where it has one; and in the last the lights where a
- * row has one, and the pictures where a row has one, in the room left over, each at its right. A table with pictures is
+/** A part's columns as its rows' grid: the cursor's mark in the first, each column's measure in cells, with the room of
+ * its line where it has one; and in the last the lights where a row has one, and the pictures where a row has one, in
+ * the room left over, each at its right. A table with pictures is
  * as wide as its room, so its columns give way to its pictures where the room is narrower than their measures, a text
  * too long cut at its right, and the pictures never pushed out of the room. */
 function partColumns(list: UiListDescription, part: UiTablePart): string[] {
   const isRoomBound = hasIcons(list);
   const measures = list.headings.slice(part.start, part.end).map((heading) => {
-    const room = [`round(up, ${heading.cells} * var(--glass-cell), 1px)`, ...(heading.is_ruled ? [RULED_ROOM] : [])];
+    const room = [columnWidth(heading.cells), ...(heading.is_ruled ? [RULED_ROOM] : [])];
     const measure = `calc(${room.join(' + ')})`;
     return isRoomBound ? `minmax(0, ${measure})` : measure;
   });

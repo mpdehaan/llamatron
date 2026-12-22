@@ -66,6 +66,8 @@ const SMALLER_TYPE: &str = "Control+-";
 const ESCAPE_KEY: &str = "Escape";
 /// The layout rule that every key of the legend shows whole, by the start of its problems.
 const LEGEND_WHOLE_RULE: &str = "35:";
+/// The layout rule that a table's columns are whole pixels wide.
+const WHOLE_COLUMNS_RULE: &str = "41:";
 
 /// A box's size, or a field's place, in the page's pixels.
 #[derive(Deserialize, Debug, PartialEq)]
@@ -455,7 +457,19 @@ fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_he
             .zip(height)
             .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
         tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its page's {first:?}"));
+        if page.table.is_some() {
+            a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour, &tab);
+        }
     });
+}
+
+/// On a tab of a table of fields, as the Mod Matrix's: a size larger, where a character is no whole number of pixels
+/// wide, each of the table's columns is, as a list's are; the type put back after.
+fn a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour: &mut UiTour, tab: &str) {
+    tour.press(&[LARGER_TYPE]);
+    let broken = problems_of_rule(tour, WHOLE_COLUMNS_RULE);
+    tour.expect(broken.is_empty(), format!("{tab} in a larger type: {broken:?}"));
+    tour.press(&[SMALLER_TYPE]);
 }
 
 /// The first words a tab shows of its own: its first field's label, its table's first heading, its list's first row

@@ -6,12 +6,13 @@
 // row marked; and under the table, dim, what the cursor's row does.
 import { CURSOR } from '../classNames';
 import type { UiFieldTable, UiTargetId } from '../generated/descriptions';
+import { columnWidth } from './columnWidth';
 import { Value } from './FieldRow';
 
 /** The table's grid: the cursor's mark, the labels' measure, then each column's. */
 function tableColumns(table: UiFieldTable): string {
-  const measures = table.columns.map((column) => `calc(${column.cells} * var(--glass-cell))`);
-  return ['var(--cursor-mark-width)', `calc(${table.label_cells} * var(--glass-cell))`, ...measures].join(' ');
+  const measures = table.columns.map((column) => columnWidth(column.cells));
+  return ['var(--cursor-mark-width)', columnWidth(table.label_cells), ...measures].join(' ');
 }
 
 export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiTargetId | null }) {
