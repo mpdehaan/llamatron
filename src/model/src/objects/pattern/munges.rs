@@ -53,9 +53,7 @@ impl Pattern {
 
     /// The steps that hold a note of their own, leaving out a step that only grabs one.
     fn written_notes(&self) -> Vec<usize> {
-        (0..self.steps as usize)
-            .filter(|step| !self.held(file_format::PatternRowWords::DEGREE, *step).is_null())
-            .collect()
+        (0..self.steps as usize).filter(|step| self.has_note(*step)).collect()
     }
 
     /// Give the steps that hold a note new pitches, one each, in order.
@@ -84,9 +82,7 @@ impl Pattern {
             if self.is_on(file_format::PatternRowWords::TIE, step) {
                 continue;
             }
-            if self.held(file_format::PatternRowWords::DEGREE, step).is_null()
-                || self.is_on(file_format::PatternRowWords::GRAB, step)
-            {
+            if !self.has_note(step) || self.is_on(file_format::PatternRowWords::GRAB, step) {
                 start = None;
             } else if let Some(first) = start.filter(|first| self.pitch(step) == self.pitch(*first))
             {
@@ -225,7 +221,7 @@ impl Pattern {
         scale_size: i64,
         default_octave: i64,
     ) -> Result<(), NearestValueError> {
-        if self.is_drum() || self.held(file_format::PatternRowWords::DEGREE, step).is_null() {
+        if self.is_drum() || !self.has_note(step) {
             return Err(NearestValueError::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
         }
         let octave_of = |pattern: &Pattern, note: usize| {

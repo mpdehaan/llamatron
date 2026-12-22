@@ -705,8 +705,7 @@ fn lead_voices(
         return Err(Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()));
     }
     let is_chord = |pattern: &Pattern, step: usize| {
-        value(pattern, PatternRowWords::DEGREE, step).is_some()
-            && value(pattern, PatternRowWords::CHORD, step).is_some()
+        pattern.has_note(step) && value(pattern, PatternRowWords::CHORD, step).is_some()
     };
     let setlist = &*scope.setlist;
     let pattern = setlist.pattern(&target.name);

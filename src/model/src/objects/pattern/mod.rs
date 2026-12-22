@@ -267,13 +267,17 @@ impl Pattern {
         Ok(())
     }
 
-    /// Whether a step plays something: a degree, a grab, or a kit's hit.
+    /// Whether a step holds a note of its own, by its degree: none on a step that only grabs one, nor for a kit's hit.
+    pub fn has_note(&self, step: usize) -> bool {
+        value(self, PatternRowWords::DEGREE, step).is_some()
+    }
+
+    /// Whether a step plays something: a note of its own, a grab, or a kit's hit.
     pub fn has_sound(&self, step: usize) -> bool {
         if self.get(&TRACK_TYPE) == TrackType::Kit {
             return !self.hits.on_step(step).is_empty();
         }
-        value(self, PatternRowWords::DEGREE, step).is_some()
-            || value(self, PatternRowWords::GRAB, step).is_some_and(Data::is_true)
+        self.has_note(step) || value(self, PatternRowWords::GRAB, step).is_some_and(Data::is_true)
     }
 
     /// Whether a step plays a note, holds one with a tie or sends a CC value.
@@ -348,8 +352,7 @@ impl Pattern {
     ) -> Result<Outcome, Refused> {
         let before = self.pitch(step);
         edit(self)?;
-        let holds_note = !self.held(PatternRowWords::DEGREE, step).is_null();
-        let is_written = holds_note && self.pitch(step) != before;
+        let is_written = self.has_note(step) && self.pitch(step) != before;
         Ok(Outcome::hearing(is_written.then_some(step)))
     }
 
