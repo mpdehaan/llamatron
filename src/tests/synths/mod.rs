@@ -32,6 +32,7 @@ mod snail;
 mod speaker_limits;
 mod speech;
 mod stringy;
+mod struck_notes;
 mod sweeps;
 mod testing;
 mod texture_space;

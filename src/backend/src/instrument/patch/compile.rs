@@ -26,7 +26,6 @@ use llamatron_synthesis::synth::matrix::{self, Source};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
-use llamatron_synthesis::synth::note_details::MarkLevels;
 use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
 use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
@@ -34,6 +33,7 @@ use llamatron_synthesis::synth::sound::settings::{
     FilterSharing, DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDES, VOICES, VOLUME,
 };
 use llamatron_synthesis::synth::sound::SynthSound;
+use llamatron_synthesis::synth::struck::{StruckShare, StruckValue};
 use llamatron_synthesis::synth::{amp, oscillators};
 
 use crate::instrument::patch::drum::Drum;
@@ -113,10 +113,10 @@ pub(super) fn modular(
         shared: SharedFilter::default(),
         shared_octaves: vec![0.0; MOST_FRAMES],
         shared_resonance: vec![0.0; MOST_FRAMES],
-        last_octaves: 0.0,
-        last_resonance: 0.0,
+        octaves: StruckValue::default(),
+        resonance: StruckValue::default(),
+        struck: StruckShare::settled(rate),
         newest_bend: 0.0,
-        newest_marks: MarkLevels::default(),
         matrix,
         last_pitch: None,
         newest: u64::MAX,

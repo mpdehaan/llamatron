@@ -13,8 +13,8 @@ use llamatron_synthesis::synth::filters::{CompiledFilter, FilterModulation};
 use llamatron_synthesis::synth::matrix::ModMatrix;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
-use llamatron_synthesis::synth::note_details::MarkLevels;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
+use llamatron_synthesis::synth::struck::{StruckShare, StruckValue};
 
 use crate::instrument::patch::shared_filter::{loudest, ChunkSamples, SharedFilter};
 
@@ -35,13 +35,14 @@ pub(crate) struct PartsVoice {
     pub(super) shared: SharedFilter,
     pub(super) shared_octaves: Vec<f64>,
     pub(super) shared_resonance: Vec<f64>,
-    pub(super) last_octaves: f64,
-    pub(super) last_resonance: f64,
+    /// Where the shared filter's movement last stood, moving from where the last note left it to the newest's while
+    /// the filter rings, and how much of that move has still to go.
+    pub(super) octaves: StruckValue,
+    pub(super) resonance: StruckValue,
+    pub(super) struck: StruckShare,
     /// How far the newest note's pitch modulation moved it at the end of its last span, in semitones, which bends a
     /// shared source through the next.
     pub(super) newest_bend: f64,
-    /// How far the newest note's marks were on at the end of its last span, which a shared filter stands at.
-    pub(super) newest_marks: MarkLevels,
     pub(super) matrix: ModMatrix,
     /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless To Filter is off.
     pub(super) env2_to_filter: bool,
@@ -68,8 +69,7 @@ pub(crate) struct PartsVoice {
 impl PartsVoice {
     /// Go on from the memory of the parts an edit replaces: the random numbers the next notes draw; which note is the
     /// newest, with how far its pitch
-    /// modulation bent a shared source, how far its marks were on and what its routes last moved the Snails and the
-    /// effects by; the shared filter,
+    /// modulation bent a shared source and what its routes last moved the Snails and the effects by; the shared filter,
     /// its movement and the whole sound's Amp where they stood; each envelope's memory of the notes before,
     /// where its part is of the same kind; and the shared source's clock. Each part's settings that move glide from
     /// where the old part had them, with as much of the old sound's edit glide left.
@@ -78,13 +78,13 @@ impl PartsVoice {
         self.random = from.random.clone();
         self.newest = from.newest;
         self.newest_bend = from.newest_bend;
-        self.newest_marks = from.newest_marks;
         self.last_pitch = from.last_pitch;
         self.noted_weights = from.noted_weights;
         self.noted_knobs = from.noted_knobs;
         self.shared = from.shared;
-        self.last_octaves = from.last_octaves;
-        self.last_resonance = from.last_resonance;
+        self.octaves = from.octaves;
+        self.resonance = from.resonance;
+        self.struck = from.struck;
         self.whole_amp = from.whole_amp;
         self.right_whole_amp = from.right_whole_amp;
         for place in 0..ENVELOPE_COUNT {

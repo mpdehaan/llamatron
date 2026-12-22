@@ -28,7 +28,7 @@ pub(crate) mod voice_list;
 use std::ops::Range;
 
 use llamatron_synthesis::drums::HitSamples;
-use llamatron_synthesis::dsp::smoother::EditGlide;
+use llamatron_synthesis::dsp::smoother::{EditGlide, SETTLED};
 use llamatron_synthesis::dsp::{
     PlaySeed, Random, CENTS_A_SEMITONE, FIRST_TEMPO, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
 };
@@ -43,11 +43,11 @@ use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValue
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
-use llamatron_synthesis::synth::note_details::MarkLevels;
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
     self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
 };
+use llamatron_synthesis::synth::struck::{NoteSources, StruckShare, StruckValue};
 
 use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;
@@ -218,8 +218,8 @@ impl Patch {
         modular.shared.reset();
         modular.whole_amp = AmpState::default();
         modular.right_whole_amp = AmpState::default();
-        modular.last_octaves = 0.0;
-        modular.last_resonance = 0.0;
+        modular.octaves = StruckValue::default();
+        modular.resonance = StruckValue::default();
         if let Some(channel) = self.right.as_deref_mut() {
             channel.reset();
         }
@@ -284,8 +284,8 @@ impl Patch {
         self.modulated = 0;
         let modular = self.sound.modular_mut();
         let frames = frames.min(MOST_FRAMES);
-        modular.shared_octaves[..frames].fill(modular.last_octaves);
-        modular.shared_resonance[..frames].fill(modular.last_resonance);
+        modular.shared_octaves[..frames].fill(modular.octaves.last());
+        modular.shared_resonance[..frames].fill(modular.resonance.last());
     }
 
     /// Move the CCs, LFOs and Snails on through the chunk up to a place in it, from where they last stood, so that an
@@ -307,7 +307,7 @@ impl Patch {
     pub fn begin(&mut self, voice: &mut Voice) {
         let rate = self.rate;
         self.lfos.note_on();
-        self.start_marks(voice);
+        self.strike_shared_filter();
         let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
         voice.random = modular.random.between(-1.0, 1.0);
@@ -325,20 +325,24 @@ impl Patch {
         modular.newest = voice.id;
     }
 
-    /// Start a voice that plays a drum's hit, which no oscillator or envelope starts: its marks, the LFOs each note
-    /// restarts, and the hit as the newest note, whose routes move what a kit's hits share.
-    pub(crate) fn begin_hit(&mut self, voice: &mut Voice) {
+    /// Start a voice that plays a drum's hit, which no oscillator or envelope starts: the LFOs each note restarts, and
+    /// the hit as the newest note, whose routes move what a kit's hits share.
+    pub(crate) fn begin_hit(&mut self, voice: &Voice) {
         self.lfos.note_on();
-        self.start_marks(voice);
+        self.strike_shared_filter();
         self.sound.modular_mut().newest = voice.id;
     }
 
-    /// Start a note's marks: there from its first sample, or, while a filter the notes share still rings, moving from
-    /// where the newest note's stand, so that the filter makes no step under the notes sounding through it.
-    fn start_marks(&self, voice: &mut Voice) {
-        voice.mark_levels = MarkLevels::new(voice.marks, self.rate);
-        if self.is_shared_filter_ringing() {
-            voice.mark_levels.carry(&self.sound.modular().newest_marks);
+    /// Let a struck note move the filter the notes share: at once, or, while it still rings, from where the last note
+    /// left it, so that the filter makes no step under the notes sounding through it.
+    fn strike_shared_filter(&mut self) {
+        let is_ringing = self.is_shared_filter_ringing();
+        let modular = self.sound.modular_mut();
+        modular.struck = StruckShare::settled(self.rate);
+        if is_ringing {
+            modular.struck.start();
+            modular.octaves.strike();
+            modular.resonance.strike();
         }
     }
 
@@ -377,7 +381,7 @@ impl Patch {
     /// envelope restarts from where the old one had reached, by its own type, with no second voice fading beside it.
     pub(crate) fn restrike(&mut self, voice: &mut Voice, old: &Voice) {
         self.begin(voice);
-        voice.restrike_from(old);
+        voice.restrike_from(old, self.rate);
         let modular = self.sound.modular_mut();
         for place in 0..ENVELOPE_COUNT {
             let reached = old.envelopes[place].last;
@@ -586,8 +590,9 @@ impl Patch {
         // itself.
         let env1_velocity =
             if modular.envelopes[ENV1_PLACE].takes_velocity() { 1.0 } else { voice.level };
-        let mut sources =
-            SourceValues { velocity: voice.level, random: voice.random, ..SourceValues::default() };
+        let mut sources = SourceValues::default();
+        let note_sources =
+            NoteSources { velocity: voice.level, random: voice.random, marks: voice.marks };
         let controls = &self.controls;
         let edits = &self.edit_glide;
         let gliding = glide.takes_time() && voice.glide_from != voice.pitch;
@@ -609,8 +614,8 @@ impl Patch {
             let edit_left = edits.at(offset + place);
             let read = EnvelopeQuery { note, wants_env2, edit_left };
             envelope_levels(modular, voice, read, &mut sources.envelopes);
-            sources.accent = voice.mark_levels.next_accent();
-            sources.glide = voice.mark_levels.next_glide();
+            // What is left of the move from the note this one was struck over: none on a note that starts a voice.
+            let struck_left = voice.struck.as_mut().map_or(SETTLED, StruckShare::next_left);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
             for (value, number) in sources.controls.iter_mut().zip(&modular.matrix.controls) {
@@ -641,6 +646,7 @@ impl Patch {
             let moved = if modular.matrix.routes.is_empty() {
                 DestinationSums::default()
             } else {
+                voice.sources.move_into(&mut sources, note_sources, struck_left);
                 modular.matrix.moved(&sources)
             };
             last_weights = moved.weights;
@@ -712,6 +718,7 @@ impl Patch {
                     at: offset + place,
                     is_newest,
                     edit_left,
+                    struck_left,
                 };
                 wave = filter_stage(modular, voice, unfiltered);
             }
@@ -726,16 +733,12 @@ impl Patch {
             } else {
                 rounded_gate(note) * voice.level
             };
+            let level = voice.opening.moved(level, struck_left);
             let opening = AmpLevel { level, moved: moved_amp, edit_left };
             let out = modular.voice_amp(&mut voice.amp, wave, opening);
             buffer[offset + place] += out as f32;
             if let Some(channel) = right_channel.as_deref_mut() {
-                let side = RightSample {
-                    wave: right_wave,
-                    moved: &moved,
-                    env2: sources.envelopes[ENV2_PLACE],
-                    opening,
-                };
+                let side = RightSample { wave: right_wave, moved: &moved, opening };
                 channel.buffer[offset + place] += right_stage(modular, voice, &side) as f32;
             }
         }
@@ -761,11 +764,6 @@ impl Patch {
         }
         if is_newest && count > 0 {
             modular.newest_bend = last_bend;
-            modular.newest_marks = voice.mark_levels;
-        }
-        if is_newest && !modular.own_filter && count > 0 {
-            modular.last_octaves = modular.shared_octaves[offset + count - 1];
-            modular.last_resonance = modular.shared_resonance[offset + count - 1];
         }
     }
 
@@ -998,7 +996,7 @@ struct EnvelopeQuery {
 
 /// A sample on its way into the filter: the wave, what the Mod Matrix moves, Env 2's level, the sample's place in the
 /// instrument's buffer, whether the voice is the instrument's newest, which a shared filter follows, and how much of
-/// an edit's move the filter's settings have still to go.
+/// an edit's move the filter's settings have still to go, and of the move from the note this one was struck over.
 #[derive(Clone, Copy)]
 struct PreFilterSample<'m> {
     wave: f64,
@@ -1007,6 +1005,7 @@ struct PreFilterSample<'m> {
     at: usize,
     is_newest: bool,
     edit_left: f64,
+    struck_left: f64,
 }
 
 /// Env 2's level at a sample, and how much of an edit's move the filter's Env amount has still to go.
@@ -1046,18 +1045,20 @@ fn filter_stage(
     voice: &mut Voice,
     unfiltered: PreFilterSample<'_>,
 ) -> f64 {
-    let PreFilterSample { wave, moved, env2, at, is_newest, edit_left } = unfiltered;
+    let PreFilterSample { wave, moved, env2, at, is_newest, edit_left, struck_left } = unfiltered;
     let Some(filter) = &modular.filter else {
         return wave;
     };
     let octaves = moved.cutoff + cutoff_octaves(modular, voice, Env2Sweep { env2, edit_left });
     if modular.own_filter {
+        let octaves = voice.octaves.moved(octaves, struck_left);
         let moves = FilterModulation { octaves, resonance: moved.resonance, edit_left };
         return filter.process(&mut voice.filter, wave, moves);
     }
     if is_newest {
-        modular.shared_octaves[at] = octaves;
-        modular.shared_resonance[at] = moved.resonance;
+        let left = modular.struck.next_left();
+        modular.shared_octaves[at] = modular.octaves.moved(octaves, left);
+        modular.shared_resonance[at] = modular.resonance.moved(moved.resonance, left);
     }
     wave
 }
@@ -1083,7 +1084,6 @@ fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, sweep: Env2Sweep) -> f64 
 struct RightSample<'m> {
     wave: f64,
     moved: &'m DestinationSums,
-    env2: f64,
     opening: AmpLevel,
 }
 
@@ -1092,8 +1092,7 @@ fn right_stage(modular: &PartsVoice, voice: &mut Voice, side: &RightSample<'_>) 
     let mut wave = side.wave;
     if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
         let edit_left = side.opening.edit_left;
-        let sweep = Env2Sweep { env2: side.env2, edit_left };
-        let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, sweep);
+        let octaves = voice.octaves.last();
         let moves = FilterModulation { octaves, resonance: side.moved.resonance, edit_left };
         wave = filter.process(&mut voice.right_filter, wave, moves);
     }
