@@ -9,7 +9,7 @@ The rules for the work lane are in `.claude/core/WORKFLOW.md` ("The work lane");
 
 ## Before starting a run
 
-1. Read the queue, `.claude/planning/QUEUE.md`, its first section, from the newest entries back, for what comes next and every decision since.
+1. Read the queue, `../llamatron_designs/QUEUE.md`, its first section, from the newest entries back, for what comes next and every decision since.
 2. Choose the lane: up to three run at once (1907 A), `lane`, `lane2` or `lane3`, each given work that touches none of another running lane's files; its worktree is `scratch/worktrees/{lane}` on the branch of the same name (made with `git worktree add -b {lane} scratch/worktrees/{lane} main` the first time). Its cores: 15 if it runs alone, 7 each for two lanes, 5 each for three; send every other running lane its new number.
 3. Make sure no run is still working in that lane: its last run has handed back and its task has finished. If an older run is still waiting on background work, stop it (TaskStop). Never send a message to an older run once a newer one exists.
 4. Fill `{repository root}` in the brief with the output of `git rev-parse --show-toplevel` in the main checkout; every other path in the brief and in these files is named from the repository's top folder, never as it stands on one computer.
@@ -59,7 +59,7 @@ step is part done, continue from there; redo nothing.
 ## When a run hands back
 
 1. Confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` (exit 0). If another lane's landing holds the landing lock or a release build is still running, wait for it by its process id. A lock left by a landing that no longer runs (no `land.sh` process) is removed by the coordinator, with one plain command on its exact path, and named in the report.
-2. Record the run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next; commit the queue after `check_repository.sh`, and only while no landing holds the landing lock (`scratch/landing_lock`): if one does, wait for its process to finish first, since a commit on `main` during a landing makes that landing start over (2065 A). The same holds for every commit the coordinator makes.
+2. Record the run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next; the queue is saved in the designs folder, never committed. The coordinator commits only while no landing holds the landing lock (`scratch/landing_lock`): if one does, wait for its process to finish first, since a commit on `main` during a landing makes that landing start over (2065 A).
 3. Report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, and any question that is the user's (what a person sees or hears, a name a person sees, a rule). Decide technical questions inside an agreed design yourself, as numbered decisions.
 4. If there is more work that no question of the user's blocks, start the next run with this skill, also while the user is away (1909 A), the user's questions gathered to bring together.
 

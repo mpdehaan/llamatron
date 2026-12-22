@@ -29,7 +29,7 @@ Mandates come before every other rule, whatever the task or a tool permits. A Co
 - Use a path outside the repository exactly as the user gave it; missing or unreadable, stop and say so, never search for a near name.
 - No command naming, reading, writing or listing a path outside the repository without the user's confirmation of that command or path in the conversation, covering only what was confirmed. Standing exceptions: folders under `/private/tmp` starting `claude` · `~/.claude/` (read anything; write only through the memory and its own tools) · `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth`, `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export) · the designs folder (everything) · the backup folder (only the mirror before an agreed history rewrite).
 - Every temporary file goes in the scratch folder, never `/tmp`, in subfolders by purpose. A path is named from the top folder, never by where the repository stands on one computer.
-- No status or plan of work in source control (what is done or next, the queue's state, a record of conversation), the queue excepted; a commit message says what the code does, never what the user said or what the queue's order is, even in a commit of the queue. Agreed designs live in the designs folder.
+- No status or plan of work in source control (what is done or next, the queue's state, a record of conversation); a commit message says what the code does, never what the user said or what the queue's order is. Agreed designs live in the designs folder.
 - No new `.claude/` file without the user's agreement.
 - The user is never quoted in `CLAUDE.md` or anywhere in source control: a rule, the queue, a commit message, a comment or a document says what was decided in its own words.
 
@@ -86,7 +86,7 @@ The user's words:
 
 *The user* is whom Claude works for; *a person* plays llamatron or reads its documents; *the tracker* is the text UI; *the retired program* is the Python one. Say "export", never "render", for what a person does.
 
-**Places.** designs folder `../llamatron_designs/` · ideas files `SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md` there · queue `.claude/planning/QUEUE.md` · scratch folder `scratch/` (scripts in `scratch/scripts/`) · backup folder `../backup_llamatron/` · text folder `src/strings/src/text/` · parts folder `src/synthesis/src/` · credits page `docs/CREDITS.md` · testing guide `development/developer_docs/TESTING.md` · the only other rule files: `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md` · legacy folder `legacy/` (the text UI and its tools, to read, not built and no longer followed: 1672, 1679 B).
+**Places.** designs folder `../llamatron_designs/` · ideas files `SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md` there · queue `../llamatron_designs/QUEUE.md` · scratch folder `scratch/` (scripts in `scratch/scripts/`) · backup folder `../backup_llamatron/` · text folder `src/strings/src/text/` · parts folder `src/synthesis/src/` · credits page `docs/CREDITS.md` · testing guide `development/developer_docs/TESTING.md` · the only other rule files: `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md` · legacy folder `legacy/` (the text UI and its tools, to read, not built and no longer followed: 1672, 1679 B).
 
 ```
 make -f Makefile.dev check                         # "the check"; before committing code
