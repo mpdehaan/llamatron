@@ -34,8 +34,7 @@ impl NamedScale {
     /// A scale read from its data: its root and its type and nothing else, each refused in its check's words where
     /// the check refuses it, since a scale never stands without either.
     pub(crate) fn from_data(data: &Data) -> Result<NamedScale, NearestValueError> {
-        let pairs = data.as_map().unwrap_or(&[]);
-        let names: Vec<&str> = pairs.iter().filter_map(|(key, _)| key.as_str()).collect();
+        let names: Vec<&str> = data.pairs().iter().filter_map(|(key, _)| key.as_str()).collect();
         let exact =
             names.len() == SCALE_KEYS.len() && SCALE_KEYS.iter().all(|key| names.contains(key));
         if !exact {

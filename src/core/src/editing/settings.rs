@@ -41,8 +41,7 @@ impl Settings {
             let name = names.iter().find(|name| word.as_str() == Some(**name))?;
             (!value.is_null()).then(|| (*name, value.clone()))
         };
-        let pairs = data.as_map().unwrap_or_default();
-        Settings { values: pairs.iter().filter_map(named).collect(), starts: Vec::new() }
+        Settings { values: data.pairs().iter().filter_map(named).collect(), starts: Vec::new() }
     }
 
     /// The store standing on another's values, such as a part's in its engine's part config: a setting it leaves out plays

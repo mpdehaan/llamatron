@@ -281,8 +281,7 @@ impl StepValues {
             PatternRowWords::RATCHET => self.ratchet = value.as_i64(),
             PatternRowWords::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
             PatternRowWords::TENSION => {
-                self.tension =
-                    value.as_list().unwrap_or(&[]).iter().map(Data::as_written).collect();
+                self.tension = value.items().iter().map(Data::as_written).collect();
             }
             PatternRowWords::OMIT => self.omit = RowWord::of(value, omitted_roles),
             PatternRowWords::INVERSION => self.inversion = value.as_i64(),
@@ -292,8 +291,7 @@ impl StepValues {
             PatternRowWords::BASS => self.bass = RowWord::of(value, BassAbove::named),
             PatternRowWords::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
             PatternRowWords::KEYSWITCH => {
-                self.keyswitch =
-                    value.as_list().unwrap_or(&[]).iter().filter_map(Data::as_i64).collect();
+                self.keyswitch = value.items().iter().filter_map(Data::as_i64).collect();
             }
             PatternRowWords::CHORD_SCALE => self.chord_scale = BorrowedScale::of(value),
             PatternRowWords::SLIDE => self.slide = value.is_truthy(),

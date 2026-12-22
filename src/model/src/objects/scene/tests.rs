@@ -62,7 +62,7 @@ fn a_scenes_settings_are_written_in_the_files_order_whatever_order_they_were_set
     assert!(scene.set(&LAUNCH_TOGETHER, Some(false)).is_ok());
     assert!(scene.set(&REPEAT, Some(TWICE)).is_ok());
     let written: Vec<String> =
-        scene.to_data().as_map().unwrap_or(&[]).iter().map(|(name, _)| name.as_written()).collect();
+        scene.to_data().pairs().iter().map(|(name, _)| name.as_written()).collect();
     let in_order =
         [FileLayout::ID, SceneWords::NAME, SceneWords::REPEAT, SceneWords::LAUNCH_TOGETHER];
     assert_eq!(written, in_order);

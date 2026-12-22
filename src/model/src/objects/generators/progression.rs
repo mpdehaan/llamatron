@@ -140,25 +140,20 @@ pub fn progression_of(
     own: impl Fn(&'static Setting<CheckedDataKind>) -> Option<Data>,
 ) -> Vec<ProgressionChord> {
     let written = own(&PROGRESSION).unwrap_or(Data::Null);
-    let mut degrees: Vec<i64> = written
-        .as_list()
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(Data::as_whole)
-        .map(|degree| degree as i64)
-        .collect();
+    let mut degrees: Vec<i64> =
+        written.items().iter().filter_map(Data::as_whole).map(|degree| degree as i64).collect();
     if degrees.is_empty() {
         degrees.push(FIRST_DEGREE);
     }
     let row = |setting: &'static Setting<CheckedDataKind>| {
         let written = own(setting).unwrap_or(Data::Null);
-        let values = written.as_list().unwrap_or(&[]).to_vec();
+        let values = written.items().to_vec();
         move |place: usize| values.get(place).filter(|value| !value.is_null()).cloned()
     };
     let (accidentals, qualities, tensions) = (row(&ACCIDENTALS), row(&QUALITIES), row(&TENSIONS));
     let (scales, inversions) = (row(&SCALES), row(&INVERSIONS));
     let text = |value: Option<Data>| value.as_ref().map(Data::as_written);
-    let names = |value: Data| value.as_list().unwrap_or(&[]).iter().map(Data::as_written).collect();
+    let names = |value: Data| value.items().iter().map(Data::as_written).collect();
     degrees
         .into_iter()
         .enumerate()

@@ -45,8 +45,7 @@ fn new_statement(register: &str) -> Data {
 }
 
 fn with_part(statement: &Data, part: &str, value: Data) -> Data {
-    let mut pairs: Vec<(Data, Data)> =
-        statement.as_map().map(<[(Data, Data)]>::to_vec).unwrap_or_default();
+    let mut pairs: Vec<(Data, Data)> = statement.pairs().to_vec();
     match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(part)) {
         Some(pair) => pair.1 = value,
         None => pairs.push((Data::text(part), value)),

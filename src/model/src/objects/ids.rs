@@ -107,7 +107,7 @@ pub(crate) fn item_id<I>(item: &Data, id: fn(&Data) -> Option<I>) -> Result<I, N
 /// An item's settings as a file writes them, its id first.
 pub(crate) fn with_id(id: Data, settings: &Data) -> Data {
     let mut pairs = vec![(Data::text(FileLayout::ID), id)];
-    pairs.extend(settings.as_map().unwrap_or(&[]).iter().cloned());
+    pairs.extend(settings.pairs().iter().cloned());
     Data::Map(pairs)
 }
 

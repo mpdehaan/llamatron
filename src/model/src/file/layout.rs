@@ -43,12 +43,11 @@ fn map(pairs: Vec<(Data, Data)>) -> Data {
 /// Things kept by name as a list, each item the thing's settings with its name first under key.
 pub(crate) fn as_items(mapping: &Data, key: &str) -> Data {
     let items = mapping
-        .as_map()
-        .unwrap_or(&[])
+        .pairs()
         .iter()
         .map(|(name, settings)| {
             let mut pairs = vec![(Data::text(key), name.clone())];
-            pairs.extend(settings.as_map().unwrap_or(&[]).iter().cloned());
+            pairs.extend(settings.pairs().iter().cloned());
             map(pairs)
         })
         .collect();
@@ -58,8 +57,7 @@ pub(crate) fn as_items(mapping: &Data, key: &str) -> Data {
 /// Settings with one key put in place of another, in its place, holding a value.
 fn with_key_replaced(settings: &Data, old: &str, new: &str, value: &Data) -> Data {
     let pairs = settings
-        .as_map()
-        .unwrap_or(&[])
+        .pairs()
         .iter()
         .map(|(key, held)| {
             if key.as_str() == Some(old) {
@@ -75,8 +73,7 @@ fn with_key_replaced(settings: &Data, old: &str, new: &str, value: &Data) -> Dat
 fn name_references(names: &Data) -> Data {
     Data::List(
         names
-            .as_list()
-            .unwrap_or(&[])
+            .items()
             .iter()
             .map(|name| map(vec![(Data::text(FileLayout::NAME), name.clone())]))
             .collect(),
@@ -87,7 +84,7 @@ fn name_references(names: &Data) -> Data {
 pub fn as_file_layout(data: &Data) -> Data {
     let mut written: Vec<(Data, Data)> = Vec::new();
     let mut generators: Vec<Data> = Vec::new();
-    for (key, value) in data.as_map().unwrap_or(&[]) {
+    for (key, value) in data.pairs() {
         let name = key.as_str().unwrap_or("");
         if let Some(entry) = GeneratorEntry::of_section(name) {
             generators.extend(generator_items(entry.name, value));
@@ -107,15 +104,14 @@ pub fn as_file_layout(data: &Data) -> Data {
 
 fn generator_items(kind: &str, generators: &Data) -> Vec<Data> {
     generators
-        .as_map()
-        .unwrap_or(&[])
+        .pairs()
         .iter()
         .map(|(name, settings)| {
             let mut pairs = vec![
                 (Data::text(FileLayout::NAME), name.clone()),
                 (Data::text(FileLayout::KIND), Data::text(kind)),
             ];
-            pairs.extend(settings.as_map().unwrap_or(&[]).iter().cloned());
+            pairs.extend(settings.pairs().iter().cloned());
             map(pairs)
         })
         .collect()
@@ -123,12 +119,11 @@ fn generator_items(kind: &str, generators: &Data) -> Vec<Data> {
 
 fn named_items(mapping: &Data, key: &str, laid_out: fn(&Data) -> Data) -> Data {
     let items = mapping
-        .as_map()
-        .unwrap_or(&[])
+        .pairs()
         .iter()
         .map(|(name, settings)| {
             let mut pairs = vec![(Data::text(key), name.clone())];
-            pairs.extend(laid_out(settings).as_map().unwrap_or(&[]).iter().cloned());
+            pairs.extend(laid_out(settings).pairs().iter().cloned());
             map(pairs)
         })
         .collect();
@@ -204,7 +199,7 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
         } else if name == SetSectionWords::SONGS {
             let songs = keyed(value, name, FileLayout::NAME)?;
             let mut each = Vec::new();
-            for (song_name, song) in songs.as_map().unwrap_or(&[]) {
+            for (song_name, song) in songs.pairs() {
                 each.push((song_name.clone(), song_of_file(song)?));
             }
             read.push((key.clone(), map(each)));
@@ -252,13 +247,8 @@ pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, Layo
                 &[(FileLayout::NAME, (&name).into())],
             ));
         }
-        let own: Vec<(Data, Data)> = item
-            .as_map()
-            .unwrap_or(&[])
-            .iter()
-            .filter(|(field, _)| field.as_str() != Some(key))
-            .cloned()
-            .collect();
+        let own: Vec<(Data, Data)> =
+            item.pairs().iter().filter(|(field, _)| field.as_str() != Some(key)).cloned().collect();
         by_name.push((name, map(own)));
     }
     Ok(map(by_name))
@@ -268,7 +258,7 @@ pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, Layo
 fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> {
     let by_name = keyed(items, FileLayout::GENERATORS, FileLayout::NAME)?;
     let mut read: Vec<(String, Data)> = Vec::new();
-    for (name, settings) in by_name.as_map().unwrap_or(&[]) {
+    for (name, settings) in by_name.pairs() {
         let Some(kind) = settings.get(FileLayout::KIND).and_then(Data::as_str) else {
             let choices: Vec<&str> = GENERATOR_REGISTRY.iter().map(|entry| entry.name).collect();
             return Err(refusal(
@@ -285,8 +275,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             ));
         };
         let own: Vec<(Data, Data)> = settings
-            .as_map()
-            .unwrap_or(&[])
+            .pairs()
             .iter()
             .filter(|(field, _)| field.as_str() != Some(FileLayout::KIND))
             .cloned()

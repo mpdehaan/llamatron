@@ -111,7 +111,7 @@ const ROUNDING: f64 = 0.5;
 
 /// A step's chosen set as a pattern keeps it: the chosen in the choices' order, or nothing where none is chosen.
 fn in_order(chosen: &Data, choices: &[Plain]) -> Data {
-    let items = chosen.as_list().unwrap_or(&[]);
+    let items = chosen.items();
     let ordered: Vec<Data> =
         choices.iter().map(plain_data).filter(|choice| items.contains(choice)).collect();
     if ordered.is_empty() {

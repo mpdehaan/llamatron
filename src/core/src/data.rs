@@ -60,6 +60,16 @@ impl Data {
         }
     }
 
+    /// A list's items; none where it is no list.
+    pub fn items(&self) -> &[Data] {
+        self.as_list().unwrap_or_default()
+    }
+
+    /// A mapping's pairs, each key with its value, in order; none where it is no mapping.
+    pub fn pairs(&self) -> &[(Data, Data)] {
+        self.as_map().unwrap_or_default()
+    }
+
     /// A whole number, true and false not counted, as Python's is_whole_number has it.
     pub fn as_whole(&self) -> Option<i128> {
         match self {

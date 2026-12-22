@@ -237,7 +237,7 @@ impl Setlist {
                 })?;
             }
             let mut items = Vec::new();
-            for (name, item) in held.as_map().unwrap_or(&[]) {
+            for (name, item) in held.pairs() {
                 let name = name.as_written();
                 let read = setlist
                     .read_item(section, item)
@@ -569,7 +569,7 @@ impl Setlist {
 
 /// Refuse a groove of the set's own named as a factory groove is, before any groove is read, with the name refused.
 fn checked_groove_names(grooves: &Data) -> Result<(), (String, NearestValueError)> {
-    for (name, _) in grooves.as_map().unwrap_or(&[]) {
+    for (name, _) in grooves.pairs() {
         let name = name.as_written();
         if is_factory_groove(&name) {
             let names = llamatron_strings::shown::listed(FACTORY_GROOVE_NAMES);

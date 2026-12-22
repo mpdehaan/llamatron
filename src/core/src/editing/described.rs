@@ -905,7 +905,7 @@ mod tests {
         assert!(panel.set(&LEVEL, Some(LEVEL_HIGHEST)).is_ok());
         assert!(panel.set(&DEPTH, Some(1)).is_ok());
         let written: Vec<Data> =
-            panel.to_data().as_map().unwrap_or(&[]).iter().map(|(name, _)| name.clone()).collect();
+            panel.to_data().pairs().iter().map(|(name, _)| name.clone()).collect();
         let names = [DEPTH.name(), LEVEL.name(), ON.name()].map(Data::text);
         assert_eq!(written, names);
         assert_eq!(labels_shown(&panel.to_data()), [LEVEL_LABEL, ON_LABEL, DEPTH_LABEL]);

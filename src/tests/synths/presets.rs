@@ -159,8 +159,8 @@ impl TypePreset {
     /// Whether the preset plays its notes' pitches: its type is tuned, and its oscillators play no noise.
     fn is_tuned(&self) -> bool {
         let oscillators = self.preset.sound().part(OSCILLATORS);
-        let settings = oscillators.as_map().unwrap_or_default();
-        let plays_noise = settings.iter().any(|(_, value)| value.as_str() == Some(spec::NOISE));
+        let plays_noise =
+            oscillators.pairs().iter().any(|(_, value)| value.as_str() == Some(spec::NOISE));
         let is_type_tuned =
             self.entry.tracking == Tracking::Exact && self.entry.suggested_range.is_some();
         is_type_tuned && !plays_noise
@@ -287,7 +287,7 @@ fn strays(place: &str, data: &Data, rows: &[ResolvedRow]) -> Vec<String> {
         });
         (!is_taken).then(|| format!("{place}: {word} at {value:?}"))
     };
-    data.as_map().unwrap_or_default().iter().filter_map(stray).collect()
+    data.pairs().iter().filter_map(stray).collect()
 }
 
 /// Whether a row takes the value its object holds: one of its choices, or a number of its range; a setting the page does

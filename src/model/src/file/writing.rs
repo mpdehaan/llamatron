@@ -146,7 +146,7 @@ fn block(key: &str, written: &str) -> Vec<String> {
 
 fn keyed(section: &str, items: &Data) -> Vec<String> {
     let mut lines = vec![heading(section)];
-    for (name, item) in items.as_map().unwrap_or(&[]) {
+    for (name, item) in items.pairs() {
         lines.push(format!("{INDENT}{}", setting(&text(name), &braces(item))));
     }
     lines
@@ -162,7 +162,7 @@ fn items(section: &str, listed: Option<&Data>) -> Vec<String> {
 /// A section's items under its heading, one to a line, each a list item in braces or brackets.
 fn listed_items(section: &str, listed: &Data) -> Vec<String> {
     let mut lines = vec![heading(section)];
-    for item in listed.as_list().unwrap_or(&[]) {
+    for item in listed.items() {
         lines.push(format!("{INDENT}{LIST_ITEM}{}", text(item)));
     }
     lines
@@ -213,10 +213,7 @@ fn settings_of<'d>(
     apart: &'d [&str],
 ) -> impl Iterator<Item = &'d (Data, Data)> + 'd {
     let is_apart = |key: &Data| key.as_str().is_some_and(|key| apart.contains(&key));
-    data.as_map()
-        .unwrap_or(&[])
-        .iter()
-        .filter(move |(key, value)| !value.is_null() && !is_apart(key))
+    data.pairs().iter().filter(move |(key, value)| !value.is_null() && !is_apart(key))
 }
 
 /// An object's settings in the order its data holds them, each on a line or a block of its own.
@@ -298,8 +295,7 @@ pub fn dump_file_layout(setlist: &Data) -> String {
 /// A file of settings alone, such as the global settings', as its text: a setting a line, in the data's order.
 pub fn dump_settings(settings: &Data) -> String {
     let lines: Vec<String> = settings
-        .as_map()
-        .unwrap_or(&[])
+        .pairs()
         .iter()
         .map(|(key, value)| format!("{}{NEWLINE}", setting(&text(key), &text(value))))
         .collect();

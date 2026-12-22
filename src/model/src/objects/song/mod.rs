@@ -650,7 +650,7 @@ fn items_from_data<T>(
 /// A song's draws, each by its name, refusing a draw whose name is none of the draws'.
 fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, NearestValueError> {
     let mut read = Vec::new();
-    for (name, draw) in draws.as_map().unwrap_or(&[]) {
+    for (name, draw) in draws.pairs() {
         let is_a_draw = name.as_str().is_some_and(|name| DRAW_NAMES.contains(&name));
         if !is_a_draw {
             let names = DRAW_NAMES.join(messages::MSG_LIST_JOIN);

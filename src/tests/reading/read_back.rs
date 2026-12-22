@@ -46,7 +46,7 @@ fn length(text: &str) -> Rational {
 /// A set's data but the program version Save writes into it.
 fn without_version(setlist: &Setlist) -> Data {
     let version = Data::text(SetlistWords::VERSION);
-    let pairs = setlist.to_data().as_map().unwrap_or(&[]).to_vec();
+    let pairs = setlist.to_data().pairs().to_vec();
     Data::Map(pairs.into_iter().filter(|(key, _)| *key != version).collect())
 }
 
