@@ -57,7 +57,7 @@ use crate::file::constants::file_format::{
 use crate::objects::generators::constants::generators;
 use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::pattern::kit_hits::{HitPlace, KitHit, KitHits};
-use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name};
+use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name, value};
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
@@ -272,21 +272,15 @@ impl Pattern {
         if self.get(&TRACK_TYPE) == TrackType::Kit {
             return !self.hits.on_step(step).is_empty();
         }
-        let at = |row: &str| {
-            self.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())
-        };
-        at(PatternRowWords::DEGREE).is_some()
-            || at(PatternRowWords::GRAB).is_some_and(Data::is_true)
+        value(self, PatternRowWords::DEGREE, step).is_some()
+            || value(self, PatternRowWords::GRAB, step).is_some_and(Data::is_true)
     }
 
     /// Whether a step plays a note, holds one with a tie or sends a CC value.
     pub fn holds_anything(&self, step: usize) -> bool {
-        let at = |row: &str| {
-            self.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())
-        };
         self.has_sound(step)
-            || at(PatternRowWords::TIE).is_some_and(Data::is_true)
-            || CC_ROWS.iter().any(|row| at(row).is_some())
+            || value(self, PatternRowWords::TIE, step).is_some_and(Data::is_true)
+            || CC_ROWS.iter().any(|row| value(self, row, step).is_some())
     }
 
     /// How many steps from a place onward hold anything, which shortening the pattern there would lose.
