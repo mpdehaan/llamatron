@@ -13,7 +13,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_strings::utils::pairs::{lookup, put};
+use llamatron_strings::utils::pairs::{lookup, lookup_mut, put};
 use llamatron_strings::{errors, fill, named};
 
 pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
@@ -153,7 +153,7 @@ impl Scene {
 
     /// The clip in the scene's cell on a track, to change.
     pub fn clip_slot_mut(&mut self, track: TrackId) -> Option<&mut ClipSlot> {
-        self.clip_slots.iter_mut().find(|(found, _)| *found == track).map(|(_, clip)| clip)
+        lookup_mut(&mut self.clip_slots, &track)
     }
 
     /// Follows a rename through the scene: its scale, its groove, its generators, and its clips.

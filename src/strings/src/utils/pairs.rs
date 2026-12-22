@@ -19,7 +19,7 @@ where
 }
 
 /// The value beside a key in a table of pairs, to change it in its place.
-pub(crate) fn lookup_mut<'table, Key, Value, Wanted>(
+pub fn lookup_mut<'table, Key, Value, Wanted>(
     pairs: &'table mut [(Key, Value)],
     key: &Wanted,
 ) -> Option<&'table mut Value>

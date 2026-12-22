@@ -29,7 +29,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::utils::pairs::lookup;
+use llamatron_strings::utils::pairs::{lookup, lookup_mut};
 use llamatron_strings::{errors, named};
 
 use self::generator_order::order_step;
@@ -361,8 +361,7 @@ impl Setlist {
     }
 
     pub(crate) fn item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
-        let held = self.sections.iter_mut().find(|held| held.section == section)?;
-        held.items.as_mut()?.iter_mut().find(|(found, _)| found == name).map(|(_, item)| item)
+        lookup_mut(self.section_items_mut(section)?, name)
     }
 
     /// Add an item at the end of its section, which the set then holds even where its file left the section out;
