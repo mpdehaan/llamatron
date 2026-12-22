@@ -412,6 +412,14 @@ impl Transport {
         self.test_clock = Some(clock.clone());
     }
 
+    /// The sender just started given the test's clock, where a test gave one.
+    #[cfg(feature = "testing")]
+    fn give_sender_test_clock(&mut self) {
+        if let (Some(sender), Some(clock)) = (self.sender.as_mut(), &self.test_clock) {
+            sender.use_test_clock(clock.clone());
+        }
+    }
+
     /// The seed of the play now or last, which its draws take, or None before the first play.
     #[cfg(feature = "testing")]
     pub fn play_seed(&self) -> Option<i64> {
@@ -579,12 +587,9 @@ impl Transport {
                     wanted.push(port);
                 }
             }
-            let mut sender = BackendSender::start(&wanted)?;
+            self.sender = Some(BackendSender::start(&wanted)?);
             #[cfg(feature = "testing")]
-            if let Some(clock) = &self.test_clock {
-                sender.use_test_clock(clock.clone());
-            }
-            self.sender = Some(sender);
+            self.give_sender_test_clock();
             self.ports = wanted;
         }
         let setlist = document.setlist();
