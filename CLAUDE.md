@@ -105,7 +105,6 @@ This section comes before every rule but the section above.
 
 **MUST NOT**
 - Part of a feature MUST NOT reach `main`: a feature lands whole, shown working by a test of what a person sees or hears, with its documents.
-- A refactoring MUST NOT add net lines to `src/` outside tests (`git diff --numstat`), unless it adds a feature the user asked for.
 - Claude MUST NOT work around a rule or a check by widening a visibility, leaving an old path open, raising a limit or adding an exception; where a check misreads correct code, fix how the check reads it.
 - Claude MUST NOT open a picture to prove a change meant to leave the look alone: the picture and description comparisons prove it.
 
