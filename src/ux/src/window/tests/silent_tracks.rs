@@ -109,6 +109,15 @@ fn set_with_on_fluidsynth(count: usize) -> Document {
     document
 }
 
+/// The tests' set, its song's first track playing through an external MIDI device.
+pub(super) fn set_playing_through(device: &str) -> Document {
+    let mut document = set_with_on_fluidsynth(0);
+    if let Some(first) = tracks(&document).first() {
+        change_instrument(&mut document, *first, |held| play_through_device(held, device));
+    }
+    document
+}
+
 /// The tests' set, two tracks playing through FluidSynth and one through each of two devices not connected.
 fn set_of_silent_tracks() -> Document {
     let mut document = set_with_on_fluidsynth(SEVERAL);
@@ -144,7 +153,7 @@ fn open(path: &Path) -> UiDescriptionReader {
 }
 
 /// The dialog open says each line under a title, and ENTER on its OK closes it.
-fn assert_told(reader: &mut UiDescriptionReader, title: &str, lines: &[&str]) {
+pub(super) fn assert_told(reader: &mut UiDescriptionReader, title: &str, lines: &[&str]) {
     assert_eq!(reader.subwindow_title(), Some(title));
     assert_eq!(reader.subwindow_rows(), lines);
     reader.press(Key::Enter);

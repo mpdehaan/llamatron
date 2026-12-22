@@ -222,6 +222,19 @@ impl HeldKeys {
         }
     }
 
+    /// Let every key sounding go and silence the keys' built-in sound; an output the safety guard has muted sounds again.
+    pub(crate) fn silence(&mut self) {
+        self.release_all();
+        if let Some(sender) = self.sender.as_mut() {
+            sender.silence(&[]);
+        }
+    }
+
+    /// Whether the safety guard has muted the keys' output since last asked.
+    pub(crate) fn take_newly_muted(&self) -> bool {
+        self.sender.as_ref().is_some_and(BackendSender::take_newly_muted)
+    }
+
     /// Let a key go, where it sounds, ending the note it sounds.
     pub fn release(&mut self, key: u8) {
         let Some(held) = self.held(key) else { return };

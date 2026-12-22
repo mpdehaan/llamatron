@@ -171,6 +171,13 @@ impl PortOutput {
         }
     }
 
+    /// Stop every voice the daemon's own engine plays and clear its safety guard's mute; a port to a device has none.
+    pub(crate) fn silence_voices(&mut self) {
+        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Fluid { shared } = self {
+            shared.send(AudioCommand::Silence);
+        }
+    }
+
     /// Close the port; a recording keeps only what was delivered, in the order of its moments.
     pub fn close(&mut self) {
         if let PortOutput::Recording { sent, scheduled: true } = self {

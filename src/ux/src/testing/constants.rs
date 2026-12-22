@@ -40,6 +40,8 @@ pub const SHORT_SET: &str = "short_set.yml";
 pub const AT_ONCE_FOLDERS: [&str; 2] = ["at_once_first", "at_once_second"];
 /// The folders under the exports' that two WAV exports of one song, one after the other, go to, one each.
 pub const FRESH_FOLDERS: [&str; 2] = ["fresh_first", "fresh_second"];
+/// The folder under the exports' that the WAV of a mix far too loud would go to.
+pub const SILENCED_FOLDER: &str = "silenced";
 /// The folder under the exports' that the clips of scenes without a name go to.
 pub const SCENE_NAMES_FOLDER: &str = "scene_names";
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.

@@ -390,11 +390,11 @@ impl Playback {
         self.transport.stop_all();
     }
 
-    /// The emergency stop: everything stopped, every key of a MIDI keyboard let go, and every channel the instruments
-    /// use silenced; what to say of it.
+    /// The emergency stop: everything stopped, every key of a MIDI keyboard let go, every channel the instruments use
+    /// silenced, and every output the safety guard has muted sounding again; what to say of it.
     pub fn silence(&mut self, document: &Document) -> String {
-        self.stop();
-        self.keys.release_all();
+        self.preview.silence();
+        self.keys.silence();
         self.transport.silence_everything(document)
     }
 
@@ -403,14 +403,26 @@ impl Playback {
         self.transport.take_ended()
     }
 
-    /// Keep what plays and what the preview plays ahead, hearing the edits made meanwhile, and give the MIDI keyboard's
-    /// keys the sound as edited; what to say of an edit that
-    /// cannot be heard, if anything.
+    /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, and give the MIDI keyboard's
+    /// keys the sound as edited; what to say of an output the safety guard has muted or of an edit that cannot be
+    /// heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let song_message = self.transport.tick(document);
         let preview_message = self.preview.tick(document);
         self.keys.follow(document);
-        song_message.or(preview_message)
+        let muted_message =
+            self.take_newly_muted().then(|| messages::MSG_OUTPUT_SILENCED.to_string());
+        muted_message.or(song_message).or(preview_message)
+    }
+
+    /// Whether the safety guard has muted an output since last asked: the song's, the preview's or the keys'.
+    fn take_newly_muted(&self) -> bool {
+        let muted = [
+            self.transport.take_newly_muted(),
+            self.preview.take_newly_muted(),
+            self.keys.take_newly_muted(),
+        ];
+        muted.contains(&true)
     }
 }
 

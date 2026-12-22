@@ -78,5 +78,6 @@ The sound plays through the computer's default audio output, unless
 used mostly on macOS, so sound problems on Linux or Windows are most likely in
 the sound card's driver.
 
-Very loud sounds are limited to protect ears and speakers. `Ctrl+T` silences
-everything.
+Very loud sounds are limited to protect ears and speakers. A mix that stays far
+too loud silences the output, and the status line says so. `Ctrl+T` silences
+everything and brings the output back.

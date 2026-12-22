@@ -9,13 +9,13 @@
 //! - Sending: the real-time sender (sending.rs), sending llamatron's events on time through MIDI and the built-in
 //!   synths alike.
 
-use crate::audio::player::AudioStream;
+use crate::audio::player::{is_muted, AudioStream};
 
 pub mod sending;
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -156,19 +156,19 @@ pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
-/// and what the window shows of dropouts.
+/// what the window shows of dropouts, and whether the safety guard has muted the output; until the sender closes, which
+/// lets go of its end of the channel.
 pub(crate) fn start_reporter(
     player: &AudioStream,
     answers: OnBackendAnswer,
-    reporting: Arc<AtomicBool>,
+    closed: Receiver<()>,
 ) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
     let budget = player.block as f64 / player.rate;
     std::thread::spawn(move || {
         let mut last_busy = statistics.busy_ns.load(Ordering::Relaxed);
         let mut last_time = crate::audio::clock::now();
-        while reporting.load(Ordering::Relaxed) {
-            std::thread::sleep(REPORT_EVERY);
+        while closed.recv_timeout(REPORT_EVERY) == Err(RecvTimeoutError::Timeout) {
             let now = crate::audio::clock::now();
             let busy = statistics.busy_ns.load(Ordering::Relaxed);
             let load = (busy - last_busy) as f64
@@ -321,7 +321,7 @@ impl OfflineRenderer {
 }
 
 /// Render everything scheduled in an engine for some seconds, answering with the samples, left and right in turn,
-/// their loudest, and the voices and faults the safety guard stopped.
+/// their loudest, the voices and faults the safety guard stopped, and whether it ended muting the output.
 fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
     let mut samples = Vec::with_capacity(frames * STEREO);
@@ -340,6 +340,7 @@ fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
         peak: peak as f64,
         runaways: engine.counts.runaways,
         faults: engine.guard.faults,
+        is_muted: is_muted(engine),
         samples,
     })
 }

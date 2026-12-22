@@ -9,6 +9,8 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+#[cfg(feature = "testing")]
+use std::sync::Mutex;
 use std::sync::{mpsc, Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -57,13 +59,29 @@ const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
 /// level match, 2026-12-14: raised from 0.55).
 pub const FLUIDSYNTH_GAIN: f64 = 0.8;
 
-/// The computer's MIDI output ports by their shown names; none while the sound is silent, so that no test's screen
-/// depends on the computer.
+/// The computer's MIDI output ports by their shown names; while the sound is silent those a test connected, so that no
+/// test's screen depends on the computer.
 #[cfg(target_os = "macos")]
 pub fn output_port_names() -> Vec<String> {
     match sound_output() {
         SoundOutput::Device(_) => destination_names(),
+        #[cfg(feature = "testing")]
+        SoundOutput::Silent => TEST_PORTS.lock().map(|ports| ports.clone()).unwrap_or_default(),
+        #[cfg(not(feature = "testing"))]
         SoundOutput::Silent => Vec::new(),
+    }
+}
+
+/// The MIDI output ports a test connected, which stand for the computer's.
+#[cfg(feature = "testing")]
+static TEST_PORTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Connect these MIDI output ports alone, by their names, for the rest of a test's run: what is sent to them is only
+/// recorded.
+#[cfg(feature = "testing")]
+pub fn connect_test_ports(names: &[&str]) {
+    if let Ok(mut ports) = TEST_PORTS.lock() {
+        *ports = names.iter().map(|name| name.to_string()).collect();
     }
 }
 
@@ -125,20 +143,27 @@ pub struct BackendSender {
 }
 
 /// The built-in synths' and FluidSynth's latest load report: the share of the time the audio callback was busy, as the
-/// bits of a float, and how many dropouts the sound card has reported, each kept in an atomic so that no lock is taken.
+/// bits of a float, how many dropouts the sound card has reported, whether the safety guard has muted the output, and
+/// whether that has still to be told; each in an atomic so that no lock is taken.
 #[derive(Default)]
 pub struct SynthLoad {
     busy_bits: AtomicU64,
     dropouts: AtomicU64,
     reported: AtomicBool,
+    is_muted: AtomicBool,
+    has_newly_muted: AtomicBool,
 }
 
 impl SynthLoad {
-    /// Keep a load report's figures.
+    /// Store a load report's figures.
     fn take(&self, report: &LoadReport) {
         self.busy_bits.store(report.load.to_bits(), Ordering::Relaxed);
         self.dropouts.store(report.dropouts, Ordering::Relaxed);
         self.reported.store(true, Ordering::Relaxed);
+        let was_muted = self.is_muted.swap(report.muted, Ordering::Relaxed);
+        if report.muted && !was_muted {
+            self.has_newly_muted.store(true, Ordering::Relaxed);
+        }
     }
 
     /// The share of the time the callback was busy and the dropouts so far, or None before the first report.
@@ -205,9 +230,17 @@ impl BackendSender {
     }
 
     /// The synths' latest load: the share of the time the audio callback was busy and the dropouts so far, or None before
-    /// the first report.
+    /// the first report; none while the sound is silent, so that no test's screen depends on the computer.
     pub fn synth_load(&self) -> Option<(f64, u64)> {
-        self.load.latest()
+        match sound_output() {
+            SoundOutput::Device(_) => self.load.latest(),
+            SoundOutput::Silent => None,
+        }
+    }
+
+    /// Whether the safety guard has muted the output since last asked, for the status that says so.
+    pub(crate) fn take_newly_muted(&self) -> bool {
+        self.load.has_newly_muted.swap(false, Ordering::Relaxed)
     }
 
     /// The seconds since the timeline's zero, the clock the events' seconds are on: a test's clock where it gave one.

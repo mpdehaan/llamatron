@@ -344,6 +344,17 @@ impl PatternPreview {
         self.playing = None;
     }
 
+    /// Silence the preview's built-in sound; an output the safety guard has muted sounds again.
+    pub(crate) fn silence(&mut self) {
+        self.stop();
+        self.transport.silence_channels(&[]);
+    }
+
+    /// Whether the safety guard has muted the preview's output since last asked.
+    pub(crate) fn take_newly_muted(&self) -> bool {
+        self.transport.take_newly_muted()
+    }
+
     /// Hear an edit to the set made while the preview plays, once it has settled, by playing a copy made afresh; and plan
     /// ahead. What the status line says of an edit that cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {

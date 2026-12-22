@@ -115,10 +115,15 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
 /// The mixers' page on the first submixer's tab.
 pub fn on_first_mixer() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
+    open_first_mixer(&mut reader);
+    reader
+}
+
+/// Open the mixers' page on the first submixer's tab.
+pub fn open_first_mixer(reader: &mut UiDescriptionReader) {
     assert!(reader.click_mode(PageName::MIXERS), "the Mixers mode is shown");
     let first = reader.sidebar_rows().first().cloned().expect("the sidebar lists the mixers");
     assert!(reader.click(&first, UiClickCount::Single), "the first mixer's page opens");
-    reader
 }
 
 /// The key that steps a Chords' Mode from the one it starts in to Progression.

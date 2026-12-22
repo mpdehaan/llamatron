@@ -161,6 +161,7 @@ pub const MSG_STOPPED: &str = "stopped";
 pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playing: {problem}";
 pub const MSG_LIVE_EDIT_NEEDS_A_DEVICE: &str = "the edit plays through a MIDI device not open yet, so it is heard from the next launch";
 pub const MSG_SILENCED: &str = "silenced {channels} channels on {devices} devices";
+pub const MSG_OUTPUT_SILENCED: &str = "the output was silenced because the mix was far too loud: Ctrl+T brings it back";
 pub const MSG_NOTHING_TO_SILENCE: &str = "no instrument has a connected device to silence";
 pub const MSG_GROOVE_NOTE: &str = "  Each cell is {cell} of a whole note. An amount is a percentage of a cell: + plays late, - plays early.";
 pub const MSG_GROOVE_REPEATS_NOTE: &str = "  The row repeats from the start of each scene, and a note takes the amount of the cell its time falls in.";

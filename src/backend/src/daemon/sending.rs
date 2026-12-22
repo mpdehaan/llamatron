@@ -6,11 +6,10 @@
 //!
 //! The first request opens it on its ports, each a MIDI output, a group of sixteen built-in instruments or FluidSynth.
 //! The sound card's stream opens only where a built-in or FluidSynth port asks for it; a silent sender plays it on a
-//! clock of its own, reports no load, and records what its MIDI and FluidSynth ports would send. It answers ready or failed, then takes the events to send, taking them back,
-//! stopping, silencing, the instruments' sounds and the mixers, until told to close, which it answers with what it
-//! sent and its timing.
+//! clock of its own and records what its MIDI and FluidSynth ports would send. It answers ready or failed, then takes
+//! the events to send, taking them back, stopping, silencing, the instruments' sounds and the mixers, until told to
+//! close, which it answers with what it sent and its timing.
 
-use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 use std::sync::{mpsc, Arc, Mutex};
 
@@ -198,18 +197,16 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     );
     tell(answers, BackendAnswer::Ready { rate: opened.rate, delay: opened.delay });
     let OpenResult { mut player, hits, engine, rate, delay } = opened;
-    let reporting = Arc::new(AtomicBool::new(true));
-    // A silent stream's load is heard by no one, and its reporter's wait would hold up every close.
-    let reported = player.as_ref().filter(|_| setup.output != SoundOutput::Silent);
+    let (reporting, closed_inbox) = mpsc::channel();
     let reporter =
-        reported.map(|player| start_reporter(player, answers.clone(), reporting.clone()));
+        player.as_ref().map(|player| start_reporter(player, answers.clone(), closed_inbox));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut sender = SenderSession { ports: &setup.ports, player: &mut player, hits: &hits, rate };
     let closed = take_until_closed(requests, &commands, &mut sender);
     drop(commands);
     let _ = thread.join();
-    reporting.store(false, std::sync::atomic::Ordering::Relaxed);
+    drop(reporting);
     if let Some(reporter) = reporter {
         let _ = reporter.join();
     }

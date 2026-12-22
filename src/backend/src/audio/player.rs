@@ -606,11 +606,13 @@ impl Callback {
         statistics.dropped.store(counts.dropped_notes, Ordering::Relaxed);
         statistics.voices.store(counts.voices, Ordering::Relaxed);
         statistics.faults.store(self.engine.guard.faults, Ordering::Relaxed);
-        statistics.muted.store(
-            self.engine.guard.is_muted() || self.engine.right_guard.is_muted(),
-            Ordering::Relaxed,
-        );
+        statistics.muted.store(is_muted(&self.engine), Ordering::Relaxed);
     }
+}
+
+/// Whether a side's safety guard has muted an engine's output.
+pub(crate) fn is_muted(engine: &AudioEngine) -> bool {
+    engine.guard.is_muted() || engine.right_guard.is_muted()
 }
 
 #[cfg(test)]

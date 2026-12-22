@@ -45,6 +45,7 @@ mod scene_names;
 mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;
+mod silenced_output;
 mod silent_tracks;
 mod song_wizard;
 mod sound_picker;

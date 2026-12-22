@@ -271,7 +271,8 @@ fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
 }
 
 /// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
-/// right in turn; refused if the renderer answers that anything failed.
+/// right in turn; refused if the renderer answers that anything failed, or that the safety guard ended muting the
+/// output of a mix far too loud.
 fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
     let failed = |answer: &str| {
         PlaybackError::new(named(
@@ -298,11 +299,14 @@ fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
         return Err(failed(&failure.reason));
     }
     let rendered = answers.iter().find_map(|answer| match answer {
-        BackendAnswer::Rendered(report) => Some(report.samples()),
+        BackendAnswer::Rendered(report) => Some(report),
         _ => None,
     });
-    let samples = rendered.ok_or_else(|| failed(""))?;
-    Ok(samples.iter().map(|sample| f64::from(*sample)).collect())
+    let rendered = rendered.ok_or_else(|| failed(""))?;
+    if rendered.is_muted {
+        return Err(PlaybackError::new(errors::ERR_WAV_SILENCED.to_string()));
+    }
+    Ok(rendered.samples().iter().map(|sample| f64::from(*sample)).collect())
 }
 
 /// The failure an answer of the renderer reports, or None for an answer that reports none.

@@ -216,25 +216,40 @@ impl Transport {
         self.previewing = false;
     }
 
-    /// The emergency stop: note offs, all notes off and all sound off on every channel the instruments use; what the status
-    /// line says.
+    /// The emergency stop: note offs, all notes off and all sound off on every channel the instruments use, their devices
+    /// opened where they are not open yet, and the built-in sound silenced; what the status line says.
     pub fn silence_everything(&mut self, document: &Document) -> String {
+        self.stop_all();
         let channels = channels_in_use(document);
         if channels.is_empty() {
+            self.silence_channels(&channels);
             return messages::MSG_NOTHING_TO_SILENCE.to_string();
         }
-        self.stop_all();
-        let mut devices: Vec<&String> = channels.iter().map(|(port, _)| port).collect();
-        devices.sort();
+        let mut devices: Vec<OpenedPort> =
+            channels.iter().map(|(port, _)| opened_port(port)).collect();
         devices.dedup();
-        let said = named(
-            messages::MSG_SILENCED,
-            &[(fill::CHANNELS, channels.len().into()), (fill::DEVICES, devices.len().into())],
-        );
-        if let Some(sender) = self.sender.as_mut() {
-            sender.silence(&channels);
+        let device_count = devices.len();
+        if let Err(problem) = self.open_ports(devices) {
+            return problem.into_message();
         }
-        said
+        self.silence_channels(&channels);
+        named(
+            messages::MSG_SILENCED,
+            &[(fill::CHANNELS, channels.len().into()), (fill::DEVICES, device_count.into())],
+        )
+    }
+
+    /// Silence channels of the open ports, and the built-in sound whatever the channels; an output the safety guard has
+    /// muted sounds again.
+    pub(crate) fn silence_channels(&mut self, channels: &[(String, i64)]) {
+        if let Some(sender) = self.sender.as_mut() {
+            sender.silence(channels);
+        }
+    }
+
+    /// Whether the safety guard has muted the output since last asked.
+    pub(crate) fn take_newly_muted(&self) -> bool {
+        self.sender.as_ref().is_some_and(BackendSender::take_newly_muted)
     }
 
     /// Whether the sender ended by itself while something played, which only a bug does: the player and the sender are
@@ -400,6 +415,13 @@ impl Transport {
         routes.iter().all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
     }
 
+    /// Whether a running sender is open on a port, by its name, for a test of what a device is sent.
+    #[cfg(feature = "testing")]
+    pub fn is_open_on(&self, port: &str) -> bool {
+        self.sender.as_ref().is_some_and(BackendSender::is_running)
+            && self.ports.iter().any(|open| open.name == port)
+    }
+
     /// Draw each new play's seed from one seeded from this, so that a test of a random outcome plays the same each time.
     #[cfg(feature = "testing")]
     pub fn seed_plays(&mut self, seed: i64) {
@@ -555,6 +577,30 @@ impl Transport {
         Some(question(player, sender.now()))
     }
 
+    /// Have a sender running that is open on ports: the one there is where it is open on them all, else one started
+    /// afresh on them and on those it was open on, what played ended.
+    fn open_ports(&mut self, ports: Vec<OpenedPort>) -> Result<(), PlaybackError> {
+        let is_running = self.sender.as_ref().is_some_and(BackendSender::is_running);
+        if is_running && ports.iter().all(|port| self.ports.contains(port)) {
+            return Ok(());
+        }
+        if let Some(mut sender) = self.sender.take() {
+            sender.close();
+        }
+        self.player = None;
+        let mut wanted = self.ports.clone();
+        for port in ports {
+            if !wanted.contains(&port) {
+                wanted.push(port);
+            }
+        }
+        self.sender = Some(BackendSender::start(&wanted)?);
+        #[cfg(feature = "testing")]
+        self.give_sender_test_clock();
+        self.ports = wanted;
+        Ok(())
+    }
+
     /// A score of a document's current song through the routes given, with the sender open on their ports and the player
     /// holding it; the sender's clock now.
     fn ready_on(
@@ -575,24 +621,7 @@ impl Transport {
             }
         }
         ports.sort_by(|a, b| a.name.cmp(&b.name));
-        if self.sender.as_ref().is_none_or(|sender| !sender.is_running())
-            || ports.iter().any(|port| !self.ports.contains(port))
-        {
-            if let Some(mut sender) = self.sender.take() {
-                sender.close();
-            }
-            self.player = None;
-            let mut wanted = self.ports.clone();
-            for port in ports {
-                if !wanted.contains(&port) {
-                    wanted.push(port);
-                }
-            }
-            self.sender = Some(BackendSender::start(&wanted)?);
-            #[cfg(feature = "testing")]
-            self.give_sender_test_clock();
-            self.ports = wanted;
-        }
+        self.open_ports(ports)?;
         let setlist = document.setlist();
         let song = document.song();
         let score = PlayableSong::new(setlist, song, &routes, self.seed)?;

@@ -61,7 +61,7 @@ use crate::window::tests::choose;
 /// The keys played, by their note numbers: middle C, and the E and G above it; and how hard they are struck.
 const C: u8 = 60;
 const E: u8 = 64;
-const G: u8 = 67;
+pub(crate) const G: u8 = 67;
 const D: u8 = 62;
 const VELOCITY: u8 = 100;
 /// The channel the keyboard sends on, counted from 0, and another the set may hear alone, counted from 1.
@@ -71,7 +71,7 @@ const OTHER_CHANNEL: i64 = 2;
 const CHORDS_ON: bool = true;
 
 /// A key pressed, as a keyboard sends it.
-fn pressed(note: u8) -> KeyMessage {
+pub(crate) fn pressed(note: u8) -> KeyMessage {
     KeyMessage::from_bytes(&[NOTE_ON | SENT_CHANNEL, note, VELOCITY]).expect("a note on")
 }
 

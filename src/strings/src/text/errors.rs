@@ -266,6 +266,7 @@ pub static ERR_TRACKS_NEED_DEVICE: &[&str] = &[
     "{count} tracks cannot play: MIDI device ({{device}}) is not connected",
 ];
 pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
+pub const ERR_WAV_SILENCED: &str = "the output was silenced because the mix was far too loud, so no file was written";
 pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on an instrument's Engine tab";
 pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its name; the ports are: {names}";
 pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels, and the song has {total} tracks: {names}";

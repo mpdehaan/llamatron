@@ -281,8 +281,12 @@ impl SenderLoop {
         }
     }
 
-    /// A note off for every note, then all notes off and all sound off, on each (port, channel): the emergency stop.
+    /// The emergency stop: a note off for every note, then all notes off and all sound off, on each (port, channel), and
+    /// every built-in and FluidSynth voice stopped, an output the safety guard muted sounding again.
     pub(crate) fn silence(&mut self, channels: &[(usize, u8)]) {
+        for output in &mut self.outputs {
+            output.silence_voices();
+        }
         for (port, channel) in channels {
             if *port >= self.outputs.len() {
                 continue;
