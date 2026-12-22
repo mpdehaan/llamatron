@@ -9,6 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::rows_address::RowsAddress;
+use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -78,15 +79,26 @@ impl SetSession {
         track.is_some_and(|track| track.own_instrument().other_track().is_none())
     }
 
-    /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
-    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's Instrument page with a sound of its own.
+    /// Whether the page shown has something of its own to listen to, so that Listen stands beside Play and Listen and
+    /// Stop stand under it: a clip's, a pattern's, a scale's, or a track's Instrument page with a sound of its own.
     pub fn is_listened_to(&self) -> bool {
         self.navigation.trail().top().address.is_listened_to() || self.has_own_sound()
     }
 
-    /// Play the song by where the person is, as Space does, never listening: on Arrange, from the scene the cursor is
-    /// on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else on Arrange, from its
-    /// first scene. On a scene's page, from that scene; nothing on any other page.
+    /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
+    /// Listen plays; Play beside a Listen while the song plays, and anywhere else, as Loop, while anything does.
+    pub fn is_on(&self, request: PlaybackRequest) -> bool {
+        match request {
+            PlaybackRequest::Listen => self.playback.is_listening(),
+            PlaybackRequest::Play if self.is_listened_to() => self.playback.is_song_playing(),
+            PlaybackRequest::Play | PlaybackRequest::Loop => self.playback.is_playing(),
+            PlaybackRequest::Stop | PlaybackRequest::Silence => false,
+        }
+    }
+
+    /// Play the song by where the person is, never listening: on Arrange, from the scene the cursor is on; the clip the
+    /// cursor is on, once on its own, and nothing on an empty cell; anywhere else on Arrange, from its first scene. On a
+    /// scene's page, from that scene; on any other page, from its first scene, in place of a Listen.
     pub fn play(&mut self) -> Started {
         let visit = self.navigation.trail().top();
         match (visit.address.clone(), visit.cursor.clone()) {
@@ -99,7 +111,10 @@ impl SetSession {
             }
             (PageAddress::Arrange, _) => self.play_from_first_scene(),
             (PageAddress::Scene { scene }, _) => self.play_from_scene_of(scene),
-            _ => None,
+            _ => {
+                self.playback.stop();
+                self.play_from_first_scene()
+            }
         }
     }
 
@@ -256,13 +271,13 @@ impl SetSession {
         self.play_scene(index)
     }
 
-    /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
-    /// bar's strip shows no "playing from" (the user, 2026-12-15); a scene waiting for the next bar says so.
-    /// Play the song from its first scene, as a launch and Play on Arrange's corner do.
+    /// Play the song from its first scene, as a launch, Play on Arrange's corner and Play on a page of no scene do.
     pub(crate) fn play_from_first_scene(&mut self) -> Started {
         self.play_scene(FIRST_SCENE)
     }
 
+    /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
+    /// bar's strip shows no "playing from"; a scene waiting for the next bar says so.
     fn play_scene(&mut self, index: usize) -> Started {
         let started = self.playback.play_from_scene(&self.document, index);
         let at_once = Playback::playing_from(index);

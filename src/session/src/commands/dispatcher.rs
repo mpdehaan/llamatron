@@ -86,6 +86,11 @@ impl CommandDispatcher {
         command.availability(&self.context)
     }
 
+    /// Whether a command's keys reach it where the person is, wherever it can be used.
+    pub fn is_keyed(&self, command: Command) -> bool {
+        command.is_keyed(&self.context)
+    }
+
     /// Where the keys go.
     pub fn keys_in(&self) -> KeyScope {
         self.keys_in
@@ -115,7 +120,7 @@ impl CommandDispatcher {
     fn is_reached(&self, command: Command) -> bool {
         !command.is_behind_dialog(&self.context)
             && command.scope().is_some_and(|scope| self.reaches(scope))
-            && command.is_keyed(&self.context)
+            && self.is_keyed(command)
             && !self.keys(command).iter().any(|key| self.is_typed(*key))
     }
 
@@ -222,9 +227,7 @@ impl CommandDispatcher {
                 }
             }
             CommandAction::Navigate(to) => host.navigate(to, step_by(key)),
-            CommandAction::Playback(
-                PlaybackRequest::Play | PlaybackRequest::Listen | PlaybackRequest::Loop,
-            ) if host.session().playback.is_playing() => {
+            CommandAction::Playback(request) if host.session().is_on(request) => {
                 host.session().stop();
             }
             CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),

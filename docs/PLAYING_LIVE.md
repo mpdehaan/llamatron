@@ -13,13 +13,20 @@ Ableton Live.
 | A scene's name | Plays the song from this scene, or stops it |
 | A clip | Plays this clip once on its own, or stops it |
 
-A click on a scene's or a clip's play button does the same. On Arrange and a
-scene's page, Play in the top bar plays what `Space` plays, and a click on it
-while the song plays stops it. Stop in the top bar stops the song from any
-page. `Space` plays and stops the song only on
-Arrange and a scene's page. Elsewhere, `L` starts and stops a listen to the
-clip, pattern, scale or instrument on the page ([Arrange](ARRANGE.md#keys)
-lists every key). `Ctrl+T` silences everything from any page.
+A click on a scene's or a clip's play button does the same.
+
+Play in the top bar starts the song from any page, and the page stays open. On
+Arrange and a scene's page it plays what `Space` plays. On every other page it
+plays the song from the first scene. A click on Play while the song plays
+stops it, and so does Stop. `Space` plays and stops the song only on Arrange
+and a scene's page.
+
+On the page of a clip, a pattern, a scale or an instrument, Listen is next to
+Play, and `L` does the same as Listen. Listen plays what is on the page, and
+stops while it is lit. Play and Listen take each other's place: a click on
+Listen while the song plays stops the song and plays what is on the page.
+[Arrange](ARRANGE.md#keys) lists every key. `Ctrl+T` silences everything from
+any page.
 
 While something plays, a launch waits for the next bar. With nothing playing,
 it starts at once. A scene or clip shorter than a bar hands over at its end.

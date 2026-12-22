@@ -5,7 +5,8 @@
 // one (an icon and a text after it, "← Esc"), and its title beside it; what it does and its key
 // under the pointer; greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any
 // other (Save while nothing is unsaved), lit where it is on already, ringed where the keys' cursor is on it; a gap
-// before each group. A press sends the action; whether it does anything is Rust's to say.
+// before each group. A press sends the action; whether it does anything is Rust's to say. Each button's element is its
+// action's own (its key), so that a button the top bar hides leaves no other hidden once the bar's buttons change.
 import { AvailabilityValues, type Command, type UiBarButton, type UiButtonFace } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 
@@ -33,7 +34,7 @@ export function ButtonBar({ buttons, cursor = null }: { buttons: UiBarButton[]; 
     <nav class="button-bar">
       {buttons.map((button) => {
         return (
-          <span class={buttonClass(button, cursor)} data-action={button.action} title={button.hint}>
+          <span key={button.action} class={buttonClass(button, cursor)} data-action={button.action} title={button.hint}>
             {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
             {button.face && (
               <span class="button-face">

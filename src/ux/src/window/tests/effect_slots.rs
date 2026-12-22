@@ -10,11 +10,11 @@ use llamatron_model::commands::command::Command;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::labels::PageName;
 use llamatron_strings::synths::{MSG_BYPASS_LABEL, MSG_FX_TAB};
 
 use crate::description::details::{UiColumnGroupDescription, UiFieldControl, UiFieldDescription};
 use crate::testing::constants::TEST_TRACK;
+use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
@@ -77,15 +77,6 @@ fn on_instruments_fx_tab() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_FX_TAB, UiClickCount::Single));
-    reader
-}
-
-/// The mixers' page on the first submixer's tab.
-fn on_first_mixer() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode(PageName::MIXERS), "the Mixers mode is shown");
-    let first = reader.sidebar_rows().first().cloned().expect("the sidebar lists the mixers");
-    assert!(reader.click(&first, UiClickCount::Single), "the first mixer's page opens");
     reader
 }
 

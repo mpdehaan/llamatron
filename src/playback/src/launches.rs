@@ -101,6 +101,22 @@ impl Playback {
         self.transport.is_playing() || self.preview.is_playing()
     }
 
+    /// Whether a Listen plays: a pattern, an instrument, a scale or a sound in the preview, or one clip looping, which
+    /// a Listen and Arrange's Loop start alike.
+    pub fn is_listening(&self) -> bool {
+        self.preview.playing().is_some_and(PreviewSource::is_listen) || self.is_clip_looping()
+    }
+
+    /// Whether the song, a scene or a clip of it plays, but a clip listened to.
+    pub fn is_song_playing(&self) -> bool {
+        self.transport.is_playing() && !self.is_clip_looping()
+    }
+
+    /// Whether one clip loops on its own.
+    fn is_clip_looping(&self) -> bool {
+        matches!(self.transport.looping_clips().as_slice(), [_])
+    }
+
     /// Where a pattern plays now: in the pattern's Listen, else in a playing clip that plays it.
     pub fn playing_place(&self, pattern: &str) -> Option<PlayingPlace> {
         let place = self.preview.playing_place(pattern);
@@ -161,7 +177,8 @@ impl Playback {
         })
     }
 
-    /// Loop a scene's clip on a track on its own, to listen to it; a front end asks `clip_refusal` first.
+    /// Loop a scene's clip on a track on its own, to listen to it, after stopping whatever plays; a front end asks
+    /// `clip_refusal` first.
     pub fn listen_to_clip(
         &mut self,
         document: &Document,
@@ -175,6 +192,7 @@ impl Playback {
         ];
         let message = named(messages::MSG_LISTENING, &words);
         let launch = ClipLaunch { scene: index, tracks: vec![track], forever: true };
+        self.stop();
         self.play_through(document, (&clip, &message), |transport| {
             transport.play_clips(document, launch)
         })
@@ -234,7 +252,8 @@ impl Playback {
     }
 
     /// Listen to a pattern on its own, again and again, as every front end's Listen does: an instrument's preview pattern
-    /// through its instrument, any other through the instrument it is heard on; answered with what to say.
+    /// through its instrument, any other through the instrument it is heard on, in place of the song where it plays;
+    /// answered with what to say.
     pub fn listen_to_pattern(
         &mut self,
         document: &Document,
@@ -247,6 +266,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
         }
+        self.transport.stop_all();
         self.preview.play_pattern(document, listened)?;
         Ok(match self.preview.scale() {
             None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
@@ -295,7 +315,8 @@ impl Playback {
     }
 
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
-    /// Preview Instrument (1485 B); answered with what to say, in the words a pattern's Listen says.
+    /// Preview Instrument (1485 B), in place of the song where it plays; answered with what to say, in the words a
+    /// pattern's Listen says.
     pub fn listen_to_scale(&mut self, document: &Document, scale: &str) -> Result<String, Refused> {
         let instrument = scale_instrument(document.scope());
         if let ListenInstrument::Held(key) = &instrument {
@@ -303,11 +324,13 @@ impl Playback {
                 return Err(refusal);
             }
         }
+        self.transport.stop_all();
         self.preview.play_scale(document, scale, &instrument)?;
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
-    /// Listen to an instrument through its preview pattern, again and again; answered with what to say.
+    /// Listen to an instrument through its preview pattern, again and again, in place of the song where it plays;
+    /// answered with what to say.
     pub fn listen_to_instrument(
         &mut self,
         document: &Document,
@@ -316,13 +339,14 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
+        self.transport.stop_all();
         self.preview.play_instrument(document, instrument)?;
         let name = instrument_label(document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
 
     /// Try a General MIDI sound once, by its number, through an instrument's own route with its program set to the
-    /// sound; refused where the instrument cannot sound.
+    /// sound, in place of the song where it plays; refused where the instrument cannot sound.
     pub fn try_sound(
         &mut self,
         document: &Document,
@@ -332,6 +356,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
+        self.transport.stop_all();
         Ok(self.preview.play_sound(document, instrument, sound)?)
     }
 

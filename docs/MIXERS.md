@@ -11,6 +11,9 @@ sidebar lists them also. Each instrument chooses its submixer with Mixer No.
 on its Instrument Settings tab. By default, every instrument plays into Mixer 1. The
 four submixers feed the Master.
 
+Click Play in the top bar to start the song from its first scene and hear each
+change as it is made. The mixer stays open.
+
 ![Mixer 1's tab of the mixers](screenshots/mixers.png)
 
 | Setting | What it does |

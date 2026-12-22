@@ -20,7 +20,8 @@ use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Whether anything plays: the song, a clip or the pattern preview.
+    /// Whether anything plays: the song, a clip or the pattern preview, for a test of what it hears.
+    #[cfg(test)]
     pub(crate) fn is_playing(&self) -> bool {
         self.session.playback.is_playing()
     }

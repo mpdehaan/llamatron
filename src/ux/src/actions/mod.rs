@@ -84,7 +84,12 @@ pub fn shown_keys(keys: &[Key]) -> Option<String> {
 /// What the command's button says under the pointer: its title and its keys, and that it is not built yet where it is
 /// not.
 pub fn hint(command: Command) -> String {
-    let hint = match shown_keys(command_keys(command).keys) {
+    hint_with_keys(command, command_keys(command).keys)
+}
+
+/// What the command's button says under the pointer with the keys given.
+pub fn hint_with_keys(command: Command, keys: &[Key]) -> String {
+    let hint = match shown_keys(keys) {
         Some(keys) => named(
             MSG_WINDOW_ACTION_HINT,
             &[(fill::ACTION, title(command).into()), (fill::KEY, keys.as_str().into())],

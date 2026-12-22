@@ -11,7 +11,7 @@ use llamatron_session::commands::dispatcher::CommandDispatcher;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::{hint, title};
+use crate::actions::{hint, hint_with_keys, title};
 
 /// One button: the command it gives, its icon where it has one, the face the top bar shows in place of its icon where
 /// it has one, its title, what it says under the pointer, whether it
@@ -65,6 +65,16 @@ pub fn bar_buttons(dispatcher: &CommandDispatcher, bars: &[Bar]) -> Vec<UiBarBut
                 buttons.push(button);
             }
         }
+    }
+    buttons
+}
+
+/// The buttons of one of the top bar's bars where the person is, each hint without its keys where they do not reach its
+/// command from the page shown.
+pub fn top_bar_buttons(dispatcher: &CommandDispatcher, bar: Bar) -> Vec<UiBarButton> {
+    let mut buttons = bar_buttons(dispatcher, &[bar]);
+    for button in buttons.iter_mut().filter(|button| !dispatcher.is_keyed(button.action)) {
+        button.hint = hint_with_keys(button.action, &[]);
     }
     buttons
 }

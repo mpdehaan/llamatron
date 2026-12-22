@@ -19,6 +19,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
+use llamatron_strings::labels::PageName;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
@@ -84,6 +85,15 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
         windows.push((format!("{address:?}"), opened));
     }
     windows
+}
+
+/// The mixers' page on the first submixer's tab.
+pub fn on_first_mixer() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode(PageName::MIXERS), "the Mixers mode is shown");
+    let first = reader.sidebar_rows().first().cloned().expect("the sidebar lists the mixers");
+    assert!(reader.click(&first, UiClickCount::Single), "the first mixer's page opens");
+    reader
 }
 
 /// The key that steps a Chords' Mode from the one it starts in to Progression.

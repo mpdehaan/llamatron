@@ -32,9 +32,9 @@ is fixed.
   `Ctrl+F` File settings (the gear) ·
   `Ctrl+X` Export · `Ctrl+W` Song wizard (not built); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key, such as "Patterns (Ctrl+P)"
-- `Space` Play (Arrange, a scene's page), or Stop while something plays · `L` Listen (a clip's, a pattern's, a
-  scale's page, a track's Instrument page), or Stop while something plays; a click on the Play or Listen button while
-  it plays also stops it
+- `Space` Play (Arrange, a scene's page), or Stop while something plays; the Play button on every page, from the first
+  scene on any other · `L` Listen (a clip's, a pattern's, a scale's page, a track's Instrument page) in place of the
+  song where it plays, or Stop while a Listen plays; a click on the Play or Listen button while it is lit also stops it
 - Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power
 
 ## Regions

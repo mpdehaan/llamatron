@@ -38,6 +38,7 @@ mod sidebar_listening;
 mod silent_tracks;
 mod sound_picker;
 mod tab_keys;
+mod top_bar_play;
 mod track_halves;
 
 use llamatron_core::editing::described::HasSettings as _;
@@ -554,9 +555,10 @@ fn space_on_a_tracks_page_leaves_the_song_playing() {
     assert!(!window.is_playing(), "Space on Arrange stops it");
 }
 
-/// Back to Arrange is the top bar's first button on every page, greyed on Arrange and lit on every other page.
+/// Back to Arrange is the top bar's first button on every page, greyed on Arrange and lit on every other page; Listen
+/// stands beside Play on a clip's.
 #[test]
-fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_play_listens_on_a_clips_page(
+fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_a_clips_page_has_listen(
 ) {
     let mut window = test_window();
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
@@ -568,7 +570,7 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_pla
     window.session.navigation.open(PageAddress::Clip { track, scene });
     assert_eq!(back(&mut window), Some(Availability::Active));
     assert_eq!(top_button(&mut window, Command::Listen), Some(Availability::Enabled));
-    assert_eq!(top_button(&mut window, Command::Play), None);
+    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
 }
 
 #[test]

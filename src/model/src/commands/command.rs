@@ -853,29 +853,18 @@ impl Command {
     }
 }
 
-/// Play's availability: hidden where the page has something of its own to listen to, Listen standing in its place;
-/// active while something plays; enabled only from a scene, on Arrange or a scene's page, and disabled on every other
-/// page, so that Space starts nothing there (the user, 2026-12-14). Its keys reach it only from a scene, where Space
-/// also stops what plays (2568 A).
+/// Play's availability: active while what it stops plays, else enabled, on every page. Its keys reach it only from a
+/// scene, on Arrange or a scene's page, so that Space starts and stops nothing anywhere else.
 fn play(context: &CommandContext) -> Availability {
-    if context.has(Fact::Listens) {
-        Availability::Hidden
-    } else if context.has(Fact::Playing) {
-        Availability::Active
-    } else {
-        Availability::enabled_if(context.has(Fact::FromScene))
-    }
+    Availability::active_if(context.has(Fact::Playing))
 }
 
-/// Listen's availability: shown only where the page has something of its own to listen to, active while something
-/// plays.
+/// Listen's availability: shown only where the page has something of its own to listen to, active while a Listen plays.
 fn listen(context: &CommandContext) -> Availability {
-    if !context.has(Fact::Listens) {
-        Availability::Hidden
-    } else if context.has(Fact::Playing) {
-        Availability::Active
+    if context.has(Fact::Listens) {
+        Availability::active_if(context.has(Fact::Listening))
     } else {
-        Availability::Enabled
+        Availability::Hidden
     }
 }
 

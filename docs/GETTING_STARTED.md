@@ -58,9 +58,9 @@ groove, tracks, draws and scenes.
   in progress)
 - The status stripe, colored for the page shown. It says what the last key or
   click did, or why it did nothing.
-- Play (or Listen, on a page with something of its own to hear), Stop, and
-  Silence, the red cross, which stops every sound at once. A click on Play or
-  Listen while it plays also stops it.
+- Play, Listen on a page with something of its own to hear, Stop, and
+  Silence, the red cross, which stops every sound at once. Play starts the
+  song from any page. A click on Play or Listen while it is lit stops it.
 - The paint roller, which changes the color of the display between green and
   blue, also with `Ctrl+K`.
 - Help, the `?`, which lists the keys of the page shown and shows About.

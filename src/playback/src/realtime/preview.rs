@@ -98,6 +98,11 @@ impl PreviewSource {
     pub fn is_heard_once(&self) -> bool {
         !matches!(self, PreviewSource::Pattern(_) | PreviewSource::Instrument(_))
     }
+
+    /// Whether a Listen started it; else it is a note or a voice heard as it was written.
+    pub fn is_listen(&self) -> bool {
+        !matches!(self, PreviewSource::Note(_) | PreviewSource::Voice(_))
+    }
 }
 
 /// A pattern to listen to, and the track of the clip that its editor was opened from, if it was.

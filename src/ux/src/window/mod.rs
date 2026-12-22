@@ -130,7 +130,7 @@ use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_SONG_CORNER};
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
-use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
+use crate::description::button_bar::{action_button, bar_buttons, top_bar_buttons, UiBarButton};
 use crate::description::details::UiDetailsDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
@@ -466,7 +466,7 @@ impl UiWindow {
     /// of them while the keys are on the bar.
     fn top_bar(&self) -> UiTopBarDescription {
         let dispatcher = self.dispatcher();
-        let song_parts = bar_buttons(&dispatcher, &[TOP_BAR_SONG]);
+        let song_parts = top_bar_buttons(&dispatcher, TOP_BAR_SONG);
         let song = UiSongButton {
             name: self.session.document.current_song_name().to_string(),
             settings: song_parts.first().cloned(),
@@ -475,12 +475,12 @@ impl UiWindow {
         UiTopBarDescription {
             is_off: self.is_off,
             leaving_order: TOP_BAR_LEAVING.iter().map(|place| place.to_vec()).collect(),
-            arrange_buttons: bar_buttons(&dispatcher, &[TOP_BAR_ARRANGE]),
+            arrange_buttons: top_bar_buttons(&dispatcher, TOP_BAR_ARRANGE),
             set_name: self.set_name(),
-            set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
+            set_buttons: top_bar_buttons(&dispatcher, TOP_BAR_SET),
             song,
-            wizard_buttons: bar_buttons(&dispatcher, &[TOP_BAR_WIZARD]),
-            buttons: bar_buttons(&dispatcher, &[TOP_BAR]),
+            wizard_buttons: top_bar_buttons(&dispatcher, TOP_BAR_WIZARD),
+            buttons: top_bar_buttons(&dispatcher, TOP_BAR),
             clock_text: self.arrangement().length_text.clone(),
             cursor: (self.session.navigation.region() == KeyRegion::TopBar)
                 .then(|| self.top_bar_action())

@@ -7,6 +7,7 @@
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
@@ -192,7 +193,8 @@ impl UiWindow {
                 ),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
                 (Fact::Listens, self.session.is_listened_to()),
-                (Fact::Playing, self.is_playing()),
+                (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
+                (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),
                 (
                     Fact::FromScene,
                     matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),

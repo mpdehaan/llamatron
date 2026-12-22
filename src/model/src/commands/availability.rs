@@ -48,6 +48,7 @@ pub enum Fact {
     DeleteKeyReaches,
     OnToggle,
     Listens,
+    Listening,
     Playing,
     FromScene,
     OnArrange,
@@ -210,6 +211,15 @@ impl AvailabilityRule {
 }
 
 impl Availability {
+    /// Active where it is on, enabled where it is not.
+    pub fn active_if(is_on: bool) -> Availability {
+        if is_on {
+            Availability::Active
+        } else {
+            Availability::Enabled
+        }
+    }
+
     /// Enabled where it can act, hidden where it cannot.
     pub fn shown_if(can_act: bool) -> Availability {
         if can_act {

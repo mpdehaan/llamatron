@@ -26,8 +26,10 @@ const SHARE_PAINTED_FIRST: f64 = 0.95;
 /// (answer 1058), in milliseconds.
 const OWN_WORK_MOST: f64 = 8.0;
 /// The things whose place may change from stop to stop: Preview pattern, shown only where a pattern can be
-/// previewed, and Play or Listen, whose word differs; the right edge of Play or Listen stands still.
-const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
+/// previewed, and Play and Listen, Listen shown between Play and Stop only where a page has something to listen to.
+const MOVABLE: [&str; 3] = ["PreviewPattern", PLAYING[0], PLAYING[1]];
+/// The buttons that play, one of which always stands beside Stop.
+const PLAYING: [&str; 2] = ["Play", "Listen"];
 
 /// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
 /// glass shows, the titles of its tabs, everything that shows the keys' cursor, and what holds the web
@@ -233,15 +235,18 @@ fn top_bar_problems(
     if things.last().map(|thing| thing.name.as_str()) != Some(CLOCK) {
         problems.push(format!("the clock is not farthest right: {things:?}"));
     }
-    let right = |thing: &UiTopBarThing| thing.box_.left + thing.box_.width;
+    // Beside Stop stands Play, or Listen with Play before it, its right edge always in the one place.
+    let beside_stop = |shown: &[UiTopBarThing]| {
+        let playing = shown.iter().rfind(|thing| PLAYING.contains(&thing.name.as_str()));
+        playing.map(|thing| thing.box_.left + thing.box_.width)
+    };
+    let edges = beside_stop(things).zip(beside_stop(first));
+    if edges.is_none_or(|(edge, first_edge)| (edge - first_edge).abs() > f64::EPSILON) {
+        problems.push(format!("the button beside Stop moved: {things:?}"));
+    }
     for thing in things {
         let same = first.iter().find(|other| other.name == thing.name);
-        let is_play = thing.name == "Play" || thing.name == "Listen";
-        let play_right =
-            first.iter().find(|other| other.name == "Play" || other.name == "Listen").map(right);
-        let moved = if is_play {
-            play_right.is_some_and(|edge| (edge - right(thing)).abs() > f64::EPSILON)
-        } else if thing.name == NAMES {
+        let moved = if thing.name == NAMES {
             same.is_some_and(|other| (other.box_.left - thing.box_.left).abs() > f64::EPSILON)
         } else {
             !MOVABLE.contains(&thing.name.as_str())
