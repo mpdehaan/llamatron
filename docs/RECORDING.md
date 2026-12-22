@@ -12,7 +12,12 @@ Device. See [Recording](INSTALLING_RECORDING.md), under Installing.
 ## Takes
 
 `make record` records a take of a set playing on Arrange, into
-`output/recordings/<set>.mov`, with the set's own instruments (`--sound own`).
+`output/recordings/<set>.mov`, with the set's own instruments (`--sound own`,
+which must be given).
+
+```
+make record SET=examples/learning/08_tie.yml OPTIONS="--sound own"
+```
 
 llamatron opens on Arrange, with no startup animation, and waits. Once the
 recorder is running, the song plays from its first scene a second later, and
@@ -22,11 +27,11 @@ moment before the song to just before llamatron quits.
 With `--interactive`, nothing plays by itself. Press Space on Arrange's corner
 to start the song, and stop everything, or leave Arrange, to end the take.
 
-These options of the take are taken but have no effect yet: playing through a
-DAW (`--sound daw`), the details view (`--detail`), scrolling text
-(`--scroll-text`), naming each scene as it starts (`--announce`) and
-recording a window chosen by its id (`--window-id`). (not available in the
-application yet, porting in progress)
+These options of the take are taken but have no effect yet: the details view
+(`--detail`), scrolling text (`--scroll-text`), naming each scene as it
+starts (`--announce`) and recording a window chosen by its id
+(`--window-id`). A take played through a DAW (`--sound daw`) stops before it
+records. (not available in the application yet, porting in progress)
 
 ## Launch Options
 

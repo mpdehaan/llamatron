@@ -20,6 +20,7 @@ installs nothing without a yes.
 | Apple's command line tools | Mac | Offers to start Apple's installer, `xcode-select --install`. |
 | The ALSA headers and pkg-config | Linux | Names the packages to install, such as `libasound2-dev` and `pkg-config`. |
 | Rust | Mac and Linux | Offers to install it with rustup, the Rust project's own installer. |
+| Node.js, and the packages of the application's screen | Mac and Linux | Says to run `sh setup.sh`, which offers to install the packages. |
 
 rustup puts Rust in `~/.cargo` and `~/.rustup`, and needs no password. To
 remove it, run `rustup self uninstall`.
@@ -48,5 +49,6 @@ rustup toolchain install stable
 
 ## Developer Tools
 
-`make -f Makefile.dev check` needs two more tools, cargo-deny and cargo-machete.
-`make -f Makefile.dev check-tools` offers to install them.
+`make -f Makefile.dev check` needs three more tools, cargo-deny,
+cargo-machete and cargo-nextest. `make -f Makefile.dev check-tools` offers to
+install them.

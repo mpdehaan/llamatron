@@ -16,7 +16,7 @@ a falling tom or a laser.
 
 | Setting | What it does |
 | --- | --- |
-| To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default. When To Amp is off, or Env 1's Type is none, each note plays at full level while its key is held and stops when the key is released. A 3 ms fade at the start and the end of each note keeps it from clicking. |
+| To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default, except on Organ, Stringy and Glitch1 (Voice). When To Amp is off, or Env 1's Type is (off), each note plays at full level while its key is held and stops when the key is released. A 3 ms fade at the start and the end of each note keeps it from clicking. |
 | To Filter, under Env 2 | Connects Env 2 to the filter. It is on by default. |
 
 Choose a kind of envelope with Type. Any synth can use any of them.
@@ -24,8 +24,7 @@ Choose a kind of envelope with Type. Any synth can use any of them.
 ## Acid Gate
 
 The envelope of an acid bass. Notes with velocity at or above Accent at are
-accented. An accent is louder and opens the filter further, and several in a
-row open it more each time.
+accented. An accent is louder.
 
 See [Acid Gate](envelopes/ACID_GATE.md).
 

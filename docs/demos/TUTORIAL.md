@@ -291,8 +291,8 @@ instruments.
 <a id="complex_gifts"></a>
 ## More Generators: `15_complex_gifts.yml`
 
-Simple Gifts on one track, going from the plain tune to triads, synthwave and
-happy metal. Each scene lists the generators it runs, in order, in a clip's "More Generators" section.
+Simple Gifts on one track, going from the plain tune through fast arpeggios to
+triads, and back to the tune. Each scene lists the generators it runs, in order, in a clip's "More Generators" section.
 
 [`examples/learning/15_complex_gifts.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts.yml)
 · A major · 120 BPM · 2:24 · 9 scenes · 1 tracks

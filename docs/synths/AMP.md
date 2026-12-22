@@ -7,7 +7,7 @@ Each type adds a different character to loud notes.
 
 | Setting | What it does |
 | --- | --- |
-| Type | Clean, OTA or Transistor. Asheville uses Transistor by default, and the others use Clean. |
+| Type | Clean, OTA or Transistor. The default is Clean. |
 | Volume | How loud the whole instrument is, after its effects, from 0% to 150%. The default is 90%. |
 | Response | How Env 1 opens the amp. At 0% loudness follows it directly. Toward 100%, notes open later and fall away faster. |
 

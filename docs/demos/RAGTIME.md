@@ -9,10 +9,10 @@ demos.
 ## Whole Piece: `entertainer.yml`
 
 All of Scott Joplin's The Entertainer, about four minutes long, as the [MIDI
-import](../IMPORTING.md) makes it from `examples/midi/entertainer.mid`. Each
-scene is an eight-bar phrase, such as S01 A, and repeated phrases have the same
-letter. The trio is in F major. `up a` is the right hand and `down` the left.
-Their Chord, Tension, Inversion, Double and Omit rows describe each chord. `up
+import](../IMPORTING.md) makes it from `examples/midi/entertainer.mid`. Most
+scenes are an eight-bar phrase, such as S01 A, and repeated phrases have the
+same letter. The trio is in F major. `up a` is the right hand and `down` the
+left. Their Chord, Tension, Inversion, Double and Omit rows describe each chord. `up
 b` has the few notes the right hand holds longer than the others.
 
 [`examples/by_genre/ragtime/entertainer.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/ragtime/entertainer.yml) · C major · 72 BPM · 4:13 · 19 scenes · 3 tracks

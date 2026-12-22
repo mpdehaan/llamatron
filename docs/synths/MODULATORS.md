@@ -15,6 +15,6 @@ See [LFO](modulators/LFO.md).
 
 A Snail moves slowly and unpredictably, such as a pad's brightness opening and
 closing over half a minute. It has three parts. By default Slow changes about
-every 20 seconds, Slower every 2 minutes and Slowest every 30 minutes.
+every 30 seconds, Slower every 5 minutes and Slowest every 30 minutes.
 
 See [Snail](modulators/SNAIL.md).

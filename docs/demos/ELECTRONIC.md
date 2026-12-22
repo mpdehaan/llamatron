@@ -45,7 +45,7 @@ Described in [Tutorial Demos](TUTORIAL.md#acid_glide).
 ## Density: `edm_density.yml`
 
 A club track in F minor whose intro, builds, breakdown and drops all come from
-Density, which thins a clip's notes. Seven busy patterns play in every scene,
+Density, which thins a clip's notes. The scenes share the same busy patterns,
 and only the densities change. Scene ramps fill the intro and builds, and thin
 the outro. Shapes generators thin the breakdown, make the drums half time, and
 swap the arp and the lead in the second drop.

@@ -31,9 +31,9 @@ takes away rumble under 20 Hz and what lies over 20 kHz.
 [`examples/by_genre/video_game/duck_blur.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/video_game/duck_blur.yml)
 · G major · 156 BPM · 1:57 · 11 scenes · 4 tracks
 
-| Synth | progressions |
-| :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../generators/CHORDS.md) |
+| Synth | chords | ties | progressions |
+| :---: | :---: | :---: | :---: |
+| [✓](../SYNTHS.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="dangerous_to_go_alone"></a>
 ## Adventure Game Themes: `dangerous_to_go_alone.yml`

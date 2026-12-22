@@ -20,11 +20,12 @@ Oh3 is designed to use the envelope
 | Fine | Tunes it in tenths of a cent |
 
 **Accents.** A note with velocity at or above the acid gate's Accent at is
-accented. Its filter opens further, and several accents in a row climb higher.
+accented. It plays louder. To open the filter further on an accent, see
+[Acid Gate](../envelopes/ACID_GATE.md).
 
-**Slides.** Turn on Glide on the Oscillators tab, which is off by default.
-Then turn on Glide for a step to slide into the next note. A slide takes
-60 ms by default. Change it with Glide time on the Oscillators tab.
+**Slides.** Turn on Glide on the Oscillators tab, which is off by default, and
+raise Glide time, which is 0 ms by default. Then turn on Glide for a step to
+slide into the next note.
 
 ## Stock and Modded
 

@@ -69,7 +69,7 @@ at 1 bar. The scene starts at 60 BPM, reaches 120 at bar 3, and slows to 90
 through bar 8.
 
 Open `examples/by_genre/electronic/minimal_techno.yml` to hear ramps that climb
-from 126 to 132 BPM, and slow to a stop at the end.
+from 126 to 132 BPM, and slow to about 100 BPM at the end.
 
 A Live set follows tempo ramps only in Arrangement View. See
 [Exporting](EXPORTING.md#export-contents).
