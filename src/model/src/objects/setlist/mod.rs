@@ -46,6 +46,7 @@ use crate::objects::choices::set_section::SetSection;
 use crate::objects::fracturing::{FracturePlan, FracturedClips, PatternCopies};
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::groove::factory::is_factory_groove;
 use crate::objects::groove::Groove;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::InstrumentOwner;
@@ -570,7 +571,7 @@ impl Setlist {
 fn checked_groove_names(grooves: &Data) -> Result<(), (String, NearestValueError)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
         let name = name.as_written();
-        if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
+        if is_factory_groove(&name) {
             let names = llamatron_strings::shown::listed(FACTORY_GROOVE_NAMES);
             let problem = named(
                 errors::ERR_FACTORY_GROOVE_NAME,
@@ -605,7 +606,7 @@ impl KnownNames for Setlist {
         false
     }
     fn has_groove(&self, name: &str) -> bool {
-        FACTORY_GROOVE_NAMES.contains(&name)
+        is_factory_groove(name)
             || self.section(SetSectionWords::GROOVES).is_some_and(|items| items.has(name))
     }
     fn has_generator_named(&self, name: &str) -> bool {

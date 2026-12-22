@@ -8,7 +8,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
-use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
+use llamatron_model::objects::groove::factory::named_groove;
 use llamatron_model::objects::groove::{CELLS, CELL_LENGTH};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::errors;
@@ -36,15 +36,10 @@ impl GrooveOffsets {
 
     /// A groove by name: a factory groove, or one of the set's own.
     pub(crate) fn named(setlist: &Setlist, name: &str) -> Rendered<GrooveOffsets> {
-        if let Some((_, cells, (numerator, denominator))) =
-            FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
-        {
-            return Ok(GrooveOffsets::of(cells, Rational::new(*numerator, *denominator)));
-        }
-        let Some(written) = setlist.groove(name) else {
+        let Some(groove) = named_groove(setlist, name) else {
             return Err(refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, &name)]));
         };
-        Ok(GrooveOffsets::of(&written.get(&CELLS), written.get(&CELL_LENGTH)))
+        Ok(GrooveOffsets::of(&groove.get(&CELLS), groove.get(&CELL_LENGTH)))
     }
 
     pub(crate) fn is_straight(&self) -> bool {
