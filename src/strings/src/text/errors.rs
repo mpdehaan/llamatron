@@ -164,6 +164,7 @@ pub const ERR_AUDITION_NOTES_NOT_TRUE_OR_FALSE: &str = "audition_notes must be t
 pub const ERR_CHORDS_ENABLED_NOT_TRUE_OR_FALSE: &str = "chords_enabled must be true or false, got {value!r}";
 pub const ERR_BAD_AUDITION_VELOCITY: &str = "audition_velocity must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_NOT_GLOBAL_SETTINGS: &str = "expected the global settings at the top of the file";
+pub const ERR_NO_HOME_FOLDER: &str = "the global settings are not saved: no home folder is set";
 pub const ERR_TRACK_NOT_TRUE_OR_FALSE: &str = "{name} must be true or false, got {value!r}";
 pub const ERR_BAD_TRANSPOSE: &str = "transpose must be an integer from -{most} to {most}, got {value!r}";
 pub const ERR_OCTAVE_RANGE_BACKWARDS: &str = "lowest_octave must not be above highest_octave, got {lowest!r} and {highest!r}";

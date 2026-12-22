@@ -49,7 +49,8 @@ pub(crate) fn out_of_range(
         (fill::HIGHEST, highest.into()),
         (fill::MOST, highest.into()),
     ];
-    let nearest = data.as_i64().map(|value| Data::whole(value.clamp(lowest, highest)));
+    let nearest =
+        data.as_whole().map(|value| Data::Whole(value.clamp(lowest.into(), highest.into())));
     NearestValueError { nearest, ..kind_error(wording, errors::ERR_BAD_VALUE, data, &bounds) }
 }
 

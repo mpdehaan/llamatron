@@ -10,11 +10,14 @@ use std::thread;
 
 use llamatron_document::testing::fixtures;
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_exporters::error::ExportError;
 use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_WAV_EXPORT_RUNNING};
+use llamatron_strings::errors::{
+    ERR_CANT_EXPORT_TITLE, ERR_NOTHING_TO_EXPORT, ERR_WAV_EXPORT_RUNNING,
+};
 
 use crate::testing::constants::{
     AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, FRESH_FOLDERS, SHORT_SET,
@@ -24,6 +27,14 @@ use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::{choose, key};
 use crate::window::UiWindow;
+
+/// The songs after the first of a set exported by the command line: one that can be exported, and one with no track.
+const LATER_SONG: &str = "a later song";
+const EMPTY_SONG: &str = "nothing yet";
+const EMPTY_SONG_TEMPO: i64 = 120;
+/// The folders under the exports' that an export stopped by a later song would go to, by what stops it.
+const STOPPED_FOLDER: &str = "stopped by a file";
+const EMPTY_SONG_FOLDER: &str = "stopped by an empty song";
 
 /// An empty folder of its own for one kind's export by one way of exporting.
 pub(super) fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
@@ -158,4 +169,32 @@ fn the_command_lines_export_writes_every_song_and_writes_over_an_earlier_one_onl
     assert!(export.write().is_err(), "an earlier export stops it");
     let replacing = SetExport { replace: true, ..export };
     assert_eq!(replacing.write().map(|lines| lines.len()), Ok(songs), "--replace writes over it");
+}
+
+/// The command line's export of a set, one of whose songs cannot be exported, writes nothing of the songs before it:
+/// where the last song's earlier export is there, and where the last song has no track yet.
+#[test]
+fn the_command_lines_export_writes_nothing_where_a_later_song_stops_it() {
+    let kind = ExportKind::Multitrack;
+    let folder = empty_folder(STOPPED_FOLDER, kind);
+    let set = folder.with_file_name(SHORT_SET);
+    let mut document = fixtures::empty_set();
+    document.change_set(|set| set.add_starting_song(LATER_SONG).expect("a song is added"));
+    document.save(&set).expect("the set saves");
+    let export = SetExport { set: set.clone(), kind, folder: Some(folder.clone()), replace: false };
+    let lines = export.write().expect("both songs export");
+    let of_first = |file: &String| lines[0].contains(file.as_str());
+    let written = files_in(&folder);
+    let first_file = written.iter().find(|file| of_first(file)).expect("the first song's file");
+    std::fs::remove_file(folder.join(first_file)).expect("the first song's file is removed");
+    assert!(export.write().is_err(), "the later song's earlier export stops it");
+    assert!(!files_in(&folder).iter().any(of_first), "nothing is written before it stops");
+
+    document.change_set(|set| set.add_song(EMPTY_SONG, EMPTY_SONG_TEMPO).expect("a song is added"));
+    document.save(&set).expect("the set saves");
+    let folder = empty_folder(EMPTY_SONG_FOLDER, kind);
+    let export = SetExport { folder: Some(folder.clone()), ..export };
+    let refused = export.write().map_err(ExportError::into_message);
+    assert_eq!(refused, Err(ERR_NOTHING_TO_EXPORT.to_string()));
+    assert!(files_in(&folder).is_empty(), "nothing is written before it stops");
 }

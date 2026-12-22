@@ -3,14 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Import MIDI of a damaged file: a time signature or a tempo no music has is passed over and the rest imported, and a
 //! file whose times cannot be read is refused, saying why; and of a sound one, all of it: a bar that no whole number of
-//! steps fills is imported to its end, and a track's name and the file's are taken as a name typed is.
+//! steps fills is imported to its end, a controller between two steps moves no note, and a track's name and the file's are
+//! taken as a name typed is.
 
 use std::path::{Path, PathBuf};
 
 use llamatron_document::Document;
-use llamatron_midi::{midi_file, NOTE_OFF, NOTE_ON};
+use llamatron_midi::{midi_file, CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
@@ -18,9 +20,11 @@ use llamatron_strings::errors::{
     ERR_CANT_IMPORT_TITLE, ERR_MIDI_LENGTH_TOO_LONG, ERR_MIDI_NO_TICKS, ERR_MIDI_TIMED_IN_FRAMES,
     ERR_MIDI_TOO_MANY_BARS,
 };
-use llamatron_strings::importing::{MSG_IMPORTED_TITLE, MSG_IMPORT_SONG_NAME, MSG_IMPORT_TITLE};
+use llamatron_strings::importing::{
+    MSG_IMPORTED_TITLE, MSG_IMPORT_LONGEST, MSG_IMPORT_SONG_NAME, MSG_IMPORT_TITLE,
+};
 
-use super::import_midi::chosen;
+use super::import_midi::{chosen, move_to_field, STEP_UP};
 use super::set_page::saved_path;
 use crate::testing::constants::{INVISIBLE_TEXT, NEW_SONG, VISIBLE_TEXT};
 use crate::testing::UiDescriptionReader;
@@ -30,6 +34,8 @@ use crate::window::tests::choose;
 const TICKS: u16 = 4;
 const PITCH: u8 = 60;
 const LOUDNESS: u8 = 100;
+/// The controller a mod wheel sends.
+const MOD_WHEEL: u8 = 1;
 /// A header's ticks that say the file is timed in frames, 25 a second of 40 ticks.
 const FRAMES: u16 = 0xE728;
 /// The longest wait a file can write in the four bytes a length may take, and one written in five.
@@ -86,6 +92,20 @@ pub(super) fn import(file: &Path) -> UiDescriptionReader {
     reader.send(choose(Command::ImportMidi));
     reader.send(chosen(file));
     reader
+}
+
+/// The one pattern a file of one part and one bar imports as, its Longest pattern a choice longer, so that a bar of
+/// short steps is not cut in two.
+fn imported_pattern(file: &Path) -> Pattern {
+    let mut reader = import(file);
+    move_to_field(&mut reader, MSG_IMPORT_LONGEST);
+    reader.press(STEP_UP);
+    finish_import(&mut reader);
+    let document = &reader.window().session.document;
+    let [scene] = document.song().scenes() else { panic!("the file is one scene") };
+    let [(_, clip)] = scene.clip_slots() else { panic!("the scene plays one clip") };
+    let pattern = document.setlist().pattern(&clip.first_pattern_name());
+    pattern.expect("the clip's pattern").clone()
 }
 
 /// A dialog under a title says some words.
@@ -201,11 +221,28 @@ fn a_bar_no_whole_number_of_steps_fills_is_imported_to_its_end() {
     let eighth = [TICKS as u8 / 2];
     let signature = meta(midi_file::TIME_SIGNATURE, &FIVE_EIGHTHS);
     let events = [signature, note(&quarter), note_at(PITCH + 1, &quarter), note(&eighth)];
-    let mut reader = import(&midi_of("five_eighths.mid", TICKS, &events));
-    finish_import(&mut reader);
-    let document = &reader.window().session.document;
-    let [scene] = document.song().scenes() else { panic!("the bar is one scene") };
-    let [(_, clip)] = scene.clip_slots() else { panic!("the scene plays one clip") };
-    let pattern = document.setlist().pattern(&clip.first_pattern_name());
-    assert_eq!(pattern.map(Pattern::step_count), Some(notes), "a step for each note");
+    let pattern = imported_pattern(&midi_of("five_eighths.mid", TICKS, &events));
+    assert_eq!(pattern.step_count(), notes, "a step for each note");
+}
+
+/// A mod wheel moved between two steps, a sixteenth triplet after a file's sixteenth notes start, leaves every note
+/// where the file has it.
+#[test]
+fn a_controller_between_two_steps_leaves_the_notes_where_they_are() {
+    let ticks = 12;
+    let (sixteenth, triplet) = (3, 2);
+    let (notes, sixteenths) = (4, 16);
+    let first = [
+        vec![0, NOTE_ON, PITCH, LOUDNESS, triplet, CONTROL_CHANGE, MOD_WHEEL, LOUDNESS],
+        vec![sixteenth - triplet, NOTE_OFF, PITCH, 0],
+    ];
+    let later: Vec<Vec<u8>> =
+        (1..notes).map(|above| note_at(PITCH + above, &[sixteenth])).collect();
+    let events = [first.to_vec(), later].concat();
+    let pattern = imported_pattern(&midi_of("wheel.mid", ticks, &events));
+    let steps_of_the_bar = usize::try_from(pattern.step_count()).expect("a bar of steps");
+    let written: Vec<usize> = (0..notes).map(|note| usize::from(note) * steps_of_the_bar).collect();
+    let starts: Vec<usize> =
+        note_steps(&pattern).into_iter().map(|step| step * sixteenths).collect();
+    assert_eq!(starts, written);
 }

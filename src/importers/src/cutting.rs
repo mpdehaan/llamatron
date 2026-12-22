@@ -140,7 +140,8 @@ fn longest_step_for(times: &[Rational]) -> Option<Rational> {
     auto_step_sizes().into_iter().find(|size| times.iter().all(|time| (*time / *size).is_whole()))
 }
 
-/// The grid the cut works on: the step size, or a finer one every CC message falls on, or keeps every lane near the file.
+/// The grid the cut works on: the longest step that divides both the notes' step size and the one the CC messages fall
+/// on, or that keeps every lane near the file.
 pub(crate) fn grid_for(voices: &[ImportedLine], step_size: Rational) -> Rational {
     let times: Vec<Rational> = voices
         .iter()
@@ -159,10 +160,8 @@ pub(crate) fn grid_for(voices: &[ImportedLine], step_size: Rational) -> Rational
                 .unwrap_or(sizes[sizes.len() - 1]),
         );
     }
-    match controls {
-        Some(controls) if controls < step_size => controls,
-        _ => step_size,
-    }
+    let shared = controls.and_then(|controls| longest_step_for(&[step_size, controls]));
+    shared.unwrap_or(step_size)
 }
 
 fn most_off(voices: &[ImportedLine], step_size: Rational) -> i64 {

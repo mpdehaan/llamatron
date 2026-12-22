@@ -28,7 +28,7 @@ use crate::window::tests::choose;
 
 /// The keys that step a choice down and up.
 const STEP_DOWN: Key = Key::Character('[');
-const STEP_UP: Key = Key::Character(']');
+pub(super) const STEP_UP: Key = Key::Character(']');
 /// The key that imports a MIDI file wherever the cursor is.
 const IMPORT_MIDI_KEY: Key = Key::Control('i');
 /// The most keys a test presses to reach a field.

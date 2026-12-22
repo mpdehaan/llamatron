@@ -90,9 +90,9 @@ impl Data {
         matches!(self, Data::Null)
     }
 
-    /// A whole number as an i64, true and false not counted, or None for any other value.
+    /// A whole number as an i64, true and false not counted, or None for any other value and one an i64 cannot hold.
     pub fn as_i64(&self) -> Option<i64> {
-        self.as_whole().map(|whole| whole as i64)
+        self.as_whole().and_then(|whole| i64::try_from(whole).ok())
     }
 
     /// Whether the value is true; any other value, false and nothing among them, is not.
@@ -227,11 +227,11 @@ impl From<&str> for Data {
 impl From<&Data> for TemplateValue {
     /// A value for a message, which a template writes as str() or, with !r, as repr() writes it.
     fn from(data: &Data) -> TemplateValue {
-        match data {
-            Data::Whole(whole) => TemplateValue::Whole(*whole as i64),
-            Data::Float(float) => TemplateValue::Float(*float),
-            Data::Text(text) => TemplateValue::Text(text.clone()),
-            other => {
+        match (data, data.as_i64()) {
+            (_, Some(whole)) => TemplateValue::Whole(whole),
+            (Data::Float(float), _) => TemplateValue::Float(*float),
+            (Data::Text(text), _) => TemplateValue::Text(text.clone()),
+            (other, _) => {
                 TemplateValue::Shown { shown: other.as_written(), repr: other.single_quoted() }
             }
         }

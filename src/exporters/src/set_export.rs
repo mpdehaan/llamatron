@@ -12,6 +12,7 @@ use llamatron_strings::text::{cli, fill};
 
 use crate::constants::export_kinds::ExportKind;
 use crate::error::ExportError;
+use crate::writing::refuse_empty;
 
 /// An export of every song of a set file: the set, the kind, the folder named, none for the set's own, and whether an
 /// earlier export there is written over.
@@ -25,23 +26,21 @@ pub struct SetExport {
 
 impl SetExport {
     /// Export every song of the set, in the set's order, and the line saying where each went; refused, with nothing
-    /// more written, at the first song whose earlier export is there and is not to be written over.
+    /// written, where a song has nothing to export, or its earlier export is there and is not to be written over.
     pub fn write(&self) -> Result<Vec<String>, ExportError> {
         let mut document = Document::open(&self.set)?;
         let folder = self.folder.clone().unwrap_or_else(|| beside(&self.set));
-        std::fs::create_dir_all(&folder)
-            .map_err(|problem| ExportError::of_file(&folder, &problem))?;
         let songs: Vec<String> =
             document.setlist().song_names().into_iter().map(str::to_string).collect();
+        for song in &songs {
+            document.select_song(song);
+            self.check_song(&document, &folder)?;
+        }
+        std::fs::create_dir_all(&folder)
+            .map_err(|problem| ExportError::of_file(&folder, &problem))?;
         let mut lines = Vec::new();
         for song in songs {
             document.select_song(&song);
-            let existing = self.kind.existing(&document, &folder);
-            if let Some(existing) = existing.filter(|_| !self.replace) {
-                let path = existing.display().to_string();
-                let words = [(fill::PATH, path.as_str().into())];
-                return Err(ExportError::new(named(cli::ERR_CLI_FILE_EXISTS, &words)));
-            }
             let written = self.kind.write(&document, &folder)?.display().to_string();
             let words = [
                 (fill::TARGET, self.kind.key().into()),
@@ -51,6 +50,20 @@ impl SetExport {
             lines.push(named(cli::MSG_CLI_WROTE, &words));
         }
         Ok(lines)
+    }
+
+    /// Refuses the current song where it has nothing to export, or where its earlier export is in the folder and is not
+    /// to be written over.
+    fn check_song(&self, document: &Document, folder: &Path) -> Result<(), ExportError> {
+        refuse_empty(document.song())?;
+        match self.kind.existing(document, folder) {
+            Some(existing) if !self.replace => {
+                let path = existing.display().to_string();
+                let words = [(fill::PATH, path.as_str().into())];
+                Err(ExportError::new(named(cli::ERR_CLI_FILE_EXISTS, &words)))
+            }
+            _ => Ok(()),
+        }
     }
 }
 

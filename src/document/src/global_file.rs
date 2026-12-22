@@ -7,16 +7,16 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::objects::global::GlobalSettings;
+use llamatron_strings::errors::ERR_NO_HOME_FOLDER;
 
 use crate::error::DocumentError;
 use crate::file_replacing::replace_file;
+use crate::saving::HOME;
 
 /// The folder of the home folder the global settings' file stands in.
 const GLOBAL_FOLDER: &str = ".llamatron";
 /// The global settings' file's name.
 const GLOBAL_FILE: &str = "settings.yml";
-/// The variable naming the home folder.
-const HOME: &str = "HOME";
 
 /// The global settings, the file they are saved to where they have one, and what that file last held.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -40,7 +40,14 @@ impl GlobalFile {
 
     /// The global settings of the person running the program, in the settings file of their home folder.
     pub fn at_home() -> Result<GlobalFile, DocumentError> {
-        let home = std::env::var_os(HOME).map(PathBuf::from).unwrap_or_default();
+        GlobalFile::in_home(std::env::var_os(HOME).map(PathBuf::from))
+    }
+
+    /// The global settings in the settings file of a home folder; refused where there is none.
+    fn in_home(home: Option<PathBuf>) -> Result<GlobalFile, DocumentError> {
+        let home = home
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .ok_or_else(|| DocumentError::new(ERR_NO_HOME_FOLDER.to_string()))?;
         GlobalFile::open(&home.join(GLOBAL_FOLDER).join(GLOBAL_FILE))
     }
 
@@ -66,5 +73,20 @@ impl GlobalFile {
         }
         self.saved = self.settings.clone();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// With no home folder, or one named by nothing, the settings are refused, so that none are read from or written to
+    /// the folder the program was started in.
+    #[test]
+    fn with_no_home_folder_the_global_settings_have_no_file() {
+        for home in [None, Some(PathBuf::new())] {
+            let refused = GlobalFile::in_home(home).map_err(DocumentError::into_message);
+            assert_eq!(refused, Err(ERR_NO_HOME_FOLDER.to_string()));
+        }
     }
 }

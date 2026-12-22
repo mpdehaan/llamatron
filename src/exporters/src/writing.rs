@@ -12,6 +12,7 @@ use llamatron_document::saving::save_as_offer;
 use llamatron_document::Document;
 use llamatron_engine::realizer::{draw_seed, SongRealizer};
 use llamatron_math::MersenneTwister;
+use llamatron_model::objects::song::Song;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -25,12 +26,10 @@ use crate::wav;
 
 impl ExportKind {
     /// Write the current song's export of this kind into a folder, and the path a person is shown for it: its file, or
-    /// its files' pattern; refused where the song has no track or no scene, or a file cannot be written.
+    /// its files' pattern; refused where the song has nothing to export, or a file cannot be written.
     pub fn write(self, document: &Document, folder: &Path) -> Result<PathBuf, ExportError> {
         let song = document.song();
-        if song.track_names().is_empty() || song.scenes().is_empty() {
-            return Err(ExportError::new(errors::ERR_NOTHING_TO_EXPORT.to_string()));
-        }
+        refuse_empty(song)?;
         let seed = draw_seed(&mut MersenneTwister::unseeded());
         let grid = SongRealizer::new(document.setlist(), song, Some(seed)).render()?;
         let name = export_name(document);
@@ -72,6 +71,14 @@ impl ExportKind {
     fn file_name(self, name: &str) -> String {
         named(self.files(), &[(fill::NAME, name.into())])
     }
+}
+
+/// Refuses a song with no track or no scene, which has nothing to export.
+pub(crate) fn refuse_empty(song: &Song) -> Result<(), ExportError> {
+    if song.track_names().is_empty() || song.scenes().is_empty() {
+        return Err(ExportError::new(errors::ERR_NOTHING_TO_EXPORT.to_string()));
+    }
+    Ok(())
 }
 
 /// Whether a kind's file, or a file its files' pattern matches, is in its folder.

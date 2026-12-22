@@ -12,6 +12,7 @@ use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::global_file::GlobalFile;
 use llamatron_document::Document;
+use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::file::constants::file_format::{GlobalWords, SetlistWords};
 use llamatron_model::file::data::loading::load;
 use llamatron_model::file::layout::as_file_layout;
@@ -101,6 +102,18 @@ fn every_midi_input_setting_reads_back_from_the_global_settings_file_as_it_was_s
         let global = every_setting_changed(recording);
         let read = GlobalSettings::read_text(&global.to_text()).expect("the file reads");
         assert_changed_settings_read(&read, recording);
+    }
+}
+
+/// A whole number past the numbers a setting takes opens as the highest it takes, one of more places than 64 bits hold
+/// too, whose lowest 64 bits are a velocity.
+#[test]
+fn a_number_past_a_settings_range_opens_as_its_highest_however_large() {
+    let past_64_bits = (1i128 << u64::BITS) + i128::from(STARTING_VELOCITY);
+    for written in [i128::from(MAX_VELOCITY) + 1, past_64_bits] {
+        let text = format!("{}: {written}", GlobalWords::AUDITION_VELOCITY);
+        let read = GlobalSettings::read_text(&text).expect("the file reads");
+        assert_eq!(read.own(&AUDITION_VELOCITY), Some(MAX_VELOCITY), "{written}");
     }
 }
 
