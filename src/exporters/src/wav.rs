@@ -16,7 +16,7 @@ use llamatron_synthesis::dsp::CEILING;
 
 use crate::constants::wav::{
     CHANNELS, DATA_CHUNK, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, HEADER_BYTES, HIGHEST_SAMPLE,
-    LOWEST_SAMPLE, PCM_BITS, PCM_BYTES, PCM_FORMAT, RIFF_CHUNK, WAVE_AND_FORMAT_CHUNK,
+    PCM_BITS, PCM_BYTES, PCM_FORMAT, RIFF_CHUNK, WAVE_AND_FORMAT_CHUNK,
 };
 use crate::error::ExportError;
 
@@ -44,20 +44,9 @@ pub fn export(
     write_wav(path, sound.rate, &sound.samples)
 }
 
-/// Write samples, two to a frame, as a 16-bit stereo WAV file at full level, then normalize it so that its loudest
-/// moment is at the output's ceiling, 3 dB below full scale: the whole file moves by one amount, so that its quiet and
-/// loud parts keep their difference.
+/// Write samples, two to a frame, as a 16-bit stereo WAV file, normalized.
 fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError> {
-    let mut mix = samples[..samples.len() - samples.len() % CHANNELS].to_vec();
-    let loudest = mix.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
-    if loudest > 1.0 {
-        for sample in mix.iter_mut() {
-            *sample /= loudest;
-        }
-    }
-    let whole: Vec<i16> =
-        mix.iter().map(|sample| (sample * HIGHEST_SAMPLE).round_ties_even() as i16).collect();
-    let normalized = normalized(whole);
+    let normalized = normalized(&samples[..samples.len() - samples.len() % CHANNELS]);
     let mut bytes = Vec::with_capacity(HEADER_BYTES + normalized.len() * PCM_BYTES);
     let body = (normalized.len() * PCM_BYTES) as u32;
     bytes.extend(RIFF_CHUNK);
@@ -80,17 +69,14 @@ fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError>
     std::fs::rename(&partial, path).map_err(|error| ExportError::of_file(path, &error))
 }
 
-/// 16-bit samples moved by one amount so that the loudest is at the output's ceiling; silence as it is.
-fn normalized(whole: Vec<i16>) -> Vec<i16> {
-    let peak = whole.iter().map(|sample| (*sample as i32).abs()).max().unwrap_or(0);
-    if peak == 0 {
-        return whole;
+/// Samples in 16 bits, the loudest at the output's ceiling, 3 dB below full scale: all moved by one amount, so that the
+/// quiet and the loud parts keep their difference, and rounded once, after it, so that a quiet song is written as finely
+/// as a loud one. A song too quiet for 16 bits to hold is silence.
+fn normalized(samples: &[f64]) -> Vec<i16> {
+    let loudest = samples.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
+    if (loudest * HIGHEST_SAMPLE).round_ties_even() == 0.0 {
+        return vec![0; samples.len()];
     }
-    let factor = HIGHEST_SAMPLE * CEILING / peak as f64;
-    whole
-        .iter()
-        .map(|sample| {
-            (*sample as f64 * factor).round_ties_even().clamp(LOWEST_SAMPLE, HIGHEST_SAMPLE) as i16
-        })
-        .collect()
+    let factor = HIGHEST_SAMPLE * CEILING / loudest;
+    samples.iter().map(|sample| (sample * factor).round_ties_even() as i16).collect()
 }

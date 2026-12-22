@@ -30,6 +30,7 @@ mod ramp_lengths;
 mod repeated_notes;
 mod shared_names;
 mod step_size;
+mod wav_levels;
 mod wav_seeds;
 mod words_lines;
 
