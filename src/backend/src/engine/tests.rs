@@ -505,13 +505,48 @@ fn a_cut_note_fades_alone() {
     assert!(most < near, "{most}");
 }
 
+/// An instrument of every type of oscillators, one of each chip's noise, the SID's rung and synced through an
+/// arpeggio, and one of a saw through every type of envelope.
+fn one_of_every_oscillators_and_envelope() -> Vec<Box<Patch>> {
+    use llamatron_synthesis::synth::{envelopes, oscillators};
+    let typed = |name: &str| Data::Map(vec![(spec::TYPE.into(), name.into())]);
+    let oscillator_types = oscillators::offered()
+        .into_iter()
+        .map(|(name, _)| Data::Map(vec![(OSCILLATORS.into(), typed(name))]));
+    let (root, octave) = (0, 12);
+    let arpeggio = Data::List(vec![Data::whole(root), Data::whole(octave)]);
+    let chip_noises = [
+        Data::Map(vec![
+            (spec::TYPE.into(), spec::SID.into()),
+            (spec::WAVE.into(), spec::NOISE.into()),
+            (spec::RING_ON.into(), Data::from(true)),
+            (spec::SYNC_ON.into(), Data::from(true)),
+            (spec::ARPEGGIO.into(), arpeggio),
+        ]),
+        Data::Map(vec![
+            (spec::TYPE.into(), spec::POCKET.into()),
+            (spec::CHIP_VOICE.into(), spec::NOISE.into()),
+        ]),
+    ]
+    .map(|noise| Data::Map(vec![(OSCILLATORS.into(), noise)]));
+    let envelope_types = envelopes::offered().into_iter().map(|(name, _)| {
+        Data::Map(vec![
+            (OSCILLATORS.into(), one_saw()),
+            (ENVELOPES.into(), Data::List(vec![typed(name)])),
+        ])
+    });
+    let sounds = oscillator_types.chain(chip_noises).chain(envelope_types);
+    sounds.map(|sound| Box::new(Patch::compiled(&sound, RATE))).collect()
+}
+
 #[test]
 fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
-    let instruments = 6;
+    let patches = one_of_every_oscillators_and_envelope();
+    let instruments = patches.len();
     let (bin, _trash) = rtrb::RingBuffer::new(CHUNK);
     let mut engine = AudioEngine::new(RATE, Some(bin));
-    for number in 0..instruments {
-        engine.set_instrument(number, basic());
+    for (number, patch) in patches.into_iter().enumerate() {
+        engine.set_instrument(number, patch);
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     // Each note is let go halfway through its chunk.

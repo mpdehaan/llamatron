@@ -1,23 +1,44 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The SID chip's ADSR: its rate table, its sixteen-level sustain and its counter's bugs.
+//! The SID chip's ADSR: its rate table, its sixteen-level sustain, and its counter's straight rise and exponential fall.
 
-use llamatron_math::constants::units::PAIR;
+use crate::synth::envelopes::{EnvelopeState, NoteTime};
 
-use crate::synth::envelopes::{
-    CompiledEnvelope, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
-    SID_SUSTAIN_STEP, SID_TOP,
-};
-
-/// The shortest span divided by, so that two points at one time divide by nothing.
-const SHORTEST_SPAN: f64 = 1e-12;
-
-/// The top of the chip's sixteen sustain steps.
+/// The chip's clock, and the clocks its counter takes a step at each of the sixteen steps of its rate table.
+const CLOCK: f64 = 985248.0;
+const PERIODS: [f64; 16] = [
+    9.0, 32.0, 63.0, 95.0, 149.0, 220.0, 267.0, 313.0, 392.0, 977.0, 1954.0, 3126.0, 3907.0,
+    11720.0, 19532.0, 31251.0,
+];
+/// The counter's top, and the levels it has, nothing among them.
+const TOP: f64 = 255.0;
+const LEVELS: usize = 256;
+/// The top of the chip's sixteen sustain steps, and how far apart they are.
 const TOP_SUSTAIN_STEP: f64 = 15.0;
+const SUSTAIN_STEP: f64 = 17.0;
+/// The exponential counter's divisions as the counter falls: the level each lasts down to, and how many of the rate
+/// table's periods a step takes in it.
+const DIVISIONS: [(usize, f64); 6] =
+    [(93, 1.0), (54, 2.0), (26, 4.0), (14, 8.0), (6, 16.0), (0, 30.0)];
 
-/// The place in a held curve of the attack's top, which the attack climbs to from the first.
-const ATTACK_TOP: usize = 1;
+/// The periods of the rate table the counter has taken from its top as it reaches each level, by the steps it has
+/// fallen, its top first: the one fall of every decay and release, whatever its rate and whatever level it starts from.
+static PERIODS_FALLEN: [f64; LEVELS] = periods_fallen();
+
+const fn periods_fallen() -> [f64; LEVELS] {
+    let mut periods = [0.0; LEVELS];
+    let mut division = 0;
+    let mut fallen = 1;
+    while fallen < LEVELS {
+        if LEVELS - fallen <= DIVISIONS[division].0 {
+            division += 1;
+        }
+        periods[fallen] = periods[fallen - 1] + DIVISIONS[division].1;
+        fallen += 1;
+    }
+    periods
+}
 
 /// The chip's envelope as its registers hold it: the step of its rate table each of attack, decay and release takes,
 /// and its sustain, of its sixteen steps.
@@ -29,78 +50,71 @@ pub(crate) struct SidSteps {
     pub(crate) release: f64,
 }
 
-/// A step of the chip's rate table, in seconds a counter step takes.
-fn rate(step: f64) -> f64 {
-    SID_PERIODS[(step as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
+/// The chip's envelope as it plays: the seconds its attack takes from nothing to the top, the counter's level it
+/// sustains and the seconds into the note it reaches it at, and the seconds a period of its rate table lasts in its
+/// decay and in its release.
+pub struct SidAdsr {
+    rise: f64,
+    sustain: f64,
+    sustained_at: f64,
+    decay_period: f64,
+    release_period: f64,
 }
 
-pub(crate) fn sid_adsr(steps: SidSteps) -> CompiledEnvelope {
-    let sustain = steps.sustain.clamp(0.0, TOP_SUSTAIN_STEP) * SID_SUSTAIN_STEP;
-    let rise = SID_TOP * rate(steps.attack);
-    let mut held = vec![(0.0, 0.0)];
-    for (time, level) in sid_fall(SID_TOP, sustain, rate(steps.decay)) {
-        held.push((rise + time, level));
-    }
-    CompiledEnvelope::SidAdsr { held, release_step: rate(steps.release) }
+/// The seconds a period of a step of the chip's rate table lasts.
+fn period(step: f64) -> f64 {
+    PERIODS[(step as usize).min(PERIODS.len() - 1)] / CLOCK
 }
 
-/// The SID chip's fall from a counter level to a floor, as (seconds, level) points, one straight segment for each division
-/// of its exponential counter, each slower.
-pub(crate) fn sid_fall(start: f64, floor: f64, step: f64) -> Vec<(f64, f64)> {
-    let mut points = vec![(0.0, start)];
-    let mut level = start;
-    for (below, division) in SID_DIVISIONS {
-        let lowest = below.max(floor);
-        if level <= lowest {
-            continue;
-        }
-        let time =
-            points.last().map(|point| point.0).unwrap_or(0.0) + (level - lowest) * step * division;
-        points.push((time, lowest));
-        level = lowest;
-        if level <= floor {
-            break;
-        }
-    }
-    points
+/// The counter's level some periods into a fall from a level, read from the one table of its fall.
+fn fallen_from(level: f64, periods: f64) -> f64 {
+    let taken = PERIODS_FALLEN[(TOP - level) as usize] + periods;
+    let steps = PERIODS_FALLEN.partition_point(|fallen| *fallen < taken);
+    (TOP - steps as f64).max(0.0)
 }
 
-/// A level read along (time, level) points, held at the last.
-pub(crate) fn along(points: &[(f64, f64)], time: f64) -> f64 {
-    if time <= points[0].0 {
-        return points[0].1;
-    }
-    for pair in points.windows(PAIR) {
-        let (start, end) = (pair[0], pair[1]);
-        if time <= end.0 {
-            let span = (end.0 - start.0).max(SHORTEST_SPAN);
-            return start.1 + (end.1 - start.1) * (time - start.0) / span;
+impl SidAdsr {
+    pub(crate) fn new(steps: SidSteps) -> SidAdsr {
+        let sustain = steps.sustain.clamp(0.0, TOP_SUSTAIN_STEP) * SUSTAIN_STEP;
+        let (rise, decay_period) = (TOP * period(steps.attack), period(steps.decay));
+        SidAdsr {
+            rise,
+            sustain,
+            sustained_at: rise + PERIODS_FALLEN[(TOP - sustain) as usize] * decay_period,
+            decay_period,
+            release_period: period(steps.release),
         }
     }
-    points[points.len() - 1].1
-}
 
-pub(crate) fn sid_level(
-    held: &[(f64, f64)],
-    release_step: f64,
-    state: &mut EnvelopeState,
-    note: NoteTime,
-) -> f64 {
-    // A restruck note's attack climbs on from the counter the last had reached, as the chip's counter does: its place
-    // along the attack, which climbs evenly from nothing to the top.
-    let climbed = state.start_level * held[ATTACK_TOP].0;
-    let age = note.age + climbed;
-    let mut counter = along(held, age);
-    if let Some(released) = note.released.map(|released| released + climbed) {
-        let from = *state.released_from.get_or_insert_with(|| along(held, released).floor());
-        if age >= released {
-            counter = along(&sid_fall(from, 0.0, release_step), age - released);
-            if counter < 1.0 {
-                state.done = true;
+    /// The counter's level at a time into a note not yet released.
+    fn unreleased(&self, age: f64) -> f64 {
+        if age <= self.rise {
+            (TOP * age.max(0.0) / self.rise).floor()
+        } else if age >= self.sustained_at {
+            self.sustain
+        } else {
+            fallen_from(TOP, (age - self.rise) / self.decay_period).max(self.sustain)
+        }
+    }
+
+    /// The envelope's level at a time into its note.
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+        // A restruck note's attack climbs on from the counter the last had reached, as the chip's counter does: its
+        // place along the attack, which climbs evenly from nothing to the top.
+        let climbed = state.start_level * self.rise;
+        let age = note.age + climbed;
+        let released = note.released.map(|released| released + climbed);
+        let counter = match released {
+            Some(released) if age >= released => {
+                let from = *state.released_from.get_or_insert_with(|| self.unreleased(released));
+                let counter = fallen_from(from, (age - released) / self.release_period);
+                state.done |= counter == 0.0;
+                counter
             }
-        }
+            _ => self.unreleased(age),
+        };
+        counter / TOP
     }
-    counter.floor() / SID_TOP
 }
 
 #[cfg(test)]
@@ -124,10 +138,8 @@ mod tests {
         ]));
         let (heard_seconds, released, before_release) = (3.0, 0.5, 499);
         let (levels, done) = play(&part, Some(released), heard_seconds);
-        assert!(
-            (levels[before_release] * SID_TOP - sustain_step as f64 * SID_SUSTAIN_STEP).abs()
-                <= 1.0
-        );
+        let counter = levels[before_release] * TOP;
+        assert!((counter - sustain_step as f64 * SUSTAIN_STEP).abs() <= 1.0);
         assert!(done);
     }
 }

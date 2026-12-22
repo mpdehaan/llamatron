@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 
-use super::{sid_adsr, SidSteps, ATTACK, DECAY, RELEASE, SUSTAIN};
+use super::{SidAdsr, SidSteps, ATTACK, DECAY, RELEASE, SUSTAIN};
 use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
@@ -20,12 +20,12 @@ pub(crate) struct SidAdsrEnvelope {
 impl SidAdsrEnvelope {
     /// The envelope as the voice plays it: each stage a step of the chip's rate table, its sustain a level.
     pub(crate) fn compiled(&self) -> CompiledEnvelope {
-        sid_adsr(SidSteps {
+        CompiledEnvelope::SidAdsr(SidAdsr::new(SidSteps {
             attack: self.get(&ATTACK) as f64,
             decay: self.get(&DECAY) as f64,
             sustain: self.get(&SUSTAIN) as f64,
             release: self.get(&RELEASE) as f64,
-        })
+        }))
     }
 }
 

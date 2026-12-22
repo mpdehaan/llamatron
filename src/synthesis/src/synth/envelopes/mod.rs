@@ -71,15 +71,6 @@ const ACCENT_LOUDER: f64 = 0.7;
 const CHIP_TICKS: f64 = 64.0;
 const CHIP_LEVELS: f64 = 15.0;
 const CHIP_FADE: f64 = 0.005;
-const SID_CLOCK: f64 = 985248.0;
-const SID_PERIODS: [f64; 16] = [
-    9.0, 32.0, 63.0, 95.0, 149.0, 220.0, 267.0, 313.0, 392.0, 977.0, 1954.0, 3126.0, 3907.0,
-    11720.0, 19532.0, 31251.0,
-];
-const SID_TOP: f64 = 255.0;
-const SID_SUSTAIN_STEP: f64 = 17.0;
-const SID_DIVISIONS: [(f64, f64); 6] =
-    [(93.0, 1.0), (54.0, 2.0), (26.0, 4.0), (14.0, 8.0), (6.0, 16.0), (0.0, 30.0)];
 
 /// What a note tells its envelope: its age and, once it has ended, its age then, in seconds.
 #[derive(Clone, Copy)]
@@ -145,10 +136,7 @@ pub enum CompiledEnvelope {
         bend: Option<f64>,
         struck: bool,
     },
-    SidAdsr {
-        held: Vec<(f64, f64)>,
-        release_step: f64,
-    },
+    SidAdsr(sid_adsr::SidAdsr),
     /// A photoresistor cell, the vactrol's.
     Photocell(Photocell),
     AcidGate(acid_gate::AcidGate),
@@ -418,9 +406,7 @@ impl CompiledEnvelope {
     fn level_now(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         match self {
             CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note),
-            CompiledEnvelope::SidAdsr { held, release_step } => {
-                sid_adsr::sid_level(held, *release_step, state, note)
-            }
+            CompiledEnvelope::SidAdsr(envelope) => envelope.level(state, note),
             CompiledEnvelope::Photocell(cell) => cell.level(state, note),
             CompiledEnvelope::AcidGate(gate) => gate.level(state, note),
             CompiledEnvelope::ChipSteps(steps) => steps.level(state, note),
