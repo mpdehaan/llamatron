@@ -39,7 +39,6 @@ use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS, PATTERNS};
@@ -47,9 +46,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSI
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::page::Page;
-use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::sound_tabs::{part_tabs, FIRST_VOICE};
+use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
@@ -1766,40 +1763,6 @@ fn every_tab_of_either_of_a_tracks_pages_takes_the_lines_of_its_tallest() {
         let is_same = lines.iter().all(|rows| *rows == lines[0] && rows.is_some());
         assert!(is_same, "{side}: {names:?}: {lines:?}");
     }
-}
-
-/// A pattern's tab chosen stays as the sidebar moves to another pattern, and as that one opens after Arrange, so that
-/// patterns compare tab by tab (the user, 2026-12-14).
-#[test]
-fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
-    let mut window = test_window();
-    let rows = pattern_rows(&mut window);
-    let grid = tabs::GRID;
-    let has_grid = |window: &UiWindow, name: &str| {
-        let object = PageObject::Pattern(PatternRef { name: name.to_string() });
-        let tabs = Page::of(&object).tabs(&object, window.session.document.scope(), FIRST_VOICE);
-        tabs.iter().any(|tab| tab.name == grid)
-    };
-    let with_grid: Vec<&String> = rows.iter().filter(|name| has_grid(&window, name)).collect();
-    let [first, second, ..] = with_grid.as_slice() else {
-        panic!("the tests' set has two patterns with a Grid tab: {rows:?}");
-    };
-    click_sidebar_row(&mut window, first);
-    let page = shown_details(&mut window).expect("the pattern's page");
-    let tab =
-        page.tabs.labels.iter().find(|tab| tab.name == Some(grid)).expect("the Grid tab").target;
-    click(&mut window, tab);
-    assert_eq!(window.pattern_tab(), Some(tabs::GRID), "a click shows the Grid");
-    click_sidebar_row(&mut window, second);
-    assert_eq!(*window.page_address(), pattern_page(second));
-    assert_eq!(window.pattern_tab(), Some(tabs::GRID), "the next pattern shows its Grid");
-    let page = shown_details(&mut window).expect("the pattern's page");
-    let chosen = page.tabs.labels.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
-    assert_eq!(chosen, Some(grid), "the Grid tab is drawn chosen");
-    window.show_arrange();
-    click_mode(&mut window, SidebarMode::Patterns);
-    click_sidebar_row(&mut window, first);
-    assert_eq!(window.pattern_tab(), Some(tabs::GRID), "and after Arrange");
 }
 
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER

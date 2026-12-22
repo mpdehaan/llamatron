@@ -432,8 +432,8 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     }
 }
 
-/// A pattern's page shows the tabs of its kind, opens on one of them (the tab a pattern's page last showed, where its
-/// kind has it, else Details), and Tab shows each in turn, round to that one again: each tab the pattern is drawn on
+/// A pattern's page shows the tabs of its kind, opens on the first of them, and Tab shows each in turn, round to that
+/// one again: each tab the pattern is drawn on
 /// drawing it with the cursor in the drawing, never on the tab's word, as a click on the tab puts it too, and each tab
 /// of its settings (Details, Fades) showing its fields.
 fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
@@ -455,11 +455,10 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
         _ => (Vec::new(), None, false, false),
     };
     let (names, chosen, _, _) = shown(walk);
-    let start = expected.iter().position(|name| Some(*name) == chosen);
-    let Some(start) = start.filter(|_| names == expected) else {
+    if names != expected || chosen != expected.first().copied() {
         return walk.problem(&format!("its tabs are {names:?} on {chosen:?}, not {expected:?}"));
-    };
-    for name in expected.iter().cycle().skip(start + 1).take(expected.len()) {
+    }
+    for name in expected.iter().cycle().skip(1).take(expected.len()) {
         walk.press(Key::Tab);
         let (_, chosen, is_drawn, has_fields) = shown(walk);
         let is_drawing = is_pattern_drawing(*name);

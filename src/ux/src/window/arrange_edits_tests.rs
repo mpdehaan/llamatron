@@ -4,6 +4,8 @@
 //! Arrange's edits by keys on the wizard's song, each read back from the set and undone as one step.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::testing::fixtures;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::ids::TrackId;
@@ -417,6 +419,44 @@ fn enter_or_p_on_an_empty_cell_asks_its_pattern_and_b_makes_a_blank_one_and_open
         assert!(window.page_address().is_pattern(), "{keys:?} opens the new pattern");
         window.show_arrange();
         undo_to(&mut window, &before);
+    }
+}
+
+/// The names of the tabs of the page shown, in order, and the one chosen; none on a page of no tabs.
+fn shown_tabs(window: &mut UiWindow) -> (Vec<Option<TabName>>, Option<TabName>) {
+    let Some(UiPageDescription::Details(page)) = window.description().page else {
+        return (Vec::new(), None);
+    };
+    let chosen = page.chosen_tab().and_then(|tab| tab.name);
+    (page.tabs.labels.into_iter().map(|label| label.name).collect(), chosen)
+}
+
+/// B on an empty cell of a track of every kind, on a new set given a drum voice track by the drums' `+` and an empty
+/// scene by the scenes' `+`, opens the new pattern's page on its kind's first tab, whichever tab the last pattern's
+/// page showed: a kit's on its Kit, never on the Fades the drum voice's page was left on.
+#[test]
+fn b_on_an_empty_cell_of_every_kind_of_track_opens_the_new_pattern_on_its_first_tab() {
+    let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));
+    put(&mut window, Focus::AddTrack { is_drums: true, scene: None });
+    press_keys(&mut window, &[Key::Enter, Key::Enter]);
+    put(&mut window, Focus::AddScene);
+    press_keys(&mut window, &[Key::Enter]);
+    let new_scene = song(&window).scenes().len() - 1;
+    for kind in TrackType::ALL {
+        let is_kind = |track: &TrackId| song(&window).track_type(*track) == *kind;
+        let track = shown_tracks(&window).into_iter().find(is_kind);
+        let track = track.unwrap_or_else(|| panic!("the set has a {} track", kind.label()));
+        assert!(!has_clip(&window, new_scene, track), "the {} track's cell is empty", kind.label());
+        let place = cell(&window, new_scene, track);
+        put(&mut window, place);
+        press_keys(&mut window, &[BLANK_PATTERN_KEY]);
+        assert!(window.page_address().is_pattern(), "B opens the new {} pattern", kind.label());
+        let (names, chosen) = shown_tabs(&mut window);
+        assert_eq!(chosen, names[0], "the new {} pattern opens on its first tab", kind.label());
+        let to_last = vec![Key::Tab; names.len() - 1];
+        press_keys(&mut window, &to_last);
+        assert_eq!(shown_tabs(&mut window).1, names[names.len() - 1], "Tab shows its last tab");
+        window.show_arrange();
     }
 }
 

@@ -597,8 +597,6 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
         let _: String = walk
             .tour
             .ask(&UiDoorStep::Size { width: PICTURES_WINDOW.0, height: PICTURES_WINDOW.1 });
-        // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
-        walk.tour.click(DETAILS_TAB);
     }
     walk.leave();
 }
@@ -678,8 +676,6 @@ fn a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(walk: &mut UiMainP
         walk.tour.expect(has_tab, format!("the tests' set has no pattern with a {tab} tab"));
         walk.tour.click(tab);
         walk.tour.picture_listened_to_on_every_glass(pictures);
-        // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
-        walk.tour.click(DETAILS_TAB);
     }
     walk.leave();
 }

@@ -24,12 +24,10 @@ use crate::pattern_page::PatternView;
 /// Arrange's place among the pages open, the first.
 pub const ARRANGE_PLACE: usize = 0;
 
-/// Arrange, and the pages open over it, each with where its cursor is, and the tab a pattern's page last showed, which
-/// the next pattern's page opens on, so that patterns compare tab by tab. `ESC` closes the topmost, never Arrange.
+/// Arrange, and the pages open over it, each with where its cursor is. `ESC` closes the topmost, never Arrange.
 pub struct PageTrail {
     arrange: PageVisit,
     over: Vec<PageVisit>,
-    pattern_tab: Option<TabName>,
 }
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
@@ -136,23 +134,11 @@ impl PageVisit {
 /// Arrange alone.
 impl Default for PageTrail {
     fn default() -> PageTrail {
-        PageTrail {
-            arrange: PageVisit::from_address(PageAddress::Arrange),
-            over: Vec::new(),
-            pattern_tab: None,
-        }
+        PageTrail { arrange: PageVisit::from_address(PageAddress::Arrange), over: Vec::new() }
     }
 }
 
 impl PageTrail {
-    /// Note the tab the page on top shows where it is a pattern's, before the page on top changes.
-    fn note_pattern_tab(&mut self) {
-        let top = self.top();
-        if top.address.is_pattern() {
-            self.pattern_tab = top.tab;
-        }
-    }
-
     /// The page on top.
     pub fn top(&self) -> &PageVisit {
         self.over.last().unwrap_or(&self.arrange)
@@ -166,21 +152,18 @@ impl PageTrail {
         }
     }
 
-    /// Open a page over the others, on its first tab, a pattern's on the tab a pattern's page last showed; a page open
-    /// already comes back to the top, the pages opened over it closed, so that no page stands in the trail twice.
+    /// Open a page over the others, on its first tab; a page open already comes back to the top on its first tab, the
+    /// pages opened over it closed, so that no page stands in the trail twice.
     pub(super) fn open(&mut self, address: PageAddress) {
-        self.note_pattern_tab();
-        let tab = self.pattern_tab.filter(|_| address.is_pattern());
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
             None => self.over.push(PageVisit::from_address(address)),
         }
-        self.top_mut().tab = tab;
+        self.top_mut().tab = None;
     }
 
     /// Close the page on top, never Arrange.
     pub fn close(&mut self) {
-        self.note_pattern_tab();
         self.over.pop();
     }
 
@@ -202,7 +185,6 @@ impl PageTrail {
     /// Close a page over Arrange by its place from the bottom, with every page over it: from a place of `visits`, every
     /// page over the page there.
     pub(super) fn close_from(&mut self, at: usize) {
-        self.note_pattern_tab();
         self.over.truncate(at);
     }
 }

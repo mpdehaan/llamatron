@@ -1161,8 +1161,7 @@ impl UiWindow {
         }
     }
 
-    /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on
-    /// its first place, where the set has what it shows, or it is the stress table; whether it opened.
+    /// Open a page over the others, on its first tab, the cursor on its first place, where the set has what it shows, or it is the stress table; whether it opened.
     pub(crate) fn open(&mut self, address: PageAddress) -> bool {
         let is_shown =
             address == PageAddress::StressTable || address.is_live(self.session.document.scope());
