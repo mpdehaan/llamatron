@@ -51,7 +51,7 @@ use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::UiCursorWords;
 use crate::tour::{kind_of, UiTour, STEPS_TAB};
-use crate::window::{UiStopReport, UiTopBarShown};
+use crate::window::UiTopBarShown;
 use crate::{least_window, UiDoorStep};
 
 /// The keys a person opens and leaves with, as the web engine names them.
@@ -87,7 +87,7 @@ const KIT_TAB: &str = "Kit";
 /// The layout rules a pattern's drawings are held to at every size, by the start of their problems: no text cut, a
 /// scroll box ending on a whole line, the roll filling the glass, the text standing on the drawing's lines, and every
 /// key of the legend shown whole.
-const PATTERN_RULES: [&str; 4] = ["16:", "19:", "30:", "35:"];
+const PATTERN_RULES: [&str; 5] = ["16:", "19:", "30:", "35:", "38:"];
 /// Two windows of larger screens, in the page's pixels, a pattern's drawings are held at besides the least and the
 /// pictures' size.
 const LARGE_WINDOW: (u32, u32) = (2560, 1440);
@@ -139,7 +139,7 @@ impl UiMainPaths<'_> {
     /// The caption of the page shown, empty on Arrange, read with where the keys are shown (one thing at most under the
     /// keys' cursor, the web engine's focus on no button), the window's other rules being the tour's.
     fn caption(&mut self) -> String {
-        let report: UiStopReport = self.tour.ask(&UiDoorStep::Stop);
+        let report = self.tour.read_stop();
         for problem in report.focus_problems() {
             self.tour.fault(problem);
         }
@@ -341,6 +341,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
+    tour.expect_no_idle_rule();
 }
 
 /// A pattern edited on its Grid and its Roll and in its dialogs, by keys and by clicks, and listened to; from the
@@ -577,7 +578,7 @@ fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<Strin
 
 /// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size at
 /// every type size, and in larger windows at the type's first size: the roll fills the glass (layout rule 19), no scroll
-/// box or status cuts a text (rule 16), and every text stands on the drawing's lines with the cursor's outline around
+/// box or status cuts a text (rules 16 and 38), and every text stands on the drawing's lines with the cursor's outline around
 /// its cell's value (rule 30); each pictured, the window left at the pictures' size and the type size it opens with.
 fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
     let (hint, patterns) = pattern_rows().unwrap_or_default();
@@ -619,7 +620,7 @@ fn hold_a_patterns_drawing(
     (width, height): (u32, u32),
     percent: u16,
 ) {
-    let report: UiStopReport = walk.tour.ask(&UiDoorStep::Stop);
+    let report = walk.tour.read_stop();
     let broken: Vec<&String> = report
         .layout_problems()
         .iter()
@@ -697,7 +698,7 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
         let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
         for (tab, key) in HELP_TABS {
             walk.tour.press(&[key]);
-            let report: UiStopReport = walk.tour.ask(&UiDoorStep::Stop);
+            let report = walk.tour.read_stop();
             let cut: Vec<&String> =
                 report.layout_problems().iter().filter(|each| each.starts_with(CUT_RULE)).collect();
             walk.tour
@@ -940,12 +941,15 @@ fn the_rest_of_the_top_bar_stands_whole(tour: &mut UiTour, offered: &[String]) {
     }
 }
 
-/// The layout rule that holds an area's text arrows to what it holds past its room.
-const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "26:";
+/// The layout rule that holds an area's text arrows to what it holds past its room, and the one that the value of the
+/// field under the cursor reads.
+const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "28:";
+const CURSOR_VALUE_RULE: &str = "18:";
 
 /// On a track's Instrument page, each of its tabs at the window's least size, pictured there, and at the pictures' size,
 /// whose pictures are the track's tour's: the tab box shows its text arrows only where a row it holds stands past its
-/// room, never for the blank lines that give it its tallest tab's height.
+/// room, never for the blank lines that give it its tallest tab's height; and the value of the field Down reaches from
+/// the first tab reads under the cursor.
 fn the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -964,6 +968,10 @@ fn the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     };
     walk.tour.at_least_size(|tour| hold_every_tab(tour, "least size", UiTour::picture_named));
     hold_every_tab(walk.tour, "pictures' size", |_, _| {});
+    walk.tour.click(tabs.first().map_or("", String::as_str));
+    walk.tour.press(&[DOWN]);
+    let unread = problems_of_rule(walk.tour, CURSOR_VALUE_RULE);
+    walk.tour.expect(unread.is_empty(), format!("the Instrument page's first field: {unread:?}"));
     walk.leave();
 }
 

@@ -45,21 +45,92 @@ const SHARED_BORDER = 1;
 const MOST_CURSORS = 1;
 const LIST_FEWEST_CURSORS = 0;
 
+/** The number of each layout rule, which its problems start with. */
+const RULE = {
+  RowsAlign: 1,
+  ColumnsMeasure: 2,
+  NothingOverlaps: 3,
+  TablesTouch: 6,
+  CutNamesWhole: 7,
+  OneCursor: 8,
+  DrawingsInOneGrid: 9,
+  DrumsPartedOnce: 10,
+  BottomsMeet: 11,
+  TopsMeet: 12,
+  FirstButtonOverGlass: 13,
+  ClockOverGlass: 14,
+  StripsLineUp: 15,
+  DialogTabsWhole: 16,
+  FieldsAboveDrawing: 17,
+  CursorValueReads: 18,
+  RollFillsItsBox: 19,
+  ButtonsClearOfLegend: 20,
+  StepsBoxCloses: 21,
+  CharactersFitOneCell: 22,
+  ScrollMarksClear: 23,
+  TabRowsShowTheirEnds: 24,
+  ChevronsClearOfText: 25,
+  ChevronsLevelWithColumns: 26,
+  TablePartsLevel: 27,
+  MarksOnlyForWhatIsHeld: 28,
+  ShapesInsideTheirDrawing: 29,
+  TextOnItsShapes: 30,
+  CirclesTakeTheirColors: 31,
+  PickerMarksAlign: 32,
+  TopBarButtonsLevel: 33,
+  EveryScrollingBoxHasItsMark: 34,
+  LegendKeysWhole: 35,
+  ArtworkClearOfText: 36,
+  CharactersDrawnAlone: 37,
+  ScrollBoxesEndOnWholeLines: 38,
+  FirstRowOnFirstLine: 39,
+} as const;
+type Rule = (typeof RULE)[keyof typeof RULE];
+/** The rules that have looked at nothing since the rules were last run. */
+const idle = new Set<Rule>();
+
+/** The things a rule looks at, the rule idle no longer where there are any. */
+function lookedAt<Thing>(rule: Rule, things: Thing[]): Thing[] {
+  if (things.length > 0) {
+    idle.delete(rule);
+  }
+  return things;
+}
+
 /** The glass the person sees: the one on top, never one sliding away. */
 export function shownGlass(): HTMLElement | null {
   const glasses = document.querySelectorAll<HTMLElement>('.glass:not(.leaving)');
   return glasses[glasses.length - 1] ?? null;
 }
 
+/** A text's whole width in an element's font, laid out on one line, whatever box holds it: a measure WebKit's
+ * scrollWidth does not give of a text it cuts with an ellipsis. */
+function widthInFontOf(element: HTMLElement, text: string): number {
+  const style = getComputedStyle(element);
+  const measure = document.createElement('span');
+  measure.textContent = text;
+  Object.assign(measure.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    whiteSpace: 'pre',
+    // Each part of the font by itself: the engine gives the whole font as no text while its ligatures are off.
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontStyle: style.fontStyle,
+    fontWeight: style.fontWeight,
+    letterSpacing: style.letterSpacing,
+    textTransform: style.textTransform,
+    fontFeatureSettings: style.fontFeatureSettings,
+  });
+  document.body.append(measure);
+  const width = measure.getBoundingClientRect().width;
+  measure.remove();
+  return width;
+}
+
 /** The width of one character cell of the glass's pixel type. */
 function cellWidth(glass: HTMLElement): number {
-  const probe = document.createElement('span');
-  probe.textContent = '0'.repeat(CELLS_MEASURED);
-  probe.style.position = 'absolute';
-  glass.appendChild(probe);
-  const width = probe.getBoundingClientRect().width / CELLS_MEASURED;
-  probe.remove();
-  return width;
+  return widthInFontOf(glass, CELL.repeat(CELLS_MEASURED)) / CELLS_MEASURED;
 }
 
 function isOneEdge(edges: number[]): boolean {
@@ -96,7 +167,12 @@ function rowsAlign(glass: HTMLElement): string[] {
   const misaligned = (selector: string, kinds: readonly ('label' | 'value')[]) =>
     all(glass, selector).flatMap((column, at) =>
       kinds
-        .filter((part) => !isOneEdge(parts(column, part).map((element) => element.getBoundingClientRect().left)))
+        .filter(
+          (part) =>
+            !isOneEdge(
+              lookedAt(RULE.RowsAlign, parts(column, part)).map((element) => element.getBoundingClientRect().left),
+            ),
+        )
         .map((part) => `1: the ${part}s of column ${at + 1} start at different edges`),
     );
   return [...misaligned(SETTINGS_COLUMNS, ['label', 'value']), ...misaligned(HEADER_COLUMNS, ['label'])];
@@ -106,7 +182,9 @@ function rowsAlign(glass: HTMLElement): string[] {
  * stands before it. */
 function pickerMarksAlign(glass: HTMLElement): string[] {
   return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
-    const rights = all(column, '.field .picker-mark').map((mark) => mark.getBoundingClientRect().right);
+    const rights = lookedAt(RULE.PickerMarksAlign, all(column, '.field .picker-mark')).map(
+      (mark) => mark.getBoundingClientRect().right,
+    );
     return isOneEdge(rights) ? [] : [`32: the picker marks of column ${at + 1} stand at different places`];
   });
 }
@@ -119,7 +197,7 @@ function topBarButtonsLevel(bar: HTMLElement): string[] {
   if (!first) {
     return [];
   }
-  return buttons
+  return lookedAt(RULE.TopBarButtonsLevel, buttons)
     .filter((button) => {
       const box = button.getBoundingClientRect();
       return !isOneEdge([first.top, box.top]) || !isOneEdge([first.bottom, box.bottom]);
@@ -134,7 +212,7 @@ function columnsMeasure(glass: HTMLElement): string[] {
     const style = getComputedStyle(column);
     return (['label', 'value'] as const).flatMap((part) => {
       const cells = Number(style.getPropertyValue(`--${part}-cells`));
-      return parts(column, part).flatMap((element) => {
+      return lookedAt(RULE.ColumnsMeasure, parts(column, part)).flatMap((element) => {
         const width = element.getBoundingClientRect().width;
         const isMeasured = Math.abs(width - cells * cell) < SAME_EDGE;
         const isFitting = element.scrollWidth <= element.clientWidth + SAME_EDGE;
@@ -214,7 +292,7 @@ function nothingPlacedOverlapsOrRunsPast(region: HTMLElement): string[] {
   const placed = all(region, `[data-target], [data-action], .${SCROLL_AREA}`).filter(
     (element) => !isScrolledAway(element, region),
   );
-  const outside = placed
+  const outside = lookedAt(RULE.NothingOverlaps, placed)
     .filter((element) => !isInside(element.getBoundingClientRect(), box))
     .map((element) => `3: "${element.textContent}" runs past its region`);
   const overlapping = placed.flatMap((element, at) =>
@@ -248,7 +326,7 @@ function tablesTouch(region: HTMLElement): string[] {
       return { top: box.top - parseFloat(getComputedStyle(row).marginTop), bottom: box.bottom };
     });
     const gaps = all(table, '.table-row').flatMap((row) => {
-      const cells = all(row, '.cell').map((cell) => cell.getBoundingClientRect());
+      const cells = lookedAt(RULE.TablesTouch, all(row, '.cell')).map((cell) => cell.getBoundingClientRect());
       return pairs(cells).map(([before, after]) => after.left - before.right);
     });
     const isParted = pairs(rows).some(([before, after]) => Math.abs(after.top - before.bottom) > SAME_EDGE);
@@ -259,7 +337,7 @@ function tablesTouch(region: HTMLElement): string[] {
   });
 }
 
-/** A tab's first row sits on its tab box's first line, as every tab's does, with nothing empty above it: the highest
+/** Rule 39: a tab's first row sits on its tab box's first line, as every tab's does, with nothing empty above it: the highest
  * words in the box stand within half a line of the box's top inside its padding, while the box is scrolled to its top.
  * A drawing alone in its box is measured by its own lines. */
 function firstRowOnFirstLine(glass: HTMLElement): string[] {
@@ -275,19 +353,22 @@ function firstRowOnFirstLine(glass: HTMLElement): string[] {
   }
   const style = getComputedStyle(box);
   const firstLine = box.getBoundingClientRect().top + parseFloat(style.paddingTop);
-  const highest = Math.min(...worded.map((element) => element.getBoundingClientRect().top));
+  const highest = Math.min(
+    ...lookedAt(RULE.FirstRowOnFirstLine, worded).map((element) => element.getBoundingClientRect().top),
+  );
   const halfLine = parseFloat(style.lineHeight) * HALF || parseFloat(style.fontSize) * HALF;
   return highest - firstLine > halfLine
-    ? [`the tab's first row stands ${Math.round(highest - firstLine)}px below its box's first line`]
+    ? [`39: the tab's first row stands ${Math.round(highest - firstLine)}px below its box's first line`]
     : [];
 }
 
 /** Rule 7: a name too long for its cell ends in "…" and carries the whole name for the mouse-over. */
 function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
-  return all(region, '*')
+  const cut = all(region, '*')
     .filter((element) => element.clientWidth > 0 && element.scrollWidth > element.clientWidth + SAME_EDGE)
     .filter((element) => isClipping(element) && !element.classList.contains(SCROLL_AREA))
-    .filter((element) => !runsPastOnlyByCutTexts(element))
+    .filter((element) => !runsPastOnlyByCutTexts(element));
+  return lookedAt(RULE.CutNamesWhole, cut)
     .filter((element) => getComputedStyle(element).textOverflow !== CUT || element.title !== element.textContent)
     .map((element) => `7: "${element.textContent}" is cut without "…" and its whole name`);
 }
@@ -299,7 +380,7 @@ function oneCursor(region: HTMLElement, fewest: number): string[] {
   if (region.querySelector('[data-target]') === null) {
     return [];
   }
-  const count = region.querySelectorAll('.cursor').length;
+  const count = lookedAt(RULE.OneCursor, [...region.querySelectorAll('.cursor')]).length;
   return count >= fewest && count <= MOST_CURSORS ? [] : [`8: ${count} cursors show`];
 }
 
@@ -324,7 +405,7 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
     }).map((character) => `9: ${character} is shorter than the drawing's line, so its lines do not meet`);
     const range = document.createRange();
     let start = 0;
-    const uneven = text.data.split('\n').flatMap((row) => {
+    const uneven = lookedAt(RULE.DrawingsInOneGrid, text.data.split('\n')).flatMap((row) => {
       range.setStart(text, start);
       range.setEnd(text, start + row.length);
       start += row.length + 1;
@@ -343,7 +424,7 @@ function drumsPartedOnce(glass: HTMLElement): string[] {
   if (glass.querySelector('.arrange-grid') === null) {
     return [];
   }
-  const count = all(glass, '.track-header.drums-start').length;
+  const count = lookedAt(RULE.DrumsPartedOnce, all(glass, '.track-header.drums-start')).length;
   return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
 }
 
@@ -354,7 +435,7 @@ function bottomsMeet(sidebar: HTMLElement): string[] {
   if (!foot || !page) {
     return [];
   }
-  return isOneEdge([foot.bottom, page.bottom])
+  return isOneEdge(lookedAt(RULE.BottomsMeet, [foot.bottom, page.bottom]))
     ? []
     : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
 }
@@ -367,7 +448,7 @@ function topsMeet(sidebar: HTMLElement): string[] {
   if (!first || !page) {
     return [];
   }
-  return isOneEdge([first.top, page.top])
+  return isOneEdge(lookedAt(RULE.TopsMeet, [first.top, page.top]))
     ? []
     : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
@@ -378,7 +459,7 @@ function firstButtonOverGlass(): string[] {
   const parts = all(document.body, '.top-bar > :not(.modes, .button-bar), .top-bar > .button-bar > *');
   const first = parts.find((part) => part.getClientRects().length > 0)?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!first || !stack || isOneEdge([first.left, stack.left])) {
+  if (!first || !stack || isOneEdge(lookedAt(RULE.FirstButtonOverGlass, [first.left, stack.left]))) {
     return [];
   }
   return [`13: the top bar's first button starts at ${first.left}, the glass at ${stack.left}`];
@@ -388,7 +469,7 @@ function firstButtonOverGlass(): string[] {
 function clockOverGlass(): string[] {
   const clock = document.querySelector('.clock')?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!clock || !stack || isOneEdge([clock.right, stack.right])) {
+  if (!clock || !stack || isOneEdge(lookedAt(RULE.ClockOverGlass, [clock.right, stack.right]))) {
     return [];
   }
   return [`14: the clock ends at ${clock.right}, the glass at ${stack.right}`];
@@ -413,7 +494,9 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
     ["the caption is not the page's glass's width", [caption.left, page.left]],
     ["the caption is not the page's glass's width", [caption.right, page.right]],
   ];
-  return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
+  return lookedAt(RULE.StripsLineUp, edges)
+    .filter(([, both]) => !isOneEdge(both))
+    .map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
 }
 
 /** Rule 31: the circle starting the path is the color the top bar's stripe shows, and the circle before the sidebar's
@@ -423,7 +506,7 @@ function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
     const element = within.querySelector(selector);
     return element ? getComputedStyle(element)[property] : null;
   };
-  const pairs: [string, string | null, string | null][] = [
+  const circles: [string, string | null, string | null][] = [
     [
       "the path's circle and the stripe",
       color('.page-caption .color-dot', 'backgroundColor'),
@@ -435,36 +518,9 @@ function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
       color('.modes .mode.chosen .icon', 'color'),
     ],
   ];
-  return pairs
-    .filter(([, circle, own]) => circle !== own)
+  return lookedAt(RULE.CirclesTakeTheirColors, circles)
+    .filter(([, circle, own]) => circle === null || circle !== own)
     .map(([what, circle, own]) => `31: ${what} differ: ${circle}, ${own}`);
-}
-
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 17) and on the sidebar
- * (3, 6, 7 and 8), and on the top bar (3 and 7). */
-/** A text's whole width in its own font, laid out on one line, whatever box holds it: a measure WebKit's scrollWidth
- * does not give of a text it cuts with an ellipsis. */
-function naturalWidth(element: HTMLElement): number {
-  const style = getComputedStyle(element);
-  const measure = document.createElement('span');
-  measure.textContent = element.textContent;
-  Object.assign(measure.style, {
-    position: 'absolute',
-    visibility: 'hidden',
-    whiteSpace: 'pre',
-    // Each part of the font by itself: the engine gives the whole font as no text while its ligatures are off.
-    fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
-    fontStyle: style.fontStyle,
-    fontWeight: style.fontWeight,
-    letterSpacing: style.letterSpacing,
-    textTransform: style.textTransform,
-    fontFeatureSettings: style.fontFeatureSettings,
-  });
-  document.body.append(measure);
-  const width = measure.getBoundingClientRect().width;
-  measure.remove();
-  return width;
 }
 
 /** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, and of an open
@@ -481,7 +537,7 @@ export function dialogTabsWhole(): string[] {
     const isCut = (element: HTMLElement) => {
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
-      const right = box.left + Number.parseFloat(style.paddingLeft) + naturalWidth(element);
+      const right = box.left + Number.parseFloat(style.paddingLeft) + widthInFontOf(element, element.textContent);
       const ownRight = box.right - Number.parseFloat(style.paddingRight);
       if (style.overflowX !== 'visible' && right > ownRight + CUT_EDGE) {
         return true;
@@ -495,23 +551,24 @@ export function dialogTabsWhole(): string[] {
       }
       return false;
     };
-    return texts.filter(isCut).map((element) => `16: a dialog's tab or a dropdown cuts "${element.textContent}"`);
+    return lookedAt(RULE.DialogTabsWhole, texts)
+      .filter(isCut)
+      .map((element) => `16: a dialog's tab or a dropdown cuts "${element.textContent}"`);
   });
 }
 
-/** Rule 16, on the glass: an area of text that scrolls inside its own box beside its scroll mark and holds more than it
+/** Rule 38: an area of text that scrolls inside its own box beside its scroll mark and holds more than it
  * shows ends on a whole line of its text, so that no row shows cut in half (the user, 2026-12-14). */
 function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
-  return all(glass, `.${SCROLL_FRAME}:not([${ENDS_ANYWHERE}]) > .${SCROLL_AREA}`).flatMap((area) => {
+  const areas = all(glass, `.${SCROLL_FRAME}:not([${ENDS_ANYWHERE}]) > .${SCROLL_AREA}`);
+  const holdingMore = areas.filter((area) => lineOf(area) > 0 && holdsMoreDown(area));
+  return lookedAt(RULE.ScrollBoxesEndOnWholeLines, holdingMore).flatMap((area) => {
     const line = lineOf(area);
-    if (line === 0 || !holdsMoreDown(area)) {
-      return [];
-    }
     const style = getComputedStyle(area);
     const shown = area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const cut = shown % line;
     return cut > SAME_EDGE && line - cut > SAME_EDGE
-      ? [`16: a scroll box cuts a line, ${Math.round(cut)}px of it shown`]
+      ? [`38: a scroll box cuts a line, ${Math.round(cut)}px of it shown`]
       : [];
   });
 }
@@ -527,7 +584,7 @@ function fieldsAboveDrawing(glass: HTMLElement): string[] {
   }
   const isHeader = glass.querySelector('.tab-box .column-row.header') !== null;
   const line = isHeader ? HEADER_GAP : first.height;
-  const lowest = Math.max(...fields.map((field) => field.bottom));
+  const lowest = Math.max(...lookedAt(RULE.FieldsAboveDrawing, fields).map((field) => field.bottom));
   const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
   return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];
 }
@@ -539,7 +596,7 @@ const ROLL_TAB = 'Roll';
  * inside its padding, a taller glass drawing more pitches (the user, 2026-12-14). */
 function drawingFillsItsBox(glass: HTMLElement): string[] {
   const chosen = glass.querySelector('.tabs .tab.chosen .tab-title')?.textContent;
-  const drawing = glass.querySelector<HTMLElement>('.tab-box.drawing > .character-grid:only-child');
+  const drawing = glass.querySelector<HTMLElement>('.tab-box.drawing > .character-grid');
   if (chosen !== ROLL_TAB) {
     return [];
   }
@@ -547,6 +604,7 @@ function drawingFillsItsBox(glass: HTMLElement): string[] {
   if (!drawing || !box || drawing.textContent.trim() === '') {
     return [];
   }
+  lookedAt(RULE.RollFillsItsBox, [drawing]);
   const text = document.createRange();
   text.selectNodeContents(drawing);
   const style = getComputedStyle(box);
@@ -563,6 +621,7 @@ function buttonsClearOfLegend(glass: HTMLElement): string[] {
   if (!buttons || !legend) {
     return [];
   }
+  lookedAt(RULE.ButtonsClearOfLegend, [buttons, legend]);
   const line = parseFloat(getComputedStyle(glass).lineHeight);
   const gap = legend.getBoundingClientRect().top - buttons.getBoundingClientRect().bottom;
   return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
@@ -579,7 +638,7 @@ function legendKeysWhole(glass: HTMLElement): string[] {
     box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
     box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
   );
-  return all(glass, '.page-legend-key')
+  return lookedAt(RULE.LegendKeysWhole, all(glass, '.page-legend-key'))
     .filter((key) => {
       const parts = [key, ...all(key, '*')];
       const isCut = parts.some(
@@ -605,6 +664,7 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
   if (!sections) {
     return [];
   }
+  lookedAt(RULE.StepsBoxCloses, [sections]);
   const after = sections.nextElementSibling;
   const last = after?.classList.contains('character-grid') ? after : sections.lastElementChild;
   return endsOnFrameRule(last) ? [] : ["21: the steps' box is not closed under its last section"];
@@ -642,9 +702,10 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
     const style = getComputedStyle(place);
     type.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const cell = type.measureText(CELL).width;
-    for (const character of characters(text.textContent ?? '')) {
+    const others = characters(text.textContent ?? '').filter((character) => !PLAIN_CHARACTER.test(character));
+    for (const character of lookedAt(RULE.CharactersFitOneCell, others)) {
       const width = isBoxed ? holder.getBoundingClientRect().width : type.measureText(character).width;
-      if (!PLAIN_CHARACTER.test(character) && Math.abs(width - cell) >= SAME_EDGE) {
+      if (Math.abs(width - cell) >= SAME_EDGE) {
         problems.add(notOneCell(character, width, cell, type.font));
       }
     }
@@ -662,7 +723,7 @@ function scrollMarksClear(glass: HTMLElement): string[] {
   const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
   const marks = all(glass, SCROLL_MARKS).filter(isShown);
   const targets = all(glass, '[data-target]').filter(isShown);
-  return marks.flatMap((mark, at) =>
+  return lookedAt(RULE.ScrollMarksClear, marks).flatMap((mark, at) =>
     [...marks.slice(at + 1), ...targets]
       .filter((other) => !other.contains(mark) && !mark.contains(other))
       .filter((other) => overlaps(mark.getBoundingClientRect(), other.getBoundingClientRect()))
@@ -711,7 +772,7 @@ function tabRowsShowTheirEnds(): string[] {
     if (!strip) {
       return unseen;
     }
-    const cut = [...row.querySelectorAll<HTMLElement>('.tab')]
+    const cut = lookedAt(RULE.TabRowsShowTheirEnds, [...row.querySelectorAll<HTMLElement>('.tab')])
       .map((tab) => ({ tab, box: tab.getBoundingClientRect() }))
       .filter(({ box }) => {
         const isPartly = box.right > strip.left + SAME_EDGE && box.left < strip.right - SAME_EDGE;
@@ -734,7 +795,7 @@ function columnChevronsClearOfText(): string[] {
     .map((text) => `25: a chevron of a row of columns stands over its text ${text}`);
 }
 
-/** The texts of a row of columns that a chevron shown at its ends stands over. */
+/** The texts of a row of columns that a chevron shown at its ends stands over, for rule 25. */
 export function textsUnderChevrons(row: HTMLElement): string[] {
   const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')].filter(
     (chevron) => chevron.getClientRects().length > 0,
@@ -744,7 +805,9 @@ export function textsUnderChevrons(row: HTMLElement): string[] {
       element.childElementCount === 0 && element.textContent.trim() !== '' && element.getClientRects().length > 0,
   );
   const isUnder = (text: HTMLElement) =>
-    chevrons.some((chevron) => overlaps(text.getBoundingClientRect(), chevron.getBoundingClientRect()));
+    lookedAt(RULE.ChevronsClearOfText, chevrons).some((chevron) =>
+      overlaps(text.getBoundingClientRect(), chevron.getBoundingClientRect()),
+    );
   return texts.filter(isUnder).map((text) => text.textContent);
 }
 
@@ -762,7 +825,7 @@ function columnChevronsLevelWithColumns(): string[] {
     }
     const top = Math.min(...shown.map((column) => column.getBoundingClientRect().top));
     const bottom = Math.max(...shown.map((column) => column.getBoundingClientRect().bottom));
-    return chevrons
+    return lookedAt(RULE.ChevronsLevelWithColumns, chevrons)
       .map((chevron) => chevron.getBoundingClientRect())
       .filter((chevron) => !isOneEdge([chevron.top, top]) || !isOneEdge([chevron.bottom, bottom]))
       .map(
@@ -779,7 +842,7 @@ function tablePartsRowsLevel(): string[] {
   return tables.flatMap((table) => {
     const tops = (part: HTMLElement) => all(part, '.table-row').map((row) => row.getBoundingClientRect().top);
     const [first = [], ...later] = all(table, '.table-part').map(tops);
-    return later.flatMap((rows) =>
+    return lookedAt(RULE.TablePartsLevel, later).flatMap((rows) =>
       rows
         .filter((top, line) => !isOneEdge([top, first[line] ?? top]))
         .slice(0, 1)
@@ -798,7 +861,7 @@ function marksShowOnlyForWhatIsHeld(): string[] {
   const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLL_FRAME}[${OVERFLOWS}]`)].filter(
     (frame) => frame.getClientRects().length > 0 && !frame.closest('.leaving'),
   );
-  return frames.flatMap((frame) => {
+  return lookedAt(RULE.MarksOnlyForWhatIsHeld, frames).flatMap((frame) => {
     const area = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
     if (!area) {
       return [];
@@ -827,7 +890,7 @@ function everyScrollingBoxHasItsMark(): string[] {
     const isAcross = SCROLLING.includes(style.overflowX) && holdsMoreAcross(box);
     return (isDown || isAcross) && box.getClientRects().length > 0 && !box.closest('.leaving');
   });
-  return boxes
+  return lookedAt(RULE.EveryScrollingBoxHasItsMark, boxes)
     .filter((box) => !box.classList.contains(SCROLL_AREA) || !box.parentElement?.classList.contains(SCROLL_FRAME))
     .map((box) => `34: ${box.className} scrolls with no scroll mark`);
 }
@@ -840,8 +903,8 @@ const NOT_DISPLAYED = 'none';
 function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   return [...glass.querySelectorAll<SVGSVGElement>(`.${SHAPES_CLASS}`)].flatMap((layer) => {
     const box = layer.getBoundingClientRect();
-    return [...layer.children]
-      .filter((shape) => getComputedStyle(shape).display !== NOT_DISPLAYED)
+    const drawn = [...layer.children].filter((shape) => getComputedStyle(shape).display !== NOT_DISPLAYED);
+    return lookedAt(RULE.ShapesInsideTheirDrawing, drawn)
       .filter((shape) => !isInside(shape.getBoundingClientRect(), box))
       .map((shape) => `29: a drawing's ${shape.getAttribute('class') ?? shape.tagName} stands outside its drawing`);
   });
@@ -969,7 +1032,7 @@ function textOnDrawingsShapes(drawing: HTMLElement): string[] {
     return [];
   }
   const cells: LayerCells = { box, across: box.width / columns, down: box.height / lines };
-  const placed = placedTexts(drawing);
+  const placed = lookedAt(RULE.TextOnItsShapes, placedTexts(drawing));
   const off = placed.find((text) => isOffItsPlace(text, cells));
   const offProblem = off
     ? [`30: "${off.text}" on a drawing's line ${off.line + 1} stands off its place among the lines`]
@@ -981,17 +1044,17 @@ function textOnDrawingsShapes(drawing: HTMLElement): string[] {
  * alternates, which join nothing, stay. */
 const NO_LIGATURES = 'no-common-ligatures no-discretionary-ligatures no-historical-ligatures';
 
-/** Rule 31: every element of the page, a box to type into as every other, draws each character as itself, never
+/** Rule 37: every element of the page, a box to type into as every other, draws each character as itself, never
  * joined with the next into one sign, so that "ff" typed shows two letters; each kind of element that would join them
  * is named once. */
 export function charactersDrawnAlone(): string[] {
   const joining = new Set(
-    all(document.body, '*')
+    lookedAt(RULE.CharactersDrawnAlone, all(document.body, '*'))
       .filter((element) => getComputedStyle(element).fontVariantLigatures !== NO_LIGATURES)
       // A drawing's shapes are SVG elements, whose class is read as an attribute.
       .map((element) => element.getAttribute('class') || element.tagName),
   );
-  return [...joining].map((kind) => `31: ${kind} joins characters into ligatures`);
+  return [...joining].map((kind) => `37: ${kind} joins characters into ligatures`);
 }
 
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
@@ -1034,7 +1097,7 @@ function contrast(color: string, background: string): number {
   return (Math.max(one, other) + FLARE) / (Math.min(one, other) + FLARE);
 }
 
-/** 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
+/** Rule 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
  * segment of its gauge, the lit filled and the others outlined, stand out from the row (the user, 2026-12-14). */
 export function cursorValueReads(glass: HTMLElement): string[] {
   const row = glass.querySelector<HTMLElement>('.field.cursor');
@@ -1042,6 +1105,7 @@ export function cursorValueReads(glass: HTMLElement): string[] {
   if (!row || !value) {
     return [];
   }
+  lookedAt(RULE.CursorValueReads, [value]);
   const background = getComputedStyle(row).backgroundColor;
   const label = row.querySelector('.label')?.textContent ?? '';
   const problems: string[] = [];
@@ -1061,7 +1125,14 @@ export function cursorValueReads(glass: HTMLElement): string[] {
   return problems;
 }
 
+/** The rules that looked at nothing when they were last run, such as the piano roll's on a page that has none. */
+export function idleRules(): number[] {
+  return [...idle];
+}
+
+/** What breaks the rules, each problem by its rule's number, the region first where it is the sidebar or the top bar. */
 export function brokenRules(): string[] {
+  Object.values(RULE).forEach((rule) => idle.add(rule));
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
   if (!glass || !sidebar) {
@@ -1137,6 +1208,7 @@ function artworkClearOfText(glass: HTMLElement): string[] {
   if (!artwork) {
     return [];
   }
+  lookedAt(RULE.ArtworkClearOfText, [artwork]);
   const own = artwork.getBoundingClientRect();
   const range = document.createRange();
   const texts = document.createTreeWalker(glass, NodeFilter.SHOW_TEXT);

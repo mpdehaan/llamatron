@@ -9,8 +9,8 @@
 use llamatron_model::objects::pattern::munge_table::MungeTab;
 
 use crate::constants::{LEFT, MUNGE_KEY, RIGHT};
+use crate::least_window;
 use crate::tour::UiTour;
-use crate::{least_window, UiDoorStep};
 
 /// ESC, by the web engine's name.
 const ESCAPE_KEY: &str = "Escape";
@@ -22,7 +22,7 @@ const NAMED_REGIONS: [&str; 2] = ["sidebar: ", "top bar: "];
 
 /// The problems a stop's layout rule of a number finds, in every region.
 pub(crate) fn problems_of_rule(tour: &mut UiTour, rule: &str) -> Vec<String> {
-    let report: crate::window::UiStopReport = tour.ask(&UiDoorStep::Stop);
+    let report = tour.read_stop();
     let rule_of = |each: &str| -> bool {
         let told = NAMED_REGIONS.iter().find_map(|region| each.strip_prefix(region));
         told.unwrap_or(each).starts_with(rule)

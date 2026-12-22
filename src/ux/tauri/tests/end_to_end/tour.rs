@@ -73,7 +73,7 @@ const KEY_JOIN: &str = "|";
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
 /// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
-/// its page and tab; and what was found wrong.
+/// its page and tab; the layout rules that have looked at nothing at every stop; and what was found wrong.
 pub(crate) struct UiTour {
     door: UiPageDoor,
     baseline: UiBaseline,
@@ -81,6 +81,7 @@ pub(crate) struct UiTour {
     kinds: BTreeSet<String>,
     tabs: BTreeSet<String>,
     place: String,
+    idle_rules: BTreeSet<u32>,
     problems: Vec<String>,
 }
 
@@ -105,7 +106,8 @@ impl UiTour {
         let place = ARRANGE.to_string();
         let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
         let page = String::new();
-        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, problems };
+        let idle_rules = first.idle_rules().clone();
+        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, idle_rules, problems };
         tour.stop();
         tour
     }
@@ -229,6 +231,13 @@ impl UiTour {
         self.check_focus(clicked.focused, &format!("{step:?}"));
     }
 
+    /// Every layout rule has looked at something at a stop of the tour, so that none passes for want of the thing it
+    /// holds, such as one whose class was renamed.
+    pub(crate) fn expect_no_idle_rule(&mut self) {
+        let idle = self.idle_rules.clone();
+        self.expect(idle.is_empty(), format!("the layout rules {idle:?} looked at nothing"));
+    }
+
     /// A problem found where the tour stands, unless what is checked is right.
     pub(crate) fn expect(&mut self, is_right: bool, problem: impl Display) {
         if !is_right {
@@ -241,9 +250,16 @@ impl UiTour {
         self.problems.push(format!("{}: {problem}", self.place));
     }
 
+    /// The window as it stands, the layout rules that looked at something there idle no longer.
+    pub(crate) fn read_stop(&mut self) -> UiStopReport {
+        let report: UiStopReport = self.ask(&UiDoorStep::Stop);
+        self.idle_rules.retain(|rule| report.idle_rules().contains(rule));
+        report
+    }
+
     /// The window as it stands, held to every rule of the window as a whole; the tour's place named after it.
     pub(crate) fn stop(&mut self) -> UiStopReport {
-        let report: UiStopReport = self.ask(&UiDoorStep::Stop);
+        let report = self.read_stop();
         self.place = self.place_name(&report);
         let facts = self.door.read_window(|window| UiWindowFacts {
             preview: window.availability(Command::PreviewPattern),

@@ -34,6 +34,7 @@ import {
   cursorValueReads,
   dialogTabsWhole,
   fieldBoxes,
+  idleRules,
   isInside,
   pairs,
   shownGlass,
@@ -783,18 +784,9 @@ async function open(text: string): Promise<object> {
   if (!element) {
     return { error: `nothing on the glass or in the sidebar is named ${text}` };
   }
-  const init = {
-    bubbles: true,
-    cancelable: true,
-    pointerId: 1,
-    isPrimary: true,
-    button: 0,
-    buttons: 1,
-    detail: DOUBLE_CLICK,
-  };
   const [x, y] = middle(element);
-  element.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x, clientY: y }));
-  element.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: x, clientY: y }));
+  pointer('pointerdown', element, x, y, DOUBLE_CLICK);
+  pointer('pointerup', element, x, y, DOUBLE_CLICK);
   await lastAnswer;
   await painted();
   await settled();
@@ -1206,7 +1198,7 @@ async function typeFilter(text: string): Promise<object> {
 }
 
 /** A text typed into the box of the dialog open, in place of its text, as a person selects it all and types; the box's
- * text after, and the kinds of element that join its characters into one sign (rule 31). */
+ * text after, and the kinds of element that join its characters into one sign (rule 37). */
 async function typeBox(text: string): Promise<object> {
   const box = document.querySelector<HTMLInputElement>('.subwindow .dialog-box');
   if (!box) {
@@ -1611,8 +1603,8 @@ function focused(): string | null {
   return element.className || element.tagName;
 }
 
-/** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
- * top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
+/** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken and
+ * those that looked at nothing, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
  * covered, what the glass shows, the titles of its tabs, what shows the keys' cursor, and what holds the web
  * engine's focus. */
 function stop(): object {
@@ -1621,6 +1613,7 @@ function stop(): object {
     focused: focused(),
     regions: regions(),
     layout: brokenRules(),
+    idle_rules: idleRules(),
     top_bar: topBar(),
     tabs_without_icon: tabsWithoutIcon(),
     untitled: untitled(),

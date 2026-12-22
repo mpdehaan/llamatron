@@ -10,6 +10,8 @@
 //! what it edits above the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
 
+use std::collections::BTreeSet;
+
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::{Bar, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
 use serde::Deserialize;
@@ -28,8 +30,9 @@ const OWN_WORK_MOST: f64 = 8.0;
 /// The one thing whose place may change from stop to stop: Preview pattern, shown only where a pattern can be previewed.
 const MOVABLE: &str = "PreviewPattern";
 
-/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
-/// glass shows, the titles of its tabs, everything that shows the keys' cursor, and what holds the web
+/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken and those that looked at
+/// nothing, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
+/// covered, what the glass shows, the titles of its tabs, everything that shows the keys' cursor, and what holds the web
 /// engine's focus other than the page or a text box.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiStopReport {
@@ -37,6 +40,7 @@ pub(crate) struct UiStopReport {
     focused: Option<String>,
     regions: UiRegionBoxes,
     layout: Vec<String>,
+    idle_rules: BTreeSet<u32>,
     top_bar: Vec<UiTopBarThing>,
     tabs_without_icon: Vec<String>,
     untitled: Vec<String>,
@@ -185,6 +189,11 @@ impl UiStopReport {
     /// The layout rules broken at the stop.
     pub(crate) fn layout_problems(&self) -> &[String] {
         &self.layout
+    }
+
+    /// The numbers of the layout rules that looked at nothing at the stop.
+    pub(crate) fn idle_rules(&self) -> &BTreeSet<u32> {
+        &self.idle_rules
     }
 
     /// What is wrong with where the keys are shown: more than one thing under the keys' cursor, or anything but a text
