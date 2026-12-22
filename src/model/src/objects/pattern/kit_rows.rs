@@ -14,7 +14,7 @@ use llamatron_synthesis::synth::sound::settings;
 
 use crate::addresses::scope::ReadScope;
 use crate::objects::ids::TrackId;
-use crate::objects::instrument::listened_instrument::{listened_instrument, ListenInstrument};
+use crate::objects::instrument::listened_instrument::listened_instrument;
 use crate::objects::instrument::{Instrument, SOUND};
 
 /// A drum sound of a kit, by its General MIDI number, and what a person sees it called.
@@ -61,10 +61,8 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
 /// sounds that the pattern hits and the instrument has no voice for.
 pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackId>) -> Vec<KitRow> {
     let setlist = scope.setlist();
-    let instrument = match listened_instrument(scope, pattern, opened_track) {
-        ListenInstrument::Held(key) => setlist.instrument(&key),
-        ListenInstrument::New(_) | ListenInstrument::Trial => None,
-    };
+    let listened = listened_instrument(scope, pattern, opened_track);
+    let instrument = listened.key().and_then(|key| setlist.instrument(key));
     let is_mechadrum = instrument.is_none_or(Instrument::is_built_in);
     let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };
     let hit = setlist.pattern(pattern).map(|kit| kit.hits().sounds());

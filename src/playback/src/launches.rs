@@ -11,9 +11,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::instrument::listened_instrument::{
-    instrument_key, scale_instrument, ListenInstrument,
-};
+use llamatron_model::objects::instrument::listened_instrument::{instrument_key, scale_instrument};
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
@@ -57,12 +55,11 @@ impl Playback {
         instrument: &KeysInstrument,
         key: SoundingKey,
     ) -> Result<(), Refused> {
-        if let ListenInstrument::Held(held) = &instrument.listened {
-            if let Some(refusal) = PatternPreview::instrument_refusal(document, held) {
-                return Err(refusal);
-            }
+        let held = instrument.listened.key();
+        match held.and_then(|held| PatternPreview::instrument_refusal(document, held)) {
+            Some(refusal) => Err(refusal),
+            None => Ok(self.keys.press(document, instrument, key)?),
         }
-        Ok(self.keys.press(document, instrument, key)?)
     }
 
     /// Let a key of a MIDI keyboard go, where it sounds.
@@ -320,10 +317,10 @@ impl Playback {
     /// pattern's Listen says.
     pub fn listen_to_scale(&mut self, document: &Document, scale: &str) -> Result<String, Refused> {
         let instrument = scale_instrument(document.scope());
-        if let ListenInstrument::Held(key) = &instrument {
-            if let Some(refusal) = PatternPreview::instrument_refusal(document, key) {
-                return Err(refusal);
-            }
+        let key = instrument.key();
+        if let Some(refusal) = key.and_then(|key| PatternPreview::instrument_refusal(document, key))
+        {
+            return Err(refusal);
         }
         self.transport.stop_all();
         self.preview.play_scale(document, scale, &instrument)?;

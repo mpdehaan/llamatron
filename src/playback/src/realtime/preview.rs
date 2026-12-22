@@ -147,10 +147,7 @@ impl PatternPreview {
     /// Why a pattern cannot be listened to, for the status line, or None when it can: the instrument found for it cannot
     /// sound.
     pub fn refusal(document: &Document, listened: &PatternToHear) -> Option<Refused> {
-        match listened.instrument(document) {
-            ListenInstrument::Held(key) => Self::instrument_refusal(document, &key),
-            ListenInstrument::New(_) | ListenInstrument::Trial => None,
-        }
+        Self::instrument_refusal(document, listened.instrument(document).key()?)
     }
 
     /// What plays now, or None.
@@ -777,9 +774,9 @@ fn passes_to_come_round(steps: usize, direction: StepDirection) -> i64 {
 
 /// The route a pattern's copy plays through, on its track.
 fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: TrackId) -> TrackOutput {
-    match instrument {
-        ListenInstrument::Held(key) => instrument_route(copy, key, track),
-        ListenInstrument::New(_) | ListenInstrument::Trial => {
+    match instrument.key() {
+        Some(key) => instrument_route(copy, key, track),
+        None => {
             let held = InstrumentOwner { song: copy.current_song_name(), track };
             instrument_route(copy, &held.key(), track)
         }

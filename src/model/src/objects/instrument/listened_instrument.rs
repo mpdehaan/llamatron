@@ -31,6 +31,15 @@ pub enum ListenInstrument {
 }
 
 impl ListenInstrument {
+    /// The key of the instrument the set holds, a track's; None for a new track's and for the one a MIDI input is tried
+    /// on.
+    pub fn key(&self) -> Option<&str> {
+        match self {
+            ListenInstrument::Held(key) => Some(key),
+            ListenInstrument::New(_) | ListenInstrument::Trial => None,
+        }
+    }
+
     /// Whether a note it plays in a set sounds for as long as the note lasts (`Instrument::plays_lengths`); a key the set
     /// holds no instrument of, and the one a MIDI input is tried on, which plays melodies, do.
     pub fn plays_lengths(&self, setlist: &Setlist) -> bool {
