@@ -35,8 +35,9 @@ Offsets are 1 to 16 steps. Each one plays the next note of the chord, moved
 along the scale by its number. A blank step is silent. Offsets start again
 with each chord.
 
-Offsets shows `(none)` until the arpeggiator has some. Press `ENTER` on
-Offsets, or double click it, to edit them on a page of their own. Each step
+Offsets shows `set` where the arpeggiator has some, and `(none)` where it has
+none. Press `ENTER` on Offsets, or double click it, to edit them on a page of
+their own. Each step
 has a gauge that rises or falls from its zero line, over the steps' numbers.
 A number past the gauge's top or bottom is marked with an arrow. `ESC` goes
 back.

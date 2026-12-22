@@ -68,7 +68,8 @@ The chord editor writes a progression of 1 to 32 chords, each a degree of the
 scale with its inversion, its kind of chord, its tensions and a scale to
 borrow it from, or one of 24 named progressions, such as Pop or Andalusian.
 Press `ENTER` on Chords, with Mode set to Progression, to open the editor on
-a page of its own.
+a page of its own. Chords shows `set` once a progression is written, and
+`(none)` before that, when chord I plays alone.
 
 The editor sums up the chord under the cursor, such as "chord 1: in G Major,
 the chord on 1 is G Major (G B D)". Under the summary stand the chords'

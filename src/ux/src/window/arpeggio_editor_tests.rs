@@ -11,6 +11,7 @@ use llamatron_drawing::step_row::GAUGE_LEVELS;
 use llamatron_model::pages::own_editors::{EditedSetting, HeldSteps, OwnEditor};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_strings::marks::{MSG_NONE_SHOWN, MSG_SET_SHOWN};
 use llamatron_strings::synths::{MSG_ARPEGGIO_LABEL, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL};
 
 use crate::testing::constants::MATRIX_TRACK;
@@ -31,7 +32,7 @@ const REMOVE_STEP_KEY: Key = Key::Character('d');
 
 /// A reader on the Oscillators tab of a track's instrument whose Type is the one that shows Arpeggio, chosen by a
 /// click on Type and one on its row of the picker.
-fn on_arpeggio_field() -> UiDescriptionReader {
+pub(super) fn on_arpeggio_field() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(MATRIX_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
@@ -102,8 +103,13 @@ fn press_at(reader: &mut UiDescriptionReader, level: i64, button: UiPointerButto
 fn insert_step_puts_in_a_step_at_none_and_remove_step_on_the_last_takes_the_arpeggio_out() {
     let mut reader = on_arpeggio();
     assert_eq!(steps(&reader), vec![Some(0)]);
+    reader.press(Key::Escape);
+    assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), Some(MSG_SET_SHOWN), "its field says so");
+    reader.press(Key::Enter);
     reader.press(REMOVE_STEP_KEY);
     assert_eq!(steps(&reader), Vec::new(), "no step left leaves the arpeggio out");
+    reader.press(Key::Escape);
+    assert_eq!(reader.value(MSG_ARPEGGIO_LABEL), Some(MSG_NONE_SHOWN), "its field says so");
 }
 
 #[test]

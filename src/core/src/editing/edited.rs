@@ -7,7 +7,7 @@
 
 use crate::data::Data;
 use crate::editing::column::Column;
-use crate::editing::described::{HasLayout, ObjectSetting};
+use crate::editing::described::{HasLayout, HasSettings, ObjectSetting};
 use crate::editing::facts::ResolvedRow;
 use crate::editing::most_lines::most_lines;
 use crate::editing::plain::PlainValue;
@@ -16,7 +16,7 @@ use crate::editing::tab::Tab;
 use crate::editing::value_error::ValueError;
 
 /// An object kept as data: read from it, written back to it, and described as tabs of rows standing in a context.
-pub trait SavedObject<C = ()>: Clone + 'static {
+pub trait SavedObject<C = ()>: HasSettings {
     /// The object the data holds; a setting the data leaves out, or holds as something unreadable, plays its default.
     fn from_data(data: &Data) -> Self {
         Self::from_data_over(data, &Data::Null)

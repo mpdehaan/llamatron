@@ -12,7 +12,8 @@
 //! its longest and past it, and a name already taken refused. Each value is stored, shown, and read back the same from
 //! the set's file and the global settings' file; each field is drawn as its setting's kind is (a kind that lists its
 //! values a picker of exactly those), every change of the set changes what the field shows, as every flip and step
-//! does unless refused with its reason, and undo gives the set back after each change. A setting the walk cannot
+//! does unless refused with its reason, and undo gives the set back after each change. A setting edited on a page of
+//! its own shows there is a step once one is put in there, and none once it is taken back. A setting the walk cannot
 //! enter, or that keeps its value silently, fails, named by its object and key.
 
 use std::collections::BTreeSet;
@@ -31,11 +32,13 @@ use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use super::{UiChange, UiEnteredSettings, UiPageWalk};
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::testing::constants::INSERT_STEP_KEY;
 use crate::testing::subwindow_list;
 use crate::window::input::{UiClickCount, UiTextEntry, UiUserInput};
 
@@ -216,7 +219,12 @@ fn walk_setting(
         UiTakes::Flag => flip_every_way(walk, (&field.name, &field.label)),
         UiTakes::Text => enter_texts(walk, field, &row),
         UiTakes::Prompted => enter_prompted(walk, field),
-        UiTakes::Editor => open_editor(walk, (&field.name, &field.label)),
+        UiTakes::Editor => {
+            open_editor(walk, (&field.name, &field.label));
+            if row.control == ControlKind::OwnEditor {
+                put_in_step(walk, field, &row);
+            }
+        }
     }
 }
 
@@ -750,6 +758,36 @@ fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
             "{label}: ENTER opens nothing to edit it in: {}",
             walk.window.session.status().text
         ));
+    }
+}
+
+/// A step put in on the page of its own a setting is edited on: its field then shows something other than none, and
+/// undo gives back what it showed before, none where nothing was set and the field has no text of its own.
+fn put_in_step(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
+    let at = field.at();
+    let shown = |walk: &UiPageWalk| walk.field(field).map(|field| field.value_text);
+    let before = shown(walk);
+    let shows_none = before.as_deref() == Some(MSG_NONE_SHOWN);
+    if row.shown.is_none() && shows_none == row.is_set {
+        walk.problem(&format!("{at} shows {before:?}, set: {}", row.is_set));
+    }
+    let change = walk.begin("a step put in on its page".to_string());
+    walk.put_cursor(&field.name);
+    for key in [Key::Enter, INSERT_STEP_KEY, Key::Escape] {
+        walk.press(key);
+    }
+    let made = walk.made(&change);
+    if made != 1 {
+        walk.problem(&format!("{at}: Insert step on its page makes {made} undo steps"));
+    }
+    let holding = shown(walk);
+    if holding.as_deref().is_none_or(|text| text == MSG_NONE_SHOWN) {
+        walk.problem(&format!("{at} shows {holding:?} with a step put in"));
+    }
+    walk.take_back(change);
+    let cleared = shown(walk);
+    if cleared != before {
+        walk.problem(&format!("{at} shows {cleared:?} with the step taken back, not {before:?}"));
     }
 }
 

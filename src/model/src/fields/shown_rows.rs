@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row's value as every front end shows it, worked out from the row's facts alone: a choice by its name, a number as
-//! its format shows it, a switch by its word, and a value the object leaves out by where it comes from, its "none" or
-//! what it then plays.
+//! its format shows it, a switch by its word, a value edited on a page of its own by whether there is one, and a value
+//! the object leaves out by where it comes from, its "none" or what it then plays.
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
@@ -36,6 +36,7 @@ pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
             own_text(typed.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string()))
         }
         ControlKind::TextArea(_) => typed_text(row, |text| text),
+        ControlKind::OwnEditor => own_editor_text(row),
         _ if row.choices.is_some() => choice_text(row),
         ControlKind::Gauge(_) => gauge_text(row, setlist),
         _ if row.range.is_some() => number_text(row, setlist),
@@ -53,6 +54,15 @@ fn typed_text(row: &ResolvedRow, shown: fn(String) -> String) -> ShownValue {
     let held = row.own.choice_text().or_else(|| row.effective.choice_text());
     let held = held.filter(|text| !text.is_empty());
     own_text(held.map_or_else(|| marks::MSG_NONE_SHOWN.to_string(), shown))
+}
+
+/// A value edited on a page of its own, such as a row of steps, by whether there is one: the object's own, else the
+/// level above's with where it comes from, else none.
+fn own_editor_text(row: &ResolvedRow) -> ShownValue {
+    let above = from_above(row).filter(|_| !row.is_set);
+    let is_set = row.is_set || above.is_some();
+    let text = if is_set { marks::MSG_SET_SHOWN } else { marks::MSG_NONE_SHOWN };
+    ShownValue { text: text.to_string(), source: above.map(|(source, _)| *source) }
 }
 
 /// A value of the object's own, from no level above.

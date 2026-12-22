@@ -35,6 +35,7 @@ Speed and Frame rate set how fast it goes. At the defaults it plays 50 steps a
 second, fast enough to blur into a chord. At a Speed of 4 it plays 12 or 13
 steps a second, slow enough to hear each note.
 
-Arpeggio shows `(none)` until it has steps. Press `ENTER` on Arpeggio, or
-double click it, to edit it on a page of its own. The page works as the
+Arpeggio shows `set` where it has steps, and `(none)` where it has none.
+Press `ENTER` on Arpeggio, or double click it, to edit it on a page of its
+own. The page works as the
 arpeggiator's [Offsets](../../generators/ARPEGGIATOR.md#offsets) page does.

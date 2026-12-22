@@ -8,7 +8,7 @@ use llamatron_strings::{fill, named};
 
 use crate::editing::allowed::LabeledChoice;
 use crate::editing::control::{ControlKind, Gauge, Strides};
-use crate::editing::described::ObjectSetting;
+use crate::editing::described::{HasSettings, ObjectSetting};
 use crate::editing::format::Format;
 use crate::editing::inherited::InheritedFrom;
 use crate::editing::picker::PickerText;
@@ -30,6 +30,9 @@ pub struct ResolvedRow {
     pub number: Option<usize>,
     /// What the object itself holds; nothing where it leaves the setting out.
     pub own: PlainValue,
+    /// Whether the object sets the setting itself, also to a value that is no one plain value, such as a progression's
+    /// chords.
+    pub is_set: bool,
     /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
     pub choices: Option<Vec<LabeledChoice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
@@ -71,7 +74,7 @@ pub struct ResolvedRow {
 impl ResolvedRow {
     /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
     /// its own settings alone.
-    pub fn of<O: Clone + 'static, C>(
+    pub fn of<O: HasSettings, C>(
         row: &ObjectSetting<O, C>,
         object: &O,
         context: &C,
@@ -96,6 +99,7 @@ impl ResolvedRow {
             line: row.line,
             number: row.number,
             own,
+            is_set: object.settings().held(row.file_key()).is_some(),
             choices,
             effective: effective_or_default(value.effective(object), default.as_ref()),
             default,

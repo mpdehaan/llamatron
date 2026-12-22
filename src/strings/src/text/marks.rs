@@ -6,6 +6,8 @@
 
 pub const MSG_CIRCLE_ARROW: &str = " → ";
 pub const MSG_NONE_SHOWN: &str = "(none)";
+/// A setting edited on a page of its own, such as a row of steps, once it holds something.
+pub const MSG_SET_SHOWN: &str = "set";
 pub const MSG_DIRECTION_MARK: &str = "d";
 pub const MSG_GRAB_MARK: &str = "g";
 pub const MSG_MORPH_MARK: &str = "~";
