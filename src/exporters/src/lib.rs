@@ -7,6 +7,7 @@
 
 pub mod constants;
 pub mod error;
+mod file_names;
 pub mod live;
 pub mod midi;
 pub mod set_export;

@@ -8,13 +8,14 @@
 //! its picker, one that cannot be taken where the object stands refused, and every field a choice brings onto the tab
 //! (an oscillator's, a filter's or an effect's own settings) entered in turn as every field is; a gauge of choices'
 //! first and last typed, a step out from either kept as at a number's ends; `[` and `]` once from where a number or a
-//! choice stands; a switch flipped by ENTER, by Space, by a click on its square and by a double click; a text typed, at
-//! its longest and past it, and a name already taken refused. Each value is stored, shown, and read back the same from
-//! the set's file and the global settings' file; each field is drawn as its setting's kind is (a kind that lists its
-//! values a picker of exactly those), every change of the set changes what the field shows, as every flip and step
-//! does unless refused with its reason, and undo gives the set back after each change. A setting edited on a page of
-//! its own shows there is a step once one is put in there, and none once it is taken back. A setting the walk cannot
-//! enter, or that keeps its value silently, fails, named by its object and key.
+//! choice stands; a switch flipped by ENTER, by Space, by a click on its square and by a double click; texts
+//! typed, with marks a file or a page gives a meaning, of the most characters and longer, and with characters that show
+//! nothing. Each value is stored, shown, and read back the same from the set's file and the global settings' file; each
+//! field is drawn as its setting's kind is (a kind that lists its values a picker of exactly those), every change of
+//! the set changes what the field shows, as every flip and step does unless refused with its reason, and undo gives the
+//! set back after each change. A setting edited on a page of its own shows there is a step once one is put in there,
+//! and none once it is taken back. A setting the walk cannot enter, or that keeps its value silently, fails, named by
+//! its object and key.
 
 use std::collections::BTreeSet;
 
@@ -38,15 +39,19 @@ use super::{UiChange, UiEnteredSettings, UiPageWalk};
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::INSERT_STEP_KEY;
+use crate::testing::constants::{
+    INSERT_STEP_KEY, INVISIBLE_TEXT, MARKED_TEXTS, VISIBLE_LINES, VISIBLE_TEXT,
+};
 use crate::testing::subwindow_list;
 use crate::window::input::{UiClickCount, UiTextEntry, UiUserInput};
 
 /// The keys this file presses, each by what it does here.
 const FIRST_DIGIT_KEY: Key = Key::Character('1');
 
-/// A text typed into a setting offered as any text, and a word typed into a number's box.
+/// A text typed into a setting offered as any text, and the texts typed into a number's box that are no number, one of
+/// them a number no computer holds.
 const WALKED_TEXT: &str = "Walked";
+const NOT_NUMBERS: [&str; 2] = [WALKED_TEXT, "1e9999"];
 /// The most steps a walk takes a number only stepped to either end.
 const MOST_STEPS: usize = 2000;
 
@@ -385,16 +390,12 @@ fn enter_numbers(
         keep_at_end(walk, field, outward);
         walk.take_back(change);
     }
-    let change = walk.begin("a word typed".to_string());
-    if walk.type_in_box(&field.name, WALKED_TEXT) {
-        check_change(walk, field, change, UiExpected::Refused);
+    if refuse_words(walk, field) {
         for (typed_past, limit) in past {
             let change = walk.begin(format!("{typed_past} typed"));
             walk.type_in_box(&field.name, &typed_past.to_string());
             check_change(walk, field, change, UiExpected::Stored(PlainValue::Whole(limit)));
         }
-    } else {
-        walk.take_back(change);
     }
     step_once(walk, field);
     clear(walk, field);
@@ -420,14 +421,23 @@ fn step_through_choices(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Re
         keep_at_end(walk, field, outward);
         walk.take_back(change);
     }
-    let change = walk.begin("a word typed".to_string());
-    if walk.type_in_box(&field.name, WALKED_TEXT) {
-        check_change(walk, field, change, UiExpected::Refused);
-    } else {
-        walk.take_back(change);
-    }
+    refuse_words(walk, field);
     step_once(walk, field);
     clear(walk, field);
+}
+
+/// Texts that are no number typed in a number's box, each refused; false where the field opens no box.
+fn refuse_words(walk: &mut UiPageWalk, field: &UiWalkedSetting) -> bool {
+    NOT_NUMBERS.into_iter().all(|text| {
+        let change = walk.begin(format!("{text} typed"));
+        let is_typed = walk.type_in_box(&field.name, text);
+        if is_typed {
+            check_change(walk, field, change, UiExpected::Refused);
+        } else {
+            walk.take_back(change);
+        }
+        is_typed
+    })
 }
 
 /// A gauge lights no segment at the number it fills from (zero where its range runs either side of zero, else its
@@ -710,24 +720,27 @@ fn flip_every_way(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
     }
 }
 
-/// A text typed, and at its longest where it has one, stored; past its longest, refused.
+/// Texts typed, those with marks a file or a page gives a meaning among them, and one of the most characters, each
+/// stored as typed; a longer one cut to the most characters, and one with invisible characters stored without them.
 fn enter_texts(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
-    let mut samples = vec![(WALKED_TEXT.to_string(), true)];
-    if let Some(longest) = row.longest {
-        samples.push((WALKED_TEXT.repeat(longest).chars().take(longest).collect(), true));
-        samples.push((WALKED_TEXT.repeat(longest + 1).chars().take(longest + 1).collect(), false));
-    }
-    for (text, is_valid) in samples {
-        let change = walk.begin(format!("{text:?} typed"));
-        if !walk.type_in_box(&field.name, &text) {
+    let longest = row.text_limit.longest() as usize;
+    let filled: String = WALKED_TEXT.chars().cycle().take(longest).collect();
+    let visible = match row.control.typing_area() {
+        Some(_) => VISIBLE_LINES,
+        None => VISIBLE_TEXT,
+    };
+    let as_typed = [WALKED_TEXT].into_iter().chain(MARKED_TEXTS).chain([filled.as_str()]);
+    let mut samples: Vec<(String, String)> =
+        as_typed.map(|text| (text.to_string(), text.to_string())).collect();
+    samples.push((format!("{filled}{WALKED_TEXT}"), filled.clone()));
+    samples.push((INVISIBLE_TEXT.to_string(), visible.to_string()));
+    for (typed, stored) in samples {
+        let change = walk.begin(format!("{typed:?} typed"));
+        if !walk.type_in_box(&field.name, &typed) {
             walk.take_back(change);
             return walk.problem(&format!("{}: ENTER opens no box", field.at()));
         }
-        let expected = match is_valid {
-            true => UiExpected::Stored(PlainValue::Text(text)),
-            false => UiExpected::Refused,
-        };
-        check_change(walk, field, change, expected);
+        check_change(walk, field, change, UiExpected::Stored(PlainValue::Text(stored)));
     }
 }
 

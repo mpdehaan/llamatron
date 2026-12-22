@@ -3,22 +3,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Import MIDI of a damaged file: a time signature or a tempo no music has is passed over and the rest imported, and a
 //! file whose times cannot be read is refused, saying why; and of a sound one, all of it: a bar that no whole number of
-//! steps fills is imported to its end.
+//! steps fills is imported to its end, and a track's name and the file's are taken as a name typed is.
 
 use std::path::{Path, PathBuf};
 
+use llamatron_document::Document;
 use llamatron_midi::{midi_file, NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::{
     ERR_CANT_IMPORT_TITLE, ERR_MIDI_LENGTH_TOO_LONG, ERR_MIDI_NO_TICKS, ERR_MIDI_TIMED_IN_FRAMES,
     ERR_MIDI_TOO_MANY_BARS,
 };
-use llamatron_strings::importing::{MSG_IMPORTED_TITLE, MSG_IMPORT_TITLE};
+use llamatron_strings::importing::{MSG_IMPORTED_TITLE, MSG_IMPORT_SONG_NAME, MSG_IMPORT_TITLE};
 
 use super::import_midi::chosen;
 use super::set_page::saved_path;
+use crate::testing::constants::{INVISIBLE_TEXT, NEW_SONG, VISIBLE_TEXT};
 use crate::testing::UiDescriptionReader;
 use crate::window::tests::choose;
 
@@ -77,7 +81,7 @@ fn midi_of(name: &str, ticks: u16, events: &[Vec<u8>]) -> PathBuf {
 }
 
 /// Import MIDI, a file chosen in the system's chooser.
-fn import(file: &Path) -> UiDescriptionReader {
+pub(super) fn import(file: &Path) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::ImportMidi));
     reader.send(chosen(file));
@@ -125,6 +129,69 @@ fn a_file_whose_times_cannot_be_read_is_refused_and_says_why() {
     }
 }
 
+/// The dialog's Import button chosen by the keys, which says what the import made.
+fn finish_import(reader: &mut UiDescriptionReader) {
+    for _ in 0..MOST_PRESSES {
+        reader.press(Key::Down);
+    }
+    reader.press(Key::Enter);
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORTED_TITLE));
+}
+
+/// A track's name in the file is taken as one typed is: its invisible characters left out, cut to a name's longest, a
+/// name written as UTF-8 or as Latin-1 read as it is, and one with marks a file or a path gives a meaning left whole;
+/// the set saved and read again holds it.
+#[test]
+fn a_tracks_name_in_the_file_is_taken_as_one_typed_is() {
+    let longest = usize::try_from(MAX_NAME_LENGTH).expect("a name's longest is a count");
+    // Longer than a name, and short enough that one byte writes its length.
+    let longer = "lead ".repeat(longest / 2);
+    let names: Vec<(&[u8], &str)> = vec![
+        (INVISIBLE_TEXT.as_bytes(), VISIBLE_TEXT),
+        (longer.as_bytes(), longer[..longest].trim()),
+        ("caf\u{e9}".as_bytes(), "caf\u{e9}"),
+        (b"caf\xe9", "caf\u{e9}"),
+        (b"{a}/b; <c> # d", "{a}/b; <c> # d"),
+    ];
+    for (written, taken) in names {
+        let events = [meta(midi_file::TRACK_NAME, written), note(&[TICKS as u8])];
+        let mut reader = import(&midi_of("track_name.mid", TICKS, &events));
+        finish_import(&mut reader);
+        reader.press(Key::Enter);
+        assert_eq!(reader.track_names(), [taken], "{written:?}");
+        let saved = reader.window().session.document.file_text();
+        let opened = Setlist::read_text(&saved).expect("the saved set opens");
+        let again = Document::new(opened, None).file_text();
+        assert_eq!(again, saved, "{taken} is read back the same");
+    }
+}
+
+/// The dialog names the song by the file's name cut to a name's longest, which a person sees and can type anew before
+/// the import, and the song added has the name typed.
+#[test]
+fn a_long_file_name_is_shown_cut_to_a_name_and_can_be_typed_anew() {
+    let file_name = "a_file_name_longer_than_a_songs_name_is";
+    let longest = usize::try_from(MAX_NAME_LENGTH).expect("a name's longest is a count");
+    let cut = &file_name[..longest];
+    let file = midi_of(&format!("{file_name}.mid"), TICKS, &[note(&[TICKS as u8])]);
+    let shown = |reader: &UiDescriptionReader| {
+        reader.dialog_field(MSG_IMPORT_SONG_NAME).map(|field| field.value_text.clone())
+    };
+    let mut as_offered = import(&file);
+    assert_eq!(shown(&as_offered).as_deref(), Some(cut), "the name is shown before the import");
+    finish_import(&mut as_offered);
+    assert_eq!(as_offered.window().session.document.current_song_name(), cut);
+
+    let mut typed_anew = import(&file);
+    typed_anew.press(Key::Enter);
+    assert_eq!(typed_anew.box_text(), Some(cut), "ENTER opens the name's box on it");
+    assert!(typed_anew.type_in_box(NEW_SONG));
+    typed_anew.press(Key::Enter);
+    assert_eq!(shown(&typed_anew).as_deref(), Some(NEW_SONG));
+    finish_import(&mut typed_anew);
+    assert_eq!(typed_anew.window().session.document.current_song_name(), NEW_SONG);
+}
+
 /// A bar of 5/8 whose notes start on quarters is imported whole: the last note, half a step before the bar's end, is
 /// there with the two before it.
 #[test]
@@ -135,11 +202,7 @@ fn a_bar_no_whole_number_of_steps_fills_is_imported_to_its_end() {
     let signature = meta(midi_file::TIME_SIGNATURE, &FIVE_EIGHTHS);
     let events = [signature, note(&quarter), note_at(PITCH + 1, &quarter), note(&eighth)];
     let mut reader = import(&midi_of("five_eighths.mid", TICKS, &events));
-    for _ in 0..MOST_PRESSES {
-        reader.press(Key::Down);
-    }
-    reader.press(Key::Enter);
-    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORTED_TITLE));
+    finish_import(&mut reader);
     let document = &reader.window().session.document;
     let [scene] = document.song().scenes() else { panic!("the bar is one scene") };
     let [(_, clip)] = scene.clip_slots() else { panic!("the scene plays one clip") };

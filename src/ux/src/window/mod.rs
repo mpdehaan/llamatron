@@ -321,7 +321,7 @@ impl UiWindow {
             UiUserInput::Region(UiRegionClick { region })
             | UiUserInput::ButtonRegion(UiRegionClick { region }) => self.click_region(region),
             UiUserInput::Drag(step) => self.drag(&step),
-            UiUserInput::Text(entry) => self.type_into(entry),
+            UiUserInput::Text(entry) => self.type_into(&entry),
             UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
             UiUserInput::Room(room) => self.room = Some(room),
@@ -1025,9 +1025,9 @@ impl UiWindow {
     }
 
     /// Text typed into a box: the sidebar's filter, or a confirmation's box, such as Save As's file name.
-    fn type_into(&mut self, entry: UiTextEntry) {
+    fn type_into(&mut self, entry: &UiTextEntry) {
         if entry.target == self.sidebar().filter {
-            self.session.navigation.sidebar_mut().filter = entry.text;
+            self.session.navigation.sidebar_mut().type_filter(&entry.text);
         } else if entry.target == UiTargetId(UiTargetRange::TextBox.first()) {
             self.session.type_in_dialog(&entry.text);
         }

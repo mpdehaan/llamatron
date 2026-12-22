@@ -234,7 +234,7 @@ fn whole_of(text: &str) -> Option<i128> {
     .map(|value| sign * value)
 }
 
-/// `[1-9][0-9_]*(:[0-5]?[0-9])+`, each part after the first below sixty.
+/// `[1-9][0-9_]*(:[0-5]?[0-9])+`, each part after the first below sixty; None where 128 bits do not hold the number.
 fn base_sixty(body: &str) -> Option<i128> {
     let mut parts = body.split(SEXAGESIMAL_SEPARATOR);
     let first = parts.next()?;
@@ -252,7 +252,7 @@ fn base_sixty(body: &str) -> Option<i128> {
         {
             return None;
         }
-        value = value * SIXTY + part.parse::<i128>().ok()?;
+        value = value.checked_mul(SIXTY)?.checked_add(part.parse().ok()?)?;
     }
     Some(value)
 }

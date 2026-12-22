@@ -10,6 +10,7 @@ use llamatron_midi::{
     midi_file, CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, DATA_TOP, DRUM_CHANNEL, KIND_MASK,
     NOTE_OFF, NOTE_ON, PITCH_BEND, POLY_PRESSURE, PROGRAM_CHANGE, STATUS_BIT,
 };
+use llamatron_model::objects::naming::NAME_LIMIT;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, push_onto, put_first};
@@ -178,13 +179,17 @@ fn tempo_message(microseconds: u32) -> Message {
     }
 }
 
+/// The text some bytes hold: UTF-8 where they are, else Latin-1, as many programs write a MIDI file's texts.
+fn text_of(bytes: &[u8]) -> String {
+    let latin1 = |_| bytes.iter().map(|byte| *byte as char).collect();
+    std::str::from_utf8(bytes).map_or_else(latin1, str::to_string)
+}
+
 /// A meta event's message by its kind: a track's name, a tempo, a time signature or a key; any other, or one too short
 /// to read, is none of these.
 fn meta_message(kind: u8, payload: &[u8]) -> Message {
     match kind {
-        midi_file::TRACK_NAME => {
-            Message::TrackName(payload.iter().map(|byte| *byte as char).collect())
-        }
+        midi_file::TRACK_NAME => Message::TrackName(text_of(payload)),
         midi_file::SET_TEMPO if payload.len() >= midi_file::SET_TEMPO_LENGTH as usize => {
             let [high, middle, low] = [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
             tempo_message(u32::from_be_bytes([0, high, middle, low]))
@@ -412,8 +417,9 @@ fn read_track(
         let time = whole_notes(tick);
         match message {
             Message::TrackName(text) if track_name.is_none() => {
+                let name = NAME_LIMIT.fit(&text);
                 track_name =
-                    Some(text.trim_matches(|character| " \t:".contains(character)).to_string());
+                    Some(name.trim_matches(|character| " :".contains(character)).to_string());
             }
             Message::Tempo(tempo) => contents.tempos.push(TimedFileChange { time, value: tempo }),
             Message::TimeSignature(signature) => {

@@ -25,6 +25,8 @@ const SUBNORMAL_POWER: i32 = -1074;
 const LARGEST_SHIFT: i32 = 127;
 const TWO: i128 = 2;
 const DECIMAL: i128 = characters::DECIMAL_RADIX as i128;
+/// The largest a part of a written number is, ten to the 24th, which leaves 128 bits room to compare and round it.
+const LARGEST_WRITTEN: i128 = 1_000_000_000_000_000_000_000_000;
 
 /// Why a text is not a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -214,11 +216,12 @@ impl Rational {
         Rational::from_trimmed(text.trim()).ok_or_else(|| NumberTextError(text.to_string()))
     }
 
-    /// The number a trimmed text writes, None where it writes none.
+    /// The number a trimmed text writes, None where it writes none or one with a part larger than a written number's.
     fn from_trimmed(trimmed: &str) -> Option<Rational> {
+        let fits = |part: &i128| (-LARGEST_WRITTEN..=LARGEST_WRITTEN).contains(part);
         if let Some((top, bottom)) = trimmed.split_once(characters::FRACTION_SLASH) {
-            let numerator: i128 = top.trim().parse().ok()?;
-            let denominator: i128 = bottom.trim().parse().ok()?;
+            let part = |text: &str| text.trim().parse().ok().filter(fits);
+            let (numerator, denominator) = (part(top)?, part(bottom)?);
             return (denominator != 0).then(|| Rational::new(numerator, denominator));
         }
         let (mantissa, exponent) =
@@ -240,12 +243,13 @@ impl Rational {
         {
             return None;
         }
-        let numerator: i128 = joined.replace(characters::DIGIT_GROUPING, "").parse().ok()?;
-        let power = exponent - fraction.len() as i32;
+        let digits = joined.replace(characters::DIGIT_GROUPING, "").parse().ok().filter(fits)?;
+        let power = exponent.checked_sub(i32::try_from(fraction.len()).ok()?)?;
+        let scale = DECIMAL.checked_pow(power.unsigned_abs()).filter(fits)?;
         let value = if power >= 0 {
-            Rational::whole(numerator * DECIMAL.pow(power as u32))
+            Rational::whole(digits.checked_mul(scale).filter(fits)?)
         } else {
-            Rational::new(numerator, DECIMAL.pow((-power) as u32))
+            Rational::new(digits, scale)
         };
         Some(Rational::whole(sign) * value)
     }

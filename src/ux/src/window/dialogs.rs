@@ -80,7 +80,7 @@ impl UiWindow {
         };
         let title = &dialog.title;
         if row.choices.is_none() {
-            return Some(confirmation_subwindow(title, &[], prompt, row.longest));
+            return Some(confirmation_subwindow(title, &[], prompt, Some(row.text_limit)));
         }
         let anchor = match prompt.dropdown() {
             None => None,

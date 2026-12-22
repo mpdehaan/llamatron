@@ -82,6 +82,28 @@ pub const RENAMED_SCENE: &str = "opening";
 pub const MUNGED_STEP: usize = 2;
 pub const MUNGE_NUMBER: i64 = 2;
 pub const SIZED_STEPS: i64 = 3;
+/// Texts of at most a name's characters that a person may type or paste, each with marks that a set's file, a page, a
+/// template or a path gives a meaning.
+pub const MARKED_TEXTS: [&str; 13] = [
+    "}",
+    "a; b",
+    "\"said\" 'so'",
+    "{name}",
+    "<script>alert(1)",
+    "key: value",
+    "# one",
+    "- one",
+    "[1, 2]",
+    "null",
+    "12",
+    "&a *b | > % @ `c` \\n",
+    "..",
+];
+/// A text pasted with a null character, a line break, a space of no width and a mark that turns a text's direction in
+/// it, what a box of one line holds of it, and what a box of several lines does.
+pub const INVISIBLE_TEXT: &str = "a\0b\nc\u{200b}d\u{202e}e";
+pub const VISIBLE_TEXT: &str = "abcde";
+pub const VISIBLE_LINES: &str = "ab\ncde";
 /// How a record's line of a description and of the engine's requests start, the file of a thread with no name, and
 /// the record's kind of file (`llamatron-helper record-window`).
 pub const DESCRIPTION_ENTRY: &str = "described";

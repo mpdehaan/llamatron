@@ -4,6 +4,7 @@
 //! The prompt waiting described on the glass as a confirmation, a question answered YES or a text typed in its box,
 //! the prompt holding the text and the answer button its cursor is on; and a dialog that only tells something.
 
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
@@ -24,21 +25,21 @@ const TYPING_ANSWERS: AnswerTitles =
     AnswerTitles { accept: ActionTitle::OK, refuse: ActionTitle::CANCEL };
 
 /// The prompt waiting in a confirmation: its title over its lines, the box holding the prompt's text where it has one,
-/// in the prompt's area, taking at most so many characters where that is declared, and YES and NO, or OK and Cancel
+/// in the prompt's area, taking at most the characters its limit says, and YES and NO, or OK and Cancel
 /// under a box, the cursor on the prompt's answer button.
 pub fn confirmation_subwindow(
     title: &str,
     lines: &[String],
     prompt: &PromptState,
-    longest: Option<usize>,
+    limit: Option<TextLimit>,
 ) -> UiSubwindowDescription {
     let text = prompt.text();
     let buttons = if text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
-    let text_box = text.map(|text| UiTextBox {
+    let text_box = text.zip(limit).map(|(text, limit)| UiTextBox {
         target: UiTargetId(UiTargetRange::TextBox.first()),
         text,
         area: prompt.area(),
-        longest: longest.and_then(|longest| u32::try_from(longest).ok()),
+        longest: limit.longest(),
         is_on_last_line: false,
     });
     let action = answer_command(prompt.button());
@@ -117,7 +118,7 @@ mod tests {
     /// A dialog that asks for a value typed answers OK and Cancel; one that only asks answers YES and NO.
     #[test]
     fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
-        let typing = Dialog::text_input(String::new(), String::new(), Check::Text);
+        let typing = Dialog::text_input(String::new(), String::new(), Check::Name);
         let typing_answers = [TYPING_ANSWERS.accept, TYPING_ANSWERS.refuse];
         assert_eq!(answers(typing), typing_answers);
         assert_ne!(answers(Dialog::yes_no(String::new(), Vec::new())), typing_answers);

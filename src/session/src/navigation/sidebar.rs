@@ -5,6 +5,7 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
@@ -53,6 +54,11 @@ impl SidebarState {
     pub fn choose_mode(&mut self, mode: SidebarMode) {
         self.mode = Some(mode);
         self.cursor = None;
+    }
+
+    /// Filter the list by a text typed or pasted into its box.
+    pub fn type_filter(&mut self, text: &str) {
+        self.filter = TextLimit::ONE_LINE.fit(text);
     }
 
     /// What the sidebar's rows are described from now.

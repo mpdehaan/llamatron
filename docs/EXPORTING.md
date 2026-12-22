@@ -33,6 +33,9 @@ A song called `bar` in a set saved as `foo.yml` exports as:
 | General MIDI, one file with sounds | `foo_bar_gm.mid` | One file for any program or device that plays General MIDI, such as MuseScore, GarageBand, most DAWs or a phone. It includes each instrument's General MIDI sound and Pan, with drums on channel 10. |
 | WAV | `foo_bar.wav` | The song as audio. If tracks play through FluidSynth and it is not installed, nothing is exported, and a dialog says how many tracks need it. Tracks on MIDI devices are silent, and a song that plays only on MIDI devices is not exported. A mix [so loud that the output is silenced](SYNTHS.md#how-the-sound-is-made) is not exported either: turn it down first. Sound still ringing at the song's end, such as a reverb's tail, plays on for at most ten seconds, fading slowly to nothing, and the file ends where it falls silent. |
 
+A space, `/`, `\` or `*` in a name is written as `_` in the file's name, so a
+song called `verse a/b` exports as `foo_verse_a_b.als`.
+
 In Live, add an instrument to each track to hear it. Live sets are made for
 Ableton Live 12.3 and later. Save a Live project under another name before
 working on it, so that a later export does not replace it.

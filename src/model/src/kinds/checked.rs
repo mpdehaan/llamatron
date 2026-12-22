@@ -15,15 +15,12 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::setting::{Setting, Wording};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named};
 
 use crate::schema::validation::{Check, KnownNames};
 
 /// A value of a typed kind, held to one of the model's checks.
 pub struct CheckedKind<V> {
     check: Check,
-    longest: Option<usize>,
     listed: Option<&'static [&'static str]>,
     value: PhantomData<fn() -> V>,
 }
@@ -38,12 +35,7 @@ impl<V> Copy for CheckedKind<V> {}
 
 impl<V> CheckedKind<V> {
     pub(crate) const fn by(check: Check) -> CheckedKind<V> {
-        CheckedKind { check, longest: None, listed: None, value: PhantomData }
-    }
-
-    /// The kind, a typed text of it taking at most so many characters, such as a clip's name.
-    pub(crate) const fn at_most(self, longest: usize) -> CheckedKind<V> {
-        CheckedKind { longest: Some(longest), ..self }
+        CheckedKind { check, listed: None, value: PhantomData }
     }
 
     /// The kind, picked from a list of its values as the file writes them, such as a time signature's.
@@ -99,20 +91,8 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
         }
     }
 
-    fn longest(&self) -> Option<usize> {
-        self.longest
-    }
-
-    /// The value a typed text stands for; refused where it is longer than the kind takes typed.
     fn typed(&self, text: &str) -> Result<V, ValueError> {
-        let count = text.chars().count();
-        match self.longest {
-            Some(most) if count > most => Err(ValueError::new(named(
-                errors::ERR_NAME_TOO_LONG,
-                &[(fill::MOST, most.into()), (fill::COUNT, count.into())],
-            ))),
-            _ => V::typed(text),
-        }
+        V::typed(text)
     }
 }
 

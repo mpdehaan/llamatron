@@ -364,6 +364,8 @@ mod tests {
     use llamatron_core::editing::control::TextArea;
     use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::commands::dialog::{Answer, Check, Dialog};
+    use llamatron_model::fields::field_edits::object_row;
+    use llamatron_model::objects::setlist::DESCRIPTION;
 
     use crate::input::key::Key;
     use crate::navigation::focus::FieldId;
@@ -376,7 +378,8 @@ mod tests {
 
     /// A box of several lines, as the set's Notes are typed in, asked with a text typed into it.
     fn area_typed_in(session: &mut SetSession, typed: &str) {
-        let dialog = Dialog::text_input(String::new(), String::new(), Check::Text);
+        let row = object_row(session.document.setlist(), &(), DESCRIPTION.id()).expect("its row");
+        let dialog = Dialog::of_field(&row, session.document.setlist());
         session.ask_in_box(FieldId::Name, dialog, Some(AREA));
         session.type_in_box(typed);
     }
@@ -407,7 +410,7 @@ mod tests {
     #[test]
     fn tab_on_a_box_of_one_line_answers_nothing() {
         let mut session = SetSession::new(empty_set());
-        let dialog = Dialog::text_input(String::new(), String::new(), Check::Text);
+        let dialog = Dialog::text_input(String::new(), String::new(), Check::Name);
         session.ask_in_box(FieldId::Name, dialog, None);
         assert_eq!(session.press_in_dialog(Key::Tab), None);
         assert!(session.prompt().is_some(), "the box stays open");

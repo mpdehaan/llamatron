@@ -347,12 +347,12 @@ impl SetSession {
         self.prompted_row().filter(|row| row.choices.is_some()).map(|row| FieldPicker::of(&row))
     }
 
-    /// Put a text typed or pasted into the box of the prompt waiting in place of what it held, cut to as many
-    /// characters as the box takes; nothing where none waits.
+    /// Put a text typed or pasted into the box of the prompt waiting in place of what it held, as the box takes it;
+    /// nothing where none waits.
     pub fn type_in_box(&mut self, text: &str) {
-        let longest = self.prompted_row().and_then(|row| row.longest).unwrap_or(usize::MAX);
-        if let Some(state) = self.prompt.as_mut() {
-            state.values.type_text(text.chars().take(longest).collect());
+        let limit = self.prompted_row().map(|row| row.text_limit);
+        if let (Some(state), Some(limit)) = (self.prompt.as_mut(), limit) {
+            state.values.type_text(limit.fit(text));
         }
     }
 

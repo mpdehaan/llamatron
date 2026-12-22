@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_core::editing::typed::{typed_length, WholeRange};
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
@@ -139,7 +140,7 @@ impl RowQuestion {
     /// statement's part in a picker or in a box; none for a chord, which the Chord dialog asks.
     pub fn prompt(&self) -> Option<Dialog> {
         let text_prompt = |title: &str, first_text: String| {
-            Dialog::text_input(title.to_string(), first_text, Check::Text)
+            Dialog::text_input(title.to_string(), first_text, Check::Text(TextLimit::ONE_LINE))
         };
         match self {
             RowQuestion::Number(asked) => Some(text_prompt(&asked.title, asked.value.to_string())),

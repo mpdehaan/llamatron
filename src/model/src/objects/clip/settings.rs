@@ -54,8 +54,6 @@ use crate::schema::validation::{
     Lookup,
 };
 
-/// The longest a clip's name is, in characters.
-const MAX_CLIP_NAME_LENGTH: i64 = 60;
 /// How many times a clip plays where it names no repeat.
 pub const DEFAULT_REPEAT: i64 = 1;
 /// The most times a clip plays in a row.
@@ -70,11 +68,8 @@ pub struct ClipContext<'a> {
 }
 
 /// Its own name; its first pattern's where it is left out.
-pub static NAME: Setting<CheckedKind<String>> = Setting::optional(
-    ClipSlotWords::NAME,
-    labels::MSG_NAME_LABEL,
-    CheckedKind::by(check_name).at_most(MAX_CLIP_NAME_LENGTH as usize),
-);
+pub static NAME: Setting<CheckedKind<String>> =
+    Setting::optional(ClipSlotWords::NAME, labels::MSG_NAME_LABEL, CheckedKind::by(check_name));
 /// The patterns it plays, in order, all of one kind; never none.
 pub static PATTERNS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     ClipSlotWords::PATTERNS,

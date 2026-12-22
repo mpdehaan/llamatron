@@ -5,6 +5,7 @@
 //! a kit lane's number, and the choice of a chord's part on a setting's own editor, whose lines take a pattern's rows'
 //! keys.
 
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::{Check, Dialog};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::pattern_rows::edits::RowQuestion;
@@ -35,6 +36,7 @@ impl PatternPage<'_> {
         let hit = self.hit()?;
         let lane = self.view.kit().stepped_lane();
         let number = lane.number(hit).map_or(String::new(), |number| number.to_string());
-        Some(Dialog::text_input(lane.title().to_string(), number, Check::Text))
+        let check = Check::Text(TextLimit::ONE_LINE);
+        Some(Dialog::text_input(lane.title().to_string(), number, check))
     }
 }

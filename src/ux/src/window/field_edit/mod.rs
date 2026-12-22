@@ -9,6 +9,7 @@
 //! value kept.
 
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
 use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
@@ -245,7 +246,7 @@ impl UiWindow {
             FieldId::KitVoice(_) => {
                 let old = field.label.clone();
                 let title = named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]);
-                (Dialog::text_input(title, old, Check::Text), None)
+                (Dialog::text_input(title, old, Check::Text(TextLimit::ONE_LINE)), None)
             }
             FieldId::Setting { .. } => {
                 let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));

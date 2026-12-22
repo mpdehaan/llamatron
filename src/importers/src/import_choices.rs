@@ -15,6 +15,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::Rational;
+use llamatron_model::objects::naming::NAME_LIMIT;
 use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{importing, named};
@@ -102,7 +103,7 @@ impl HasLayout for ImportChoices {
         ObjectLayout::column(
             IMPORT_TAB,
             vec![
-                ObjectSetting::of(&SONG_NAME).not_cleared(),
+                ObjectSetting::of(&SONG_NAME).not_cleared().text_limited_by(|_, _| NAME_LIMIT),
                 ObjectSetting::of(&LONGEST_PATTERN),
                 ObjectSetting::of(&UNIQUE_NAMES),
                 ObjectSetting::of(&CHORDS),

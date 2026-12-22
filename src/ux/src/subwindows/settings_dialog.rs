@@ -62,15 +62,13 @@ pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSub
     let title = object.caption(document.scope()).name;
     let buttons = titled_answer_buttons(object.answer_titles());
     let subwindow = UiSubwindowDescription::dialog(&title, UiSubwindowStyle::Plain, look, buttons);
-    match (dialog.typed(), dialog.place()) {
-        (Some(text), _) => {
+    match (dialog.typed().zip(dialog.field(document.scope())), dialog.place()) {
+        (Some((text, field)), _) => {
             let text_box = UiTextBox {
                 target: UiTargetId(UiTargetRange::TextBox.first()),
                 text: text.to_string(),
                 area: None,
-                longest: dialog
-                    .field(document.scope())
-                    .and_then(|field| u32::try_from(field.row.longest?).ok()),
+                longest: field.row.text_limit.longest(),
                 is_on_last_line: false,
             };
             subwindow.asking(Command::Yes, Some(text_box))

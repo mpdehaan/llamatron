@@ -118,7 +118,6 @@ function HiddenRows({ line }: { line: UiSearchLine | null }) {
 function DialogBox({ box }: { box: UiTextBox }) {
   const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => input.current?.focus(), []);
-  const longest = box.longest ?? undefined;
   if (box.area) {
     const size = { '--area-rows': box.area.rows, '--area-columns': box.area.columns };
     return (
@@ -127,7 +126,7 @@ function DialogBox({ box }: { box: UiTextBox }) {
         spellcheck={false}
         data-target={box.target}
         value={box.text}
-        maxLength={longest}
+        maxLength={box.longest}
         ref={input}
         style={size}
       />
@@ -140,7 +139,7 @@ function DialogBox({ box }: { box: UiTextBox }) {
       spellcheck={false}
       data-target={box.target}
       value={box.text}
-      maxLength={longest}
+      maxLength={box.longest}
       ref={input}
     />
   );

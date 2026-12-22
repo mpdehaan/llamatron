@@ -8,7 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::instrument::owner::instrument_label;
-use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::NAME_LIMIT;
 use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, next_keyswitch_note, note_at_pitch_class, note_by_octaves,
     note_within_octave,
@@ -201,11 +201,10 @@ impl KeyswitchMap {
         }
     }
 
-    /// A text typed in the box of the slot being renamed, cut to the longest name; nothing where none is.
+    /// A text typed in the box of the slot being renamed, as a name is taken; nothing where none is.
     pub fn type_name(&mut self, text: &str) {
-        let longest = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
         if let Some(typed) = self.typed_name.as_mut() {
-            *typed = text.chars().take(longest).collect();
+            *typed = NAME_LIMIT.fit(text);
         }
     }
 

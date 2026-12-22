@@ -54,6 +54,8 @@ mod sound_picker;
 mod tab_keys;
 mod top_bar_play;
 mod track_halves;
+mod typed_texts;
+mod typed_texts_exported;
 mod undoing_choices;
 
 use llamatron_core::editing::described::HasSettings as _;

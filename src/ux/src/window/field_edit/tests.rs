@@ -439,12 +439,11 @@ fn a_name_typed_past_its_longest_stops_there_and_ok_takes_it() {
     assert!(reader.type_in_box(&typed), "N opens a box");
     let shown = match reader.subwindow() {
         Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) => {
-            Some((text_box.text.clone(), text_box.longest))
+            Some((text_box.text.clone(), i64::from(text_box.longest)))
         }
         _ => None,
     };
-    let declared = u32::try_from(longest).ok();
-    assert_eq!(shown, Some((held.clone(), declared)), "the box holds a name's longest");
+    assert_eq!(shown, Some((held.clone(), MAX_NAME_LENGTH)), "the box holds a name's longest");
     reader.press(ENTER);
     assert_eq!(reader.window().session.document.song().track_own_name(track), held);
 }

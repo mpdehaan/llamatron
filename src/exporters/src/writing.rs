@@ -16,14 +16,12 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::constants::export_kinds::ExportKind;
-use crate::constants::name_templates::EXPORT_NAME;
+use crate::constants::name_templates::{ANY_PART, EXPORT_NAME};
 use crate::error::ExportError;
+use crate::file_names::safe_file_name;
 use crate::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use crate::midi::{clip_tree, song_file, stems, MidiExport, SongFileKind};
 use crate::wav;
-
-/// The mark in a kind's files' pattern that stands for the part each of its files names differently.
-const ANY_PART: char = '*';
 
 impl ExportKind {
     /// Write the current song's export of this kind into a folder, and the path a person is shown for it: its file, or
@@ -92,11 +90,12 @@ fn has_files_like(shown: &Path) -> bool {
     })
 }
 
-/// The name an export's files take: the set's file's name, or the untitled set's Save As offers, and the song's.
+/// The name an export's files take: the set's file's name, or the untitled set's Save As offers, and the song's, made
+/// safe in a file's name.
 fn export_name(document: &Document) -> String {
     let offer = save_as_offer(document.path());
     let set = offer.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
     let words =
         [(fill::NAME, set.as_str().into()), (fill::SONG, document.current_song_name().into())];
-    named(EXPORT_NAME, &words)
+    safe_file_name(&named(EXPORT_NAME, &words))
 }

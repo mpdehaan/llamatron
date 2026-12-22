@@ -172,10 +172,13 @@ fn emptied(row: &ResolvedRow) -> Option<Data> {
     unless_left_out(row, no_text)
 }
 
-/// A typed text as the row reads it, a number typed in the numbering its field shows; a text the row does not take is
-/// refused.
+/// A typed text as the row reads it, a number typed in the numbering its field shows; the text the object holds, left as
+/// its box opened on it, changes nothing, however long it is; a text the row does not take is refused.
 fn typed(row: &ResolvedRow, text: &str, setlist: &Setlist) -> Edited {
     let text = text.trim();
+    if row.own == PlainValue::Text(text.to_string()) {
+        return Edited::Keeps;
+    }
     if text.is_empty() {
         return Edited::Stores(emptied(row));
     }

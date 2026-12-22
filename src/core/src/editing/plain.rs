@@ -22,6 +22,9 @@ pub enum PlainValue {
     Nothing,
 }
 
+/// The finest a number typed, or a length played, is taken to: the nearest fraction of at most a million parts.
+pub const FINEST_NUMBER: i128 = 1_000_000;
+
 /// The keys a choice of no and of yes are told apart by among a picker's choices, which no word or number takes.
 const FLAG_KEYS: [&str; 2] = ["\u{0}no", "\u{0}yes"];
 
@@ -164,12 +167,14 @@ impl AsPlain for Rational {
         }
     }
 
-    /// A whole number, a fraction such as 1/8, or a decimal.
+    /// A whole number, a fraction such as 1/8, or a decimal; one finer than a millionth as the nearest that is not, so
+    /// that a song's exact times keep room for it.
     fn typed(text: &str) -> Result<Rational, ValueError> {
         let text = text.trim();
-        Rational::parse(text).map_err(|_| {
+        let number = Rational::parse(text).map_err(|_| {
             ValueError::new(named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]))
-        })
+        })?;
+        Ok(number.limit_denominator(FINEST_NUMBER))
     }
 }
 

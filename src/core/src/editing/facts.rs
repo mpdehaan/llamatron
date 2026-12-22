@@ -14,6 +14,7 @@ use crate::editing::inherited::InheritedFrom;
 use crate::editing::picker::PickerText;
 use crate::editing::plain::PlainValue;
 use crate::editing::row::CellLine;
+use crate::editing::text_limit::TextLimit;
 use crate::editing::value::{TypedReading, ValueAccess};
 use crate::editing::value_error::ValueError;
 
@@ -53,8 +54,8 @@ pub struct ResolvedRow {
     pub locked: Option<&'static str>,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
     pub unset_text: Option<String>,
-    /// The most characters a typed text takes; None for no limit of its own.
-    pub longest: Option<usize>,
+    /// What a text typed into the row's box may hold.
+    pub text_limit: TextLimit,
     /// The choices that cannot be taken where the object stands.
     pub unavailable: Vec<PlainValue>,
     /// Whether Bksp puts the setting back to what it plays when left out.
@@ -119,7 +120,7 @@ impl ResolvedRow {
             is_visible: row.visibility.is_visible(object, context),
             locked: row.locked.and_then(|locked| locked(object, context)),
             unset_text: row.unset_text.and_then(|text| text(object, context)),
-            longest: row.longest_by.map_or(row.longest, |longest| longest(object, context)),
+            text_limit: row.text_limit(object, context),
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
@@ -133,10 +134,10 @@ impl ResolvedRow {
         }
     }
 
-    /// The value a person's typed text stands for, a number past the row's limits where the object stands taking the
-    /// nearest of them; refused where the row takes no such text.
+    /// The value a person's typed text stands for, made to fit the row's box, a number past the row's limits where the
+    /// object stands taking the nearest of them; refused where the row takes no such text.
     pub fn typed(&self, text: &str) -> Result<PlainValue, ValueError> {
-        let value = (self.reading)(text)?;
+        let value = (self.reading)(&self.text_limit.fit(text))?;
         Ok(match self.range {
             Some(range) => value.clamped(range),
             None => value,

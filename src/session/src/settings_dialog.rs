@@ -187,12 +187,11 @@ impl SettingsDialog {
         (!text.is_empty()).then(|| DialogPress::Type(text.to_string()))
     }
 
-    /// A text typed or pasted into the open box, cut to the most characters its field takes; nothing where none is
-    /// open.
+    /// A text typed or pasted into the open box, as its field takes it; nothing where none is open.
     pub fn type_text(&mut self, text: &str, scope: ReadScope<'_>) {
-        let longest = self.field(scope).and_then(|field| field.row.longest).unwrap_or(usize::MAX);
-        if let Some(typed) = self.typed.as_mut() {
-            *typed = text.chars().take(longest).collect();
+        let limit = self.field(scope).map(|field| field.row.text_limit);
+        if let (Some(typed), Some(limit)) = (self.typed.as_mut(), limit) {
+            *typed = limit.fit(text);
         }
     }
 

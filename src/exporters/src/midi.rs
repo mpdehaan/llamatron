@@ -19,13 +19,13 @@ use llamatron_engine::song_events::{
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_midi::{midi_file, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL, PROGRAM_CHANGE};
-use llamatron_model::constants::characters;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::constants::export_kinds;
+use crate::file_names::safe_file_name;
 
 const SINGLE_TRACK_FILE: u16 = 0;
 const MULTI_TRACK_FILE: u16 = 1;
@@ -48,19 +48,6 @@ fn midi_text(text: &str) -> Vec<u8> {
                 }
             },
         )
-        .collect()
-}
-
-/// A name with the characters a file name can't safely hold, whitespace and slashes, replaced by underscores.
-pub(crate) fn safe_file_name(text: &str) -> String {
-    text.chars()
-        .map(|character| {
-            if character.is_whitespace() || character == '/' || character == '\\' {
-                characters::WORD_JOINER
-            } else {
-                character
-            }
-        })
         .collect()
 }
 

@@ -10,7 +10,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::naming::{check_name, MAX_NAME_LENGTH};
+use llamatron_model::objects::naming::{check_name, NAME_LIMIT};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{labels, messages};
 
@@ -68,7 +68,7 @@ impl<'a> HasLayout<SongNameContext<'a>> for SongName {
             .refusing(|_, names, value| {
                 check_name(&value.choice_text()?, &names.setlist.song_names()).err()
             })
-            .longest_by(|_, _| usize::try_from(MAX_NAME_LENGTH).ok())
+            .text_limited_by(|_, _| NAME_LIMIT)
             .titled(messages::MSG_NEW_SONG_PROMPT.to_string());
         ObjectLayout::column(GENRE_TAB, vec![name])
     }

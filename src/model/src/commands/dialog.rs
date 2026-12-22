@@ -10,12 +10,13 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_core::editing::typed::WholeRange;
 use llamatron_strings::{fill, messages, named};
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
 use crate::fields::shown_numbers::numbered;
-use crate::objects::naming::MAX_NAME_LENGTH;
+use crate::objects::naming::NAME_LIMIT;
 use crate::objects::setlist::Setlist;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
@@ -95,12 +96,12 @@ pub enum Answer {
 }
 
 /// What a typed text must be to answer a dialog: a whole number between bounds, a name of a thing the set holds, or
-/// any text, the operation's change checking the name and the text.
+/// any text its field takes, the operation's change checking the name and the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Check {
     Whole(WholeRange),
     Name,
-    Text,
+    Text(TextLimit),
 }
 
 impl Check {
@@ -108,15 +109,16 @@ impl Check {
     pub fn answer(&self, text: &str) -> Result<Answer, Refused> {
         match self {
             Check::Whole(range) => range.whole(text).map(Answer::Number),
-            Check::Name | Check::Text => Ok(Answer::Text(text.to_string())),
+            Check::Name | Check::Text(_) => Ok(Answer::Text(text.to_string())),
         }
     }
 
-    /// The most characters the text may have, a name's longest; none where its length is not declared.
-    pub fn longest(&self) -> Option<usize> {
+    /// What the text typed may hold: a name's, its field's, or one line's.
+    pub fn text_limit(&self) -> TextLimit {
         match self {
-            Check::Name => usize::try_from(MAX_NAME_LENGTH).ok(),
-            Check::Whole(_) | Check::Text => None,
+            Check::Name => NAME_LIMIT,
+            Check::Text(limit) => *limit,
+            Check::Whole(_) => TextLimit::ONE_LINE,
         }
     }
 }
@@ -200,7 +202,7 @@ impl Dialog {
     /// A page's field typed in its box: titled as its prompt, the box holding its value.
     pub fn of_field(row: &ResolvedRow, setlist: &Setlist) -> Dialog {
         let (title, first_text) = field_prompt(row, setlist);
-        Dialog::text_input(title, first_text, Check::Text)
+        Dialog::text_input(title, first_text, Check::Text(row.text_limit))
     }
 
     /// The dialog, its choice's cursor first on a row, which is marked as the current one.

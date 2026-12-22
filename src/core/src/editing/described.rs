@@ -24,6 +24,7 @@ use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
 use crate::editing::tab::Tab;
 use crate::editing::tab_name::TabName;
+use crate::editing::text_limit::TextLimit;
 use crate::editing::value::ValueAccess;
 use crate::editing::value_error::{NearestValueError, ValueError};
 use crate::editing::visibility::{LockRule, UnsetText, Visibility};
@@ -157,11 +158,9 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) locked: Option<LockRule<O, C>>,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
     pub(crate) unset_text: Option<UnsetText<O, C>>,
-    /// The most characters a typed text takes; None for no limit of its own.
-    pub(crate) longest: Option<usize>,
-    /// The most characters a typed text takes worked out from the object where it stands, such as a dialog's box asking
-    /// a name; None where the setting's own limit holds.
-    pub(crate) longest_by: Option<fn(&O, &C) -> Option<usize>>,
+    /// What a typed text may hold where the object stands, such as a dialog's box asking a name; None where its
+    /// control says it.
+    pub(crate) text_limit_by: Option<fn(&O, &C) -> TextLimit>,
     /// The choices that cannot be taken where the object stands, such as an engine with no channel left; None where
     /// every choice can.
     pub(crate) unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
@@ -219,8 +218,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             range: None,
             locked: None,
             unset_text: None,
-            longest: setting.kind().longest(),
-            longest_by: None,
+            text_limit_by: None,
             unavailable: None,
             can_clear: true,
             inherited: None,
@@ -393,9 +391,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { unset_text: Some(text), ..self }
     }
 
-    /// The entry, its typed text taking at most the characters the object gives where it stands.
-    pub fn longest_by(self, longest: fn(&O, &C) -> Option<usize>) -> ObjectSetting<O, C> {
-        ObjectSetting { longest_by: Some(longest), ..self }
+    /// The entry, its typed text held to the limit the object gives where it stands.
+    pub fn text_limited_by(self, limit: fn(&O, &C) -> TextLimit) -> ObjectSetting<O, C> {
+        ObjectSetting { text_limit_by: Some(limit), ..self }
     }
 
     /// The entry, naming the choices that cannot be taken where the object stands, which a page draws dim and steps
@@ -483,6 +481,12 @@ impl<O, C> ObjectSetting<O, C> {
     /// Whether the setting's row can show for the object as it is, wherever it stands.
     pub fn can_show(&self, object: &O) -> bool {
         self.visibility.can_show(object)
+    }
+
+    /// What a text typed into the row's box may hold: the limit the object gives where it stands, else its control's.
+    pub(crate) fn text_limit(&self, object: &O, context: &C) -> TextLimit {
+        self.text_limit_by
+            .map_or_else(|| TextLimit::from_control(self.control), |limit| limit(object, context))
     }
 
     /// The values the setting allows where the object stands: its own choices or range where the object works them

@@ -13,7 +13,7 @@ use llamatron_drawing::keyboard::{one_octave_key_at, one_octave_rows, KeyboardVi
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, Styles, SPACE};
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::{MAX_NAME_LENGTH, NAME_LIMIT};
 use llamatron_model::objects::pattern::keyswitches::{note_octave, note_text};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::keyswitch_dialog::KeyswitchSlots;
@@ -196,7 +196,7 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSub
                 target: UiTargetId(UiTargetRange::TextBox.first()),
                 text: text.to_string(),
                 area: None,
-                longest: u32::try_from(MAX_NAME_LENGTH).ok(),
+                longest: NAME_LIMIT.longest(),
                 is_on_last_line: true,
             };
             subwindow.asking(Command::Yes, Some(text_box))

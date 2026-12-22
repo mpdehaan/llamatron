@@ -13,6 +13,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput, TextInput};
 use llamatron_model::constants::tabs::NO_TAB;
 use llamatron_model::fields::field_edits::{edit_object, FieldEdit, SettingEdit};
@@ -125,7 +126,7 @@ impl HasLayout<Dialog> for DialogValues {
                     .in_offered_order()
                     .titled_by(title)
                     .defaulting_by(cursor_row),
-                ObjectSetting::of(&TEXT).titled_by(title).longest_by(longest_text),
+                ObjectSetting::of(&TEXT).titled_by(title).text_limited_by(box_limit),
             ],
         )
     }
@@ -170,11 +171,11 @@ fn cursor_row(_values: &DialogValues, dialog: &Dialog) -> PlainValue {
     }
 }
 
-/// The most characters a dialog's box takes, as its check declares.
-fn longest_text(_values: &DialogValues, dialog: &Dialog) -> Option<usize> {
+/// What a dialog's box may hold, as its check declares.
+fn box_limit(_values: &DialogValues, dialog: &Dialog) -> TextLimit {
     match dialog.input() {
-        Some(DialogInput::TextInput(input)) => input.check.longest(),
-        _ => None,
+        Some(DialogInput::TextInput(input)) => input.check.text_limit(),
+        _ => TextLimit::ONE_LINE,
     }
 }
 
@@ -259,7 +260,7 @@ mod tests {
         let named = Dialog::text_input(TITLE.to_string(), first_text.clone(), Check::Name);
         let row = DialogValues::of(&named).row(&named).expect("the box's row");
         assert_eq!(row.own.choice_text(), Some(first_text));
-        assert_eq!(row.longest, Check::Name.longest());
+        assert_eq!(row.text_limit, Check::Name.text_limit());
         let (lowest, highest) = (1, 16);
         let range = WholeRange { lowest, highest };
         let number = Dialog::text_input(TITLE.to_string(), lowest.to_string(), Check::Whole(range));

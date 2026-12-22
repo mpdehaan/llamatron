@@ -2284,6 +2284,7 @@ dependencies = [
 name = "llamatron-ux"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "llamatron-core",
  "llamatron-document",
  "llamatron-drawing",

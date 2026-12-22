@@ -41,7 +41,7 @@ use test_names::{COPY, IN_NO_FOLDER, PROTECTED_SET, REWRITTEN_PATH_SET, TAKEN_NA
 const PARENT_FOLDER: &str = "..";
 
 /// Save As, answered in the system's chooser with a path.
-fn save_as(reader: &mut UiDescriptionReader, path: &Path) {
+pub(super) fn save_as(reader: &mut UiDescriptionReader, path: &Path) {
     reader.send(choose(Command::SaveAs));
     reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) }));
 }

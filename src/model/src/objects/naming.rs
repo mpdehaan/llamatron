@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, names};
 
@@ -15,11 +16,15 @@ use crate::file::constants::file_format;
 
 /// The longest a name typed for a thing a set holds is, in characters.
 pub const MAX_NAME_LENGTH: i64 = 30;
+/// What a name typed for a thing a set holds, or read from another program's file, may hold.
+pub const NAME_LIMIT: TextLimit = TextLimit::ONE_LINE.at_most(MAX_NAME_LENGTH as u32);
 const FIRST_NEW_NUMBER: i64 = 1;
 /// The number a copy of a name ending in no number takes.
 const FIRST_COPY_NUMBER: i64 = 2;
 /// What comes after a copy's number counted up from the number a name ends in: nothing.
 const NOTHING_AFTER: &str = "";
+/// What joins a new track's number to its word: nothing.
+const NO_JOINT: &str = "";
 
 fn is_separator(character: char) -> bool {
     character.is_whitespace()
@@ -168,22 +173,36 @@ impl CopyMark {
     /// name.
     pub fn copy_name<S: AsRef<str>>(self, name: &str, taken: &[S]) -> String {
         let (open, _) = self.parts();
-        let (base, joint, mut number) = match self.split(name) {
+        let (base, joint, number) = match self.split(name) {
             Some((base, joint, number)) => (base, joint, FIRST_COPY_NUMBER.max(number + 1)),
             None => (name.to_string(), open.to_string(), FIRST_COPY_NUMBER),
         };
-        while is_taken(&self.marked(&base, &joint, number), taken) {
-            number += 1;
-        }
-        self.marked(&base, &joint, number)
+        self.free_name((&base, &joint), number, taken)
     }
 
-    /// A name not in use: the name wanted where it is free, else its copy's name.
-    pub fn unique_name<S: AsRef<str>>(self, wanted: &str, taken: &[S]) -> String {
-        if !is_taken(wanted, taken) {
-            return wanted.to_string();
+    /// The first name not in use of words, a joint and a number with this mark, counted up from a number.
+    fn free_name<S: AsRef<str>>(
+        self,
+        (base, joint): (&str, &str),
+        first: i64,
+        taken: &[S],
+    ) -> String {
+        let mut number = first;
+        while is_taken(&self.marked(base, joint, number), taken) {
+            number += 1;
         }
-        self.copy_name(wanted, taken)
+        self.marked(base, joint, number)
+    }
+
+    /// A name not in use: the name wanted, as a name typed is taken, where it is free, else its copy's name.
+    pub fn unique_name<S: AsRef<str>>(self, wanted: &str, taken: &[S]) -> String {
+        let name = NAME_LIMIT.fit(wanted);
+        let name = name.trim();
+        if is_taken(name, taken) {
+            self.copy_name(name, taken)
+        } else {
+            name.to_string()
+        }
     }
 }
 
@@ -199,17 +218,17 @@ pub fn copy_name<S: AsRef<str>>(name: &str, taken: &[S]) -> String {
 
 /// The name for a new thing of a kind: its word, a dash and one more than the highest number any name of that word ends in.
 pub fn new_name<S: AsRef<str>>(word: &str, taken: &[S]) -> String {
-    numbered_after(word, taken, names::MSG_NUMBERED_NAME)
+    numbered_after(word, taken, names::MSG_NUMBER_JOINT)
 }
 
 /// The name for a new track of a kind: its word and one more than the highest number any name of that word ends in, with
 /// no joiner between, as main1 and drum2.
 pub fn new_track_name<S: AsRef<str>>(word: &str, taken: &[S]) -> String {
-    numbered_after(word, taken, names::MSG_JOINED_NUMBERED_NAME)
+    numbered_after(word, taken, NO_JOINT)
 }
 
-/// A word and one more than the highest number any taken name of that word ends in, laid out by a template.
-fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], template: &str) -> String {
+/// A word, a joint and one more than the highest number any taken name of that word ends in.
+fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], joint: &str) -> String {
     let mut highest = FIRST_NEW_NUMBER - 1;
     for other in taken {
         if let Some((base, _, number)) = split_trailing_number(other.as_ref()) {
@@ -218,7 +237,7 @@ fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], template: &str) -> Str
             }
         }
     }
-    named(template, &[(fill::BASE, word.into()), (fill::NUMBER, (highest + 1).into())])
+    CopyMark::default().free_name((word, joint), highest + 1, taken)
 }
 
 /// What a name sorts by: its words ignoring capitals, the number it ends in, a copy's number, and the name itself.

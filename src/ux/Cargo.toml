@@ -37,6 +37,8 @@ llamatron-playback = { path = "../playback", features = ["testing"] }
 llamatron-song-writing = { path = "../song_writing" }
 # The bytes of the messages a MIDI keyboard sends, which the tests of its keys feed the window.
 llamatron-midi = { path = "../midi" }
+# Unzips a Live set the tests export, which they read back.
+flate2 = "1"
 
 [lints]
 workspace = true

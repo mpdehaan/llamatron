@@ -6,6 +6,7 @@
 
 use std::ops::Range;
 
+use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::ChoiceTab;
 use llamatron_model::fields::picker::FieldPicker;
 
@@ -34,7 +35,10 @@ impl PickerSearch {
     /// A letter, digit or mark typed, or the last one taken away by Bksp; whether the key does either.
     fn press(&mut self, key: Key) -> bool {
         match key {
-            Key::Character(character) => self.text.push(character),
+            Key::Character(character) => {
+                self.text.push(character);
+                self.text = TextLimit::ONE_LINE.fit(&self.text);
+            }
             Key::Backspace => {
                 self.text.pop();
             }
