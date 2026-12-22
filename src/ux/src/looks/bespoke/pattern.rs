@@ -30,7 +30,7 @@ use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, header_group, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Patterns, describe };
 
@@ -154,8 +154,8 @@ fn describe(
     let view = view_on(tab, visit);
     let page = PatternPage { document, name, view: &view, opened_track: visit.opened_track() };
     let mut described = describe_sourced_page(layout, Some(tab), document)?;
-    let last = described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0);
-    let size_target = UiTargetId(last + 1);
+    let last = described.places().iter().map(|(target, _)| target.0).max();
+    let size_target = UiTargetId(last.map_or(UiTargetRange::Page.first(), |last| last + 1));
     let size = size_field(&page, tab, size_target);
     let first_group = described.groups.first_mut();
     if !is_pattern_drawing(tab) {

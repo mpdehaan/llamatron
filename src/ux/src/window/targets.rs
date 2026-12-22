@@ -14,10 +14,9 @@ use ts_rs::TS;
 pub struct UiTargetId(pub u32);
 
 /// The ranges of target numbers, in the order of their first numbers; each ends where the next starts. A page's own
-/// targets count up from 1.
+/// targets, as many as its song has clips, are the last, which has no end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiTargetRange {
-    Page,
     SidebarModes,
     SidebarFilter,
     StressTable,
@@ -33,11 +32,14 @@ pub enum UiTargetRange {
     SidebarRows,
     PickerRows,
     SidebarMarks,
+    Page,
 }
 
 /// Each range's first number, in the ranges' order.
-const FIRSTS: [u32; 16] =
-    [1, 900, 929, 5000, 7000, 7900, 8500, 8600, 8680, 8681, 8690, 8700, 19000, 20000, 21000, 40000];
+const FIRSTS: [u32; 16] = [
+    900, 929, 5000, 7000, 7900, 8500, 8600, 8680, 8681, 8690, 8700, 19000, 20000, 21000, 40000,
+    50000,
+];
 
 impl UiTargetRange {
     /// The range's first number.
@@ -82,7 +84,7 @@ mod tests {
     #[test]
     fn each_range_of_target_numbers_starts_past_the_one_before_so_that_no_two_overlap() {
         assert_eq!(
-            UiTargetRange::SidebarMarks as usize + 1,
+            UiTargetRange::Page as usize + 1,
             FIRSTS.len(),
             "each range has its first number"
         );

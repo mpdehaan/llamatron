@@ -90,7 +90,7 @@ impl UiLightReport {
             lights.push(UiLightReading { light: row.header.light, state: scene_state, play_head });
             let clips = arrange.tracks().zip(&row.cells).filter_map(|(header, cell)| {
                 let clip = cell.clip.as_ref()?;
-                let state = playing.clip_state(index, header.id, scene_state);
+                let state = playing.clip_state(index, header.id);
                 let play_head = transport.clip_progress(index, header.id);
                 Some(UiLightReading { light: clip.light, state, play_head })
             });
@@ -112,9 +112,9 @@ impl UiLightReport {
     }
 }
 
-/// What the session plays now, asked once for every light: the scenes and clips queued to start and to stop, and the
-/// scenes playing.
-struct UiPlayingNow<'s> {
+/// What the session plays now, asked once for every light and by a play button clicked: the scenes and clips queued to
+/// start and to stop, and the scenes playing.
+pub(crate) struct UiPlayingNow<'s> {
     session: &'s SetSession,
     starting: Vec<PlayPlace>,
     stopping: Vec<PlayPlace>,
@@ -123,7 +123,8 @@ struct UiPlayingNow<'s> {
 }
 
 impl<'s> UiPlayingNow<'s> {
-    fn of(session: &'s SetSession) -> UiPlayingNow<'s> {
+    /// What a session plays at this moment.
+    pub(crate) fn of(session: &'s SetSession) -> UiPlayingNow<'s> {
         let transport = session.playback.transport();
         UiPlayingNow {
             session,
@@ -157,15 +158,18 @@ impl<'s> UiPlayingNow<'s> {
         }
     }
 
-    fn scene_state(&self, index: usize) -> UiLightState {
+    /// A scene's light, by its index.
+    pub(crate) fn scene_state(&self, index: usize) -> UiLightState {
         self.state(&PlayPlace::scene(index), self.scenes.contains(&index))
     }
 
-    /// A clip's light, queued to start with its scene too.
-    fn clip_state(&self, index: usize, track: TrackId, scene_state: UiLightState) -> UiLightState {
+    /// A clip's light, by its scene's index and its track, queued to start with its scene too.
+    pub(crate) fn clip_state(&self, index: usize, track: TrackId) -> UiLightState {
         let is_playing = self.session.playback.transport().is_clip_playing(index, track);
         match self.state(&PlayPlace::clip(index, track), is_playing) {
-            UiLightState::Stopped if scene_state == UiLightState::QueuedToStart => scene_state,
+            UiLightState::Stopped if self.starting.contains(&PlayPlace::scene(index)) => {
+                UiLightState::QueuedToStart
+            }
             state => state,
         }
     }

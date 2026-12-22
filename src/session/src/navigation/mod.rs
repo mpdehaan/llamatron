@@ -201,7 +201,7 @@ impl Navigation {
     /// Arrange alone, the sidebar with no mode chosen and the keys on the page, as a set opens; the bars' cursors stay
     /// where they were.
     pub fn start_over(&mut self) {
-        self.trail = PageTrail::default();
+        self.trail.start_over();
         self.sidebar = SidebarState::default();
         self.give_keys(KeyRegion::Page);
     }

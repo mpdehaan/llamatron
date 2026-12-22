@@ -31,7 +31,5 @@ pub(crate) fn dialog_tab(at: usize, title: &str, is_chosen: bool) -> UiTabLabel 
 
 /// The place of the dialog's tab a target stands for, where it stands for one.
 pub(crate) fn dialog_tab_at(target: UiTargetId) -> Option<usize> {
-    let tabs = UiTargetRange::DialogTabs.first()..UiTargetRange::HelpAbout.first();
-    let at = Some(target.0).filter(|target| tabs.contains(target))? - tabs.start;
-    usize::try_from(at).ok()
+    UiTargetRange::DialogTabs.place_of(target)
 }

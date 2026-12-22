@@ -142,6 +142,5 @@ impl UiPicker {
 
 /// The row of a picker of so many rows a target of its list stands for.
 pub fn picker_row_at(target: UiTargetId, count: usize) -> Option<usize> {
-    let row = usize::try_from(target.0.checked_sub(UiTargetRange::PickerRows.first())?).ok()?;
-    (row < count).then_some(row)
+    UiTargetRange::PickerRows.place_of(target).filter(|row| *row < count)
 }

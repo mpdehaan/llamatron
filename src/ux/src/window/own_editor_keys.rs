@@ -16,12 +16,13 @@ use llamatron_model::pages::own_editors::{EditedSetting, StepPlace, StepRowEdit}
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::TypedDigits;
+use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::own_editor::{EditorAct, EditorPage};
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::own_editor::{level_toward, place_on_cell};
 use crate::window::dragging::UiPressOrigin;
-use crate::window::input::{UiClickCount, UiDragStep, UiPointerButton, UiPointerPress};
+use crate::window::input::{UiDragStep, UiPointerPress};
 use crate::window::pattern_keys::move_of;
 use crate::window::pattern_mouse::pointer_press;
 use crate::window::UiWindow;
@@ -72,8 +73,8 @@ impl UiWindow {
     }
 
     /// A press of the pointer on a step of a setting's own editor: the cursor put there, and what the session says the
-    /// press does there done, a press of the main button beginning what a drag along a gauge continues; false for a
-    /// press anywhere else.
+    /// press does there done, a click on a gauge beginning what a drag along it continues; false for a press anywhere
+    /// else.
     pub(crate) fn click_on_own_editor(&mut self, press: &UiPointerPress) -> bool {
         let Some(edited) = self.own_editor() else { return false };
         let visit = self.session.navigation.trail().top();
@@ -93,9 +94,7 @@ impl UiWindow {
         if let Some(act) = pressed.act {
             self.make_own_act(&edited, act);
         }
-        let is_first =
-            press.button == UiPointerButton::Main && press.clicks == UiClickCount::Single;
-        if is_first {
+        if pointer_press(press) == PointerPress::Click && level.is_some() {
             self.begin_press(UiPressOrigin::GaugeStep(gesture));
         }
         true

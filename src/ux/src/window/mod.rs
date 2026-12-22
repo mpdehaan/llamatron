@@ -121,7 +121,7 @@ use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
-use llamatron_session::navigation::trail::ARRANGE_PLACE;
+use llamatron_session::navigation::trail::{VisitId, ARRANGE_PLACE};
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::page_closing::{PageOpener, PageOpening};
 use llamatron_session::program_start::open_at_start;
@@ -199,7 +199,7 @@ pub enum UiPageInput {
 pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
-    pattern_scrolls: Vec<(PageAddress, PatternScroll)>,
+    pattern_scrolls: Vec<(VisitId, PatternScroll)>,
     roll_laid_from: Option<(u64, UiShownVisit)>,
     help_lists: Option<UiHelpDialog>,
     described: UiDescribedRegions,
@@ -279,7 +279,7 @@ impl UiWindow {
         self.perform_input(input);
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
-        self.pattern_scrolls.retain(|(page, _)| trail.pages().any(|open| open.address == *page));
+        self.pattern_scrolls.retain(|(visit, _)| trail.pages().any(|open| open.id == *visit));
         if self.session.go_on_quitting() {
             self.asked.push(UiEngineRequest::Quit);
         }
@@ -1155,12 +1155,7 @@ impl UiWindow {
     /// none is shown yet.
     pub(crate) fn step_mode(&mut self, by: isize) {
         let modes = self.modes();
-        let shown = self
-            .session
-            .navigation
-            .sidebar()
-            .mode
-            .and_then(|mode| modes.iter().position(|id| *id == mode));
+        let shown = modes.iter().position(|mode| *mode == self.shown_mode());
         let last = modes.len().saturating_sub(1);
         let at = shown.map_or(0, |at| at.saturating_add_signed(by).min(last));
         if let Some(mode) = modes.get(at) {

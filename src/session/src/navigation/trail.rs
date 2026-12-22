@@ -26,19 +26,27 @@ use crate::pattern_page::PatternView;
 /// Arrange's place among the pages open, the first.
 pub const ARRANGE_PLACE: usize = 0;
 
-/// Arrange, and the pages open over it, each with where its cursor is. `ESC` closes the topmost, never Arrange.
+/// Arrange, the pages open over it, each with where its cursor is, and the id the last one opened was given. `ESC`
+/// closes the topmost, never Arrange.
 pub struct PageTrail {
     arrange: PageVisit,
     over: Vec<PageVisit>,
+    last_id: VisitId,
 }
 
-/// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
-/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
-/// Instrument page the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
-/// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, the row of its
-/// list picked up, where one is, and the clip that opened the page, where a clip did.
+/// A page's opening, told from every other by a number: the same while the page is open, though what it shows is
+/// renamed. The default is Arrange's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VisitId(usize);
+
+/// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
+/// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
+/// on a kit's Instrument page the voice whose settings it shows, by its number from 1, on a setting's own editor the
+/// place its cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, the
+/// row of its list picked up, where one is, and the clip that opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
+    pub id: VisitId,
     pub address: PageAddress,
     pub cursor: Option<Focus>,
     pub tab: Option<TabName>,
@@ -55,6 +63,7 @@ impl PageVisit {
     /// A page as it opens: on its first tab, its cursor not yet placed.
     pub fn from_address(address: PageAddress) -> PageVisit {
         PageVisit {
+            id: VisitId::default(),
             address,
             cursor: None,
             tab: None,
@@ -154,7 +163,8 @@ impl PageVisit {
 /// Arrange alone.
 impl Default for PageTrail {
     fn default() -> PageTrail {
-        PageTrail { arrange: PageVisit::from_address(PageAddress::Arrange), over: Vec::new() }
+        let arrange = PageVisit::from_address(PageAddress::Arrange);
+        PageTrail { arrange, over: Vec::new(), last_id: VisitId::default() }
     }
 }
 
@@ -183,9 +193,18 @@ impl PageTrail {
     pub(super) fn open(&mut self, address: PageAddress) {
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
-            None => self.over.push(PageVisit::from_address(address)),
+            None => {
+                self.last_id = VisitId(self.last_id.0 + 1);
+                self.over.push(PageVisit { id: self.last_id, ..PageVisit::from_address(address) });
+            }
         }
         self.top_mut().tab = None;
+    }
+
+    /// Arrange alone, as it opens.
+    pub(super) fn start_over(&mut self) {
+        self.arrange = PageVisit::from_address(PageAddress::Arrange);
+        self.over.clear();
     }
 
     /// Close the page on top, never Arrange.

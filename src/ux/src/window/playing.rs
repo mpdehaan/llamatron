@@ -8,13 +8,13 @@ use std::time::Instant;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::SceneId;
-use llamatron_playback::realtime::player::PlayPlace;
 use llamatron_session::error::SessionError;
 use llamatron_session::launch::{LaunchOptions, LaunchStep};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 
 use crate::description::page::UiPageDescription;
+use crate::lights::{UiLightState, UiPlayingNow};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
@@ -69,31 +69,29 @@ impl UiWindow {
         self.session.document.song().scene_index(scene)
     }
 
-    /// A click on one of Arrange's play buttons: where its scene or clip plays or waits to start, the button is its
-    /// stop, and it stops;
-    /// else the cursor goes to its scene or clip, which plays as Space plays it there.
+    /// A click on one of Arrange's play buttons: where its light shows its scene or clip playing or waiting to start,
+    /// the button is its stop, and it stops; else the cursor goes to its scene or clip, which plays as Space plays it
+    /// there.
     pub(crate) fn press_play_button(&mut self, place: Focus) {
-        let transport = self.session.playback.transport();
-        let starting = transport.queued_to_start();
-        let is_playing = match place {
-            Focus::SceneHeader(scene) => self.scene_index(scene).is_some_and(|index| {
-                transport.playing_scenes().contains(&index)
-                    || starting.contains(&PlayPlace::scene(index))
-            }),
-            Focus::Clip { track, scene } => {
-                self.session.document.song().clip_scene(scene, track).is_some_and(|index| {
-                    transport.is_clip_playing(index, track)
-                        || starting.contains(&PlayPlace::clip(index, track))
-                })
-            }
-            _ => false,
-        };
-        if is_playing {
+        if self.play_light(&place).is_some_and(|state| state != UiLightState::Stopped) {
             self.session.stop();
         } else {
             self.session.navigation.trail_mut().top_mut().cursor = Some(place);
             let started = self.session.play();
             self.session.say_started(started);
+        }
+    }
+
+    /// What the light of a scene's or a clip's play button shows; none for any other place.
+    fn play_light(&self, place: &Focus) -> Option<UiLightState> {
+        let playing = UiPlayingNow::of(&self.session);
+        match *place {
+            Focus::SceneHeader(scene) => Some(playing.scene_state(self.scene_index(scene)?)),
+            Focus::Clip { track, scene } => {
+                let index = self.session.document.song().clip_scene(scene, track)?;
+                Some(playing.clip_state(index, track))
+            }
+            _ => None,
         }
     }
 

@@ -10,6 +10,7 @@ mod button_keys;
 mod closing_question;
 mod deleting;
 mod dialog_keys;
+mod drawing_scroll;
 mod dropped_routes;
 mod effect_slots;
 mod export_questions;
@@ -24,6 +25,7 @@ mod home;
 mod import_midi;
 mod instrument_page;
 mod keyswitch_map;
+mod large_song;
 mod listening;
 mod live_edits;
 mod looping;
@@ -32,6 +34,7 @@ mod pages;
 mod path;
 mod picker_search;
 mod placeholders;
+mod play_buttons;
 mod program_keys;
 mod ramp_lengths;
 mod set_page;
@@ -78,7 +81,7 @@ use crate::testing::constants::{
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
     click_inputs, click_moving_on, click_on, click_sidebar_row, held_stroke, item_names,
-    key_stroke, press_on, test_window,
+    key_stroke, press_on, test_window, UiDescriptionReader,
 };
 use crate::window::engine_request::FileChoice;
 use crate::window::input::{
@@ -818,6 +821,16 @@ fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mo
     window.perform(key(MODE_KEYS[first]));
     window.perform(key(Key::Character('[')));
     assert_eq!(chosen(&window), Some(first), "[ stops at the first mode");
+}
+
+/// A window just opened shows the first mode, and `]` in its list shows the second.
+#[test]
+fn the_first_right_bracket_in_a_window_just_opened_shows_the_second_mode() {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    reader.press(Key::Character(']'));
+    let sidebar = reader.sidebar().expect("the sidebar");
+    assert_eq!(sidebar.modes.iter().position(|mode| mode.is_chosen), Some(1));
 }
 
 /// On a settings page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,

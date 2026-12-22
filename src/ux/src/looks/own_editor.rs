@@ -20,10 +20,10 @@ use crate::looks::bespoke::drawn_page;
 use crate::looks::bespoke::pattern::drawing_room;
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::{UiGlassRoom, UiGridCell};
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The target the editor's drawing stands for, the page's only one.
-const DRAWING: UiTargetId = UiTargetId(1);
+const DRAWING: UiTargetId = UiTargetId(UiTargetRange::Page.first());
 
 /// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the group of the
 /// page of the object the setting is of, and the row's drawing, the cursor in it as the page opens, under the picture

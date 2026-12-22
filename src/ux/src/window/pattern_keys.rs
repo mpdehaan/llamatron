@@ -53,16 +53,16 @@ pub(crate) fn move_of(key: Key) -> Option<GridMove> {
 impl UiWindow {
     /// How far the drawing of the pattern's page on top is scrolled: as the window last laid it out, else not at all.
     pub(crate) fn pattern_scroll(&self) -> PatternScroll {
-        let page = &self.session.navigation.trail().top().address;
-        let stored = self.pattern_scrolls.iter().find(|(address, _)| address == page);
+        let shown = self.session.navigation.trail().top().id;
+        let stored = self.pattern_scrolls.iter().find(|(visit, _)| *visit == shown);
         stored.map(|(_, scroll)| *scroll).unwrap_or_default()
     }
 
     /// Store how far the drawing of the pattern's page on top is scrolled.
     pub(crate) fn store_pattern_scroll(&mut self, scroll: PatternScroll) {
-        let page = self.session.navigation.trail().top().address.clone();
-        self.pattern_scrolls.retain(|(address, _)| *address != page);
-        self.pattern_scrolls.push((page, scroll));
+        let shown = self.session.navigation.trail().top().id;
+        self.pattern_scrolls.retain(|(visit, _)| *visit != shown);
+        self.pattern_scrolls.push((shown, scroll));
     }
 
     /// The piano roll laid out in the room the glass has, where the page on top shows it, its scroll stored; only once

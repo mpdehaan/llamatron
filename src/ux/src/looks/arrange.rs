@@ -22,7 +22,7 @@ use crate::description::arrange::{
     UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHalf, UiTrackHeader,
 };
 use crate::lights::UiLightId;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The next number of each kind Arrange gives out: its places' and its lights'.
 #[derive(Default)]
@@ -33,8 +33,9 @@ struct UiArrangeNumbers {
 
 impl UiArrangeNumbers {
     fn target(&mut self) -> UiTargetId {
+        let target = UiTargetId(UiTargetRange::Page.first() + self.target);
         self.target += 1;
-        UiTargetId(self.target)
+        target
     }
 
     fn light(&mut self) -> UiLightId {

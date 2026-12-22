@@ -86,8 +86,8 @@ pub fn settings_dialog_spot(
     document: &Document,
     press: &UiPointerPress,
 ) -> Option<DialogSpot> {
-    let at = press.target.0.checked_sub(UiTargetRange::DialogFields.first())?;
-    let setting = dialog.fields(document.scope()).get(usize::try_from(at).ok()?)?.setting;
+    let at = UiTargetRange::DialogFields.place_of(press.target)?;
+    let setting = dialog.fields(document.scope()).get(at)?.setting;
     Some(match press.clicks {
         UiClickCount::Single => DialogSpot::Field(setting),
         UiClickCount::Double => DialogSpot::OpenField(setting),

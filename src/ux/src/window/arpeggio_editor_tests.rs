@@ -25,6 +25,8 @@ use crate::window::input::{
 const ZERO_LINE: i64 = 4 + GAUGE_LEVELS;
 /// A column of the first step's cell: past the bar, the row's label and the bar after it, two characters in.
 const FIRST_STEP_COLUMN: u32 = LABEL_WIDTH as u32 + 4;
+/// The line of the steps' numbers.
+const NUMBERS_LINE: u32 = 2;
 /// The keys of Undo, Insert step and Remove step.
 const UNDO_KEY: Key = Key::Control('z');
 const INSERT_STEP_KEY: Key = Key::Character('i');
@@ -120,6 +122,14 @@ fn insert_step_puts_in_no_step_past_the_most_an_arpeggio_holds() {
         reader.press(INSERT_STEP_KEY);
     }
     assert_eq!(steps(&reader).len(), most, "the arpeggio holds at most its most steps");
+}
+
+#[test]
+fn a_press_on_a_steps_number_that_moves_before_it_is_let_go_leaves_the_step_as_it_was() {
+    let mut reader = on_arpeggio();
+    let on_number = UiGridCell::new(NUMBERS_LINE, FIRST_STEP_COLUMN);
+    assert!(reader.drag_in_drawing(on_number, &[on_number]), "the editor is drawn");
+    assert_eq!(steps(&reader), vec![Some(0)]);
 }
 
 #[test]

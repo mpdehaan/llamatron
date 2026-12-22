@@ -165,8 +165,7 @@ pub fn row_columns(
 
 /// The mode a target stands for.
 pub fn mode_of(target: UiTargetId) -> Option<SidebarMode> {
-    let at = target.0.checked_sub(UiTargetRange::SidebarModes.first())?;
-    SidebarMode::ALL.get(usize::try_from(at).ok()?).copied()
+    SidebarMode::ALL.get(UiTargetRange::SidebarModes.place_of(target)?).copied()
 }
 
 #[cfg(test)]
