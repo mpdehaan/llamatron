@@ -1,0 +1,67 @@
+---
+paths:
+  - "src/ux/**"
+  - "src/session/**"
+  - "src/drawing/**"
+  - "src/model/**"
+---
+
+# How the window looks and behaves
+
+The conventions every page, dialog and message follows. What one page does is in its code and tests; the keys themselves are in the session's key table and `.claude/reference/KEYMAP.md`.
+
+## Every page
+
+**MUST**
+- Each key MUST have one meaning, moving, choosing and confirming MUST each work one way, and a choice MUST be on screen before it is a remembered key.
+- A composing screen MUST arrive filled with choices that sound good untouched.
+- The window MUST offer only what can be done where the cursor is, and limit a value to its range.
+- Each region MUST act on itself: the sidebar's buttons and keys on the sidebar's selection, a page's on what the page shows.
+- Whatever does not fit its area MUST scroll, the cursor in view.
+- Nothing MUST move as states, tabs or values change: a page keeps its height in every state, a tab box its tallest tab's height, and its columns the room of their widest possible value.
+
+**MUST NOT**
+- An option MUST NOT make the plain case harder.
+
+## The glass
+
+**MUST**
+- Everything on the glass MUST be drawn as on a graphic LCD, in its own ink and tints, snapped to its dot grid, with hard edges and monospace text, and no gradient, shadow, rounded corner, raised button, texture, smooth panel or dimming, except a visual effect such as the playhead animation or one the user suggests.
+- A dropdown, dialog or picker MUST be a box drawn on the glass, touching what opened it.
+- Every bar of a kind MUST be drawn one way; a difference is a named style of the kind.
+
+**MUST NOT**
+- Drawing MUST NOT strobe or flash.
+
+## Keys
+
+**MUST**
+- Every key MUST be in the one table of commands, a key that does one job on many pages written once.
+- A key that works everywhere MUST be a Ctrl, Command or function key, since plain and Shift letters and digits type.
+- ESC MUST close the topmost thing, one layer at a time, and never quit.
+
+**MUST NOT**
+- A cursor MUST NOT wrap at an edge, unless on a short fixed cycle.
+- Left and Right MUST NOT step a value: they move along a row of cells, buttons or tabs.
+
+## Lists, pickers and fields
+
+**MUST**
+- A list a page adds to MUST end in a new-item row, where ENTER does what `A` does.
+- A picker MUST open on the current choice, search as a person types, offer only choices that mean something, and keep the order of things that have one (tracks and scenes, in Arrange's order), sorting any other by name, ignoring case, without reordering the list; stepping a field follows the same order.
+- Two things of a kind that share a name MUST each show their place among them ("bass (1)", "bass (2)").
+- Every name the window makes MUST come from the model's naming (`src/model/src/objects/naming.rs`): at most 30 characters, compared without regard to case, stored as typed.
+- A field taking its value from above MUST show the value and its source; that value MUST be first in its picker, marked, and picking it gives the field back to the level above.
+- A field whose ENTER opens a picker MUST show a mark after its value.
+
+## Dialogs
+
+**MUST**
+- An action's dialog MUST be one of the prompt kinds: a YES or NO question, a choice among rows, a text to type, or a field.
+- A dialog MUST ask one thing, titled as its question, its answers buttons, ENTER answering and ESC refusing, and change nothing until answered; no dialog opens over another.
+- The window MUST save or export only when asked, ask before saving and before quitting with unsaved changes, and never change a file by opening it.
+
+## Wording
+
+**MUST**
+- A text the window shows MUST be worded as the texts in `src/strings/src/text/` already are.

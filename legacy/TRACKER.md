@@ -6,7 +6,7 @@ paths:
 
 # How the Tracker Behaves, and Drawing
 
-What only the text UI does. The conventions of every front end are in `.claude/core/INTERFACE.md`, which holds here too. What one page or widget does is held by its code and its tests, not here. `docs/HOTKEYS.md` tells people these conventions, and a change here changes it too.
+What only the text UI does. The conventions of every front end are in `.claude/rules/INTERFACE.md`, which holds here too. What one page or widget does is held by its code and its tests, not here. `docs/HOTKEYS.md` tells people these conventions, and a change here changes it too.
 
 ## Keys
 

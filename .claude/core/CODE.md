@@ -1,41 +1,99 @@
 # The code
 
-## Replace, never add beside; define each thing once
+The check counts what can be counted and says so when it fails: nesting, parameters, named values, unused items, import groups, privacy of settings, type names (unique, `Ui` first under `src/ux`), error types, `get_` names, macros, `unsafe`, and the crates each crate uses. The rules below are those it cannot count.
 
-New code that replaces old code deletes it in the same change: its types, tables, readers and tests. Old code a reader keeps alive is a numbered gap, and the work is not finished while one stands. Before writing a function, type or helper, search the whole workspace, tests and tools included, for code doing the same work; reuse it, moving it where every caller reaches it. No second version unless the user chose it.
+## Reuse and replacement
 
-## The code
+**MUST**
+- Before writing a function, type or helper, Claude MUST search the whole workspace, tests and tools included, and reuse code that does the same work, moving it where every caller reaches it; a second version needs the user's choice.
+- New code that replaces old code MUST delete it in the same change (its types, tables, readers and tests); old code a reader still needs is a numbered gap, and the work is unfinished until it goes.
+- A function a change edits MUST meet every code rule whole after the change.
+- Every change MUST carry its documentation and move every path that names what it moved.
 
-The checks hold the numbers (nesting, parameters, named values, unused items, imports, privacy, lints): fix the code, never the check.
+## Shape and names
 
-**Shape.** A function's name says what it does. A size or nesting limit is met by extracting a part that has its own responsibility and a name for it, never by splitting a function at an arbitrary line. Values that travel together are one type; a yes or no is a two-value enum or named field; a closed set is an enum with one table of each value's file key and label. Constructors are `new`, or `from_` and its source, each followed by at most two modifiers. Steps that always run together are one function. A question the code asks is named as a function saying what it asks, even where that adds lines, and a question asked in more than one place always is. Where code computes something in order to ask a question, such as the value a condition or a branch depends on, that computation is the named function, which may itself hold conditions and loops.
+**MUST**
+- A size or nesting limit MUST be met by extracting a part that has its own responsibility and a name for it.
+- A question the code asks, and a computation a condition depends on, MUST be a function named for what it asks.
+- Values that travel together MUST be one type, a yes or no a two-value enum or a named field, and a closed set an enum with one table of each value's file key and label.
+- A constructor MUST be `new`, or `from_` and its source, followed by at most two modifiers.
+- A name MUST be the ordinary word a Rust programmer would search for (error, index, default, label), one word for each idea and one idea for each word, never taken from these rules or the user's words.
+- A function that acts MUST be named a verb and its object; a getter a bare noun; a yes or no `is_`, `has_` or `can_`; a conversion `to_`, `into_` or `as_`.
+- A file MUST hold one responsibility, stated in one sentence in its first comment.
+- Every text the program shows MUST be a named constant, in its registered component's own folder or else in `src/strings/src/text/`, and a list of several components' texts MUST be built by walking their registry.
+- Lengths and times MUST be rationals.
+- A tool or analysis that reads Rust's structure MUST parse it with syn or the cross-reference index (`development/checks/src/scip.rs`); grep, sed and wc MAY do plain searches.
+- A tool that enforces Rust style MUST be Rust under `development/`.
+- A timing path (synthesis, the audio callback, the sender, the player's tick, the per-note export loop) MAY break a code rule for measured time.
 
-**Names.** Code uses the ordinary programming word a Rust programmer would search for: error, index, default, label, file key, inherited, visible, unset. The wording of these rules is never a source of identifiers. A function that acts is a verb and its object; a getter is a bare noun; a yes or no is `is_`, `has_` or `can_`; a conversion is `to_`, `into_` or `as_`; never a past participle. A function that can fail returns its crate's error type, never a text. A type is a noun for the thing it is, unique across the workspace; one idea has one word everywhere. Every type of the window's crates under `src/ux`, aliases and tests included, starts with `Ui`; the rest of its name is the ordinary word, the same as another crate's type where it means the same thing. A word of music or of the pages names only that thing. The check of names holds the words code does not use. A comment gives only a reason, unit, source or constraint the code cannot show.
+**MUST NOT**
+- The audio callback MUST NOT allocate or hold a lock for long.
+- Claude MUST NOT add a crate for a front end without the user's yes.
 
-**Values and texts.** A number or name used as a value is a named constant beside its owner; a setting's file key and labels are written in its declaration. Every text the program shows is a named constant; a registered component's texts live in its own folder; a list of several components' texts is built by walking their registry; every other text lives in the text folder. Never type code or a data format in a string.
+## Objects and settings
 
-**Structure and objects.** A file holds one responsibility, stated in its first comment in one sentence; a component lives whole in its own folder, registered by one line in its kind's registry. Every thing the program holds is an object with private state, changed only through its own methods, which reject a bad value with an error; no caller checks its values or supplies its defaults. Each setting is declared once beside its object (key, label, kind, limits, default, error text) and reached only through that declaration (`scene.get(&REPEAT)`), never by its name or the file's data. The object lists its settings once, with what depends on where it stands, as tabs of column groups of columns of rows; reading, writing, checking and rows derive from that list. A page shows the description as given and holds no label, default, range or choice of its own; a description holds nothing only one front end has. The model declares what exists, how it is grouped, in what order, and which action each thing is, however it may be shown: its objects, each setting declared once, their tabs of column groups of columns of rows, and every bar as a thing with its groups in order (the top bar, the sidebar with its modes, their lists' organization and foot buttons, each page's bar, each dialog's buttons). The session connects a model to a view: it holds the person's place (the open pages, the cursor, where the keyboard focus is), the open set and playback, and runs the commands, turning each input into a change of the model by standard rules that follow from what the cursor is on (a field, a list row, a button or a grid cell), the same for every one of a kind, so that no page, field or button spells out its own keys; its line in "Crates" says what it holds and never holds. The view places and draws what the session describes, one way for each kind of thing so that every page is consistent, decides moves that follow from placement (the field to the right), works out each page's places the cursor can stand on and moves the cursor over them, the session storing which place it stands on (2935 A; a pattern grid's cells excepted, whose keys their kind decides), measures, finds what is under the pointer, and sends each input to the session. Behavior in the window that belongs to the model or the session is a numbered gap (1604 A, 1612 A, 1614 A, 1619 A). Loading and saving go through `to_data` and `from_data`; a setting equal to its default is not written. Reach an object by name or by the row a cursor is on, never by a bare index. Every panel, list and dialog that edits something is described by an object. How the glass looks is in `.claude/core/INTERFACE.md`.
+**MUST**
+- Every thing the program holds MUST be an object with private state, changed only through its own methods, which reject a bad value with an error and supply its defaults, so that no caller checks or fills them.
+- Each setting MUST be declared once beside its object (key, label, kind, limits, default, error text) and reached only through that declaration (`scene.get(&REPEAT)`).
+- An object MUST list its settings once, as tabs of column groups of columns of rows; reading, writing, checking and rows derive from that list.
+- A component MUST live whole in its own folder, registered by one line in its kind's registry.
+- Every panel, list and dialog that edits something MUST be described by an object.
+- Loading and saving MUST go through `to_data` and `from_data`.
+- Code MUST reach an object by name or by the row a cursor is on.
 
-**Crates** (1839 A, 1861 A). Each crate has the narrow set of related purposes its line states, uses only the crates named, and never holds what its line forbids; dependencies run one way, down this list. A step that adds, removes or changes a crate changes its line in the same commit. Lines marked *coming* are the agreed design's (`../llamatron_designs/WINDOW_ARCHITECTURE.md`), and *today* notes where a crate still breaks its line.
+**MUST NOT**
+- A description MUST NOT hold what only one front end has.
+
+## The layers
+
+**MUST**
+- The model MUST declare what exists, how it is grouped, in what order and which action each thing is, every bar with its groups included.
+- The session MUST turn each input into a change of the model by rules that follow from what the cursor is on (a field, a list row, a button, a grid cell), the same for every one of a kind.
+- The view MUST draw each kind of thing one way, and work out the places a cursor can stand on, the session storing which one it stands on.
+- Behavior in the window that belongs to the model or the session MUST be reported as a numbered gap.
+
+## Set files
+
+**MUST**
+- Every setting MUST have a default, so that older files load, and is written only when it differs from it.
+- A structural change MUST move every shipped and test set in the same change, exports unchanged.
+- A text setting that can be turned off MUST write off as `false`, and an unset setting MUST be left out, or written `null` where a list needs a place.
+
+## TypeScript (the window's page)
+
+Its type check and lint hold strict types, unused names and switches that miss a case.
+
+**MUST**
+- Every name or number used as a value MUST be a named constant.
+- A name that is a Rust type's case MUST come from the generated types.
+- Names MUST follow the Rust rules where they translate.
+- The page MUST only place and draw descriptions and send inputs on, every text a person sees arriving in the description.
+
+**MUST NOT**
+- Code MUST NOT use `any`, or a `!` asserting a value is not null without a comment giving the reason.
+
+## Crates
+
+**MUST**
+- A crate MUST hold only what its line below states.
+- A change that adds, removes or changes a crate MUST change its line, and the table in `development/checks/src/crate_lines.rs`, in the same commit.
+
+**Crates** (one line a crate, in the form the check reads; *today* marks where a crate still breaks its line, until the named step of `../llamatron_designs/WINDOW_ARCHITECTURE.md`).
 - `math`: numbers, rationals and the random source. Uses nothing.
 - `strings`: every text the program shows, and the filling of placeholders. Uses `math`. Never logic.
 - `midi`: MIDI's bytes and constants. Uses nothing.
-- `music_theory`: intervals, chord shapes and scales, with no set in them. Uses `math`. Never a set or a pattern.
-- `core`: the set file's data, and the types declarations are written with (a setting, a row's facts, a tab, a column group, a refusal). Uses `math`, `strings`. Never a key, a width, a color or one object.
+- `music_theory`: intervals, chord shapes and scales. Uses `math`. Never a set or a pattern.
+- `core`: the set file's data, and the types declarations are written with. Uses `math`, `strings`. Never a key, a width, a color or one object.
 - `synthesis`: every built-in sound part, its settings and layout declared. Uses `core`, `math`, `midi`, `music_theory`, `strings`. Never a page or a command.
-- `model`: declares everything that exists and every operation on it: the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. Uses `core`, `synthesis`, `music_theory`, `midi`, `math`, `strings`. Never UI state, a key, playback, a size or a position on the glass.
-- `engine`: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). Uses `model` and the crates below it. Never UI state, a file format or sound.
+- `model`: everything that exists and every operation on it: the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. Uses `core`, `synthesis`, `music_theory`, `midi`, `math`, `strings`. Never UI state, a key, playback, a size or a position on the glass.
+- `engine`: realizes a song into timed notes, and answers what follows from a realized song. Uses `model` and the crates below it. Never UI state, a file format or sound.
 - `importers`, `exporters`: files in and files out; `exporters` holds the one table of export kinds and alone the WAV file's format. Use `engine`, `model` and the crates below them; `exporters` also `playback` and `document`, for the sound the WAV file holds. Never UI state.
 - `song_writing`: the song wizard's music. Uses `model` and the crates below it. Never UI state.
 - `backend`: makes sound, on the sound card and offline. Uses `synthesis` and the crates below it. Never UI state.
-- `drawing`: the pictures on a page that are not fields, lists, tables or buttons, namely the piano roll, the pattern grid and kit lanes, the gauges, the one-row editors (a groove's cells, an Arp's offsets, a row of steps on a page of its own), the Scale page's keyboard and its lines of notes and uses, the draws' slots, the Chord dialog, and the Keyswitch dialogs' keyboard. It describes each picture once, for every front end, as three things: its text in character cells; what each run of that text is (the cursor, a playing step, a dim label, and so on); and the lines, boxes and curves drawn over the text, placed on a grid of dots finer than a character. Uses `model`, `music_theory`, `core`, `math`, `strings`. Never a key, an edit, or which page owns a cursor.
-- `document`: the open set, its file (reading, saving, the file a typed name saves to), its undo history and the random source its edits draw from; every change passes through it. Also the program's global settings and their file, `~/.llamatron/settings.yml`, saved at once on each change, outside the set's undo history. Uses `model`, `core`, `math`, `strings`; its testing feature, the sets every crate's tests start from, also `song_writing`. Never UI state or playback.
+- `drawing`: describes once, for every front end, each picture on a page that is not a field, list, table or button (the piano roll, the pattern grid, the gauges, the one-row editors, the keyboards): its text in character cells, what each run of that text is, and the lines drawn over it. Uses `model`, `music_theory`, `core`, `math`, `strings`. Never a key, an edit, or which page owns a cursor.
+- `document`: the open set, its file, its undo history and the random source its edits draw from, every change passing through it; and the program's global settings and their file. Uses `model`, `core`, `math`, `strings`; its testing feature, the sets every crate's tests start from, also `song_writing`. Never UI state or playback.
 - `playback`: turns the open set into sound: the transport, the player, the preview, the offline renderer. Uses `document` (read only), `engine`, `backend`, `model` and below. Never UI state or a change of the set.
-- `session`: one person's use of the program, and the handling of their input (2227 A). It holds where they are (the open pages, each with its tab and its cursor on a field, a list row, a button or a grid cell, by identity; the sidebar; which region has the keyboard focus; the bars' cursors), the open dialog with its values, the action waiting on a dialog's answer, the drag under way (what it carries, where it would land, how, and whether it can: 3369 A), the clipboard, the status message, the folder Open's chooser starts in (3047 A), which set is in front (the set kept behind a draft), and the options the program was started with from the command line (play at once, quit when the song ends, stop after a number of seconds); it holds the open set (`document`) and what is playing (`playback`) without doing their work. It handles input: the key table (each command's keys), the dispatcher finding the command for a key where the cursor is, and applying a command's result once (one undo step, the status, where the cursor goes). Uses `document`, `playback`, `exporters`, `importers`, `song_writing`, `model`, `core`, `strings`, `math`. Never: what a command is, its text, icon or whether it can be used (the model's); an edit's logic (the model's operations); drawing or describing (a cell, a character, a text layout, a width: `drawing` and `ux`); the text a value shows (the model's); writing the set's file or the random source edits draw from (`document`'s); the backend or the engine; a function that only passes a call on to the model or the document; a type that only carries another crate's data in another shape. *Today* it holds pattern editing until C4.
-- `ux`: describes and places for the page what the session and the model say. Uses `session`, `drawing`, `model`, `core`, `strings`. Never what an input means, a change of the set, or a type that only carries the model's or the session's data in another shape (a description sent to the page is a type of its own only for what the page needs that the model's type cannot carry). *Today* it also uses `engine` (a gap until N6), and `document`, `playback` and `exporters`, read only, until N8 routes them through the session; it carries out, for the session's dispatcher, the commands' actions that read where the cursor stands or a dialog it holds, and the facts their availability reads, until C4 and C5; it holds the pattern page's commands' actions until their C2.
+- `session`: one person's use of the program: their place (pages, cursors, focus), the open dialog, the drag, the clipboard, the status message, the start options; and their input: the key table, the dispatcher, a command's result applied once. Uses `document`, `playback`, `exporters`, `importers`, `song_writing`, `model`, `core`, `strings`, `math`. Never what a command is, its text or whether it can be used; an edit's logic; drawing or describing; the text a value shows; the writing of the set's file; the backend or the engine; a function that only passes a call on; a type that only carries another crate's data in another shape. *Today* it holds pattern editing until C4.
+- `ux`: describes and places for the page what the session and the model say. Uses `session`, `drawing`, `model`, `core`, `strings`. Never what an input means, a change of the set, or a type that only carries the model's or the session's data in another shape. *Today* it also uses `engine` (a gap until N6), and `document`, `playback` and `exporters`, read only, until N8 routes them through the session; it carries out the commands' actions that read where the cursor stands or a dialog it holds until C4 and C5, and the pattern page's commands' actions until their C2.
 - `ux_tauri`: the window program. Uses `ux`. Never behavior.
 - `tests`: tests that read sets or use several crates. `development/helper`, `development/checks`: development tools.
-
-**Files, speed, Rust.** A setting whose value is a text and which can be turned off writes off as `false`; unset is left out of the file, or `null` where a list needs a place; never a word for either. A text that would read back as another value is written quoted (3344 A, 3345 A). Every setting has a default, so older files load; a structural change moves every shipped and test set in the same change, exports unchanged. Lengths and times are rationals. Static data built into the program, such as a word list, is read once when the program starts, never on first use (the user, 2026-12-20). Every change carries its documentation and moves every path naming what it moved. Git is the backup: no safety copies; a removal is one plain command on one exact path. Tools enforcing Rust style are Rust under `development/`. Reading Rust's structure beyond simple grep and search type operations (grep, sed, wc and the like stay allowed), whether in a tool, a check or an agent's analysis, parses it with a Rust parser (syn, as `development/checks` does) or the cross-reference index (`development/checks/src/scip.rs`), never with Python (3739). Only a timing path (synthesis, audio callback, sender, player's tick, per-note export loop) *may* break a code rule, for measured time. No panic across a thread's edge; no `unsafe` beyond the operating system's and the sampler's calls; no new macro; no allocation or long-held lock in the audio callback; no check of `src/backend/src/engine/safety.rs` turned off; no new crate for a front end without the user's yes.
-
-**TypeScript** (the window's page, 1754 A). Every name or number used as a value is a named constant; a name that is a Rust type's case comes from the generated types, never typed again, so there is no string case label or string comparison. No text a person sees is written in the page's code: it arrives in the description. The page decides no behavior: it places and draws descriptions and sends inputs on (the layers above). Strict types: no `any`; no `!` asserting a value is not null without a comment giving the reason; no unused local or parameter; every `switch` over a union handles every case. Each kind of thing has one component, in its own file, drawn one way. Names follow the Rust rules where they translate: a function is a verb and its object; a yes or no starts with `is`, `has` or `can`.

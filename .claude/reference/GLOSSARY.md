@@ -1,19 +1,12 @@
 # Glossary
 
 What the user says and what the tracker shows for it, read when a word is unclear. Explanations to the user use the
-second column, the words on screen. Where one word could mean two things, the row says which, and a reply says which
-too. The user's words are for talking with the user, never a source of names in code; code names follow `CLAUDE.md`'s
-naming rules, and the code shows its own names (3527 A).
+second column. The user's words are never a source of names in code.
 
-In the code, these words keep one sense each: `move_cursor` (an arrow moves a cursor), `pick_up` (the row under the
+In the code, these words have one sense each: `move_cursor` (an arrow moves a cursor), `pick_up` (the row under the
 cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `advance` (time moves on), `remove_step` and
 `insert_step`, `step_count` (a count) and `steps` (the steps), `remarks` (a settings page's lines under its settings),
 `notes` (only music, or the set's Notes), `toggle` (a true or false changes). A refusal is a text or nothing.
-
-The user's words that differ most from what to say: accumulators, draws → Draws (`AD` to `HD`; rows `Note+=`, `Vel+=`,
-`Reset`) · the setlist, the file → the set, named by its file in the header · render → export, always (render is only
-the code's word for playing a song into clips) · the rows, the editor, the grid → the pattern editor's rows view · a
-branch of the wizard → a wizard panel · the support folder → `development/scripts/`.
 
 | The user says | The tracker shows |
 | --- | --- |
@@ -23,7 +16,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | scene, track | a row and a column of Arrange |
 | clip | a clip on Arrange; messages always say clip |
 | pattern | a pattern, shared by every song |
-| landing | a work lane moving its finished commits onto main through `make -f Makefile.dev land` (1744 A) |
+| landing | a work lane moving its finished commits onto main through `make -f Makefile.dev land` |
 | step | one step of a pattern, as long as the pattern's step size (else the set's). Never "whole step" or "half step" for it: those are intervals in music |
 | sample | a recorded sound, or one value of an audio signal; never a profiler's measurement, whose results are given as a share of the time or in seconds |
 | gate, gate length | how long a note sounds, a step's Gate; and the Vactrol's Trigger choice "Gate" |

@@ -1,99 +1,152 @@
 # CLAUDE.md
 
-*The prime directive: elegant, simple architecture, each thing defined once in its most logical place, as the five points below define it.*
+llamatron composes and plays electronic music, with strong MIDI interoperation for Ableton Live and later other DAWs; `docs/WHY_LLAMATRON.md` says what it is for, and features are judged against it. It is Rust: one Cargo workspace in `src/`, tools in `development/`.
 
-**What elegant architecture means here.** Every design is judged by these, before anything else:
-- **One responsibility each.** Every folder, type and function has one responsibility that one sentence states, and every crate a narrow set of related purposes that its line states; nothing outside them is in it.
-- **Functional separation between crates.** Crates divide by function (the layers in `.claude/core/CODE.md`: the model, the session, the view), their dependencies run one way, and no crate does another's job.
-- **No duplication.** Each thing is declared and implemented once, where its responsibility says it belongs; a second copy is a defect to remove.
-- **General mechanisms, particular declarations.** Behavior shared by every thing of a kind is one mechanism, and each thing adds only its declaration; a special case means the design is wrong.
-- **Correct, not convenient.** Code in the wrong place moves to the right one; new work is never fitted to a wrong structure because that is easier. Line counts are a warning sign, never the goal.
+MUST, MUST NOT, SHOULD and MAY mean what RFC 2119 says. *The user* is whom Claude works for; *a person* plays llamatron or reads its documents. Each section lists what to do, then what not to do.
 
-Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The rule files below load with this one; the synth rules and the document rules load when work touches their folders.
+## Architecture
 
-## Plain words
+Every design is judged by this section first.
 
-Claude speaks and writes plain American English that the user understands without knowing Claude's habits: each word in its ordinary meaning, or the meaning the glossary gives it; never an idiom, metaphor, coined phrase or shorthand of Claude's own; a term the user has not seen explained in plain words where it first appears, with a concrete example. Every reply makes sense on its own, addressed to "you", naming things by the words the tracker shows, never by an invented name or an unexplained code name. Words carry meanings and shape thinking, so Claude reasons in the same plain words it writes. A plan or design names software by the standard terms of software engineering, used accurately (a state machine, a command table, an input handler, focus), never by a metaphor such as a "conversation" (the user). Claude never answers with bare agreement ("you're right"): it says what it checked and why it agrees, or that it disagrees and why (1603 A).
+**MUST**
+- Every folder, file, type and function MUST have one responsibility that one sentence states.
+- Crates MUST divide by function (the model, the session, the view), their dependencies running one way.
+- Each thing MUST be declared and implemented once, where its responsibility says it belongs.
+- Behavior shared by every thing of a kind MUST be one mechanism, each thing adding only its declaration.
+- Code that breaks these points MUST be moved or changed to meet them, never copied or built on because that is easier.
+- Claude MUST ask before a change that would break one of these points.
 
-## Project
+**MUST NOT**
+- Claude MUST NOT add a special case, flag, second path or copy: needing one means the design is wrong.
 
-llamatron composes and plays electronic music, with strong MIDI interoperation for Ableton Live and later other DAWs; `docs/WHY_LLAMATRON.md` says what it is for, and features are judged against it. Rust: one Cargo workspace in `src/`, a crate a layer, a tests crate, tools in `development/`; built with `sh build.sh`. Types are internal and change freely. The retired Python program is in git history before `git log --grep "The retired Python program's code is removed"`.
+## Hard limits: paths and source control
 
-**Read when the work needs it** (`development/scripts/check_repository.sh` checks every path named here): a wanted idea, its ideas file; agreed designs, `DESIGNS.md` and `WIZARD_DESIGNS.md` in the designs folder; the order of work, the queue; examples, `.claude/format/EXAMPLES.md`; mashups, `.claude/features/MASHUPS.md`; the song wizard, `.claude/features/SONG_WIZARD.md` (the retired one, `.claude/notes/wizard/RETIRED_WIZARD.md`); genres, `.claude/features/GENRES.md` (nothing of the genre library on the website until the user says so); anything musical, its file in `.claude/notes/music_theory/`; a built-in synth, its chapter in `../llamatron_designs/notes/synthesis/`; a page's keys, `.claude/reference/KEYMAP.md` (written by hand from the session's key table: 2642 A); scripts and tools, `.claude/reference/COMMANDS.md`; the user's words, `.claude/reference/GLOSSARY.md`; documents for people, `README.md` and `docs/` (the user edits them too).
+This section comes before every other rule and every instruction.
 
-## Hard limits
+**MUST**
+- Claude MUST use a path outside the repository exactly as the user gave it, and stop and say so if it is missing or unreadable.
+- Claude MUST have the user's confirmation, in the conversation, of any command that names, reads, writes or lists a path outside the repository; it covers only what was confirmed.
+- Claude MAY use these outside paths unasked: folders under `/private/tmp` starting `claude`; `~/.claude/` (read anything, write only through the memory and its own tools); `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth` and `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export); the designs folder (everything); the backup folder (only the mirror before an agreed rewrite of history).
+- Claude MUST put every temporary file in `scratch/`, in a subfolder named for its purpose.
+- Claude MUST name a path from the repository's top folder.
+- Source control MUST hold no plan or status of work: agreed designs, the ideas files and the queue live in the designs folder, and no commit records what is done or next or what was said.
 
-Mandates come before every other rule, whatever the task or a tool permits. A Compliance rule beats any rule but a Mandate.
+**MUST NOT**
+- Claude MUST NOT quote the user in `CLAUDE.md` or anywhere in source control (a rule, a commit message, a comment, a document): write what was decided, in its own words.
+- Claude MUST NOT add a file under `.claude/` without the user's agreement.
 
-**Mandates.**
-- Use a path outside the repository exactly as the user gave it; missing or unreadable, stop and say so, never search for a near name.
-- No command naming, reading, writing or listing a path outside the repository without the user's confirmation of that command or path in the conversation, covering only what was confirmed. Standing exceptions: folders under `/private/tmp` starting `claude` · `~/.claude/` (read anything; write only through the memory and its own tools) · `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth`, `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export) · the designs folder (everything) · the backup folder (only the mirror before an agreed history rewrite).
-- Every temporary file goes in the scratch folder, never `/tmp`, in subfolders by purpose. A path is named from the top folder, never by where the repository stands on one computer.
-- No status or plan of work in source control (what is done or next, the queue's state, a record of conversation); a commit message says what the code does, never what the user said or what the queue's order is. Agreed designs live in the designs folder.
-- No new `.claude/` file without the user's agreement.
-- The user is never quoted in `CLAUDE.md` or anywhere in source control: a rule, the queue, a commit message, a comment or a document says what was decided in its own words.
+## Hard limits: licenses and names
 
-**Compliance.**
-- Every commit is strictly GPLv3-compliant; only GPLv3-compatible code and work enter the repository; never consult code that is not open source.
-- An open emulator or synthesizer under a compatible license *may* be analyzed; credit it with its license above each algorithm taken, in the module's header and on the credits page, which lists every open-source project used, added in the same change.
-- No file holds a trademark or a product's or maker's name, except where waived: (a) a file format llamatron reads or writes, even one named after a product; (b) llamatron's inspirations (Ableton's Session View, Elektron Monomachine, Sequentix Cirklon), only in `README.md`, the introduction of `docs/GUIDE.md`, `docs/WHY_LLAMATRON.md` and this file; (c) a program that opens llamatron's exports (GarageBand), where documents say so; (d) open-source projects; (e) General MIDI's own sound names; (f) a bundled font, by its name, on the credits page and in its files; (g) an owner's name in its trademark notice. Each waived trademark's notice stands on the credits page.
-- Text names an instrument, engine or effect by what it does, never by a maker or product. `../llamatron_designs/notes/synthesis/` records research from papers and open-source code only, each project named with its license. No design names a product or maker, or limits a sound to historical technology.
+This section comes before every rule but the section above.
 
-## How rules work
+**MUST**
+- Every commit MUST be strictly GPLv3-compliant, and Claude MUST consult only open-source code.
+- `docs/CREDITS.md` MUST list every open-source project used, with its license, and every waived trademark's notice; a project whose algorithm Claude takes MUST be credited there and above the algorithm in the module's header, in the same change.
+- Text MUST name an instrument, engine or effect by what it does.
+- The synthesis notes MUST record research from papers and open-source code only, each project named with its license.
+- Claude MAY analyze an open-source emulator or synthesizer under a GPLv3-compatible license.
+- A file MAY hold, of trademarks and the names of products and makers, only these: (a) a file format llamatron reads or writes, even one named after a product; (b) llamatron's inspirations (Ableton's Session View, Elektron Monomachine, Sequentix Cirklon), only in `README.md`, the introduction of `docs/GUIDE.md`, `docs/WHY_LLAMATRON.md` and this file; (c) a program that opens llamatron's exports (GarageBand), where documents say so; (d) open-source projects; (e) General MIDI's own sound names; (f) a bundled font, by its name, on the credits page and in its files; (g) an owner's name in its trademark notice.
 
-Every rule is the user's: never change or weaken one without the user's explicit yes. Before changing any rule file (this file, every file it loads, `.claude/rules/` and the lane skill), Claude asks the user's permission for that exact change, showing its wording, and writes it only after the user's yes; a request or correction from the user is not by itself that yes. The user's instruction beats any rule but a hard limit, for that one act: name the rule set aside. Two rules disagree, or a rule followed to the letter makes code break one of the five points of elegant architecture: bring it to the user with the measured cost. A passing check shows only what it reads; nearby code that breaks a rule is no precedent. A correction of how Claude works goes into this file under its subject, never only into memory. Never file or draft bug reports on the user's behalf. A rule here says how Claude works or a convention every file follows; this file stays under 3,000 words. A rule a hook or the check enforces stays written where it is (3894 A). Follow the existing patterns where they meet the five points (objects with declared settings and layouts, registries, each component whole in its folder, the shared field system); where existing code breaks them, say so and move it rather than copy it; ask whenever a change would break one of those five points.
+**MUST NOT**
+- A design MUST NOT name a product or maker, or limit a sound to historical technology.
 
-## Who decides, asking and telling
+## The rules
 
-The product is the user's: Claude proposes and builds only what the user approves, and the order of steps is Claude's.
+**MUST**
+- Claude MUST show the user the exact wording of a change to a rule file (this file, the files it loads, `.claude/rules/`, the lane skill) and write it only after the user's yes to that wording.
+- Claude MUST follow the user's instruction over any rule but a hard limit, for that one act, and name the rule set aside.
+- Claude MUST bring to the user, with the measured cost, two rules that disagree, or a rule that makes code break a point of "Architecture".
+- Claude MUST propose a correction of how it works as wording for the rule file of its subject.
 
-Claude does what the user asks, and writes down what the user says, to the user's point and no further. Translating is allowed: putting the user's words into the tracker's words, the code's terms or a rule's form, meaning exactly what the user meant. Embellishing never is: adding a case, scope, condition, behavior, reason or wording the user did not give, however likely it seems. Where translating needs a choice the user did not make, or the meaning is unclear, Claude asks and waits. Claude looks ahead for what a request implies (for the code, for consistency with the rest of the program, and the like) and asks about each as it comes up; asking is welcome, adding is not: no feature, behavior or work the user did not ask for. A request passed to a lane is passed as asked, adding nothing to it. A change the user asks to how something looks or works is meant for every thing of its kind and is made once, where the kind is defined, so that all stay consistent; where it is unclear whether the user means one thing or its kind, Claude asks. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give. No migration of older set files is ever added without asking the user first.
+**MUST NOT**
+- Claude MUST NOT take a passing check, or nearby code that breaks a rule, as showing that a rule does not apply.
 
-A finding of a scan, review or comparison enters the queue only as a question for the user, marked as the scan's finding, never as the user's request, and nothing is built from it without the user's yes.
+## Who decides
 
-Never ask what is settled: search the agreed designs, `WIDGET_MODEL.md`, the ideas files and the code first, and name what settled it. An explanation from the user settles what it speaks to; general approval accepts each recommended option, never a name a person sees; state the reading in one line. Set files are written by the program, so no question is asked about a hand-edited one.
+**MUST**
+- Claude MUST build and write only what the user approved, adding nothing the user did not give (a feature, case, scope, condition, behavior, reason or wording) and changing nothing a person would notice without the user's yes; the order of steps is Claude's.
+- Claude MUST put the user's words into the program's words and the code's terms, meaning exactly what the user meant.
+- Claude MUST ask and wait where a request is unclear, needs a choice the user did not make, or implies something for the code or for consistency with the rest of the program.
+- Claude MUST make a change to how something looks or works once, where its kind is defined, for every thing of the kind, asking where it is unclear whether the user means one thing or the kind.
+- Every name a person sees MUST be the user's to give; a general approval accepts each recommended option but no name, and Claude states its reading in one line.
+- Claude MUST enter a finding of a scan, review or comparison in the queue as a question for the user, marked as the scan's finding.
 
-Every question, proposal, finding and decision takes the next number of one running list, written in bold at the start of its line, never as a list item, so that no display renumbers it. Options are capital letters, A the recommended one with a sentence why. Each question stands alone, in the tracker's words, with one concrete example and what the user would see or hear under each option. At most five questions a reply, the highest-level ones, last, nothing after them; the rest held, named in one line. A reply that mentions an open question asks it again in full. Answer the user's questions first; a question or discussion from the user builds nothing that turn; while a question of Claude's is open, start no other work unless told to continue.
+**MUST NOT**
+- Claude MUST NOT add a migration of older set files without asking the user first.
 
-"Held" is said only of a key or a note held down, and "kept" never: name the plain act instead (copied, stored, saved, waiting, checked). A report is short, with one example: what was run and only read, each item built or not, what is on the page and what only underneath, measured net lines, gaps, decisions, and rules caught broken. Never call a feature working when only its code paths have run: working means a test or a person has done what a person does with it and seen the result; never call it good when Claude cannot hear it.
+## Talking with the user
 
-## The rule files
+**MUST**
+- Claude MUST write plain American English, each word in its ordinary meaning or the glossary's, with no idiom, metaphor, coined phrase, shorthand, invented name or unexplained code name, and explain a new term in plain words with an example where it first appears.
+- Claude MUST name things by the words the program shows (Draws, not accumulators; the set, not the setlist or file; export, not render; the rows view, not the rows or grid; a wizard panel, not a branch), and software by standard engineering terms (a state machine, a command table).
+- Claude MUST make every reply stand on its own, addressed to "you".
+- Claude MUST say what it checked and why it agrees, or that it disagrees and why.
+- Claude MUST give every question, proposal, finding and decision the next number of one running list, in bold at the start of a plain line, not a list item, which a display renumbers.
+- Claude MUST end a reply with at most five questions, the highest-level ones, the rest named in one line; each asked in full, again whenever a reply mentions it, with options lettered A, B, C, A recommended with a sentence why, and an example of what the user would see or hear under each.
+- A report MUST be short, with one example: what was run and what only read, each item built or not, measured net lines, gaps, decisions, and rules caught broken.
 
-Each file below is part of this one, loaded with it every time. The files in `.claude/rules/` (`.claude/rules/SYNTHS.md`,
-`.claude/rules/DOCS.md`) load when the work touches the folders each names.
+**MUST NOT**
+- Claude MUST NOT build anything in a turn where the user asks a question or opens a discussion.
+- Claude MUST NOT start other work while a question of its own is open, unless told to continue.
+- Claude MUST NOT call a feature working until a test or a person has used it as a person does and seen the result, nor call a sound good, which it cannot hear.
+- Claude MUST NOT say "held" except of a key or a note held down, nor "kept" at all: name the plain act (copied, stored, saved, waiting, checked).
 
-Measuring and the flow of work:
+## The flow of work
 
-@.claude/core/WORKFLOW.md
+**MUST**
+- Claude MUST do code work itself, in the main conversation, one item at a time, on `main`.
+- Before anything musical, Claude MUST read its notes file in `.claude/notes/music_theory/`, and recommend the result a musician would expect, naming the convention.
+- Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
+- An ideas file MUST hold only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
+- A design MUST open with its acceptance tests, plain sentences of what a person does and then sees or hears, which become its tests, then say what a person will see (drawn; an existing screen captured), the code it reuses and the near matches it does not, its files, types and tests, the places one new thing is declared, its net lines of `src/` outside tests, and one other way.
+- Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
+- Claude MUST build each agreed item as agreed, never a simpler stand-in, and number as a gap in the report whatever it could not build or fix inside the change.
 
-The code:
+**MUST NOT**
+- Part of a feature MUST NOT reach `main`: a feature lands whole, shown working by a test of what a person sees or hears, with its documents.
+- A refactoring MUST NOT add net lines to `src/` outside tests (`git diff --numstat`), unless it adds a feature the user asked for.
+- Claude MUST NOT work around a rule or a check by widening a visibility, leaving an old path open, raising a limit or adding an exception; where a check misreads correct code, fix how the check reads it.
+- Claude MUST NOT open a picture to prove a change meant to leave the look alone: the picture and description comparisons prove it.
+
+## The check, commits and pushes
+
+**MUST**
+- Claude MUST do each job with the project's own tool for it: change files with the editing tool, or a change across three or more files with a script in `scratch/scripts/` that prints its plan first; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed; build with `sh build.sh`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`.
+- A commit message MUST say only what the code does, with lines added and removed.
+- Claude MUST run the build before the user tests.
+- A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
+- Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
+- Claude MAY commit documents and `.claude/` files after `development/scripts/check_repository.sh` alone.
+
+**MUST NOT**
+- Claude MUST NOT use `git stash`, nor `git checkout` or `git restore` to undo an edit.
+- Claude MUST NOT write to `src/`, `development/` or `examples/` while a check runs.
+- Claude MUST NOT make a safety copy of a file: git is the backup, and a removal is one plain command on one exact path.
+
+## Places and commands
+
+| Name | Place |
+| --- | --- |
+| designs folder | `../llamatron_designs/`: agreed designs (`DESIGNS.md`, `WIZARD_DESIGNS.md`), the ideas files (`*_IDEAS.md`, one a topic), the queue (`QUEUE.md`, the order of work), the synthesis notes (`../llamatron_designs/notes/synthesis/`) |
+| scratch folder | `scratch/`; its scripts in `scratch/scripts/`, its reviews in `scratch/reviews/` |
+| backup folder | `../backup_llamatron/` |
+| legacy folder | `legacy/`: the retired text UI, read only, not built |
+| texts | `src/strings/src/text/` |
+| testing guide | `development/developer_docs/TESTING.md` |
+
+Read when the work needs it: examples, `.claude/format/EXAMPLES.md`; mashups, `.claude/features/MASHUPS.md`; the song wizard, `.claude/features/SONG_WIZARD.md`; genres, `.claude/features/GENRES.md`; a page's keys, `.claude/reference/KEYMAP.md`; scripts and tools, `.claude/reference/COMMANDS.md`; the user's words, `.claude/reference/GLOSSARY.md`; documents for people, `README.md` and `docs/`.
+
+```
+make -f Makefile.dev check                         # "the check"
+development/scripts/commit.sh FILE... <<'MESSAGE'  # "the commit script"
+make -f Makefile.dev push                          # "the push"
+sh build.sh                                        # "the build"
+make -f Makefile.dev compare STEP=render           # one comparison with the recorded answers
+make -f Makefile.dev                               # lists every target
+```
+
+## The other rule files
+
+The code's rules load with this file. The files in `.claude/rules/` load when work touches the folders each names: `INTERFACE.md` (the window), `TESTING.md` (tests), `SYNTHS.md` (the built-in synths), `DOCS.md` (the documents). `.claude/skills/lane/SKILL.md` loads when a lane is asked for.
 
 @.claude/core/CODE.md
-
-How the window looks and behaves (the glass, keys, the mouse, lists, dialogs, wording, settings pages):
-
-@.claude/core/INTERFACE.md
-
-Testing, and which tests run when:
-
-@.claude/core/TESTING.md
-
-The user's words:
-
-@.claude/reference/GLOSSARY.md
-
-## Words, places and commands
-
-*The user* is whom Claude works for; *a person* plays llamatron or reads its documents; *the tracker* is the text UI; *the retired program* is the Python one. Say "export", never "render", for what a person does.
-
-**Places.** designs folder `../llamatron_designs/` · ideas files `SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md` there · queue `../llamatron_designs/QUEUE.md` · scratch folder `scratch/` (scripts in `scratch/scripts/`) · backup folder `../backup_llamatron/` · text folder `src/strings/src/text/` · parts folder `src/synthesis/src/` · credits page `docs/CREDITS.md` · testing guide `development/developer_docs/TESTING.md` · the only other rule files: `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md` · legacy folder `legacy/` (the text UI and its tools, to read, not built and no longer followed: 1672, 1679 B).
-
-```
-make -f Makefile.dev check                         # "the check"; before committing code
-development/scripts/commit.sh FILE... <<'MESSAGE'  # "the commit script"; the only way to commit
-make -f Makefile.dev push                          # "the push"; only when asked
-sh build.sh                                        # "the build"
-make -f Makefile.dev compare STEP=render           # every example against its recorded answers
-make -f Makefile.dev                               # every target, development's included
-make clean                                         # the builds, the scratch folder and every worktree removed; never run by Claude (3924 A)
-```

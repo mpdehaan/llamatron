@@ -200,4 +200,4 @@ so the screenshots are never committed to `main`.
 ## Rules for Tests
 
 The rules every test follows, and which tests run at each level of the work, are in
-`.claude/core/TESTING.md`.
+`.claude/rules/TESTING.md`.
