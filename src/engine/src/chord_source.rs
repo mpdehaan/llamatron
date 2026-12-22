@@ -10,7 +10,7 @@ use llamatron_synthesis::synth::note_details::NoteMarks;
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::parts::{parts_of, ClipEvent};
-use crate::positions::notes_of;
+use crate::positions::{latest_started, notes_of};
 use crate::sound::{struck_sounds, NoteSound, Playable};
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
@@ -76,8 +76,7 @@ impl ChordSource {
 
     /// The chord most recently started at or before a time, or None before the first; a chord goes on through the rests after it.
     pub(crate) fn chord_at(&self, time: Rational) -> Option<&HeardChord> {
-        let started = self.chords.partition_point(|(start, _)| *start <= time);
-        (started > 0).then(|| &self.chords[started - 1].1)
+        latest_started(&self.chords, time)
     }
 
     /// The first chord that starts after a time, with when it starts, or None where no chord starts later.

@@ -7,6 +7,7 @@ use llamatron_math::Rational;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
+use crate::positions::latest_started;
 use crate::sound::Playable;
 
 pub(crate) struct TuneSource {
@@ -27,8 +28,7 @@ impl TuneSource {
 
     /// Whether a note of the clip sounds at a time: one has started at or before it and not stopped.
     pub(crate) fn sounds_at(&self, time: Rational) -> bool {
-        let started = self.stretches.partition_point(|(start, _)| *start <= time);
-        started > 0 && time < self.stretches[started - 1].1
+        latest_started(&self.stretches, time).is_some_and(|end| time < *end)
     }
 }
 

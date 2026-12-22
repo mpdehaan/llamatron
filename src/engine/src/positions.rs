@@ -8,6 +8,15 @@ use llamatron_math::Rational;
 
 use crate::sound::{NoteSound, Playable};
 
+/// The event most recently started at or before a time, of events in the order they start; none before the first.
+pub(crate) fn latest_started<Event>(
+    events: &[(Rational, Event)],
+    time: Rational,
+) -> Option<&Event> {
+    let started = events.partition_point(|(start, _)| *start <= time);
+    events[..started].last().map(|(_, event)| event)
+}
+
 /// A position that lasts no longer than a length.
 pub(crate) fn cut_position(position: &Playable, length: Rational) -> Playable {
     if position.place() <= length {

@@ -13,6 +13,7 @@ use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::objects::song::{self, Song};
 
 use crate::error::Rendered;
+use crate::positions::latest_started;
 use crate::realizer::{SceneRepeat, SongRealizer};
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
@@ -165,10 +166,8 @@ impl<'a> SongRealizer<'a> {
         };
         let tempos = play.tempos();
         let (start, end) = here;
-        let before = tempos
-            .iter()
-            .rfind(|(time, _)| *time <= start)
-            .map(|(_, tempo)| *tempo)
+        let before = latest_started(&tempos, start)
+            .copied()
             .unwrap_or_else(|| song::TEMPO.default_value().to_float());
         let mut within = vec![(Rational::ZERO, before)];
         within.extend(

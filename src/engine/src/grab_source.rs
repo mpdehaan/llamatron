@@ -8,7 +8,7 @@ use llamatron_math::Rational;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::positions::notes_of;
+use crate::positions::{latest_started, notes_of};
 use crate::sound::{struck_sounds, Playable};
 
 pub(crate) struct GrabSource {
@@ -29,8 +29,7 @@ impl GrabSource {
 
     /// The MIDI number of the note most recently started at or before a time, or None before the first.
     pub(crate) fn note_at(&self, time: Rational) -> Option<i64> {
-        let started = self.onsets.partition_point(|(start, _)| *start <= time);
-        (started > 0).then(|| self.onsets[started - 1].1)
+        latest_started(&self.onsets, time).copied()
     }
 }
 
