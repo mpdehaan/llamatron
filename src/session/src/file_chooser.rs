@@ -13,6 +13,7 @@ use llamatron_importers::import::{MidiImport, MIDI_EXTENSIONS};
 use llamatron_importers::import_dialog::ImportDialog;
 use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
+use llamatron_model::file::exports::FolderExport;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
 use llamatron_strings::messages::MSG_EXPORTED;
 use llamatron_strings::named;
@@ -31,9 +32,11 @@ pub enum FileChoice {
     ExportFolder(ExportKind),
 }
 
-/// What a path chosen led to: what a save or an export said, or why it could not; or a set file to open.
+/// What a path chosen led to: what a save said, or why it could not; an export to write into the folder chosen; or a
+/// set file to open.
 pub enum Chosen {
     Written(Result<String, Refused>),
+    Export(FolderExport),
     SetFile(String),
 }
 
@@ -58,7 +61,7 @@ impl SetSession {
         Some(choice)
     }
 
-    /// The chooser's answer: a copy of the set saved there unless it is the set's own protected file, an export written
+    /// The chooser's answer: a copy of the set saved there unless it is the set's own protected file, an export to write
     /// into the folder, a MIDI file's import asked (`offer_import`), else the set file to open; none where it closed
     /// with no path, or the path has no name, and for an import.
     pub fn take_chosen(&mut self, path: Option<String>) -> Option<Chosen> {
@@ -73,21 +76,36 @@ impl SetSession {
                 Some(Chosen::Written(refused.unwrap_or_else(|| self.document.save_copy(&path))))
             }
             (Some(FileChoice::ExportFolder(kind)), folder) => {
-                Some(Chosen::Written(self.export_to(kind, &folder)))
+                Some(Chosen::Export(self.folder_export(kind, folder)))
             }
             (_, path) => Some(Chosen::SetFile(path)),
         }
     }
 
-    /// Write the current song's export of a kind into a folder: what it said, or why it could not.
-    fn export_to(&self, kind: ExportKind, folder: &str) -> Result<String, Refused> {
+    /// The current song's export of a kind into a folder, with the file it writes over where a person is asked about
+    /// it: a kind they work in, in a file not yet written over in this session (3691 A).
+    fn folder_export(&self, kind: ExportKind, folder: String) -> FolderExport {
+        let is_asked = |file: &PathBuf| {
+            kind.asks_before_overwriting() && !self.overwritten_exports.contains(file)
+        };
+        let existing = kind.existing(&self.document, Path::new(&folder)).filter(is_asked);
+        let overwritten = existing.map(|file| file.display().to_string());
+        FolderExport { key: kind.key(), folder, overwritten }
+    }
+
+    /// Write the current song's export of a kind, by its key, into a folder, a file there written over and not asked
+    /// about again in this session: what it said, or why it could not; none for a key of no kind.
+    pub fn write_export(&mut self, key: &str, folder: &str) -> Option<Result<String, Refused>> {
+        let kind = ExportKind::of_key(key)?;
+        let path = Path::new(folder);
+        self.overwritten_exports.extend(kind.existing(&self.document, path));
         let words = [(fill::KIND, kind.word().into()), (fill::PATH, folder.into())];
-        match kind.write(&self.document, Path::new(folder)) {
-            Ok(_) => Ok(named(MSG_EXPORTED, &words)),
-            Err(problem) => {
-                Err(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem.into_message()]))
-            }
-        }
+        let written = kind.write(&self.document, path).map(|_| named(MSG_EXPORTED, &words));
+        Some(
+            written.map_err(|problem| {
+                Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem.into_message()])
+            }),
+        )
     }
 
     /// Open the Import MIDI dialog on a MIDI file, its song named by the file's name without its extension, as the text

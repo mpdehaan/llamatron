@@ -68,6 +68,8 @@ is fixed.
   stops it while it plays; a scene's or a track's name dragged onto another of its kind moves it; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale or a groove dragged onto
   a clip, a scene, a track or the corner sets its Scale or Groove.
+- `Bksp` Delete: a clip, a scene with no clips and a track with no clips at once, 3689 A; a scene or a track with
+  clips, or a track that clips grab from, asks first, saying how many
 - Not built: Scene view (`W`), the details view.
 
 ## Sidebar Lists
@@ -76,7 +78,8 @@ is fixed.
   (3404; in the search box, the box's own) or the foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
   groove; Generators: a generator of the kind chosen) · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (an item nothing uses
   at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, YES taking it out of them, a clip
-  left with no pattern going, 3455 A; a generator in use asks first, listing what it is taken out of; anything else
+  left with no pattern going, 3455 A; a generator in use asks the same way, such as `Used in 2 tracks and 3 clips`,
+  YES taking it out of them, 3690 A; anything else
   in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
   else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
 - Patterns: `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the

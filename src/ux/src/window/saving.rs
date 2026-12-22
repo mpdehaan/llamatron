@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::file::exports::EXPORT_TO_FOLDER;
 use llamatron_model::file::set_file::{QUIT, SAVE};
 use llamatron_session::file_chooser::Chosen;
 
@@ -28,10 +29,13 @@ impl UiWindow {
         self.run_on_set_file(&SAVE);
     }
 
-    /// A file chosen in the system's chooser: what a save or an export said, or the set file opened.
+    /// A file chosen in the system's chooser: what a save said, an export written, or the set file opened.
     pub(crate) fn take_chosen(&mut self, path: Option<String>) {
         match self.session.take_chosen(path) {
             Some(Chosen::Written(written)) => self.tell_saved(written),
+            Some(Chosen::Export(export)) => {
+                self.run_operation(&EXPORT_TO_FOLDER, Request::new(Target::Exporting(export)));
+            }
             Some(Chosen::SetFile(path)) => self.open_set_file(path),
             None => {}
         }
@@ -41,6 +45,13 @@ impl UiWindow {
     pub(in crate::window) fn write_in_place(&mut self) {
         let written = self.session.document.save_in_place();
         self.tell_saved(written);
+    }
+
+    /// Write an export of a kind, by its key, into a folder.
+    pub(in crate::window) fn write_export(&mut self, key: &str, folder: &str) {
+        if let Some(written) = self.session.write_export(key, folder) {
+            self.tell_saved(written);
+        }
     }
 
     /// Say what a save or an export said in the status, or why it could not in a dialog.

@@ -7,9 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::scale::{KIND, ROOT};
-use llamatron_model::objects::setlist::uses::{
-    clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
-};
+use llamatron_model::objects::setlist::uses::uses_counted;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::scale::{scale_notes, ScaleType};
 use llamatron_strings::text::fill;
@@ -46,19 +44,9 @@ pub fn scale_remarks(setlist: &Setlist, name: &str) -> Vec<Text> {
 
 /// What uses a scale, counted by songs, scenes and clips; a note that nothing does.
 fn uses_line(setlist: &Setlist, name: &str) -> String {
-    let section = SetSectionWords::SCALES;
-    let counts = [
-        (songs_naming(setlist, section, name).len(), messages::MSG_SONGS_COUNTED),
-        (scenes_naming(setlist, section, name).len(), messages::MSG_SCENES_COUNTED),
-        (clip_slots_naming(setlist, section, name).len(), messages::MSG_CLIPS_COUNTED),
-    ];
-    let parts: Vec<String> = counts
-        .iter()
-        .filter(|(count, _)| *count > 0)
-        .map(|(count, words)| counted(*count, words))
-        .collect();
-    if parts.is_empty() {
+    let uses = uses_counted(setlist, SetSectionWords::SCALES, name);
+    if uses.is_empty() {
         return messages::MSG_SCALE_UNUSED_NOTE.to_string();
     }
-    named(messages::MSG_SCALE_USES_NOTE, &[(fill::USES, join_in_sentence(&parts).as_str().into())])
+    named(messages::MSG_SCALE_USES_NOTE, &[(fill::USES, uses.as_str().into())])
 }

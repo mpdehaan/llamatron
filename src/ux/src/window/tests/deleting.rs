@@ -16,7 +16,8 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::shown::{section_heading, SectionState};
 use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
 use llamatron_strings::text::messages::{
-    MSG_DELETE_GROUP_QUESTION, MSG_DELETE_QUESTION, MSG_GROUP_USED_IN_CLIPS, MSG_USED_IN_CLIPS,
+    MSG_CLIPS_COUNTED, MSG_DELETE_GROUP_QUESTION, MSG_DELETE_QUESTION, MSG_GROUP_USED_IN_CLIPS,
+    MSG_USED_IN,
 };
 use llamatron_strings::{fill, named};
 
@@ -100,7 +101,9 @@ fn bksp_on_a_pattern_clips_play_asks_counting_its_clips_and_yes_takes_it_out_of_
     assert!(reader.click(&played, UiClickCount::Single));
     reader.press(Key::Backspace);
     assert_eq!(reader.subwindow_title(), Some(pattern_question(&played).as_str()));
-    assert_eq!(reader.subwindow_rows(), [counted(clips, MSG_USED_IN_CLIPS)]);
+    let uses = counted(clips, MSG_CLIPS_COUNTED);
+    let line = named(MSG_USED_IN, &[(fill::USES, uses.as_str().into())]);
+    assert_eq!(reader.subwindow_rows(), [line]);
     reader.press(Key::Enter);
     let names = std::slice::from_ref(&played);
     assert!(setlist(&reader).pattern(&played).is_none(), "YES deletes the pattern");

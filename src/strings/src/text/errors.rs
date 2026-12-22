@@ -251,7 +251,20 @@ pub const ERR_SENDER_COULD_NOT_START: &str = "real-time playback could not start
 pub const ERR_NO_OUTPUT_CALLED: &str = "no sound output device called ({name})";
 pub const ERR_NO_DEFAULT_OUTPUT: &str = "no sound output device";
 pub const ERR_PLAYBACK_ENDED: &str = "Playback ended unexpectedly, which is a bug. Playing again starts it afresh.";
-pub const ERR_WAV_NEEDS_FLUIDSYNTH: &str = "the WAV export plays the song through FluidSynth, which is not installed: run sh user_scripts/install_fluidsynth.sh";
+/// How many tracks a WAV export would leave silent, one and more.
+pub static ERR_TRACKS_NOT_EXPORTED: &[&str] = &[
+    "{count} track cannot be exported: FluidSynth is not installed",
+    "{count} tracks cannot be exported: FluidSynth is not installed",
+];
+/// How many tracks of a set cannot play without FluidSynth, or through a device that is not connected, one and more.
+pub static ERR_TRACKS_NEED_FLUIDSYNTH: &[&str] = &[
+    "{count} track cannot play: FluidSynth is not installed",
+    "{count} tracks cannot play: FluidSynth is not installed",
+];
+pub static ERR_TRACKS_NEED_DEVICE: &[&str] = &[
+    "{count} track cannot play: MIDI device ({{device}}) is not connected",
+    "{count} tracks cannot play: MIDI device ({{device}}) is not connected",
+];
 pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
 pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on an instrument's Engine tab";
 pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its name; the ports are: {names}";

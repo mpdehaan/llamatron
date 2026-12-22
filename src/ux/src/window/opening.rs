@@ -23,13 +23,14 @@ impl UiWindow {
         self.run_operation(&OPEN, Request::new(Target::Opening { file, path }));
     }
 
-    /// Open a set file now, the window back on Arrange of its first song; refused in the status where it does not
-    /// open.
+    /// Open a set file now, the window back on Arrange of its first song, the tracks that cannot play told in a dialog;
+    /// refused in the status where it does not open.
     pub(crate) fn open_set_now(&mut self, path: &str) {
         match open_at_start(Some(Path::new(path))) {
             Ok(LoadedDocument { document, note }) => {
                 self.session.open_set(document);
                 self.session.tell(note.unwrap_or_default());
+                self.session.tell_unplayable_tracks();
             }
             Err(problem) => self.session.show_refusal(Refused::said(problem.into_message())),
         }

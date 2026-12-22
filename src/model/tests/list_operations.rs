@@ -42,7 +42,9 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
-use llamatron_strings::text::messages::{MSG_COPIED_TO, MSG_DELETE_QUESTION, MSG_USED_IN_CLIPS};
+use llamatron_strings::text::messages::{
+    MSG_CLIPS_COUNTED, MSG_COPIED_TO, MSG_DELETE_QUESTION, MSG_USED_IN,
+};
 use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD, MSG_NEW_SCENE_WORD};
 use llamatron_strings::{fill, named};
 
@@ -313,7 +315,8 @@ fn deleting_a_pattern_counts_its_clips_and_takes_it_out_a_clip_of_it_alone_going
     let what = named(MSG_PATTERN_WHAT, &[(fill::NAME, RIFF.into())]);
     assert_eq!(asked.title, named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]));
     let two_clips = 2;
-    assert_eq!(asked.message, [counted(two_clips, MSG_USED_IN_CLIPS)]);
+    let uses = counted(two_clips, MSG_CLIPS_COUNTED);
+    assert_eq!(asked.message, [named(MSG_USED_IN, &[(fill::USES, uses.as_str().into())])]);
     apply(&mut set, &DELETE, listed_pattern(RIFF), vec![Answer::Yes]).expect("YES deletes it");
     assert!(set.pattern(RIFF).is_none());
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF], "the other pattern stays");

@@ -1281,11 +1281,12 @@ impl UiWindow {
         sound_output: Option<String>,
         launch: LaunchOptions,
     ) -> Result<UiWindow, UiError> {
+        // Chosen before the set opens, which finds the MIDI devices connected only once it is.
+        choose_sound_output(sound_output);
         let mut window = UiWindow::on_set(path)?;
         window.session.use_home_global_settings();
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
-        choose_sound_output(sound_output);
         list_midi_inputs_with(input_port_names);
         Ok(window)
     }
@@ -1298,13 +1299,14 @@ impl UiWindow {
     }
 
     /// The window at Arrange on the set named, else a new set, the note an older file's conversion gives in the info
-    /// bar. Refused with the set's path where it does not open.
+    /// bar, and the tracks that cannot play told in a dialog. Refused with the set's path where it does not open.
     pub fn on_set(path: Option<&std::path::Path>) -> Result<UiWindow, UiError> {
         let LoadedDocument { document, note } = open_at_start(path)?;
         let mut window = UiWindow::new(SetSession::new(document));
         if let Some(text) = note {
             window.session.tell(text);
         }
+        window.session.tell_unplayable_tracks();
         Ok(window)
     }
 }

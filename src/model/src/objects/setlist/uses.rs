@@ -82,7 +82,7 @@ pub fn scene_label(number: usize, scene: &Scene) -> String {
     )
 }
 
-pub fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
+fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     setlist
         .song_names()
         .into_iter()
@@ -91,7 +91,7 @@ pub fn songs_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String>
         .collect()
 }
 
-pub fn scenes_naming<'a>(
+fn scenes_naming<'a>(
     setlist: &'a Setlist,
     section: &str,
     name: &str,
@@ -110,7 +110,7 @@ pub fn scenes_naming<'a>(
     found
 }
 
-pub(crate) fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(String, String)> {
+fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
         let Some(song) = setlist.song(song_name) else {
@@ -135,7 +135,7 @@ pub fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<TrackId
     tracks
 }
 
-pub fn clip_slots_naming<'a>(
+pub(crate) fn clip_slots_naming<'a>(
     setlist: &'a Setlist,
     section: &str,
     name: &str,
@@ -189,6 +189,20 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     uses
 }
 
+/// What uses an item of a section, counted by songs, scenes, tracks and clips, such as "2 tracks and 3 clips"; empty
+/// where nothing uses it.
+pub fn uses_counted(setlist: &Setlist, section: &str, name: &str) -> String {
+    let counts = [
+        (songs_naming(setlist, section, name).len(), messages::MSG_SONGS_COUNTED),
+        (scenes_naming(setlist, section, name).len(), messages::MSG_SCENES_COUNTED),
+        (tracks_naming(setlist, section, name).len(), messages::MSG_TRACKS_COUNTED),
+        (clip_slots_naming(setlist, section, name).len(), messages::MSG_CLIPS_COUNTED),
+    ];
+    let used = counts.iter().filter(|(count, _)| *count > 0);
+    let parts: Vec<String> = used.map(|(count, words)| counted(*count, words)).collect();
+    join_in_sentence(&parts)
+}
+
 /// How many clips play each pattern or morph into it, counted in one walk of the set: the count of a pattern's uses
 /// `uses_of` gives, without writing a sentence for each.
 pub fn pattern_use_counts(setlist: &Setlist) -> HashMap<String, usize> {
@@ -219,7 +233,7 @@ pub fn counted(count: usize, words: &[&str]) -> String {
     named(if count == 1 { words[0] } else { words[1] }, &[(fill::COUNT, count.into())])
 }
 
-pub fn join_in_sentence(parts: &[String]) -> String {
+fn join_in_sentence(parts: &[String]) -> String {
     if parts.len() <= 1 {
         return parts.join(messages::MSG_LIST_JOIN);
     }

@@ -13,7 +13,9 @@ the folder the files go to. `ESC` closes the list without exporting.
 ![The Export dialog over Arrange, listing each kind of export](screenshots/export_dialog.png)
 
 The current song is exported into that folder, and a file of the same name
-there is replaced. The status line then names the kind and the folder, such
+there is replaced. An Ableton Live set there may hold your own work, so a
+dialog asks before replacing it, once for each Live set until llamatron is
+closed. The status line then names the kind and the folder, such
 as `exported Live set to /Users/me/exports`. The kinds are named `Live set`,
 `stems`, `MIDI file`, `clips`, `General MIDI file` and `WAV file`. A song with
 no track or no scene is not exported, and a dialog titled Cannot export says
@@ -29,7 +31,7 @@ A song called `bar` in a set saved as `foo.yml` exports as:
 | Multitrack, one file | `foo_bar.mid` | One MIDI file with every track, for importing into a DAW. It has no General MIDI sounds. |
 | Clips, a file for each clip | `foo_bar_clip_s_002-chorus-t_001-lead.mid` and so on | One MIDI file per clip, for dragging into a project. |
 | General MIDI, one file with sounds | `foo_bar_gm.mid` | One file for any program or device that plays General MIDI, such as MuseScore, GarageBand, most DAWs or a phone. It includes each instrument's General MIDI sound and Pan, with drums on channel 10. |
-| WAV | `foo_bar.wav` | The song as audio. Tracks on FluidSynth are silent if FluidSynth is not installed. Sound still ringing at the song's end, such as a reverb's tail, plays on for at most ten seconds, fading slowly to nothing, and the file ends where it falls silent. |
+| WAV | `foo_bar.wav` | The song as audio. If tracks play through FluidSynth and it is not installed, nothing is exported, and a dialog says how many tracks need it. Tracks on MIDI devices are silent, and a song that plays only on MIDI devices is not exported. Sound still ringing at the song's end, such as a reverb's tail, plays on for at most ten seconds, fading slowly to nothing, and the file ends where it falls silent. |
 
 In Live, add an instrument to each track to hear it. Live sets are made for
 Ableton Live 12.3 and later. Save a Live project under another name before

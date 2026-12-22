@@ -96,7 +96,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A track's name | `N` | Renames the track |
 | A track's name | `C` | Copies the track and its clips |
 | A track's name | `X` | Cuts the track. `V` on another track of its kind pastes it. |
-| A track's name | `Bksp` | Deletes the track and its clips, asking first |
+| A track's name | `Bksp` | Deletes the track. If it has clips, or if clips grab from it, a dialog asks first and says how many. |
 | A track's column | `M` | Mutes or unmutes the track |
 | A track's column | `S` | Solos the track, in playback and in exports, or ends its solo |
 | A scene's name | `ENTER` | Opens the Scene page |
@@ -105,14 +105,14 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's name | `N` | Renames the scene |
 | A scene's name | `C` | Copies the scene and its clips |
 | A scene's name | `X` | Cuts the scene. `V` on another scene's name pastes it. |
-| A scene's name | `Bksp` | Deletes the scene and its clips, asking first |
+| A scene's name | `Bksp` | Deletes the scene. If it has clips, a dialog asks first and says how many. |
 | The row after the scenes | `ENTER` or `Ctrl+N` | Adds a scene at the end |
 | An empty cell | `ENTER` or `Ctrl+N` | Adds a clip of a pattern chosen from a list, or of a new blank pattern, which then opens |
 | A clip | `ENTER` | Opens the clip page |
 | A clip | `J` | Opens the clip's pattern. When the clip plays several, opens the clip page. |
 | A clip | `C` | Copies the clip. `V` on another cell pastes it there. |
 | A clip | `X` | Cuts the clip. `V` on another cell moves it there. |
-| A clip | `Bksp` | Deletes the clip, asking first |
+| A clip | `Bksp` | Deletes the clip |
 | A clip, a scene's or a track's name, the corner | `F` | Gives the clip, the scene's clips, the track's clips or every clip its own pattern ([Fracture](#fracture)) |
 
 ## Mouse

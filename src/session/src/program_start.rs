@@ -1,14 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set a program opens as a person starts it, whichever front end it opens, and the global settings it is edited
-//! under.
+//! The set a program opens as a person starts it, whichever front end it opens, the global settings it is edited
+//! under, and the tracks of it that cannot play.
 
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_document::global_file::GlobalFile;
 use llamatron_document::{Document, LoadedDocument};
+use llamatron_playback::unplayable_tracks::unplayable_tracks;
+use llamatron_strings::errors::ERR_CANT_PLAY_TITLE;
 
 use crate::error::SessionError;
 use crate::set_session::SetSession;
@@ -30,6 +33,14 @@ impl SetSession {
         match GlobalFile::at_home() {
             Ok(file) => self.document.use_global_file(file),
             Err(error) => self.tell(error.into_message()),
+        }
+    }
+
+    /// Say in a dialog how many tracks of the set just opened cannot play, and why; nothing where each can (3693).
+    pub fn tell_unplayable_tracks(&mut self) {
+        let lines = unplayable_tracks(&self.document);
+        if !lines.is_empty() {
+            self.show_refusal(Refused::shown(ERR_CANT_PLAY_TITLE, lines));
         }
     }
 }

@@ -21,6 +21,9 @@ use crate::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use crate::midi::{clip_tree, song_file, stems, MidiExport, SongFileKind};
 use crate::wav;
 
+/// The mark in a kind's files' pattern that stands for the part each of its files names differently.
+const ANY_PART: char = '*';
+
 impl ExportKind {
     /// Write the current song's export of this kind into a folder, and the path a person is shown for it: its file, or
     /// its files' pattern; refused where the song has no track or no scene, or a file cannot be written.
@@ -56,14 +59,37 @@ impl ExportKind {
 
     /// The path a person is shown for the current song's export of this kind in a folder: its file, or its files'
     /// pattern.
-    pub(crate) fn shown_path(self, document: &Document, folder: &Path) -> PathBuf {
+    fn shown_path(self, document: &Document, folder: &Path) -> PathBuf {
         folder.join(self.file_name(&export_name(document)))
+    }
+
+    /// The path a person is shown for the current song's export of this kind where one is in a folder already; none
+    /// where nothing of it is there.
+    pub fn existing(self, document: &Document, folder: &Path) -> Option<PathBuf> {
+        let shown = self.shown_path(document, folder);
+        has_files_like(&shown).then_some(shown)
     }
 
     /// The kind's file, or its files' pattern, for an export's name.
     fn file_name(self, name: &str) -> String {
         named(self.files(), &[(fill::NAME, name.into())])
     }
+}
+
+/// Whether a kind's file, or a file its files' pattern matches, is in its folder.
+fn has_files_like(shown: &Path) -> bool {
+    let (Some(folder), Some(pattern)) = (shown.parent(), shown.file_name()) else {
+        return false;
+    };
+    let pattern = pattern.to_string_lossy();
+    let Some((start, end)) = pattern.split_once(ANY_PART) else {
+        return shown.exists();
+    };
+    let Ok(entries) = std::fs::read_dir(folder) else { return false };
+    entries.filter_map(Result::ok).any(|entry| {
+        let name = entry.file_name().to_string_lossy().to_string();
+        name.starts_with(start) && name.ends_with(end)
+    })
 }
 
 /// The name an export's files take: the set's file's name, or the untitled set's Save As offers, and the song's.

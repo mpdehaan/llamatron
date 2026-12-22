@@ -45,7 +45,7 @@ each with its kind. Typing in the search box above the list narrows it.
 | `Ctrl+N`, or the Add button under the list | Adds a generator. Choose its kind. |
 | `N` | Renames it |
 | `Ctrl+C` | Copies it |
-| `Bksp` | Deletes it at once. For a generator in use, a dialog asks first and lists the tracks, scenes and clips it is taken out of. |
+| `Bksp` | Deletes it at once. For a generator in use, a dialog asks first and says how many scenes, tracks and clips use it, such as `Used in 2 tracks and 3 clips`. YES also takes the generator out of them. |
 
 The Copy button under a generator's page, or `Ctrl+C` there, copies the
 generator shown.

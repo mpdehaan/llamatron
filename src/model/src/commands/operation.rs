@@ -17,7 +17,7 @@ use crate::addresses::{GeneratorOwner, PatternRef};
 use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
 use crate::fields::field_edits::FieldEdit;
-use crate::file::exports::ExportOffer;
+use crate::file::exports::{ExportOffer, FolderExport};
 use crate::file::set_file::SetFile;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::pattern::hit_edits::KitPlace;
@@ -64,6 +64,7 @@ pub enum Target {
     File(SetFile),
     Opening { file: SetFile, path: String },
     Exports(Vec<ExportOffer>),
+    Exporting(FolderExport),
     Generators(GeneratorOwner),
     Edited(EditedSetting),
 }

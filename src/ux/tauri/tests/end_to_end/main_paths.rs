@@ -1126,8 +1126,8 @@ fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: UiTargetId, (row, column): (usi
     walk.tour.press(&vec![RIGHT; rights]);
 }
 
-/// I on the first scene's header inserts a scene, one more name on Arrange, which Bksp and ENTER delete again; C on a
-/// clip copies it, and V on an empty cell of its column pastes it, one more of its name, which Bksp and ENTER delete
+/// I on the first scene's header inserts a scene, one more name on Arrange, which Bksp deletes again; C on a
+/// clip copies it, and V on an empty cell of its column pastes it, one more of its name, which Bksp deletes
 /// again: Arrange then shows the names it showed before, and undoing the four edits leaves the set as it was.
 fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut UiMainPaths<'_>) {
     let Some(UiArrangeFirsts {
@@ -1141,9 +1141,9 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
     walk.tour.press(&[INSERT]);
     let added = arrange_names(walk).len();
     walk.tour.expect(added == before.len() + 1, format!("I on {scene} adds no scene"));
-    walk.tour.press(&[DELETE, ENTER]);
+    walk.tour.press(&[DELETE]);
     let left = arrange_names(walk);
-    walk.tour.expect(left == before, format!("Bksp and ENTER leave {left:?}"));
+    walk.tour.expect(left == before, format!("Bksp leaves {left:?}"));
     let Some((held, column, empty)) = clip_and_empty_cell() else {
         return walk.tour.fault("no track has a clip and an empty cell");
     };
@@ -1159,9 +1159,9 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
     walk.tour.press(&[PASTE]);
     let pasted = arrange_names(walk);
     walk.tour.expect(count(&pasted) == count(&before) + 1, format!("V pastes no {clip}"));
-    walk.tour.press(&[DELETE, ENTER]);
+    walk.tour.press(&[DELETE]);
     let left = arrange_names(walk);
-    walk.tour.expect(left == before, format!("Bksp and ENTER on the pasted {clip} leave {left:?}"));
+    walk.tour.expect(left == before, format!("Bksp on the pasted {clip} leaves {left:?}"));
     walk.tour.press(&[UNDO; ARRANGE_EDITS_MADE]);
     walk.arrange_still_opens("Arrange's edits");
 }

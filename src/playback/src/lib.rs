@@ -13,3 +13,4 @@ pub mod realtime;
 pub mod sound_spec;
 #[cfg(feature = "testing")]
 pub mod testing;
+pub mod unplayable_tracks;

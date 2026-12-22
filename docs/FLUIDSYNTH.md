@@ -48,8 +48,9 @@ a song starts. It looks in this order:
    the folders in `LD_LIBRARY_PATH`, and on a Mac the folders in
    `DYLD_LIBRARY_PATH`.
 
-Without the library, tracks on FluidSynth are silent as the song plays and in
-the WAV export.
+Without the library or the SoundFont, tracks on FluidSynth cannot play, and
+a WAV export with such tracks fails. A dialog says how many tracks need
+FluidSynth when a set opens and when a WAV export fails.
 
 The SoundFont is `~/soundfonts/GeneralUser-GS.sf2` by default. Set
 `LLAMATRON_SOUNDFONT` to use another, such as the one a Linux package installs:

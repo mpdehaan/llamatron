@@ -4,9 +4,10 @@
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
 //! draft held over the set while one is open, the operation waiting on a prompt, the dialog open, the drag under way,
 //! the clipboard, the
-//! status message, the folder Open's chooser starts in, what the chooser waits to answer, quitting once saved, and the
-//! launch the command line asked for.
+//! status message, the folder Open's chooser starts in, what the chooser waits to answer, the exports written over,
+//! quitting once saved, and the launch the command line asked for.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use llamatron_document::Document;
@@ -48,6 +49,8 @@ pub struct SetSession {
     pub(crate) open_folder: Option<PathBuf>,
     /// What the system's chooser was asked for, while it waits on its answer.
     pub(crate) choosing: Option<FileChoice>,
+    /// The exports written over while the program runs, which are not asked about again.
+    pub(crate) overwritten_exports: BTreeSet<PathBuf>,
     pub(crate) is_quitting: bool,
     /// The launch the command line asked for, under way; none where it asked for none.
     pub(crate) launch: Option<LaunchProgress>,
@@ -69,6 +72,7 @@ impl SetSession {
             behind_draft: None,
             open_folder: None,
             choosing: None,
+            overwritten_exports: BTreeSet::new(),
             is_quitting: false,
             launch: None,
             keyboard: MidiKeyboard::default(),

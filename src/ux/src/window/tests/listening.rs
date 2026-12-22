@@ -68,9 +68,12 @@ fn played_by_one_track(kind: TrackType) -> UiPlayedPattern {
 }
 
 /// An instrument made an external MIDI device's that this computer does not list, so that it refuses to play.
-fn play_through_a_missing_device(instrument: &mut Instrument) -> Result<(), ValueError> {
+pub(super) fn play_through_device(
+    instrument: &mut Instrument,
+    device: &str,
+) -> Result<(), ValueError> {
     instrument.set(&SOUND_ENGINE, Some(SoundEngine::Midi))?;
-    instrument.set(&DEVICE, Some(NOWHERE.to_string()))
+    instrument.set(&DEVICE, Some(device.to_string()))
 }
 
 impl UiPlayedPattern {
@@ -97,7 +100,8 @@ impl UiPlayedPattern {
             .collect();
         document.change_set(|setlist| {
             for key in &keys {
-                let made = setlist.change_instrument(key, play_through_a_missing_device);
+                let made =
+                    setlist.change_instrument(key, |held| play_through_device(held, NOWHERE));
                 made.expect("the track's instrument plays through a MIDI device");
             }
         });

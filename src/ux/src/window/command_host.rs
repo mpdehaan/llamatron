@@ -88,7 +88,7 @@ impl CommandHost for UiWindow {
     /// Carry out what only the program can do: the box's look switched off (only a cosmetic simulation); the system's
     /// chooser asked for a set file, a MIDI file to import, where to save a copy or the folder an export of a kind goes
     /// to; the glass's color and type size stepped; the set written to its file, or marked saved where its file holds
-    /// it; quitting, at once or once the set is saved; a new set started; a set file opened.
+    /// it; quitting, at once or once the set is saved; a new set started; a set file opened; an export written.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
@@ -114,6 +114,7 @@ impl CommandHost for UiWindow {
             }
             ProgramRequest::NewSet => self.start_new_set(),
             ProgramRequest::Open(path) => self.open_set_now(&path),
+            ProgramRequest::WriteExport { key, folder } => self.write_export(key, &folder),
         }
     }
 

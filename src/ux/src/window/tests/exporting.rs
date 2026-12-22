@@ -20,13 +20,13 @@ use crate::testing::constants::{
     AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, FRESH_FOLDERS, SHORT_SET,
     WINDOW_TESTS_FOLDER,
 };
-use crate::testing::test_window;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::{choose, key};
 use crate::window::UiWindow;
 
 /// An empty folder of its own for one kind's export by one way of exporting.
-fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
+pub(super) fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(WINDOW_TESTS_FOLDER)
         .join(EXPORTS_FOLDER)
@@ -39,7 +39,7 @@ fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
 }
 
 /// The names of the files a folder holds.
-fn files_in(folder: &Path) -> Vec<String> {
+pub(super) fn files_in(folder: &Path) -> Vec<String> {
     let entries = std::fs::read_dir(folder).expect("the folder reads");
     entries
         .filter_map(Result::ok)
@@ -48,19 +48,15 @@ fn files_in(folder: &Path) -> Vec<String> {
 }
 
 /// Choose a kind in the Export dialog, then a folder in the chooser.
-fn export_into(window: &mut UiWindow, kind: ExportKind, folder: &Path) {
-    let place = ExportKind::ALL.iter().position(|each| *each == kind).expect("an export kind");
-    window.perform(choose(Command::Export));
-    for _ in 0..place {
-        window.perform(key(Key::Down));
-    }
-    window.perform(key(Key::Enter));
-    window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(folder.display().to_string()) }));
+pub(super) fn export_into(reader: &mut UiDescriptionReader, kind: ExportKind, folder: &Path) {
+    reader.send(choose(Command::Export));
+    assert!(reader.click_subwindow_row(kind.label()), "Export offers {kind:?}");
+    reader.send(UiUserInput::Chosen(UiChosenPath { path: Some(folder.display().to_string()) }));
 }
 
 /// The window on a new set, whose song is one short clip on a built-in synth, so that its WAV export takes little time.
-fn short_song_window() -> UiWindow {
-    UiWindow::new(SetSession::new(fixtures::empty_set()))
+pub(super) fn short_song_reader() -> UiDescriptionReader {
+    UiDescriptionReader::of(UiWindow::new(SetSession::new(fixtures::empty_set())))
 }
 
 /// Each kind chosen in the Export dialog, then a folder chosen, writes the current song's export of that kind into the
@@ -68,17 +64,19 @@ fn short_song_window() -> UiWindow {
 #[test]
 fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
     for kind in ExportKind::ALL {
-        let mut window = short_song_window();
         let folder = empty_folder(DIALOG_FOLDER, kind);
         let set = folder.with_file_name(SHORT_SET);
-        window.session.document.save(&set).expect("the set saves");
-        export_into(&mut window, kind, &folder);
+        let mut document = fixtures::empty_set();
+        document.save(&set).expect("the set saves");
+        let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
+        export_into(&mut reader, kind, &folder);
         assert!(!files_in(&folder).is_empty(), "{kind:?} writes its files into the folder");
-        assert!(!window.session.status().is_refusal, "{kind:?} is not refused");
+        let session = &reader.window().session;
+        assert!(!session.status().is_refusal, "{kind:?} is not refused");
         let folder = folder.display().to_string();
-        let said = &window.session.status().text;
+        let said = &session.status().text;
         assert!(said.contains(kind.word()) && said.ends_with(&folder), "{kind:?} says {said}");
-        assert_eq!(window.session.document.path(), Some(set.as_path()), "no set is opened");
+        assert_eq!(session.document.path(), Some(set.as_path()), "no set is opened");
     }
 }
 
@@ -131,12 +129,12 @@ fn a_wav_export_started_while_another_runs_is_refused_and_the_one_running_writes
 #[test]
 fn two_wav_exports_of_the_same_song_sound_apart() {
     let kind = ExportKind::Wav;
-    let mut window = short_song_window();
+    let mut reader = short_song_reader();
     let exported: Vec<Vec<u8>> = FRESH_FOLDERS
         .into_iter()
         .map(|way| {
             let folder = empty_folder(way, kind);
-            export_into(&mut window, kind, &folder);
+            export_into(&mut reader, kind, &folder);
             let file = files_in(&folder).into_iter().next().expect("the WAV file");
             std::fs::read(folder.join(file)).expect("the WAV file reads")
         })

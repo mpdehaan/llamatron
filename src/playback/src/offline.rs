@@ -29,6 +29,7 @@ use llamatron_midi::{
 };
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
@@ -107,6 +108,8 @@ pub fn render_song(
         grid.columns.iter().filter(|column| !column.mute).map(|column| column.id).collect();
     let on_fluidsynth: Vec<TrackId> =
         sounding.iter().copied().filter(|track| plays_on_fluidsynth(document, *track)).collect();
+    let is_installed = fluidsynth_installed();
+    check_heard(document, &playing_clips(grid, &sounding), is_installed)?;
     let mut built_in = Vec::new();
     for track in sounding.iter().copied() {
         let Some(instrument) = instrument_of(track) else {
@@ -121,17 +124,14 @@ pub fn render_song(
             built_in.push((spec, timed));
         }
     }
-    let (through_fluidsynth, _) =
-        what_sounds(!on_fluidsynth.is_empty(), !built_in.is_empty(), fluidsynth_installed())?;
     // The FluidSynth tracks take the channels, submixers and effects that playing the song gives them.
     let routes = routes(document);
-    let fluid = if through_fluidsynth {
-        Some(FluidPart {
-            library: fluidsynth_library().ok_or_else(needs_fluidsynth)?,
-            midi: fluid_midi(grid, &on_fluidsynth, &routes)?,
-        })
-    } else {
-        None
+    let library = fluidsynth_library().filter(|_| is_installed && !on_fluidsynth.is_empty());
+    let fluid = match library {
+        Some(library) => {
+            Some(FluidPart { library, midi: fluid_midi(grid, &on_fluidsynth, &routes)? })
+        }
+        None => None,
     };
     let song_seconds = song_seconds(grid)?;
     let mixers = mixers_spec(document.song(), &fluid_channels(document.song(), &routes));
@@ -177,8 +177,7 @@ fn plays_on_fluidsynth(document: &Document, track: TrackId) -> bool {
     instrument_of(document, track).is_some_and(Instrument::uses_fluidsynth)
 }
 
-/// The current song's unmuted tracks whose instrument plays through FluidSynth, which a WAV export leaves silent where
-/// FluidSynth is not installed.
+/// The current song's unmuted tracks whose instrument plays through FluidSynth.
 pub fn fluidsynth_tracks(document: &Document) -> Vec<String> {
     unmuted_tracks_where(document, plays_on_fluidsynth)
 }
@@ -207,22 +206,29 @@ fn plays_on_built_in_synth(document: &Document, track: TrackId) -> bool {
     instrument_of(document, track).is_some_and(Instrument::is_built_in)
 }
 
-/// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the
-/// built-in synths' tracks, where there are any; refused where neither sounds. A track with no instrument is silent and
-/// asks nothing.
-fn what_sounds(
-    fluidsynth_tracks: bool,
-    built_in_tracks: bool,
-    installed: bool,
-) -> Result<(bool, bool), PlaybackError> {
-    let through_fluidsynth = fluidsynth_tracks && installed;
-    if through_fluidsynth || built_in_tracks {
-        return Ok((through_fluidsynth, built_in_tracks));
+/// The tracks among some that play a clip in the song; the others add no sound to a WAV export.
+fn playing_clips(grid: &ExportedSong, tracks: &[TrackId]) -> Vec<TrackId> {
+    let plays_clip = |track: &TrackId| grid.rows.iter().any(|row| row.clip_of(*track).is_some());
+    tracks.iter().copied().filter(plays_clip).collect()
+}
+
+/// Refused where a WAV export would leave tracks that play clips silent, saying how many need FluidSynth, which is not
+/// installed (3692, 3694), or would hold no sound, none of them playing through FluidSynth or a built-in synth.
+fn check_heard(
+    document: &Document,
+    playing: &[TrackId],
+    is_installed: bool,
+) -> Result<(), PlaybackError> {
+    let on_fluidsynth =
+        playing.iter().filter(|track| plays_on_fluidsynth(document, **track)).count();
+    if on_fluidsynth > 0 && !is_installed {
+        return Err(PlaybackError::new(counted(on_fluidsynth, errors::ERR_TRACKS_NOT_EXPORTED)));
     }
-    if fluidsynth_tracks {
-        return Err(needs_fluidsynth());
+    let has_built_in = playing.iter().any(|track| plays_on_built_in_synth(document, *track));
+    if on_fluidsynth == 0 && !has_built_in {
+        return Err(PlaybackError::new(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()));
     }
-    Err(PlaybackError::new(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()))
+    Ok(())
 }
 
 /// What the WAV export plays, as the backend's renderer takes it: the seed of its sound, the built-in tracks' sounds and
@@ -239,11 +245,6 @@ struct OfflineSong {
 struct FluidPart {
     library: PathBuf,
     midi: Vec<TimedMidi>,
-}
-
-/// Why a WAV export with FluidSynth tracks cannot play them.
-fn needs_fluidsynth() -> PlaybackError {
-    PlaybackError::new(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string())
 }
 
 /// The requests that tell the backend's renderer the song and render it: the mixers, each built-in track's sound and
@@ -446,39 +447,6 @@ mod tests {
         assert_eq!(chosen, PathBuf::from(given));
         let otherwise = chosen_soundfont(None, Some(home.into()));
         assert_eq!(otherwise, PathBuf::from(home).join(SOUNDFONT));
-    }
-
-    #[test]
-    fn built_in_tracks_export_without_fluidsynth_and_its_tracks_stay_silent() {
-        let (fluidsynth_tracks, built_in_tracks, installed) = (true, true, false);
-        assert_eq!(what_sounds(fluidsynth_tracks, built_in_tracks, installed), Ok((false, true)));
-        let only_built_in = (false, true, false);
-        assert_eq!(
-            what_sounds(only_built_in.0, only_built_in.1, only_built_in.2),
-            Ok((false, true))
-        );
-    }
-
-    #[test]
-    fn fluidsynth_tracks_sound_where_it_is_installed() {
-        let (fluidsynth_tracks, built_in_tracks, installed) = (true, false, true);
-        assert_eq!(what_sounds(fluidsynth_tracks, built_in_tracks, installed), Ok((true, false)));
-    }
-
-    #[test]
-    fn an_export_where_nothing_can_sound_is_refused_saying_why() {
-        let (fluidsynth_tracks, built_in_tracks, installed) = (true, false, false);
-        let only_fluidsynth_missing = what_sounds(fluidsynth_tracks, built_in_tracks, installed);
-        assert_eq!(
-            only_fluidsynth_missing.map_err(PlaybackError::into_message),
-            Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string())
-        );
-        let (fluidsynth_tracks, built_in_tracks, installed) = (false, false, true);
-        let no_instrument_sounds = what_sounds(fluidsynth_tracks, built_in_tracks, installed);
-        assert_eq!(
-            no_instrument_sounds.map_err(PlaybackError::into_message),
-            Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
-        );
     }
 
     /// A stereo sound at full level for a song of some seconds, ringing on for some seconds more.

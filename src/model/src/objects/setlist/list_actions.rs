@@ -17,10 +17,8 @@ use crate::objects::rename::step_kind;
 pub enum UsedItemDeletion {
     /// Refused until nothing uses the item.
     Refused,
-    /// The item is taken out of everything that uses it, the question listing what it is taken out of.
+    /// The item is taken out of everything that uses it, the question counting what does (3455 A, 3690 A).
     TakenOut,
-    /// The item is taken out of every clip that plays it, the question counting the clips (3455 A).
-    TakenOutOfClips,
 }
 
 /// Every action, in the order a page offers them: a list adds at its end, and renames, copies, deletes, moves and
@@ -86,10 +84,10 @@ impl Setlist {
     /// uses it. An item nothing uses is deleted without a question (3456). A pattern is used where a clip of any song
     /// plays it: the patterns every song shares (Global) are not built yet, so no pattern is used by being global.
     pub fn deletion_of_used(section: &str) -> UsedItemDeletion {
-        match (section, step_kind(section)) {
-            (SetSectionWords::PATTERNS, _) => UsedItemDeletion::TakenOutOfClips,
-            (_, Some(_)) => UsedItemDeletion::TakenOut,
-            (_, None) => UsedItemDeletion::Refused,
+        if section == SetSectionWords::PATTERNS || step_kind(section).is_some() {
+            UsedItemDeletion::TakenOut
+        } else {
+            UsedItemDeletion::Refused
         }
     }
 

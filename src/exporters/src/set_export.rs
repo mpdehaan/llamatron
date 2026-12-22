@@ -13,9 +13,6 @@ use llamatron_strings::text::{cli, fill};
 use crate::constants::export_kinds::ExportKind;
 use crate::error::ExportError;
 
-/// The mark in a kind's files' pattern that stands for the part each of its files names differently.
-const ANY_PART: char = '*';
-
 /// An export of every song of a set file: the set, the kind, the folder named, none for the set's own, and whether an
 /// earlier export there is written over.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,9 +36,9 @@ impl SetExport {
         let mut lines = Vec::new();
         for song in songs {
             document.select_song(&song);
-            let shown = self.kind.shown_path(&document, &folder);
-            if !self.replace && has_files_like(&shown) {
-                let path = shown.display().to_string();
+            let existing = self.kind.existing(&document, &folder);
+            if let Some(existing) = existing.filter(|_| !self.replace) {
+                let path = existing.display().to_string();
                 let words = [(fill::PATH, path.as_str().into())];
                 return Err(ExportError::new(named(cli::ERR_CLI_FILE_EXISTS, &words)));
             }
@@ -63,20 +60,4 @@ fn beside(set: &Path) -> PathBuf {
         Some(folder) if !folder.as_os_str().is_empty() => folder.to_path_buf(),
         _ => PathBuf::from("."),
     }
-}
-
-/// Whether a kind's file, or a file its files' pattern matches, is in its folder.
-fn has_files_like(shown: &Path) -> bool {
-    let (Some(folder), Some(pattern)) = (shown.parent(), shown.file_name()) else {
-        return false;
-    };
-    let pattern = pattern.to_string_lossy();
-    let Some((start, end)) = pattern.split_once(ANY_PART) else {
-        return shown.exists();
-    };
-    let Ok(entries) = std::fs::read_dir(folder) else { return false };
-    entries.filter_map(Result::ok).any(|entry| {
-        let name = entry.file_name().to_string_lossy().to_string();
-        name.starts_with(start) && name.ends_with(end)
-    })
 }

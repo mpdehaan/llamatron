@@ -4,14 +4,17 @@
 
 mod adding;
 mod adding_groups;
+mod arrange_deleting;
 mod artwork;
 mod deleting;
 mod dialog_keys;
 mod effect_slots;
+mod export_questions;
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
 mod fracture;
+mod generator_uses;
 mod global_tab;
 mod head_fields;
 mod home;
@@ -31,6 +34,7 @@ mod ramp_lengths;
 mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;
+mod silent_tracks;
 mod sound_picker;
 mod tab_keys;
 mod track_halves;

@@ -384,7 +384,7 @@ fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cel
     undo_to(&mut window, &before);
     let place = cell(&window, with_clip, track);
     put(&mut window, place);
-    press_keys(&mut window, &[Key::Backspace, Key::Enter]);
+    press_keys(&mut window, &[Key::Backspace]);
     assert!(!has_clip(&window, with_clip, track));
     undo_to(&mut window, &before);
 }

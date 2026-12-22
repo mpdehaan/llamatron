@@ -25,13 +25,22 @@ pub enum ExportKind {
     Wav,
 }
 
+/// Whether a person is asked before an export of a kind is written over an earlier one.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Overwriting {
+    /// Asked, since a person works in the file after it is exported.
+    Asks,
+    Unasked,
+}
+
 /// A kind of export as the table holds it: its key, its command, the file it writes, by the song's name, or its files'
-/// pattern where it writes several, and the word the status names it by.
+/// pattern where it writes several, the word the status names it by, and whether writing over one asks first.
 struct ExportRow {
     key: &'static str,
     command: Command,
     files: &'static str,
     word: &'static str,
+    overwriting: Overwriting,
 }
 
 impl ExportKind {
@@ -58,42 +67,51 @@ impl ExportKind {
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {
-        let (key, command, files, word) = match self {
+        let (key, command, files, word, overwriting) = match self {
             ExportKind::LiveSet => (
                 keys::LIVE_SET,
                 Command::ExportLiveSet,
                 name_templates::LIVE_SET_FILE,
                 ExportWord::LIVE_SET,
+                Overwriting::Asks,
             ),
             ExportKind::Stems => (
                 keys::STEMS,
                 Command::ExportStems,
                 name_templates::MIDI_STEM_FILES,
                 ExportWord::STEMS,
+                Overwriting::Unasked,
             ),
             ExportKind::Multitrack => (
                 keys::MULTITRACK,
                 Command::ExportMultitrack,
                 name_templates::MIDI_SONG_FILE,
                 ExportWord::MULTITRACK,
+                Overwriting::Unasked,
             ),
             ExportKind::Clips => (
                 keys::CLIPS,
                 Command::ExportClips,
                 name_templates::MIDI_CLIP_FILES,
                 ExportWord::CLIPS,
+                Overwriting::Unasked,
             ),
             ExportKind::GeneralMidi => (
                 keys::GENERAL_MIDI,
                 Command::ExportGeneralMidi,
                 name_templates::MIDI_GM_FILE,
                 ExportWord::GENERAL_MIDI,
+                Overwriting::Unasked,
             ),
-            ExportKind::Wav => {
-                (keys::WAV, Command::ExportWav, name_templates::WAV_FILE, ExportWord::WAV)
-            }
+            ExportKind::Wav => (
+                keys::WAV,
+                Command::ExportWav,
+                name_templates::WAV_FILE,
+                ExportWord::WAV,
+                Overwriting::Unasked,
+            ),
         };
-        ExportRow { key, command, files, word }
+        ExportRow { key, command, files, word, overwriting }
     }
 
     /// The word the status names the kind by, after an export of it.
@@ -109,6 +127,11 @@ impl ExportKind {
     /// The command that exports the kind.
     pub const fn command(self) -> Command {
         self.row().command
+    }
+
+    /// Whether a person is asked before an export of the kind is written over an earlier one (3691 A).
+    pub fn asks_before_overwriting(self) -> bool {
+        self.row().overwriting == Overwriting::Asks
     }
 
     /// The kind as the Export dialog names it: its command's text.
