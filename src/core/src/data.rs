@@ -21,6 +21,11 @@ pub enum Data {
     Map(Vec<(Data, Data)>),
 }
 
+/// The place of a mapping's text key among its pairs, or None where the mapping has no such key.
+fn place_of(pairs: &[(Data, Data)], key: &str) -> Option<usize> {
+    pairs.iter().position(|(found, _)| matches!(found, Data::Text(text) if text == key))
+}
+
 impl Data {
     pub fn text(value: &str) -> Data {
         Data::Text(value.to_string())
@@ -29,10 +34,7 @@ impl Data {
     /// A mapping's value under a text key, or None.
     pub fn get(&self, key: &str) -> Option<&Data> {
         match self {
-            Data::Map(pairs) => pairs
-                .iter()
-                .find(|(found, _)| matches!(found, Data::Text(text) if text == key))
-                .map(|(_, value)| value),
+            Data::Map(pairs) => place_of(pairs, key).map(|place| &pairs[place].1),
             _ => None,
         }
     }
@@ -122,11 +124,8 @@ impl Data {
     /// Set a mapping's value under a text key, in place where the key is there, at the end where it is not.
     pub fn set(&mut self, key: &str, value: Data) {
         if let Data::Map(pairs) = self {
-            match pairs
-                .iter_mut()
-                .find(|(found, _)| matches!(found, Data::Text(text) if text == key))
-            {
-                Some(pair) => pair.1 = value,
+            match place_of(pairs, key) {
+                Some(place) => pairs[place].1 = value,
                 None => pairs.push((Data::text(key), value)),
             }
         }
@@ -144,9 +143,7 @@ impl Data {
     /// Take a mapping's value away under a text key.
     pub fn remove(&mut self, key: &str) -> Option<Data> {
         let Data::Map(pairs) = self else { return None };
-        let place =
-            pairs.iter().position(|(found, _)| matches!(found, Data::Text(text) if text == key))?;
-        Some(pairs.remove(place).1)
+        Some(pairs.remove(place_of(pairs, key)?).1)
     }
 
     /// The value as Python's str() writes it, for a message: text as it is, the rest as repr() writes it.
