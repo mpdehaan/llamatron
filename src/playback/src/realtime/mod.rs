@@ -13,6 +13,8 @@ pub mod player;
 pub mod preview;
 pub mod score;
 #[cfg(feature = "testing")]
+pub(crate) mod sent_events;
+#[cfg(feature = "testing")]
 pub mod test_clock;
 pub mod timeline;
 pub mod transport;

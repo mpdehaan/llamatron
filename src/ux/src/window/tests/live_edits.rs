@@ -4,8 +4,18 @@
 //! An edit made while the song plays, as a person hears it: an edit of an instrument's sound at once, at the window's
 //! next tick, the song not rendered again; an edit of the music once the set has stayed unchanged for the settle.
 
+use std::collections::BTreeSet;
+
 use llamatron_document::testing::found::track_named;
+use llamatron_model::addresses::SongRef;
 use llamatron_model::commands::command::Command;
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::{scene, song};
+use llamatron_playback::realtime::test_clock::TestClock;
+use llamatron_playback::realtime::timeline::{
+    CONTROL_CHANGE, FADE_COARSE, FADE_FINE, TEMPO_COARSE, TEMPO_FINE,
+};
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::{synth_spec, SetGiven};
 use llamatron_session::input::key::Key;
@@ -18,7 +28,11 @@ use crate::testing::constants::TEST_TRACK;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
+use crate::window::tests::on_a_clock::{
+    edit, play_on, playing_on_clock, FIRST, FIRST_SCENE, SECOND,
+};
 use crate::window::tests::{choose, without_its_scales};
+use crate::window::UiWindow;
 
 /// The window on the tests' set, its song playing from Arrange.
 fn playing() -> UiDescriptionReader {
@@ -31,6 +45,126 @@ fn playing() -> UiDescriptionReader {
 /// How many scores the song's playing has made, the play's own and each rendering again.
 fn scores_made(reader: &UiDescriptionReader) -> usize {
     reader.window().session.playback.transport().scores_made()
+}
+
+/// Clock steps into the first scene's first bar, and from there into its third, past the moment an edit made in the
+/// first is heard.
+const IN_THE_FIRST_BAR: usize = 10;
+const TO_THE_THIRD_BAR: usize = 25;
+/// The bars the first scene fades in over, from silence.
+const FADE_BARS: &str = "8";
+const SILENCE: &str = "0";
+/// The tempo an edit sets, in quarter notes a minute, slower than the tests' song's.
+const SLOWER: &str = "100";
+/// The name of the scene an edit adds.
+const NEW_SCENE: &str = "new scene";
+/// The two controllers a value is told in, its coarse and its fine part.
+const PARTS: usize = 2;
+
+/// The window's ticks after the set has stayed unchanged for the settle, the clock standing still.
+fn settle(window: &mut UiWindow) {
+    window.tick();
+    std::thread::sleep(LIVE_SETTLE);
+    window.tick();
+}
+
+/// The value the tests' track's sound was last told of each controller, by the clock now.
+fn told(
+    (window, clock): &(UiWindow, TestClock),
+    controllers: [i64; PARTS],
+) -> [Option<i64>; PARTS] {
+    let track = track_named(window.session.document.song(), TEST_TRACK).expect("the track");
+    let sent = window.session.playback.transport().sent_events();
+    controllers.map(|number| {
+        let told = sent.iter().filter(|event| {
+            event.tag.track == track
+                && event.kind == CONTROL_CHANGE
+                && event.number == number
+                && event.seconds <= clock.seconds()
+        });
+        told.max_by(|a, b| a.seconds.total_cmp(&b.seconds)).map(|event| event.value)
+    })
+}
+
+/// A scene's fade in taken away while the scene fades in leaves its tracks as loud as with no fade, from the moment
+/// the edit is heard.
+#[test]
+fn a_fade_taken_away_while_it_sounds_leaves_the_track_at_full_gain() {
+    let gain = [FADE_COARSE, FADE_FINE];
+    let mut plain = playing_on_clock(|_| {});
+    play_on(&mut plain, IN_THE_FIRST_BAR);
+    let mut faded = playing_on_clock(|window| {
+        edit(window, &FIRST_SCENE, scene::FADE_IN.start.id(), FieldEdit::Type(SILENCE));
+        edit(window, &FIRST_SCENE, scene::FADE_IN.over.id(), FieldEdit::Type(FADE_BARS));
+    });
+    play_on(&mut faded, IN_THE_FIRST_BAR);
+    assert_ne!(told(&faded, gain), told(&plain, gain), "the scene fades in");
+    edit(&mut faded.0, &FIRST_SCENE, scene::FADE_IN.over.id(), FieldEdit::Clear);
+    settle(&mut faded.0);
+    play_on(&mut faded, TO_THE_THIRD_BAR);
+    assert_eq!(told(&faded, gain), told(&plain, gain), "the track is at full gain");
+}
+
+/// The tempo changed while the song plays is told to the sounds that play, whose modulators and echoes follow it, as
+/// it is to those of a song played at that tempo.
+#[test]
+fn a_tempo_changed_while_the_song_plays_is_told_to_its_sounds() {
+    let tempo = [TEMPO_COARSE, TEMPO_FINE];
+    let slow_down = |window: &mut UiWindow| {
+        edit(window, &SongRef, song::TEMPO.id(), FieldEdit::Type(SLOWER));
+    };
+    let mut slow = playing_on_clock(slow_down);
+    play_on(&mut slow, IN_THE_FIRST_BAR);
+    let mut slowed = playing_on_clock(|_| {});
+    play_on(&mut slowed, IN_THE_FIRST_BAR);
+    slow_down(&mut slowed.0);
+    settle(&mut slowed.0);
+    play_on(&mut slowed, TO_THE_THIRD_BAR);
+    assert_eq!(told(&slowed, tempo), told(&slow, tempo), "the track's sound is told");
+}
+
+/// A track moved below the others while the song plays leaves each track on the channel it plays through, so that none
+/// is heard through another's sound.
+#[test]
+fn a_track_moved_while_the_song_plays_leaves_every_track_its_sound() {
+    let mut playing = playing_on_clock(|_| {});
+    play_on(&mut playing, IN_THE_FIRST_BAR);
+    let channels = |window: &UiWindow| -> BTreeSet<(TrackId, i64)> {
+        let sent = window.session.playback.transport().sent_events();
+        sent.iter().map(|event| (event.tag.track, event.channel)).collect()
+    };
+    let before = channels(&playing.0);
+    let document = &mut playing.0.session.document;
+    let track = track_named(document.song(), TEST_TRACK).expect("the track");
+    let name = document.current_song_name().to_string();
+    document.change_set(|setlist| {
+        let song = setlist.song_mut(&name).expect("the song");
+        assert!(song.move_track_before(track, None), "the track moves");
+    });
+    settle(&mut playing.0);
+    play_on(&mut playing, TO_THE_THIRD_BAR);
+    assert_eq!(channels(&playing.0), before);
+}
+
+/// A scene inserted above the one that plays, and another launched at once, before the edit has settled: the one that
+/// plays is still the one shown playing.
+#[test]
+fn a_launch_right_after_an_edit_knows_the_scene_that_plays() {
+    let mut playing = playing_on_clock(|_| {});
+    play_on(&mut playing, IN_THE_FIRST_BAR);
+    let (window, _) = &mut playing;
+    let document = &mut window.session.document;
+    let track = track_named(document.song(), TEST_TRACK).expect("the track");
+    let name = document.current_song_name().to_string();
+    document.change_set(|setlist| {
+        let song = setlist.song_mut(&name).expect("the song");
+        song.add_scene(FIRST, NEW_SCENE);
+    });
+    let launched = SECOND + 1;
+    let session = &mut window.session;
+    let answer = session.playback.play_clip(&session.document, launched, track);
+    answer.expect("the clip is launched");
+    assert_eq!(window.session.playback.transport().playing_scenes(), [SECOND]);
 }
 
 /// The window's ticks after the set has stayed unchanged for the settle.
@@ -74,9 +208,7 @@ fn an_edit_that_cannot_be_heard_while_playing_says_the_plain_reason() {
     window.perform(choose(Command::Play));
     assert!(window.is_playing(), "Play plays the song");
     let reason = without_its_scales(&mut window);
-    window.tick();
-    std::thread::sleep(LIVE_SETTLE);
-    window.tick();
+    settle(&mut window);
     let said = named(MSG_LIVE_EDIT_NOT_HEARD, &[(fill::PROBLEM, reason.as_str().into())]);
     assert_eq!(window.session.status().text, said);
 }

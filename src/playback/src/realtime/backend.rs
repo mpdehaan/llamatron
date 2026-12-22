@@ -32,6 +32,8 @@ use crate::error::PlaybackError;
 use crate::offline::{fluidsynth_path, soundfont_path};
 use crate::realtime::player::Sender;
 #[cfg(feature = "testing")]
+use crate::realtime::sent_events::SentEvents;
+#[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
 
@@ -138,6 +140,8 @@ pub struct BackendSender {
     /// The clock a test runs the timeline on in place of the time since the sender started.
     #[cfg(feature = "testing")]
     test_clock: Option<TestClock>,
+    #[cfg(feature = "testing")]
+    sent_events: SentEvents,
 }
 
 /// The built-in synths' and FluidSynth's latest load report: the share of the time the audio callback was busy, as the
@@ -212,6 +216,8 @@ impl BackendSender {
             load: Arc::new(SynthLoad::default()),
             #[cfg(feature = "testing")]
             test_clock: None,
+            #[cfg(feature = "testing")]
+            sent_events: SentEvents::default(),
         };
         if !ready {
             sender.close();
@@ -294,6 +300,12 @@ impl BackendSender {
     #[cfg(feature = "testing")]
     pub fn sent_sound(&self, port: &str, channel: i64) -> Option<&Data> {
         self.sounds.get(&(port.to_string(), channel))
+    }
+
+    /// The events it was given to send and has not been told to forget, for a test of what is heard.
+    #[cfg(feature = "testing")]
+    pub(crate) fn sent_events(&self) -> &[TimelineEvent] {
+        self.sent_events.as_slice()
     }
 
     /// Give the built-in ports' channels their sounds, sending only what changed.
@@ -387,6 +399,8 @@ impl BackendSender {
 
 impl Sender for BackendSender {
     fn add(&mut self, events: Vec<TimelineEvent>) {
+        #[cfg(feature = "testing")]
+        self.sent_events.add(&events);
         let mut sent = Vec::with_capacity(events.len());
         for event in &events {
             let Some(port) = self.places.get(&event.port).copied() else {
@@ -407,16 +421,22 @@ impl Sender for BackendSender {
     }
 
     fn forget(&mut self, tag: &ClipTag, after: f64) {
+        #[cfg(feature = "testing")]
+        self.sent_events.forget(tag, after);
         let tag = self.tag_number(tag);
         self.send(LiveRequest::Forget { tag, after });
     }
 
     fn stop_tag(&mut self, tag: &ClipTag) {
+        #[cfg(feature = "testing")]
+        self.sent_events.forget(tag, self.now());
         let tag = self.tag_number(tag);
         self.send(LiveRequest::StopTag(tag));
     }
 
     fn stop_all(&mut self) {
+        #[cfg(feature = "testing")]
+        self.sent_events.forget_all(self.now());
         self.send(LiveRequest::StopAll);
     }
 }

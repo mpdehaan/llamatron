@@ -31,6 +31,7 @@ mod listening;
 mod live_edits;
 mod looping;
 mod lost_outputs;
+mod on_a_clock;
 mod page_walk;
 mod pages;
 mod path;

@@ -305,11 +305,6 @@ impl Player {
         &self.score
     }
 
-    /// Take a score rendered afresh, which the next launch plays from; what plays already keeps its events.
-    pub(crate) fn set_score(&mut self, score: PlayableSong) {
-        self.score = score;
-    }
-
     /// Play the song from its first scene; when it starts.
     pub fn play_song(&mut self, sender: &mut dyn Sender, now: f64) -> f64 {
         self.play_scene(sender, now, FIRST_SCENE)

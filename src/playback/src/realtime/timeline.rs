@@ -118,6 +118,17 @@ pub struct TimelineEvent {
 }
 
 impl TimelineEvent {
+    /// Whether it sets something that stays as it is set until the next that sets it: a program or a controller's value,
+    /// not a clip's start.
+    pub(crate) fn sets_a_value(&self) -> bool {
+        self.kind == PROGRAM_CHANGE || (self.kind == CONTROL_CHANGE && self.number != SCENE_STARTED)
+    }
+
+    /// Whether it sets what another sets: the program, or the same controller's value.
+    pub(crate) fn sets_the_same(&self, other: &TimelineEvent) -> bool {
+        self.kind == other.kind && (self.kind == PROGRAM_CHANGE || self.number == other.number)
+    }
+
     /// What the timeline is ordered by: time, and at one time a note's end and a program change before anything else,
     /// so that a note ending and the next starting at one time never overlap, and a controller before a note starting.
     pub(crate) fn sort_key(&self) -> (Rational, InstantPlace) {

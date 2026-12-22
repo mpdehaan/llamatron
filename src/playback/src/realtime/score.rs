@@ -273,8 +273,9 @@ impl PlayableSong {
             && self.clip_events(scene, track) == old.clip_events(old_scene, old_track)
     }
 
-    /// A clip's events as a replay plays them, leaving out those before its after and the note offs of notes that
-    /// started before it, for a clip whose notes change while it plays.
+    /// A clip's events as a replay plays them, for a clip whose notes change while it plays: at its after the program and
+    /// the value of each controller sent last before it, such as a fade's gain and the tempo, then the events from it on,
+    /// without the note offs of notes that started before it.
     pub(crate) fn events_from(
         &self,
         scene: usize,
@@ -282,6 +283,12 @@ impl PlayableSong {
         replay: Replay<'_>,
     ) -> Vec<TimelineEvent> {
         let Replay { start, tag, after } = replay;
+        let moved_to = |event: &TimelineEvent, seconds: f64| TimelineEvent {
+            seconds,
+            tag: tag.clone(),
+            ..event.clone()
+        };
+        let mut values: Vec<TimelineEvent> = Vec::new();
         let mut events = Vec::new();
         let mut started_before: Vec<(String, i64, i64)> = Vec::new();
         for event in self.clip_events(scene, track) {
@@ -292,6 +299,9 @@ impl PlayableSong {
                     started_before.push(key);
                 } else if event.kind == NOTE_OFF {
                     started_before.retain(|held| *held != key);
+                } else if event.sets_a_value() {
+                    values.retain(|value| !value.sets_the_same(event));
+                    values.push(moved_to(event, after));
                 }
                 continue;
             }
@@ -299,12 +309,10 @@ impl PlayableSong {
                 started_before.retain(|held| *held != key);
                 continue;
             }
-            let mut moved = event.clone();
-            moved.seconds = seconds;
-            moved.tag = tag.clone();
-            events.push(moved);
+            events.push(moved_to(event, seconds));
         }
-        events
+        values.extend(events);
+        values
     }
 
     /// The scene's row playing at a moment counted from the scene's start, and its place among the scene's rows.
