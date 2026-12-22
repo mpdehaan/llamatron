@@ -4,6 +4,7 @@
 //! The tempo a scene plays at: its own or the song's, and the ramps into and out of it across its whole play.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::kinds::length::LengthKind;
 use llamatron_model::objects::scene::{self, Scene};
@@ -47,52 +48,21 @@ struct TempoRamp {
 
 /// Whether either of a scene's tempo ramps changes its tempo.
 pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
-    let base = tempo_in(scene, song);
-    [StoredRamp::coming_in(scene), StoredRamp::going_out(scene)]
-        .into_iter()
-        .any(|written| tempo_ramp(&written, base).is_some())
+    tempo_ramps(scene, tempo_in(scene, song)).iter().any(Option::is_some)
 }
 
-/// A scene's tempo ramp one way as the scene holds it: its ends as percentages of the song's tempo, and its length in
-/// its kind's unit.
-struct StoredRamp {
-    start: Option<Rational>,
-    end: Option<Rational>,
-    over: Option<Rational>,
-    over_kind: LengthKind,
-}
-
-impl StoredRamp {
-    fn coming_in(scene: &Scene) -> StoredRamp {
-        StoredRamp {
-            start: scene.own(&scene::TEMPO_IN.start),
-            end: scene.own(&scene::TEMPO_IN.end),
-            over: scene.own(&scene::TEMPO_IN.over),
-            over_kind: *scene::TEMPO_IN.over.kind(),
-        }
-    }
-
-    fn going_out(scene: &Scene) -> StoredRamp {
-        StoredRamp {
-            start: scene.own(&scene::TEMPO_OUT.start),
-            end: scene.own(&scene::TEMPO_OUT.end),
-            over: scene.own(&scene::TEMPO_OUT.over),
-            over_kind: *scene::TEMPO_OUT.over.kind(),
-        }
-    }
-}
-
-fn tempo_ramp(written: &StoredRamp, base: Rational) -> Option<TempoRamp> {
-    let (over, over_kind) = (written.over?, written.over_kind);
-    let (start, end) = (written.start, written.end);
-    if start.is_none() && end.is_none() {
-        return None;
-    }
-    Some(TempoRamp {
-        start: start.and_then(|start| scaled_tempo(base, start)).map(|tempo| tempo.to_float()),
-        end: end.and_then(|end| scaled_tempo(base, end)).map(|tempo| tempo.to_float()),
-        over,
-        over_kind,
+/// A scene's tempo ramps in and out, their ends percentages of the tempo it plays at, each None where it changes nothing.
+fn tempo_ramps(scene: &Scene, base: Rational) -> [Option<TempoRamp>; PAIR] {
+    let scaled = |percent: Option<Rational>| Some(scaled_tempo(base, percent?)?.to_float());
+    [&scene::TEMPO_IN, &scene::TEMPO_OUT].map(|declared| {
+        let over = scene.own(&declared.over)?;
+        let (start, end) = (scene.own(&declared.start), scene.own(&declared.end));
+        (start.is_some() || end.is_some()).then(|| TempoRamp {
+            start: scaled(start),
+            end: scaled(end),
+            over,
+            over_kind: *declared.over.kind(),
+        })
     })
 }
 
@@ -169,10 +139,7 @@ impl<'a> SongRealizer<'a> {
     ) -> Rendered<Option<Vec<(Rational, f64)>>> {
         let played = scene.scene;
         let base = tempo_in(played, self.song);
-        let (ramp_in, ramp_out) = (
-            tempo_ramp(&StoredRamp::coming_in(played), base),
-            tempo_ramp(&StoredRamp::going_out(played), base),
-        );
+        let [ramp_in, ramp_out] = tempo_ramps(played, base);
         if ramp_in.is_none() && ramp_out.is_none() {
             return Ok(None);
         }
