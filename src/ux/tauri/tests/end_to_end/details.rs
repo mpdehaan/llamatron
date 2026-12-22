@@ -254,9 +254,10 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut Ui
     let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
 }
 
-/// On a track's page, its cursor on a field of a page with other tabs, where the legend shows Next tab's PgUp/PgDn
-/// among its keys: at the window's least size, from the glass's first type size to its largest, every key of the legend
-/// shows its keys and its whole title (layout rule 35), the legend going onto further lines rather than cutting one.
+/// On a track's page, its cursor on a field of a page with other tabs, where the legend shows Next tab's
+/// Tab/Shift+Tab among its keys: at the window's least size, from the glass's first type size to its largest, every
+/// key of the legend shows its keys and its whole title (layout rule 35), the legend going onto further lines rather
+/// than cutting one.
 fn every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour: &mut UiTour) {
     let next_tab = tour.door_window(|window| window.availability(Command::SwitchTab));
     tour.expect(

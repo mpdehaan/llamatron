@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! L on Arrange loops what the cursor is on (LOOP-1.1): a scene's name every clip of the scene together, a clip on its
-//! own whether or not it plays, the corner the whole song; first stopping whatever plays; nothing on an empty cell.
+//! own whether or not it plays, the corner the whole song; nothing on an empty cell; and stops whatever plays, wherever
+//! the cursor is (4006).
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::marks;
@@ -69,15 +70,26 @@ fn l_on_a_clip_loops_it_alone_though_nothing_plays() {
     assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
 }
 
+/// While the song plays, L stops it wherever Arrange's cursor is, on a scene's name, a track's name or a `+` alike, and
+/// pressed again on a scene's name loops the scene.
 #[test]
-fn l_while_the_song_plays_stops_it_and_loops_the_scene() {
+fn l_while_something_plays_stops_it_and_l_again_loops_the_scene() {
     let (mut window, arrange) = wizard_window();
-    window.perform(key(Key::Space));
-    assert!(window.is_playing(), "the song plays");
-    on_place(&mut window, Focus::SceneHeader(arrange.scenes[SCENE].header.id));
+    let scene = Focus::SceneHeader(arrange.scenes[SCENE].header.id);
+    let track = window.session.document.song().track_ids()[0];
+    let name = Focus::TrackHeader { track, half: TrackHalf::Track };
+    for place in [name, Focus::AddScene, scene] {
+        on_place(&mut window, Focus::Corner);
+        window.perform(key(Key::Space));
+        assert!(window.is_playing(), "the song plays");
+        on_place(&mut window, place.clone());
+        window.perform(key(LOOP_KEY));
+        assert!(!window.is_playing(), "L stops the song on {place:?}");
+    }
     window.perform(key(LOOP_KEY));
-    assert!(window.is_playing(), "the loop plays in the song's place");
-    assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
+    assert!(window.is_playing(), "L again loops the scene");
+    window.perform(key(LOOP_KEY));
+    assert!(!window.is_playing(), "and L stops the loop");
 }
 
 #[test]

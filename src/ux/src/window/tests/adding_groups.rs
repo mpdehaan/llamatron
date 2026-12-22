@@ -10,6 +10,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::shown::{section_heading, SectionState};
 use llamatron_strings::text::errors::{ERR_NAME_IN_USE, ERR_NAME_RESERVED};
 use llamatron_strings::text::messages::MSG_NEW_GROUP_PROMPT;
@@ -17,7 +18,7 @@ use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::window::input::UiClickCount;
 
 /// A pattern of the tests' set, the group it stands in, and the name of the group added.
 mod test_names {
@@ -42,10 +43,9 @@ fn on_selected_pattern() -> UiDescriptionReader {
     reader
 }
 
-/// The foot's Add Group pressed, as the page sends its button, and a name typed into the box it asks with, then
-/// ENTER.
+/// The foot's Add Group clicked, and a name typed into the box it asks with, then ENTER.
 fn add_group(reader: &mut UiDescriptionReader, name: &str) {
-    reader.send(UiUserInput::Action(UiChosenAction { action: Command::AddGroup }));
+    reader.click_button(KeyRegion::List, Command::AddGroup);
     assert_eq!(reader.subwindow_title(), Some(MSG_NEW_GROUP_PROMPT), "the new group's name asked");
     assert!(reader.type_in_box(name));
     reader.press(Key::Enter);

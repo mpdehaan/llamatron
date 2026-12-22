@@ -184,6 +184,12 @@ impl UiWindow {
         true
     }
 
+    /// Whether the cell under the cursor of the pattern's drawing takes a key.
+    pub(crate) fn is_taken_by_cell(&self, key: Key) -> bool {
+        let shown = self.shown_pattern();
+        shown.is_some_and(|shown| shown.page(&self.session.document).cell_act(key, "").is_some())
+    }
+
     /// A key on the cell under the grid's cursor: what the session says the cell does with it, made as one undo step;
     /// false for a key the cell takes nothing from.
     pub(crate) fn press_on_cell(&mut self, shown: &UiShownPattern, key: Key) -> bool {
@@ -251,13 +257,19 @@ impl UiWindow {
     }
 
     /// Whether Remove step acts: on a setting's own editor, where its row has more than its fewest steps; on the Grid
-    /// tab, where the steps' cursor is not on a drum's notes and the pattern has more than one step.
+    /// tab, where the pattern has more than one step.
     pub(crate) fn can_remove_step(&self) -> bool {
         let shown = self.shown_pattern();
         self.can_remove_own_step()
             || shown.is_some_and(|shown| {
                 shown.tab == tabs::GRID && shown.page(&self.session.document).can_remove_step()
             })
+    }
+
+    /// Whether the steps' cursor is on a drum's notes, where every note's letter writes its note.
+    pub(crate) fn is_on_drum_notes(&self) -> bool {
+        self.shown_pattern()
+            .is_some_and(|shown| shown.page(&self.session.document).is_on_drum_notes())
     }
 
     /// I or D: the model's Insert step or Remove step run on the cursor's step.

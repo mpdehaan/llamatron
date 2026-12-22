@@ -18,6 +18,7 @@ use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_strings::marks;
 
+use super::arrange_edits_tests::BLANK_PATTERN_KEYS;
 use super::pattern_edits_tests::{down_into_drawing, operated, press, set};
 use super::tests::choose;
 use super::*;
@@ -26,7 +27,6 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
-const BLANK_PATTERN_KEY: Key = Key::Character('b');
 const HEAR_VOICE_KEY: Key = Key::Character('h');
 pub(super) const INSTRUMENT_KEY: Key = Key::Character('i');
 
@@ -42,7 +42,7 @@ const BACKSPACE_KEY: Key = Key::Backspace;
 const KIT_KEYS: [(Key, &Operation); 3] =
     [(SPACE_KEY, &PUT_OR_TAKE_HIT), (Key::Character(']'), &RAISE_HIT), (BACKSPACE_KEY, &ERASE_HIT)];
 
-/// The window on a new set, a blank pattern made by B on its kit track's first cell and opened on its Kit tab, the
+/// The window on a new set, a blank pattern made by ENTER on its kit track's first cell and opened on its Kit tab, the
 /// cursor put in its grid by Down from the tab.
 pub(super) fn on_kit() -> UiWindow {
     let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));
@@ -52,8 +52,8 @@ pub(super) fn on_kit() -> UiWindow {
     let track = kits.next().expect("a new set has a kit track");
     let scene = song.scenes()[0].id();
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Clip { track, scene });
-    press(&mut window, &[BLANK_PATTERN_KEY]);
-    assert!(window.page_address().is_pattern(), "B opens the new kit pattern");
+    press(&mut window, &BLANK_PATTERN_KEYS);
+    assert!(window.page_address().is_pattern(), "the new kit pattern's page opens");
     down_into_drawing(&mut window, tabs::KIT);
     window
 }

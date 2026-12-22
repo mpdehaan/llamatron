@@ -10,8 +10,12 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo
-- `C` Copy · `X` Cut · `V` Paste · `Bksp` Delete, where the cursor is on something they act on (a page's own key of the
-  same letter comes first)
+- `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
+  the songs' dropdown, Arrange); `Cmd+N` is New set
+- `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a
+  text box, `Ctrl+C` is the box's own)
+- `X` Cut · `V` Paste · `Bksp` Delete, where the cursor is on something they act on (a page's own key of the same letter
+  comes first)
 - `F1`, `Shift+Cmd+/` Help (the keys list) · `F3` About
 - `Ctrl+T` Silence · `Ctrl++`, `Cmd++` Larger Type · `Ctrl+-`, `Cmd+-` Smaller Type
 - `ESC` Back: closes the topmost dialog or picker, else goes back one page; never quits
@@ -47,21 +51,19 @@ is fixed.
 
 - **corner** (the gear and `SONG`): `ENTER` song settings · `Space` play from the first scene · `L` Loop the song
   · `F` Fracture
-- **track's name**: `ENTER` the track's page · `I` Insert track · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
+- **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
   `V`, `Bksp` · `Space` play from the first scene
-- **`+` column after a group of tracks, on any row**: `ENTER` Add track (a drum group's asks Drum voice or Drum kit)
+- **`+` column after a group of tracks, on any row**: `ENTER` or `Ctrl+N` Add track (a drum group's asks Drum voice or Drum kit)
 - **scene's name**: `ENTER` the scene's page · `Space` play from this scene · `L` Loop the scene's clips · `I` Insert
-  scene · `N` Rename scene · `C`, `X`, `V`, `Bksp`
+  scene, `Ctrl+N` the same · `N` Rename scene · `C`, `X`, `V`, `Bksp`
 - **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `L` Loop the clip · `J` · `M` Mute ·
-  `S` Solo · `I` Insert
-  scene · `C`, `X`, `V`, `Bksp`
-- **empty cell**: `ENTER` Add clip (a picker: a new blank pattern first, then the track's kind's; a new one's page
-  opens) · `P` Add pattern (the same, Arrange staying) · `B` Blank pattern (its page opens) · `M`, `S` · `I` Insert
-  scene · `V`
-- **row after the scenes**: `ENTER` Add scene
+  `S` Solo · `I` Insert scene, `Ctrl+N` the same · `C`, `X`, `V`, `Bksp`
+- **empty cell**: `ENTER` or `Ctrl+N` Add clip (a picker: a new blank pattern first, then the track's kind's; a new
+  one's page opens) · `M`, `S` · `I` Insert scene · `V`
+- **row after the scenes**: `ENTER` or `Ctrl+N` Add scene
 - `F` Fracture on the corner, a track's name (either half), a scene's name or a clip: the song's, the track's or the
   scene's clips, asking first, or the clip at once
-- Anywhere: `L` Stop while something plays
+- Anywhere, while something plays: `L` stops it, and loops nothing until pressed again
 - Mouse: a click puts the cursor; a double click opens; a click on a scene's or a clip's play button plays it, or
   stops it while it plays; a scene's or a track's name dragged onto another of its kind moves it; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale or a groove dragged onto
@@ -70,9 +72,9 @@ is fixed.
 
 ## Sidebar Lists
 
-- `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `A`, `Ctrl+N`
+- `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `Ctrl+N`
   (3404; in the search box, the box's own) or the foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
-  groove; Generators: a generator of the kind chosen) · `N` Rename · `C` Copy · `Bksp` Delete (an item nothing uses
+  groove; Generators: a generator of the kind chosen) · `N` Rename · `Ctrl+C` Copy · `Bksp` Delete (an item nothing uses
   at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, YES taking it out of them, a clip
   left with no pattern going, 3455 A; a generator in use asks first, listing what it is taken out of; anything else
   in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
@@ -90,8 +92,8 @@ is fixed.
 - The foot's buttons: Add (every mode that adds), Copy (every mode that copies, dimmed on a row that cannot be
   copied, such as a group's heading), Add Group (Patterns), Delete; Copy and Delete act on, and are lit by, the list's row
   under its cursor, wherever the keys are
-- A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
-  the list's `C` does, the page staying and the list's cursor going to the copy
+- A row's page, where its list copies it: a Copy button under the page, and `Ctrl+C` there, copy what the page shows as
+  the list's `Ctrl+C` does, the page staying and the list's cursor going to the copy
 - A page whose item can be deleted (a pattern's, a scale's, a groove's, a generator's, the Song tab's song): a Delete
   button under the page deletes what the page shows, as the list's `Bksp` does (the song always asking first); the
   page's buttons never act on the sidebar's row,
@@ -104,17 +106,20 @@ FluidSynth, else Basic, writing nothing), a track's, a scene's and a clip's tabs
 tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
-- `PgUp` and `PgDn` Next tab: the tab before and after, stopping at either end, on a page of more than one tab but a
-  pattern's, where `Tab` is Next tab
-- `[` and `]` step a value · digits type a number · `ENTER` types or opens a choice's picker · `Space` or `ENTER`
-  flips a toggle · `Bksp` gives the setting back to its default or to the level above
+- `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
+- `PgDn` and `PgUp` Scroll: the page down and up by what its area shows, on every page while the keys are on it
+- `[` and `]` step a value (adjust) · digits type a number · `ENTER` types or opens a choice's picker · `Space` or
+  `ENTER` flips a toggle · `Bksp` gives the setting back to its default or to the level above (clear)
+- `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far
 - A clip's patterns, the first column of its Settings tab: Left and Right move between the list and the settings ·
-  `ENTER` or `J` opens the pattern · `A` or `ENTER` on `+ Add` adds an existing pattern of
-  the track's kind or a new one · `Bksp` takes it out (never the last) · `L` Listen · Mouse: a pattern dragged from
-  the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged onto another takes its place, onto
-  `+ Add` goes last
+  `ENTER` or `J` opens the pattern · `Ctrl+N` or `ENTER` on `+ Add` adds an existing pattern of
+  the track's kind or a new one · `Bksp` takes it out (never the last) · `M` move pattern, where the clip plays
+  another: Up and Down carry it, `ENTER` drops it, one undo step, `ESC` puts it back, no other key acting meanwhile but
+  `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · `L` Listen ·
+  Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
+  onto another takes its place, onto `+ Add` goes last
 - An instrument's FX tab and a mixer's tab: Mouse: an effect slot dragged by its FX line onto another slot swaps
   places with it, each with its effect and settings; an empty slot does not drag
 
@@ -136,7 +141,7 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
   Tens. or Scale opens the Chord dialog on the chord · `Bksp` clears a part · `H` Pick progression (a picker of the
   named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
   scale)
-- More Generators tabs: `ENTER` opens the generator · `A` adds one of the set's · `Bksp` takes it out
+- More Generators tabs: `ENTER` opens the generator · `Ctrl+N` adds one of the set's · `Bksp` takes it out
 - A track's Instrument page: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · `P` Preview pattern (the pattern editor on the instrument's own preview
   pattern, made the first time; `ESC` back) · on the GM sound's picker, `L` tries the sound under the cursor once (C
@@ -150,11 +155,11 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
 
 ## Pattern Page
 
-Tabs: Details, then Roll and Grid (melodic and drum voice) or Kit (drum kit). `Tab` Next tab, after the last
-the first. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
+Tabs: Details, then Roll and Grid (melodic and drum voice) or Kit (drum kit). `Tab` and `Shift+Tab` Next tab, as on
+every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
 Time, Scale, Entry), each edited as on Details, and Down from their lower row into the drawing; Up from the drawing's
 top goes to the fields, from their upper row to the tab; Left from the drawing's first step to the sidebar. `Home`,
-`End` the first and last step; `PgUp`, `PgDn` the section before and after.
+`End` the first and last step; in the Grid `PgUp`, `PgDn` the section before and after, elsewhere Scroll.
 
 - Every drawing: `S` Size · `M` Munge · `O` Load over · `L` Listen
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts
@@ -166,9 +171,11 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   Keyswitch dialog. Mouse: a click on an empty cell puts a note; a double click on a note opens its Chord dialog; a
   right click erases; a note dragged moves or stretches. On a drum voice pattern no `H`; where its drum's hit rings
   out on its own, no `[`, `]`, `X`, `E` or stretching, each note one step long.
-- **Grid**: `I` Insert step · `D` Remove step (never the last step, nor on a drum's Note row, where D is a letter) ·
+- **Grid**: `I` Insert step · `D` Remove step (never the last step; on a drum's Note row `D` types its note, and Remove
+  step is the button's alone) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
-  `Space` puts or takes a note, `ENTER` asks the number, a letter types a note; Octave: `ENTER` asks; a toggle or a
+  `Space` puts or takes a note, `ENTER` asks the number; a drum's Note: `A` to `G` type the note, `Space` or `ENTER` on
+  an empty step a C; Octave: `ENTER` asks; a toggle or a
   keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord and a condition:
   `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the
   cursor, and on the cell the cursor is on flips a toggle or steps a row of choices; a double click does what `ENTER`
@@ -179,13 +186,21 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   putting an accented hit on a step with none; Velocity and Chance `Space` puts a hit on a step with none, `ENTER`
   asks the number (a velocity or a chance on a step with none putting a hit, `[` and `]` too); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument page). Mouse: a click does what `Space`
   does, a double click what `ENTER` does, a right click what `Bksp` does.
-- A click on an entry of the legend at the foot gives its command.
+- A click on an entry of the legend at the foot gives its command, one of two keys the second's: Adjust steps up, Next
+  tab goes on, Scroll goes down.
 
 ## Dialogs
 
-- A picker: Up and Down move · `ENTER` or `Space` chooses · typing searches · `ESC` or Cancel refuses; one opened as a
-  dialog has OK and Cancel under its list; one in tabs (Munge's): Left and PgUp the tab before, Right and PgDn the tab
-  after, `Tab` the tab after (after the last the first), as on Help, and a click on a tab shows it
+- While a dialog, a dropdown or Help is open, only its own keys act, with `Ctrl+T` Silence, `F1` Help and the type
+  size's keys; `L` listens where the dialog offers it, as the GM sound's picker does
+- `PgDn` and `PgUp` Scroll: the dialog down and up by what its area shows
+- A picker: Up and Down move · `ENTER` or `Space` chooses · letters, digits and `.[]/=+-#` type its search, shown on
+  the line over its list, which narrows to the names that hold it, in every tab, `Bksp` taking the last away (not in
+  the songs' dropdown, where `N` and `Bksp` rename and delete a song, nor on the GM sound's picker, where `L`
+  listens) · `ESC` or Cancel refuses; one opened as a
+  dialog has OK and Cancel under its list; one in tabs (Munge's): Left and Right the tab before and after, stopping
+  at either end, `Tab` and `Shift+Tab` the tab after and before, round past either end, as on Help, and a click on a tab
+  shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
 - A box of several lines (a pattern's Words, the Description of the set and of a song): typing, `ENTER` a new line · `ESC` and
@@ -197,6 +212,5 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back
 - The Keyswitch dialog: Up and Down move · `Space` or a digit flips a slot · `ENTER` or OK writes the slots · `ESC` or
   Cancel leaves the step as it was
-- Help: Left, Right, `PgUp`, `PgDn` change tab (Keyboard Navigation, About), `Tab` the next tab, after the last the
-  first · `ESC` or its X closes
+- Help: Left, Right, `Tab` and `Shift+Tab` change tab (Keyboard Navigation, About) · `ESC` or its X closes
 - Any dialog: a click outside it closes it as `ESC` does

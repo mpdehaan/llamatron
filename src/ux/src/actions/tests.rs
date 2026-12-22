@@ -21,13 +21,15 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
-use llamatron_strings::text::legends::KeyName;
+use llamatron_strings::text::labels::{
+    PageName, MSG_EXISTING_PATTERN_CHOICE, MSG_GROOVE_LABEL, MSG_NEW_SET_BUTTON,
+};
+use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
-    MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
-    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_GRID_TAB,
+    MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT,
+    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::{hint, is_built, perform, shown_keys, title};
@@ -35,13 +37,20 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, COLUMNS_A_HEADING, KEY_COLUMNS};
-use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{
+    ADD_KEY, COPY_ITEM_KEY, COPY_KEY, GROOVES_MODE_KEY, JUMP_KEY, KIT_TRACK, MATRIX_TRACK,
+    MOVE_KEY, TEST_SCENE, TEST_TRACK,
+};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
+
+/// The keys that rename what a page shows and that open the set's page.
+const RENAME_KEY: Key = Key::Character('n');
+const SETTINGS_KEY: Key = Key::Control('f');
 
 /// The window on every page of the tests' set, then again with something playing and with the keys list open over it.
 fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
@@ -121,8 +130,9 @@ fn no_two_actions_share_a_name_and_every_one_has_a_title() {
 fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
     for (name, window) in every_window() {
         let mut taken = HashSet::new();
-        let taking = window.dispatcher().taking_keys();
-        for key in taking.into_iter().flat_map(|command| command_keys(command).keys) {
+        let dispatcher = window.dispatcher();
+        let taking = dispatcher.taking_keys();
+        for key in taking.into_iter().flat_map(|command| dispatcher.keys(command)) {
             assert!(taken.insert(*key), "{name}: two actions take {key:?}");
         }
     }
@@ -140,6 +150,7 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
                     | CommandScope::SidebarList
                     | CommandScope::SidebarModes
                     | CommandScope::Lists
+                    | CommandScope::Items
             )
         };
         scopes.retain(is_page);
@@ -166,8 +177,9 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         let dispatcher = window.dispatcher();
         let screens = dispatcher.screens_keys(is_built);
         let taking = dispatcher.taking_keys();
-        for command in screens.iter().copied().filter(|command| shown_keys(*command).is_some()) {
-            let keys = command_keys(command).keys;
+        let is_shown = |command: &Command| shown_keys(dispatcher.keys(*command)).is_some();
+        for command in screens.iter().copied().filter(is_shown) {
+            let keys = dispatcher.keys(command);
             if keys.contains(&Key::Enter) && !taking.contains(&command) {
                 // ENTER is listed once, as what it does where the cursor is (1508 A).
                 continue;
@@ -355,29 +367,21 @@ fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
     }
 }
 
-/// F1's keys list lists Next tab with its keys PgUp/PgDn on a page with other tabs, a scene's (3581 A), and not on
-/// Arrange, which has no tabs.
+/// F1's keys list lists Next tab with its keys Tab/Shift+Tab on a page with other tabs, a scene's (3581 A, 3678), and
+/// not on Arrange, which has no tabs.
 #[test]
-fn the_keys_list_lists_next_tab_with_pgup_and_pgdn_on_a_page_with_other_tabs() {
-    let keys = shown_keys(Command::SwitchTab).expect("Next tab's keys show");
-    let page_keys = [KeyName::PAGE_UP, KeyName::PAGE_DOWN].join(MSG_WINDOW_KEYS_JOINED);
-    assert_eq!(keys, page_keys);
+fn the_keys_list_lists_next_tab_with_tab_and_shift_tab_on_a_page_with_other_tabs() {
+    let keys = shown_keys(command_keys(Command::SwitchTab).keys).expect("Next tab's keys show");
+    let tab_keys = [KeyName::TAB, KeyName::SHIFT_TAB].join(MSG_WINDOW_KEYS_JOINED);
+    assert_eq!(keys, tab_keys);
     let mut reader = on_arranges(TEST_SCENE);
     let listed = keys_listed(&mut reader);
     assert!(!listed.iter().any(|title| title == ActionTitle::NEXT_TAB), "Arrange: {listed:?}");
     reader.press(Key::F1);
     assert!(reader.click(TEST_SCENE, UiClickCount::Double), "the scene's page opens");
-    reader.press(Key::F1);
-    let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
-        panic!("the keys list opens");
-    };
-    let UiPageDescription::List(list) = look.as_ref() else { panic!("the keys list is a list") };
-    let is_listed = list.rows.iter().any(|row| {
-        row.cells
-            .windows(CELLS_A_KEY)
-            .any(|key| key == [keys.clone(), ActionTitle::NEXT_TAB.into()])
-    });
-    assert!(is_listed, "the scene's page lists Next tab with PgUp/PgDn");
+    let list = opened_keys_list(&mut reader);
+    let is_listed = is_key_listed(&list, &keys, ActionTitle::NEXT_TAB);
+    assert!(is_listed, "the scene's page lists Next tab with Tab/Shift+Tab");
 }
 
 /// In the sidebar's Patterns list, Ctrl+N adds as the foot's Add does and Ctrl+J adds a group as its Add Group does,
@@ -395,18 +399,10 @@ fn ctrl_n_adds_and_ctrl_j_adds_a_group_in_the_sidebar_and_the_keys_list_names_th
         let mut reader = UiDescriptionReader::new();
         assert!(reader.click_mode("Patterns"));
         assert!(reader.click(pattern_row, UiClickCount::Single));
-        reader.press(Key::F1);
-        let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
-            panic!("the keys list opens");
-        };
-        let UiPageDescription::List(list) = look.as_ref() else { panic!("a list") };
-        let keys = shown_keys(command).expect("its keys show");
+        let list = opened_keys_list(&mut reader);
+        let keys = shown_keys(command_keys(command).keys).expect("its keys show");
         assert!(keys.contains(&key.shown().unwrap_or_default()), "{keys}");
-        let is_listed = list.rows.iter().any(|row| {
-            row.cells
-                .windows(CELLS_A_KEY)
-                .any(|cells| cells == [keys.clone(), title(command).into()])
-        });
+        let is_listed = is_key_listed(&list, &keys, title(command));
         assert!(is_listed, "the keys list names {keys} for {}", title(command));
         reader.press(Key::Escape);
         reader.press(key);
@@ -423,16 +419,156 @@ fn listed_titles(list: &UiListDescription) -> [Vec<String>; KEY_COLUMNS] {
     })
 }
 
-/// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.
-fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
+/// The keys list, opened with `F1` over what the reader shows.
+fn opened_keys_list(reader: &mut UiDescriptionReader) -> UiListDescription {
     reader.press(Key::F1);
     let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
-        return Vec::new();
+        panic!("the keys list opens");
     };
-    let UiPageDescription::List(list) = look.as_ref() else {
-        return Vec::new();
+    let UiPageDescription::List(list) = look.as_ref() else { panic!("the keys list is a list") };
+    list.clone()
+}
+
+/// Whether the keys list names a command's title beside keys as they are shown.
+fn is_key_listed(list: &UiListDescription, keys: &str, title: &str) -> bool {
+    let is_it = |cells: &[String]| cells[0] == keys && cells[1] == title;
+    list.rows.iter().any(|row| row.cells.windows(CELLS_A_KEY).any(is_it))
+}
+
+/// The titles of the keys list's rows, opened with `F1` over what the reader shows.
+fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
+    listed_titles(&opened_keys_list(reader)).concat()
+}
+
+/// Each page of values with its cursor on a value, by name, and whether it is a drawing, into which Space and ENTER put
+/// a note, a hit or a value: a scene's Groove, a pattern's Roll and Grid, a kit's Grid
+/// and a groove's cells.
+fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
+    let opened = |track: &str| {
+        let mut reader = UiDescriptionReader::new();
+        assert!(reader.click_cell(track, TEST_SCENE, UiClickCount::Single));
+        reader.press(JUMP_KEY);
+        reader
     };
-    listed_titles(list).concat()
+    let mut field = on_arranges(TEST_SCENE);
+    field.press(Key::Enter);
+    assert!(field.move_to(MSG_GROOVE_LABEL));
+    let mut grid = opened(TEST_TRACK);
+    assert!(grid.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
+    let mut groove = UiDescriptionReader::new();
+    groove.press(GROOVES_MODE_KEY);
+    groove.press(ADD_KEY);
+    vec![
+        ("a scene's Groove", field, false),
+        ("a pattern's Roll", opened(TEST_TRACK), true),
+        ("a pattern's Grid", grid, true),
+        ("a kit's Grid", opened(KIT_TRACK), true),
+        ("a groove's cells", groove, false),
+    ]
+}
+
+/// F1's keys list and the legend name the common editing keys of a page of values: `[` and `]`, `Bksp`, and on a
+/// drawing or a row of steps Space and ENTER; Arrange lists none of them (4008).
+#[test]
+fn the_keys_list_and_the_legend_name_the_editing_keys_of_a_page_of_values() {
+    let adjust = [Key::Character('['), Key::Character(']')];
+    let entered = [Key::Space, Key::Enter];
+    for (name, mut reader, is_drawn) in pages_of_values() {
+        let mut expected = vec![
+            (shown_keys(&adjust), ActionTitle::ADJUST),
+            (shown_keys(&[Key::Backspace]), ActionTitle::CLEAR),
+        ];
+        if is_drawn {
+            expected.push((shown_keys(&entered), MSG_WINDOW_KEYS_EDIT));
+        }
+        let entries = reader.legend_entries();
+        let legend: Vec<String> = entries.iter().map(|(_, title)| title.to_string()).collect();
+        let list = opened_keys_list(&mut reader);
+        for (keys, title) in expected {
+            let keys = keys.expect("the keys show");
+            assert!(is_key_listed(&list, &keys, title), "{name}: F1 lists {keys} {title}");
+            assert!(legend.iter().any(|each| *each == title), "{name}: the legend names {title}");
+        }
+    }
+    let on_arrange = keys_listed(&mut on_arranges(TEST_TRACK));
+    assert!(!on_arrange.iter().any(|title| title == ActionTitle::ADJUST));
+}
+
+/// F1's keys list names `N` Rename on a page that names what it shows, a track's, and Ctrl+N Add on a page's list, a
+/// clip's patterns; the set's own page, which names nothing, lists no Rename (4008).
+#[test]
+fn the_keys_list_names_rename_on_a_page_with_a_name_and_add_on_a_pages_list() {
+    let rename = RENAME_KEY.shown().expect("the key shows");
+    let add = ADD_KEY.shown().expect("the key shows");
+    let mut track = on_arranges(TEST_TRACK);
+    track.press(Key::Enter);
+    let list = opened_keys_list(&mut track);
+    assert!(is_key_listed(&list, &rename, ActionTitle::RENAME), "a track's page lists Rename");
+    let mut clip = UiDescriptionReader::new();
+    assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+    let list = opened_keys_list(&mut clip);
+    assert!(is_key_listed(&list, &add, ActionTitle::ADD), "a clip's patterns list Add");
+    let mut set = UiDescriptionReader::new();
+    set.press(SETTINGS_KEY);
+    let list = opened_keys_list(&mut set);
+    assert!(!is_key_listed(&list, &rename, ActionTitle::RENAME), "the set's page names nothing");
+}
+
+/// F1's keys list names `M` on a row of a clip's patterns, and once the row is picked up the arrows that carry it and
+/// ENTER that drops it, in place of `M`; the row is still picked up when the list closes (4012).
+#[test]
+fn the_keys_list_names_the_keys_that_move_a_clips_pattern() {
+    let mut clip = UiDescriptionReader::new();
+    assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
+    clip.press(ADD_KEY);
+    assert!(clip.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
+    let offered = clip.subwindow_rows();
+    assert!(clip.click_subwindow_row(offered.first().expect("the set has another pattern")));
+    let is_listed = |reader: &mut UiDescriptionReader, title: &str| {
+        let listed = keys_listed(reader);
+        reader.press(Key::Escape);
+        listed.iter().any(|each| each == title)
+    };
+    assert!(is_listed(&mut clip, ActionTitle::MOVE_PATTERN));
+    assert!(!is_listed(&mut clip, LegendWord::CARRY));
+    clip.press(MOVE_KEY);
+    assert!(!is_listed(&mut clip, ActionTitle::MOVE_PATTERN));
+    assert!(is_listed(&mut clip, LegendWord::CARRY) && is_listed(&mut clip, LegendWord::DROP));
+}
+
+/// A click on Adjust in the legend steps the value under the cursor on, as `]` does.
+#[test]
+fn a_click_on_adjust_in_the_legend_steps_the_value_on_as_its_second_key_does() {
+    let stepped = |step: fn(&mut UiDescriptionReader)| {
+        let mut reader = on_arranges(TEST_SCENE);
+        reader.press(Key::Enter);
+        assert!(reader.move_to(MSG_GROOVE_LABEL));
+        let before = reader.value(MSG_GROOVE_LABEL).map(str::to_string);
+        step(&mut reader);
+        let after = reader.value(MSG_GROOVE_LABEL).map(str::to_string);
+        assert_ne!(after, before, "the groove steps");
+        after
+    };
+    let pressed = stepped(|reader| {
+        reader.press(Key::Character(']'));
+    });
+    let clicked = stepped(|reader| assert!(reader.click_legend(ActionTitle::ADJUST)));
+    assert_eq!(clicked, pressed);
+}
+
+/// F1's keys list names Copy by the key that copies where the cursor is: Ctrl+C in the sidebar's list, C on Arrange.
+#[test]
+fn the_keys_list_names_copy_by_the_key_that_copies_where_the_cursor_is() {
+    let mut in_list = UiDescriptionReader::new();
+    assert!(in_list.click_mode(PageName::SCALES));
+    let scale = in_list.sidebar_rows().first().cloned().expect("the set has a scale");
+    assert!(in_list.click(&scale, UiClickCount::Single));
+    let on_scene = on_arranges(TEST_SCENE);
+    for (mut reader, key) in [(in_list, COPY_ITEM_KEY), (on_scene, COPY_KEY)] {
+        let list = opened_keys_list(&mut reader);
+        let shown = key.shown().expect("the key shows");
+        assert!(is_key_listed(&list, &shown, ActionTitle::COPY), "{shown}");
+    }
 }
 
 /// Arrange, the cursor put on a named header by a click.
@@ -443,7 +579,7 @@ fn on_arranges(header: &str) -> UiDescriptionReader {
 }
 
 /// On a track's header the keys list names exactly the keys of Arrange and the window: those that act there, and those
-/// that act elsewhere on Arrange, such as Add pattern and Paste, greyed there, and Back, greyed on Arrange as its top
+/// that act elsewhere on Arrange, such as Paste, greyed there, and Back, greyed on Arrange as its top
 /// bar's button is; ENTER once, as Open.
 #[test]
 fn the_keys_list_names_exactly_the_keys_of_the_screen() {
@@ -460,14 +596,14 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         PageName::SAVE,
         ActionTitle::HELP,
         ActionTitle::HOME,
+        ActionTitle::SCROLL,
         ActionTitle::UNDO,
         ActionTitle::REDO,
         ActionTitle::CUT,
         ActionTitle::COPY,
         ActionTitle::PASTE,
         ActionTitle::DELETE,
-        ActionTitle::ADD_PATTERN,
-        ActionTitle::BLANK_PATTERN,
+        ActionTitle::ADD,
         MSG_WINDOW_KEYS_OPEN,
         ActionTitle::PLAY,
         ActionTitle::LOOP,
@@ -494,15 +630,6 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
     let on_scene = keys_listed(&mut on_arranges(TEST_SCENE));
     assert!(on_scene.contains(&ActionTitle::INSERT_SCENE.to_string()));
     assert!(!on_scene.contains(&ActionTitle::INSERT_TRACK.to_string()));
-}
-
-#[test]
-fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
-    let empty_cell = "lead";
-    let mut on_empty = UiDescriptionReader::new();
-    assert!(on_empty.click_cell(empty_cell, TEST_SCENE, UiClickCount::Single));
-    let titles = keys_listed(&mut on_empty);
-    assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
 }
 
 /// Each mode's foot shows its own buttons, Add first in each mode whose list adds, then Copy in each mode whose list

@@ -22,12 +22,13 @@ Click the second sidebar mode, or press `Ctrl+L`, to list the set's scales.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Opens the scale. A click opens it also. |
-| `A`, or the Add button under the list | Adds a C major scale and opens it |
+| `Ctrl+N`, or the Add button under the list | Adds a C major scale and opens it |
 | `N` | Renames it |
-| `C` | Copies it |
+| `Ctrl+C` | Copies it |
 | `Bksp` | Deletes it at once. A scale in use is refused, and the dialog lists its uses. |
 
-The Copy button under a scale's page, or `C` there, copies the scale shown.
+The Copy button under a scale's page, or `Ctrl+C` there, copies the scale
+shown.
 
 ## Scale Page
 

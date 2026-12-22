@@ -29,6 +29,7 @@ fn open_sound_picker() -> UiDescriptionReader {
     assert!(reader.click(MSG_VOICE_TAB, UiClickCount::Single));
     assert!(reader.click(MSG_GM_SOUND_LABEL, UiClickCount::Single), "the sound's picker opens");
     assert!(reader.is_subwindow_open(), "the sound's picker is open");
+    assert!(reader.search_line().is_none(), "its letters are its own keys");
     reader
 }
 

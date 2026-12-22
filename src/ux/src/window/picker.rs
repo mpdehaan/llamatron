@@ -11,13 +11,17 @@ use llamatron_model::commands::bars::DIALOG_BUTTONS;
 use llamatron_model::commands::dialog::ChoiceTab;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_session::open_dialog::shown_rows;
+use llamatron_session::picker_search::PickerSearch;
 use llamatron_session::prompts::PromptState;
+use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
 use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiSubwindowStyle};
+use crate::description::subwindow::{
+    UiDropdownAnchor, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle,
+};
 use crate::subwindows::dialog_tab;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -46,6 +50,7 @@ pub struct UiPicker {
     current: Option<usize>,
     cursor: usize,
     tabs: Vec<ChoiceTab>,
+    search: Option<PickerSearch>,
 }
 
 impl UiPicker {
@@ -61,7 +66,13 @@ impl UiPicker {
             current: prompt.marks_current().then_some(choices.current),
             cursor: prompt.cursor(choices),
             tabs: prompt.dialog().choice_tabs().to_vec(),
+            search: None,
         }
+    }
+
+    /// The picker narrowed to the choices its search finds, where typing searches it.
+    pub fn searched_by(self, search: Option<&PickerSearch>) -> UiPicker {
+        UiPicker { search: search.cloned(), ..self }
     }
 
     /// The subwindow the picker shows: the list of its choices, under the thing it opened from or in its dialog; where
@@ -69,7 +80,7 @@ impl UiPicker {
     /// so that choosing a tab never changes the dialog's size.
     pub fn subwindow(&self) -> UiSubwindowDescription {
         let shown = shown_rows(&self.tabs, self.cursor, self.rows.len());
-        let list = self.list(shown.clone());
+        let (list, search) = self.narrowed(self.list(shown.clone()));
         let subwindow = match &self.frame {
             UiPickerFrame::Dropdown(anchor) => UiSubwindowDescription::dropdown(*anchor, list),
             UiPickerFrame::Dialog { title, buttons } => UiSubwindowDescription::dialog(
@@ -78,11 +89,28 @@ impl UiPicker {
                 UiPageDescription::List(list),
                 buttons.clone(),
             ),
-        };
+        }
+        .with_search(search);
         if self.tabs.is_empty() {
             return subwindow;
         }
         subwindow.with_tabs(self.tab_labels(&shown), self.unseen_lists(&shown))
+    }
+
+    /// A list with the rows the search finds alone, each with the target it had, with the line the search is typed on;
+    /// the whole list and no line where typing does not search the picker.
+    fn narrowed(&self, mut list: UiListDescription) -> (UiListDescription, Option<UiSearchLine>) {
+        let Some(search) = &self.search else { return (list, None) };
+        let every = list.rows.len();
+        list.rows.retain(|row| search.finds(row.name()));
+        let shown = |target: &UiTargetId| list.rows.iter().any(|row| row.target == *target);
+        let (cursor, chosen) = (list.cursor.filter(shown), list.chosen.filter(shown));
+        let line = UiSearchLine {
+            text: search.text().to_string(),
+            placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
+            hidden_rows: u32::try_from(every - list.rows.len()).unwrap_or(u32::MAX),
+        };
+        (UiListDescription { cursor, chosen, ..list }, Some(line))
     }
 
     /// The row of the picker's tabs, the tab showing some rows chosen.

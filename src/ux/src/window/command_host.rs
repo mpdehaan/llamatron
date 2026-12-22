@@ -11,21 +11,18 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
-use llamatron_session::commands::dispatcher::TAB_AFTER;
+use llamatron_session::commands::dispatcher::{BACK_ONE, ON_ONE};
 use llamatron_session::commands::host::CommandHost;
+use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::set_session::SetSession;
 
-use crate::description::page::UiPageDescription;
+use crate::description::window::UiScroll;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::glass::UiTypeSizeStep;
-use crate::window::live_page::shown_tab_beside;
 use crate::window::UiWindow;
-
-/// Step back one mode, or on one.
-const BACK_ONE: isize = -1;
-const ON_ONE: isize = 1;
 
 impl CommandHost for UiWindow {
     fn session(&mut self) -> &mut SetSession {
@@ -66,9 +63,10 @@ impl CommandHost for UiWindow {
         UiWindow::run_operation(self, operation, request);
     }
 
-    fn navigate(&mut self, to: Move) {
+    fn navigate(&mut self, to: Move, by: isize) {
         match to {
             Move::Back => self.go_back(),
+            Move::CarriedRow => self.session.carry_row(by),
             Move::ToArrange => self.show_arrange(),
             Move::Jump => self.jump(),
             Move::SetPage => self.open_or_close_set_settings(),
@@ -80,19 +78,10 @@ impl CommandHost for UiWindow {
             Move::Section => {
                 self.open_or_close_section();
             }
-            Move::Tab => self.show_tab_beside(TAB_AFTER),
+            Move::Tab => self.show_tab_beside(by),
+            Move::Scroll => self.scroll = Some(UiScroll::toward(by)),
             Move::FirstStep => self.go_to_first_step(),
             Move::Home => self.go_home(),
-        }
-    }
-
-    /// The page's tab so many along its row shown, the cursor put where the tab places it, as on any tab shown.
-    fn show_tab_beside(&mut self, by: isize) {
-        let page = self.describe_page();
-        let UiPageDescription::Details(details) = &*page else { return };
-        let visit = self.session.navigation.trail_mut().top_mut();
-        if shown_tab_beside(details, visit, by).is_some() {
-            visit.cursor = None;
         }
     }
 
@@ -155,8 +144,15 @@ impl CommandHost for UiWindow {
                 }
             }
             EditRequest::Mute => self.switch_mute(),
-            EditRequest::AddToList => self.add_to_list(),
+            EditRequest::Add => self.add_here(),
+            EditRequest::PickUpRow => self.session.pick_up_row(),
+            EditRequest::DropRow => self.drop_row(),
+            EditRequest::Rename => self.edit_field(FieldId::Name, UiFieldInput::Prompt),
         }
+    }
+
+    fn press_under_cursor(&mut self, key: Key) {
+        self.press_on_page(key);
     }
 
     fn answer_dialog(&mut self, answer: DialogAnswer) {

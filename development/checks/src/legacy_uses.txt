@@ -100,7 +100,6 @@ src/strings/src/text/labels.rs MSG_WIZARD_VERSE_NODE
 src/strings/src/text/labels.rs MSG_WIZARD_WITH_BAND_BUTTON
 src/strings/src/text/labels.rs MSG_WIZARD_WRITTEN_BY_HAND
 src/strings/src/text/labels.rs MSG_WIZARD_WRITTEN_BY_WIZARD
-src/strings/src/text/legends.rs CARRY
 src/strings/src/text/legends.rs MSG_ANOTHER_TAKE_WHAT
 src/strings/src/text/legends.rs MSG_APPLY_WHAT
 src/strings/src/text/legends.rs MSG_EDIT_NOTES_WHAT

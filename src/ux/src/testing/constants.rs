@@ -40,8 +40,22 @@ pub const FRESH_FOLDERS: [&str; 2] = ["fresh_first", "fresh_second"];
 pub const IMPORT_FOLDER: &str = "import_midi";
 /// The keys of Undo, Insert step and Remove step.
 pub const UNDO_KEY: Key = Key::Control('z');
+/// The keys that add to what the cursor is on, that copy a list's item from its row or its page, and that copy what
+/// Arrange's cursor is on.
+pub const ADD_KEY: Key = Key::Control('n');
+pub const COPY_ITEM_KEY: Key = Key::Control('c');
+pub const COPY_KEY: Key = Key::Character('c');
 pub const INSERT_STEP_KEY: Key = Key::Character('i');
 pub const REMOVE_STEP_KEY: Key = Key::Character('d');
+/// The key that shows the Grooves mode's list.
+pub const GROOVES_MODE_KEY: Key = Key::Control('r');
+/// The keys that jump from a clip to its pattern and that ask how to munge it.
+pub const JUMP_KEY: Key = Key::Character('j');
+pub const MUNGE_KEY: Key = Key::Character('m');
+/// A text no picker's choice holds in its name.
+pub const NO_CHOICE: &str = "zzz";
+/// The key that picks up a row of a clip's patterns.
+pub const MOVE_KEY: Key = Key::Character('m');
 pub const WIZARD_SEED: i64 = 1;
 /// The words after each kind's name that name the generator of it a walk of every page adds.
 pub const ADDED_GENERATOR: &str = "added";

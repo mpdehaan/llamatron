@@ -4,6 +4,7 @@
 //! llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and
 //! what a page shows worked out from the set.
 
+pub mod carried_row;
 pub mod chord_dialog;
 pub mod clipboard;
 pub mod commands;
@@ -23,6 +24,7 @@ pub mod navigation;
 pub mod open_dialog;
 pub mod own_editor;
 pub mod pattern_page;
+pub mod picker_search;
 pub mod playing;
 pub mod program_start;
 pub mod prompts;

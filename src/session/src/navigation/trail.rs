@@ -17,6 +17,7 @@ use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
+use crate::carried_row::CarriedRow;
 use crate::navigation::focus::Focus;
 use crate::navigation::gesture::{DragStart, TypedDigits};
 use crate::navigation::page_address::PageAddress;
@@ -34,8 +35,8 @@ pub struct PageTrail {
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
 /// Instrument page the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
-/// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, and the clip that
-/// opened the page, where a clip did.
+/// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, the row of its
+/// list picked up, where one is, and the clip that opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub address: PageAddress,
@@ -46,6 +47,7 @@ pub struct PageVisit {
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
     pub drag: Option<DragStart>,
+    pub carried_row: Option<CarriedRow>,
     pub opened_clip: Option<ClipId>,
 }
 
@@ -61,6 +63,7 @@ impl PageVisit {
             editor_place: StepPlace::from_step(0),
             typed: None,
             drag: None,
+            carried_row: None,
             opened_clip: None,
         }
     }

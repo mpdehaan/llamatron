@@ -19,6 +19,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 
 use crate::chord_dialog::home::ChordHome;
 use crate::chord_dialog::open::ChordDialog;
+use crate::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use crate::input::key::Key;
 use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use crate::keyswitch_map::{KeyswitchMap, MapColumn};
@@ -73,17 +74,17 @@ pub fn shown_rows(tabs: &[ChoiceTab], cursor: usize, count: usize) -> Range<usiz
     tab.map_or(0..count, |tab| tab.rows.clone())
 }
 
-/// The tab a key shows in a dialog's row of tabs, from the tab at a place among so many: Left and PgUp the tab before,
-/// Right and PgDn the tab after, stopping at either end, and Tab the tab after, after the last the first, as on a
-/// pattern's page; none for any other key.
-fn stepped_tab(key: Key, at: usize, count: usize) -> Option<usize> {
-    let stepped = match key {
-        Key::Left | Key::PageUp => at.checked_sub(1),
-        Key::Right | Key::PageDown => Some(at + 1).filter(|after| *after < count),
-        Key::Tab => (at + 1).checked_rem(count),
+/// The tab a key shows in a dialog's row of tabs, from the tab at a place among so many: Left the tab before and Right
+/// the tab after, stopping at either end; Tab the tab after and Shift+Tab the tab before, past either end round to the
+/// other, as on a page; none for any other key.
+pub(crate) fn stepped_tab(key: Key, at: usize, count: usize) -> Option<usize> {
+    Some(match key {
+        Key::Left => at.saturating_sub(1),
+        Key::Right => (at + 1).min(count.saturating_sub(1)),
+        Key::Tab => place_round(at, ON_ONE, count),
+        Key::ShiftTab => place_round(at, BACK_ONE, count),
         _ => return None,
-    };
-    Some(stepped.unwrap_or(at))
+    })
 }
 
 impl SetSession {
@@ -117,7 +118,8 @@ impl SetSession {
     /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; the Chord dialog's fly-out, the
     /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
     /// what it holds, the reply that answers it handed back with the cursor staying on its field (3502 A); the prompt
-    /// waiting, refused (a sound's trial on its picker stopped), then the page on top, never Arrange.
+    /// waiting, refused (a sound's trial on its picker stopped), a row picked up on the page, put back, then the page on
+    /// top, never Arrange.
     pub fn go_back(&mut self) -> Option<Reply> {
         if self.is_dragging() {
             self.cancel_drag();
@@ -141,7 +143,7 @@ impl SetSession {
         } else if self.prompt.is_some() {
             self.close_prompt();
             self.stop_sound_trial_left(None);
-        } else {
+        } else if !self.put_back_row() {
             self.navigation.close_page();
         }
         None
@@ -179,9 +181,8 @@ impl SetSession {
         self.answer_with(answer)
     }
 
-    /// A key on the prompt's dialog: on its picker, Up and Down move the cursor within the rows shown, stopping at
-    /// either end, the tab keys show another tab, the cursor on its first row, and ENTER chooses the row under the
-    /// cursor; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it; Tab
+    /// A key on the prompt's dialog: on its picker, one that types its search, else one that moves its cursor or
+    /// chooses; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it; Tab
     /// leaves a box of several lines keeping what it holds, the cursor moving on to the next field (3502 A).
     fn press_on_prompt(&mut self, key: Key) -> Option<Reply> {
         let Some(choices) = self.prompt_choices() else {
@@ -198,21 +199,12 @@ impl SetSession {
             }
             return None;
         };
+        let is_searched = self.picker_search().is_some();
         let state = self.prompt.as_mut()?;
-        let cursor = state.cursor(&choices);
-        if key == Key::Enter {
-            return Some(Reply::Choice(choices.keys.get(cursor)?.clone()));
+        if is_searched && state.search_choices(key, &choices) {
+            return None;
         }
-        let tabs = state.dialog().choice_tabs();
-        let shown = shown_rows(tabs, cursor, choices.choices.len());
-        let at = tabs.iter().position(|tab| tab.rows == shown).unwrap_or_default();
-        let moved = match key {
-            Key::Up if cursor > shown.start => cursor - 1,
-            Key::Down if cursor + 1 < shown.end => cursor + 1,
-            _ => tabs.get(stepped_tab(key, at, tabs.len())?)?.rows.start,
-        };
-        state.move_cursor(moved);
-        None
+        state.press_on_choices(key, &choices)
     }
 
     /// A click on the place of the dialog shown the view found under the pointer (`click_on_dialog`), a sound's trial
@@ -244,9 +236,8 @@ impl SetSession {
         }
         match (self.dialog.as_mut(), spot) {
             (None, DialogSpot::Tab(at)) => {
-                let state = self.prompt.as_mut()?;
-                let start = state.dialog().choice_tabs().get(at)?.rows.start;
-                state.move_cursor(start);
+                let choices = self.prompt_choices()?;
+                self.prompt.as_mut()?.show_choice_tab(at, &choices);
             }
             (None, DialogSpot::Row(row)) => {
                 return Some(Reply::Choice(self.prompt_choices()?.keys.get(row)?.clone()));

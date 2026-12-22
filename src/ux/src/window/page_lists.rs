@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The lists a page shows on a tab: a clip's patterns, the first column of its Settings, and a track's, a scene's or
 //! a clip's More Generators. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
-//! takes it out of the list, and "+ Add" or A adds one, each change the model's operation and one step of the set's
+//! takes it out of the list, and "+ Add" or Ctrl+N adds one, each change the model's operation and one step of the set's
 //! history. A clip adds a pattern it chooses among those of its track's kind, or a new one it names; More Generators
 //! adds one of the generators the set holds.
 
@@ -72,10 +72,17 @@ impl UiWindow {
         Some((list, at))
     }
 
-    /// The row that adds to the page's list, pressed, or A: a clip asks where its new pattern comes from; More
-    /// Generators offers the generators its holder may list, refused in the status where the set has none.
+    /// Whether the page's tab shows a list a person adds to.
+    pub(super) fn has_page_list(&self) -> bool {
+        self.page_list(None).is_some()
+    }
+
+    /// The row that adds to the page's list, pressed, or Ctrl+N, the cursor going to that row: a clip asks where its new
+    /// pattern comes from; More Generators offers the generators its holder may list, refused in the status where the
+    /// set has none.
     pub(crate) fn add_on_page(&mut self) {
         let Some((list, _)) = self.page_list(None) else { return };
+        self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::NewItem);
         let (add, _) = list.operations();
         let target = list.into_target(self.session.playback.transport().is_playing());
         self.run_operation(add, Request::new(target));

@@ -143,15 +143,6 @@ pub fn shown_tab(document: &Document, visit: &PageVisit) -> Option<TabName> {
     Some(tabs[chosen])
 }
 
-/// What Tab does on a pattern's page: show its next tab, after the last its first; false for another page.
-pub fn show_next_tab(document: &Document, visit: &mut PageVisit) -> bool {
-    let Some((tabs, chosen)) = tabs_of(document, visit) else {
-        return false;
-    };
-    visit.tab = Some(tabs[(chosen + 1) % tabs.len()]);
-    true
-}
-
 fn describe(
     document: &Document,
     name: &str,

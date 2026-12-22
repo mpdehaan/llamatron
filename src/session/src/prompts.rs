@@ -25,17 +25,19 @@ use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::pattern_page::questions::PageQuestion;
+use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
 
 /// What waits on a dialog, the dialog shown, its values, the row of its choices its cursor is on (none until it
-/// moves, on the choice it opens on), the answer button its cursor is on, and the area its box takes where it has
-/// several lines.
+/// moves, on the choice it opens on), the text its choices are searched by, the answer button its cursor is on, and the
+/// area its box takes where it has several lines.
 #[derive(Clone)]
 pub struct PromptState {
     asking: Asking,
     dialog: Dialog,
     values: DialogValues,
     cursor: Option<usize>,
+    pub(crate) search: PickerSearch,
     pub(crate) button: AnswerButton,
     area: Option<TextArea>,
 }
@@ -104,7 +106,8 @@ impl PromptState {
     fn new(asking: Asking, dialog: Dialog, area: Option<TextArea>) -> PromptState {
         let values = DialogValues::of(&dialog);
         let button = AnswerButton::Yes;
-        PromptState { asking, dialog, values, cursor: None, button, area }
+        let search = PickerSearch::default();
+        PromptState { asking, dialog, values, cursor: None, search, button, area }
     }
 
     /// The dialog shown.

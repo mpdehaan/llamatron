@@ -3,18 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key or a click does on a page drawn from the open set, the page's tab kept on its visit: from a field the
 //! arrows move by where the fields stand, Up from one with nothing above it going to the tab shown; elsewhere Up and Down
-//! move along the page's places, and Left and Right along its row of tabs, showing each, as Next tab's PgUp and PgDn
-//! show the tab before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
+//! move along the page's places, and Left and Right along its row of tabs, showing each, as Next tab's Tab and
+//! Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
-//! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
-//! shows (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
+//! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
-use llamatron_session::commands::dispatcher::{TAB_AFTER, TAB_BEFORE};
-use llamatron_session::commands::keys::command_keys;
+use llamatron_session::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -27,14 +25,10 @@ use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
 use crate::window::page_moves::{
-    adding_row, details_stops, opened_from_list, picked, removed_from_list, step_along, tab_shown,
-    UiPageMove,
+    details_stops, opened_from_list, picked, removed_from_list, step_along, tab_shown, UiPageMove,
 };
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
-
-/// The key that renames what the page shows.
-const RENAME_KEY: Key = Key::Character('n');
 
 /// What an input does on a live page as it is described, its cursor where the description puts it; a kit's voice the
 /// cursor goes to is chosen, its settings shown beside.
@@ -142,6 +136,25 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
     edit(name, input)
 }
 
+/// Whether a field takes one of the common editing keys: `[` and `]` step a gauge, a stepped value, a choice and a
+/// switch, and `Bksp` gives a setting or a kit's voice's name back; none on a locked field.
+pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
+    let is_changed = match key {
+        Key::Character('[' | ']') => matches!(
+            field.control,
+            UiFieldControl::Gauge { .. }
+                | UiFieldControl::Stepped
+                | UiFieldControl::Choice { .. }
+                | UiFieldControl::Toggle { .. }
+        ),
+        Key::Backspace => {
+            matches!(field.id(), Some(FieldId::Setting { .. } | FieldId::KitVoice(_)))
+        }
+        _ => false,
+    };
+    is_changed && !field.is_locked
+}
+
 /// The setting a field edits on a page of its own, where the model declares that page; none for any other field.
 fn own_editor_of(field: &UiFieldDescription) -> Option<EditedSetting> {
     let (rows, setting) = field.subject.as_ref()?.row()?;
@@ -154,15 +167,6 @@ fn digit_of(key: Key) -> Option<char> {
     key.character().filter(char::is_ascii_digit)
 }
 
-/// The box that renames what the page shows, opened from its name field wherever the cursor is; nothing on a page
-/// that names nothing.
-fn renamed(details: &UiDetailsDescription) -> UiPageMove {
-    match details.field(&FieldId::Name) {
-        Some(_) => edit(&FieldId::Name, UiFieldInput::Prompt),
-        None => UiPageMove::Nothing,
-    }
-}
-
 /// What a key does where the cursor is.
 fn press(
     details: &UiDetailsDescription,
@@ -170,7 +174,7 @@ fn press(
     current: Option<&Focus>,
     key: Key,
 ) -> UiPageMove {
-    let by = if key == Key::Left { TAB_BEFORE } else { TAB_AFTER };
+    let by = if key == Key::Left { BACK_ONE } else { ON_ONE };
     match (key, current) {
         (
             Key::Up | Key::Down | Key::Left | Key::Right,
@@ -187,10 +191,6 @@ fn press(
             opened_from_list(details, place)
         }
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
-        _ if details.list().is_some() && command_keys(Command::Add).keys.contains(&key) => {
-            adding_row(details)
-        }
-        (RENAME_KEY, _) => renamed(details),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,
     }
@@ -205,15 +205,17 @@ pub(crate) fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: 
     is_shown
 }
 
-/// Show the tab a number of places before or after the tab shown, and say its name; none past either end (the page's
-/// Next tab, PgUp and PgDn).
-pub(crate) fn shown_tab_beside(
+/// Show the tab a step back or on from the tab shown, past either end round to the other (the page's Next tab, Tab and
+/// Shift+Tab); false on a page without tabs.
+pub(crate) fn show_tab_round(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
     by: isize,
-) -> Option<TabName> {
-    let shown = details.chosen_tab()?.name?;
-    beside(details, visit, shown, by)
+) -> bool {
+    let row = &details.tabs.labels;
+    let shown = row.iter().position(|tab| tab.is_chosen);
+    let next = shown.and_then(|at| row.get(place_round(at, by, row.len()))?.name);
+    next.is_some_and(|name| show(details, visit, name))
 }
 
 /// Show the tab a number of places before or after a tab, and say its name; none past either end.
@@ -232,6 +234,7 @@ fn beside(
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::commands::command::Command;
     use llamatron_model::constants::tabs;
     use llamatron_session::input::key::Key;
     use llamatron_session::navigation::focus::Focus;
@@ -247,18 +250,22 @@ mod tests {
     /// The most presses of Up a walk from a pattern's steps to its fields takes.
     const MOST_UPS: usize = 64;
 
-    /// A scene's page drawn from the set keeps the tab it shows itself: PgDn and PgUp show the tab after and before, a
+    /// A scene's page drawn from the set keeps the tab it shows itself: Tab and Shift+Tab show the tab after and before, a
     /// click on a tab shows it, and the page stays on it while the cursor moves.
     #[test]
     fn a_live_page_moves_between_its_tabs_by_key_and_by_click() {
         let mut reader = UiDescriptionReader::new();
         assert!(reader.click(TEST_SCENE, UiClickCount::Double));
         let first = reader.chosen_tab().map(str::to_string);
-        reader.press(Key::PageDown);
+        reader.press(Key::Tab);
         let second = reader.chosen_tab().map(str::to_string);
-        assert_ne!(second, first, "PgDn shows the next tab");
-        reader.press(Key::PageUp);
-        assert_eq!(reader.chosen_tab().map(str::to_string), first, "PgUp shows the tab before");
+        assert_ne!(second, first, "Tab shows the next tab");
+        reader.press(Key::ShiftTab);
+        assert_eq!(
+            reader.chosen_tab().map(str::to_string),
+            first,
+            "Shift+Tab shows the tab before"
+        );
         let last =
             reader.details().and_then(|page| page.tabs.labels.last()).map(|tab| tab.title.clone());
         let last = last.expect("the scene's page has tabs");
@@ -267,7 +274,7 @@ mod tests {
     }
 
     /// On a pattern's steps PgDn goes to the next section, the Grid tab staying shown; on its fields over the steps it
-    /// shows no other tab, as in the text UI's pattern editor, the page's Tab showing its next tab (3660).
+    /// scrolls the page and shows no other tab, the page's Tab showing its next tab (3660, 3678).
     #[test]
     fn pgdn_on_a_patterns_steps_goes_to_the_next_section_and_never_shows_another_tab() {
         let name = melodic_pattern(&wizard_song());
@@ -278,7 +285,7 @@ mod tests {
         let visit = window.session.navigation.trail().top();
         assert_eq!(visit.tab, Some(tabs::GRID), "the Grid stays shown");
         assert_ne!(cursor_row(&window).0, row, "PgDn goes to the next section");
-        assert_eq!(window.dispatcher().command_for(Key::PageDown), None, "Next tab takes no key");
+        assert_eq!(window.dispatcher().command_for(Key::PageDown), None, "PgDn is the Grid's own");
         for _ in 0..MOST_UPS {
             if matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))) {
                 break;
@@ -286,7 +293,8 @@ mod tests {
             press(&mut window, &[Key::Up]);
         }
         assert!(matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))));
-        assert_eq!(window.dispatcher().command_for(Key::PageDown), None, "on the fields too");
+        let scrolls = window.dispatcher().command_for(Key::PageDown);
+        assert_eq!(scrolls, Some(Command::Scroll), "on the fields PgDn scrolls");
         press(&mut window, &[Key::PageDown]);
         assert_eq!(window.session.navigation.trail().top().tab, Some(tabs::GRID), "no other tab");
         press(&mut window, &[Key::Tab]);

@@ -4,6 +4,7 @@
 //! `UiWindow`, the whole of one window, and the three calls a display engine makes of it: what an input does, what
 //! the window shows now, and what moves at the screen's rate.
 
+mod adding;
 pub mod arrange_clipboard;
 pub mod arrange_edits;
 pub mod command_context;
@@ -136,7 +137,7 @@ use crate::description::path::UiPathDescription;
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
-use crate::description::window::{UiCursorRegion, UiWindowDescription};
+use crate::description::window::{UiCursorRegion, UiScroll, UiWindowDescription};
 use crate::error::UiError;
 use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
@@ -158,7 +159,7 @@ use crate::window::input::{
     UiEdgeCrossing, UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
     UiUserInput,
 };
-use crate::window::live_page::perform_on_live;
+use crate::window::live_page::{perform_on_live, show_tab_round};
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
@@ -188,7 +189,7 @@ pub enum UiPageInput {
 /// next input, what was last described of each
 /// region, the boot, until it is described, and whether the box's look is switched off; the facts of where the person
 /// is as the last description found them, until the next input; what the system's chooser was
-/// last asked for, what an input asks of the display
+/// last asked for, the way the page scrolls until it is described, what an input asks of the display
 /// engine besides its action's own requests, and whether it quits once the set is saved.
 pub struct UiWindow {
     session: SetSession,
@@ -202,6 +203,7 @@ pub struct UiWindow {
     is_off: bool,
     described_context: Option<CommandContext>,
     asked: Vec<UiEngineRequest>,
+    scroll: Option<UiScroll>,
     glass_color: UiGlassColor,
     type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
@@ -248,6 +250,7 @@ impl UiWindow {
             is_off: false,
             described_context: None,
             asked: Vec::new(),
+            scroll: None,
             glass_color: UiGlassColor::default(),
             type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
@@ -298,6 +301,9 @@ impl UiWindow {
         if !is_let_go && !input.is_measure() && !matches!(input, UiUserInput::Pointer(_)) {
             self.first_click = None;
         }
+        if input.is_press_on_glass() && !self.has_subwindow() {
+            self.drop_row();
+        }
         match input {
             UiUserInput::Key(stroke) => {
                 if let Some(key) = key_of(&stroke) {
@@ -307,13 +313,8 @@ impl UiWindow {
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::SecondClick(chosen) => self.act_on_second_click(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
-            UiUserInput::Region(_) if self.has_subwindow() => self.go_back(),
-            UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
-                self.session.navigation.click_sidebar(region);
-            }
-            UiUserInput::Region(UiRegionClick { region }) => {
-                self.session.navigation.give_keys(region);
-            }
+            UiUserInput::Region(UiRegionClick { region })
+            | UiUserInput::ButtonRegion(UiRegionClick { region }) => self.click_region(region),
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(entry),
             UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
@@ -321,6 +322,25 @@ impl UiWindow {
             UiUserInput::Room(room) => self.room = Some(room),
             UiUserInput::HiddenButtons(hidden) => self.hide_top_bar_buttons(hidden.actions),
             UiUserInput::Closing => self.quit(),
+        }
+    }
+
+    /// A click on a region closes what is open over the page, else gives the region the keys.
+    fn click_region(&mut self, region: KeyRegion) {
+        if self.has_subwindow() {
+            self.go_back();
+        } else if region.is_in_sidebar() {
+            self.session.navigation.click_sidebar(region);
+        } else {
+            self.session.navigation.give_keys(region);
+        }
+    }
+
+    /// A row picked up on the page dropped where it was carried, by ENTER or by a press of the pointer on the glass;
+    /// nothing where none is.
+    pub(crate) fn drop_row(&mut self) {
+        if let Some(outcome) = self.session.drop_row() {
+            self.follow_outcome(outcome);
         }
     }
 
@@ -358,6 +378,7 @@ impl UiWindow {
             system_items_taken: taken,
             chord_keys: chord_keys(),
             boot: self.boot.take(),
+            scroll: self.scroll.take(),
             drag,
         };
         #[cfg(test)]
@@ -689,17 +710,14 @@ impl UiWindow {
         self.sidebar().list.cursor.and(cursor)
     }
 
-    /// Show a pattern's page's next tab, after its last its first, the cursor where the tab opens; false on any other
-    /// page.
-    pub(crate) fn show_next_tab(&mut self) -> bool {
-        let is_shown = pattern::show_next_tab(
-            &self.session.document,
-            self.session.navigation.trail_mut().top_mut(),
-        );
-        if is_shown {
+    /// Show the page's tab a step back or on from the one shown, past either end round to the other, the cursor where
+    /// the tab opens; nothing on a page without tabs.
+    pub(crate) fn show_tab_beside(&mut self, by: isize) {
+        let page = self.describe_page();
+        let UiPageDescription::Details(details) = &*page else { return };
+        if show_tab_round(details, self.session.navigation.trail_mut().top_mut(), by) {
             self.open_cursor();
         }
-        is_shown
     }
 
     /// The cursor put where the page shown opens, in a pattern's drawing where it opens on one.
@@ -740,7 +758,7 @@ impl UiWindow {
         let place = match self.key_scope() {
             KeyScope::Page => self.page_cursor_place(),
             KeyScope::SidebarList => self.sidebar_cursor_place(),
-            KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
+            KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::AboveList | KeyScope::Bar => None,
         };
         place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
     }
@@ -812,6 +830,8 @@ impl UiWindow {
                     self.answer_prompt(reply);
                 }
             }
+            // A row picked up takes no key but its commands'.
+            KeyScope::CarriedRow => {}
             KeyScope::Bar => self.press_on_bar(key),
             KeyScope::AboveList => self.press_above_list(key),
             KeyScope::SidebarList if key == Key::Enter => self.open_sidebar_row(),
@@ -827,9 +847,7 @@ impl UiWindow {
                 _ => {}
             },
             KeyScope::Page => {
-                let is_moved = self.press_on_pattern(key)
-                    || self.press_on_own_editor(key)
-                    || self.perform_on_page(&UiPageInput::Key(key));
+                let is_moved = self.press_on_page(key);
                 match key {
                     Key::Up if !is_moved => self.session.navigation.give_keys(KeyRegion::TopBar),
                     Key::Down
@@ -848,6 +866,14 @@ impl UiWindow {
                 }
             }
         }
+    }
+
+    /// A key on what the page's cursor is on: a pattern's drawing, a setting's own editor, or the page; whether it did
+    /// anything there.
+    pub(crate) fn press_on_page(&mut self, key: Key) -> bool {
+        self.press_on_pattern(key)
+            || self.press_on_own_editor(key)
+            || self.perform_on_page(&UiPageInput::Key(key))
     }
 
     /// A key on the sidebar's mode keys, at the top bar's left, or in the sidebar above its list: the arrows on the mode
@@ -1049,7 +1075,7 @@ impl UiWindow {
                 let cursor = self.page_cursor_place();
                 self.page_address().jump_target(self.session.document.song(), cursor.as_ref())
             }
-            KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
+            KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::AboveList | KeyScope::Bar => None,
         }
     }
 
@@ -1224,10 +1250,7 @@ impl UiWindow {
             }
             UiPageMove::Nothing => {}
             UiPageMove::Edit(name, input) => self.edit_field(name, input),
-            UiPageMove::AddRow => {
-                visit.cursor = Some(Focus::NewItem);
-                self.add_on_page();
-            }
+            UiPageMove::AddRow => self.add_on_page(),
             UiPageMove::OpenRow(place) => self.open_listed(&place),
             UiPageMove::RemoveRow(place) => self.remove_listed(&place),
         }

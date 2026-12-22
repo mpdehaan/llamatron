@@ -10,18 +10,20 @@ use llamatron_strings::text::labels::{
     self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON,
     MSG_YES_BUTTON,
 };
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_BACK_FACE};
+use llamatron_strings::text::legends::LegendWord;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_BACK_FACE, MSG_WINDOW_KEYS_EDIT};
 
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
 use crate::commands::action::CommandAction::{
-    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback, Redo, Undo,
+    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback, PressHere, Redo,
+    Undo,
 };
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
-    Back, FirstStep, Home, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage,
-    SongPage, Tab, ToArrange,
+    Back, CarriedRow, FirstStep, Home, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Scroll,
+    Section, SetPage, SongPage, Tab, ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
@@ -33,8 +35,8 @@ use crate::commands::availability::AvailabilityRule::{
     Decided, EnabledWhen, NotYet, OfferedWhen, ShownWhen,
 };
 use crate::commands::availability::CommandScope::{
-    Arrange, Everywhere, InstrumentPage, Lists, Pattern, Sections, SidebarList, SidebarModes,
-    Steps, Tabs,
+    Arrange, Everywhere, InstrumentPage, Items, Lists, MovedRows, Pattern, Sections, SidebarList,
+    SidebarModes, Steps, Tabs, Values,
 };
 use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
@@ -51,7 +53,7 @@ use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_N
 use crate::objects::instrument::previews::OPEN_PREVIEW;
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
-use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
+use crate::objects::song::clip_patterns::ADD_CLIP;
 use crate::objects::song::{ADD_TRACK, FRACTURE};
 use crate::objects::track::solo::SOLO_TRACK;
 use crate::pages::sidebar_modes::SidebarMode;
@@ -93,14 +95,13 @@ pub enum Command {
     Silence,
     InsertScene,
     InsertTrack,
-    BlankPattern,
     Fracture,
     SceneView,
     SongSettings,
     KeyswitchMap,
     ResetPart,
-    NextTab,
     SwitchTab,
+    Scroll,
     InsertStep,
     RemoveStep,
     CellLength,
@@ -116,6 +117,12 @@ pub enum Command {
     SharpOrFlat,
     EntrySize,
     Adjust,
+    Clear,
+    EditCell,
+    Rename,
+    MoveRow,
+    CarryRow,
+    DropRow,
     SongWizard,
     SetSettings,
     Export,
@@ -141,7 +148,6 @@ pub enum Command {
     DeleteGroup,
     Toggle,
     AddClip,
-    AddPattern,
     AddTrack,
     AddScene,
     Mute,
@@ -167,8 +173,10 @@ pub struct ButtonFace {
 
 /// What a command is: its text and its button's icon; the part of the program it belongs to; where it can be used
 /// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
-/// can be used, as a pattern tab's own keys on that tab alone; what it does, none where that is not built yet; and
-/// what the second click of a double click on its button does, where that is not what it does.
+/// can be used, as a pattern tab's own keys on that tab alone; the fact that lets it act while a dialog is open over
+/// the page or a row picked up on it, where one does, every other command waiting until that is over (4007); what it does, none where
+/// that is not built yet; and what the second click of a double click on its button does, where that is not what it
+/// does.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
@@ -177,6 +185,7 @@ pub struct CommandDefinition {
     pub scope: CommandScope,
     availability: AvailabilityRule,
     keys_reach: Option<Fact>,
+    in_dialog: Option<Fact>,
     action: &'static CommandAction,
     second_click: Option<&'static CommandAction>,
 }
@@ -196,6 +205,7 @@ impl CommandDefinition {
             scope,
             availability: AvailabilityRule::Always,
             keys_reach: None,
+            in_dialog: None,
             action,
             second_click: None,
         }
@@ -216,6 +226,11 @@ impl CommandDefinition {
         CommandDefinition { keys_reach: Some(fact), ..self }
     }
 
+    /// The command, acting while a dialog is open too, wherever a fact holds: any dialog, or one whose own it is.
+    const fn in_dialog_when(self, fact: Fact) -> CommandDefinition {
+        CommandDefinition { in_dialog: Some(fact), ..self }
+    }
+
     /// The command, the second click of a double click on its button doing an action of its own.
     const fn on_second_click(self, action: &'static CommandAction) -> CommandDefinition {
         CommandDefinition { second_click: Some(action), ..self }
@@ -231,9 +246,9 @@ const fn everywhere(
     CommandDefinition::new(text, icon, Everywhere, action)
 }
 
-/// A sidebar mode shown, titled as the mode, wherever no dialog is open over the page (2470 A, 3104 A).
+/// A sidebar mode shown, titled as the mode (2470 A, 3104 A).
 const fn mode(text: &'static str, action: &'static CommandAction) -> CommandDefinition {
-    everywhere(text, None, action).when(ShownWhen(Fact::NoDialogOpen))
+    everywhere(text, None, action)
 }
 
 /// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
@@ -250,10 +265,18 @@ const fn on_roll_offering(text: &'static str, icon: Option<Icon>, fact: Fact) ->
     on_roll(text, icon).when(OfferedWhen { shown: fact, enabled: Fact::OnRoll })
 }
 
+/// A command of a page of values whose key what the cursor is on takes, enabled where it takes it.
+const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
+    CommandDefinition::new(text, None, Values, &PressHere).when(EnabledWhen(takes))
+}
+
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 96] = [
-    (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
+static DEFINITIONS: [(Command, CommandDefinition); 100] = [
+    (
+        Command::About,
+        everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
+    ),
     // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
     // quitting the program, asking about saving or changing the set.
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
@@ -290,19 +313,13 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     (Command::ExportWav, everywhere(ExportLabel::WAV, None, &HostRequest(Export(WAV)))),
     (
         Command::SetSettings,
-        everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage))
-            .keyed_when(Fact::NoDialogOpen),
+        everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage)),
     ),
     (
         Command::Export,
-        everywhere(PageName::EXPORT, Some(Icon::FileExport), &Operation(&EXPORT, Exports))
-            .keyed_when(Fact::NoDialogOpen),
+        everywhere(PageName::EXPORT, Some(Icon::FileExport), &Operation(&EXPORT, Exports)),
     ),
-    (
-        Command::SongWizard,
-        everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand), &NotBuilt)
-            .keyed_when(Fact::NoDialogOpen),
-    ),
+    (Command::SongWizard, everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand), &NotBuilt)),
     (
         Command::SongSettings,
         everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Gear), &Navigate(SongPage)),
@@ -310,32 +327,54 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     (Command::Songs, everywhere(PageName::SONGS, None, &OpenModal(Songs))),
     (
         Command::Yes,
-        everywhere(MSG_YES_BUTTON, None, &Answer(Yes)).when(ShownWhen(Fact::DialogAsks)),
+        everywhere(MSG_YES_BUTTON, None, &Answer(Yes))
+            .when(ShownWhen(Fact::DialogAsks))
+            .in_dialog_when(Fact::DialogAsks),
     ),
-    (Command::No, everywhere(MSG_NO_BUTTON, None, &Answer(No)).when(ShownWhen(Fact::DialogAsks))),
+    (
+        Command::No,
+        everywhere(MSG_NO_BUTTON, None, &Answer(No))
+            .when(ShownWhen(Fact::DialogAsks))
+            .in_dialog_when(Fact::DialogAsks),
+    ),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
     (
         Command::ChooseInDialog,
-        everywhere(ActionTitle::OK, None, &Answer(Choose)).when(ShownWhen(Fact::PickerOpen)),
+        everywhere(ActionTitle::OK, None, &Answer(Choose))
+            .when(ShownWhen(Fact::PickerOpen))
+            .in_dialog_when(Fact::PickerOpen),
     ),
     (
         Command::Cancel,
-        everywhere(ActionTitle::CANCEL, None, &Navigate(Back)).when(ShownWhen(Fact::PickerOpen)),
+        everywhere(ActionTitle::CANCEL, None, &Navigate(Back))
+            .when(ShownWhen(Fact::PickerOpen))
+            .in_dialog_when(Fact::PickerOpen),
     ),
     // A notice's OK, closing it as ESC does (2860 B).
     (
         Command::CloseNotice,
-        everywhere(ActionTitle::OK, None, &Navigate(Back)).when(ShownWhen(Fact::NoticeOpen)),
+        everywhere(ActionTitle::OK, None, &Navigate(Back))
+            .when(ShownWhen(Fact::NoticeOpen))
+            .in_dialog_when(Fact::NoticeOpen),
     ),
     (
         Command::GlassColor,
         everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),
     ),
-    (Command::LargerType, everywhere(ActionTitle::LARGER_TYPE, None, &HostRequest(LargerType))),
-    (Command::SmallerType, everywhere(ActionTitle::SMALLER_TYPE, None, &HostRequest(SmallerType))),
+    (
+        Command::LargerType,
+        everywhere(ActionTitle::LARGER_TYPE, None, &HostRequest(LargerType))
+            .in_dialog_when(Fact::KeysTaken),
+    ),
+    (
+        Command::SmallerType,
+        everywhere(ActionTitle::SMALLER_TYPE, None, &HostRequest(SmallerType))
+            .in_dialog_when(Fact::KeysTaken),
+    ),
     (
         Command::KeysList,
-        everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS))),
+        everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS)))
+            .in_dialog_when(Fact::KeysTaken),
     ),
     // On the top bar, "← Esc", its arrow Back to Arrange's, dim where ESC does nothing (3314 A, 3395 A); Help's close
     // button keeps its cross.
@@ -343,15 +382,19 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         Command::Back,
         everywhere(ActionTitle::BACK, Some(Icon::Cross), &Navigate(Back))
             .with_face(Icon::ArrowLeft, MSG_WINDOW_BACK_FACE)
-            .when(EnabledWhen(Fact::CanGoBack)),
+            .when(EnabledWhen(Fact::CanGoBack))
+            .in_dialog_when(Fact::KeysTaken),
     ),
     (
         Command::Jump,
         everywhere(ActionTitle::JUMP, None, &Navigate(Jump)).when(ShownWhen(Fact::HasJump)),
     ),
+    (Command::Home, everywhere(ActionTitle::HOME, None, &Navigate(Home))),
     (
-        Command::Home,
-        everywhere(ActionTitle::HOME, None, &Navigate(Home)).when(ShownWhen(Fact::NoDialogOpen)),
+        Command::Scroll,
+        everywhere(ActionTitle::SCROLL, None, &Navigate(Scroll))
+            .keyed_when(Fact::Scrolls)
+            .in_dialog_when(Fact::KeysTaken),
     ),
     (Command::Undo, everywhere(ActionTitle::UNDO, None, &Undo)),
     (Command::Redo, everywhere(ActionTitle::REDO, None, &Redo)),
@@ -362,7 +405,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     (
         Command::Copy,
         everywhere(ActionTitle::COPY, None, &Edit(EditRequest::Copy))
-            .when(EnabledWhen(Fact::CanCopy)),
+            .when(EnabledWhen(Fact::CanCopy))
+            .in_dialog_when(Fact::SongsOpen),
     ),
     (
         Command::Paste,
@@ -375,7 +419,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         Command::Delete,
         everywhere(ActionTitle::DELETE, None, &Edit(EditRequest::Delete))
             .when(ShownWhen(Fact::CanDelete))
-            .keyed_when(Fact::DeleteKeyReaches),
+            .keyed_when(Fact::DeleteKeyReaches)
+            .in_dialog_when(Fact::SongsOpen),
     ),
     (
         Command::PreviewPattern,
@@ -400,19 +445,25 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     ),
     (
         Command::Listen,
-        everywhere(ActionTitle::LISTEN, Some(Icon::Play), &Playback(Listen)).when(Decided(listen)),
+        everywhere(ActionTitle::LISTEN, Some(Icon::Play), &Playback(Listen))
+            .when(Decided(listen))
+            .in_dialog_when(Fact::OnPickedSound),
     ),
     (
         Command::Loop,
         CommandDefinition::new(ActionTitle::LOOP, None, Arrange, &Playback(Loop))
-            .when(EnabledWhen(Fact::OnLoopable)),
+            .when(Decided(loops)),
     ),
     (
         Command::Stop,
         everywhere(ActionTitle::STOP, Some(Icon::Stop), &Playback(Stop))
             .on_second_click(&Navigate(FirstStep)),
     ),
-    (Command::Silence, everywhere(ActionTitle::SILENCE, Some(Icon::Cross), &Playback(Silence))),
+    (
+        Command::Silence,
+        everywhere(ActionTitle::SILENCE, Some(Icon::Cross), &Playback(Silence))
+            .in_dialog_when(Fact::KeysTaken),
+    ),
     (Command::PatternsMode, mode(PageName::PATTERNS, &Navigate(Mode(SidebarMode::Patterns)))),
     (Command::ScalesMode, mode(PageName::SCALES, &Navigate(Mode(SidebarMode::Scales)))),
     (Command::MixersMode, mode(PageName::MIXERS, &Navigate(Mode(SidebarMode::Mixers)))),
@@ -422,8 +473,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     (
         Command::BackToArrange,
         everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Arrange), &Navigate(ToArrange))
-            .when(Decided(over_arrange))
-            .keyed_when(Fact::NoDialogOpen),
+            .when(Decided(over_arrange)),
     ),
     (
         Command::InsertScene,
@@ -444,16 +494,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
             &Operation(&ADD_TRACK, NewTrack),
         )
         .when(EnabledWhen(Fact::OnTrackHeading)),
-    ),
-    (
-        Command::BlankPattern,
-        CommandDefinition::new(
-            ActionTitle::BLANK_PATTERN,
-            None,
-            Arrange,
-            &Operation(&BLANK_CLIP, Arranged),
-        )
-        .when(EnabledWhen(Fact::OnEmptyCell)),
     ),
     (
         Command::Fracture,
@@ -477,16 +517,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
             None,
             Arrange,
             &Operation(&ADD_CLIP, Arranged),
-        )
-        .when(EnabledWhen(Fact::OnEmptyCell)),
-    ),
-    (
-        Command::AddPattern,
-        CommandDefinition::new(
-            ActionTitle::ADD_PATTERN,
-            None,
-            Arrange,
-            &Operation(&ADD_CLIP_HERE, Arranged),
         )
         .when(EnabledWhen(Fact::OnEmptyCell)),
     ),
@@ -565,7 +595,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         )
         .when(EnabledWhen(Fact::OnReset)),
     ),
-    (Command::NextTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Pattern, &NotBuilt)),
     (
         Command::InsertStep,
         CommandDefinition::new(ActionTitle::INSERT_STEP, Some(Icon::SquarePlus), Steps, &NotBuilt)
@@ -620,7 +649,6 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         Command::EntrySize,
         on_roll_offering(ActionTitle::ENTRY_SIZE, Some(Icon::Ruler), Fact::HasNoteLengths),
     ),
-    (Command::Adjust, on_roll_offering(ActionTitle::ADJUST, None, Fact::HasNoteLengths)),
     (
         Command::HearVoice,
         CommandDefinition::new(ActionTitle::HEAR_VOICE, None, Pattern, &NotBuilt)
@@ -663,12 +691,51 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         )
         .when(EnabledWhen(Fact::OnSection)),
     ),
-    // The text UI's words for its PgUp and PgDn on a page of fields with other tabs (3581 A).
     (Command::SwitchTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))),
+    // The common editing keys, which what the cursor is on takes: a field, a cell of a drawing or a step of a row.
+    (Command::Adjust, on_values(ActionTitle::ADJUST, Fact::CanAdjust)),
+    (Command::Clear, on_values(ActionTitle::CLEAR, Fact::CanClear)),
+    (
+        Command::EditCell,
+        on_values(MSG_WINDOW_KEYS_EDIT, Fact::CanEditCell).keyed_when(Fact::CanEditCell),
+    ),
+    (
+        Command::Rename,
+        CommandDefinition::new(ActionTitle::RENAME, None, Values, &Edit(EditRequest::Rename))
+            .when(ShownWhen(Fact::HasName))
+            .keyed_when(Fact::HasName),
+    ),
+    (
+        Command::MoveRow,
+        CommandDefinition::new(
+            ActionTitle::MOVE_PATTERN,
+            None,
+            MovedRows,
+            &Edit(EditRequest::PickUpRow),
+        )
+        .when(ShownWhen(Fact::OnMovableRow))
+        .keyed_when(Fact::OnMovableRow),
+    ),
+    (
+        Command::CarryRow,
+        CommandDefinition::new(LegendWord::CARRY, None, MovedRows, &Navigate(CarriedRow))
+            .when(ShownWhen(Fact::CarryingRow))
+            .keyed_when(Fact::CarryingRow)
+            .in_dialog_when(Fact::CarryingRow),
+    ),
+    (
+        Command::DropRow,
+        CommandDefinition::new(LegendWord::DROP, None, MovedRows, &Edit(EditRequest::DropRow))
+            .when(ShownWhen(Fact::CarryingRow))
+            .keyed_when(Fact::CarryingRow)
+            .in_dialog_when(Fact::CarryingRow),
+    ),
     (
         Command::Add,
-        CommandDefinition::new(ActionTitle::ADD, None, SidebarList, &Edit(EditRequest::AddToList))
-            .when(ShownWhen(Fact::ListAddedTo)),
+        CommandDefinition::new(ActionTitle::ADD, None, Items, &Edit(EditRequest::Add))
+            .when(ShownWhen(Fact::CanAdd))
+            .keyed_when(Fact::AddKeyReaches)
+            .in_dialog_when(Fact::SongsOpen),
     ),
     (
         Command::AddGroup,
@@ -701,7 +768,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     (
         Command::RenameRow,
         CommandDefinition::new(ActionTitle::RENAME, None, Lists, &Operation(&RENAME, ListRow))
-            .when(ShownWhen(Fact::OffersRename)),
+            .when(ShownWhen(Fact::OffersRename))
+            .in_dialog_when(Fact::SongsOpen),
     ),
     (
         Command::RenameGroup,
@@ -770,6 +838,13 @@ impl Command {
         }
     }
 
+    /// Whether the command waits for the dialog open over the page to close, or the row picked up to be dropped: every one does that the dialog does not
+    /// offer and that does not act over every dialog, such as Silence.
+    pub fn is_behind_dialog(self, context: &CommandContext) -> bool {
+        let in_dialog = self.definition().and_then(|definition| definition.in_dialog);
+        context.has(Fact::KeysTaken) && !in_dialog.is_some_and(|fact| context.has(fact))
+    }
+
     /// Whether the command's keys reach it where the person is, wherever it can be used.
     pub fn is_keyed(self, context: &CommandContext) -> bool {
         self.definition()
@@ -801,6 +876,16 @@ fn listen(context: &CommandContext) -> Availability {
         Availability::Active
     } else {
         Availability::Enabled
+    }
+}
+
+/// Loop's availability: active while something plays, wherever Arrange's cursor is, L then stopping it; else enabled
+/// where the cursor is on what can loop.
+fn loops(context: &CommandContext) -> Availability {
+    if context.has(Fact::Playing) {
+        Availability::Active
+    } else {
+        Availability::enabled_if(context.has(Fact::OnLoopable))
     }
 }
 

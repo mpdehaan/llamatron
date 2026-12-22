@@ -911,6 +911,36 @@ body {
   box-shadow: none;
 }
 
+/* The line a picker's search is typed on: over the list, its text in the column of the rows' names, staying in place
+   as the rows scroll under it, which it covers with the glass's backlight and its scanlines; its words while nothing
+   is typed in the light tint of the sidebar's search box's. */
+.search-line {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--glass-line);
+  padding-left: calc(var(--cursor-mark-width) + var(--table-gap));
+  white-space: pre;
+  overflow: hidden;
+  background-color: var(--glass-backlight);
+  background-image: var(--glass-scanlines);
+  background-attachment: fixed;
+}
+
+.search-line > .placeholder {
+  opacity: var(--placeholder-tint);
+}
+
+.scroll-area:has(.search-line) {
+  scroll-padding-top: var(--glass-line);
+}
+
+/* The room of the rows a picker's search hides. */
+.hidden-rows {
+  height: calc(var(--hidden-rows) * var(--glass-line));
+  flex-shrink: 0;
+}
+
 /* A dropdown from the top bar, which is no part of the hardware: a plain gray rectangle in the top bar's ink, its
    choices in the type every dropdown's are, so that its column measured in cells holds its longest choice whole. */
 .dropdown.top-bar-dropdown {

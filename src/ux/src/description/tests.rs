@@ -40,10 +40,10 @@ use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::{UiPathDescription, UiPathPart};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, UiSidebarMode};
 use crate::description::subwindow::{
-    UiDropdownAnchor, UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
+    UiDropdownAnchor, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
 };
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
-use crate::description::window::UiWindowDescription;
+use crate::description::window::{UiScroll, UiWindowDescription};
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::looks::measures::{
     CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, GAUGE_SEGMENTS, HALVES_A_CELL,
@@ -66,8 +66,9 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 97] = [
+const DECLARATIONS: [fn(&Config) -> String; 99] = [
     UiWindowDescription::decl,
+    UiScroll::decl,
     UiDragDescription::decl,
     UiLanding::decl,
     LandingKind::decl,
@@ -95,6 +96,7 @@ const DECLARATIONS: [fn(&Config) -> String; 97] = [
     UiSubwindowStyle::decl,
     UiDropdownAnchor::decl,
     UiTextBox::decl,
+    UiSearchLine::decl,
     UiDetailsDescription::decl,
     PageArtwork::decl,
     Artwork::decl,

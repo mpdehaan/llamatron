@@ -11,17 +11,18 @@ use ts_rs::TS;
 
 use crate::window::targets::UiTargetId;
 
-/// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
-/// into a target, an action chosen from the menu bar or a button, the second click of a double click on a button, its
-/// first having chosen its action, a file dropped on the window, a file chosen in the
-/// system's chooser, the room the page's glass has for a drawing, the top bar's buttons the window is too narrow to
-/// show, or the window's close button.
+/// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, the region of a
+/// button clicked, sent before the button's action, text typed into a target, an action chosen from the menu bar or a
+/// button, the second click of a double click on a button, its first having chosen its action, a file dropped on the
+/// window, a file chosen in the system's chooser, the room the page's glass has for a drawing, the top bar's buttons
+/// the window is too narrow to show, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
     Key(UiKeyStroke),
     Pointer(UiPointerPress),
     Region(UiRegionClick),
+    ButtonRegion(UiRegionClick),
     Drag(UiDragStep),
     Text(UiTextEntry),
     Action(UiChosenAction),
@@ -34,6 +35,16 @@ pub enum UiUserInput {
 }
 
 impl UiUserInput {
+    /// Whether the input is a press of the pointer on the glass, rather than on a button of a bar or an entry of the
+    /// legend, wherever either stands.
+    pub fn is_press_on_glass(&self) -> bool {
+        match self {
+            UiUserInput::Pointer(_) | UiUserInput::Region(_) => true,
+            UiUserInput::Drag(step) => step.phase == UiDragPhase::Start,
+            _ => false,
+        }
+    }
+
     /// Whether the input is the page's measure of itself, the glass's room or the top bar's buttons hidden, which no
     /// person made, so that it leaves the status and a first click as they were.
     pub fn is_measure(&self) -> bool {
@@ -134,8 +145,8 @@ impl UiGridCell {
     }
 }
 
-/// A click on a region that takes the keys, where nothing is to be clicked, such as a pattern's drawing: the keys go
-/// to that region.
+/// A click on a region that takes the keys, where nothing is to be clicked, such as a pattern's drawing, or on a button
+/// in it: the keys go to that region.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiRegionClick {

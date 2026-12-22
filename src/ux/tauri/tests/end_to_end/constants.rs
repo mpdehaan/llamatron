@@ -46,7 +46,7 @@ pub(crate) const UNDO: &str = "Control+z";
 /// The keys that show the next glass color, listen to the pattern shown, and add an item to a list.
 pub(crate) const NEXT_GLASS: &str = "Control+k";
 pub(crate) const LISTEN: &str = "l";
-pub(crate) const ADD: &str = "a";
+pub(crate) const ADD: &str = "Control+n";
 /// ENTER, by the web engine's name, which answers a dialog with the answer the cursor is on.
 pub(crate) const ENTER: &str = "Enter";
 /// ESC, by the web engine's name, which puts a drag back.

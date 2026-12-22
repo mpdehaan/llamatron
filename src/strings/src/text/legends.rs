@@ -8,6 +8,7 @@ pub struct KeyName;
 
 impl KeyName {
     pub const TAB: &'static str = "Tab";
+    pub const SHIFT_TAB: &'static str = "Shift+Tab";
     pub const ENTER: &'static str = "ENTER";
     pub const BACKSPACE: &'static str = "Bksp";
     pub const SPACE: &'static str = "Space";
@@ -19,6 +20,8 @@ impl KeyName {
     pub const PAGE_UP: &'static str = "PgUp";
     pub const PAGE_DOWN: &'static str = "PgDn";
     pub const HOME: &'static str = "Home";
+    pub const UP: &'static str = "↑";
+    pub const DOWN: &'static str = "↓";
     pub const UP_DOWN: &'static str = "↑↓";
     pub const LEFT_RIGHT: &'static str = "←→";
 }
@@ -28,6 +31,7 @@ pub struct LegendWord;
 
 impl LegendWord {
     pub const CARRY: &'static str = "carry";
+    pub const DROP: &'static str = "drop";
     pub const RESET: &'static str = "reset";
     pub const CHOOSE: &'static str = "choose";
     pub const CLOSE: &'static str = "close";

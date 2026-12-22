@@ -5,8 +5,8 @@
 //! program's own, the command a key gives there, and performing a command's action.
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::commands::action::{CommandAction, Move, PlaybackRequest, TargetKind};
-use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope};
+use llamatron_model::commands::action::{CommandAction, PlaybackRequest, TargetKind};
+use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope, Fact};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 
@@ -16,15 +16,16 @@ use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::navigation::KeyRegion;
 
-/// The page's tab before the one shown, and the one after.
-pub const TAB_BEFORE: isize = -1;
-pub const TAB_AFTER: isize = 1;
+/// A step back along a row, such as to the tab before the one shown, or up; and one on, or down.
+pub const BACK_ONE: isize = -1;
+pub const ON_ONE: isize = 1;
 
 /// Where the keys go: to a dialog open over the page, where only the program's own commands and the lists' take them;
-/// to the page; to the sidebar's list; to the sidebar above its list (its mode icons, its filter box); or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
+/// to a row picked up on the page, which only its own commands and the program's own reach; to the page; to the sidebar's list; to the sidebar above its list (its mode icons, its filter box); or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyScope {
     Dialog,
+    CarriedRow,
     Page,
     SidebarList,
     AboveList,
@@ -32,14 +33,6 @@ pub enum KeyScope {
 }
 
 impl KeyScope {
-    /// Where the keys go, from the region that has them and whether a dialog is open over the page.
-    pub fn of(region: KeyRegion, has_dialog: bool) -> KeyScope {
-        if has_dialog {
-            return KeyScope::Dialog;
-        }
-        KeyScope::of_region(region)
-    }
-
     /// Where the keys go from the region that has them, as if no dialog were open: what the page under a dialog offers.
     pub fn of_region(region: KeyRegion) -> KeyScope {
         match region {
@@ -59,7 +52,9 @@ impl KeyScope {
             | CommandScope::InstrumentPage
             | CommandScope::Pattern
             | CommandScope::Steps
-            | CommandScope::Tabs => self == KeyScope::Page,
+            | CommandScope::Tabs
+            | CommandScope::Values => self == KeyScope::Page,
+            CommandScope::MovedRows => matches!(self, KeyScope::Page | KeyScope::CarriedRow),
             CommandScope::Sections => matches!(self, KeyScope::Page | KeyScope::SidebarList),
             CommandScope::SidebarList => self == KeyScope::SidebarList,
             CommandScope::SidebarModes => {
@@ -67,6 +62,9 @@ impl KeyScope {
             }
             CommandScope::Lists => {
                 matches!(self, KeyScope::SidebarList | KeyScope::AboveList | KeyScope::Dialog)
+            }
+            CommandScope::Items => {
+                matches!(self, KeyScope::Page | KeyScope::SidebarList | KeyScope::Dialog)
             }
         }
     }
@@ -93,12 +91,32 @@ impl CommandDispatcher {
         self.keys_in
     }
 
+    /// Whether the keys reach a part of the program from here: it is shown, and they are where its commands take them.
+    fn reaches(&self, part: CommandScope) -> bool {
+        self.keys_in.reaches(part) && part.is_shown(&self.context)
+    }
+
+    /// The keys a command is pressed with here: those of the part of the program the keys reach, where the command has
+    /// other keys there, else its own.
+    pub fn keys(&self, command: Command) -> &'static [Key] {
+        let keys = command_keys(command);
+        match keys.on_part {
+            Some((part, others)) if self.reaches(part) => others,
+            _ => keys.keys,
+        }
+    }
+
+    /// Whether a key types where the cursor is, so that it presses no command: a note's letter on a drum's notes.
+    fn is_typed(&self, key: Key) -> bool {
+        self.keys_in == KeyScope::Page && self.context.has(Fact::TypesNotes) && key.is_note_letter()
+    }
+
     /// Whether the keys reach a command from here: its part of the program is shown and its keys reach it.
     fn is_reached(&self, command: Command) -> bool {
-        command
-            .scope()
-            .is_some_and(|scope| self.keys_in.reaches(scope) && scope.is_shown(&self.context))
+        !command.is_behind_dialog(&self.context)
+            && command.scope().is_some_and(|scope| self.reaches(scope))
             && command.is_keyed(&self.context)
+            && !self.keys(command).iter().any(|key| self.is_typed(*key))
     }
 
     /// Whether the keys reach a command from here and it takes them (enabled, or on).
@@ -106,15 +124,19 @@ impl CommandDispatcher {
         self.is_reached(command) && self.availability(command).can_act()
     }
 
+    /// Whether a key presses a command here.
+    fn presses(&self, command: Command, key: Key) -> bool {
+        self.keys(command).contains(&key)
+    }
+
     /// Whether a program's own command takes no keys here: a page's own command that takes keys here presses one of
     /// its keys, as the Draws page's Space does Play's.
     fn is_overridden(&self, command: Command) -> bool {
-        is_everywhere(command)
-            && command_keys(command)
-                .keys
-                .iter()
-                .flat_map(|key| pressed_by(*key))
-                .any(|other| !is_everywhere(other) && self.is_taking(other))
+        let is_taken = |key: Key| {
+            let mut pressed = pressed_by(key).filter(|other| self.presses(*other, key));
+            pressed.any(|other| !is_everywhere(other) && self.is_taking(other))
+        };
+        is_everywhere(command) && self.keys(command).iter().any(|key| is_taken(*key))
     }
 
     /// Some commands that take the keys here in the order a key is matched and the keys list lists them: those of the
@@ -152,7 +174,7 @@ impl CommandDispatcher {
         for command in elsewhere {
             let is_taken = listed
                 .iter()
-                .any(|each| command_keys(command).keys.iter().any(|key| presses(*each, *key)));
+                .any(|each| self.keys(command).iter().any(|key| self.presses(*each, *key)));
             if !is_taken {
                 listed.push(command);
             }
@@ -163,7 +185,8 @@ impl CommandDispatcher {
     /// The command a key gives here: the first the keys reach that it presses and that takes it, only the commands it
     /// presses checked.
     pub fn command_for(&self, key: Key) -> Option<Command> {
-        let pressed: Vec<Command> = pressed_by(key).collect();
+        let pressed: Vec<Command> =
+            pressed_by(key).filter(|command| self.presses(*command, key)).collect();
         let in_order = Command::in_key_order().filter(|command| pressed.contains(command));
         self.in_taking_order(in_order).first().copied()
     }
@@ -198,11 +221,10 @@ impl CommandDispatcher {
                     host.run_operation(operation, Request::new(target));
                 }
             }
-            CommandAction::Navigate(Move::Tab) => host.show_tab_beside(tab_step(key)),
-            CommandAction::Navigate(to) => host.navigate(to),
-            CommandAction::Playback(PlaybackRequest::Play | PlaybackRequest::Listen)
-                if host.session().playback.is_playing() =>
-            {
+            CommandAction::Navigate(to) => host.navigate(to, step_by(key)),
+            CommandAction::Playback(
+                PlaybackRequest::Play | PlaybackRequest::Listen | PlaybackRequest::Loop,
+            ) if host.session().playback.is_playing() => {
                 host.session().stop();
             }
             CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),
@@ -224,6 +246,12 @@ impl CommandDispatcher {
             CommandAction::Undo => host.session().step_history(HistoryDirection::Undo),
             CommandAction::Redo => host.session().step_history(HistoryDirection::Redo),
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),
+            CommandAction::PressHere => {
+                // Chosen without a key, its last, the one that goes on, as `]` steps a value up.
+                if let Some(key) = key.or_else(|| command_keys(command).keys.last().copied()) {
+                    host.press_under_cursor(key);
+                }
+            }
             CommandAction::Answer(answer) => host.answer_dialog(answer),
         }
     }
@@ -240,22 +268,22 @@ fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
     }
 }
 
-/// How many tabs along its row a key shows the page's tab: PgUp the one before; PgDn, or chosen without a key, the one
-/// after.
-fn tab_step(key: Option<Key>) -> isize {
-    if key == Some(Key::PageUp) {
-        TAB_BEFORE
+/// Which way a command pressed with a key for each way goes: back with Shift+Tab, PgUp or Up; on with Tab, PgDn or Down, or
+/// chosen without a key.
+fn step_by(key: Option<Key>) -> isize {
+    if matches!(key, Some(Key::ShiftTab | Key::PageUp | Key::Up)) {
+        BACK_ONE
     } else {
-        TAB_AFTER
+        ON_ONE
     }
+}
+
+/// The place a step from a place among so many, past either end round to the other, as Tab goes along a row of tabs.
+pub fn place_round(at: usize, by: isize, count: usize) -> usize {
+    (at + count).saturating_add_signed(by).checked_rem(count).unwrap_or(at)
 }
 
 /// Whether a command is the program's own, reached from everywhere.
 fn is_everywhere(command: Command) -> bool {
     command.scope() == Some(CommandScope::Everywhere)
-}
-
-/// Whether a key presses a command.
-fn presses(command: Command, key: Key) -> bool {
-    command_keys(command).keys.contains(&key)
 }

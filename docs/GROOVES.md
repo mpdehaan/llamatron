@@ -23,7 +23,7 @@ straight in a swung scene.
 | `8th swing 58`, `8th swing 66` | Swings eighths |
 | `push` | Plays the off-beat sixteenths early |
 
-Factory grooves cannot be changed. Copy one with `C` or the Copy button under
+Factory grooves cannot be changed. Copy one with `Ctrl+C` or the Copy button under
 its page to make a version that can. A copy of `8th swing 58` is named
 `8th swing 58 (2)`, and the next copy `8th swing 58 (3)`.
 
@@ -36,8 +36,8 @@ Groove's picker. The other grooves follow by name.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Opens the groove. A click opens it also. |
-| `A`, or the Add button under the list | Adds a groove and opens it |
-| `C` | Copies the groove |
+| `Ctrl+N`, or the Add button under the list | Adds a groove and opens it |
+| `Ctrl+C` | Copies the groove |
 | `N` | Renames it |
 | `Bksp` | Deletes it at once. A groove in use is refused, and the dialog lists its uses. |
 
@@ -63,7 +63,7 @@ is, and shows the cells' numbers over their amounts.
 
 Each edit is one undo step. A factory groove's page says that factory grooves
 are immutable and copies can be edited, and takes no edit. The Copy button
-under a groove's page, or `C` there, copies the groove.
+under a groove's page, or `Ctrl+C` there, copies the groove.
 
 The row repeats from the start of each scene. A pattern's step size and
 direction do not change it. A note keeps its length when it moves, and its CC

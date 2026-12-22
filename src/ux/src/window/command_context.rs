@@ -13,13 +13,17 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
+use llamatron_session::open_dialog::OpenDialog;
 
 use crate::description::button_bar::{bar_buttons, UiBarButton};
+use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::UiEdit;
+use crate::window::live_page::is_taken_by_field;
 use crate::window::UiWindow;
 
 /// For a region's buttons that edit one item: whether the region's item takes an edit of a kind, which lights its
@@ -38,6 +42,24 @@ pub(super) struct UiFootShown {
     mode: SidebarMode,
 }
 
+/// A region's bars of buttons, from the facts of where the person is and where the keys go: each button that edits
+/// the region's item shown only where the region offers its edit, and lit where that item takes it; the rest as the
+/// facts say.
+fn region_buttons(
+    bars: &[Bar],
+    (context, scope): (CommandContext, KeyScope),
+    edits: &UiItemEdits<'_>,
+) -> Vec<UiBarButton> {
+    let context = ITEM_EDITS
+        .iter()
+        .fold(context, |context, edit| context.with(edit.fact, (edits.takes)(edit.kind)));
+    let dispatcher = CommandDispatcher::new(context, scope);
+    let is_offered = |button: &UiBarButton| {
+        ITEM_EDITS.iter().all(|edit| edit.command != button.action || (edits.offers)(edit.kind))
+    };
+    bar_buttons(&dispatcher, bars).into_iter().filter(is_offered).collect()
+}
+
 impl UiWindow {
     /// The dispatcher where the person is.
     pub fn dispatcher(&self) -> CommandDispatcher {
@@ -46,8 +68,22 @@ impl UiWindow {
 
     /// The dispatcher of the region the keys are in as if no dialog were open: what the page under a dialog offers.
     pub(crate) fn page_dispatcher(&self) -> CommandDispatcher {
-        let scope = KeyScope::of_region(self.session.navigation.region());
-        CommandDispatcher::new(self.context(), scope)
+        let scope = self.page_key_scope();
+        let context = self
+            .adding_facts(scope)
+            .into_iter()
+            .chain([(Fact::KeysTaken, self.session.is_carrying_row())])
+            .fold(self.context(), |context, (fact, holds)| context.with(fact, holds));
+        CommandDispatcher::new(context, scope)
+    }
+
+    /// The facts of adding where the keys go: whether a new one is made there, and whether the key that makes one
+    /// reaches there, as it does on every place of Arrange.
+    fn adding_facts(&self, keys_in: KeyScope) -> Vec<(Fact, bool)> {
+        let can_add = self.adding(keys_in).is_some();
+        let is_on_arrange =
+            keys_in == KeyScope::Page && *self.page_address() == PageAddress::Arrange;
+        vec![(Fact::CanAdd, can_add), (Fact::AddKeyReaches, can_add || is_on_arrange)]
     }
 
     /// The sidebar's foot's buttons, which belong to its list: each that edits the row under the list's cursor is shown
@@ -65,7 +101,9 @@ impl UiWindow {
             let takes = |kind| self.offers_on(shown.row.clone(), kind);
             let list = shown.mode.list();
             let edits = UiItemEdits { takes: &takes, offers: &|kind| list.offers(kind) };
-            self.region_buttons(&[SIDEBAR_FOOT], KeyScope::of_region(KeyRegion::Foot), &edits)
+            let context = shown.context.with(Fact::CanAdd, list.is_added_to);
+            let scope = KeyScope::of_region(KeyRegion::Foot);
+            region_buttons(&[SIDEBAR_FOOT], (context, scope), &edits)
         });
         Vec::clone(&buttons)
     }
@@ -76,25 +114,7 @@ impl UiWindow {
     pub(crate) fn page_buttons(&self) -> Vec<UiBarButton> {
         let takes = |kind| self.page_offers(kind);
         let edits = UiItemEdits { takes: &takes, offers: &takes };
-        self.region_buttons(&self.page_bars(), self.key_scope(), &edits)
-    }
-
-    /// A region's bars of buttons: each button that edits the region's item shown only where the region offers its
-    /// edit, and lit where that item takes it; the rest as where the person is.
-    fn region_buttons(
-        &self,
-        bars: &[Bar],
-        scope: KeyScope,
-        edits: &UiItemEdits<'_>,
-    ) -> Vec<UiBarButton> {
-        let context = ITEM_EDITS.iter().fold(self.context(), |context, edit| {
-            context.with(edit.fact, (edits.takes)(edit.kind))
-        });
-        let dispatcher = CommandDispatcher::new(context, scope);
-        let is_offered = |button: &UiBarButton| {
-            ITEM_EDITS.iter().all(|edit| edit.command != button.action || (edits.offers)(edit.kind))
-        };
-        bar_buttons(&dispatcher, bars).into_iter().filter(is_offered).collect()
+        region_buttons(&self.page_bars(), (self.context(), self.key_scope()), &edits)
     }
 
     /// Whether a command can be used where the person is.
@@ -105,12 +125,26 @@ impl UiWindow {
     /// Whether a command acts where the person is, so that its button or its item of the menu bar does what its key
     /// does, an active one included.
     pub fn can_act(&self, command: Command) -> bool {
-        self.availability(command).can_act()
+        self.availability(command).can_act() && !command.is_behind_dialog(&self.context())
     }
 
-    /// Where the keys go now: to the dialog open, else to the region the keys are in.
+    /// Where the keys go now: to the dialog open, else to the row picked up on the page, else to the region the keys are
+    /// in.
     pub(crate) fn key_scope(&self) -> KeyScope {
-        KeyScope::of(self.session.navigation.region(), self.has_subwindow())
+        if self.has_subwindow() {
+            KeyScope::Dialog
+        } else {
+            self.page_key_scope()
+        }
+    }
+
+    /// Where the keys go with no dialog open: to the row picked up on the page, else to the region the keys are in.
+    fn page_key_scope(&self) -> KeyScope {
+        if self.session.is_carrying_row() {
+            KeyScope::CarriedRow
+        } else {
+            KeyScope::of_region(self.session.navigation.region())
+        }
     }
 
     /// The facts that hold where the person is: those gathered for the last description, while no input has changed
@@ -136,8 +170,14 @@ impl UiWindow {
         CommandContext::of(
             [
                 (Fact::HasUnsavedChanges, self.session.document.is_dirty()),
+                (Fact::KeysTaken, self.has_subwindow() || self.session.is_carrying_row()),
+                (Fact::CarryingRow, self.session.is_carrying_row()),
+                (Fact::OnMovableRow, self.session.is_on_movable_row()),
+                (Fact::HelpOpen, matches!(self.session.dialog(), Some(OpenDialog::Help(_)))),
+                (Fact::SongsOpen, self.is_songs_dropdown_open()),
+                (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
                 (Fact::DialogAsks, self.has_answer()),
-                (Fact::PickerOpen, self.has_picker_dialog()),
+                (Fact::PickerOpen, self.session.picker().is_some()),
                 (Fact::NoticeOpen, self.session.notice().is_some()),
                 (Fact::CanGoBack, self.can_go_back()),
                 (Fact::HasJump, self.jump_target().is_some()),
@@ -147,35 +187,35 @@ impl UiWindow {
                 (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
                 (
                     Fact::DeleteKeyReaches,
-                    (self.key_scope() != KeyScope::Page && !self.has_settings_dialog())
-                        || self.can_edit_on_page(UiEdit::Delete),
+                    self.key_scope() != KeyScope::Page || self.can_edit_on_page(UiEdit::Delete),
                 ),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
                 (Fact::Listens, self.session.is_listened_to()),
                 (Fact::Playing, self.is_playing()),
                 (
                     Fact::FromScene,
-                    matches!(address, PageAddress::Arrange | PageAddress::Scene { .. })
-                        && !self.has_settings_dialog(),
+                    matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),
                 ),
-                (Fact::NoDialogOpen, !self.has_subwindow()),
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
+                (Fact::Scrolls, self.scrolls()),
                 (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
+            .chain(self.adding_facts(self.key_scope()))
             .chain(self.arrange_facts())
             .chain(self.steps_facts())
+            .chain(self.values_facts())
             .chain(self.sidebar_facts()),
         )
     }
 
     /// The facts of Arrange: whether it is shown and what its cursor is on.
-    fn arrange_facts(&self) -> Vec<(Fact, bool)> {
+    pub(super) fn arrange_facts(&self) -> Vec<(Fact, bool)> {
         let place = self.arrange_place();
         vec![
             (Fact::OnArrange, *self.page_address() == PageAddress::Arrange),
@@ -201,7 +241,6 @@ impl UiWindow {
     fn sidebar_facts(&self) -> Vec<(Fact, bool)> {
         let mode = self.shown_mode();
         vec![
-            (Fact::ListAddedTo, mode.list().is_added_to),
             (Fact::InPatternsMode, mode == SidebarMode::Patterns),
             (Fact::OnModeIcons, self.is_on_mode_icons()),
             (Fact::OffersRename, self.offers(ListActionKind::Rename)),
@@ -220,6 +259,7 @@ impl UiWindow {
             (Fact::OnGrid, drawing == Some(tabs::GRID) || self.own_editor().is_some() && is_open),
             (Fact::OnRoll, drawing == Some(tabs::ROLL)),
             (Fact::OnKit, drawing == Some(tabs::KIT)),
+            (Fact::TypesNotes, drawing == Some(tabs::GRID) && self.is_on_drum_notes()),
             (Fact::CanRemoveStep, is_open && self.can_remove_step()),
             (Fact::HasCellLength, is_open && self.has_cell_length()),
             (Fact::HasReadyMade, is_open && self.offers_ready_made(Command::ReadyMade)),
@@ -232,6 +272,37 @@ impl UiWindow {
         ]
     }
 
+    /// The facts of a page of values: whether it has any, what the one under the cursor takes of the common editing
+    /// keys, and whether the page names what it shows.
+    fn values_facts(&self) -> Vec<(Fact, bool)> {
+        let page = self.describe_page();
+        let UiPageDescription::Details(details) = &*page else { return Vec::new() };
+        let field = match page.cursor_place() {
+            Some(Focus::Field(id)) => details.field(&id),
+            _ => None,
+        };
+        let takes = |keys: &[Key]| keys.iter().any(|key| self.takes_key(field, *key));
+        vec![
+            (Fact::HasValues, details.fields().next().is_some() || self.own_editor().is_some()),
+            (Fact::CanAdjust, takes(&[Key::Character('['), Key::Character(']')])),
+            (Fact::CanClear, takes(&[Key::Backspace])),
+            (Fact::CanEditCell, field.is_none() && takes(&[Key::Space, Key::Enter])),
+            (Fact::HasName, details.field(&FieldId::Name).is_some()),
+        ]
+    }
+
+    /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a step of a setting's own editor that
+    /// is not locked, or a field.
+    fn takes_key(&self, field: Option<&UiFieldDescription>, key: Key) -> bool {
+        if self.drawing_with_cursor().is_some() {
+            return self.is_taken_by_cell(key);
+        }
+        if self.own_editor().is_some() {
+            return !self.is_own_editor_locked() && self.is_taken_by_step(key);
+        }
+        field.is_some_and(|field| is_taken_by_field(field, key))
+    }
+
     /// The tab of a pattern's page whose drawing the cursor is in, so that the drawing's commands take their keys
     /// there alone and never from the pattern's fields over it, where `[` and `]` step a field; none elsewhere.
     fn drawing_with_cursor(&self) -> Option<TabName> {
@@ -240,17 +311,19 @@ impl UiWindow {
         self.pattern_tab().filter(|_| is_in_drawing)
     }
 
-    /// Whether the page shown has more than one tab, its cursor off a row of steps, where PgUp and PgDn go to the
-    /// section before and after; a pattern's page shows its next tab by its own Tab (3660).
+    /// Whether the page shown has more than one tab.
     fn has_other_tabs(&self) -> bool {
-        let cursor = self.session.navigation.trail().top().cursor.as_ref();
-        let is_on_steps = matches!(cursor, Some(Focus::GridCell | Focus::Section(_)));
-        let page = self.describe_page();
-        let tabs = match &*page {
-            UiPageDescription::Details(details) => details.tabs.labels.len(),
-            _ => 0,
-        };
-        !is_on_steps && !self.page_address().is_pattern() && tabs > 1
+        matches!(&*self.describe_page(), UiPageDescription::Details(details) if details.tabs.labels.len() > 1)
+    }
+
+    /// Whether PgUp and PgDn scroll what is shown: the dialog open, or the page where the keys are on it, but in a
+    /// pattern's Grid, where they go to the section before and after.
+    fn scrolls(&self) -> bool {
+        match self.key_scope() {
+            KeyScope::Dialog => true,
+            KeyScope::Page => self.drawing_with_cursor() != Some(tabs::GRID),
+            _ => false,
+        }
     }
 
     /// Whether headings that open and close show: the sections of the page shown, which only a pattern's page has, no

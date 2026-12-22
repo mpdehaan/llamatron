@@ -47,17 +47,6 @@ impl UiWindow {
         }
     }
 
-    /// Whether a dialog of an object's settings is shown, which takes its fields' keys before the program's commands.
-    pub(crate) fn has_settings_dialog(&self) -> bool {
-        matches!(self.session.dialog(), Some(OpenDialog::Settings(_)))
-    }
-
-    /// Whether a picker stands open as a dialog over the glass: the prompt's, not in a dropdown.
-    pub(crate) fn has_picker_dialog(&self) -> bool {
-        let prompt = self.session.prompt();
-        self.session.picker().is_some() && prompt.is_some_and(|prompt| prompt.dropdown().is_none())
-    }
-
     /// The subwindow over the page: the dialog shown, described; closed where none is.
     pub(crate) fn subwindow(&self) -> UiSubwindowDescription {
         let described = match (self.session.dialog(), self.session.prompt()) {
@@ -105,7 +94,8 @@ impl UiWindow {
             }
         };
         let frame = anchor.map_or_else(|| UiPickerFrame::dialog(title), UiPickerFrame::Dropdown);
-        Some(UiPicker::new(frame, &FieldPicker::of(&row), prompt).subwindow())
+        let picker = UiPicker::new(frame, &FieldPicker::of(&row), prompt);
+        Some(picker.searched_by(self.session.picker_search()).subwindow())
     }
 
     /// ESC as the session takes it, closing the topmost thing; a box it leaves keeping what it holds answered so.

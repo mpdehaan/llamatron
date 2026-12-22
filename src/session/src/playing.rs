@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::fields::picker::FieldPicker;
@@ -212,7 +213,14 @@ impl SetSession {
     /// or its cursor is on no numbered sound.
     pub fn sound_under_cursor(&self) -> Option<(String, i64)> {
         let (_, cursor) = self.picker()?;
-        let state = self.prompt.as_ref()?;
+        let (instrument, row) = self.picked_sound_row()?;
+        let key = FieldPicker::of(&row).keys.get(cursor)?.clone()?;
+        Some((instrument, key.parse().ok()?))
+    }
+
+    /// The instrument whose sound picker is open, with its sound's row; none where another picker or none is open.
+    pub(crate) fn picked_sound_row(&self) -> Option<(String, ResolvedRow)> {
+        let state = self.prompt()?;
         let Some(Dropdown::Field(FieldId::Setting { setting, .. })) = state.dropdown() else {
             return None;
         };
@@ -221,11 +229,7 @@ impl SetSession {
             return None;
         };
         let row = rows.row(self.document.scope(), *setting)?;
-        if row.control != ControlKind::SoundPicker {
-            return None;
-        }
-        let key = FieldPicker::of(&row).keys.get(cursor)?.clone()?;
-        Some((instrument.name, key.parse().ok()?))
+        (row.control == ControlKind::SoundPicker).then_some((instrument.name, row))
     }
 
     /// A reply given the dialog shown, a sound's trial stopped where the reply answers it or its sound is no longer under

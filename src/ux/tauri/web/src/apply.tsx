@@ -6,7 +6,7 @@
 // region whose description is another than before, changing only what differs in it; the drag under way, which each
 // description gives whole, drawn on the sidebar, the page and the pointer's label; the
 // system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
-// box turns on or off as the description says.
+// box turns on or off, and what stands in front scrolls, as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
 import type {
@@ -25,6 +25,7 @@ import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
+import { scrollFront } from './widgets/scrolling';
 
 type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status'>;
 
@@ -115,6 +116,9 @@ export function apply(description: UiWindowDescription): void {
   takeSystemItems(description.system_items_taken);
   takeChordKeys(description.chord_keys);
   draw();
+  if (description.scroll) {
+    scrollFront(description.scroll);
+  }
   power(description.boot, shown.top_bar?.is_off ?? false);
 }
 

@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::menus::{MenuEntry, MENU_BAR};
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_IMPORT_TITLE;
 use llamatron_strings::importing::{
@@ -20,10 +19,9 @@ use llamatron_strings::importing::{
 };
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::description::menu_bar::UiMenuItem;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{IMPORT_FOLDER, TEST_SET, UNDO_KEY, WINDOW_TESTS_FOLDER};
-use crate::testing::{test_window, UiDescriptionReader};
+use crate::testing::{menu_items, test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
 use crate::window::tests::choose;
@@ -114,12 +112,8 @@ fn the_top_bars_import_midi_button_asks_the_chooser_for_a_midi_file() {
 #[test]
 fn the_file_menus_import_midi_item_asks_the_chooser_for_a_midi_file() {
     let mut reader = UiDescriptionReader::new();
-    let items = MENU_BAR.iter().flat_map(|menu| menu.entries).filter_map(|entry| match entry {
-        MenuEntry::Item(command) => Some(UiMenuItem::of(*command)),
-        MenuEntry::System(_) => None,
-    });
-    let mut items = items;
-    let item = items.find(|item| item.title == ActionTitle::IMPORT_MIDI).expect("File offers it");
+    let item = menu_items().find(|item| item.title == ActionTitle::IMPORT_MIDI);
+    let item = item.expect("File offers it");
     assert!(asks_for_midi_file(&reader.send(item.chosen())));
 }
 

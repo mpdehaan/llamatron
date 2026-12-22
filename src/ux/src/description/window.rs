@@ -17,12 +17,31 @@ use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 
+/// Which way PgUp or PgDn scrolls what is shown, how far being the page's own.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiScroll {
+    Up,
+    Down,
+}
+
+impl UiScroll {
+    /// The way a step back or on goes.
+    pub fn toward(by: isize) -> UiScroll {
+        if by < 0 {
+            UiScroll::Up
+        } else {
+            UiScroll::Down
+        }
+    }
+}
+
 /// What the window shows now. A region the same as when it was last described is left out, a page or a sidebar whose
 /// cursor alone moved is sent as its cursor, and the page drops a
 /// description whose revision is older than the last it applied. The system's Edit items that llamatron takes where
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
-/// window turns on. The drag under way comes whole every time.
+/// window turns on, and the description after PgUp or PgDn alone the way what is shown scrolls. The drag under way
+/// comes whole every time.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiWindowDescription {
     /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
@@ -44,6 +63,10 @@ pub struct UiWindowDescription {
     /// has the caret; the menu bar takes every other Command chord.
     pub chord_keys: Vec<String>,
     pub boot: Option<UiBootDescription>,
+    /// The way the page scrolls what stands in front, given once after the key; left out in every other description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scroll: Option<UiScroll>,
     /// The drag under way, given whole every time; left out while nothing is dragged.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

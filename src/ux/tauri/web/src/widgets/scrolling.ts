@@ -6,7 +6,8 @@
 // the area's top and left (its scroll padding); dragging a scroll mark's block moves its area with it (3387 A, 3552), a
 // chevron a row of tabs by a tab, and a row of columns by a whole column.
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { UiTargetId } from '../generated/descriptions';
+import type { UiScroll, UiTargetId } from '../generated/descriptions';
+import { UiScrollValues } from '../generated/descriptions';
 
 /** The classes of a box with scroll arrows and of an area that scrolls inside its own box. */
 export const SCROLL_BOX = 'scroll-box';
@@ -40,16 +41,31 @@ export function keepInView(area: HTMLElement, element: HTMLElement): void {
   }
 }
 
+/** What can stand in front, the front first: a dropdown, a dialog, a page over another, and the page under it. */
+const FRONTS = ['.dropdown', '.subwindow', '.glass.arriving', '.glass-page'];
+
+/** Scroll what stands in front up or down by as much as it shows under what stays in place at its top: its first area
+ * that holds more than it shows, where it has one (PgUp and PgDn). */
+export function scrollFront(way: UiScroll): void {
+  const front = FRONTS.map((kind) => document.querySelector(kind)).find((each) => each !== null);
+  const areas = [...(front?.querySelectorAll<HTMLElement>(`.${SCROLL_AREA}`) ?? [])];
+  const area = areas.find((each) => each.scrollHeight > each.clientHeight + ROUNDING);
+  if (area) {
+    const shown = area.clientHeight - padding(getComputedStyle(area).scrollPaddingTop);
+    area.scrollTop += way === UiScrollValues.Up ? -shown : shown;
+  }
+}
+
 /** The reference for an area that scrolls inside its box, which brings the cursor's element into view whenever the
- * cursor moves. */
-export function useCursorInView(cursor: UiTargetId | null) {
+ * cursor moves, or a search typed changes the rows round it. */
+export function useCursorInView(cursor: UiTargetId | null, search?: string) {
   const area = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = area.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
     if (area.current && element) {
       keepInView(area.current, element);
     }
-  }, [cursor]);
+  }, [cursor, search]);
   return area;
 }
 

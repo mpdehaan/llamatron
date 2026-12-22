@@ -183,7 +183,7 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
 /// lists; nothing for any other place.
 pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
     match place {
-        Focus::NewItem => adding_row(details),
+        Focus::NewItem if has_adding_row(details) => UiPageMove::AddRow,
         Focus::Row(_) if details.places().into_iter().any(|(_, listed)| listed == *place) => {
             UiPageMove::OpenRow(place.clone())
         }
@@ -191,14 +191,9 @@ pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPage
     }
 }
 
-/// The row that adds to the page's list, where it has one, which A presses from anywhere on the page.
-pub fn adding_row(details: &UiDetailsDescription) -> UiPageMove {
-    let mut rows = details.list().into_iter().flat_map(|list| &list.rows);
-    if rows.any(|row| row.is_new_item) {
-        UiPageMove::AddRow
-    } else {
-        UiPageMove::Nothing
-    }
+/// Whether the page's list ends in a row that adds to it.
+fn has_adding_row(details: &UiDetailsDescription) -> bool {
+    details.list().into_iter().flat_map(|list| &list.rows).any(|row| row.is_new_item)
 }
 
 /// `Bksp` on a row of the page's list that names an item: the item taken out of the list; nothing on the row that adds

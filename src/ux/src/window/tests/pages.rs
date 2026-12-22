@@ -392,18 +392,18 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
 }
 
 #[test]
-fn page_down_and_a_click_on_a_tab_show_that_tab() {
+fn tab_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.press(Key::PageDown);
+    reader.press(Key::Tab);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    reader.press(Key::PageUp);
-    reader.press(Key::PageUp);
+    reader.press(Key::ShiftTab);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
     reader.click("Musician", UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some("Musician"));
-    press_to_edge(&mut reader, Key::PageDown);
-    assert_eq!(reader.chosen_tab(), Some("More Generators"));
+    reader.click("Track Settings", UiClickCount::Single);
+    reader.press(Key::ShiftTab);
+    assert_eq!(reader.chosen_tab(), Some("More Generators"), "round to the last");
 }
 
 #[test]

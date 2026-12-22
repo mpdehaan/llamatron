@@ -188,7 +188,7 @@ fn a_new_songs_name_is_refused_empty_or_in_use() {
 }
 
 /// Where the tests save the set files they write, a file a test.
-fn saved_path(name: &str) -> PathBuf {
+pub(super) fn saved_path(name: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER);
     std::fs::create_dir_all(&folder).expect("the tests' folder is made");
     folder.join(name)

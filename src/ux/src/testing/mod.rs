@@ -28,6 +28,7 @@ use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
@@ -37,18 +38,19 @@ use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldD
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::list::UiListDescription;
+use crate::description::menu_bar::{MenuEntry, UiMenuItem, UiShortcut, MENU_BAR};
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
+use crate::description::subwindow::{UiDropdownAnchor, UiSearchLine, UiSubwindowDescription};
 use crate::description::top_bar::UiTopBarDescription;
-use crate::description::window::UiCursorRegion;
+use crate::description::window::{UiCursorRegion, UiScroll};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiModifiers,
-    UiPointerButton, UiPointerPress, UiTextEntry, UiUserInput,
+    UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::keyboard_keys::KeyMessage;
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -92,6 +94,7 @@ pub struct UiDescriptionReader {
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
     drag: Option<UiDragDescription>,
+    scroll: Option<UiScroll>,
 }
 
 impl UiDescriptionReader {
@@ -112,6 +115,7 @@ impl UiDescriptionReader {
             subwindow: None,
             status: None,
             drag: None,
+            scroll: None,
         };
         reader.read();
         reader
@@ -134,6 +138,12 @@ impl UiDescriptionReader {
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());
         self.drag = described.drag;
+        self.scroll = described.scroll;
+    }
+
+    /// The way the page is told to scroll by the last description, where it is told to.
+    pub fn scrolled(&self) -> Option<UiScroll> {
+        self.scroll
     }
 
     /// The window read, for what the set then holds.
@@ -165,9 +175,13 @@ impl UiDescriptionReader {
         self.read();
     }
 
-    /// Press a key.
+    /// Press a key: a shortcut of an item of the menu bar that is not greyed chooses it, as the system does, and any
+    /// other key goes to the page.
     pub fn press(&mut self, key: Key) -> Vec<UiEngineRequest> {
-        self.send(UiUserInput::Key(key_stroke(key)))
+        let shortcut = UiShortcut::from_key(key);
+        let has_shortcut = |item: &UiMenuItem| shortcut.is_some() && item.shortcut == shortcut;
+        let item = menu_items().find(has_shortcut).filter(|item| self.window.can_act(item.command));
+        self.send(item.map_or_else(|| UiUserInput::Key(key_stroke(key)), UiMenuItem::chosen))
     }
 
     /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
@@ -234,6 +248,18 @@ impl UiDescriptionReader {
     pub fn open_instrument(&mut self, track: &str) -> bool {
         let Some(lower) = self.instrument_header(track) else { return false };
         self.click_place(&lower, UiClickCount::Double)
+    }
+
+    /// The names of the tracks Arrange shows, in its order; none on another page.
+    pub fn track_names(&self) -> Vec<String> {
+        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return Vec::new() };
+        arrange.tracks().map(|track| track.name.clone()).collect()
+    }
+
+    /// The names of the scenes Arrange shows, in its order; none on another page.
+    pub fn scene_names(&self) -> Vec<String> {
+        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return Vec::new() };
+        arrange.scenes.iter().map(|row| row.header.name.clone()).collect()
     }
 
     /// The header of a scene of Arrange, by the name Arrange shows it by; none where Arrange shows no such scene.
@@ -355,8 +381,19 @@ impl UiDescriptionReader {
         self.click_target(target, UiClickCount::Single)
     }
 
-    /// Click an entry of the page's legend by its title, as the page sends its command; false where the legend shows no
-    /// such entry.
+    /// The entries of the page's legend, each its keys and its title as they show.
+    pub fn legend_entries(&self) -> Vec<(&str, &str)> {
+        let keys = self.legend.iter().flat_map(|legend| &legend.keys);
+        keys.map(|key| (key.keys.as_str(), key.title.as_str())).collect()
+    }
+
+    /// Click a button that stands in the page or the sidebar, by its region and its command.
+    pub fn click_button(&mut self, region: KeyRegion, command: Command) {
+        click_button(&mut self.window, region, command);
+        self.read();
+    }
+
+    /// Click an entry of the page's legend by its title; false where the legend shows no such entry.
     pub fn click_legend(&mut self, title: &str) -> bool {
         let legend = self.legend.iter().flat_map(|legend| &legend.keys);
         let Some(command) =
@@ -364,7 +401,7 @@ impl UiDescriptionReader {
         else {
             return false;
         };
-        self.send(UiUserInput::Action(UiChosenAction { action: command }));
+        self.click_button(KeyRegion::Page, command);
         true
     }
 
@@ -391,20 +428,28 @@ impl UiDescriptionReader {
         marks.any(|mark| mark.availability == Availability::Idle)
     }
 
-    /// Click a mark at the upper right of the page, as the page sends its command; false where the page shows no such
-    /// mark.
+    /// Click a mark at the upper right of the page by its command; false where the page shows no such mark.
     pub fn click_mark(&mut self, command: Command) -> bool {
         let marks = self.details().into_iter().flat_map(|details| &details.marks);
         if !marks.into_iter().any(|mark| mark.action == command) {
             return false;
         }
-        self.send(UiUserInput::Action(UiChosenAction { action: command }));
+        self.click_button(KeyRegion::Page, command);
         true
     }
 
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
     pub fn subwindow_rows(&self) -> Vec<String> {
         self.subwindow.as_ref().map(subwindow_rows).unwrap_or_default()
+    }
+
+    /// The line over the list the subwindow shows that its search is typed on; none where typing searches no list.
+    pub fn search_line(&self) -> Option<&UiSearchLine> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Open { search, .. }
+            | UiSubwindowDescription::Dropdown { search, .. } => search.as_ref(),
+            UiSubwindowDescription::Closed => None,
+        }
     }
 
     /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
@@ -940,6 +985,13 @@ pub fn press_on(target: UiTargetId, clicks: UiClickCount) -> UiUserInput {
     })
 }
 
+/// A button that stands in the page or the sidebar clicked, by its command, as the page sends it: its region, which
+/// takes the keys, then the command.
+pub fn click_button(window: &mut UiWindow, region: KeyRegion, command: Command) {
+    window.perform(UiUserInput::ButtonRegion(UiRegionClick { region }));
+    window.perform(UiUserInput::Action(UiChosenAction { action: command }));
+}
+
 /// A target clicked with the main button, once or twice, as the page sends it: one click let go where it was pressed;
 /// the second of two pressed alone, as the page starts no drag from it.
 pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount) {
@@ -1040,6 +1092,14 @@ fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUser
         over: Some(over),
         modifiers,
         cell: None,
+    })
+}
+
+/// llamatron's own items of the menu bar, in its order.
+pub fn menu_items() -> impl Iterator<Item = UiMenuItem> {
+    MENU_BAR.iter().flat_map(|menu| menu.entries).filter_map(|entry| match entry {
+        MenuEntry::Item(command) => Some(UiMenuItem::of(*command)),
+        MenuEntry::System(_) => None,
     })
 }
 

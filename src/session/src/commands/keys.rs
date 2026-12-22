@@ -3,20 +3,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The key table: the keys each command is pressed with (1675 A, 2261 A).
 
+use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::command::Command;
 
 use crate::input::key::Key;
 
-/// A command's keys, each shown by its own name.
+/// A command's keys, each shown by its own name, and the other keys it is pressed with in their place on one part of
+/// the program, where it has any.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CommandKeys {
     pub keys: &'static [Key],
+    pub on_part: Option<(CommandScope, &'static [Key])>,
 }
 
 impl CommandKeys {
     /// Keys each shown by its own name.
     const fn new(keys: &'static [Key]) -> CommandKeys {
-        CommandKeys { keys }
+        CommandKeys { keys, on_part: None }
+    }
+
+    /// The keys, others standing in their place on a part of the program.
+    const fn with_keys_on(self, part: CommandScope, keys: &'static [Key]) -> CommandKeys {
+        CommandKeys { on_part: Some((part, keys)), ..self }
+    }
+
+    /// Whether a key presses the command on some part of the program.
+    fn has(&self, key: Key) -> bool {
+        self.keys.contains(&key) || self.on_part.is_some_and(|(_, keys)| keys.contains(&key))
     }
 }
 
@@ -24,7 +37,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 80] = [
+static KEY_TABLE: [(Command, CommandKeys); 84] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -42,7 +55,13 @@ static KEY_TABLE: [(Command, CommandKeys); 80] = [
     (Command::Undo, CommandKeys::new(&[Key::Control('z'), Key::Command('z')])),
     (Command::Redo, CommandKeys::new(&[Key::Control('y'), Key::ShiftCommand('z')])),
     (Command::Cut, CommandKeys::new(&[Key::Character('x')])),
-    (Command::Copy, CommandKeys::new(&[Key::Character('c')])),
+    // A letter where Arrange's cursor copies a clip; Ctrl+C in a list or on the page of the thing copied, where
+    // letters type.
+    (
+        Command::Copy,
+        CommandKeys::new(&[Key::Control('c')])
+            .with_keys_on(CommandScope::Arrange, &[Key::Character('c')]),
+    ),
     (Command::Paste, CommandKeys::new(&[Key::Character('v')])),
     (Command::Delete, CommandKeys::new(&[Key::Backspace])),
     (Command::PreviewPattern, CommandKeys::new(&[Key::Character('p')])),
@@ -66,13 +85,11 @@ static KEY_TABLE: [(Command, CommandKeys); 80] = [
     (Command::InsertTrack, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertStep, CommandKeys::new(&[Key::Character('i')])),
     (Command::OpenInstrument, CommandKeys::new(&[Key::Character('i')])),
-    (Command::BlankPattern, CommandKeys::new(&[Key::Character('b')])),
     (Command::Fracture, CommandKeys::new(&[Key::Character('f')])),
     (Command::SceneView, CommandKeys::new(&[Key::Character('w')])),
     (Command::AddClip, CommandKeys::new(&[Key::Enter])),
     (Command::AddTrack, CommandKeys::new(&[Key::Enter])),
     (Command::AddScene, CommandKeys::new(&[Key::Enter])),
-    (Command::AddPattern, CommandKeys::new(&[Key::Character('p')])),
     (Command::Mute, CommandKeys::new(&[Key::Character('m')])),
     (Command::Munge, CommandKeys::new(&[Key::Character('m')])),
     (Command::Solo, CommandKeys::new(&[Key::Character('s')])),
@@ -88,8 +105,8 @@ static KEY_TABLE: [(Command, CommandKeys); 80] = [
     (Command::KeyswitchMap, CommandKeys::new(&[Key::Character('k')])),
     (Command::Keyswitch, CommandKeys::new(&[Key::Character('k')])),
     (Command::ResetPart, CommandKeys::new(&[Key::Character('r')])),
-    (Command::NextTab, CommandKeys::new(&[Key::Tab])),
-    (Command::SwitchTab, CommandKeys::new(&[Key::PageUp, Key::PageDown])),
+    (Command::SwitchTab, CommandKeys::new(&[Key::Tab, Key::ShiftTab])),
+    (Command::Scroll, CommandKeys::new(&[Key::PageUp, Key::PageDown])),
     (Command::RemoveStep, CommandKeys::new(&[Key::Character('d')])),
     (Command::LoadOver, CommandKeys::new(&[Key::Character('o')])),
     (Command::Chord, CommandKeys::new(&[Key::Character('h')])),
@@ -100,8 +117,14 @@ static KEY_TABLE: [(Command, CommandKeys); 80] = [
     (Command::SharpOrFlat, CommandKeys::new(&[Key::Character('.')])),
     (Command::EntrySize, CommandKeys::new(&[Key::Character('e')])),
     (Command::Adjust, CommandKeys::new(&[Key::Character('['), Key::Character(']')])),
+    (Command::Clear, CommandKeys::new(&[Key::Backspace])),
+    (Command::EditCell, CommandKeys::new(&[Key::Space, Key::Enter])),
+    (Command::Rename, CommandKeys::new(&[Key::Character('n')])),
+    (Command::MoveRow, CommandKeys::new(&[Key::Character('m')])),
+    (Command::CarryRow, CommandKeys::new(&[Key::Up, Key::Down])),
+    (Command::DropRow, CommandKeys::new(&[Key::Enter])),
     (Command::OpenOrCloseSection, CommandKeys::new(&[Key::Space, Key::Enter])),
-    (Command::Add, CommandKeys::new(&[Key::Character('a'), Key::Control('n')])),
+    (Command::Add, CommandKeys::new(&[Key::Control('n')])),
     (Command::ChooseIcon, CommandKeys::new(&[Key::Enter, Key::Space])),
     (Command::PreviousMode, CommandKeys::new(&[Key::Character('[')])),
     (Command::NextMode, CommandKeys::new(&[Key::Character(']')])),
@@ -117,7 +140,7 @@ pub fn is_bound(key: Key) -> bool {
     pressed_by(key).next().is_some()
 }
 
-/// The commands a key presses, in the key table's order.
+/// The commands a key presses on some part of the program, in the key table's order.
 pub fn pressed_by(key: Key) -> impl Iterator<Item = Command> {
-    KEY_TABLE.iter().filter(move |(_, keys)| keys.keys.contains(&key)).map(|(command, _)| *command)
+    KEY_TABLE.iter().filter(move |(_, keys)| keys.has(key)).map(|(command, _)| *command)
 }

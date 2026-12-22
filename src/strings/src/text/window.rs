@@ -85,13 +85,13 @@ impl ActionTitle {
     pub const SILENCE: &'static str = "Silence";
     pub const INSERT_SCENE: &'static str = "Insert scene";
     pub const INSERT_TRACK: &'static str = "Insert track";
-    pub const BLANK_PATTERN: &'static str = "Blank pattern";
     pub const FRACTURE: &'static str = "Fracture";
     pub const SCENE_VIEW: &'static str = "Scene view";
     pub const SONG_SETTINGS: &'static str = "Song settings";
     pub const KEYSWITCH_MAP: &'static str = "Keyswitch map";
     pub const RESET_PART: &'static str = "Reset part";
     pub const NEXT_TAB: &'static str = "Next tab";
+    pub const SCROLL: &'static str = "Scroll";
     pub const INSERT_STEP: &'static str = "Insert step";
     pub const REMOVE_STEP: &'static str = "Remove step";
     pub const CELL_LENGTH: &'static str = "Cell length";
@@ -109,6 +109,7 @@ impl ActionTitle {
     pub const SHARP_OR_FLAT: &'static str = "sharp/flat";
     pub const ENTRY_SIZE: &'static str = "Entry size";
     pub const ADJUST: &'static str = "adjust";
+    pub const CLEAR: &'static str = "clear";
     pub const GROUP: &'static str = "Group";
     pub const ADD: &'static str = "Add";
     pub const SONG_WIZARD: &'static str = "Song wizard";
@@ -119,6 +120,7 @@ impl ActionTitle {
     pub const POWER: &'static str = "Power";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
     pub const RENAME: &'static str = "Rename";
+    pub const MOVE_PATTERN: &'static str = "move pattern";
     pub const ADD_GROUP: &'static str = "Add Group";
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const DELETE_GROUP: &'static str = "Delete group";
@@ -173,7 +175,8 @@ pub const MSG_WINDOW_KEYS_GLOBAL: &str = "GLOBAL";
 pub const MSG_WINDOW_KEYS_THIS_SCREEN: &str = "THIS SCREEN";
 /// The keys list's title for ENTER where Arrange or the sidebar takes it: it opens what the cursor is on.
 pub const MSG_WINDOW_KEYS_OPEN: &str = "Open";
-/// The keys list's title for ENTER where another page takes it: it edits the field the cursor is on.
+/// The title of ENTER where another page takes it, and of Space and ENTER on a drawing or a row of steps: it edits the
+/// field or the cell the cursor is on.
 pub const MSG_WINDOW_KEYS_EDIT: &str = "Edit";
 /// What the status says where an item of a sidebar's list is dropped on a place that names nothing of its kind, such
 /// as a scale on a drum track's header.

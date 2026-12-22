@@ -16,6 +16,7 @@ use llamatron_strings::text::messages::MSG_RENAME_GROUP_PROMPT;
 use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{fill, named};
 
+use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
 
@@ -28,11 +29,8 @@ mod test_names {
 use test_names::{FIRST_OF_GROUP, GROUP, RENAMED};
 /// The most rows Up passes on its way to a heading.
 const MOST_ROWS: usize = 100;
-/// The list's keys that copy the row under its cursor, rename it and add an item, and the key that undoes.
-const COPY_KEY: Key = Key::Character('c');
+/// The list's key that renames the row under its cursor.
 const RENAME_KEY: Key = Key::Character('n');
-const ADD_KEY: Key = Key::Character('a');
-const UNDO_KEY: Key = Key::Control('z');
 
 /// The place of the group's heading in the sidebar's list.
 fn heading_place() -> Focus {
@@ -60,7 +58,7 @@ fn foots_copy(reader: &UiDescriptionReader) -> Option<Availability> {
     buttons.iter().find(|button| button.action == Command::Copy).map(|button| button.availability)
 }
 
-/// The foot's Copy is lit on a pattern's row and dimmed on a group's heading, which cannot be copied; C there copies
+/// The foot's Copy is lit on a pattern's row and dimmed on a group's heading, which cannot be copied; Ctrl+C there copies
 /// nothing.
 #[test]
 fn the_foots_copy_is_lit_on_a_patterns_row_and_dimmed_on_a_groups_heading() {
@@ -72,8 +70,8 @@ fn the_foots_copy_is_lit_on_a_patterns_row_and_dimmed_on_a_groups_heading() {
     assert_eq!(reader.sidebar_cursor(), Some(heading_place()));
     assert_eq!(foots_copy(&reader), Some(Availability::Disabled), "dimmed on a heading");
     let rows = reader.sidebar_rows();
-    reader.press(COPY_KEY);
-    assert_eq!(reader.sidebar_rows(), rows, "C on a heading copies nothing");
+    reader.press(COPY_ITEM_KEY);
+    assert_eq!(reader.sidebar_rows(), rows, "Ctrl+C on a heading copies nothing");
 }
 
 /// Whether the foot shows a button.
@@ -258,7 +256,7 @@ fn a_double_click_on_a_groups_heading_asks_its_new_name() {
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
 }
 
-/// N on the heading of the patterns in no group, a pattern added there by A, renames nothing and asks nothing.
+/// N on the heading of the patterns in no group, a pattern added there by Ctrl+N, renames nothing and asks nothing.
 #[test]
 fn n_on_the_heading_of_the_patterns_in_no_group_asks_nothing() {
     let mut reader = UiDescriptionReader::new();

@@ -25,11 +25,16 @@ pub struct UiShortcut {
 impl UiShortcut {
     /// A command's shortcut: its key with Command; none where it has none.
     pub fn of(command: Command) -> Option<UiShortcut> {
-        command_keys(command).keys.iter().find_map(|key| match *key {
+        command_keys(command).keys.iter().find_map(|key| UiShortcut::from_key(*key))
+    }
+
+    /// The shortcut a key pressed is; none for a key without Command.
+    pub fn from_key(key: Key) -> Option<UiShortcut> {
+        match key {
             Key::Command(key) => Some(UiShortcut { is_shifted: false, key }),
             Key::ShiftCommand(key) => Some(UiShortcut { is_shifted: true, key }),
             _ => None,
-        })
+        }
     }
 }
 

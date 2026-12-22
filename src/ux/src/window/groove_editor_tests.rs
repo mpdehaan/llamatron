@@ -18,12 +18,11 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::text::messages::MSG_FACTORY_GROOVE_NOTE;
 use llamatron_strings::text::window::ActionTitle;
 
+use crate::testing::constants::{ADD_KEY, GROOVES_MODE_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiGlassRoom, UiUserInput};
 
-/// The keys of the Grooves mode, Add, `[`, `]`, Bksp, Cell length, Insert step, Remove step, Undo and End.
-const GROOVES_MODE_KEY: Key = Key::Control('r');
-const ADD_KEY: Key = Key::Character('a');
+/// The keys `[`, `]`, Cell length, Insert step, Remove step, Undo and End.
 const STEP_DOWN_KEY: Key = Key::Character('[');
 const STEP_UP_KEY: Key = Key::Character(']');
 const CELL_LENGTH_KEY: Key = Key::Character('s');

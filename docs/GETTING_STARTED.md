@@ -113,22 +113,37 @@ give its command, as its key does.
   own buttons.
 - `ENTER` opens what the cursor is on, or edits its field. On a field of
   choices it opens the picker of choices.
+- In a list of choices, type part of a name to narrow the list to the choices
+  that hold it. `Bksp` takes the last letter away. The list of songs and the
+  list of General MIDI sounds are not searched, their letters being keys of
+  their own.
 - `[` and `]` step a value down and up.
-- `Space` turns a toggle on or off. Elsewhere it plays or stops.
+- `Space` turns a toggle on or off. On Arrange and a scene's page it plays
+  the song or stops it.
+- `N` renames what a page shows, such as a track on its page, or the row under
+  the cursor in the sidebar's list.
+- `Ctrl+N` makes a new one of what the cursor is on, such as a pattern in the
+  sidebar's list or a scene on Arrange.
 - `Bksp` clears a field, or deletes the item under the cursor. A deletion
   asks first where it takes more with it, such as a pattern clips play.
-- `Tab` shows the next tab of a pattern's page. On any other page with tabs,
-  `PgUp` and `PgDn` show the tab before and after.
+- `Tab` shows the next tab of a page or a dialog, and `Shift+Tab` the one
+  before.
+- `PgUp` and `PgDn` scroll a page or a dialog longer than its area.
 - `ESC` closes a dialog or goes back one page. It never quits.
+- While a dialog or a list of choices is open, only its own keys work, with
+  `Ctrl+T`, `F1` and the keys that change the type size.
 - A dialog that only tells something, such as Cannot export, has an OK
   button, which `ENTER` also presses.
 - `Home` moves the cursor to the first thing where the keys are, such as
   Arrange's upper-left corner, a page's first tab, the upper-left field of a
   page with none, the sidebar's first row or a pattern's first step.
 - `J` jumps from a clip to its pattern.
-- `F1` lists every key of the page shown. `F3` shows About. The list has
-  four columns. GLOBAL, the keys that work on every page, fills the first two,
-  and THIS SCREEN, the page's own keys, the other two, each sorted by name.
+- `F1` lists the keys of the page shown, except the arrows and the letters and
+  digits you type into a value. `F3` shows About. The list has four columns.
+  GLOBAL, the keys that work on every page, fills the first two, and THIS
+  SCREEN, the page's own keys, the other two, each sorted by name. Among a
+  page's own are the keys that change its values: `[` and `]`, `Bksp`, and in
+  a pattern's drawing `Space` and `ENTER`.
 - `Ctrl+Z` undoes, and `Ctrl+Y` redoes. On a Mac, `Cmd+Z` and `Shift+Cmd+Z`
   do the same.
 - `Ctrl+T` stops every sound at once.
@@ -242,8 +257,9 @@ to go back to Arrange.
 
 ### 3. Drum Pattern
 
-Put the cursor on `scene-1`'s empty cell in the `drum1` column and press `B`.
-A clip of a new blank kit pattern goes in the cell, and the pattern opens.
+Put the cursor on `scene-1`'s empty cell in the `drum1` column and press
+`ENTER`. Choose `(new pattern)` with `ENTER`. A clip of a new blank kit
+pattern goes in the cell, and the pattern opens.
 Click the Kit tab. Each row is a voice of the kit, named at its left. Press
 `Space` on steps 1, 5, 9 and 13 of the kick's row, or click them, to put a hit
 on each. Press `ESC` to go back to Arrange.
@@ -283,7 +299,8 @@ page in full.
 
 On Arrange, put the cursor on the top left corner and press `Space`, or click
 Play at the top. The song keeps playing
-while it is edited, on any page. Press `Space` again, or click Stop, to stop.
+while it is edited, on any page. Press `Space` on Arrange again, or click Stop
+on any page, to stop.
 
 Press `Ctrl+S` and choose a name such as `songs/first.yml`.
 

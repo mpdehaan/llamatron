@@ -22,9 +22,8 @@ use llamatron_strings::text::window::{
 
 use crate::window::UiWindow;
 
-/// What a pattern page's action does, given the key it was pressed with, none where it was chosen from the menu bar or
-/// pressed as a button.
-pub type UiActionDoing = fn(&mut UiWindow, Option<Key>);
+/// What a pattern page's action does.
+pub type UiActionDoing = fn(&mut UiWindow);
 
 /// What the window does for a pattern page's command, until the model declares it (C2); none where it is not built yet.
 pub struct UiUserAction {
@@ -57,7 +56,7 @@ pub fn is_built(command: Command) -> bool {
 /// Do a command, pressed with a key or chosen without one.
 pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
     match pattern_doing(command) {
-        Some(does) => does(window, key),
+        Some(does) => does(window),
         None => CommandDispatcher::perform(window, command, key),
     }
 }
@@ -65,7 +64,7 @@ pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
 /// Do what the second click of a double click on a command's button does.
 pub fn perform_second_click(window: &mut UiWindow, command: Command) {
     match pattern_doing(command) {
-        Some(does) => does(window, None),
+        Some(does) => does(window),
         None => CommandDispatcher::perform_second_click(window, command),
     }
 }
@@ -75,10 +74,9 @@ pub fn title(command: Command) -> &'static str {
     command.definition().map_or("", |definition| definition.text)
 }
 
-/// The command's keys as a person reads them; none where it has no key that shows.
-pub fn shown_keys(command: Command) -> Option<String> {
-    let keys = command_keys(command);
-    let mut shown: Vec<String> = keys.keys.iter().filter_map(|key| key.shown()).collect();
+/// A command's keys as a person reads them; none where it has no key that shows.
+pub fn shown_keys(keys: &[Key]) -> Option<String> {
+    let mut shown: Vec<String> = keys.iter().filter_map(|key| key.shown()).collect();
     shown.dedup();
     (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))
 }
@@ -86,7 +84,7 @@ pub fn shown_keys(command: Command) -> Option<String> {
 /// What the command's button says under the pointer: its title and its keys, and that it is not built yet where it is
 /// not.
 pub fn hint(command: Command) -> String {
-    let hint = match shown_keys(command) {
+    let hint = match shown_keys(command_keys(command).keys) {
         Some(keys) => named(
             MSG_WINDOW_ACTION_HINT,
             &[(fill::ACTION, title(command).into()), (fill::KEY, keys.as_str().into())],

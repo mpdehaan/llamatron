@@ -20,14 +20,14 @@ listed](screenshots/pattern_details.png)
 | Key on a pattern | What it does |
 | --- | --- |
 | `ENTER` | Opens the pattern. A click opens it also, and Up and Down then open each pattern they reach. |
-| `A` or `Ctrl+N`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
+| `Ctrl+N`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
 | `N` | Renames it |
-| `C` | Copies it |
+| `Ctrl+C` | Copies it |
 | `Ctrl+J`, or the Add Group button under the list | Adds an empty group by the name typed, its heading shown in the list. The pattern stays in its own group. |
 | `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. YES also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
 
 The buttons under the list, Add, Copy, Add Group and Delete, do the same as
-`A`, `C`, `Ctrl+J` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
+`Ctrl+N`, `Ctrl+C`, `Ctrl+J` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
 copied. A new group's name must differ from every other group's, and
 `ungrouped` is reserved for the patterns in no group. An empty group is saved
 with the set until a pattern joins it. A group whose last pattern leaves it
@@ -36,7 +36,7 @@ Drag a pattern onto a cell of Arrange to play it there. Drag a pattern onto a
 group's heading, or among the group's patterns, to put it in that group. Drag
 it under `UNGROUPED` to take it out of its group. While the pattern is carried,
 the heading of the group it would join has a heavy outline. The Copy button
-under a pattern's page, or `C` there, copies the pattern shown, and the page
+under a pattern's page, or `Ctrl+C` there, copies the pattern shown, and the page
 stays open. The Delete button under a pattern's page deletes the pattern shown,
 as `Bksp` does in the list. The buttons under the list act on the list's
 pattern, and the buttons under the page act on the page's pattern. After a
@@ -58,8 +58,8 @@ The path above the page names the pattern after the llama, such as
 `PATTERN: bounce`, and a kit pattern's also counts its voices. The
 first tabs show the pattern's steps, by its [kind](#pattern-kinds), and the
 page opens on the first of them. The next tab, Details, holds the pattern's
-settings, and the last holds its [Fades](#fades). `Tab`, or a click on a tab,
-shows the next.
+settings, and the last holds its [Fades](#fades). `Tab` shows the next tab,
+`Shift+Tab` the one before, and a click on a tab shows it.
 
 | Setting on Details | What it does |
 | --- | --- |
@@ -110,7 +110,7 @@ cursor is, as it does on every page. Click an entry to give its command.
 
 | Key | What it does |
 | --- | --- |
-| `Tab` | Shows the next tab |
+| `Tab`, `Shift+Tab` | Show the next tab, or the one before |
 | `S` | Sets the number of steps, from 1 to 4096 |
 | `M` | [Munges](#munge) the pattern |
 | `O` | Loads another pattern of the same kind over this one |
@@ -229,10 +229,10 @@ number.
 | Arrows | Move |
 | `PgUp`, `PgDn` | Go to the previous or next section |
 | `I` | Inserts a step before the cursor |
-| `D` | Removes the cursor's step. On the Note row of a drum voice pattern, `D` types the note D, so move to another row first. |
+| `D` | Removes the cursor's step. On the Note row of a drum voice pattern, `D` types the note D, so move to another row first or click Remove step. |
 | `Space` on Degree | Adds or removes a note |
 | `ENTER` on Degree or Octave | Types the number |
-| A letter on Degree, or on Note | Types the note |
+| `A` to `G` on Note | Types the note |
 | `Space` or `ENTER` on an empty step of Note | Writes a C, as typing `C` does |
 | `Bksp` | Clears the value |
 
@@ -354,8 +354,8 @@ instrument cannot sound, the status stripe says why.
 ## Munge
 
 Press `M` for a list of ways to transform a pattern, in tabs. Left and Right,
-or a click on a tab, show another tab, and `Tab` shows the next one. Type to
-search. `Ctrl+Z` undoes a munge.
+or a click on a tab, show another tab, and `Tab` shows the next one. Type
+part of a name to search every tab. `Ctrl+Z` undoes a munge.
 
 `(at cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E

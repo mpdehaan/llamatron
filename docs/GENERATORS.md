@@ -16,6 +16,9 @@ There are two ways to use one:
 
 A clip runs its own generators first, then its scene's, then its track's.
 
+On a More Generators tab, `Ctrl+N`, or `ENTER` on `+ Add`, adds one of the
+set's generators to the list, and `Bksp` takes one out.
+
 ## Generator List
 
 | Generator | What it does | Demo |
@@ -39,13 +42,13 @@ each with its kind. Typing in the search box above the list narrows it.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Opens the generator's page, named in the path by its kind and its name. A click opens it also. |
-| `A`, or the Add button under the list | Adds a generator. Choose its kind. |
+| `Ctrl+N`, or the Add button under the list | Adds a generator. Choose its kind. |
 | `N` | Renames it |
-| `C` | Copies it |
+| `Ctrl+C` | Copies it |
 | `Bksp` | Deletes it at once. For a generator in use, a dialog asks first and lists the tracks, scenes and clips it is taken out of. |
 
-The Copy button under a generator's page, or `C` there, copies the generator
-shown.
+The Copy button under a generator's page, or `Ctrl+C` there, copies the
+generator shown.
 
 ## Enabled
 

@@ -19,12 +19,14 @@ impl UiWindow {
     /// title, a click on it giving the command as its keys do (2474). A dialog or a dropdown open over the page leaves
     /// it as it was, so that the page under it never changes.
     pub(crate) fn page_legend(&self) -> Vec<UiLegendKey> {
-        self.page_dispatcher()
+        let dispatcher = self.page_dispatcher();
+        dispatcher
             .taking_keys()
             .into_iter()
             .filter(|command| command.scope().is_some_and(|scope| !GLOBAL_SCOPES.contains(&scope)))
             .filter_map(|command| {
-                let (keys, title) = (shown_keys(command)?, title(command).to_string());
+                let keys = shown_keys(dispatcher.keys(command))?;
+                let title = title(command).to_string();
                 Some(UiLegendKey { command, keys, title })
             })
             .collect()

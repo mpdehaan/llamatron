@@ -12,6 +12,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import {
   type UiDropdownAnchor,
+  type UiSearchLine,
   type UiSubwindowDescription,
   UiSubwindowDescriptionStates,
   type UiSubwindowStyle,
@@ -35,6 +36,8 @@ const CLOSE_CORNER = 'close-corner';
 export const UNSEEN_TAB = 'unseen-tab';
 /** A dialog's box standing on its drawing's last line. */
 const ON_LAST_LINE = 'on-last-line';
+/** The line over a picker's list its search is typed on. */
+export const SEARCH_LINE = 'search-line';
 /** A dialog's class for the style of its margins: every dialog's plain ones, or Help's wide ones. */
 const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
   [UiSubwindowStyleValues.Plain]: 'subwindow',
@@ -75,10 +78,13 @@ function TabLooks({ subwindow }: { subwindow: UiOpenDialog }) {
     <div class={`${SCROLL_FRAME} dialog-frame`} ref={frame}>
       <div class={`glass tab-looks ${SCROLL_AREA}`}>
         <div class="tab-look">
+          <SearchLine line={subwindow.search} />
           <Look page={subwindow.look} />
+          <HiddenRows line={subwindow.search} />
         </div>
         {subwindow.unseen_tabs.map((page) => (
           <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
+            <SearchLine line={subwindow.search} />
             <Look page={page} />
           </div>
         ))}
@@ -87,6 +93,22 @@ function TabLooks({ subwindow }: { subwindow: UiOpenDialog }) {
       <ScrollMark />
     </div>
   );
+}
+
+/** The line over a picker's list its search is typed on, in place as the list scrolls under it, saying what it is for
+ * while nothing is typed. */
+function SearchLine({ line }: { line: UiSearchLine | null }) {
+  if (line === null) {
+    return null;
+  }
+  return (
+    <div class={SEARCH_LINE}>{line.text === '' ? <span class="placeholder">{line.placeholder}</span> : line.text}</div>
+  );
+}
+
+/** The room of the rows a picker's search hides, under those it finds, so that the list keeps its height. */
+function HiddenRows({ line }: { line: UiSearchLine | null }) {
+  return line && <div class="hidden-rows" style={{ '--hidden-rows': line.hidden_rows }} />;
 }
 
 /** A dialog's box to type into, such as Save As's file name, or an area of several lines of its own size, such as the
@@ -200,8 +222,9 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
       place(frame.current, found);
     }
   });
-  // The cursor's row brought into view as the keys move it past the rows shown; the pointer scrolls it freely between.
-  const area = useCursorInView(subwindow?.state === 'Dropdown' ? subwindow.list.cursor : null);
+  // The cursor's row brought into view as the keys move it past the rows shown or a letter typed moves its row; the pointer scrolls it freely between.
+  const open = subwindow?.state === 'Dropdown' ? subwindow : null;
+  const area = useCursorInView(open?.list.cursor ?? null, open?.search?.text);
   if (subwindow?.state !== 'Dropdown' || anchor === null) {
     return null;
   }
@@ -214,7 +237,9 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
       data-leaving-closes={subwindow.leaving_closes ?? undefined}
     >
       <div class={SCROLL_AREA} ref={area}>
+        <SearchLine line={subwindow.search} />
         <List list={subwindow.list} />
+        <HiddenRows line={subwindow.search} />
       </div>
       <ScrollMark />
     </div>

@@ -78,7 +78,7 @@ Its Voice tab holds the sound it plays:
 
 | Setting | What it does |
 | --- | --- |
-| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker, which searches as a name is typed. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
+| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 
 Its FX tab has the same four effect slots a built-in synth has (see

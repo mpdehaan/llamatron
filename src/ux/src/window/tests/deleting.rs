@@ -20,9 +20,9 @@ use llamatron_strings::text::messages::{
 };
 use llamatron_strings::{fill, named};
 
-use crate::testing::constants::UNDO_KEY;
+use crate::testing::constants::{ADD_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
 
 /// A group of the tests' set's patterns, and the names of patterns and a group these tests add.
@@ -33,8 +33,7 @@ mod test_names {
     pub(super) const NEW_GROUP: &str = "spares";
 }
 use test_names::{FIRST_ADDED, GROUP, NEW_GROUP, SECOND_ADDED};
-/// The list's keys that add an item and put a pattern in a group.
-const ADD_KEY: Key = Key::Character('a');
+/// The list's key that adds a group.
 const ADD_GROUP_KEY: Key = Key::Control('j');
 
 /// The set as the window holds it.
@@ -51,10 +50,10 @@ fn patterns_reader() -> UiDescriptionReader {
     reader
 }
 
-/// A pattern of a name added by A, in no group, nothing playing it, then its row clicked, the keys in the list.
+/// A pattern of a name added by Ctrl+N, in no group, nothing playing it, then its row clicked, the keys in the list.
 fn add_pattern(reader: &mut UiDescriptionReader, name: &str) {
     reader.press(ADD_KEY);
-    assert!(reader.type_in_box(name), "A asks the new pattern's name");
+    assert!(reader.type_in_box(name), "Ctrl+N asks the new pattern's name");
     reader.press(Key::Enter);
     assert!(reader.click(name, UiClickCount::Single), "{:?}", reader.sidebar_rows());
 }
@@ -199,7 +198,7 @@ fn the_last_item_of_a_list_deleted_puts_the_keys_on_the_foots_add() {
     let mut reader = UiDescriptionReader::of(window);
     assert!(reader.click_mode("Generators"));
     assert!(reader.sidebar_rows().is_empty(), "a new set has no generators");
-    reader.send(UiUserInput::Action(UiChosenAction { action: Command::Add }));
+    reader.click_button(KeyRegion::List, Command::Add);
     reader.press(Key::Enter);
     let added = reader.sidebar_rows();
     let [generator] = added.as_slice() else { panic!("Add adds one generator: {added:?}") };

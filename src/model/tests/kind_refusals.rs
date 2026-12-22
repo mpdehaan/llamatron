@@ -13,12 +13,12 @@ use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
-    DropPlace, DropTrack, BLANK_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
+    DropPlace, DropTrack, ADD_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
 };
 use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, PASTE};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::text::labels::MSG_DRUM_KINDS;
-use llamatron_strings::text::messages::MSG_PATTERN_KIND_REFUSED;
+use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_KIND_REFUSED};
 use llamatron_strings::{fill, named};
 
 use crate::list_operations::add_track;
@@ -52,7 +52,8 @@ fn set_of_every_kind() -> Option<EveryKind> {
     for &kind in TrackType::ALL {
         let track = add_track(&mut set, kind)?;
         let cell = arranged(ArrangePlace::Cell { scene, track });
-        let made = apply(&mut set, &BLANK_CLIP, cell, Vec::new()).ok()?;
+        let new_pattern = vec![Answer::Word(MSG_NEW_PATTERN_CHOICE)];
+        let made = apply(&mut set, &ADD_CLIP, cell, new_pattern).ok()?;
         let Some(FocusAfter::Pattern(pattern)) = made.focus_after else { return None };
         tracks.push(KindTrack { kind, track, pattern });
     }

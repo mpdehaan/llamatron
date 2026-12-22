@@ -91,7 +91,7 @@ fn value_on_page(reader: &mut UiDescriptionReader, place: &Focus, label: &str) -
         if value.is_some() {
             break;
         }
-        reader.press(Key::PageDown);
+        reader.press(Key::Tab);
     }
     reader.press(Key::Escape);
     value.unwrap_or_else(|| panic!("the page of {place:?} shows {label}"))

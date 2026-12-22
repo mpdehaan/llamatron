@@ -126,17 +126,18 @@ fn space_on_a_drum_voice_roll_writes_the_rows_letter_one_step_long_where_the_hit
     }
 }
 
-/// The drum voice's roll offers no chord; Adjust, Split and Entry size only on the drum played by voices; the melodic
-/// tune's roll offers each.
+/// The drum voice's roll offers no chord; Split and Entry size, and Adjust on a note, only on the drum played by voices;
+/// the melodic tune's roll offers each.
 #[test]
 fn a_drum_voice_roll_offers_no_chord_and_a_note_length_only_where_its_drum_plays_lengths() {
-    let lengths = [Command::Adjust, Command::Split, Command::EntrySize];
+    let lengths = [Command::Split, Command::EntrySize];
     for (name, has_chords, has_lengths) in
         [(HIT_BEAT, false, false), (VOICED_BEAT, false, true), (TUNE, true, true)]
     {
         let window = on_roll(name);
         let offered = |command: Command| window.availability(command) != Availability::Hidden;
         assert_eq!(offered(Command::Chord), has_chords, "{name}: Chord");
+        assert_eq!(window.can_act(Command::Adjust), has_lengths, "{name}: Adjust");
         for command in lengths {
             assert_eq!(offered(command), has_lengths, "{name}: {command:?}");
         }

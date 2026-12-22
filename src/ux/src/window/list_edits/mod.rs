@@ -36,7 +36,7 @@ impl UiWindow {
     /// other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
     pub(in crate::window) fn listed_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
-        if self.session.prompt().and_then(PromptState::dropdown) == Some(&Dropdown::Songs) {
+        if self.is_songs_dropdown_open() {
             let (_, cursor) = self.session.picker()?;
             return Some(ListedItem::song(songs_by_name(document.setlist()).get(cursor)?));
         }
@@ -44,6 +44,11 @@ impl UiWindow {
             return None;
         }
         self.list_row_item()
+    }
+
+    /// Whether the dropdown of the set's songs is open.
+    pub(in crate::window) fn is_songs_dropdown_open(&self) -> bool {
+        self.session.prompt().and_then(PromptState::dropdown) == Some(&Dropdown::Songs)
     }
 
     /// The item of the sidebar's list's row under its cursor, wherever the keys are, which the foot's buttons act on.

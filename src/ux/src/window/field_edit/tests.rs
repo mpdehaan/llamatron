@@ -571,10 +571,10 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
     panic!("a page of the set has a gauge of a long range");
 }
 
-/// The set's page shown on its Set tab, as PgDn shows it from the Global tab the page opens on.
+/// The set's page shown on its Set tab, as Tab shows it from the Global tab the page opens on.
 fn show_set_tab(window: &mut UiWindow) {
     assert!(window.open(PageAddress::SetFile));
-    press_keys(window, &[Key::PageDown]);
+    press_keys(window, &[Key::Tab]);
 }
 
 /// The set's page on its Set tab, from a track's page on the wizard's song.

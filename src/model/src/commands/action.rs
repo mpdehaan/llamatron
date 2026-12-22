@@ -11,7 +11,8 @@ use crate::commands::operation::Operation;
 use crate::commands::outcome::ProgramRequest;
 use crate::pages::sidebar_modes::SidebarMode;
 
-/// What a command does, Undo and Redo stepping the set's history; nothing yet, for a command not built yet.
+/// What a command does, Undo and Redo stepping the set's history; its key pressed on what the cursor is on, which does
+/// with it what its kind does; nothing yet, for a command not built yet.
 #[derive(Clone)]
 pub enum CommandAction {
     NotBuilt,
@@ -23,6 +24,7 @@ pub enum CommandAction {
     Undo,
     Redo,
     Edit(EditRequest),
+    PressHere,
     Answer(DialogAnswer),
 }
 
@@ -52,7 +54,8 @@ pub enum TargetKind {
 /// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the
 /// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen,
 /// or the one whose icon is under its cursor; the mode before or after the one shown; the section under the cursor
-/// opened or closed; the page's tab before or after the one shown, as the key pressed says; the cursor put on the first
+/// opened or closed; the page's tab before or after the one shown, or what is shown scrolled up or down,
+/// as the key pressed says; the row picked up carried up or down, as it says; the cursor put on the first
 /// step of the pattern editor shown; the cursor put on the first thing of the region the keys are in, the one closest
 /// to its upper left (3536 B).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,6 +71,8 @@ pub enum Move {
     NextMode,
     Section,
     Tab,
+    Scroll,
+    CarriedRow,
     FirstStep,
     Home,
 }
@@ -93,8 +98,9 @@ pub enum Modal {
 }
 
 /// An edit of what the cursor is on whose operation depends on where it stands, until the cursor's place is the
-/// session's (C4): Cut, Copy, Paste and Delete; a toggle flipped; the track's Mute flipped; an item added to the list
-/// shown.
+/// session's (C4): Cut, Copy, Paste and Delete; a toggle flipped; the track's Mute flipped; a new one made of
+/// what the cursor is on; what the page shows renamed; a row of a clip's Patterns picked up, and dropped where it was
+/// carried.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditRequest {
     Cut,
@@ -103,7 +109,10 @@ pub enum EditRequest {
     Delete,
     Toggle,
     Mute,
-    AddToList,
+    Add,
+    Rename,
+    PickUpRow,
+    DropRow,
 }
 
 /// An answer to the dialog open: YES, NO, or the row under its cursor chosen.

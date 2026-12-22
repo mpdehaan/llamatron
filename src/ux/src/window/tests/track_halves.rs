@@ -12,14 +12,12 @@ use llamatron_strings::labels::MSG_TRACK_SETTINGS_TAB;
 use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 use llamatron_strings::text::window::{MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_TRACK_CAPTION};
 
-use crate::description::page::UiPageDescription;
-use crate::testing::constants::{RENAMED_TRACK, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{COPY_KEY, RENAMED_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// The keys that rename, copy, paste and insert a track on Arrange.
 const RENAME_KEY: Key = Key::Character('n');
-const COPY_KEY: Key = Key::Character('c');
 const PASTE_KEY: Key = Key::Character('v');
 const INSERT_KEY: Key = Key::Character('i');
 
@@ -32,15 +30,9 @@ fn on_half(half: TrackHalf) -> UiDescriptionReader {
     reader
 }
 
-/// The names of Arrange's tracks, in order.
-fn track_names(reader: &UiDescriptionReader) -> Vec<String> {
-    let Some(UiPageDescription::Arrange(arrange)) = reader.page() else { return Vec::new() };
-    arrange.tracks().map(|track| track.name.clone()).collect()
-}
-
 /// The name of the track after the tests' track on Arrange.
 fn next_track(reader: &UiDescriptionReader) -> String {
-    let names = track_names(reader);
+    let names = reader.track_names();
     let at = names.iter().position(|name| name == TEST_TRACK).expect("the tests' track");
     names.get(at + 1).cloned().expect("a track after the tests' track")
 }
@@ -118,7 +110,7 @@ fn n_on_the_lower_half_renames_the_track_and_the_cursor_stays_there() {
     reader.press(RENAME_KEY);
     assert!(reader.type_in_box(RENAMED_TRACK), "the rename dialog takes a name");
     reader.press(Key::Enter);
-    assert!(track_names(&reader).iter().any(|name| name == RENAMED_TRACK), "the track is renamed");
+    assert!(reader.track_names().iter().any(|name| name == RENAMED_TRACK), "the track is renamed");
     assert_eq!(reader.cursor(), reader.instrument_header(RENAMED_TRACK));
 }
 
@@ -126,17 +118,17 @@ fn n_on_the_lower_half_renames_the_track_and_the_cursor_stays_there() {
 #[test]
 fn copy_insert_and_delete_act_on_the_whole_track_from_the_lower_half() {
     let mut reader = on_half(TrackHalf::Instrument);
-    let count = track_names(&reader).len();
+    let count = reader.track_names().len();
     reader.press(COPY_KEY);
     reader.press(PASTE_KEY);
     reader.press(Key::Enter);
-    assert_eq!(track_names(&reader).len(), count + 1, "C and V copy the track");
+    assert_eq!(reader.track_names().len(), count + 1, "C and V copy the track");
     let mut reader = on_half(TrackHalf::Instrument);
     reader.press(INSERT_KEY);
-    assert_eq!(track_names(&reader).len(), count + 1, "I inserts a track");
+    assert_eq!(reader.track_names().len(), count + 1, "I inserts a track");
     let mut reader = on_half(TrackHalf::Instrument);
     reader.press(Key::Backspace);
     reader.press(Key::Enter);
-    let names = track_names(&reader);
+    let names = reader.track_names();
     assert!(!names.iter().any(|name| name == TEST_TRACK), "Bksp deletes the track: {names:?}");
 }

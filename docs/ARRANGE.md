@@ -87,12 +87,12 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's name | `L` | Loops every clip of the scene together until stopped |
 | A clip | `L` | Loops this clip on its own until stopped |
 | The top left corner | `L` | Loops the song, starting over each time it ends |
-| Anywhere | `L` | Stops what plays |
+| Anywhere, while something plays | `L` | Stops it. Press `L` again to loop what the cursor is on. |
 | The top left corner | `ENTER` | Opens the song's settings, where the tempo is set |
 | A track's header, upper half | `ENTER` | Opens the Track page |
 | A track's header, lower half | `ENTER` | Opens the Instrument page |
-| A `+` column | `ENTER` | Adds a track there |
-| A track's name | `I` | Adds a track after it |
+| A `+` column | `ENTER` or `Ctrl+N` | Adds a track there |
+| A track's name | `I` or `Ctrl+N` | Adds a track after it |
 | A track's name | `N` | Renames the track |
 | A track's name | `C` | Copies the track and its clips |
 | A track's name | `X` | Cuts the track. `V` on another track of its kind pastes it. |
@@ -101,14 +101,13 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A track's column | `S` | Solos the track, in playback and in exports, or ends its solo |
 | A scene's name | `ENTER` | Opens the Scene page |
 | A scene's row | `I` | Adds a scene after it |
+| A scene's name, a clip | `Ctrl+N` | Adds a scene after it, as `I` does |
 | A scene's name | `N` | Renames the scene |
 | A scene's name | `C` | Copies the scene and its clips |
 | A scene's name | `X` | Cuts the scene. `V` on another scene's name pastes it. |
 | A scene's name | `Bksp` | Deletes the scene and its clips, asking first |
-| The row after the scenes | `ENTER` | Adds a scene at the end |
-| An empty cell | `ENTER` | Adds a clip of a pattern chosen from a list, or of a new blank pattern, which then opens |
-| An empty cell | `P` | Adds a clip as `ENTER` does, and stays on Arrange |
-| An empty cell | `B` | Makes a blank pattern, adds a clip of it and opens it |
+| The row after the scenes | `ENTER` or `Ctrl+N` | Adds a scene at the end |
+| An empty cell | `ENTER` or `Ctrl+N` | Adds a clip of a pattern chosen from a list, or of a new blank pattern, which then opens |
 | A clip | `ENTER` | Opens the clip page |
 | A clip | `J` | Opens the clip's pattern. When the clip plays several, opens the clip page. |
 | A clip | `C` | Copies the clip. `V` on another cell pastes it there. |

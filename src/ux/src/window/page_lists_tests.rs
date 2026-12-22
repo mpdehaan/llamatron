@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's patterns on its Settings and a holder's More Generators as a person uses them: "+ Add" and A add, ENTER opens, `Bksp` takes
+//! A clip's patterns on its Settings and a holder's More Generators as a person uses them: "+ Add" and Ctrl+N add, ENTER opens, `Bksp` takes
 //! out, each undone as one step; and a double click on a field does what ENTER does there.
 
 use std::path::Path;
@@ -19,16 +19,13 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTI
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
-    AFTER_PATTERN, BETWEEN_PATTERN, REPEATED_PATTERN, TEST_SCENE, TEST_SET, TEST_TRACK,
+    ADD_KEY, AFTER_PATTERN, BETWEEN_PATTERN, REPEATED_PATTERN, TEST_SCENE, TEST_SET, TEST_TRACK,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
-
-/// The keys this file presses, each by what it does here.
-const ADD_KEY: Key = Key::Character('a');
 
 /// A name the tests' set has no pattern of.
 const NEW_PATTERN: &str = "added tune";
@@ -59,9 +56,9 @@ fn on_clips_patterns() -> UiDescriptionReader {
 }
 
 /// "+ Add" on a clip's patterns asks where the pattern comes from; an existing one of its track's kind is listed
-/// after the clip's own, and Undo takes it back; A asks the same, and a new one is named in a box.
+/// after the clip's own, and Undo takes it back; Ctrl+N asks the same, and a new one is named in a box.
 #[test]
-fn a_clips_add_row_and_a_add_a_pattern_chosen_or_new() {
+fn a_clips_add_row_and_ctrl_n_add_a_pattern_chosen_or_new() {
     let mut reader = on_clips_patterns();
     let before = listed(&reader);
     assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
@@ -167,10 +164,10 @@ fn backspace_takes_a_pattern_out_of_a_clip_but_never_its_last() {
     assert!(reader.status().is_some_and(|status| status.is_refusal), "the last is refused");
 }
 
-/// On a track's More Generators, A adds one of the set's generators, ENTER on its row opens its page, and `Bksp`
+/// On a track's More Generators, Ctrl+N adds one of the set's generators, ENTER on its row opens its page, and `Bksp`
 /// takes it out of the list again.
 #[test]
-fn more_generators_adds_by_a_opens_by_enter_and_takes_out_by_backspace() {
+fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let mut reader = UiDescriptionReader::of(window);

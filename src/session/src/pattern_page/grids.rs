@@ -6,13 +6,12 @@
 //! from the top over the lanes of the voice a hit was last put on, a cell holding a hit or a lane's number.
 
 use llamatron_model::commands::operation::{Operation, Target};
-use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::hit_edits::{
     CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_HIT, RAISE_HIT,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::voice_line;
-use llamatron_model::objects::pattern::note_edits::ERASE_NOTE;
+use llamatron_model::objects::pattern::note_edits::{ERASE_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE};
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::RowKind;
@@ -66,8 +65,6 @@ struct KitCells<'a>(PatternPage<'a>);
 pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
     let typed = key.character();
     let is_digit = typed.is_some_and(|character| character.is_ascii_digit());
-    let is_letter =
-        typed.is_some_and(|character| NOTE_LETTERS.contains(character.to_ascii_uppercase()));
     Some(match (kind, key) {
         (_, Key::Character('[')) => RowAct::Less,
         (_, Key::Character(']')) => RowAct::More,
@@ -77,7 +74,7 @@ pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> 
         {
             RowAct::Digit
         }
-        (RowKind::Degree, _) if is_letter => RowAct::Note,
+        (RowKind::Degree, _) if key.is_note_letter() => RowAct::Note,
         (RowKind::Degree, Key::Space | Key::Enter) if is_drum => RowAct::PlaceNote,
         (RowKind::Degree | RowKind::Octave, Key::Enter) => RowAct::Ask,
         (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
@@ -226,11 +223,15 @@ impl Grid for RollCells<'_> {
         PatternCursor { step: place.step, pitch, ..self.0.view.cursor() }
     }
 
-    /// Space and ENTER put a note or take it away, `Bksp` takes it away.
+    /// Space and ENTER put a note or take it away, `Bksp` takes it away; `[` shortens the note and `]` lengthens it,
+    /// where the pattern's notes have lengths.
     fn act(&self, key: Key, _typed: &str) -> Option<CellAct> {
+        let edit = |operation| Some(CellAct::Edit(operation, Target::Note(self.0.note_place())));
         match key {
             Key::Space | Key::Enter => Some(CellAct::PlaceNote),
-            Key::Backspace => Some(CellAct::Edit(&ERASE_NOTE, Target::Note(self.0.note_place()))),
+            Key::Backspace => edit(&ERASE_NOTE),
+            Key::Character('[') if self.roll().plays_lengths() => edit(&SHORTEN_NOTE),
+            Key::Character(']') if self.roll().plays_lengths() => edit(&LENGTHEN_NOTE),
             _ => None,
         }
     }

@@ -6,7 +6,8 @@
 // a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A button on
 // a target, such as a switch's square, is pressed once the click has put the cursor on its target. A click
 // anywhere in the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent
-// first anywhere else (a button, the filter box, a blank place) but on a scroll arrow or chevron (1245). The web
+// first anywhere else (the filter box, a blank place, or a button, whose region is told apart, since a press on it is
+// no press on the glass) but on a scroll arrow or chevron (1245). The web
 // engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the
 // menu bar acts on only when the page lets it go, and a key typed into a text box, which the box keeps, but for the keys
 // Rust says it takes with Control or Command wherever the caret is; a click elsewhere leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
@@ -194,6 +195,11 @@ function askFrame(): void {
   requestAnimationFrame(sendLatestMove);
 }
 
+/** The button an element is or stands in, such as one of a bar or an entry of the legend. */
+function pressedButton(element: Element): HTMLElement | null {
+  return element.closest<HTMLElement>('[data-action]');
+}
+
 /** A button of a bar pressed: its action sent, or on the second click of a double click the second click sent, which
  * Rust answers as the action declares; false where the element is no such button. */
 function pressButton(element: Element, clicks: number): boolean {
@@ -203,7 +209,7 @@ function pressButton(element: Element, clicks: number): boolean {
     send({ kind: 'Action', action: closing as Command });
     return true;
   }
-  const button = element.closest<HTMLElement>('[data-action]');
+  const button = pressedButton(element);
   if (!button) {
     return false;
   }
@@ -240,13 +246,13 @@ function onPointerDown(event: PointerEvent): void {
   const element = targetElement(target);
   const isInSubwindow = target.closest(`${OPEN_SUBWINDOW}, .${SHADE}`) !== null;
   if (region && !isInSubwindow && (!element || isTextBox(target))) {
-    send({ kind: 'Region', region });
+    const kind = pressedButton(target) ? UiUserInputKinds.ButtonRegion : UiUserInputKinds.Region;
+    send({ kind, region });
   }
   if (isTextBox(target)) {
     return;
   }
-  const isButtonOnTarget =
-    event.button === MAIN_BUTTON && (element?.contains(target.closest('[data-action]')) ?? false);
+  const isButtonOnTarget = event.button === MAIN_BUTTON && (element?.contains(pressedButton(target)) ?? false);
   if (!isButtonOnTarget && pressButton(target, event.detail)) {
     event.preventDefault();
     return;

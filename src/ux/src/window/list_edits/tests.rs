@@ -31,18 +31,19 @@ use llamatron_strings::text::labels::{
 
 use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SCENE, TEST_SET, TEST_TRACK, WIZARD_SEED};
+use crate::testing::constants::{
+    ADDED_GENERATOR, ADD_KEY, COPY_ITEM_KEY, COPY_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
+    WIZARD_SEED,
+};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
-    box_input, click_sidebar_row, item_names, key_stroke, press_keys, UiDescriptionReader,
+    box_input, click_button, click_sidebar_row, item_names, key_stroke, press_keys,
+    UiDescriptionReader,
 };
-use crate::window::input::UiChosenAction;
 use crate::window::tests::{choose, page_buttons, ARRANGE_KEY};
 use crate::window::*;
 
 /// The keys this file presses, each by what it does here.
-const ADD_KEY: Key = Key::Character('a');
-const COPY_KEY: Key = Key::Character('c');
 const ADD_GROUP_KEY: Key = Key::Control('j');
 const MOVE_KEY: Key = Key::Character('m');
 const RENAME_KEY: Key = Key::Character('n');
@@ -126,7 +127,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
         window.choose_icon(at);
         if !mode.list().is_added_to {
             let before = setlist(&window);
-            for key in [ADD_KEY, RENAME_KEY, COPY_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
+            for key in [ADD_KEY, RENAME_KEY, COPY_ITEM_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
                 press_keys(&mut window, &[key]);
                 window.go_back();
             }
@@ -152,11 +153,11 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     rename(window, &added, shown_before.first().map(String::as_str), mode);
     assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
     let before = setlist(window);
-    press_keys(window, &[COPY_KEY]);
+    press_keys(window, &[COPY_ITEM_KEY]);
     let copy = shown_names(window)
         .into_iter()
         .find(|name| name != RENAMED && !shown_before.contains(name));
-    let copy = copy.unwrap_or_else(|| panic!("C copies in {mode:?}"));
+    let copy = copy.unwrap_or_else(|| panic!("Ctrl+C copies in {mode:?}"));
     assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(&copy))));
     assert_one_step(window, &before, &format!("copying in {mode:?}"));
     assert_in_name_order(window, mode);
@@ -177,7 +178,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
 fn add_by_the_foots_button(window: &mut UiWindow, at: usize, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
-    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Add }));
+    click_button(window, KeyRegion::List, Command::Add);
     if window.has_subwindow() {
         press_keys(window, &[Key::Enter]);
     }
@@ -316,7 +317,7 @@ fn open_songs_on(window: &mut UiWindow, name: &str) {
     }
 }
 
-/// The songs' dropdown: its last row asks a new song's name, OK adding it and turning to it; on a song, C copies it, N renames it and Backspace
+/// The songs' dropdown: its last row asks a new song's name, OK adding it and turning to it; on a song, Ctrl+C copies it, N renames it and Backspace
 /// deletes it once asked; each one step of the history.
 #[test]
 fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
@@ -336,11 +337,11 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     let open_on = open_songs_on;
     let before = setlist(&window);
     open_on(&mut window, &added);
-    press_keys(&mut window, &[COPY_KEY]);
+    press_keys(&mut window, &[COPY_ITEM_KEY]);
     assert_eq!(
         window.session.document.setlist().song_names().len(),
         before.song_names().len() + 1,
-        "C copies the song"
+        "Ctrl+C copies the song"
     );
     assert_one_step(&mut window, &before, "copying a song");
 
@@ -447,7 +448,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
 fn own_groove_named_ahead(reader: &mut UiDescriptionReader) {
     assert!(reader.click_mode(PageName::GROOVES));
     assert!(reader.click(SWING_GROOVE, UiClickCount::Single), "the list shows {SWING_GROOVE}");
-    reader.press(COPY_KEY);
+    reader.press(COPY_ITEM_KEY);
     reader.press(RENAME_KEY);
     assert!(reader.type_in_box(NAMED_AHEAD), "N asks the copy's name in a box");
     reader.press(Key::Enter);
@@ -519,19 +520,6 @@ fn foot_deletes(window: &mut UiWindow) -> bool {
     foot_has(window, Command::Delete)
 }
 
-/// A button under the page pressed as a person presses it: the click gives the page the keys, then the button acts.
-fn press_page_button(window: &mut UiWindow, command: Command) {
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
-    window.perform(UiUserInput::Action(UiChosenAction { action: command }));
-}
-
-/// A button of the sidebar's foot pressed as a person presses it: the click gives the sidebar's list the keys, then
-/// the button acts.
-fn press_foot_button(window: &mut UiWindow, command: Command) {
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    window.perform(UiUserInput::Action(UiChosenAction { action: command }));
-}
-
 /// Whether the sidebar's foot, as the page is sent it, shows the command's button.
 fn foot_has(window: &mut UiWindow, command: Command) -> bool {
     window.described.sidebar = None;
@@ -539,7 +527,7 @@ fn foot_has(window: &mut UiWindow, command: Command) -> bool {
     sidebar.buttons.iter().any(|button| button.action == command)
 }
 
-/// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
+/// One Copy and one Delete: in the sidebar, Ctrl+C and Backspace are the Edit menu's Copy and Delete, acting on the row's
 /// item; on a scale's page the keys go to the page, and the page's own Delete deletes the scale the page stands for,
 /// nothing using it, without a question, and closes its page, one step of the history; a scale something uses is
 /// refused with its uses listed, from the button as from the key.
@@ -551,10 +539,10 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     press_keys(&mut window, &[ADD_KEY]);
     window.show_arrange();
     let scale = shown_names(&window).into_iter().find(|name| !shown_before.contains(name));
-    let scale = scale.expect("A adds a scale nothing uses");
+    let scale = scale.expect("Ctrl+N adds a scale nothing uses");
     click_sidebar_row(&mut window, &scale);
     let keyed = |window: &UiWindow, key: Key| window.dispatcher().command_for(key);
-    assert_eq!(keyed(&window, COPY_KEY), Some(Command::Copy));
+    assert_eq!(keyed(&window, COPY_ITEM_KEY), Some(Command::Copy));
     assert_eq!(keyed(&window, Key::Backspace), Some(Command::Delete));
     assert!(foot_deletes(&mut window), "the row's scale can be deleted");
     press_keys(&mut window, &[Key::Enter]);
@@ -564,7 +552,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let page_deletes = page_buttons(&mut window).contains(&Command::Delete);
     assert!(page_deletes, "the page's scale can be deleted by the page's own Delete");
     let before = setlist(&window);
-    press_page_button(&mut window, Command::Delete);
+    click_button(&mut window, KeyRegion::Page, Command::Delete);
     assert!(!window.has_answer(), "a scale nothing uses goes unasked");
     assert!(window.session.document.setlist().named_scale(&scale).is_none(), "Delete deletes it");
     assert_eq!(*window.page_address(), PageAddress::Arrange, "its page closes");
@@ -580,7 +568,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let used = used.expect("the song plays in a scale");
     click_sidebar_row(&mut window, &used);
     press_keys(&mut window, &[Key::Enter]);
-    press_page_button(&mut window, Command::Delete);
+    click_button(&mut window, KeyRegion::Page, Command::Delete);
     let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
         panic!("deleting {used} from its page opens no refusal");
     };
@@ -603,12 +591,14 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     }
     let added: Vec<String> =
         shown_names(&window).into_iter().filter(|name| !shown_before.contains(name)).collect();
-    let [page_scale, row_scale] = added.as_slice() else { panic!("A adds two scales: {added:?}") };
+    let [page_scale, row_scale] = added.as_slice() else {
+        panic!("Ctrl+N adds two scales: {added:?}")
+    };
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: page_scale.clone() };
     click_sidebar_row(&mut window, row_scale);
     assert!(window.open(page.clone()), "the scale's page opens");
     assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(row_scale))));
-    press_foot_button(&mut window, Command::Delete);
+    click_button(&mut window, KeyRegion::List, Command::Delete);
     let scales =
         |window: &UiWindow| window.session.document.setlist().names_of(SetSectionWords::SCALES);
     assert!(!scales(&window).contains(row_scale), "the foot's Delete deletes the row's scale");
@@ -617,7 +607,7 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     let other = shown_names(&window).into_iter().find(|name| name != page_scale);
     let other = other.expect("the set has another scale");
     window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(&other)));
-    press_page_button(&mut window, Command::Delete);
+    click_button(&mut window, KeyRegion::Page, Command::Delete);
     assert!(!scales(&window).contains(page_scale), "the page's Delete deletes the page's scale");
     assert!(scales(&window).contains(&other), "and leaves the row's");
 }
@@ -638,7 +628,7 @@ fn the_songs_page_deletes_its_song_by_its_own_delete() {
     window.perform(choose(Command::SongSettings));
     assert!(page_buttons(&mut window).contains(&Command::Delete), "the song's page has Delete");
     let before = setlist(&window);
-    press_page_button(&mut window, Command::Delete);
+    click_button(&mut window, KeyRegion::Page, Command::Delete);
     assert!(window.has_answer(), "Delete asks first");
     press_keys(&mut window, &[Key::Enter]);
     assert!(window.session.document.setlist().song(&added).is_none(), "YES deletes the song");
@@ -716,11 +706,29 @@ fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_do
     }
 }
 
-/// Copy made on a page by its button and by C: each time the copy in the list, the sidebar's cursor on it, the page
+/// Copy made on a page by its button and by Ctrl+C: each time the copy in the list, the sidebar's cursor on it, the page
 /// still shown, one undo step, then undone.
 fn copy_from_the_page(window: &mut UiWindow, address: &PageAddress) {
-    for input in [choose(Command::Copy), UiUserInput::Key(key_stroke(COPY_KEY))] {
+    for input in [choose(Command::Copy), UiUserInput::Key(key_stroke(COPY_ITEM_KEY))] {
         copy_once_from_the_page(window, address, input);
+    }
+}
+
+/// A plain C, which writes a note's letter on a drum's notes and copies on Arrange alone, copies nothing from a row
+/// of the sidebar's list nor from its page.
+#[test]
+fn a_plain_c_copies_nothing_in_the_sidebar_or_on_a_page() {
+    let mut reader = UiDescriptionReader::new();
+    for mode in [PageName::SCALES, PageName::PATTERNS] {
+        assert!(reader.click_mode(mode));
+        let before = setlist(reader.window());
+        let name = item_names(&reader.sidebar().expect("the sidebar").list).remove(0);
+        for clicks in [UiClickCount::Single, UiClickCount::Double] {
+            assert!(reader.click(&name, clicks), "{name} is listed");
+            reader.press(COPY_KEY);
+            assert_eq!(setlist(reader.window()), before, "C copies nothing in {mode}");
+        }
+        reader.press(ARRANGE_KEY);
     }
 }
 
@@ -740,12 +748,12 @@ fn copy_once_from_the_page(window: &mut UiWindow, address: &PageAddress, input: 
     window.session.document.undo();
 }
 
-/// C on a row of the sidebar's list, the row of each name in turn: the names the copies take, the cursor on each, which
+/// Ctrl+C on a row of the sidebar's list, the row of each name in turn: the names the copies take, the cursor on each, which
 /// the list shows straight after the row of the name before.
 fn copy_each(window: &mut UiWindow, names: &[&str]) {
     for (name, copy) in names.iter().zip(names.iter().skip(1)) {
         click_sidebar_row(window, name);
-        press_keys(window, &[COPY_KEY]);
+        press_keys(window, &[COPY_ITEM_KEY]);
         assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(copy))));
         let shown = shown_names(window);
         let place = |name: &str| shown.iter().position(|each| each == name);
@@ -754,10 +762,10 @@ fn copy_each(window: &mut UiWindow, names: &[&str]) {
     }
 }
 
-/// C on a groove names its copy with its number in parentheses, 8th swing 58 (2) then 8th swing 58 (3), keeping the
-/// swing its name ends in; C on a pattern names its copy with a hyphen and 2, then counts up the number it ends in.
+/// Ctrl+C on a groove names its copy with its number in parentheses, 8th swing 58 (2) then 8th swing 58 (3), keeping
+/// the swing its name ends in; Ctrl+C on a pattern names its copy with a hyphen and 2, then counts up the number it ends in.
 #[test]
-fn c_names_a_grooves_copy_in_parentheses_and_a_patterns_with_a_hyphen() {
+fn ctrl_c_names_a_grooves_copy_in_parentheses_and_a_patterns_with_a_hyphen() {
     let mut window = wizard_window();
     show_mode(&mut window, SidebarMode::Grooves);
     copy_each(&mut window, &[SWING_GROOVE, SWING_GROOVE_COPY, SWING_GROOVE_SECOND_COPY]);

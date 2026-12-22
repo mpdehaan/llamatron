@@ -8,6 +8,7 @@ use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_session::navigation::trail::PageVisit;
 
 use crate::description::details::{page_color, UiDetailsDescription};
@@ -27,7 +28,7 @@ pub struct UiShownVisit {
 
 /// The page a visit shows as the open set shows it, of the one object its address names: a setting's own editor where
 /// that is the page's body, else the drawing of a sidebar's row where it has one, else the page on the tab it names,
-/// else its first; None on Arrange, the stress table, and a page of something the set does not hold.
+/// else its first, a row of its list picked up standing where it is carried; None on Arrange, the stress table, and a page of something the set does not hold.
 pub fn describe_live_page(
     document: &Document,
     shown: &UiShownVisit,
@@ -37,7 +38,12 @@ pub fn describe_live_page(
     if let Some(edited) = visit.address.edited_setting() {
         return describe_own_editor(document, &object, &edited, shown);
     }
-    let page = object_page(&object, document, visit.kit_voice)?;
+    let mut page = object_page(&object, document, visit.kit_voice)?;
+    if let Some(carried) = &visit.carried_row {
+        let lists = page.tabs.iter_mut().filter_map(|tab| tab.list.as_mut());
+        let patterns = lists.filter(|list| list.kind == PageListKind::ClipPatterns);
+        patterns.for_each(|list| carried.move_in(&mut list.rows));
+    }
     match bespoke_page(&visit.address) {
         Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
         None => describe_sourced_page(&page, visit.tab, document),

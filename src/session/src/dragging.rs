@@ -293,15 +293,22 @@ impl SetSession {
         })
     }
 
+    /// The patterns of the clip whose list the page on top shows, in their order, with the clip's cell; none on any other
+    /// page or tab.
+    pub(crate) fn listed_patterns(&self) -> Option<(ArrangePlace, Vec<String>)> {
+        let cell = self.shown_clip_list()?;
+        let ArrangePlace::Cell { scene, track } = cell else { return None };
+        let song = self.document.song();
+        let names = ClipRef { scene: song.scene_index(scene)?, track }.patterns(song)?;
+        Some((cell, names))
+    }
+
     /// Where a thing carried over a row of a clip's Patterns would land, the row that adds one standing for the place
     /// after the last: a pattern of the sidebar's list put in at the row's place, before it; a row of the list moved
     /// to the row's place, after it where it moves down, else before it. None off a clip's Patterns, over a row the
     /// list no longer shows, and for anything else carried.
     fn clip_list_landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
-        let cell = self.shown_clip_list()?;
-        let ArrangePlace::Cell { scene, track } = cell else { return None };
-        let song = self.document.song();
-        let names = ClipRef { scene: song.scene_index(scene)?, track }.patterns(song)?;
+        let (cell, names) = self.listed_patterns()?;
         let at = match &over {
             Focus::Row(row) => Some(row.index(names.iter().map(String::as_str))?),
             Focus::NewItem => None,

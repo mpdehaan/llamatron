@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod adding;
 mod adding_groups;
 mod artwork;
 mod deleting;
+mod dialog_keys;
 mod effect_slots;
 mod exporting;
 mod fades;
@@ -22,12 +24,15 @@ mod looping;
 mod page_walk;
 mod pages;
 mod path;
+mod picker_search;
 mod placeholders;
+mod program_keys;
 mod ramp_lengths;
 mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;
 mod sound_picker;
+mod tab_keys;
 mod track_halves;
 
 use llamatron_core::editing::described::HasSettings as _;
@@ -1840,7 +1845,7 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
         (PageAddress::Track { track, half: TrackHalf::Track }, PageAddress::Scene { scene });
     enter_on_the_more_generators_add_row(&mut window, &track);
     assert!(
-        !window.has_picker_dialog() && window.session.status().is_refusal,
+        window.session.picker().is_none() && window.session.status().is_refusal,
         "no generators: refused"
     );
     let path = std::path::Path::new(TEST_SET);
@@ -1849,7 +1854,7 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
     for address in [track, scene, clip] {
         let before = enter_on_the_more_generators_add_row(&mut window, &address);
         assert!(
-            window.has_picker_dialog(),
+            window.session.picker().is_some(),
             "{address:?}: ENTER opens the picker: {:?}",
             window.session.status()
         );

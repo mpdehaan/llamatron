@@ -19,9 +19,10 @@ settings. Up and Down move along the list.
 
 | Key | What it does |
 | --- | --- |
-| `ENTER` on `+ Add` | Adds an existing pattern of the track's kind, or a new blank one by the name typed |
+| `Ctrl+N`, or `ENTER` on `+ Add` | Adds an existing pattern of the track's kind, or a new blank one by the name typed |
 | `ENTER` or `J` | Opens the pattern. `ESC` comes back to the clip on the pattern's row. |
 | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
+| `M` | Picks up the pattern, to move it. `Up` and `Down` carry it along the list, `ENTER` drops it there and `ESC` puts it back. |
 | `L` | Listens to the clip, over and over, until `L` is pressed again |
 
 | Where | Mouse | What it does |
@@ -34,6 +35,11 @@ settings. Up and Down move along the list.
 While a pattern is dragged, a heavy bar between two rows shows where it would
 go. A pattern of another kind than the track's cannot go in. `ESC` puts the
 pattern back.
+
+A pattern picked up with `M` shows where it stands at each press, and the clip
+plays as before until it is dropped. No other key works until then, but
+`Ctrl+T`, `F1` and the keys that change the type size. A click drops it too,
+except on a button. A click on a key in the legend does what that key does.
 
 The Listen and Stop buttons under the tabs do the same as `L`. Listen plays
 the clip as it sounds in its scene. If no track of the song can sound, it

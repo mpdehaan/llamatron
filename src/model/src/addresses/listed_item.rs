@@ -206,7 +206,7 @@ pub static RENAME: Operation =
 pub static DELETE: Operation =
     Operation::asks_once(ActionTitle::DELETE, delete_question, Change::Edit(apply_delete));
 
-/// Copy (C on a list): the item of a section copied under a name made from its own, the status saying the copy's name
+/// Copy (Ctrl+C on a list): the item of a section copied under a name made from its own, the status saying the copy's name
 /// and the cursor on its row.
 pub static COPY: Operation = Operation::immediate(ActionTitle::COPY, Change::Edit(apply_copy));
 

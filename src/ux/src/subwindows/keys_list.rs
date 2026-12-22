@@ -43,11 +43,12 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
     let (screen, global): (Vec<Command>, Vec<Command>) = dispatcher
         .screens_keys(is_built)
         .into_iter()
-        .filter(|command| shown_keys(*command).is_some())
+        .filter(|command| shown_keys(dispatcher.keys(*command)).is_some())
         .partition(|command| is_screens(*command));
     let cells = |commands: &[Command]| -> Vec<UiKeyCells> {
         let cell = |command: &Command| {
-            [shown_keys(*command).unwrap_or_default(), title(*command).to_string()]
+            let keys = shown_keys(dispatcher.keys(*command)).unwrap_or_default();
+            [keys, title(*command).to_string()]
         };
         commands.iter().map(cell).collect()
     };

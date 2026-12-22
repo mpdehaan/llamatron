@@ -9,6 +9,7 @@ use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, 
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
 
+use crate::input::key::Key;
 use crate::set_session::SetSession;
 
 /// A front end, as the session's command dispatcher performs a command through it.
@@ -22,11 +23,8 @@ pub trait CommandHost {
     /// Run an operation on a request: its prompt shown, or its result applied.
     fn run_operation(&mut self, operation: &'static Operation, request: Request);
 
-    /// Move where the person is.
-    fn navigate(&mut self, to: Move);
-
-    /// Show the page's tab so many along its row from the one shown, where there is one.
-    fn show_tab_beside(&mut self, by: isize);
+    /// Move where the person is, a step back or on where the move goes either way.
+    fn navigate(&mut self, to: Move, by: isize);
 
     /// Carry out what only the program can do.
     fn carry_out(&mut self, request: ProgramRequest);
@@ -36,6 +34,9 @@ pub trait CommandHost {
 
     /// Edit what the cursor is on.
     fn edit_under_cursor(&mut self, edit: EditRequest);
+
+    /// Give a key to what the cursor is on, which does with it what its kind does.
+    fn press_under_cursor(&mut self, key: Key);
 
     /// Answer the dialog open.
     fn answer_dialog(&mut self, answer: DialogAnswer);

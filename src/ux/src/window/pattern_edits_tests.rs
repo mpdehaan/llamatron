@@ -21,7 +21,9 @@ use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
 use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use super::*;
-use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED};
+use crate::testing::constants::{
+    MUNGED_STEP, MUNGE_KEY, MUNGE_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED,
+};
 use crate::testing::{
     click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target, subwindow_tabs,
     UiDescriptionReader,
@@ -30,7 +32,6 @@ use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const LOAD_OVER_KEY: Key = Key::Character('o');
-const MUNGE_KEY: Key = Key::Character('m');
 const SIZE_KEY: Key = Key::Character('s');
 
 pub(super) fn wizard_song() -> Document {

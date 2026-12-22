@@ -211,12 +211,15 @@ impl<'a> PatternPage<'a> {
             .expect("the page's pattern is in the set")
     }
 
-    /// Whether a step can be taken out where the steps' cursor is: never the last step, nor on a drum's notes, whose
-    /// letters take the key.
+    /// Whether a step can be taken out: never the last.
     pub fn can_remove_step(&self) -> bool {
+        self.step_count() > 1
+    }
+
+    /// Whether the steps' cursor is on a drum's notes, which a note's letter writes.
+    pub fn is_on_drum_notes(&self) -> bool {
         let rows = self.rows();
         let (_, cursor) = rows.reachable_row(self.view.row());
-        let takes_letters = rows.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
-        self.step_count() > 1 && !takes_letters
+        rows.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE)
     }
 }

@@ -1,33 +1,41 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The mouse on a clip's patterns, the first column of its Settings, as a person uses it: a pattern dragged from the sidebar goes in where it is let go,
-//! and a row dragged along the list moves there, the bar showing where while it is carried; each drop one undo step.
+//! The mouse and the keys that move a row on a clip's patterns, the first column of its Settings, as a person uses them: a pattern dragged from the sidebar goes in where it is let go,
+//! and a row dragged along the list moves there, the bar showing where while it is carried; M picks up a row, which Up
+//! and Down carry, ENTER dropping it and ESC putting it back, or a click on the legend's carry and drop; each drop one
+//! undo step.
 
 use std::path::Path;
 
 use llamatron_document::Document;
+use llamatron_model::addresses::ClipRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{PageName, MSG_USER_TAB};
+use llamatron_strings::text::legends::LegendWord;
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::testing::constants::{
-    KIT_ON_MELODIC_REFUSED, KIT_TRACK, TEST_SCENE, TEST_SET, TEST_TRACK,
+    ADD_KEY, JUMP_KEY, KIT_ON_MELODIC_REFUSED, KIT_TRACK, MOVE_KEY, TEST_SCENE, TEST_SET,
+    TEST_TRACK, UNDO_KEY,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
 
-/// The key that adds to a page's list.
-const ADD_KEY: Key = Key::Character('a');
 /// How many rows the tests' clip's list holds for a row to move past another on its way down or up.
 const ROWS_TO_MOVE_ALONG: usize = 3;
+/// The legend's entries while a row is picked up: carry and drop.
+const CARRYING_ENTRIES: usize = 2;
 
 /// The rows of the page's list, the row that adds one left out.
 fn listed(reader: &UiDescriptionReader) -> Vec<String> {
@@ -127,6 +135,132 @@ fn a_row_of_a_clips_patterns_dragged_down_takes_the_place_of_the_row_it_is_let_g
     assert_eq!(listed(&reader), before, "one undo step");
     assert!(reader.drag_onto(&first, &Focus::NewItem));
     assert_eq!(listed(&reader), [&before[1..], &before[..1]].concat(), "onto + Add it goes last");
+}
+
+/// The patterns the set holds for the clip whose page is open, in their order.
+fn stored(reader: &UiDescriptionReader) -> Vec<String> {
+    let window = reader.window();
+    let &PageAddress::Clip { track, scene } = window.page_address() else {
+        panic!("a clip's page is open");
+    };
+    let song = window.session.document.song();
+    let scene = song.scene_index(scene).expect("the clip's scene");
+    ClipRef { scene, track }.patterns(song).expect("the clip's patterns")
+}
+
+/// The reader on the tests' clip's several patterns, the first picked up by M; its rows before.
+fn on_picked_up_row() -> (UiDescriptionReader, Vec<String>) {
+    let (mut reader, before) = on_clip_of_several_patterns();
+    assert!(reader.click(&before[0], UiClickCount::Single));
+    reader.press(MOVE_KEY);
+    (reader, before)
+}
+
+/// M picks up the pattern under the cursor, and each Down and Up shows its row a place further, stopping at either end,
+/// the clip playing them as before until ENTER drops it there, one undo step; the legend and F1's list name M, then
+/// the arrows and ENTER (4012).
+#[test]
+fn m_picks_up_a_clips_pattern_which_the_arrows_carry_and_enter_drops() {
+    let (mut reader, before) = on_clip_of_several_patterns();
+    let first = before[0].clone();
+    let count = before.len();
+    assert!(reader.click(&first, UiClickCount::Single));
+    let named = |reader: &UiDescriptionReader, title: &str| {
+        reader.legend_entries().iter().any(|(_, each)| *each == title)
+    };
+    assert!(named(&reader, ActionTitle::MOVE_PATTERN), "the legend names M");
+    reader.press(MOVE_KEY);
+    assert!(named(&reader, LegendWord::CARRY) && named(&reader, LegendWord::DROP));
+    assert_eq!(reader.legend_entries().len(), CARRYING_ENTRIES, "it names these alone");
+    for place in (1..count).chain([count - 1]) {
+        reader.press(Key::Down);
+        let mut shown = before[1..].to_vec();
+        shown.insert(place, first.clone());
+        assert_eq!(listed(&reader), shown, "Down shows the row a place down");
+        assert_eq!(reader.cursor(), Some(row(&first)), "the cursor on the row");
+        assert_eq!(stored(&reader), before, "the clip plays them as before");
+    }
+    reader.press(Key::Up);
+    let carried = listed(&reader);
+    reader.press(Key::Enter);
+    assert_eq!((stored(&reader), listed(&reader)), (carried.clone(), carried), "ENTER drops it");
+    assert_eq!(reader.cursor(), Some(row(&first)), "the cursor on the row dropped");
+    undo(&mut reader);
+    assert_eq!(stored(&reader), before, "one undo step");
+}
+
+/// ESC puts a picked-up pattern back where it came from, the clip's page still open and no undo step made.
+#[test]
+fn esc_puts_a_picked_up_pattern_back() {
+    let (mut reader, before) = on_picked_up_row();
+    let revision = reader.window().session.document.revision();
+    reader.press(Key::Down);
+    reader.press(Key::Escape);
+    assert_eq!((listed(&reader), stored(&reader)), (before.clone(), before.clone()));
+    assert_eq!(reader.cursor(), Some(row(&before[0])), "the cursor on the row put back");
+    assert_eq!(reader.window().session.document.revision(), revision, "nothing changed");
+    reader.press(Key::Down);
+    assert_eq!(listed(&reader), before, "Down moves the cursor again");
+}
+
+/// While a pattern is picked up no key but its own changes the clip, the page or the set; a click leaves it where the
+/// arrows carried it.
+#[test]
+fn a_picked_up_pattern_takes_only_its_own_keys_and_a_click_drops_it() {
+    let (mut reader, before) = on_picked_up_row();
+    reader.press(Key::Down);
+    let carried = listed(&reader);
+    let address = reader.window().page_address().clone();
+    let revision = reader.window().session.document.revision();
+    for key in [
+        Key::Space,
+        Key::Backspace,
+        Key::Tab,
+        Key::Left,
+        Key::Right,
+        Key::Home,
+        ADD_KEY,
+        UNDO_KEY,
+        JUMP_KEY,
+    ] {
+        reader.press(key);
+        assert_eq!(listed(&reader), carried, "{key:?}");
+        assert_eq!(*reader.window().page_address(), address, "{key:?}");
+        assert_eq!(reader.window().session.document.revision(), revision, "{key:?}");
+        assert!(!reader.is_subwindow_open(), "{key:?}");
+    }
+    let last = before.last().expect("the clip plays patterns");
+    assert!(reader.click(last, UiClickCount::Single));
+    assert_eq!(stored(&reader), carried, "a click drops it where it stands");
+}
+
+/// While a pattern is picked up a click on "carry" in the legend moves it a place down, as Down does, still picked up,
+/// a click on another of the page's or the sidebar's buttons does nothing, as its key does, and a click on "drop"
+/// drops it.
+#[test]
+fn a_click_on_carry_in_the_legend_moves_a_picked_up_pattern_and_one_on_drop_drops_it() {
+    let (mut clicked, before) = on_picked_up_row();
+    let (mut pressed, _) = on_picked_up_row();
+    for place in 1..before.len() {
+        assert!(clicked.click_legend(LegendWord::CARRY), "the legend offers carry");
+        pressed.press(Key::Down);
+        assert_eq!(listed(&clicked), listed(&pressed), "a click shows it at place {place}");
+        assert_eq!(listed(&clicked).get(place), before.first(), "a place down");
+        assert_eq!(stored(&clicked), before, "the clip plays them as before");
+    }
+    let carried = listed(&clicked);
+    let buttons = clicked.details().map(|page| page.buttons.clone()).unwrap_or_default();
+    let foot = clicked.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
+    assert!(!buttons.is_empty() && !foot.is_empty(), "the page and the sidebar have buttons");
+    let in_page = buttons.iter().map(|button| (KeyRegion::Page, button.action));
+    let at_foot = foot.iter().map(|button| (KeyRegion::List, button.action));
+    for (region, command) in in_page.chain(at_foot) {
+        clicked.click_button(region, command);
+        assert_eq!((stored(&clicked), listed(&clicked)), (before.clone(), carried.clone()));
+        assert!(!clicked.is_subwindow_open(), "{command:?} does nothing");
+    }
+    assert!(clicked.click_legend(LegendWord::DROP), "the legend offers drop");
+    assert_eq!(stored(&clicked), carried, "drop drops it where it stands");
 }
 
 /// A row of a clip's Patterns dragged up onto an earlier row shows the bar before that row, and let go takes its place.

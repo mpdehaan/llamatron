@@ -39,17 +39,6 @@ use crate::pages::lists::ListRowId;
 pub static ADD_CLIP: Operation =
     Operation::asks_once(ActionTitle::ADD_CLIP, clip_pattern_choice, Change::Edit(add_clip));
 
-/// Add pattern (P on an empty cell): the clip's pattern chosen as Add clip chooses it, Arrange staying shown.
-pub static ADD_CLIP_HERE: Operation = Operation::asks_once(
-    ActionTitle::ADD_PATTERN,
-    clip_pattern_choice,
-    Change::Edit(add_clip_here),
-);
-
-/// Blank pattern (B on an empty cell): a clip of a new blank pattern, its page then opened.
-pub static BLANK_CLIP: Operation =
-    Operation::immediate(ActionTitle::BLANK_PATTERN, Change::Edit(add_blank_clip));
-
 /// Add pattern, on a clip's page: whether an existing pattern or a new one, then the pattern chosen or the new one's
 /// name; the cursor then on its row of the clip's list.
 pub static ADD_TO_CLIP: Operation =
@@ -296,44 +285,8 @@ fn clip_pattern_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<D
     Ok(Some(Dialog::choice(MSG_PATTERN_FOR_CLIP_TITLE, rows)))
 }
 
-/// A clip of the pattern chosen put in the cell, or of a new blank one; the new pattern's name where one was made.
-fn put_chosen_clip(
-    scope: &mut EditScope<'_>,
-    request: &Request,
-) -> Result<Option<String>, Refused> {
-    let Some((index, track)) = placed_cell(scope, &request.target) else { return Ok(None) };
-    match request.answers.first() {
-        Some(Answer::Name(pattern)) => {
-            put_clip(scope, index, track, ClipSlot::playing(pattern)?)?;
-            Ok(None)
-        }
-        Some(_) => Ok(Some(put_blank_clip(scope, index, track)?)),
-        None => Ok(None),
-    }
-}
-
-/// The clip chosen put in the cell, a new pattern's page then opened.
+/// A clip of the pattern chosen put in the cell, or of a new blank one, whose page is then opened.
 fn add_clip(
-    scope: &mut EditScope<'_>,
-    request: &Request,
-    _: &mut MersenneTwister,
-) -> Result<Outcome, Refused> {
-    let made = put_chosen_clip(scope, request)?;
-    Ok(made.map_or_else(Outcome::default, |name| Outcome::at(FocusAfter::Pattern(name))))
-}
-
-/// The clip chosen put in the cell, Arrange staying shown.
-fn add_clip_here(
-    scope: &mut EditScope<'_>,
-    request: &Request,
-    _: &mut MersenneTwister,
-) -> Result<Outcome, Refused> {
-    put_chosen_clip(scope, request)?;
-    Ok(Outcome::default())
-}
-
-/// A clip of a new blank pattern put in the cell, its page then opened.
-fn add_blank_clip(
     scope: &mut EditScope<'_>,
     request: &Request,
     _: &mut MersenneTwister,
@@ -341,8 +294,17 @@ fn add_blank_clip(
     let Some((index, track)) = placed_cell(scope, &request.target) else {
         return Ok(Outcome::default());
     };
-    let name = put_blank_clip(scope, index, track)?;
-    Ok(Outcome::at(FocusAfter::Pattern(name)))
+    match request.answers.first() {
+        Some(Answer::Name(pattern)) => {
+            put_clip(scope, index, track, ClipSlot::playing(pattern)?)?;
+            Ok(Outcome::default())
+        }
+        Some(_) => {
+            let name = put_blank_clip(scope, index, track)?;
+            Ok(Outcome::at(FocusAfter::Pattern(name)))
+        }
+        None => Ok(Outcome::default()),
+    }
 }
 
 /// Puts a clip of a new blank pattern in a cell, by its scene's place: the pattern named from the track and grouped by

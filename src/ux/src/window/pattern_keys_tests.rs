@@ -11,7 +11,7 @@ use llamatron_drawing::drawn::{Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::file::constants::file_format::{PatternRowWords, NOTE_LETTERS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
@@ -66,10 +66,6 @@ const LESS_KEY: Key = Key::Character('[');
 /// A number far past the end of any row's range either way.
 const FAR_PAST: i64 = 1_000_000;
 const LISTEN_KEY: Key = Key::Character('l');
-/// The note A's letter as the web engine sends it pressed alone.
-const NOTE_A: char = 'a';
-/// The note D's letter as the web engine sends it pressed with Shift.
-const NOTE_D: char = 'D';
 /// The most rows of a pattern's steps a walk passes, past every row of every section.
 const MOST_ROWS: usize = 200;
 /// A number typed into a row, digit by digit, and its digits.
@@ -698,9 +694,9 @@ fn drum_pattern(document: &Document) -> String {
     names.into_iter().next().expect("the drum track plays a pattern")
 }
 
-/// On a drum pattern's Degree row a letter keeps its meaning, alone or with Shift: Shift+D and A type the notes D and
-/// A, each written to the step; every mode's Control key shows its mode and leaves the pattern's page shown, and Ctrl+A
-/// goes back to Arrange.
+/// On a drum pattern's Degree row every note's letter types its note, alone and with Shift, C and D among them, each
+/// written to the step, though D takes a step out on the rows under it; every mode's Control key shows its mode and
+/// leaves the pattern's page shown, and Ctrl+A goes back to Arrange.
 #[test]
 fn on_the_degree_row_letters_type_notes_and_the_control_keys_choose_modes_and_arrange() {
     let name = drum_pattern(&wizard_song());
@@ -712,21 +708,23 @@ fn on_the_degree_row_letters_type_notes_and_the_control_keys_choose_modes_and_ar
         let pattern = window.session.document.setlist().pattern(&name);
         pattern.and_then(|pattern| pattern.row(PatternRowWords::DEGREE)?.get(step).cloned())
     };
-    let shift = UiModifiers { shift: true, ..UiModifiers::default() };
-    let note_a = UiUserInput::Key(UiKeyStroke {
-        key: NOTE_A.to_string(),
-        modifiers: UiModifiers::default(),
-        is_held: false,
-    });
-    let shifted_d =
-        UiUserInput::Key(UiKeyStroke { key: NOTE_D.to_string(), modifiers: shift, is_held: false });
-    for (typed, note) in [(shifted_d, NOTE_D), (note_a, NOTE_A)] {
-        let mode = window.shown_mode();
-        window.perform(typed);
-        let written = degree(&window).and_then(|data| data.as_str().map(str::to_string));
-        let expected = note.to_ascii_uppercase().to_string();
-        assert_eq!(written, Some(expected), "{note} types its note on the Degree row");
-        assert_eq!(window.shown_mode(), mode, "{note} chooses no mode");
+    let steps = |window: &UiWindow| {
+        let pattern = window.session.document.setlist().pattern(&name);
+        pattern.map(|pattern| pattern.step_count())
+    };
+    let (mode, step_count) = (window.shown_mode(), steps(&window));
+    for letter in NOTE_LETTERS.chars() {
+        for typed in [letter.to_ascii_lowercase(), letter] {
+            press(&mut window, &[Key::Backspace]);
+            let modifiers =
+                UiModifiers { shift: typed.is_ascii_uppercase(), ..UiModifiers::default() };
+            let key = typed.to_string();
+            window.perform(UiUserInput::Key(UiKeyStroke { key, modifiers, is_held: false }));
+            let written = degree(&window).and_then(|data| data.as_str().map(str::to_string));
+            assert_eq!(written, Some(letter.to_string()), "{typed} types its note");
+            assert_eq!(window.shown_mode(), mode, "{typed} chooses no mode");
+            assert_eq!(steps(&window), step_count, "{typed} takes no step out");
+        }
     }
     let page = window.page_address().clone();
     for (pressed, mode) in MODE_KEYS.iter().zip(window.modes()) {
@@ -736,6 +734,28 @@ fn on_the_degree_row_letters_type_notes_and_the_control_keys_choose_modes_and_ar
     }
     press(&mut window, &[ARRANGE_KEY]);
     assert_eq!(*window.page_address(), PageAddress::Arrange, "Ctrl+A goes back to Arrange");
+}
+
+/// On a drum's Note row Remove step's button takes the step out, though D types its note there; on a melodic pattern's
+/// Degree row, which takes no letters, D itself takes the step out.
+#[test]
+fn remove_steps_button_acts_on_a_drums_notes_and_d_on_a_melodic_patterns_degrees() {
+    let song = wizard_song();
+    for name in [drum_pattern(&song), melodic_pattern(&song)] {
+        let mut window = on_pattern(&name);
+        down_into_drawing(&mut window, tabs::GRID);
+        let steps = |window: &UiWindow| {
+            let pattern = window.session.document.setlist().pattern(&name);
+            pattern.map(|pattern| pattern.step_count())
+        };
+        let before = steps(&window).expect("the pattern");
+        if window.is_on_drum_notes() {
+            window.perform(choose(Command::RemoveStep));
+        } else {
+            press(&mut window, &[REMOVE_STEP_KEY]);
+        }
+        assert_eq!(steps(&window), Some(before - 1), "{name}");
+    }
 }
 
 #[test]

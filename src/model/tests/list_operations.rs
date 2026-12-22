@@ -31,7 +31,7 @@ use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
-    DropPlace, DropTrack, ADD_CLIP_HERE, ADD_TO_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
+    DropPlace, DropTrack, ADD_CLIP, ADD_TO_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
     MOVE_CLIP_PATTERN, REMOVE_CLIP_PATTERN,
 };
 use llamatron_model::objects::song::clipboard::ArrangePlace;
@@ -273,7 +273,7 @@ fn clip_of_two_patterns() -> Option<(Setlist, ArrangePlace)> {
     let (scene, track) = first_cell(&set)?;
     let cell = ArrangePlace::Cell { scene, track };
     let chosen = vec![Answer::Name(RIFF.to_string())];
-    apply(&mut set, &ADD_CLIP_HERE, arranged(cell), chosen).ok()?;
+    apply(&mut set, &ADD_CLIP, arranged(cell), chosen).ok()?;
     let existing =
         vec![Answer::Word(MSG_EXISTING_PATTERN_CHOICE), Answer::Name(SECOND_RIFF.to_string())];
     apply(&mut set, &ADD_TO_CLIP, arranged(cell), existing).ok()?;

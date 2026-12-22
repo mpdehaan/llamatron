@@ -18,7 +18,7 @@ use crate::window::targets::UiTargetId;
 /// button in its upper right corner that closes it where it has one (Help's), its tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
 /// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
 /// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
-/// or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was, with the
+/// a picker's with the line its search is typed on, over its list; or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was, with the
 /// action that closes it once the pointer leaves it and that thing, where leaving closes it.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
@@ -35,10 +35,12 @@ pub enum UiSubwindowDescription {
         text_box: Option<UiTextBox>,
         buttons: Vec<UiBarButton>,
         button_cursor: Option<Command>,
+        search: Option<UiSearchLine>,
     },
     Dropdown {
         anchor: UiDropdownAnchor,
         list: UiListDescription,
+        search: Option<UiSearchLine>,
         leaving_closes: Option<Command>,
     },
 }
@@ -63,6 +65,7 @@ impl UiSubwindowDescription {
             text_box: None,
             buttons,
             button_cursor: None,
+            search: None,
         }
     }
 
@@ -106,8 +109,27 @@ impl UiSubwindowDescription {
     pub fn dropdown(anchor: UiDropdownAnchor, list: UiListDescription) -> UiSubwindowDescription {
         let leaving_closes =
             matches!(anchor, UiDropdownAnchor::TopBarButton(_)).then_some(Command::Back);
-        UiSubwindowDescription::Dropdown { anchor, list, leaving_closes }
+        UiSubwindowDescription::Dropdown { anchor, list, search: None, leaving_closes }
     }
+
+    /// The picker's subwindow with the line its search is typed on, where typing searches it.
+    pub fn with_search(mut self, line: Option<UiSearchLine>) -> UiSubwindowDescription {
+        match &mut self {
+            UiSubwindowDescription::Open { search, .. }
+            | UiSubwindowDescription::Dropdown { search, .. } => *search = line,
+            UiSubwindowDescription::Closed => {}
+        }
+        self
+    }
+}
+
+/// The line over a picker's list its search is typed on: the text typed, what the line shows while none is, and how
+/// many of the list's rows the text hides, whose room the list keeps, so that it never changes its height.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+pub struct UiSearchLine {
+    pub text: String,
+    pub placeholder: String,
+    pub hidden_rows: u32,
 }
 
 /// The room a dialog leaves at its left and right: every dialog's plain margins, or the wide ones Help's two tabs stand

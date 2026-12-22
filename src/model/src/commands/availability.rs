@@ -26,11 +26,16 @@ impl Availability {
     }
 }
 
-/// A fact of where the person is that a command's availability reads: a dialog open, and which; what the page shown
+/// A fact of where the person is that a command's availability reads: something that takes the keys as its own, a
+/// dialog open over the page or a row picked up on it, and which; what the page shown
 /// is; what its cursor is on; what the sidebar shows; what plays; whether the set has unsaved changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
     HasUnsavedChanges,
+    KeysTaken,
+    HelpOpen,
+    SongsOpen,
+    OnPickedSound,
     DialogAsks,
     PickerOpen,
     NoticeOpen,
@@ -45,7 +50,6 @@ pub enum Fact {
     Listens,
     Playing,
     FromScene,
-    NoDialogOpen,
     OnArrange,
     OnSceneOrClip,
     OnTrackHeading,
@@ -63,6 +67,7 @@ pub enum Fact {
     OnGrid,
     OnRoll,
     OnKit,
+    TypesNotes,
     CanRemoveStep,
     HasCellLength,
     HasReadyMade,
@@ -70,8 +75,10 @@ pub enum Fact {
     HasKitInstrument,
     HasSections,
     HasOtherTabs,
+    Scrolls,
     OnSection,
-    ListAddedTo,
+    CanAdd,
+    AddKeyReaches,
     InPatternsMode,
     OnModeIcons,
     OffersRename,
@@ -80,6 +87,13 @@ pub enum Fact {
     RecordsKeys,
     HasChords,
     HasNoteLengths,
+    HasValues,
+    CanAdjust,
+    CanClear,
+    CanEditCell,
+    HasName,
+    OnMovableRow,
+    CarryingRow,
 }
 
 /// The facts that hold where the person is, which a front end gathers once for every command it asks of.
@@ -120,10 +134,9 @@ impl Fact {
 /// The part of the program whose commands a command is one of, in the order a key is matched: the program's own,
 /// shown everywhere; Arrange's; a track's Instrument page's; a pattern's page's; a page's with a row of steps, a
 /// pattern's or a setting's own editor's; the headings that open and close, a page's sections and the sidebar's list's
-/// groups; a page's with other tabs, away
-/// from a row of steps; the sidebar's list's; the
-/// sidebar's modes', reached from its mode icons and its list alike; and the lists' edits of their rows, reached from
-/// the sidebar and from the songs' dropdown.
+/// groups; a page's with other tabs; a page's of values, its fields or a row of steps; a page's list whose rows move; the sidebar's list's; the
+/// sidebar's modes', reached from its mode icons and its list alike; the lists' edits of their rows, reached from
+/// the sidebar and from the songs' dropdown; and the edits of an item of the page or of a list, reached from either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandScope {
     Everywhere,
@@ -133,9 +146,12 @@ pub enum CommandScope {
     Steps,
     Sections,
     Tabs,
+    Values,
+    MovedRows,
     SidebarList,
     SidebarModes,
     Lists,
+    Items,
 }
 
 impl CommandScope {
@@ -145,13 +161,18 @@ impl CommandScope {
             CommandScope::Everywhere
             | CommandScope::SidebarList
             | CommandScope::SidebarModes
-            | CommandScope::Lists => true,
+            | CommandScope::Lists
+            | CommandScope::Items => true,
             CommandScope::Arrange => context.has(Fact::OnArrange),
             CommandScope::InstrumentPage => context.has(Fact::OnInstrumentPage),
             CommandScope::Pattern => context.has(Fact::OnPattern),
             CommandScope::Steps => context.has(Fact::OnPattern) || context.has(Fact::OnGrid),
             CommandScope::Sections => context.has(Fact::HasSections),
             CommandScope::Tabs => context.has(Fact::HasOtherTabs),
+            CommandScope::Values => context.has(Fact::HasValues),
+            CommandScope::MovedRows => {
+                context.has(Fact::OnMovableRow) || context.has(Fact::CarryingRow)
+            }
         }
     }
 }

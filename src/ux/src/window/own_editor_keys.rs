@@ -40,6 +40,14 @@ impl UiWindow {
         row.is_some_and(|row| row.locked.is_some())
     }
 
+    /// Whether the step under the cursor of a setting's own editor takes a key.
+    pub(crate) fn is_taken_by_step(&self, key: Key) -> bool {
+        let Some(edited) = self.own_editor() else { return false };
+        let place = self.session.navigation.trail().top().editor_place;
+        let page = EditorPage { document: &self.session.document, edited: &edited, place };
+        page.act(key, "").is_some()
+    }
+
     /// What a key does on a setting's own editor; false where the page on top is none, or where the key does nothing
     /// there and goes on, as from a page's edge.
     pub(crate) fn press_on_own_editor(&mut self, key: Key) -> bool {

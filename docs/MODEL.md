@@ -70,9 +70,9 @@ songs.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Makes the song current |
-| `ENTER` on `+ Add` | Adds a song by the name typed and makes it current |
+| `Ctrl+N`, or `ENTER` on `+ Add` | Adds a song by the name typed and makes it current |
 | `N` | Renames the song |
-| `C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`, and the next copy `verse-3`. A copy of a name ending in a number counts the number up, so a copy of `main1` is named `main2`. |
+| `Ctrl+C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`, and the next copy `verse-3`. A copy of a name ending in a number counts the number up, so a copy of `main1` is named `main2`. |
 | `Bksp` | Deletes the song, after asking. A set needs at least one song. |
 
 The Song field at the top of the [Song tab](#song-tab) also chooses the

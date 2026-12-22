@@ -25,22 +25,21 @@ use llamatron_strings::{fill, named};
 
 use super::*;
 use crate::testing::constants::{
-    MELODIC_ON_DRUM_VOICE_REFUSED, RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED,
+    COPY_KEY, MELODIC_ON_DRUM_VOICE_REFUSED, RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED,
 };
 use crate::testing::press_keys;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
-const ADD_PATTERN_KEY: Key = Key::Character('p');
-const BLANK_PATTERN_KEY: Key = Key::Character('b');
-const COPY_KEY: Key = Key::Character('c');
 const CUT_KEY: Key = Key::Character('x');
 const INSERT_KEY: Key = Key::Character('i');
 const MUTE_KEY: Key = Key::Character('m');
 const PASTE_KEY: Key = Key::Character('v');
 const RENAME_KEY: Key = Key::Character('n');
 const SOLO_KEY: Key = Key::Character('s');
+/// The keys that put a new blank pattern in an empty cell: ENTER asks the clip's pattern, a new one first.
+pub(super) const BLANK_PATTERN_KEYS: [Key; 2] = [Key::Enter, Key::Enter];
 
 /// The scene a cut scene is pasted after.
 const PASTED_AFTER: usize = 2;
@@ -391,7 +390,7 @@ fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cel
 }
 
 #[test]
-fn enter_or_p_on_an_empty_cell_asks_its_pattern_and_b_makes_a_blank_one_and_opens_it() {
+fn enter_on_an_empty_cell_asks_its_pattern_and_its_first_choice_makes_a_blank_one_and_opens_it() {
     let mut window = wizard_window();
     let before = set(&window);
     let (track, _, empty) = clip_and_empty_cell(&window);
@@ -407,19 +406,11 @@ fn enter_or_p_on_an_empty_cell_asks_its_pattern_and_b_makes_a_blank_one_and_open
     undo_to(&mut window, &before);
     let place = cell(&window, empty, track);
     put(&mut window, place);
-    press_keys(&mut window, &[ADD_PATTERN_KEY, Key::Enter]);
+    press_keys(&mut window, &BLANK_PATTERN_KEYS);
     assert!(has_clip(&window, empty, track));
-    assert_eq!(*window.page_address(), PageAddress::Arrange, "P stays on Arrange");
+    assert!(window.page_address().is_pattern(), "the new pattern's page opens");
+    window.show_arrange();
     undo_to(&mut window, &before);
-    for keys in [&[Key::Enter, Key::Enter][..], &[BLANK_PATTERN_KEY]] {
-        let place = cell(&window, empty, track);
-        put(&mut window, place);
-        press_keys(&mut window, keys);
-        assert!(has_clip(&window, empty, track));
-        assert!(window.page_address().is_pattern(), "{keys:?} opens the new pattern");
-        window.show_arrange();
-        undo_to(&mut window, &before);
-    }
 }
 
 /// The names of the tabs of the page shown, in order, and the one chosen; none on a page of no tabs.
@@ -431,11 +422,11 @@ fn shown_tabs(window: &mut UiWindow) -> (Vec<Option<TabName>>, Option<TabName>) 
     (page.tabs.labels.into_iter().map(|label| label.name).collect(), chosen)
 }
 
-/// B on an empty cell of a track of every kind, on a new set given a drum voice track by the drums' `+` and an empty
+/// A new blank pattern put in an empty cell of a track of every kind, on a new set given a drum voice track by the drums' `+` and an empty
 /// scene by the scenes' `+`, opens the new pattern's page on its kind's first tab, whichever tab the last pattern's
 /// page showed: a kit's on its Kit, never on the Fades the drum voice's page was left on.
 #[test]
-fn b_on_an_empty_cell_of_every_kind_of_track_opens_the_new_pattern_on_its_first_tab() {
+fn a_blank_pattern_in_an_empty_cell_of_every_kind_of_track_opens_on_its_first_tab() {
     let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));
     put(&mut window, Focus::AddTrack { is_drums: true, scene: None });
     press_keys(&mut window, &[Key::Enter, Key::Enter]);
@@ -449,8 +440,12 @@ fn b_on_an_empty_cell_of_every_kind_of_track_opens_the_new_pattern_on_its_first_
         assert!(!has_clip(&window, new_scene, track), "the {} track's cell is empty", kind.label());
         let place = cell(&window, new_scene, track);
         put(&mut window, place);
-        press_keys(&mut window, &[BLANK_PATTERN_KEY]);
-        assert!(window.page_address().is_pattern(), "B opens the new {} pattern", kind.label());
+        press_keys(&mut window, &BLANK_PATTERN_KEYS);
+        assert!(
+            window.page_address().is_pattern(),
+            "the new {} pattern's page opens",
+            kind.label()
+        );
         let (names, chosen) = shown_tabs(&mut window);
         assert_eq!(chosen, names[0], "the new {} pattern opens on its first tab", kind.label());
         let to_last = vec![Key::Tab; names.len() - 1];
