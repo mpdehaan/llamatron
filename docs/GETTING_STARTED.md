@@ -55,8 +55,11 @@ groove, tracks, draws and scenes.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
 - The song wizard, `Ctrl+W`, which writes a whole new song from what you
-  choose on its tabs, starting with a genre. Apply, on its last tab, adds
-  the song to the set. Once you have chosen something, anything that would
+  choose on its tabs, starting with a genre. While you choose, `Ctrl+Z` puts
+  your last choice back and shows it, and `Ctrl+Y` makes it again. If you
+  try another genre, which starts the choices again, one `Ctrl+Z` brings them
+  all back. Apply, on its last tab, adds the song to the set, and `Ctrl+Z`
+  then takes the whole song out again. Once you have chosen something, anything that would
   close the wizard before that, such as `ESC`, another song or quitting,
   asks first.
 - The status stripe, colored for the page shown. It says what the last key or

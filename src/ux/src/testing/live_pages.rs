@@ -7,7 +7,9 @@
 use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_document::history::History;
 use llamatron_document::Document;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::chords::MSG_MODE_LABEL;
 use llamatron_model::objects::generators::constants::generators;
@@ -19,6 +21,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
+use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::labels::PageName;
 
 use crate::description::details::UiDetailsDescription;
@@ -64,6 +67,28 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
     addresses.extend(patterns.iter().map(|name| PageAddress::pattern(name)));
+    addresses
+}
+
+/// The song wizard's page on a new song of the set, nothing chosen yet.
+pub fn new_song_address(document: &Document) -> PageAddress {
+    PageAddress::Pending(History::new(SharedPending::new(NewSong::new(document.setlist()))))
+}
+
+/// The first page of each kind a set holds: a track's two apart, and each of the sidebar's modes' items'.
+pub fn address_of_each_kind(document: &Document) -> Vec<PageAddress> {
+    let kind = |address: &PageAddress| match address {
+        PageAddress::Item { mode, .. } => format!("{mode:?}"),
+        PageAddress::Track { half, .. } => format!("{half:?}"),
+        other => format!("{:?}", std::mem::discriminant(other)),
+    };
+    let mut kinds = Vec::new();
+    let mut addresses = live_addresses(document);
+    addresses.retain(|address| {
+        let is_new = !kinds.contains(&kind(address));
+        kinds.push(kind(address));
+        is_new
+    });
     addresses
 }
 

@@ -17,6 +17,7 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -193,15 +194,11 @@ impl UiWindow {
         CommandContext::of(
             [
                 (Fact::HasUnsavedChanges, self.session.document.is_dirty()),
+                (Fact::CanUndo, self.session.takes_history_step(HistoryDirection::Undo)),
+                (Fact::CanRedo, self.session.takes_history_step(HistoryDirection::Redo)),
                 (Fact::KeysTaken, self.has_subwindow() || self.session.is_carrying_row()),
                 (Fact::CarryingRow, self.session.is_carrying_row()),
                 (Fact::OnMovableRow, self.session.is_on_movable_row()),
-                (Fact::HelpOpen, matches!(self.session.dialog(), Some(OpenDialog::Help(_)))),
-                (Fact::SongsOpen, self.is_songs_dropdown_open()),
-                (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
-                (Fact::DialogAsks, self.has_answer()),
-                (Fact::PickerOpen, self.session.picker().is_some()),
-                (Fact::NoticeOpen, self.session.notice().is_some()),
                 (Fact::CanGoBack, self.can_go_back()),
                 (Fact::HasJump, self.jump_target().is_some()),
                 (Fact::CanCut, self.can_edit_on_page(UiEdit::Cut)),
@@ -227,12 +224,32 @@ impl UiWindow {
                 (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
+            .chain(self.dialog_facts())
             .chain(self.item_facts(self.key_scope()))
             .chain(self.arrange_facts())
             .chain(self.steps_facts())
             .chain(self.values_facts())
             .chain(self.sidebar_facts()),
         )
+    }
+
+    /// The facts of what is open over the page: which kind of dialog, dropdown or picker, and what it takes.
+    fn dialog_facts(&self) -> Vec<(Fact, bool)> {
+        let dialog = self.session.dialog();
+        let settings = match dialog {
+            Some(OpenDialog::Settings(settings)) => Some(settings),
+            _ => None,
+        };
+        vec![
+            (Fact::HelpOpen, matches!(dialog, Some(OpenDialog::Help(_)))),
+            (Fact::SongsOpen, self.is_songs_dropdown_open()),
+            (Fact::OnPickedSound, self.session.sound_under_cursor().is_some()),
+            (Fact::DialogAsks, self.has_answer()),
+            (Fact::PickerOpen, self.session.picker().is_some()),
+            (Fact::NoticeOpen, self.session.notice().is_some()),
+            // The box of a field's text takes the keys as its own.
+            (Fact::OnDialogSettings, settings.is_some_and(|settings| settings.typed().is_none())),
+        ]
     }
 
     /// The facts of Arrange: whether it is shown and what its cursor is on.

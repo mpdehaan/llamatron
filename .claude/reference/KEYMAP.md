@@ -9,7 +9,8 @@ is fixed.
 ## Everywhere
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
-- `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo
+- `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page but the song wizard's; in
+  the wizard and in the Import MIDI dialog, the choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the songs' dropdown, Arrange); `Cmd+N` is New set
 - `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a
@@ -136,6 +137,10 @@ Its page's tabs, Genre, Form, Band, Composition and Apply, are pages of fields, 
 - `Ctrl+W` opens it, or brings it back where it is open under another page
 - `N` types the song's name, on any tab
 - `Bksp` gives a field back to the subgenre
+- `Ctrl+Z` puts the last choice back, another genre or subgenre with all the choices it replaced, and `Ctrl+Y` makes it
+  again, the cursor going to the field that changed, on its tab; the set never changes, and with no choice left to put
+  back or make again Undo or Redo is dim and does nothing. The steps go when the wizard closes; after Apply, `Ctrl+Z`
+  takes the song out of the set
 - The Apply tab's Apply button adds the song and shows Arrange on it
 - `ESC`, Back to Arrange, or a click on another part of the path closes it
 - Where anything was chosen, whatever would close it asks first: the ways above, a page open under it opened again,
@@ -227,6 +232,8 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   a click outside it keep what is typed, the cursor staying on the field · `Tab` keeps what is typed, the cursor moving
   on to the next field · Cancel leaves the field as it was (3502 A)
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
+- The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys · `Ctrl+Z` puts the last setting
+  changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
 - The Chord dialog: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
   opens a Borrow scale row · `ENTER` opens a Borrow scale row, else chooses · in the fly-out, arrows move, Left or `ESC`
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back

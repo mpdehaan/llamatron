@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
-use llamatron_document::history::Renames;
+use llamatron_document::history::{History, Renames};
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::{
     ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef, TrackRef,
@@ -22,7 +22,8 @@ use crate::navigation::focus::Focus;
 /// that opens it, a scene's by its id, a clip's by its track's
 /// and scene's ids; the set's page; the page of a row of one of the sidebar's lists, by the list's mode and the row's
 /// name; the page a setting is edited on of its own, by the setting; the page of an object a person fills in before it
-/// changes the set, by the object as it stands; and, for the speed harness alone, the stress table.
+/// changes the set, by the object as it stands and the steps of filling it in; and, for the speed harness alone, the
+/// stress table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
@@ -32,7 +33,7 @@ pub enum PageAddress {
     SetFile,
     Item { mode: SidebarMode, name: String },
     OwnEditor(EditedSetting),
-    Pending(SharedPending),
+    Pending(History<SharedPending>),
     StressTable,
 }
 
@@ -78,7 +79,7 @@ impl PageAddress {
             PageAddress::SetFile => Some(PageObject::Set),
             PageAddress::Item { mode, name } => item(mode, name),
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
-            PageAddress::Pending(object) => Some(PageObject::Pending(object.clone())),
+            PageAddress::Pending(steps) => Some(PageObject::Pending(steps.current().clone())),
             &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),
             PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
                 self.generator_owner(scope.song()).map(PageObject::Holder)
@@ -129,7 +130,7 @@ impl PageAddress {
     /// The object a person fills in on the page before it changes the set; none for any other page.
     pub fn pending(&self) -> Option<&SharedPending> {
         match self {
-            PageAddress::Pending(object) => Some(object),
+            PageAddress::Pending(steps) => Some(steps.current()),
             _ => None,
         }
     }

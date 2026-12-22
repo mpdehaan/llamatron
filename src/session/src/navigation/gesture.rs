@@ -4,7 +4,7 @@
 //! The gestures going on on a page that make one undo step of many inputs: digits typed into a field, and a drag along
 //! a gauge.
 
-use llamatron_document::GestureStart;
+use llamatron_document::history::GestureStart;
 
 use crate::navigation::focus::Focus;
 

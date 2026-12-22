@@ -33,6 +33,7 @@ use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::testing::constants::{REDO_KEY, UNDO_KEY};
 use crate::testing::live_pages::{
     every_tab, live_addresses, reader_on_progression, with_every_generator,
 };
@@ -41,9 +42,7 @@ use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntr
 use crate::window::targets::UiTargetId;
 
 /// The keys this file presses, each by what it does here.
-const REDO_KEY: Key = Key::Control('y');
 const RENAME_KEY: Key = Key::Character('n');
-const UNDO_KEY: Key = Key::Control('z');
 
 /// The keys a walk presses, as the web engine names them.
 const STEP_UP: Key = Key::Character(']');

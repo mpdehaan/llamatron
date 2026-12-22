@@ -8,7 +8,7 @@
 //! column or the divider after it) ends on the step under the pointer, a step at a time, and a press on an empty cell and
 //! a drag draws a note as long as the drag, a whole drag one undo step.
 
-use llamatron_document::GestureStart;
+use llamatron_document::history::GestureStart;
 use llamatron_drawing::pattern::steps::StepsLine;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;

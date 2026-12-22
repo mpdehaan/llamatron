@@ -9,7 +9,7 @@
 //! dialog on the chord; Insert step and Remove step put in and take out the cursor's step. The session says what each
 //! does (session/own_editor.rs); each change is one undo step, and a refusal is lit in the status.
 
-use llamatron_document::GestureStart;
+use llamatron_document::history::GestureStart;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::pages::own_editors::{EditedSetting, StepPlace, StepRowEdit};

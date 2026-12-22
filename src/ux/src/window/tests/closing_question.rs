@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use llamatron_document::history::History;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
@@ -21,7 +22,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use llamatron_strings::{labels, messages};
 
 use crate::testing::constants::{ADD_KEY, CLOSING_FOLDER, NEW_SONG, TEST_SET, UNDO_KEY};
-use crate::testing::live_pages::live_addresses;
+use crate::testing::live_pages::address_of_each_kind;
 use crate::testing::{click_inputs, UiDescriptionReader};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{UiChosenPath, UiClickCount, UiDroppedFile, UiUserInput};
@@ -391,28 +392,24 @@ fn unsaved_changes_are_asked_about_after_the_wizards_choices() {
     }
 }
 
-/// An undo that takes away the scene whose page is under the wizard closes that page and the pages opened over it, but
-/// never the wizard.
+/// An undo with a pattern's page open over the wizard that takes away the scene whose page is under it closes that page
+/// and the pattern's, but never the wizard.
 #[test]
 fn an_undo_that_takes_away_the_page_under_a_wizard_with_choices_leaves_the_wizard() {
-    for page_over in [None, Some(PATTERN)] {
-        let mut reader = UiDescriptionReader::new();
-        let mut left = reader.path();
-        reader.send(choose(Command::InsertScene));
-        reader.press(Key::Enter);
-        assert_ne!(reader.path(), left, "the new scene's page is open");
-        reader.press(SONG_WIZARD_KEY);
-        raise_tempo(&mut reader);
-        let wizard = filled_in(reader.window());
-        left.extend(reader.path().pop());
-        if let Some(pattern) = page_over {
-            assert!(reader.click_mode(PageName::PATTERNS));
-            assert!(reader.click(pattern, UiClickCount::Double));
-        }
-        reader.press(UNDO_KEY);
-        assert_eq!(reader.path(), left, "Arrange and the wizard stay open");
-        assert_eq!(filled_in(reader.window()), wizard, "its choices are as they were");
-    }
+    let mut reader = UiDescriptionReader::new();
+    let mut left = reader.path();
+    reader.send(choose(Command::InsertScene));
+    reader.press(Key::Enter);
+    assert_ne!(reader.path(), left, "the new scene's page is open");
+    reader.press(SONG_WIZARD_KEY);
+    raise_tempo(&mut reader);
+    let wizard = filled_in(reader.window());
+    left.extend(reader.path().pop());
+    assert!(reader.click_mode(PageName::PATTERNS));
+    assert!(reader.click(PATTERN, UiClickCount::Double));
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.path(), left, "Arrange and the wizard stay open");
+    assert_eq!(filled_in(reader.window()), wizard, "its choices are as they were");
 }
 
 /// What the walks below go through: a wizard with choices over a page of each kind, on the tests' set.
@@ -426,18 +423,7 @@ impl UiWalk {
     fn new() -> UiWalk {
         let wizard = filled_in(chosen_wizard().window()).expect("the wizard has a choice");
         let set = UiDescriptionReader::new().window().session.document.setlist().clone();
-        let kind = |address: &PageAddress| match address {
-            PageAddress::Item { mode, .. } => format!("{mode:?}"),
-            PageAddress::Track { half, .. } => format!("{half:?}"),
-            other => format!("{:?}", std::mem::discriminant(other)),
-        };
-        let mut kinds = Vec::new();
-        let mut pages = live_addresses(&Document::new(set.clone(), None));
-        pages.retain(|address| {
-            let is_new = !kinds.contains(&kind(address));
-            kinds.push(kind(address));
-            is_new
-        });
+        let pages = address_of_each_kind(&Document::new(set.clone(), None));
         UiWalk { wizard, set, pages }
     }
 
@@ -450,7 +436,7 @@ impl UiWalk {
     fn window(&self, shown: Option<&PageAddress>) -> UiWindow {
         let document = Document::new(self.set.clone(), None);
         let mut window = UiWindow::new(SetSession::new(document));
-        let wizard = PageAddress::Pending(self.wizard.clone());
+        let wizard = PageAddress::Pending(History::new(self.wizard.clone()));
         for page in self.pages.iter().filter(|page| Some(*page) != shown) {
             window.session.navigation.open(page.clone());
         }

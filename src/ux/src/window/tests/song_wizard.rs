@@ -8,6 +8,7 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_document::history::History;
 use llamatron_document::testing::fixtures::arena_rock;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
@@ -47,10 +48,10 @@ use crate::window::UiWindow;
 /// The key that opens the song wizard wherever the cursor is.
 pub(super) const SONG_WIZARD_KEY: Key = Key::Control('w');
 /// The key that steps a value up, and the one that names what a page shows.
-const STEP_UP: Key = Key::Character(']');
-const NAME_KEY: Key = Key::Character('n');
+pub(super) const STEP_UP: Key = Key::Character(']');
+pub(super) const NAME_KEY: Key = Key::Character('n');
 /// The song wizard's tabs, in their order.
-const TABS: [&str; 5] = [
+pub(super) const TABS: [&str; 5] = [
     labels::MSG_WIZARD_GENRE_TAB,
     labels::MSG_WIZARD_FORM_TAB,
     labels::MSG_WIZARD_BAND_TAB,
@@ -73,7 +74,7 @@ fn open_wizard() -> UiDescriptionReader {
 }
 
 /// The wizard's tab of a title shown, by a click on it.
-fn show_tab(reader: &mut UiDescriptionReader, title: &str) {
+pub(super) fn show_tab(reader: &mut UiDescriptionReader, title: &str) {
     let tab = reader.tab_place(title);
     assert!(reader.click_place(&tab, UiClickCount::Single), "{title}");
     assert_eq!(reader.chosen_tab(), Some(title));
@@ -87,7 +88,7 @@ fn click_field(reader: &mut UiDescriptionReader, label: &str) {
 }
 
 /// The rows of the picker a click on a field opens.
-fn open_picker(reader: &mut UiDescriptionReader, label: &str) -> Vec<String> {
+pub(super) fn open_picker(reader: &mut UiDescriptionReader, label: &str) -> Vec<String> {
     click_field(reader, label);
     reader.subwindow_rows()
 }
@@ -97,7 +98,7 @@ fn source(reader: &UiDescriptionReader, label: &str) -> Option<String> {
     reader.field(label).and_then(|field| field.source_text.clone())
 }
 
-fn value(reader: &UiDescriptionReader, label: &str) -> String {
+pub(super) fn value(reader: &UiDescriptionReader, label: &str) -> String {
     reader.value(label).unwrap_or_else(|| panic!("the page shows {label}")).to_string()
 }
 
@@ -106,11 +107,11 @@ fn song_names(reader: &UiDescriptionReader) -> Vec<String> {
     setlist.song_names().into_iter().map(str::to_string).collect()
 }
 
-fn setlist(reader: &UiDescriptionReader) -> Setlist {
+pub(super) fn setlist(reader: &UiDescriptionReader) -> Setlist {
     reader.window().session.document.setlist().clone()
 }
 
-fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
+pub(super) fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
     matches!(reader.page(), Some(UiPageDescription::Arrange(_)))
 }
 
@@ -121,7 +122,7 @@ pub(super) fn raise_tempo(reader: &mut UiDescriptionReader) {
 }
 
 /// The Apply tab's button clicked.
-fn apply(reader: &mut UiDescriptionReader) {
+pub(super) fn apply(reader: &mut UiDescriptionReader) {
     show_tab(reader, labels::MSG_WIZARD_APPLY_TAB);
     let buttons = reader.details().map(|details| details.buttons.clone()).unwrap_or_default();
     assert!(buttons.iter().any(|button| button.title == ActionTitle::APPLY), "{buttons:?}");
@@ -421,7 +422,7 @@ fn the_wizards_key_starts_a_song_over_another_kind_of_page_filled_in() {
         panic!("the import's dialog is open");
     };
     let mut window = test_window();
-    assert!(window.open(PageAddress::Pending(dialog.object().clone())));
+    assert!(window.open(PageAddress::Pending(History::new(dialog.object().clone()))));
     let mut reader = UiDescriptionReader::of(window);
     reader.press(SONG_WIZARD_KEY);
     assert_eq!(reader.tab_titles(), TABS);
@@ -453,7 +454,7 @@ pub(super) fn set_of_songs(count: i64) -> Setlist {
 fn wizard_at(seed: i64, set: &Setlist) -> UiDescriptionReader {
     let mut window = UiWindow::new(SetSession::new(Document::new(set.clone(), None)));
     let song = NewSong::new(&set_of_songs(seed - 1));
-    assert!(window.open(PageAddress::Pending(SharedPending::new(song))));
+    assert!(window.open(PageAddress::Pending(History::new(SharedPending::new(song)))));
     UiDescriptionReader::of(window)
 }
 

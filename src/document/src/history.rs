@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo and redo, and descriptions of what they change.
+//! Undo and redo, of the open set and of an object filled in before it changes the set, and descriptions of what they
+//! change in the set.
 
 use std::collections::VecDeque;
 
@@ -29,10 +30,20 @@ pub(crate) struct Snapshot {
     pub(crate) song: String,
 }
 
-pub(crate) struct History {
-    current: Snapshot,
-    undo: VecDeque<Snapshot>,
-    redo: Vec<Snapshot>,
+/// Where a gesture began in a history, so that every change it makes joins one step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GestureStart(u64);
+
+/// A thing a person changes as it stands, with the steps back to how it stood before and forward again: the open set,
+/// or an object a person fills in before it changes the set.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct History<T> {
+    current: T,
+    undo: VecDeque<T>,
+    redo: Vec<T>,
+    /// The steps made so far, which an undo never lowers.
+    pub(crate) steps_made: u64,
+    continues_last_step: bool,
 }
 
 const SETLIST_SECTIONS: [&str; 12] = [
@@ -61,51 +72,98 @@ const SET_SETTINGS: [(SettingId, &str); 8] = [
     (setlist::PROTECTED.id(), messages::MSG_PROTECTED_CHANGED),
 ];
 
-impl History {
-    pub(crate) fn new(current: Snapshot) -> History {
-        History { current, undo: VecDeque::new(), redo: Vec::new() }
+impl<T> History<T> {
+    /// The history of a thing as it now stands, with no step yet.
+    pub fn new(current: T) -> History<T> {
+        History {
+            current,
+            undo: VecDeque::new(),
+            redo: Vec::new(),
+            steps_made: 0,
+            continues_last_step: false,
+        }
     }
 
-    pub(crate) fn record(&mut self, snapshot: Snapshot) -> bool {
-        if snapshot == self.current {
+    /// The thing as it now stands.
+    pub fn current(&self) -> &T {
+        &self.current
+    }
+
+    /// Record the thing as a change left it: a step, or part of the last step where the change continues that; whether
+    /// it changed anything. A change to the same, as the caller compares, makes no step, and a step continued back to
+    /// where it began is no step any more.
+    pub fn record(&mut self, changed: T, is_same: impl Fn(&T, &T) -> bool) -> bool {
+        let continues = std::mem::take(&mut self.continues_last_step);
+        let before = std::mem::replace(&mut self.current, changed);
+        if is_same(&before, &self.current) {
             return false;
         }
+        match self.undo.back().filter(|_| continues) {
+            Some(start) if is_same(start, &self.current) => {
+                self.undo.pop_back();
+                self.steps_made -= 1;
+                return false;
+            }
+            Some(_) => {}
+            None => self.add_step(before),
+        }
+        self.redo.clear();
+        true
+    }
+
+    /// Add a step back to how the thing stood, the oldest step dropped where there are too many.
+    fn add_step(&mut self, before: T) {
         if self.undo.len() == HISTORY_DEPTH {
             self.undo.pop_front();
         }
-        self.undo.push_back(std::mem::replace(&mut self.current, snapshot));
-        self.redo.clear();
-        true
+        self.undo.push_back(before);
+        self.steps_made += 1;
     }
 
-    pub(crate) fn extend_last_step(&mut self, snapshot: Snapshot) -> bool {
-        if snapshot == self.current {
-            return false;
-        }
-        if self.undo.is_empty() {
-            return self.record(snapshot);
-        }
-        // If the last step is now back where it began, it is no longer a step.
-        if self.undo.back() == Some(&snapshot) {
-            self.undo.pop_back();
-            self.current = snapshot;
-            return false;
-        }
-        self.current = snapshot;
-        self.redo.clear();
-        true
+    /// Join the next change to the last step.
+    pub(crate) fn continue_step(&mut self) {
+        self.continues_last_step = true;
     }
 
-    pub(crate) fn undo(&mut self) -> Option<Snapshot> {
+    /// Whether the next change joins the last step.
+    pub(crate) fn is_continuing(&self) -> bool {
+        self.continues_last_step
+    }
+
+    /// The mark of a gesture, such as digits typed or a drag, starting now.
+    pub fn gesture_start(&self) -> GestureStart {
+        GestureStart(self.steps_made)
+    }
+
+    /// Join the next change to a gesture's one step, once the gesture has made one.
+    pub fn continue_gesture(&mut self, start: GestureStart) {
+        if self.steps_made > start.0 {
+            self.continue_step();
+        }
+    }
+
+    /// Whether there is a step to go back.
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    /// Whether there is a step to go forward again.
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// Go back a step; the thing as it then stands, none where there is no step.
+    pub fn undo(&mut self) -> Option<&T> {
         let before = self.undo.pop_back()?;
         self.redo.push(std::mem::replace(&mut self.current, before));
-        Some(self.current.clone())
+        Some(&self.current)
     }
 
-    pub(crate) fn redo(&mut self) -> Option<Snapshot> {
+    /// Go forward again a step undone; the thing as it then stands, none where there is no such step.
+    pub fn redo(&mut self) -> Option<&T> {
         let after = self.redo.pop()?;
         self.undo.push_back(std::mem::replace(&mut self.current, after));
-        Some(self.current.clone())
+        Some(&self.current)
     }
 }
 

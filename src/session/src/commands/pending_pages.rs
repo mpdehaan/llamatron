@@ -4,6 +4,7 @@
 //! Which object a person fills in before it changes the set each command opens a page of, such as the song wizard's new
 //! song.
 
+use llamatron_document::history::History;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
@@ -24,7 +25,9 @@ fn started_by(command: Command, scope: ReadScope<'_>) -> Option<SharedPending> {
 /// that of a new one.
 pub(crate) fn pending_page(session: &SetSession, command: Command) -> Option<PageAddress> {
     let new = started_by(command, session.document.scope())?;
-    let mut open = session.navigation.trail().pages().filter_map(|visit| visit.address.pending());
-    let filled_in = open.find(|object| object.is_same_kind(&new)).cloned();
-    Some(PageAddress::Pending(filled_in.unwrap_or(new)))
+    let is_same_kind =
+        |address: &&PageAddress| address.pending().is_some_and(|object| object.is_same_kind(&new));
+    let mut open = session.navigation.trail().pages().map(|visit| &visit.address);
+    let filled_in = open.find(is_same_kind).cloned();
+    Some(filled_in.unwrap_or_else(|| PageAddress::Pending(History::new(new))))
 }

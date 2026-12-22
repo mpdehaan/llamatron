@@ -17,6 +17,7 @@ import will make below them.
 | `Space` | Turns Use unique names or Import CCs on or off |
 | `ENTER` | On Song name, types the name in its box |
 | `Bksp` | Gives the setting back its default |
+| `Ctrl+Z`, `Ctrl+Y` | Put the last setting you changed back, and change it again |
 
 Click Import, and the new song becomes the current song, shown on Arrange.
 The status stripe says what the import made, and `Ctrl+Z` undoes it. Cancel,

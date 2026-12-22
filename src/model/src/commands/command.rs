@@ -387,8 +387,18 @@ static DEFINITIONS: [(Command, CommandDefinition); 101] = [
             .keyed_when(Fact::Scrolls)
             .in_dialog_when(Fact::KeysTaken),
     ),
-    (Command::Undo, everywhere(ActionTitle::UNDO, None, &Undo)),
-    (Command::Redo, everywhere(ActionTitle::REDO, None, &Redo)),
+    (
+        Command::Undo,
+        everywhere(ActionTitle::UNDO, None, &Undo)
+            .when(EnabledWhen(Fact::CanUndo))
+            .in_dialog_when(Fact::OnDialogSettings),
+    ),
+    (
+        Command::Redo,
+        everywhere(ActionTitle::REDO, None, &Redo)
+            .when(EnabledWhen(Fact::CanRedo))
+            .in_dialog_when(Fact::OnDialogSettings),
+    ),
     (
         Command::Cut,
         everywhere(ActionTitle::CUT, None, &Edit(EditRequest::Cut)).when(EnabledWhen(Fact::CanCut)),

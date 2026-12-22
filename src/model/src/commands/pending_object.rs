@@ -12,12 +12,14 @@ use std::sync::Arc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::pending_rows::{PendingField, PendingPart, PendingRows};
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::bars::Bar;
 use crate::commands::dialog::Dialog;
@@ -26,7 +28,7 @@ use crate::commands::outcome::Outcome;
 use crate::objects::setlist::Setlist;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
-use crate::pages::page_tab::PageTab;
+use crate::pages::page_tab::{PageRow, PageTab};
 
 /// Whether a remark is one of the dialog's main lines, or a detail drawn dim, as the text UI drew what a dialog only
 /// mentions beside its main lines.
@@ -72,6 +74,19 @@ impl Default for AnswerTitles {
 
 /// The rows of each part of a pending object, which its tabs place.
 pub type PartRows<'a> = &'a dyn Fn(PendingPart) -> SharedRows;
+
+/// A field of a pending object two copies of it hold differently: the tab it stands on, itself and its label.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChangedField {
+    pub tab: TabName,
+    pub field: PendingField,
+    pub label: &'static str,
+}
+
+/// What an object holds of its own in a field, by the field's row: its value, and whether it sets one.
+fn own_value(row: Option<&ResolvedRow>) -> (&PlainValue, bool) {
+    row.map_or((&PlainValue::Nothing, false), |row| (&row.own, row.is_set))
+}
 
 /// An object a person fills in before it changes the set: its caption and tabs, the rows of its parts and the values
 /// stored through them, and what answering it does to the set. It goes with the session to the thread that serves it.
@@ -168,6 +183,37 @@ impl SharedPending {
     pub fn page_tabs(&self, scope: ReadScope<'_>) -> Vec<PageTab> {
         let rows_of = |part| PendingRows { object: self.clone(), part }.shared();
         self.tabs(&rows_of, scope)
+    }
+
+    /// The first field, as its tabs place them, that another copy of the object holds differently; none where the two
+    /// hold the same in every field of either.
+    pub fn changed_field(
+        &self,
+        other: &SharedPending,
+        scope: ReadScope<'_>,
+    ) -> Option<ChangedField> {
+        if self == other {
+            return None;
+        }
+        let fields = [self, other].into_iter().flat_map(|object| object.placed_fields(scope));
+        fields.into_iter().find_map(|(tab, field)| {
+            let (row, others) = (self.row(field, scope), other.row(field, scope));
+            let is_changed = own_value(row.as_ref()) != own_value(others.as_ref());
+            let label = row.or(others)?.label;
+            is_changed.then_some(ChangedField { tab, field, label })
+        })
+    }
+
+    /// Every field of the object's tabs, in order, with the tab it stands on.
+    fn placed_fields(&self, scope: ReadScope<'_>) -> Vec<(TabName, PendingField)> {
+        let field = |row: &PageRow| {
+            let PageRow::Setting { rows, setting } = row else { return None };
+            let RowsAddress::Pending(part) = rows.address() else { return None };
+            Some(PendingField { part, setting: *setting })
+        };
+        let tabs = self.page_tabs(scope);
+        let fields = tabs.iter().flat_map(|tab| tab.rows().map(move |row| (tab.name, field(row))));
+        fields.filter_map(|(tab, field)| Some((tab, field?))).collect()
     }
 
     /// The setting that names what the object makes, with the rows it is read and changed through; none for one that

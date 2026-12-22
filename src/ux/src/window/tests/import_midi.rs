@@ -50,7 +50,7 @@ fn midi_file(test: &str) -> PathBuf {
 }
 
 /// A path chosen in the system's chooser.
-fn chosen(path: &Path) -> UiUserInput {
+pub(super) fn chosen(path: &Path) -> UiUserInput {
     UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) })
 }
 
@@ -79,7 +79,7 @@ pub(super) fn open_import(reader: &mut UiDescriptionReader, test: &str) {
 }
 
 /// Down pressed until the dialog's cursor is on a field.
-fn move_to_field(reader: &mut UiDescriptionReader, label: &str) {
+pub(super) fn move_to_field(reader: &mut UiDescriptionReader, label: &str) {
     for _ in 0..MOST_PRESSES {
         if reader.is_dialog_cursor_on(label) {
             return;

@@ -153,8 +153,12 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &UiEnteredSettings) {
 }
 
 impl UiPageWalk {
+    /// The facts of a field as it now stands: read through the rows the page now shows it by, since those of an object
+    /// a person fills in hold the object as it stood, else through those it was found by.
     fn row(&self, field: &UiWalkedSetting) -> Option<ResolvedRow> {
-        field.rows.row(self.window.session.document.scope(), field.setting)
+        let subject = self.field(field).and_then(|shown| shown.subject);
+        let rows = subject.as_ref().and_then(|subject| subject.row()).map(|(rows, _)| rows);
+        rows.unwrap_or(&field.rows).row(self.window.session.document.scope(), field.setting)
     }
 
     /// The cursor put on a field by a click, nothing left open over the page.

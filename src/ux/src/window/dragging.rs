@@ -8,7 +8,7 @@
 //! the drag is put back. A note of the piano roll moves or stretches with the pointer; any other drag, such as along a
 //! gauge, goes to the page.
 
-use llamatron_document::GestureStart;
+use llamatron_document::history::GestureStart;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, DragPlace};
 use llamatron_session::navigation::focus::Focus;

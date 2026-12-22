@@ -28,10 +28,13 @@ impl Availability {
 
 /// A fact of where the person is that a command's availability reads: something that takes the keys as its own, a
 /// dialog open over the page or a row picked up on it, and which; what the page shown
-/// is; what its cursor is on; what the sidebar shows; what plays; whether the set has unsaved changes.
+/// is; what its cursor is on; what the sidebar shows; what plays; whether the set has unsaved changes, and
+/// whether what is shown takes an undo and a redo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
     HasUnsavedChanges,
+    CanUndo,
+    CanRedo,
     KeysTaken,
     HelpOpen,
     SongsOpen,
@@ -39,6 +42,7 @@ pub enum Fact {
     DialogAsks,
     PickerOpen,
     NoticeOpen,
+    OnDialogSettings,
     CanGoBack,
     HasJump,
     CanCut,

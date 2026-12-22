@@ -8,6 +8,7 @@
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_document::history::History;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::pending_object::SharedPending;
@@ -50,10 +51,11 @@ pub enum DialogPress {
     Type(String),
 }
 
-/// A dialog of an object's settings: the object, where its cursor stands, and the text being typed in a field's box.
+/// A dialog of an object's settings: the object with the steps of filling it in, where its cursor stands, and the text
+/// being typed in a field's box.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsDialog {
-    object: SharedPending,
+    pub(crate) steps: History<SharedPending>,
     place: DialogPlace,
     typed: Option<String>,
 }
@@ -76,22 +78,22 @@ impl SettingsDialog {
     pub fn new(object: SharedPending, scope: ReadScope<'_>) -> SettingsDialog {
         let first = dialog_fields(&object, scope).first().map(|field| field.setting);
         let place = first.map_or(DialogPlace::Button(AnswerButton::Yes), DialogPlace::Field);
-        SettingsDialog { object, place, typed: None }
+        SettingsDialog { steps: History::new(object), place, typed: None }
     }
 
     /// The object the dialog fills in.
     pub fn object(&self) -> &SharedPending {
-        &self.object
-    }
-
-    /// The object as an edit of one of its fields left it.
-    pub(crate) fn set_object(&mut self, object: SharedPending) {
-        self.object = object;
+        self.steps.current()
     }
 
     /// Its fields in order, as the object now stands.
     pub fn fields(&self, scope: ReadScope<'_>) -> Vec<DialogField> {
-        dialog_fields(&self.object, scope)
+        dialog_fields(self.object(), scope)
+    }
+
+    /// Put the cursor on a field, as where an undo changed it.
+    pub(crate) fn put_on_field(&mut self, setting: SettingId) {
+        self.place = DialogPlace::Field(setting);
     }
 
     /// Where the cursor stands.

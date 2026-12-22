@@ -34,7 +34,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::error::DocumentError;
 use crate::global_file::GlobalFile;
-use crate::history::{describe_change, renamed_items, History, Renames, Snapshot};
+use crate::history::{describe_change, renamed_items, GestureStart, History, Renames, Snapshot};
 
 /// What an undo or a redo did: what it changed, as its message says it, and the items it renamed.
 pub struct HistoryStep {
@@ -42,23 +42,17 @@ pub struct HistoryStep {
     pub renames: Renames,
 }
 
-/// Where a gesture began in the undo history, so that every edit it makes joins one undo step.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GestureStart(u64);
-
 pub struct Document {
     setlist: Setlist,
     path: Option<PathBuf>,
     dirty: bool,
     current: String,
-    history: History,
+    history: History<Snapshot>,
     /// The set as it was opened or last saved, to tell whether it has unsaved changes.
     clean: Setlist,
     /// The same without the version, or None if there is no file. Used to notice that something
     /// else changed the file.
     saved: Option<Data>,
-    continues_last_step: bool,
-    steps_made: u64,
     /// What the set is at, told apart from every other set's, so that what was worked out from it is known to stand
     /// until it changes, even where another set is opened in its place.
     revision: u64,
@@ -108,8 +102,6 @@ impl Document {
             history,
             clean,
             saved,
-            continues_last_step: false,
-            steps_made: 0,
             revision: next_revision(),
             random: MersenneTwister::unseeded(),
             global: GlobalFile::default(),
@@ -338,45 +330,38 @@ impl Document {
     }
 
     pub fn record_edit(&mut self) -> bool {
-        let snapshot = self.snapshot();
-        if std::mem::take(&mut self.continues_last_step) {
-            let recorded = self.history.extend_last_step(snapshot);
+        let continues = self.history.is_continuing();
+        let recorded = self.history.record(self.snapshot(), PartialEq::eq);
+        if continues {
             // The set may be back to what its file holds.
             self.dirty = self.setlist != self.clean;
-            return recorded;
-        }
-        let recorded = self.history.record(snapshot);
-        if recorded {
-            self.steps_made += 1;
         }
         recorded
     }
 
     pub fn continue_edit(&mut self) {
-        self.continues_last_step = true;
+        self.history.continue_step();
     }
 
     /// The mark of a gesture, such as digits typed or a drag, starting now.
     pub fn gesture_start(&self) -> GestureStart {
-        GestureStart(self.steps_made)
+        self.history.gesture_start()
     }
 
     /// Join the next edit to the gesture's one undo step, once the gesture has made one.
     pub fn continue_gesture(&mut self, start: GestureStart) {
-        if self.steps_made > start.0 {
-            self.continues_last_step = true;
-        }
+        self.history.continue_gesture(start);
     }
 
     pub fn undo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
-        let arriving = self.history.undo()?;
+        let arriving = self.history.undo()?.clone();
         Some(self.restore(&leaving, arriving))
     }
 
     pub fn redo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
-        let arriving = self.history.redo()?;
+        let arriving = self.history.redo()?.clone();
         Some(self.restore(&leaving, arriving))
     }
 

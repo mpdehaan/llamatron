@@ -1,42 +1,119 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo and Redo, a step of the set's history at a time, as the text UI steps it, and every page open following a
-//! change of the set: the status says what was undone or restored, or that there is nothing to; every page follows what
-//! the change renamed, and a page drawn from the set whose object the change took away closes, with every page over it
-//! but one a person has filled in.
+//! Undo and Redo, a step at a time, of what is shown: the steps of filling in an object, such as the song wizard's new
+//! song, where its page or its dialog is shown, else the set's history; the one place that says which. The status says
+//! what was undone or restored, or that there is nothing to; the cursor goes to the field of the object that changed,
+//! its tab shown; and after a change of the set every page follows what it renamed, and a page drawn from the set whose
+//! object the change took away closes, with every page over it but one a person has filled in.
 
-use llamatron_document::history::Renames;
+use llamatron_document::history::{History, Renames};
 use llamatron_document::HistoryStep;
+use llamatron_model::addresses::rows_address::RowsAddress;
+use llamatron_model::commands::pending_object::{ChangedField, SharedPending};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
     MSG_NOTHING_TO_REDO, MSG_NOTHING_TO_UNDO, MSG_RESTORED, MSG_UNDONE,
 };
 
+use crate::navigation::focus::{FieldId, Focus};
+use crate::navigation::page_address::PageAddress;
+use crate::navigation::Navigation;
+use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 
-/// A way through the set's history: back, or forward again.
+/// A way through a history: back, or forward again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HistoryDirection {
     Undo,
     Redo,
 }
 
+/// The steps of filling in the object the dialog shows, else the page on top, to change them; none where neither shows
+/// one.
+pub(crate) fn shown_steps<'a>(
+    dialog: &'a mut Option<OpenDialog>,
+    navigation: &'a mut Navigation,
+) -> Option<&'a mut History<SharedPending>> {
+    match (dialog, &mut navigation.trail_mut().top_mut().address) {
+        (Some(OpenDialog::Settings(dialog)), _) => Some(&mut dialog.steps),
+        (_, PageAddress::Pending(steps)) => Some(steps),
+        _ => None,
+    }
+}
+
 impl SetSession {
-    /// Step the set's history back or forward, the pages open following it.
+    /// The steps of filling in the object shown, as `shown_steps` finds them.
+    pub(crate) fn pending_steps(&self) -> Option<&History<SharedPending>> {
+        match (&self.dialog, &self.navigation.trail().top().address) {
+            (Some(OpenDialog::Settings(dialog)), _) => Some(&dialog.steps),
+            (_, PageAddress::Pending(steps)) => Some(steps),
+            _ => None,
+        }
+    }
+
+    /// Whether what is shown takes a step back or forward: an object being filled in where it has one; the set always,
+    /// its status saying where there is none.
+    pub fn takes_history_step(&self, direction: HistoryDirection) -> bool {
+        self.pending_steps().is_none_or(|steps| match direction {
+            HistoryDirection::Undo => steps.can_undo(),
+            HistoryDirection::Redo => steps.can_redo(),
+        })
+    }
+
+    /// Step the history of what is shown back or forward, the status saying what it changed. A number being typed ends.
     pub fn step_history(&mut self, direction: HistoryDirection) {
+        self.navigation.trail_mut().top_mut().typed = None;
+        let stepped = if self.pending_steps().is_some() {
+            self.step_pending(direction)
+        } else {
+            self.step_set(direction)
+        };
+        let (done, nothing) = match direction {
+            HistoryDirection::Undo => (MSG_UNDONE, MSG_NOTHING_TO_UNDO),
+            HistoryDirection::Redo => (MSG_RESTORED, MSG_NOTHING_TO_REDO),
+        };
+        self.tell(match stepped {
+            Some(what) => named(done, &[(fill::WHAT, what.as_str().into())]),
+            None => nothing.to_string(),
+        });
+    }
+
+    /// Step the set's history, the pages open following it; what changed.
+    fn step_set(&mut self, direction: HistoryDirection) -> Option<String> {
         let was_live = self.live_pages();
-        let (step, done, nothing) = match direction {
-            HistoryDirection::Undo => (self.document.undo(), MSG_UNDONE, MSG_NOTHING_TO_UNDO),
-            HistoryDirection::Redo => (self.document.redo(), MSG_RESTORED, MSG_NOTHING_TO_REDO),
-        };
-        let Some(HistoryStep { what, renames }) = step else {
-            self.tell(nothing.to_string());
-            return;
-        };
+        let HistoryStep { what, renames } = match direction {
+            HistoryDirection::Undo => self.document.undo(),
+            HistoryDirection::Redo => self.document.redo(),
+        }?;
         self.follow_set_change(&was_live, &renames);
-        self.tell(named(done, &[(fill::WHAT, what.as_str().into())]));
+        Some(what)
+    }
+
+    /// Step the filling in of the object shown, the first field that changed shown under the cursor; its label.
+    fn step_pending(&mut self, direction: HistoryDirection) -> Option<String> {
+        let steps = shown_steps(&mut self.dialog, &mut self.navigation)?;
+        let leaving = steps.current().clone();
+        let arriving = match direction {
+            HistoryDirection::Undo => steps.undo(),
+            HistoryDirection::Redo => steps.redo(),
+        }?
+        .clone();
+        let changed = arriving.changed_field(&leaving, self.document.scope())?;
+        self.show_changed_field(changed);
+        Some(changed.label.to_string())
+    }
+
+    /// Put the cursor on a field of the object shown, its tab shown.
+    fn show_changed_field(&mut self, ChangedField { tab, field, .. }: ChangedField) {
+        if let Some(OpenDialog::Settings(dialog)) = &mut self.dialog {
+            return dialog.put_on_field(field.setting);
+        }
+        let rows = RowsAddress::Pending(field.part);
+        let visit = self.navigation.trail_mut().top_mut();
+        visit.tab = Some(tab);
+        visit.cursor = Some(Focus::Field(FieldId::Setting { rows, setting: field.setting }));
     }
 
     /// Every page open following a change of the set: each following what it renamed, and the first page that was

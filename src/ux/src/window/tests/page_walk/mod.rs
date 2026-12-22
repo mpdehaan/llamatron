@@ -21,6 +21,7 @@ use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -38,7 +39,7 @@ use llamatron_session::set_session::SetSession;
 
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::TEST_SET;
-use crate::testing::live_pages::{live_addresses, with_every_generator};
+use crate::testing::live_pages::{live_addresses, new_song_address, with_every_generator};
 use crate::testing::{click_inputs, gauge_drag_inputs, held_stroke, key_stroke};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiUserInput};
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -56,6 +57,7 @@ enum UiWalkedKind {
     Track(TrackType),
     Clip(TrackType),
     Item(SidebarMode),
+    NewSong,
 }
 
 impl UiWalkedKind {
@@ -67,7 +69,8 @@ impl UiWalkedKind {
             PageAddress::Track { track, .. } => Some(UiWalkedKind::Track(song.track_type(*track))),
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
-            PageAddress::OwnEditor(_) | PageAddress::Pending(_) | PageAddress::StressTable => None,
+            PageAddress::Pending(_) => Some(UiWalkedKind::NewSong),
+            PageAddress::OwnEditor(_) | PageAddress::StressTable => None,
         }
     }
 }
@@ -166,16 +169,21 @@ impl UiPageWalk {
         self.window.describe_page().cursor_place()
     }
 
-    /// The steps of the set's history made so far, which undo never lowers.
+    /// The steps made so far of what the page shown changes, which undo never lowers: of the object a person fills in
+    /// there, else of the set.
     pub(super) fn steps(&self) -> u64 {
-        self.window.session.document.undo_step_count()
+        match self.window.page_address() {
+            PageAddress::Pending(steps) => steps.step_count(),
+            _ => self.window.session.document.undo_step_count(),
+        }
     }
 
     /// A change about to be made, by what it is.
     pub(super) fn begin(&self, what: String) -> UiChange {
         let document = &self.window.session.document;
         let (set, global) = (document.setlist().clone(), document.global().clone());
-        UiChange { what, steps: self.steps(), undone: self.undone, set, global }
+        let filled_in = self.window.page_address().pending().cloned();
+        UiChange { what, steps: self.steps(), undone: self.undone, set, global, filled_in }
     }
 
     /// The steps a change made since it began and left standing, changes begun within it taken back: its undo steps,
@@ -191,19 +199,26 @@ impl UiPageWalk {
     }
 
     /// Undo every step a change made, each by its key, and set the global settings back as they stood, which no undo
-    /// does; the set must then be as it was before it.
+    /// does; the set, and the object a person fills in on the page, must then be as they were before it.
     pub(super) fn take_back(&mut self, change: UiChange) {
         for _ in 0..self.undo_steps(&change) {
             self.press(UNDO_KEY);
             self.undone += 1;
         }
-        let UiChange { what, set, global, .. } = change;
+        let UiChange { what, set, global, filled_in, .. } = change;
         let restored = self.window.session.edit(|scope, _| {
             *scope.global = global;
             Ok(())
         });
         if restored.is_err() || *self.window.session.document.setlist() != set {
             self.problem(&format!("undo after {what} does not give the set back"));
+        }
+        let scope = self.window.session.document.scope();
+        let now = self.window.page_address().pending();
+        let differing =
+            filled_in.zip(now).and_then(|(before, now)| now.changed_field(&before, scope));
+        if let Some(field) = differing {
+            self.problem(&format!("undo after {what} does not give {} back", field.label));
         }
     }
 
@@ -228,32 +243,43 @@ impl UiPageWalk {
         self.problems.push(format!("{}: {text}", self.at));
     }
 
+    /// Whether the page of an address is shown: that very page, or that of an object of the same kind a person fills in,
+    /// whose address follows each change.
+    fn is_shown(&self, address: &PageAddress) -> bool {
+        let shown = self.window.page_address();
+        let filled_in = shown.pending().zip(address.pending());
+        shown == address || filled_in.is_some_and(|(now, before)| now.is_same_kind(before))
+    }
+
     /// Put the window back on a page as a visit shows it (its tab, its kit's voice), nothing open over it, after a
-    /// check that may have left it.
+    /// check that may have left it; an object a person fills in there stays as it now stands, with its steps.
     fn return_to(&mut self, visit: &PageVisit) {
         self.close_subwindow();
-        if *self.window.page_address() != visit.address {
+        if !self.is_shown(&visit.address) {
             self.press(Key::Escape);
         }
-        if *self.window.page_address() != visit.address {
+        if !self.is_shown(&visit.address) {
             self.window.show_arrange();
             self.window.open(visit.address.clone());
         }
-        *self.window.session.navigation.trail_mut().top_mut() = visit.clone();
+        let address = self.window.page_address().clone();
+        let visit = PageVisit { address, ..visit.clone() };
+        *self.window.session.navigation.trail_mut().top_mut() = visit;
     }
 }
 
 /// The most ESC a walk presses to close what is open over the page.
 const MOST_CLOSES: usize = 4;
 
-/// A change the walk makes: what it is, the steps of the set's history made and taken back before it, and the set and
-/// the global settings as they stood.
+/// A change the walk makes: what it is, the steps made and taken back before it, and the set, the global settings and
+/// the object a person fills in on the page as they stood.
 pub(super) struct UiChange {
     what: String,
     steps: u64,
     undone: u64,
     set: Setlist,
     global: GlobalSettings,
+    filled_in: Option<SharedPending>,
 }
 
 /// The settings a test's walk has entered, one list shared among the threads that walk its tabs.
@@ -315,6 +341,7 @@ fn unmet_tabs(kind: UiWalkedKind) -> (Vec<UiUnmetTab>, Vec<String>, usize) {
         let document = &walk.window.session.document;
         let addresses: Vec<PageAddress> = std::iter::once(PageAddress::Arrange)
             .chain(live_addresses(document))
+            .chain([new_song_address(document)])
             .filter(|address| UiWalkedKind::of(address, document.song()) == Some(kind))
             .collect();
         let name = walk.at.clone();
@@ -527,13 +554,13 @@ fn space_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     walk.choose(Command::Silence);
 }
 
-/// What a person sees after an input on a place: the page, the tab, what the cursor is on, what is open over the
-/// page, and the steps of the set's history the input made.
+/// What a person sees after an input on a place: the page by its path, the tab, what the cursor is on, what is open over
+/// the page, and the steps the input made.
 fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
-    let visit = walk.window.session.navigation.trail().top();
-    let (address, tab, cursor) = (&visit.address, &visit.tab, walk.cursor());
+    let (path, cursor) = (walk.window.path(), walk.cursor());
+    let tab = &walk.window.session.navigation.trail().top().tab;
     let subwindow = &walk.window.subwindow();
-    format!("{address:?} {tab:?} {cursor:?} {subwindow:?} {} steps", walk.made(change))
+    format!("{path:?} {tab:?} {cursor:?} {subwindow:?} {} steps", walk.made(change))
 }
 
 /// A double click on every place of the tab but its tabs does what ENTER does with the cursor there; a click on a
@@ -647,4 +674,9 @@ fn every_kind_of_generator_page_is_walked() {
 #[test]
 fn every_kind_of_pattern_page_is_walked() {
     assert_walked(UiWalkedKind::Item(SidebarMode::Patterns));
+}
+
+#[test]
+fn every_kind_of_new_songs_page_is_walked() {
+    assert_walked(UiWalkedKind::NewSong);
 }

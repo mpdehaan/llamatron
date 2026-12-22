@@ -154,6 +154,21 @@ impl PageTab {
         }
     }
 
+    /// Every row of the tab, in the order it places them.
+    pub fn rows(&self) -> impl Iterator<Item = &PageRow> {
+        let blocks = self.blocks.iter().flat_map(|block| {
+            let columns = block.columns.iter().flat_map(|column| &column.rows);
+            block.head.iter().chain(columns).chain(&block.foot)
+        });
+        let cells = self.table.iter().flat_map(|table| &table.rows).flat_map(|row| &row.cells);
+        let lines = self.lines.iter().flatten().map(|field| &field.row);
+        lines
+            .chain(&self.top)
+            .chain(self.columns.iter().flat_map(|column| &column.rows))
+            .chain(blocks)
+            .chain(cells.flatten())
+    }
+
     /// The tabs of the rows of an object of a type, each placed as the type's layout places it.
     pub fn all_placed<O: HasLayout<C>, C>(rows: &SharedRows) -> Vec<PageTab> {
         let placed = O::layout().tab_placements();

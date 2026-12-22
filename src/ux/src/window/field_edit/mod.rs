@@ -198,11 +198,11 @@ impl UiWindow {
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
     /// number is stored as typed.
     fn type_digit(&mut self, edit: &UiFieldSubject, digit: char) {
-        let gesture = self.session.document.gesture_start();
+        let gesture = self.session.gesture_start();
         let visit = self.session.navigation.trail_mut().top_mut();
         let place = Focus::Field(edit.id.clone());
         let typed = TypedDigits::with_digit(visit.typed.take(), place, digit, gesture);
-        self.session.document.continue_gesture(typed.start());
+        self.session.continue_gesture(typed.start());
         let text = typed.text().to_string();
         self.session.navigation.trail_mut().top_mut().typed = Some(typed);
         self.change_field(edit, FieldEdit::Type(&text));
@@ -215,7 +215,7 @@ impl UiWindow {
         if !matches!(field.control, UiFieldControl::Gauge { .. }) {
             return;
         }
-        let gesture = self.session.document.gesture_start();
+        let gesture = self.session.gesture_start();
         let visit = self.session.navigation.trail_mut().top_mut();
         let start = match visit.drag.filter(|_| step.phase != UiDragPhase::Start) {
             Some(start) => start,
@@ -226,7 +226,7 @@ impl UiWindow {
         let moved = ((step.fraction - start.pointer()) * pace).trunc() as i64;
         visit.drag = (step.phase != UiDragPhase::End).then_some(start.with_moved(moved));
         for _ in 0..(moved - start.moved()).abs() {
-            self.session.document.continue_gesture(start.start());
+            self.session.continue_gesture(start.start());
             self.change_field(edit, FieldEdit::Step((moved - start.moved()).signum()));
         }
     }

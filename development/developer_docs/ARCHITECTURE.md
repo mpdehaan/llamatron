@@ -316,7 +316,9 @@ methods, the same operations the application's pages use. The song gets a muted 
 every chord player reads through a Musician, the band's tracks, and a scene
 for each section. The music theory crate holds the rules of music the
 wizard reads, such as chords as Roman numerals, and knows nothing of the
-wizard. The song wizard's page is not in the application yet.
+wizard. The wizard's page fills in an object of its own
+(`src/model/src/commands/pending_object.rs`), as the Import MIDI dialog does,
+and only Apply changes the set.
 
 ### The Interface
 
@@ -337,7 +339,10 @@ sends each key and click to the session. The application's program
 The document (the `document` crate, `src/document/`) holds the set, the file it
 came from, the current song and whether there are unsaved changes; every
 change to the set passes through it. Undo and redo keep the set as each edit
-left it (`src/document/src/history.rs`). It also holds the global settings,
+left it (`src/document/src/history.rs`). An object filled in before it changes
+the set has a history of the same type, which its page or its dialog holds,
+and the session (`src/session/src/history.rs`) sends an undo to the history of
+what is shown. The document also holds the global settings,
 which every set is edited under, with their file, `~/.llamatron/settings.yml`
 (`src/document/src/global_file.rs`): a change to them is saved at once and is
 no undo step, and the session hands them on to each set it opens.

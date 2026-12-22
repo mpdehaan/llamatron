@@ -40,11 +40,15 @@ pub const AT_ONCE_FOLDERS: [&str; 2] = ["at_once_first", "at_once_second"];
 pub const FRESH_FOLDERS: [&str; 2] = ["fresh_first", "fresh_second"];
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
 pub const IMPORT_FOLDER: &str = "import_midi";
-/// The folders under that one the song wizard's test and the closing question's write their MIDI files to.
+/// The folders under that one the song wizard's test, the closing question's and the undo tests write their MIDI files
+/// to, one a test.
 pub const SONG_WIZARD_FOLDER: &str = "song_wizard";
 pub const CLOSING_FOLDER: &str = "closing_question";
-/// The keys of Undo, Insert step and Remove step.
+pub const UNDO_FOLDER: &str = "undo";
+pub const EVERY_DIALOG_FOLDER: &str = "every_dialog";
+/// The keys of Undo, Redo, Insert step and Remove step.
 pub const UNDO_KEY: Key = Key::Control('z');
+pub const REDO_KEY: Key = Key::Control('y');
 /// The keys that add to what the cursor is on, that copy a list's item from its row or its page, and that copy what
 /// Arrange's cursor is on.
 pub const ADD_KEY: Key = Key::Control('n');
