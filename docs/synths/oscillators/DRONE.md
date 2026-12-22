@@ -72,8 +72,8 @@ long note, and the motion goes on unbroken. A longer rest ends the note, and
 stopping the song ends it at once. Each instrument's oscillators sit a little
 off one another, and every Drone is stereo.
 
-Env 1 still opens the [Amp](../AMP.md). Set Env 1 to none for a plain gate
-that turns the drone on with the note and off at its end. A new Drone starts
+Env 1 still opens the [Amp](../AMP.md). Turn off To Amp, under Env 1, for a
+plain gate that turns the drone on with the note and off at its end. A new Drone starts
 with no filter on the Filter tab, since it has filters of its own.
 
 ## Presets

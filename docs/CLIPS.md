@@ -43,8 +43,10 @@ plays as before until it is dropped. No other key works until then, but
 except on a button. A click on a key in the legend does what that key does.
 
 The Listen and Stop buttons under the tabs do the same as `L`. Listen plays
-the clip as it sounds in its scene. If no track of the song can sound, it
-plays through FluidSynth.
+the clip as it sounds in its scene. It is refused, and the status stripe says
+why, when the clip's instrument cannot sound: its Engine is Off, its MIDI
+device is not chosen or not connected, or it plays through FluidSynth and that
+is not installed.
 
 | Setting | What it does |
 | --- | --- |

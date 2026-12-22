@@ -670,7 +670,7 @@ then half of it, and ends.
 
 ## Play Directions
 
-Set Direction on the pattern's Details tab. A clip can use another direction
+Set Step direction on the pattern's Details tab. A clip can use another direction
 on its page.
 
 | Direction | Order |

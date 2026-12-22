@@ -98,7 +98,7 @@ set needs at least one song.
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. By default it is the time signature's usual grouping. The pattern editor draws a heavy line at the start of each group. A pattern in the song's time signature plays the song's grouping unless it sets its own. See [Patterns](PATTERNS.md). |
 | Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
 | Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
-| Groove | The groove every clip plays with, unless its scene or track sets another. The default, `none`, plays straight. |
+| Groove | The groove every clip plays with, unless its scene or track sets another. The default, `(no groove)`, plays straight. |
 | Default velocity | The velocity of a step that has none of its own, from 1 to 127. The default is 100, which leaves room above it for accents. A track can set its own. |
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. |

@@ -129,7 +129,7 @@ llamatron's built-in synthesizers.
 | [Pocket](synths/oscillators/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
 | [PowerCart](synths/oscillators/POWERCART.md) | An early home console's pulse, triangle and noise. |
 | [SID](synths/oscillators/SID.md) | An 8-bit sound chip's voice. |
-| [Speech](synths/oscillators/SPEECH.md) | Words said one line to a note, in a talking toy's voice. |
+| [Speech](synths/oscillators/SPEECH.md) | Words said one line each time a pattern plays, or one word to a note, in a talking toy's voice. |
 | [Stringy](synths/oscillators/STRINGY.md) | The 1970s divide-down string ensemble. |
 | [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
 

@@ -2,7 +2,7 @@
 
 Llamatron is a music composition and performance environment, existing somewhere
 between the world of DAWs, software sequencers, and classic tracker applications.  It is 
-essentailly a synthesis (pun intended) of these various tools.
+essentially a synthesis (pun intended) of these various tools.
 
 While no DAW is needed, entire songs can be composed in llamatron, and can then
 be finished in a DAW where greater control over mixing and mastering automation
@@ -23,11 +23,11 @@ help a new user get started.  Core features can be learned quickly, allowing mor
 for exploration over time.
 
 Much of llamatron is designed for emergent behavior -- different people will use llamatron
-in very different ways, producing very differnet kinds of music.
+in very different ways, producing very different kinds of music.
 
 ## Composing at the Scale of a Song
 
-A tradional DAW is good at finishing music: instruments, effects, automation, mixing.
+A traditional DAW is good at finishing music: instruments, effects, automation, mixing.
 Trying a structural idea there is costly: changing a song's key, swapping the
 bass line under every section or reordering a riff means editing many clips
 by hand.
@@ -42,14 +42,14 @@ Llamatron's save format is a YAML file, though it is not intended to be edited
 by humans.  This does, however, make it fairly easy to store in git and see 
 how it evolves over time.
 
-llamatron can plays a song or set in real time but also exports a song as a Live set or MIDI
+llamatron can play a song or set in real time but also exports a song as a Live set or MIDI
 files in seconds. 
 
 ## Shared Patterns
 
 In Live, a clip owns its notes: a riff on three tracks is three copies, each
 edited separately. In llamatron a pattern is written once and clips refer to
-it by name, so a change to the pattern reaches every clip that refernces it. 
+it by name, so a change to the pattern reaches every clip that references it. 
 
 References can be broken into individual copies using a feature called "fracture".
  
@@ -65,7 +65,7 @@ musical and accurate.
 Scales can be named and quickly reassigned, so a scale object can represent a particular part
 of the song, as opposed to strictly being "C Major" and so on. 
 
-Drum patterns, naturally, are scale exempt, so we never have to concerned about scale changes
+Drum patterns, naturally, are scale exempt, so we never have to be concerned about scale changes
 moving our drum choices around.
 
 ## Generators
@@ -81,7 +81,7 @@ The arpeggiator in llamatron is quite powerful and is a generator itself.  Gener
 applied via tab interfaces in multiple parts of the "Arrange" view - per track, per clip, and so on.  It is
 possible to also stack an infinite number of these generators in a chain, and share settings of these
 generators between clips and tracks.  For instance, this could be used to easily have a guitar player
-change his playing style (or a keyboard part their accompanyment style) in different sections of a song.
+change his playing style (or a keyboard part their accompaniment style) in different sections of a song.
 
 ## Hardware Sequencer Influences
 
@@ -94,7 +94,7 @@ some ideas for pattern direction.  Rather than implementing accumulators though,
 which work more like a deck of cards where we can control what is in the deck, and there are eight
 such decks.
 
-Note grabs, ratchers, CC rows, and ties, work somewhat similar to the Cirklon as well.
+Note grabs, ratchets, CC rows, and ties, work somewhat similar to the Cirklon as well.
 
 A major difference of course is the arrange grid, which is much more DAW based, so llamatron is 
 essentially a synthesis of two different worlds of looking at music theory production -- three, if we count
@@ -117,7 +117,7 @@ various modulators on instruments, draws dealt in a random order, and lists of g
 All patterns can be edited in real time during live playback and all instrument synthesis parameters can be tweaked
 live as well.
 
-Pattern queing is somewhat similar to Ableton, though there are differences in the ways that clips trigger various
+Pattern queuing is somewhat similar to Ableton, though there are differences in the ways that clips trigger various
 clips that are designed to be somewhat easier to use.  It is easier to loop many clips and as long as one clip
 remains unlooped the default behavior will continue to trigger the next scene in a line without any need for manual
 triggering or extra configuration.
@@ -139,14 +139,14 @@ Llamatron's UI is built using Tauri, a Rust-based browser layer, using TypeScrip
 
 ## Other DAWs
 
-Llamatron can export WAV stems and MIDI for integration (and finishing tracks) in all DAWs, but only offers a native
+Llamatron can export MIDI stems and a WAV of the whole song for integration (and finishing tracks) in all DAWs, but only offers a native
 export format for Ableton Live.
 
 ## Song Wizard
 
 Llamatron contains an emerging "song wizard" that creates tunes with some user choices in various genres.  They are not
 created by AI cloud software or trained models, but the program itself - though they almost always need human editing to
-sound "good" and are basically starting points.  You can always of course start a song for scratch, but this can be a
+sound "good" and are basically starting points.  You can always of course start a song from scratch, but this can be a
 fun way to try something out, to explore some of the built-in synths by changing the chosen sounds, and to learn a bit
 about some of the features of the program.
 
