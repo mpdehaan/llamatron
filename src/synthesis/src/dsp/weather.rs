@@ -7,7 +7,8 @@
 //! Each of six layers is a lattice of hashed values a fixed time apart, read along a Catmull-Rom cubic between them;
 //! the layers' times are a factor of three apart and their sizes equal, which approximates a 1/f spectrum (Kasdin,
 //! "Discrete simulation of colored noise and stochastic processes and 1/f^a power law noise generation", Proceedings of
-//! the IEEE, 1995; `.claude/notes/research/virtual_analog.md`, section 2.1). The implementation here is our own.
+//! the IEEE, 1995; `../llamatron_designs/notes/research/virtual_analog.md`, section 2.1). The implementation here is
+//! our own.
 
 use super::{
     GOLDEN_GAMMA, HALF, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST, SPLITMIX_MULTIPLIERS,

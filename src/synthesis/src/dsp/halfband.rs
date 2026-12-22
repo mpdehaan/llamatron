@@ -4,8 +4,8 @@
 //! A low-pass at a quarter of the rate, at one rate: the oversampler's polyphase pair of all-pass chains run on every
 //! sample, `H(z) = (A0(z^2) + z^-1 A1(z^2)) / 2`, about 77 dB down from just over a quarter of the rate and flat below
 //! it, for a part that reads its sound up to twice as fast and must first take away what would fold
-//! (`.claude/notes/research/shimmer.md`, 3.3). The coefficients are the oversampler's (`oversample.rs`), from hiir's
-//! design (WTFPL); the implementation is our own.
+//! (`../llamatron_designs/notes/research/shimmer.md`, 3.3). The coefficients are the oversampler's (`oversample.rs`),
+//! from hiir's design (WTFPL); the implementation is our own.
 
 use super::flushed;
 use super::oversample::{CHAINS, COEFFICIENTS, COEFFICIENT_COUNT};

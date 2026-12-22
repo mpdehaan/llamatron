@@ -5,8 +5,7 @@
 //! never repeats moving the pitches (a part shared by every oscillator and a part each its own, which Spread makes larger
 //! for the swarm's further oscillators) and the band, and each
 //! oscillator's cycle a hair longer or shorter than the last, its height with it, and rougher by Rasp
-//! (`.claude/notes/research/
-//! virtual_analog.md`, sections 2.1 and P1; `../llamatron_designs/notes/synthesis/DRONE.md`, section 5).
+//! (`../llamatron_designs/notes/research/virtual_analog.md`, sections 2.1 and P1; `../llamatron_designs/notes/synthesis/DRONE.md`, section 5).
 
 use super::swarm::{slot, Swarm, COMPANION_SLOT, MOST_VOICES};
 use crate::dsp::four_stages::draw;

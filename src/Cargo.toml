@@ -19,10 +19,11 @@ debug = 1
 split-debuginfo = "packed"
 strip = "debuginfo"
 
-# The quick build the tests run in keeps only line numbers for its debug information: a failing test's panic still says
-# where, and each test binary is several times smaller to write and link than with full debug information.
+# The quick build the tests run in has no debug information, as the commit check's has none (3934 A): kept in the
+# object files a program was linked from, every earlier build's stayed beside the new ones, never removed; a failing
+# test's panic still says where.
 [profile.dev]
-debug = "line-tables-only"
+debug = false
 
 # The outside libraries are built with no debug information in every profile (the commit check's and the tests' inherit
 # these), so that their builds are smaller and quicker to write; llamatron's own crates keep theirs.
