@@ -15,7 +15,7 @@ import { connect } from './bridge';
 import { listenForInputs } from './input';
 import { watchLights } from './lights';
 import { listenForBoot } from './shell/Boot';
-import { fitCharactersToOneCell, loadGlassFont } from './widgets/one_cell_characters';
+import { fitCharactersToOneCell, loadGlassFont } from './widgets/oneCellCharacters';
 
 /** The mode of the tests' build of the page. */
 const TESTS_BUILD = 'test';

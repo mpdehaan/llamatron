@@ -7,6 +7,7 @@
 // other (Save while nothing is unsaved), lit where it is on already, ringed where the keys' cursor is on it; a gap
 // before each group. A press sends the action; whether it does anything is Rust's to say. Each button's element is its
 // action's own (its key), so that a button the top bar hides leaves no other hidden once the bar's buttons change.
+import { CURSOR } from '../classNames';
 import { AvailabilityValues, type Command, type UiBarButton } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 
@@ -16,7 +17,7 @@ function buttonClass(button: UiBarButton, cursor: Command | null): string {
     lit: button.availability === AvailabilityValues.Active,
     idle: button.availability === AvailabilityValues.Idle,
     'group-start': button.starts_group,
-    cursor: button.action === cursor,
+    [CURSOR]: button.action === cursor,
   };
   return ['bar-button', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }

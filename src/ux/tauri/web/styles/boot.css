@@ -85,12 +85,6 @@
   animation-delay: calc(var(--light) * var(--flicker-time) / 3);
 }
 
-@keyframes light-blinks {
-  50% {
-    opacity: 0;
-  }
-}
-
 /* A pane's glass: clear, faintly tinted; its backlight rising to cover the board, straight to its own green. */
 .boot-pane {
   position: fixed;

@@ -9,15 +9,16 @@
 // box turns on or off, and what stands in front scrolls, as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
-import type {
-  UiDragDescription,
-  UiPageCursor,
-  UiPageDescription,
-  UiSidebarCursor,
-  UiSidebarDescription,
-  UiWindowDescription,
+import {
+  type UiDragDescription,
+  UiGlassColorValues,
+  type UiPageCursor,
+  type UiPageDescription,
+  type UiSidebarCursor,
+  type UiSidebarDescription,
+  type UiWindowDescription,
 } from './generated/descriptions';
-import { takeChordKeys, takeSystemItems } from './input';
+import { takeInputs } from './input';
 import { power } from './shell/Boot';
 import { DragLabel } from './shell/DragLabel';
 import { PageFrame } from './shell/PageFrame';
@@ -109,12 +110,12 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   shownDrag = description.drag ?? null;
-  document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? 'Green';
+  document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
   if (shown.top_bar) {
     showTypeSize(shown.top_bar.type_size_percent);
   }
-  takeSystemItems(description.system_items_taken);
-  takeChordKeys(description.chord_keys);
+  const { system_items_taken: systemItems, chord_keys: chordKeys } = description;
+  takeInputs({ systemItems, chordKeys, subwindow: shown.subwindow });
   draw();
   if (description.scroll) {
     scrollFront(description.scroll);

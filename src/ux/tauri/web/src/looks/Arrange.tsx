@@ -28,6 +28,7 @@ import {
   type UiTrackHeader,
 } from '../generated/descriptions';
 import { memo } from 'preact/compat';
+import { CURSOR } from '../classNames';
 import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
@@ -68,7 +69,7 @@ function boxMarks(target: UiTargetId, cursor: UiTargetId | null, drag: UiDragDes
 
 /** The class a thing on the grid takes: inverted where the cursor is on it, and marked where a drag touches it. */
 function marked(base: string, target: UiTargetId, { isCursor, drag }: BoxMarks): string {
-  return [base, isCursor && 'cursor', ...dragMarks(target, drag)].filter(Boolean).join(' ');
+  return [base, isCursor && CURSOR, ...dragMarks(target, drag)].filter(Boolean).join(' ');
 }
 
 /** A name in a cell: cut with "…" where it is too long, the whole name shown under the pointer. */
@@ -106,7 +107,7 @@ function columnWidth(width: string, group: UiTrackGroup, at: number): string {
 }
 
 /** The grid's columns: the Scenes column, then each group's tracks followed by its `+` column. */
-function columns(arrange: UiArrangeDescription): string {
+function gridColumns(arrange: UiArrangeDescription): string {
   const groups = arrange.track_groups.map((group) =>
     [
       ...group.tracks.map((_, at) => columnWidth('var(--arrange-track-width)', group, at)),
@@ -425,7 +426,7 @@ export function Arrange({ arrange, drag }: { arrange: UiArrangeDescription; drag
   const marksOf = (target: UiTargetId) => boxMarks(target, arrange.cursor, drag);
   return (
     <div class={`${SCROLL_FRAME} arrange-frame`} ref={frame}>
-      <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
+      <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': gridColumns(arrange) }}>
         <Headers arrange={arrange} marksOf={marksOf} drag={drag} />
         <Scenes arrange={arrange} marksOf={marksOf} drag={drag} />
         <LandingBar arrange={arrange} drag={drag} />

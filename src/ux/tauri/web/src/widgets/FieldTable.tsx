@@ -4,11 +4,12 @@
 // A table of fields on the glass, as the Mod Matrix's lanes: a heading row, each column as wide as its measure in
 // character cells; each row under its label, a field in each cell it has one in, the cursor's cell inverted and its
 // row marked; and under the table, dim, what the cursor's row does.
+import { CURSOR } from '../classNames';
 import type { UiFieldTable, UiTargetId } from '../generated/descriptions';
 import { Value } from './FieldRow';
 
 /** The table's grid: the cursor's mark, the labels' measure, then each column's. */
-function columns(table: UiFieldTable): string {
+function tableColumns(table: UiFieldTable): string {
   const measures = table.columns.map((column) => `calc(${column.cells} * var(--glass-cell))`);
   return ['var(--cursor-mark-width)', `calc(${table.label_cells} * var(--glass-cell))`, ...measures].join(' ');
 }
@@ -18,7 +19,7 @@ export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiT
     row.cells.some((cell) => cell !== null && cell.target === cursor);
   const remark = table.rows.find(holdsCursor)?.remark ?? null;
   return (
-    <div class="field-table" style={{ '--table-columns': columns(table) }}>
+    <div class="field-table" style={{ '--table-columns': tableColumns(table) }}>
       <div class="table-row heading">
         <span class="cursor-mark" />
         <span class="cell" />
@@ -35,7 +36,7 @@ export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiT
               <span class="cell" />
             ) : (
               <span
-                class={cell.target === cursor ? 'cell field-cell cursor' : 'cell field-cell'}
+                class={cell.target === cursor ? `cell field-cell ${CURSOR}` : 'cell field-cell'}
                 data-target={cell.target}
               >
                 <Value field={cell} />

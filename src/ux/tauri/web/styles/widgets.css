@@ -7,7 +7,7 @@
 
 /* A character not one cell wide in the type around it, such as the organ's ⅓ or Arrange's × in the numbers' type: a
    box one cell wide, its glyph drawn at the share of its size that fits there (the whole where it is narrower), which
-   the box is given as its style once measured (one_cell_characters.tsx), the cell being the share of the box's own
+   the box is given as its style once measured (oneCellCharacters.tsx), the cell being the share of the box's own
    smaller type. A box given no share, whose character is one cell wide there, is drawn as plain text. */
 .one-cell[style] {
   display: inline-block;
@@ -750,8 +750,6 @@
 .section-heading.cursor .cell {
   background: var(--glass-ink);
   color: var(--amber-light);
-  background-image: var(--ink-scanlines);
-  background-attachment: fixed;
 }
 
 .table-row {
@@ -933,7 +931,7 @@
 }
 
 @keyframes light-blinks {
-  to {
+  50% {
     opacity: 0;
   }
 }
@@ -1270,19 +1268,15 @@
   background: var(--glass-ink);
 }
 
-/* Nothing on the glass is smooth: whatever it fills shows the lines of its dots, dark over the backlight and light
-   over the ink, fixed to the window so that they run on unbroken from one fill to the next. Last of the sheets, so that
-   no fill's shorthand clears them. Arrange's headers lay their own, under their tint. */
-.subwindow {
-  background-image: var(--glass-scanlines);
-  background-attachment: fixed;
-}
-
+/* Nothing on the glass is smooth: whatever it fills shows the lines of its dots, dark over the backlight
+   (--glass-ground) and light over the ink, fixed to the window so that they run on unbroken from one fill to the next.
+   Last of the sheets, so that no fill's shorthand clears them. Arrange's headers lay their own, under their tint. */
 .chevron,
 .tab.chosen,
 .tab.cursor,
 .field.cursor,
 .table-row.cursor:not(.sidebar-list *),
+.section-heading.cursor .cell,
 .arrange-grid .cursor,
 .character-grid .role-Cursor,
 .subwindow .bar-button.cursor,
@@ -1312,10 +1306,7 @@
   outline: var(--arrange-box-line) dashed var(--drag-from-line);
   outline-offset: calc(-1 * var(--arrange-box-line));
   box-shadow: none;
-  background-color: var(--glass-backlight);
-  background-image: var(--glass-scanlines);
-  background-clip: border-box;
-  background-attachment: fixed;
+  background: var(--glass-ground);
   color: var(--drag-from-ink);
 }
 
@@ -1390,9 +1381,7 @@
   gap: var(--glass-cell);
   padding: 0 var(--glass-cell);
   border: var(--arrange-box-line) solid var(--glass-ink);
-  background-color: var(--glass-backlight);
-  background-image: var(--glass-scanlines);
-  background-attachment: fixed;
+  background: var(--glass-ground);
   color: var(--glass-ink);
   font-family: var(--font-glass);
   font-size: var(--glass-size);

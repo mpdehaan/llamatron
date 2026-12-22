@@ -5,6 +5,7 @@
 // with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
 // whose picker opens on it. Text of several lines stands in a box of the glass's characters of its own size, scrolling
 // inside it where it holds more lines than the box shows.
+import { CURSOR } from '../classNames';
 import { type UiFieldControl, UiFieldControlKinds, type UiFieldDescription } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
@@ -49,7 +50,7 @@ export function FieldRow({ field, isCursor }: { field: UiFieldDescription; isCur
   const hasPicker = field.control.kind === UiFieldControlKinds.Choice;
   return (
     <>
-      <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>
+      <div class={isCursor ? `field ${CURSOR}` : 'field'} data-target={field.target}>
         <span class="cursor-mark" />
         <span class="label">{field.label}</span>
         <span class="value">

@@ -21,6 +21,7 @@ import type {
   UiTargetId,
 } from '../generated/descriptions';
 import { UiGroupStyleValues } from '../generated/descriptions';
+import { CURSOR } from '../classNames';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ColumnRow } from './ColumnRow';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
@@ -28,12 +29,12 @@ import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
 /** A cell's class: plain, or with a line at its column's left. */
-const CELL = 'cell';
-const RULED_CELL = 'cell ruled';
+const CELL_CLASS = 'cell';
+const RULED_CELL_CLASS = 'cell ruled';
 /** The room a column with a line at its left adds to its measure: the line and the gap after it. */
 const RULED_ROOM = 'var(--ruled-column-room)';
 /** The gap between a table's columns, and between its own columns where it has several. */
-const CELL_GAP = 'var(--table-gap)';
+const COLUMN_GAP = 'var(--table-gap)';
 const PART_GAP = 'var(--table-part-gap)';
 
 /** A part of a table standing as one of its columns: its headings and cells from one place to the next, and whether it
@@ -90,7 +91,7 @@ function Row({
   drag: UiDragDescription | null;
 }) {
   const marks = [
-    row.target === cursor && 'cursor',
+    row.target === cursor && CURSOR,
     row.target === chosen && 'chosen',
     row.is_new_item && 'new-item',
     row.group !== null && 'group-heading',
@@ -102,7 +103,7 @@ function Row({
       {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
       {part.isFirst && <span class="cursor-mark" />}
       {row.cells.slice(part.start, part.end).map((cell, at) => (
-        <span class={headings[part.start + at]?.is_ruled ? RULED_CELL : CELL}>
+        <span class={headings[part.start + at]?.is_ruled ? RULED_CELL_CLASS : CELL_CLASS}>
           {part.start + at === 0 ? <MarkedCell text={cell} mark={row.mark} /> : cell}
         </span>
       ))}
@@ -121,7 +122,7 @@ function GroupLine({ heading }: { heading: string }) {
   return (
     <div class="table-row heading">
       <span class="cursor-mark" />
-      <span class={CELL}>{heading}</span>
+      <span class={CELL_CLASS}>{heading}</span>
     </div>
   );
 }
@@ -132,7 +133,7 @@ function GroupLine({ heading }: { heading: string }) {
  * row has one, and the pictures where a row has one, in the room left over, each at its right. A table with pictures is
  * as wide as its room, so its columns give way to its pictures where the room is narrower than their measures, a text
  * too long cut at its right, and the pictures never pushed out of the room. */
-function columns(list: UiListDescription, part: UiTablePart): string[] {
+function partColumns(list: UiListDescription, part: UiTablePart): string[] {
   const isRoomBound = hasIcons(list);
   const measures = list.headings.slice(part.start, part.end).map((heading) => {
     const room = [`round(up, ${heading.cells} * var(--glass-cell), 1px)`, ...(heading.is_ruled ? [RULED_ROOM] : [])];
@@ -149,8 +150,8 @@ function columns(list: UiListDescription, part: UiTablePart): string[] {
  * of its parts show. */
 function width(list: UiListDescription, every: UiTablePart[]): string {
   const widths = every.map((part) => {
-    const grid = columns(list, part);
-    return `${grid.join(' + ')} + ${grid.length - 1} * ${CELL_GAP}`;
+    const grid = partColumns(list, part);
+    return `${grid.join(' + ')} + ${grid.length - 1} * ${COLUMN_GAP}`;
   });
   return `calc(${widths.join(' + ')} + ${every.length - 1} * ${PART_GAP})`;
 }
@@ -178,7 +179,7 @@ function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: Ui
         <div class="table-row heading">
           {part.isFirst && <span class="cursor-mark" />}
           {headings.map((heading) => (
-            <span class={heading.is_ruled ? RULED_CELL : CELL}>{heading.title}</span>
+            <span class={heading.is_ruled ? RULED_CELL_CLASS : CELL_CLASS}>{heading.title}</span>
           ))}
         </div>
       )}
@@ -195,11 +196,11 @@ export function GlassTable({ list, cursor, drag = null }: UiTableProps) {
   const classes = ['table', hasIcons(list) && 'with-icons', isInParts && 'in-parts'].filter(Boolean).join(' ');
   const style = isInParts
     ? { '--table-width': width(list, every) }
-    : { '--table-columns': columns(list, whole).join(' ') };
+    : { '--table-columns': partColumns(list, whole).join(' ') };
   const body = isInParts ? (
     <ColumnRow style={UiGroupStyleValues.Columns} shown={list}>
       {every.map((part) => (
-        <div class="table-part" style={{ '--table-columns': columns(list, part).join(' ') }}>
+        <div class="table-part" style={{ '--table-columns': partColumns(list, part).join(' ') }}>
           <PartRows list={list} cursor={cursor} drag={drag} part={part} />
         </div>
       ))}

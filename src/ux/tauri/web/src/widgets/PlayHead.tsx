@@ -32,7 +32,7 @@ function offsetIn(box: HTMLElement, rect: DOMRect) {
 
 /** Places the line in its box: across, at the dots' left edge of the first drawing it crosses; down, from the first
  * drawing's first dot it can stand on to the lower of the last drawing's last such dot and the last heading's foot. */
-function place(line: HTMLElement): void {
+function placePlayHead(line: HTMLElement): void {
   const box = line.parentElement;
   const layers = box ? [...box.querySelectorAll<SVGSVGElement>(`[${PLAY_HEAD_TOP_ATTRIBUTE}]`)] : [];
   const first = layers.at(0);
@@ -63,7 +63,7 @@ export function PlayHead() {
   const line = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (line.current) {
-      place(line.current);
+      placePlayHead(line.current);
     }
   });
   return <div class={PLAY_HEAD_CLASS} ref={line} />;

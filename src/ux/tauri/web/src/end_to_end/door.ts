@@ -5,10 +5,10 @@
 // reaches, times a key from its press to the frame that shows its change, and reads what is shown for the layout
 // rules.
 import { WINDOW_ID } from '../apply';
-import { onDoorStep } from '../bridge';
+import { lastAnswer, onDoorStep, send } from '../bridge';
 import type { Role } from '../generated/descriptions';
 import { LandingKindValues, RoleValues, UiUserInputKinds } from '../generated/descriptions';
-import { lastAnswer, send, targetElement } from '../input';
+import { targetElement } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { CANNOT_LAND, DRAG_LABEL } from '../shell/DragLabel';
 import { UNSEEN_TAB, anchorBox, anchorOf } from '../shell/Subwindow';
@@ -17,6 +17,8 @@ import { ACROSS, DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks'
 import { characterSize } from '../widgets/room';
 import {
   ACROSS_MARK,
+  holdsMoreAcross,
+  holdsMoreDown,
   COLUMN_ROW,
   SCROLL_AREA,
   SCROLL_BLOCK,
@@ -35,7 +37,7 @@ import {
   isInside,
   shownGlass,
   textsUnderChevrons,
-} from './layout_rules';
+} from './layoutRules';
 
 /** Every step's name, as the test sends it. */
 const STEP = {
@@ -627,7 +629,7 @@ async function scrollMark(place: string, isAcross: boolean): Promise<object> {
   if (!glass || !frame || !area) {
     return { error: `no area that scrolls is at ${place}` };
   }
-  const isOverflowing = isAcross ? area.scrollWidth > area.clientWidth + 1 : area.scrollHeight > area.clientHeight + 1;
+  const isOverflowing = isAcross ? holdsMoreAcross(area) : holdsMoreDown(area);
   const way = isAcross ? `.${ACROSS_MARK}` : `:not(.${ACROSS_MARK})`;
   const track = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_MARK}${way}`);
   const block = track?.querySelector<HTMLElement>(`.${SCROLL_BLOCK}`);

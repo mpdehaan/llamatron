@@ -8,16 +8,17 @@
 // with a mark on the line under the row at each end that has more tabs past it, the row's word for more with the
 // forward icon after it at the right and the backward icon before it at the left, in the glass's ink, a click on it
 // showing the next tab that way (answers 1112, 2714, 3303 A).
+import { CURSOR } from '../classNames';
 import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';
 import { Icon, ICONS, ICON_DRAWINGS } from '../icons';
 import { TAB_ROW, useFittedRow } from './scrolling';
 import { Toggle } from './Toggle';
 
 /** The one blank cell between a mark's word and its icon. */
-const CELL_GAP = ' ';
+const BLANK_CELL = ' ';
 
 function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
-  const marks = { chosen: tab.is_chosen, 'group-start': tab.is_group_start, cursor: tab.target === cursor };
+  const marks = { chosen: tab.is_chosen, 'group-start': tab.is_group_start, [CURSOR]: tab.target === cursor };
   return ['tab', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
@@ -30,7 +31,7 @@ export function GlassTabs({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId
     <div class={`${TAB_ROW} tabs-row`}>
       <span class="chevron before" data-scroll-run="-1">
         <Icon icon={ICONS.moreBefore} />
-        {`${CELL_GAP}${tabs.more}`}
+        {`${BLANK_CELL}${tabs.more}`}
       </span>
       <nav class="tabs" ref={row}>
         {labels.map((tab) => {
@@ -44,7 +45,7 @@ export function GlassTabs({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId
         })}
       </nav>
       <span class="chevron after" data-scroll-run="1">
-        {`${tabs.more}${CELL_GAP}`}
+        {`${tabs.more}${BLANK_CELL}`}
         <Icon icon={ICONS.moreAfter} />
       </span>
     </div>

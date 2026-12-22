@@ -13,11 +13,12 @@
 // drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed; and behind them all, at the
 // glass's lower right, the page's picture with its kind in words, where it has one. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
-import type {
-  UiColumnDescription,
-  UiDetailsDescription,
-  UiDragDescription,
-  UiTargetId,
+import {
+  type UiColumnDescription,
+  UiColumnFrameValues,
+  type UiDetailsDescription,
+  type UiDragDescription,
+  type UiTargetId,
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -57,7 +58,7 @@ function boxes(columns: UiColumnDescription[]): UiColumnDescription[][] {
   const runs: UiColumnDescription[][] = [];
   for (const column of columns) {
     const last = runs.at(-1);
-    if (column.frame === 'Joined' && last) {
+    if (column.frame === UiColumnFrameValues.Joined && last) {
       last.push(column);
     } else {
       runs.push([column]);
@@ -93,7 +94,7 @@ function TabBox({ details, drag }: { details: UiDetailsDescription; drag: UiDrag
               <ColumnRow style={group.style} shown={group}>
                 {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
                 {boxes(group.columns).map((run) =>
-                  run[0].frame === 'Unboxed' ? (
+                  run[0].frame === UiColumnFrameValues.Unboxed ? (
                     <Column column={run[0]} cursor={details.cursor} />
                   ) : (
                     <div class="column-box">

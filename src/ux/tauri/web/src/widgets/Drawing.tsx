@@ -9,6 +9,7 @@
 // or a taller row notes stand on as bars. A value the drawing names a cell for, such as a grid
 // step's, is centered across its cell's whole width, finer than a character. Its lines, boxes and paths, such as the piano roll's
 // notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.
+import { CHARACTER_GRID, CURSOR } from '../classNames';
 import type {
   CellSpan,
   Drawing as DrawingShown,
@@ -167,7 +168,7 @@ export function Drawing({ shown, cursor }: { shown: UiDrawing; cursor: UiTargetI
   const runsOn = (line: number) =>
     runs.filter((run) => run.line === line && (run.role !== RoleValues.Cursor || isCursorIn));
   const centeredOn = (line: number) => centered.filter((cell) => cell.line === line);
-  const kind = `${SCROLL_AREA} character-grid ${linesClass(line_kind)}${isCursorIn ? ' cursor' : ''}`;
+  const kind = `${SCROLL_AREA} ${CHARACTER_GRID} ${linesClass(line_kind)}${isCursorIn ? ` ${CURSOR}` : ''}`;
   return (
     <pre class={kind} data-target={shown.target ?? undefined}>
       {lines.map((text, line) => (

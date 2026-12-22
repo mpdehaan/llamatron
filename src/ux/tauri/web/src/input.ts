@@ -15,12 +15,18 @@
 // where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
 // dropdown's closing action. The pointer's place during a press is where a drag's label stands.
-import { perform } from './bridge';
+import { lastAnswer, send } from './bridge';
 import {
   type Command,
+  CommandValues,
+  KeyRegionValues,
+  UiClickCountValues,
   type UiDragPhase,
-  type KeyRegion,
+  UiDragPhaseValues,
   type UiModifiers,
+  UiPointerButtonValues,
+  type UiSubwindowDescription,
+  UiSubwindowDescriptionStates,
   type UiTargetId,
   type UiUserInput,
   UiUserInputKinds,
@@ -30,17 +36,10 @@ import { SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
 import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
 
-/** When the last input's answer was applied, for the test door's timing. */
-export let lastAnswer: Promise<number> = Promise.resolve(0);
-
 /** The pointer's main button and the one that opens a menu, as the web engine numbers them. */
 const MAIN_BUTTON = 0;
 const SECONDARY_BUTTON = 2;
 const DOUBLE_CLICK = 2;
-
-export function send(input: UiUserInput): void {
-  lastAnswer = perform(input);
-}
 
 function modifiers(event: KeyboardEvent | PointerEvent): UiModifiers {
   return { shift: event.shiftKey, control: event.ctrlKey, command: event.metaKey };
@@ -54,30 +53,38 @@ function isTextBox(element: EventTarget | null): element is HTMLInputElement | H
 
 /** The system's Edit items, by the clipboard event the web engine raises when each is chosen, and the word before it
  * of the event it raises to ask whether the item is greyed. */
-const SYSTEM_ITEMS: Readonly<Record<string, Command>> = { cut: 'Cut', copy: 'Copy', paste: 'Paste' };
+const SYSTEM_ITEMS = new Map<string, Command>([
+  ['cut', CommandValues.Cut],
+  ['copy', CommandValues.Copy],
+  ['paste', CommandValues.Paste],
+]);
 const ASKING = 'before';
 
-/** The system's items Rust takes where no text box has the caret, as its last description said. */
-let systemItemsTaken: Command[] = [];
+/** What Rust last said of the inputs: the system's items it takes where no text box has the caret; the keys it takes
+ * with Control or Command held wherever the caret is, the menu bar taking every other Command chord; and the dialog or
+ * the dropdown open. */
+type InputsTaken = { systemItems: Command[]; chordKeys: string[]; subwindow: UiSubwindowDescription | null };
+let taken: InputsTaken = { systemItems: [], chordKeys: [], subwindow: null };
 
-export function takeSystemItems(taken: Command[]): void {
-  systemItemsTaken = taken;
+export function takeInputs(described: InputsTaken): void {
+  taken = described;
 }
 
 /** Whether a system's item is greyed, asked by the web engine: an answer refused means it is not. */
 function onSystemItemAsked(event: Event): void {
-  const action = SYSTEM_ITEMS[event.type.slice(ASKING.length)];
-  if (!isTextBox(document.activeElement) && systemItemsTaken.includes(action)) {
+  const action = SYSTEM_ITEMS.get(event.type.slice(ASKING.length));
+  if (action && !isTextBox(document.activeElement) && taken.systemItems.includes(action)) {
     event.preventDefault();
   }
 }
 
 function onSystemItem(event: Event): void {
-  if (isTextBox(document.activeElement)) {
+  const action = SYSTEM_ITEMS.get(event.type);
+  if (!action || isTextBox(document.activeElement)) {
     return;
   }
   event.preventDefault();
-  send({ kind: 'Action', action: SYSTEM_ITEMS[event.type] });
+  send({ kind: UiUserInputKinds.Action, action });
 }
 
 /** The keys that leave a text box for Rust: Up and Down, which move the keys to the region above or below; a box of one
@@ -86,42 +93,42 @@ const LEAVING_KEYS = ['ArrowUp', 'ArrowDown'];
 
 /** ESC, which closes a dialog or a dropdown open over the page even while a text box has the caret. */
 const CLOSING_KEY = 'Escape';
-const OPEN_SUBWINDOW = '.subwindow, .dropdown';
 /** ENTER, which answers a dialog even while its box, such as Save As's file name, has the caret. */
 const ANSWERING_KEY = 'Enter';
-const OPEN_DIALOG = '.subwindow';
 
 /** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, sent
  * to Rust as ESC is. */
 const AREA_LEAVING_KEY = 'Tab';
 
-/** The keys Rust takes with Control or Command held wherever the caret is, as its last description said; the menu bar
- * takes every other Command chord. */
-let chordKeys: string[] = [];
+/** Whether a key pressed in a text box leaves it for Rust. */
+function isLeavingBox(event: KeyboardEvent): boolean {
+  const isDialogOpen = taken.subwindow?.state === UiSubwindowDescriptionStates.Open;
+  const isDropdownOpen = taken.subwindow?.state === UiSubwindowDescriptionStates.Dropdown;
+  const isClosing = event.key === CLOSING_KEY && (isDialogOpen || isDropdownOpen);
+  if (event.target instanceof HTMLTextAreaElement) {
+    return isClosing || event.key === AREA_LEAVING_KEY;
+  }
+  const isAnswering = event.key === ANSWERING_KEY && isDialogOpen;
+  return isClosing || isAnswering || LEAVING_KEYS.includes(event.key);
+}
 
-export function takeChordKeys(taken: string[]): void {
-  chordKeys = taken;
+function sendKey(event: KeyboardEvent): void {
+  event.preventDefault();
+  send({ kind: UiUserInputKinds.Key, key: event.key, modifiers: modifiers(event), is_held: event.repeat });
 }
 
 function onKey(event: KeyboardEvent): void {
-  if ((event.ctrlKey || event.metaKey) && chordKeys.includes(event.key)) {
-    event.preventDefault();
-    send({ kind: 'Key', key: event.key, modifiers: modifiers(event), is_held: event.repeat });
+  if ((event.ctrlKey || event.metaKey) && taken.chordKeys.includes(event.key)) {
+    sendKey(event);
     return;
   }
-  const isArea = event.target instanceof HTMLTextAreaElement;
-  const isLeavingArea = isArea && event.key === AREA_LEAVING_KEY;
-  const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
-  const isAnswering = !isArea && event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
-  const isLeavingBox = (!isArea && LEAVING_KEYS.includes(event.key)) || isLeavingArea || isClosing || isAnswering;
-  if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) {
+  if (event.metaKey || (isTextBox(event.target) && !isLeavingBox(event))) {
     return;
   }
   if (isTextBox(event.target)) {
     event.target.blur();
   }
-  event.preventDefault();
-  send({ kind: 'Key', key: event.key, modifiers: modifiers(event), is_held: event.repeat });
+  sendKey(event);
 }
 
 /** The place an element belongs to: itself or the nearest around it that carries a target. */
@@ -174,7 +181,7 @@ function sendLatestMove(): void {
   }
   drag.waiting = null;
   drag.isWaiting = true;
-  send(dragStep(drag, drag.isMoving ? 'Move' : 'Start', event));
+  send(dragStep(drag, drag.isMoving ? UiDragPhaseValues.Move : UiDragPhaseValues.Start, event));
   drag.isMoving = true;
   void lastAnswer.then(() => {
     if (!drag) {
@@ -195,6 +202,11 @@ function askFrame(): void {
   requestAnimationFrame(sendLatestMove);
 }
 
+/** Whether an attribute's text is one of a generated set's names. */
+function isNameOf<Name extends string>(names: Record<Name, Name>, text: string | undefined): text is Name {
+  return text !== undefined && text in names;
+}
+
 /** The button an element is or stands in, such as one of a bar or an entry of the legend. */
 function pressedButton(element: Element): HTMLElement | null {
   return element.closest<HTMLElement>('[data-action]');
@@ -205,72 +217,58 @@ function pressedButton(element: Element): HTMLElement | null {
 function pressButton(element: Element, clicks: number): boolean {
   // A click on the glass round a dialog, outside the dialog, does the dialog's closing action.
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
-  if (closing) {
-    send({ kind: 'Action', action: closing as Command });
+  if (isNameOf(CommandValues, closing)) {
+    send({ kind: UiUserInputKinds.Action, action: closing });
     return true;
   }
-  const button = pressedButton(element);
-  if (!button) {
+  const action = pressedButton(element)?.dataset.action;
+  if (!isNameOf(CommandValues, action)) {
     return false;
   }
-  const kind = clicks >= DOUBLE_CLICK ? UiUserInputKinds.SecondClick : UiUserInputKinds.Action;
-  send({ kind, action: button.dataset.action as Command });
+  send({ kind: clicks >= DOUBLE_CLICK ? UiUserInputKinds.SecondClick : UiUserInputKinds.Action, action });
   return true;
 }
 
-/** The region a click with the main button gives the keys, where it is in one. */
-function clickedRegion(event: PointerEvent, target: Element): KeyRegion | undefined {
-  if (event.button !== MAIN_BUTTON) {
-    return undefined;
-  }
-  return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as KeyRegion | undefined;
-}
-
-function onPointerDown(event: PointerEvent): void {
-  if (!(event.target instanceof Element)) {
-    return;
-  }
-  const target = event.target;
+/** The text box with the caret left by a press anywhere else. */
+function leaveTextBox(target: Element): void {
   if (isTextBox(document.activeElement) && target !== document.activeElement) {
     document.activeElement.blur();
   }
-  const isScrolled = dragScrollBlock(event) || scrollByChevron(target);
-  if (isScrolled) {
-    event.preventDefault();
-    return;
+}
+
+/** Whether a press sends the region it is in before itself: anywhere but on a target, which Rust gives the keys to the
+ * region of, and on or round a dialog, which a region's click would close before its own button, such as OK, is
+ * pressed. */
+function isRegionSentFirst(target: Element): boolean {
+  const isOnTarget = targetElement(target) !== null && !isTextBox(target);
+  return !isOnTarget && target.closest(`.${SHADE}`) === null;
+}
+
+/** The region a click with the main button gives the keys, where it is in one that is sent first. */
+function sendRegion(event: PointerEvent, target: Element): void {
+  const region = target.closest<HTMLElement>('[data-keys]')?.dataset.keys;
+  if (event.button === MAIN_BUTTON && isNameOf(KeyRegionValues, region) && isRegionSentFirst(target)) {
+    send({ kind: pressedButton(target) ? UiUserInputKinds.ButtonRegion : UiUserInputKinds.Region, region });
   }
-  // A click on a target is sent alone, Rust giving the keys to its region; anywhere else the region is sent first, but
-  // inside an open subwindow, where a region's click would close it before its own button, such as OK, is pressed, and
-  // on the glass round a dialog, whose own closing action closes it.
-  const region = clickedRegion(event, target);
-  const element = targetElement(target);
-  const isInSubwindow = target.closest(`${OPEN_SUBWINDOW}, .${SHADE}`) !== null;
-  if (region && !isInSubwindow && (!element || isTextBox(target))) {
-    const kind = pressedButton(target) ? UiUserInputKinds.ButtonRegion : UiUserInputKinds.Region;
-    send({ kind, region });
-  }
-  if (isTextBox(target)) {
-    return;
-  }
-  const isButtonOnTarget = event.button === MAIN_BUTTON && (element?.contains(pressedButton(target)) ?? false);
-  if (!isButtonOnTarget && pressButton(target, event.detail)) {
-    event.preventDefault();
-    return;
-  }
-  if (!element) {
-    return;
-  }
-  event.preventDefault();
-  const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
-  const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';
+}
+
+/** Whether a press is on a button that stands on a target, such as a switch's square, pressed after its target. */
+function isButtonOnTarget(event: PointerEvent, target: Element): boolean {
+  const button = pressedButton(target);
+  return event.button === MAIN_BUTTON && button !== null && (targetElement(target)?.contains(button) ?? false);
+}
+
+function pressTarget(element: HTMLElement, event: PointerEvent): void {
+  const button = event.button === SECONDARY_BUTTON ? UiPointerButtonValues.Secondary : UiPointerButtonValues.Main;
+  const clicks = event.detail >= DOUBLE_CLICK ? UiClickCountValues.Double : UiClickCountValues.Single;
   const cell = gridCell(element, event);
-  send({ kind: 'Pointer', target: targetId(element), button, clicks, cell });
-  if (isButtonOnTarget) {
-    pressButton(target, event.detail);
-    return;
-  }
-  // A double click opens what it opens, a gauge's box among them, and starts no drag.
-  if (event.button !== MAIN_BUTTON || clicks === 'Double') {
+  send({ kind: UiUserInputKinds.Pointer, target: targetId(element), button, clicks, cell });
+}
+
+/** Begins a drag, which a press with the main button may become, but for a double click's, which opens what it opens,
+ * a gauge's box among them. */
+function startDrag(element: HTMLElement, event: PointerEvent): void {
+  if (event.button !== MAIN_BUTTON || event.detail >= DOUBLE_CLICK) {
     return;
   }
   const box = element.getBoundingClientRect();
@@ -278,13 +276,45 @@ function onPointerDown(event: PointerEvent): void {
   element.setPointerCapture(event.pointerId);
 }
 
+function onPointerDown(event: PointerEvent): void {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  leaveTextBox(target);
+  if (dragScrollBlock(event) || scrollByChevron(target)) {
+    event.preventDefault();
+    return;
+  }
+  sendRegion(event, target);
+  if (isTextBox(target)) {
+    return;
+  }
+  const isAfterTarget = isButtonOnTarget(event, target);
+  if (!isAfterTarget && pressButton(target, event.detail)) {
+    event.preventDefault();
+    return;
+  }
+  const element = targetElement(target);
+  if (!element) {
+    return;
+  }
+  event.preventDefault();
+  pressTarget(element, event);
+  if (isAfterTarget) {
+    pressButton(target, event.detail);
+  } else {
+    startDrag(element, event);
+  }
+}
+
 /** The pointer moved off a dropdown that closes so and the thing it opened from, once it has been on them: the
  * dropdown's closing action sent, once. The gap between the two counts as on them, so that the pointer crossing it from
  * the one to the other leaves the dropdown open. */
 function closeLeftDropdown(event: PointerEvent): void {
-  const dropdown = document.querySelector<HTMLElement>('.dropdown[data-leaving-closes]');
+  const dropdown = document.querySelector<HTMLElement>('[data-leaving-closes]');
   const closing = dropdown?.dataset.leavingCloses;
-  if (!dropdown || !closing || dropdown.dataset.left !== undefined) {
+  if (!dropdown || !isNameOf(CommandValues, closing) || dropdown.dataset.left !== undefined) {
     return;
   }
   const anchor = dropdown.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
@@ -301,7 +331,7 @@ function closeLeftDropdown(event: PointerEvent): void {
     return;
   }
   dropdown.dataset.left = '';
-  send({ kind: 'Action', action: closing as Command });
+  send({ kind: UiUserInputKinds.Action, action: closing });
 }
 
 function onPointerMove(event: PointerEvent): void {
@@ -319,7 +349,7 @@ function onPointerMove(event: PointerEvent): void {
  * second click, from a drag dropped. */
 function onPointerEnd(event: PointerEvent): void {
   if (drag) {
-    send(dragStep(drag, event.type === 'pointercancel' ? 'Cancel' : 'End', event));
+    send(dragStep(drag, event.type === 'pointercancel' ? UiDragPhaseValues.Cancel : UiDragPhaseValues.End, event));
   }
   drag = null;
 }
@@ -330,7 +360,7 @@ function onTyped(event: Event): void {
   if (!isTextBox(box) || !box.dataset.target) {
     return;
   }
-  send({ kind: 'Text', target: targetId(box), text: box.value });
+  send({ kind: UiUserInputKinds.Text, target: targetId(box), text: box.value });
 }
 
 export function listenForInputs(): void {
@@ -343,7 +373,7 @@ export function listenForInputs(): void {
   window.addEventListener('contextmenu', (event) => {
     event.preventDefault();
   });
-  for (const item of Object.keys(SYSTEM_ITEMS)) {
+  for (const item of SYSTEM_ITEMS.keys()) {
     window.addEventListener(item, onSystemItem);
     window.addEventListener(`${ASKING}${item}`, onSystemItemAsked);
   }

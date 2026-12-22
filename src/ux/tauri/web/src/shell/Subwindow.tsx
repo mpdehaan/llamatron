@@ -9,7 +9,8 @@
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
+import { DROPDOWN, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
 import {
   type UiDropdownAnchor,
   type UiSearchLine,
@@ -40,8 +41,8 @@ const ON_LAST_LINE = 'on-last-line';
 export const SEARCH_LINE = 'search-line';
 /** A dialog's class for the style of its margins: every dialog's plain ones, or Help's wide ones. */
 const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
-  [UiSubwindowStyleValues.Plain]: 'subwindow',
-  [UiSubwindowStyleValues.Wide]: 'subwindow wide',
+  [UiSubwindowStyleValues.Plain]: SUBWINDOW,
+  [UiSubwindowStyleValues.Wide]: `${SUBWINDOW} wide`,
 };
 /** A subwindow open as a dialog. */
 type UiOpenDialog = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Open }>;
@@ -111,13 +112,16 @@ function HiddenRows({ line }: { line: UiSearchLine | null }) {
   return line && <div class="hidden-rows" style={{ '--hidden-rows': line.hidden_rows }} />;
 }
 
+/** The caret given to a dialog's box as the dialog opens. */
+function giveCaret(box: HTMLElement | null): void {
+  box?.focus();
+}
+
 /** A dialog's box to type into, such as Save As's file name, or an area of several lines of its own size, such as the
  * set's description: it has the caret while the dialog is open, its text Rust's, every change sent as the sidebar's
  * filter's is, and it takes no character, typed or pasted, past the most its value declares. A box on its drawing's
  * last line stands over that line, which the drawing leaves blank, so that the dialog keeps its size. */
 function DialogBox({ box }: { box: UiTextBox }) {
-  const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
-  useEffect(() => input.current?.focus(), []);
   if (box.area) {
     const size = { '--area-rows': box.area.rows, '--area-columns': box.area.columns };
     return (
@@ -127,7 +131,7 @@ function DialogBox({ box }: { box: UiTextBox }) {
         data-target={box.target}
         value={box.text}
         maxLength={box.longest}
-        ref={input}
+        ref={giveCaret}
         style={size}
       />
     );
@@ -140,7 +144,7 @@ function DialogBox({ box }: { box: UiTextBox }) {
       data-target={box.target}
       value={box.text}
       maxLength={box.longest}
-      ref={input}
+      ref={giveCaret}
     />
   );
 }
@@ -154,16 +158,16 @@ function anchorSelector(anchor: UiDropdownAnchor): string {
   if ('DrawingCursor' in anchor) {
     return `[data-target="${anchor.DrawingCursor}"] .${SHAPES_CLASS} .${roleClass(RoleValues.Cursor)}`;
   }
-  return `.top-bar [data-action="${anchor.TopBarButton}"]`;
+  return `.${TOP_BAR} [data-action="${anchor.TopBarButton}"]`;
 }
 
 /** The thing a dropdown opened from, by where the page finds it: the last drawn so, as the page shown stands over
  * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. A part of the top bar's song button
  * stands for the whole button, whose width the dropdown takes. */
 export function anchorOf(selector: string): Element | null {
-  const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest('.leaving'));
+  const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest(`.${LEAVING}`));
   const last = drawn.at(-1);
-  return last?.closest('.song-button') ?? last ?? null;
+  return last?.closest(`.${SONG_BUTTON}`) ?? last ?? null;
 }
 
 /** Whether an element is drawn, not left off the top bar as the window narrowed (leaving.ts). */
@@ -173,7 +177,7 @@ function isDrawn(element: Element): boolean {
 
 /** The nearest thing drawn before an element on the top bar, at its own level or the levels round it. */
 function drawnBefore(element: Element): Element | null {
-  for (let at: Element | null = element; at && !at.classList.contains('top-bar'); at = at.parentElement) {
+  for (let at: Element | null = element; at && !at.classList.contains(TOP_BAR); at = at.parentElement) {
     for (let before = at.previousElementSibling; before; before = before.previousElementSibling) {
       if (isDrawn(before)) {
         return before;
@@ -190,7 +194,7 @@ export function anchorBox(anchor: Element): DOMRect {
   if (!before) {
     return anchor.getBoundingClientRect();
   }
-  const bar = anchor.closest('.top-bar');
+  const bar = anchor.closest(`.${TOP_BAR}`);
   const gap = bar ? Number.parseFloat(getComputedStyle(bar).columnGap) : 0;
   const box = before.getBoundingClientRect();
   return new DOMRect(box.right + gap, box.top, 0, box.height);
@@ -198,7 +202,7 @@ export function anchorBox(anchor: Element): DOMRect {
 
 /** The anchor's box handed to the style sheet, which places the dropdown from it; the dropdown goes above where the
  * room below cannot hold it and the room above is larger. */
-function place(dropdown: HTMLElement, anchor: Element): void {
+function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   const box = anchorBox(anchor);
   const below = window.innerHeight - box.bottom;
   const area = dropdown.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
@@ -214,31 +218,31 @@ function place(dropdown: HTMLElement, anchor: Element): void {
 
 export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   const frame = useOverflowMark();
-  const anchor = subwindow?.state === 'Dropdown' ? anchorSelector(subwindow.anchor) : null;
+  const open = subwindow?.state === UiSubwindowDescriptionStates.Dropdown ? subwindow : null;
+  const anchor = open && anchorSelector(open.anchor);
   useLayoutEffect(() => {
     const found = anchor === null ? null : anchorOf(anchor);
     if (frame.current && found) {
-      place(frame.current, found);
+      placeDropdown(frame.current, found);
     }
   });
   // The cursor's row brought into view as the keys move it past the rows shown or a letter typed moves its row; the pointer scrolls it freely between.
-  const open = subwindow?.state === 'Dropdown' ? subwindow : null;
   const area = useCursorInView(open?.list.cursor ?? null, open?.search?.text);
-  if (subwindow?.state !== 'Dropdown' || anchor === null) {
+  if (!open) {
     return null;
   }
-  const kind = 'TopBarButton' in subwindow.anchor ? 'dropdown top-bar-dropdown' : 'dropdown';
+  const kind = 'TopBarButton' in open.anchor ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN;
   return (
     <div
       class={`${kind} ${SCROLL_FRAME}`}
       ref={frame}
       data-anchor={anchor}
-      data-leaving-closes={subwindow.leaving_closes ?? undefined}
+      data-leaving-closes={open.leaving_closes ?? undefined}
     >
       <div class={SCROLL_AREA} ref={area}>
-        <SearchLine line={subwindow.search} />
-        <List list={subwindow.list} />
-        <HiddenRows line={subwindow.search} />
+        <SearchLine line={open.search} />
+        <List list={open.list} />
+        <HiddenRows line={open.search} />
       </div>
       <ScrollMark />
     </div>

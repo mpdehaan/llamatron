@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The only file that calls Rust: the three calls (a description asked again too), the descriptions Rust sends unasked, and the test door's steps and
-// answers. A description older than the last applied is dropped.
+// The only file that calls Rust: the three calls (a description asked again too), the descriptions Rust sends unasked,
+// and the test door's steps and answers. A description older than the last applied is dropped.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { UiLightReport, UiUserInput, UiWindowDescription } from './generated/descriptions';
@@ -35,6 +35,13 @@ export async function connect(applyDescription: Apply): Promise<void> {
 export async function perform(input: UiUserInput): Promise<number> {
   receive(await invoke<UiWindowDescription>('perform', { input }));
   return performance.now();
+}
+
+/** When the last input's answer was applied, for the test door's timing. */
+export let lastAnswer: Promise<number> = Promise.resolve(0);
+
+export function send(input: UiUserInput): void {
+  lastAnswer = perform(input);
 }
 
 /** Asks for the window's description again and applies it, as after the drawing scrolled between inputs. */

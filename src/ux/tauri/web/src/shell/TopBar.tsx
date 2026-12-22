@@ -16,6 +16,7 @@
 // for every part, the stripe and then some buttons leave the bar in the order Rust declares (leaving.ts), their keys
 // still working; the window is never narrower than the bar with the rest whole (its least size, `tauri.conf.json`).
 import type { ComponentChildren } from 'preact';
+import { CLOCK, CURSOR, SONG_BUTTON, STRIPE, TOP_BAR } from '../classNames';
 import type {
   Command,
   StatusMessage,
@@ -30,12 +31,8 @@ import { useLeavingParts } from './leaving';
 import type { PageColor } from './pageColor';
 import { SidebarModes } from './Sidebar';
 
-/** A thing's classes: its own, ringed while under the keys' cursor. */
-function marked(own: string, isCursor: boolean): string {
-  return [own, isCursor && 'cursor'].filter(Boolean).join(' ');
-}
-
-/** One part of the song's button: its action, what it says under the pointer, and what it shows. */
+/** One part of the song's button, ringed while under the keys' cursor: its action, what it says under the pointer, and
+ * what it shows. */
 function SongPart({
   part,
   own,
@@ -51,7 +48,7 @@ function SongPart({
     return null;
   }
   return (
-    <span class={marked(own, part.action === cursor)} data-action={part.action} title={part.hint}>
+    <span class={part.action === cursor ? `${own} ${CURSOR}` : own} data-action={part.action} title={part.hint}>
       {children}
     </span>
   );
@@ -59,7 +56,7 @@ function SongPart({
 
 function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) {
   return (
-    <span class="song-button">
+    <span class={SONG_BUTTON}>
       <SongPart part={song.settings} own="song-name" cursor={cursor}>
         <CutText text={song.name} />
       </SongPart>
@@ -101,7 +98,7 @@ type Bar = {
 export function TopBar({ bar, color, sidebar, status }: Bar) {
   const shown = useLeavingParts<HTMLElement>(bar?.leaving_order);
   return (
-    <header class="top-bar" ref={shown}>
+    <header class={TOP_BAR} ref={shown}>
       <SidebarModes sidebar={sidebar} />
       {bar && (
         <>
@@ -112,11 +109,11 @@ export function TopBar({ bar, color, sidebar, status }: Bar) {
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
           <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
-          <span class="stripe" data-page-color={color}>
+          <span class={STRIPE} data-page-color={color}>
             <Status status={status} />
           </span>
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
-          <span class="clock">{bar.clock_text}</span>
+          <span class={CLOCK}>{bar.clock_text}</span>
         </>
       )}
     </header>

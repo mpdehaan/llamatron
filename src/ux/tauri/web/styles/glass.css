@@ -23,9 +23,7 @@
 .clock {
   box-sizing: border-box;
   border-radius: var(--glass-corner);
-  background-color: var(--glass-backlight);
-  background-image: var(--glass-scanlines);
-  background-attachment: fixed;
+  background: var(--glass-ground);
   box-shadow: var(--glass-bezel);
   color: var(--glass-ink);
   font-family: var(--font-glass);

@@ -10,13 +10,16 @@
 // it slides away. A dialog stands boxed inside the glass over them all, drawn on it, and may cover the legend (3537).
 import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import type {
-  UiDetailsDescription,
-  UiDragDescription,
-  UiLegendDescription,
-  UiPageDescription,
-  UiPathDescription,
-  UiSubwindowDescription,
+import { ARRIVING, GLASS_PAGE, GLASS_STACK, LEAVING, PAGE_CAPTION } from '../classNames';
+import {
+  KeyRegionValues,
+  type UiDetailsDescription,
+  type UiDragDescription,
+  type UiLegendDescription,
+  type UiPageDescription,
+  UiPageDescriptionLooks,
+  type UiPathDescription,
+  type UiSubwindowDescription,
 } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
 import { Details } from '../looks/Details';
@@ -40,7 +43,7 @@ type Frame = {
  * words after, the separator between two parts. */
 function Path({ path, color }: { path: UiPathDescription | null; color: PageColor }) {
   return (
-    <div class="page-caption">
+    <div class={PAGE_CAPTION}>
       {path && <ColorDot color={color} />}
       {path?.parts.map((part, at) => (
         <Fragment key={part.target}>
@@ -62,7 +65,7 @@ function Path({ path, color }: { path: UiPathDescription | null; color: PageColo
 type Shown<Page> = { page: Page; legend: UiLegendDescription | null };
 
 export function PageFrame({ path, color, page, legend, subwindow, drag }: Frame) {
-  const details = page?.look === 'Details' ? page : null;
+  const details = page?.look === UiPageDescriptionLooks.Details ? page : null;
   const under = useRef<Shown<UiPageDescription> | null>(null);
   const before = useRef<Shown<UiDetailsDescription> | null>(null);
   const leaving = useRef<Shown<UiDetailsDescription> | null>(null);
@@ -81,24 +84,24 @@ export function PageFrame({ path, color, page, legend, subwindow, drag }: Frame)
     settle((count) => count + 1);
   };
   return (
-    <main class="page-frame" data-keys="Page">
+    <main class="page-frame" data-keys={KeyRegionValues.Page}>
       <Path path={path} color={color} />
-      <div class="glass-stack">
+      <div class={GLASS_STACK}>
         <div class="glass">
-          <div class="glass-page">{under.current && <Look page={under.current.page} drag={drag} />}</div>
+          <div class={GLASS_PAGE}>{under.current && <Look page={under.current.page} drag={drag} />}</div>
           <Legend legend={under.current?.legend ?? null} />
         </div>
         {details && (
-          <div class="glass arriving" key="details">
-            <div class="glass-page">
+          <div class={`glass ${ARRIVING}`} key="details">
+            <div class={GLASS_PAGE}>
               <Details details={details} depth={path?.parts.length} drag={drag} />
             </div>
             <Legend legend={legend} />
           </div>
         )}
         {leaving.current && (
-          <div class="glass leaving" onAnimationEnd={left}>
-            <div class="glass-page">
+          <div class={`glass ${LEAVING}`} onAnimationEnd={left}>
+            <div class={GLASS_PAGE}>
               <Details details={leaving.current.page} />
             </div>
             <Legend legend={leaving.current.legend} />

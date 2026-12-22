@@ -297,9 +297,18 @@ fn write_page_types() {
     std::fs::write(MEASURES_PATH, measures_css()).expect("the generated measures are written");
 }
 
-/// The style sheet that gives each role of a drawing its look, and how it names a role.
-const WIDGET_STYLES: &str = include_str!("../../tauri/web/styles/widgets.css");
+/// The window's style sheets.
+const STYLE_SHEETS: [&str; 5] = [
+    include_str!("../../tauri/web/styles/tokens.css"),
+    include_str!("../../tauri/web/styles/glass.css"),
+    include_str!("../../tauri/web/styles/shell.css"),
+    include_str!("../../tauri/web/styles/widgets.css"),
+    include_str!("../../tauri/web/styles/boot.css"),
+];
+/// How a rule names a role of a drawing.
 const ROLE_CLASS: &str = ".role-";
+/// The color of Arrange's own grid, which the page names itself (`pageColor.ts`), as it belongs to no group of pages.
+const ARRANGE_COLOR: &str = "Home";
 /// The roles the style sheet gives no look, so that they are drawn as plain text.
 const PLAIN_ROLES: [Role; 15] = [
     Role::Plain,
@@ -319,14 +328,39 @@ const PLAIN_ROLES: [Role; 15] = [
     Role::Stock,
 ];
 
-/// The roles the style sheet's rules name.
-fn styled_roles() -> BTreeSet<&'static str> {
-    let named = WIDGET_STYLES.split(ROLE_CLASS).skip(1);
+/// The names the style sheets' rules write after an opening, such as every action after `[data-action='`.
+fn styled_names(opening: &str) -> BTreeSet<&'static str> {
+    let named = STYLE_SHEETS.iter().flat_map(|sheet| sheet.split(opening).skip(1));
     let name = |rule: &'static str| {
         let end = rule.find(|letter: char| !letter.is_ascii_alphanumeric());
         &rule[..end.unwrap_or(rule.len())]
     };
     named.map(name).collect()
+}
+
+/// A rule of the style sheets that names an action, a light's state, a color, a role, a kind of line or a landing names
+/// one a description can give, so that a name changed in Rust does not leave its rule matching nothing.
+#[test]
+fn every_name_a_style_rule_writes_is_one_a_description_can_give() {
+    let types = Config::default();
+    let sets = [
+        ("[data-action='", Command::inline(&types)),
+        ("[data-glass='", UiGlassColor::inline(&types)),
+        ("[data-page-color='", PageGroup::inline(&types)),
+        ("[data-state='", UiLightState::inline(&types)),
+        (ROLE_CLASS, Role::inline(&types)),
+        (".lines-", LineKind::inline(&types)),
+        (".landing-bar.across.", LandingKind::inline(&types)),
+        (".landing-bar.down.", LandingKind::inline(&types)),
+    ];
+    for (opening, union) in &sets {
+        let given = value_names(union).expect("the set is names");
+        let styled = styled_names(opening);
+        assert!(!styled.is_empty(), "no rule names anything after {opening}");
+        for name in styled.into_iter().filter(|name| *name != ARRANGE_COLOR) {
+            assert!(given.contains(&name), "{opening}{name} is in no description");
+        }
+    }
 }
 
 /// Every role a drawing gives its text and shapes has a rule in the style sheet, or is one of those named as plain,
@@ -337,11 +371,10 @@ fn every_role_of_a_drawing_has_a_look_or_is_named_as_plain() {
     let roles: BTreeSet<&str> =
         value_names(&union).expect("the roles are names").into_iter().collect();
     let plain: BTreeSet<String> = PLAIN_ROLES.iter().map(|role| format!("{role:?}")).collect();
-    let styled = styled_roles();
+    let styled = styled_names(ROLE_CLASS);
     for role in &roles {
         assert_ne!(styled.contains(role), plain.contains(*role), "the look of {role}");
     }
-    assert!(styled.is_subset(&roles), "a rule names a role no drawing gives: {styled:?}");
 }
 
 #[test]

@@ -8,6 +8,7 @@
 // pattern's to the dot across its drawing, each of Arrange's boxes' to the share across the box its light's reading
 // gives. Where the report says the drawing scrolled to follow the play head, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
+import { CLOCK } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
 import {
   PLAY_HEAD_CLASS,
@@ -63,7 +64,7 @@ function show(report: UiLightReport): void {
   for (const line of document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)) {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.play_head);
   }
-  const clock = document.querySelector('.clock');
+  const clock = document.querySelector(`.${CLOCK}`);
   if (clock && report.clock_text !== lastClock) {
     clock.textContent = report.clock_text;
     lastClock = report.clock_text;

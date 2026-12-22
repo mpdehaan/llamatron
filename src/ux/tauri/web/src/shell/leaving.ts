@@ -6,11 +6,10 @@
 // clock, ends inside it. Fitted again whenever the bar is drawn, its width changes or the type has loaded; the buttons
 // left off are told to Rust whenever they change, so that the keys' cursor skips them (3414 A).
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { type Command, type TopBarPart, TopBarPartKinds } from '../generated/descriptions';
-import { send } from '../input';
+import { send } from '../bridge';
+import { STRIPE } from '../classNames';
+import { type Command, type TopBarPart, TopBarPartKinds, UiUserInputKinds } from '../generated/descriptions';
 
-/** The class of the stripe that holds the status (TopBar.tsx). */
-const STRIPE = 'stripe';
 /** A little room for the engine's fractions of a pixel, in pixels. */
 const ROUNDING = 1;
 
@@ -48,16 +47,16 @@ function fitBar(bar: HTMLElement, order: TopBarPart[][]): TopBarPart[][] {
 }
 
 /** The actions of the buttons last told to Rust as left off the bar, so that the same ones are told once. */
-let told: Command[] = [];
+let toldHidden: Command[] = [];
 
 /** Tells Rust the actions of the buttons among the places taken away, where they differ from those last told. */
 function tellHidden(gone: TopBarPart[][]): void {
   const actions = gone.flat().flatMap((part) => (part.kind === TopBarPartKinds.Button ? [part.command] : []));
-  if (actions.length === told.length && actions.every((action, at) => action === told[at])) {
+  if (actions.length === toldHidden.length && actions.every((action, at) => action === toldHidden[at])) {
     return;
   }
-  told = actions;
-  send({ kind: 'HiddenButtons', actions });
+  toldHidden = actions;
+  send({ kind: UiUserInputKinds.HiddenButtons, actions });
 }
 
 /** The reference for the top bar, whose parts leave in the order given while it does not fit. */

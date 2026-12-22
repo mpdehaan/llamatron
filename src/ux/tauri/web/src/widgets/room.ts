@@ -6,18 +6,19 @@
 // more of the drawing and a smaller one less (the user, 2026-12-14).
 import { useLayoutEffect } from 'preact/hooks';
 import type { RefObject } from 'preact';
+import { send } from '../bridge';
+import { CHARACTER_GRID, SUBWINDOW } from '../classNames';
 import type { LineKind, UiGridCell } from '../generated/descriptions';
-import { RoleValues } from '../generated/descriptions';
-import { send } from '../input';
+import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { cellDots, OVER_HANDLE_CLASS, roleClass } from './Drawing';
 
-/** The room last told, so that a size unchanged is told once. */
-let told = { lines: 0, columns: 0 };
+/** The room last told to Rust, so that a size unchanged is told once. */
+let toldRoom = { lines: 0, columns: 0 };
 
 /** The size of one character of a drawing, measured by a character drawn inside a box as the drawing draws one. */
 export function characterSize(box: HTMLElement): DOMRect {
   const probe = document.createElement('pre');
-  probe.className = 'character-grid';
+  probe.className = CHARACTER_GRID;
   Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', flex: 'none' });
   probe.textContent = '0';
   box.append(probe);
@@ -58,9 +59,6 @@ function pointerDot(element: Element, event: PointerEvent): { x: number; y: numb
   return { x: (x / cell.width) * dots.across, y: (y / cell.height) * dots.down };
 }
 
-/** The class of a drawing. */
-const CHARACTER_GRID = 'character-grid';
-
 /** Whether the pointer stands in one of a drawing's drag handles' areas, read in the dots of the shapes laid under the
  * drawing's text, which stretch over it, so that no character is measured as the pointer moves. */
 function isOnHandle(grid: HTMLElement, event: PointerEvent): boolean {
@@ -99,7 +97,7 @@ export function markPointerOverHandle(event: PointerEvent): void {
 function room(box: HTMLElement): { lines: number; columns: number } {
   const cell = characterSize(box);
   if (cell.width === 0 || cell.height === 0) {
-    return told;
+    return toldRoom;
   }
   const style = getComputedStyle(box);
   const across = (start: string, end: string) => Number.parseFloat(start) + Number.parseFloat(end);
@@ -117,16 +115,16 @@ function room(box: HTMLElement): { lines: number; columns: number } {
 export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: LineKind | null): void {
   useLayoutEffect(() => {
     const box = tabBox.current;
-    if (!box || lineKind === null || box.closest('.subwindow')) {
+    if (!box || lineKind === null || box.closest(`.${SUBWINDOW}`)) {
       return;
     }
     const tell = () => {
       const now = room(box);
-      if (now.lines === told.lines && now.columns === told.columns) {
+      if (now.lines === toldRoom.lines && now.columns === toldRoom.columns) {
         return;
       }
-      told = now;
-      send({ kind: 'Room', ...now });
+      toldRoom = now;
+      send({ kind: UiUserInputKinds.Room, ...now });
     };
     tell();
     const sizes = new ResizeObserver(tell);

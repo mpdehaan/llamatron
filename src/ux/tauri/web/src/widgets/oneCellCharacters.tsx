@@ -15,7 +15,7 @@ const GLASS_FONTS = [GLASS_FONT, '--font-numbers'];
 /** The size a type is measured at: large, so that a width is measured finely. */
 const MEASURED_SIZE = '100px';
 /** A character every type draws one cell wide, and the class and property of a character's box (widgets.css). */
-const CELL = '0';
+const CELL_CHARACTER = '0';
 const ONE_CELL = 'one-cell';
 const CELL_SHARE = '--cell-share';
 /** How far a width may differ from a cell's and still be one cell, in pixels at the measured size. */
@@ -50,7 +50,7 @@ function cellShare(character: string, font: string): number | null {
   }
   isMeasuredSinceLoad = true;
   measurer.font = font;
-  const cell = measurer.measureText(CELL).width;
+  const cell = measurer.measureText(CELL_CHARACTER).width;
   const width = measurer.measureText(character).width;
   const share = Math.abs(width - cell) < SAME_WIDTH ? null : Math.min(1, cell / width);
   shares.set(key, share);

@@ -637,8 +637,7 @@ body {
   /* Three of the glass's cells of room at its left and right (2478 B); eight in the wide style, Help's (3098). */
   padding: var(--glass-padding) calc(3 * var(--glass-cell));
   box-sizing: border-box;
-  background-color: var(--glass-backlight);
-  background-image: var(--glass-scanlines);
+  background: var(--glass-ground);
   border: var(--hairline) solid var(--glass-ink);
   color: var(--glass-ink);
   font-family: var(--font-glass);
@@ -707,10 +706,8 @@ body {
 
 /* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in a
    box of the glass's ink, flat, lit faintly under the pointer and inverted under the keys' cursor; a view's switch
-   alike, kept to the caption's line (1158). */
-.page-buttons .bar-button,
-.sidebar-foot .bar-button,
-.subwindow .bar-button {
+   alike, kept to the caption's line (1158); and a pattern editor's mark, with no box. */
+:is(.page-buttons, .sidebar-foot, .subwindow, .page-marks) .bar-button {
   height: auto;
   padding: 0 var(--glass-cell);
   border: var(--hairline) solid var(--glass-ink);
@@ -768,16 +765,8 @@ body {
 /* Each mark is its picture with its word after it, on the glass in its ink and type with no box, in the unlit ink
    while what it shows is off, lit faintly under the pointer; a click on it acts. */
 .page-marks .bar-button {
-  height: auto;
   padding: 0 calc(var(--glass-cell) / 2);
   border: none;
-  background: none;
-  color: var(--glass-ink);
-  font-family: var(--font-glass);
-  font-size: var(--tab-size);
-  font-weight: normal;
-  line-height: var(--tab-line);
-  letter-spacing: normal;
 }
 
 .page-marks .bar-button > .icon,
@@ -859,15 +848,12 @@ body {
   visibility: hidden;
 }
 
-/* A dialog's buttons on the glass: words in its ink, outlined in it. */
+/* A dialog's buttons at its right, their words as large as its text. */
 .subwindow .button-bar {
   justify-content: flex-end;
 }
 
 .subwindow .bar-button {
-  border-color: var(--glass-ink);
-  color: var(--glass-ink);
-  font-family: var(--font-glass);
   font-size: var(--glass-size);
 }
 
@@ -901,9 +887,7 @@ body {
   padding-left: calc(var(--cursor-mark-width) + var(--table-gap));
   white-space: pre;
   overflow: hidden;
-  background-color: var(--glass-backlight);
-  background-image: var(--glass-scanlines);
-  background-attachment: fixed;
+  background: var(--glass-ground);
 }
 
 .search-line > .placeholder {

@@ -131,6 +131,9 @@
     var(--glass-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
     var(--glass-scanline) var(--glass-scanline-pitch)
   );
+  /* The glass itself, behind whatever is drawn on it: its backlight under its lines, which are fixed to the window so
+     that they run on unbroken from one box to the next. */
+  --glass-ground: var(--glass-scanlines) fixed var(--glass-backlight);
   /* The same lines over what the glass fills dark, the backlight showing between its rows of dots. */
   --ink-scanline: rgb(255 255 255 / 9%);
   --ink-scanlines: repeating-linear-gradient(

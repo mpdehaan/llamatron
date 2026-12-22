@@ -4,6 +4,7 @@
 // A page's sections that open and close, as a pattern's steps': each its heading's line, its title marked open or
 // closed as the tracker marks it, the cursor's title inverted, the frame's sides at either end drawn by the style
 // sheet; and under an open one its drawing.
+import { CURSOR } from '../classNames';
 import type { UiPageSection, UiTargetId } from '../generated/descriptions';
 import { Drawing } from './Drawing';
 import { SECTION_HEADING_CLASS } from './PlayHead';
@@ -13,7 +14,7 @@ const OPEN_MARK = '-';
 const CLOSED_MARK = '+';
 
 /** A section's heading's line, its marked title a cell of its own between the line's two ends. */
-function Heading({ section }: { section: UiPageSection }) {
+function SectionHeading({ section }: { section: UiPageSection }) {
   const title = `${section.is_open ? OPEN_MARK : CLOSED_MARK} ${section.title}`;
   const at = section.line.indexOf(title);
   if (at < 0) {
@@ -34,10 +35,10 @@ export function Sections({ sections, cursor }: { sections: UiPageSection[]; curs
       {sections.map((section) => (
         <>
           <div
-            class={section.target === cursor ? `${SECTION_HEADING_CLASS} cursor` : SECTION_HEADING_CLASS}
+            class={section.target === cursor ? `${SECTION_HEADING_CLASS} ${CURSOR}` : SECTION_HEADING_CLASS}
             data-target={section.target}
           >
-            <Heading section={section} />
+            <SectionHeading section={section} />
           </div>
           {section.is_open && <Drawing shown={section.grid} cursor={cursor} />}
         </>

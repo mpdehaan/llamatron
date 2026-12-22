@@ -18,7 +18,8 @@
 // region of it the keys are in.
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import type { UiDragDescription, UiSidebarDescription } from '../generated/descriptions';
+import { CURSOR, FILTER, SIDEBAR_HEADING, SIDEBAR_LIST } from '../classNames';
+import { KeyRegionValues, type UiDragDescription, type UiSidebarDescription } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
 import { SidebarArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -30,14 +31,14 @@ import { ColorDot } from './ColorDot';
 /** A mode icon's classes: chosen where its mode is shown, under the cursor where the keys are on the icons and the
  * cursor on it. */
 function iconClass(at: number, cursor: number | null, isChosen: boolean): string {
-  return ['mode', isChosen && 'chosen', at === cursor && 'cursor'].filter(Boolean).join(' ');
+  return ['mode', isChosen && 'chosen', at === cursor && CURSOR].filter(Boolean).join(' ');
 }
 
 /** The sidebar's mode keys, in the top bar above the sidebar, the first keys the top bar's arrows reach. */
 export function SidebarModes({ sidebar }: { sidebar: UiSidebarDescription | null }) {
-  const iconCursor = sidebar?.keys_in === 'Modes' ? sidebar.mode_cursor : null;
+  const iconCursor = sidebar?.keys_in === KeyRegionValues.Modes ? sidebar.mode_cursor : null;
   return (
-    <nav class="modes" data-keys="Modes">
+    <nav class="modes" data-keys={KeyRegionValues.Modes}>
       {sidebar?.modes.map((mode, at) => (
         <span
           class={iconClass(at, iconCursor, mode.is_chosen)}
@@ -64,10 +65,10 @@ function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: bool
 }
 
 /** The sidebar's heading: a circle in its mode's color (3394, the user), then the mode's name. */
-function Heading({ sidebar }: { sidebar: UiSidebarDescription }) {
+function SidebarHeading({ sidebar }: { sidebar: UiSidebarDescription }) {
   const chosen = sidebar.modes.find((mode) => mode.is_chosen);
   return (
-    <div class="sidebar-heading">
+    <div class={SIDEBAR_HEADING}>
       {chosen && <ColorDot color={chosen.color} />}
       {chosen?.title}
     </div>
@@ -79,26 +80,26 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
   const frame = useOverflowMark();
   const box = useRef<HTMLInputElement>(null);
   const keysIn = sidebar?.keys_in ?? null;
-  useCaretWhileKeysIn(box, keysIn === 'Filter');
+  useCaretWhileKeysIn(box, keysIn === KeyRegionValues.Filter);
   const chosen = sidebar?.modes.find((mode) => mode.is_chosen);
   return (
-    <aside class="sidebar" data-keys="List" data-keys-in={keysIn ?? undefined}>
+    <aside class="sidebar" data-keys={KeyRegionValues.List} data-keys-in={keysIn ?? undefined}>
       {sidebar && (
         <>
-          <Heading sidebar={sidebar} />
+          <SidebarHeading sidebar={sidebar} />
           <div class="sidebar-glass">
             <div class="filter-row">
               <input
-                class="filter"
+                class={FILTER}
                 type="text"
                 spellcheck={false}
                 placeholder={sidebar.filter_placeholder}
                 data-target={sidebar.filter}
-                data-keys="Filter"
+                data-keys={KeyRegionValues.Filter}
                 ref={box}
               />
             </div>
-            <div class={`sidebar-list ${SCROLL_FRAME}`} ref={frame}>
+            <div class={`${SIDEBAR_LIST} ${SCROLL_FRAME}`} ref={frame}>
               {chosen && <SidebarArtwork picture={chosen.artwork} />}
               <div class={SCROLL_AREA} ref={area}>
                 <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} drag={drag} />

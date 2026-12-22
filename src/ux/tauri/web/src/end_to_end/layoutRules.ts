@@ -13,6 +13,8 @@ import { TEXT_LINES } from '../widgets/FieldRow';
 import {
   COLUMN_ROW,
   ENDS_ANYWHERE,
+  holdsMoreAcross,
+  holdsMoreDown,
   OVERFLOWS,
   SCROLL_AREA,
   SCROLL_FRAME,
@@ -493,7 +495,7 @@ export function dialogTabsWhole(): string[] {
 function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
   return all(glass, `.${SCROLL_FRAME}:not([${ENDS_ANYWHERE}]) > .${SCROLL_AREA}`).flatMap((area) => {
     const line = lineOf(area);
-    if (line === 0 || area.scrollHeight <= area.clientHeight + 1) {
+    if (line === 0 || !holdsMoreDown(area)) {
       return [];
     }
     const style = getComputedStyle(area);
@@ -600,7 +602,7 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
 
 /** A text of the printable characters of the first 128, which every type of the glass draws one cell wide. */
 const PLAIN_CHARACTER = /^[ -~]$/u;
-/** The class of the box a character is fitted to one cell in (one_cell_characters.tsx). */
+/** The class of the box a character is fitted to one cell in (oneCellCharacters.tsx). */
 const ONE_CELL = 'one-cell';
 /** The digits after the point a width is given with in rule 22's message. */
 const WIDTH_DIGITS = 2;
@@ -811,8 +813,8 @@ const SCROLLING = ['auto', 'scroll'];
 function everyScrollingBoxHasItsMark(): string[] {
   const boxes = [...document.querySelectorAll<HTMLElement>('body *:not(input, textarea)')].filter((box) => {
     const style = getComputedStyle(box);
-    const isDown = SCROLLING.includes(style.overflowY) && box.scrollHeight > box.clientHeight + 1;
-    const isAcross = SCROLLING.includes(style.overflowX) && box.scrollWidth > box.clientWidth + 1;
+    const isDown = SCROLLING.includes(style.overflowY) && holdsMoreDown(box);
+    const isAcross = SCROLLING.includes(style.overflowX) && holdsMoreAcross(box);
     return (isDown || isAcross) && box.getClientRects().length > 0 && !box.closest('.leaving');
   });
   return boxes

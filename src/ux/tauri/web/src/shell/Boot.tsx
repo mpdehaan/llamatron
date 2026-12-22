@@ -19,6 +19,7 @@ import boardPicture from '../../art/board.jpg';
 import liveArt from '../../art/board_live.svg?raw';
 import { render, type ComponentChild } from 'preact';
 import { perform } from '../bridge';
+import { CLOCK, FILTER, GLASS_STACK, PAGE_CAPTION, SIDEBAR_HEADING, SIDEBAR_LIST } from '../classNames';
 import { CommandValues, type UiBootDescription, UiUserInputKinds } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 
@@ -43,8 +44,8 @@ type Stage = (typeof STAGE)[keyof typeof STAGE];
 /** The page's element the boot's layer is drawn in. */
 const ROOT_ID = 'boot';
 /** The glass cells the board shows through: the main glass and the others. */
-const MAIN_PANE = '.glass-stack';
-const OTHER_PANES = '.sidebar-list, .filter, .clock, .info-lcd, .sidebar-heading, .page-caption';
+const MAIN_PANE = `.${GLASS_STACK}`;
+const OTHER_PANES = [SIDEBAR_LIST, FILTER, CLOCK, SIDEBAR_HEADING, PAGE_CAPTION].map((pane) => `.${pane}`).join(', ');
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 /** Each digit's lit segments, as a seven-segment display lights them: a top, b top right, c bottom right, d bottom,
  * e bottom left, f top left, g middle; and every segment with the point, as the display tests itself. */
@@ -114,11 +115,11 @@ function bootLook(time: number, boot: UiBootDescription) {
   };
 }
 
-type Look = ReturnType<typeof bootLook>;
+type BoardLook = ReturnType<typeof bootLook>;
 
 /** The look at a time into the shutdown: the window fading under the layer as some lights flicker, then the lights
  * going out one by one as the backlight fades, then the program's name settling into its glow. */
-function shutdownLook(time: number, { shutdown }: UiBootDescription): Look {
+function shutdownLook(time: number, { shutdown }: UiBootDescription): BoardLook {
   const dying = lightCount * shutdown.light_out;
   const fade = share(time, shutdown.flicker, dying);
   const stage = time < shutdown.flicker ? STAGE.Flicker : time < shutdown.flicker + dying ? STAGE.Dying : STAGE.Glow;
@@ -133,7 +134,7 @@ function shutdownLook(time: number, { shutdown }: UiBootDescription): Look {
   };
 }
 
-const OFF_LOOK: Look = {
+const OFF_LOOK: BoardLook = {
   board: 1,
   phosphor: 0,
   lights: 0,
@@ -164,7 +165,7 @@ function clipPath(boxes: DOMRect[], corner: number): string {
 }
 
 /** The layer: the board under the panes, then each pane's glass. */
-function Layer({ look, boot }: { look: Look; boot: UiBootDescription }) {
+function Layer({ look, boot }: { look: BoardLook; boot: UiBootDescription }) {
   const boxes = panes();
   const corner = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glass-corner')) || 0;
   const style = {

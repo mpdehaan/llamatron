@@ -6,6 +6,7 @@
 // the area's top and left (its scroll padding); dragging a scroll mark's block moves its area with it (3387 A, 3552), a
 // chevron a row of tabs by a tab, and a row of columns by a whole column.
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { ARRIVING, CHARACTER_GRID, CURSOR, DROPDOWN, GLASS_PAGE, SUBWINDOW } from '../classNames';
 import type { UiScroll, UiTargetId } from '../generated/descriptions';
 import { UiScrollValues } from '../generated/descriptions';
 
@@ -16,6 +17,13 @@ export const SCROLL_AREA = 'scroll-area';
 export const TAB_ROW = 'tab-row';
 const MORE_BEFORE = 'data-more-before';
 const MORE_AFTER = 'data-more-after';
+
+/** A little room for the engine's fractions of a pixel, in pixels. */
+const ROUNDING = 1;
+
+/** Whether an area holds more than it shows, up and down, and across. */
+export const holdsMoreDown = (area: Element) => area.scrollHeight > area.clientHeight + ROUNDING;
+export const holdsMoreAcross = (area: Element) => area.scrollWidth > area.clientWidth + ROUNDING;
 
 function padding(value: string): number {
   return Number.parseFloat(value) || 0;
@@ -42,14 +50,14 @@ export function keepInView(area: HTMLElement, element: HTMLElement): void {
 }
 
 /** What can stand in front, the front first: a dropdown, a dialog, a page over another, and the page under it. */
-const FRONTS = ['.dropdown', '.subwindow', '.glass.arriving', '.glass-page'];
+const FRONTS = [DROPDOWN, SUBWINDOW, ARRIVING, GLASS_PAGE];
 
 /** Scroll what stands in front up or down by as much as it shows under what stays in place at its top: its first area
  * that holds more than it shows, where it has one (PgUp and PgDn). */
 export function scrollFront(way: UiScroll): void {
-  const front = FRONTS.map((kind) => document.querySelector(kind)).find((each) => each !== null);
+  const front = FRONTS.map((kind) => document.querySelector(`.${kind}`)).find((each) => each !== null);
   const areas = [...(front?.querySelectorAll<HTMLElement>(`.${SCROLL_AREA}`) ?? [])];
-  const area = areas.find((each) => each.scrollHeight > each.clientHeight + ROUNDING);
+  const area = areas.find(holdsMoreDown);
   if (area) {
     const shown = area.clientHeight - padding(getComputedStyle(area).scrollPaddingTop);
     area.scrollTop += way === UiScrollValues.Up ? -shown : shown;
@@ -71,8 +79,6 @@ export function useCursorInView(cursor: UiTargetId | null, search?: string) {
 
 /** The class of a row of columns, whose columns move in blocks. */
 export const COLUMN_ROW = 'column-row';
-/** A little room for the engine's fractions of a pixel, in pixels. */
-const ROUNDING = 1;
 /** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
 const RUN_AREA = 'data-first-shown';
 /** The mark on a row's area of the room it had when last fitted, in pixels. */
@@ -219,7 +225,7 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
 
 /** The item of a row that holds the keys' cursor, none where it holds none. */
 export function itemWithCursor(items: Element[]): number {
-  return items.findIndex((item) => item.querySelector('.cursor'));
+  return items.findIndex((item) => item.querySelector(`.${CURSOR}`));
 }
 
 /** Move a row of whole items by one item at its chevron's end; false where the element is no chevron. */
@@ -283,7 +289,7 @@ export function dragScrollBlock(event: PointerEvent): boolean {
 
 /** The height of a line of an area's text: its drawing's, where it holds one, whose lines its rows are. */
 export function lineOf(area: HTMLElement): number {
-  const text = area.querySelector<HTMLElement>('.character-grid') ?? area;
+  const text = area.querySelector<HTMLElement>(`.${CHARACTER_GRID}`) ?? area;
   return padding(getComputedStyle(text).lineHeight);
 }
 
@@ -313,7 +319,7 @@ function acrossMarkHeight(holder: HTMLElement): number {
 function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
   const style = getComputedStyle(area);
   const line = lineOf(area);
-  if (line === 0 || area.scrollHeight <= area.clientHeight + 1) {
+  if (line === 0 || !holdsMoreDown(area)) {
     return;
   }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);
@@ -399,8 +405,8 @@ export function useOverflowMark(end: UiAreaEnd = AREA_END.WholeLine) {
       if (held && area && end === AREA_END.WholeLine) {
         endOnWholeLine(held, area);
       }
-      held?.toggleAttribute(OVERFLOWS, !!area && area.scrollHeight > area.clientHeight + 1);
-      held?.toggleAttribute(OVERFLOWS_ACROSS, !!area && area.scrollWidth > area.clientWidth + 1);
+      held?.toggleAttribute(OVERFLOWS, !!area && holdsMoreDown(area));
+      held?.toggleAttribute(OVERFLOWS_ACROSS, !!area && holdsMoreAcross(area));
       if (held && area) {
         placeScrollBlocks(held, area);
       }
