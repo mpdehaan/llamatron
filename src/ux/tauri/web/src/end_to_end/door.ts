@@ -86,7 +86,6 @@ const STEP = {
   DoubleClick: 'DoubleClick',
   ClickToggle: 'ClickToggle',
   GlassType: 'GlassType',
-  Focused: 'Focused',
   DropFile: 'DropFile',
   PointOver: 'PointOver',
 } as const;
@@ -140,7 +139,6 @@ type DoorStep =
   | { step: typeof STEP.DoubleClick; text: string }
   | { step: typeof STEP.ClickToggle; label: string }
   | { step: typeof STEP.GlassType }
-  | { step: typeof STEP.Focused }
   | { step: typeof STEP.DropFile; path: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
@@ -1598,13 +1596,22 @@ function stop(): object {
   };
 }
 
-/** A step of the door run once the page has settled (but for a boot's steps), its answer written as the door's text. */
+/** The steps a key or a click takes, whose answer also says what holds the web engine's focus after them, as the tour
+ * checks after each. */
+const FOCUS_STEPS: string[] = [STEP.Keys, STEP.Click, STEP.ClickRow, STEP.ClickPlace, STEP.PressInSidebar];
+
+/** A step of the door run once the page has settled (but for a boot's steps), its answer written as the door's text,
+ * a key's or a click's with what then holds the web engine's focus. */
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
   if (!BOOT_STEPS.includes(step.step)) {
     await settled();
   }
-  return step.step === STEP.Ready ? 'ready' : JSON.stringify(await answer(step));
+  if (step.step === STEP.Ready) {
+    return 'ready';
+  }
+  const answered = await answer(step);
+  return JSON.stringify(FOCUS_STEPS.includes(step.step) ? { ...(answered as object), focused: focused() } : answered);
 }
 
 /** The headings of the glass's sections, in order. */
@@ -1696,8 +1703,6 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return field(step.label);
     case STEP.GlassType:
       return glassType();
-    case STEP.Focused:
-      return focused();
     case STEP.ScrollGrid:
       return scrollGrid();
     case STEP.ScrollMark:

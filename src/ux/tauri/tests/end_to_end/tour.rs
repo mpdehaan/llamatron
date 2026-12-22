@@ -25,7 +25,6 @@ use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS, PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
@@ -43,10 +42,12 @@ pub(crate) const STEPS_TAB: &str = "Grid";
 const OPEN_MARK: &str = "-";
 const CLOSED_MARK: &str = "+";
 
-/// A click's answer: what went wrong where nothing has the words clicked.
+/// A key's or a click's answer: what went wrong where nothing has the words clicked, and what then holds the web
+/// engine's focus, where anything but the page or a text box typed into does.
 #[derive(Deserialize)]
 struct UiClickResult {
     error: Option<String>,
+    focused: Option<String>,
 }
 
 /// The arrows walked over a page's controls: those never reached from where the cursor opened, and the places not led
@@ -161,15 +162,14 @@ impl UiTour {
     /// Keys pressed in turn, untimed; nothing but a text box typed into holds the web engine's focus after.
     pub(crate) fn press(&mut self, keys: &[&str]) {
         let keys: Vec<String> = keys.iter().map(|key| (*key).to_string()).collect();
-        let _: Value = self.ask(&UiDoorStep::Keys { keys: keys.clone() });
-        self.check_focus(&format!("{keys:?}"));
+        let pressed: UiClickResult = self.ask(&UiDoorStep::Keys { keys: keys.clone() });
+        self.check_focus(pressed.focused, &format!("{keys:?}"));
     }
 
     /// A fault where anything but a text box the person types into holds the web engine's focus, which would take the
     /// arrows from llamatron.
-    fn check_focus(&mut self, after: &str) {
-        let element: Option<String> = self.ask(&UiDoorStep::Focused);
-        if let Some(element) = element {
+    fn check_focus(&mut self, focused: Option<String>, after: &str) {
+        if let Some(element) = focused {
             self.fault(format!("{element} holds the web engine's focus after {after}"));
         }
     }
@@ -212,7 +212,7 @@ impl UiTour {
         if let Some(error) = clicked.error {
             self.fault(error);
         }
-        self.check_focus(&format!("{step:?}"));
+        self.check_focus(clicked.focused, &format!("{step:?}"));
     }
 
     /// A problem found where the tour stands, unless what is checked is right.

@@ -306,7 +306,6 @@ pub enum UiDoorStep {
     DoubleClick { text: String },
     ClickToggle { label: String },
     GlassType,
-    Focused,
     DropFile { path: PathBuf },
 }
 
