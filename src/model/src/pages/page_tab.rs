@@ -87,14 +87,22 @@ pub struct PageTableRow {
     pub remark: Option<String>,
 }
 
-/// A list of a tab: its heading, a row an item, each by the words that name it, which a row that adds one follows; and
-/// whether it scrolls in a box of its own, as a clip's patterns do, rather than standing open as the generators a page
-/// lists do (1634 A).
+/// A list of a tab: what it lists, its heading, a row an item, each by the words that name it, which a row that adds
+/// one follows; and whether it scrolls in a box of its own, as a clip's patterns do, rather than standing open as the
+/// generators a page lists do (1634 A).
 #[derive(Clone, Debug)]
 pub struct PageList {
+    pub kind: PageListKind,
     pub heading: &'static str,
     pub rows: Vec<String>,
     pub is_scrolled: bool,
+}
+
+/// What a tab's list lists: the patterns a clip plays, or the generators a track, a scene or a clip lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageListKind {
+    ClipPatterns,
+    Generators,
 }
 
 /// What stands above a tab's own rows, where anything does: the page's object's name, typed in a field of its own; or

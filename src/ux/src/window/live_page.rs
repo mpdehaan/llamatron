@@ -172,13 +172,14 @@ fn press(
 ) -> UiPageMove {
     let by = if key == Key::Left { TAB_BEFORE } else { TAB_AFTER };
     match (key, current) {
-        (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(name))) => {
-            match field_toward(details, name, key) {
-                Some(reached) => UiPageMove::Cursor(Focus::Field(reached)),
-                None if key == Key::Up => tab_shown(details),
-                None => UiPageMove::Nothing,
-            }
-        }
+        (
+            Key::Up | Key::Down | Key::Left | Key::Right,
+            Some(place @ (Focus::Field(_) | Focus::Row(_) | Focus::NewItem)),
+        ) => match field_toward(details, place, key) {
+            Some(reached) => UiPageMove::Cursor(reached),
+            None if key == Key::Up => tab_shown(details),
+            None => UiPageMove::Nothing,
+        },
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
@@ -186,7 +187,7 @@ fn press(
             opened_from_list(details, place)
         }
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
-        _ if details.list.is_some() && command_keys(Command::Add).keys.contains(&key) => {
+        _ if details.list().is_some() && command_keys(Command::Add).keys.contains(&key) => {
             adding_row(details)
         }
         (RENAME_KEY, _) => renamed(details),

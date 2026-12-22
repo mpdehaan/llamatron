@@ -13,6 +13,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
+use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
@@ -105,6 +106,17 @@ impl PageVisit {
             let object = self.address.page_object(scope)?;
             Page::of(&object).tabs(&object, scope, self.kit_voice).first().map(|tab| tab.name)
         })
+    }
+
+    /// What the list of the tab the page shows lists; none on a tab of no list.
+    pub fn shown_list(&self, scope: ReadScope<'_>) -> Option<PageListKind> {
+        let object = self.address.page_object(scope)?;
+        let tabs = Page::of(&object).tabs(&object, scope, self.kit_voice);
+        let shown = match self.tab {
+            Some(name) => tabs.into_iter().find(|tab| tab.name == name)?,
+            None => tabs.into_iter().next()?,
+        };
+        Some(shown.list?.kind)
     }
 
     /// Whether the page is the set's page showing a tab of a name, its first where it names none.

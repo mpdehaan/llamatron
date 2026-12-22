@@ -110,7 +110,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   flips a toggle · `Bksp` gives the setting back to its default or to the level above
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
   does; a gauge drags, Shift moving it a tenth as far
-- A clip's Patterns tab: `ENTER` or `J` opens the pattern · `A` or `ENTER` on `+ Add` adds an existing pattern of
+- A clip's patterns, the first column of its Settings tab: Left and Right move between the list and the settings ·
+  `ENTER` or `J` opens the pattern · `A` or `ENTER` on `+ Add` adds an existing pattern of
   the track's kind or a new one · `Bksp` takes it out (never the last) · `L` Listen · Mouse: a pattern dragged from
   the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged onto another takes its place, onto
   `+ Add` goes last

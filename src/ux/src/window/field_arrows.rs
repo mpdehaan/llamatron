@@ -13,14 +13,16 @@
 //! it in the column beside it in its band, so that a column shorter than its neighbour is still reached. In a table of
 //! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
 //! column; Down from the foot of the columns reaches the table's first field, and Up from its first row the lowest field
-//! of the columns.
+//! of the columns. A group's list, such as a clip's patterns, is its first column, each row a place as a field is, so
+//! that Left and Right move between the list and the fields and Up and Down along the list.
 
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::FieldId;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiDetailsDescription, UiFieldTable, UiGroupStyle,
 };
+use crate::description::list::UiListDescription;
 use crate::looks::measures::{
     CELL_GAPS, CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, HEADER_GAP_CELLS,
     HEADER_INDENT_CELLS, MARKS_CELLS, VALUE_GAP_CELLS,
@@ -42,10 +44,10 @@ fn style_cells(style: UiGroupStyle) -> (u32, u32) {
     }
 }
 
-/// A field where it stands on the glass, in character cells: its band, its column in the band and its row in the
-/// column; its left and right edges; and its line from the top of the tab.
+/// A field, or a row of a group's list, where it stands on the glass, in character cells: its band, its column in the
+/// band, the list first, and its row in the column; its left and right edges; and its line from the top of the tab.
 struct UiFieldBox {
-    id: FieldId,
+    id: Focus,
     band: usize,
     column: usize,
     row: usize,
@@ -60,6 +62,14 @@ struct UiFieldBox {
 }
 
 impl UiFieldBox {
+    /// The field it is; none for a row of a list.
+    fn field(&self) -> Option<&FieldId> {
+        match &self.id {
+            Focus::Field(id) => Some(id),
+            _ => None,
+        }
+    }
+
     /// Whether it stands at another place in its band than a field's own column, which Up and Down cross to only where
     /// no column stands at the same place.
     fn is_at_another_place(&self, other: &UiFieldBox) -> bool {
@@ -76,8 +86,8 @@ impl UiFieldBox {
     }
 }
 
-/// Every field of the chosen tab where it stands: the bands top to bottom, each as tall as its tallest column and a
-/// line between bands, each column's heading a line over its fields.
+/// Every field and list row of the chosen tab where it stands: the bands top to bottom, each as tall as its tallest
+/// column and a line between bands, each column's heading a line over its fields, a band's list its first column.
 fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
     let mut boxes = Vec::new();
     let mut top = 0;
@@ -85,6 +95,14 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
         let (mut left, edge) = style_cells(group.style);
         let mut height = 0;
         let mut place: Option<usize> = None;
+        if let Some(list) = &group.list {
+            let width = list_cells(list) + edge;
+            boxes.extend(list_boxes(list, band, (left, left + width), top));
+            height = list.lines();
+            place = Some(0);
+            left += width;
+        }
+        let first_column = usize::from(group.list.is_some());
         for (column, each) in group.columns.iter().enumerate() {
             place = match (group.style, each.frame) {
                 (UiGroupStyle::Header, _) => None,
@@ -94,7 +112,7 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
                 }
             };
             let width = each.measure.label_cells + each.measure.value_cells + edge;
-            let place = UiColumnPlace { band, column, place };
+            let place = UiColumnPlace { band, column: first_column + column, place };
             boxes.extend(column_boxes(each, place, (left, left + width), top));
             height = height.max(each.lines());
             left += width;
@@ -102,6 +120,27 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
         top += height + 1;
     }
     boxes
+}
+
+/// The cells a list's columns take across.
+fn list_cells(list: &UiListDescription) -> u32 {
+    list.headings.iter().map(|heading| heading.cells).sum()
+}
+
+/// The rows of a band's list where they stand, its first column, by its left and right edges and the line its band
+/// starts on, the rows its box scrolls past standing on under the box's last.
+fn list_boxes(
+    list: &UiListDescription,
+    band: usize,
+    (left, right): (u32, u32),
+    top: u32,
+) -> impl Iterator<Item = UiFieldBox> + '_ {
+    let above = top + list.lines_above_rows();
+    list.places().into_iter().enumerate().map(move |(row, (_, id))| {
+        let line = above + u32::try_from(row).unwrap_or(u32::MAX);
+        let (column, place, is_joined) = (0, Some(0), false);
+        UiFieldBox { id, band, column, row, left, right, line, place, is_joined }
+    })
 }
 
 /// Where a column stands: its band, its index among the band's columns, and its place among them, a box and its further
@@ -123,36 +162,43 @@ fn column_boxes(
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
     let is_joined = each.frame == UiColumnFrame::Joined;
     each.fields.iter().enumerate().filter_map(move |(row, field)| {
-        let id = field.id()?.clone();
+        let id = Focus::Field(field.id()?.clone());
         let line = top + each.line_of(row);
         Some(UiFieldBox { id, band, column, row, left, right, line, place, is_joined })
     })
 }
 
-/// The field an arrow moves the cursor to from a field; none where no field lies that way.
-pub fn field_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> Option<FieldId> {
-    if let Some(table) = details.table.as_ref().filter(|table| table.has(id)) {
+/// The field or list row an arrow moves the cursor to from a field or a row of a list; none where nothing lies that
+/// way.
+pub fn field_toward(details: &UiDetailsDescription, from: &Focus, key: Key) -> Option<Focus> {
+    let table = match from {
+        Focus::Field(id) => details.table.as_ref().filter(|table| table.has(id)).zip(Some(id)),
+        _ => None,
+    };
+    if let Some((table, id)) = table {
         let above = || (key == Key::Up).then(|| lowest_field(details)).flatten();
-        return table_toward(table, id, key).or_else(above);
+        return table_toward(table, id, key).or_else(above).map(Focus::Field);
     }
     let below = || (key == Key::Down).then(|| first_table_field(details)).flatten();
-    columns_toward(details, id, key).or_else(below)
+    columns_toward(details, from, key).or_else(|| below().map(Focus::Field))
 }
 
 /// The field nearest the foot of the tab's columns, the leftmost of the lowest: where Up from a table's first row goes,
 /// and Up from the top of a pattern's drawing.
 pub(crate) fn lowest_field(details: &UiDetailsDescription) -> Option<FieldId> {
     let boxes = field_boxes(details);
-    let lowest = boxes.iter().max_by_key(|each| (each.line, std::cmp::Reverse(each.left)))?;
-    Some(lowest.id.clone())
+    let fields = boxes.iter().filter(|each| each.field().is_some());
+    let lowest = fields.max_by_key(|each| (each.line, std::cmp::Reverse(each.left)))?;
+    lowest.field().cloned()
 }
 
 /// The field nearest the top of the tab's columns, the leftmost of the highest: where Home goes on a page with neither
 /// sides nor tabs.
 pub(crate) fn upper_left_field(details: &UiDetailsDescription) -> Option<FieldId> {
     let boxes = field_boxes(details);
-    let first = boxes.iter().min_by_key(|each| (each.line, each.left))?;
-    Some(first.id.clone())
+    let fields = boxes.iter().filter(|each| each.field().is_some());
+    let first = fields.min_by_key(|each| (each.line, each.left))?;
+    first.field().cloned()
 }
 
 /// The first field of the tab's table, on its first row that has one: where Down from the foot of the columns goes.
@@ -160,8 +206,9 @@ fn first_table_field(details: &UiDetailsDescription) -> Option<FieldId> {
     details.table.as_ref()?.cells().find_map(|cell| cell.id().cloned())
 }
 
-/// The field of the tab's columns an arrow moves the cursor to from a field of them; none where no field lies that way.
-fn columns_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> Option<FieldId> {
+/// The field or list row of the tab's columns an arrow moves the cursor to from one of them; none where nothing lies
+/// that way.
+fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Option<Focus> {
     let boxes = field_boxes(details);
     let from = boxes.iter().find(|each| each.id == *id)?;
     let is_down = key == Key::Down;
@@ -200,26 +247,23 @@ fn columns_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> Opt
                     && if is_right { each.left >= from.right } else { each.right <= from.left }
             });
             let nearest = on_line.min_by_key(|each| each.distance_across(from));
-            return nearest
-                .map(|each| each.id.clone())
-                .or_else(|| beside_in_band(details, from, is_right));
+            nearest.or_else(|| beside_in_band(&boxes, from, is_right))
         }
         _ => None,
     };
     reached.map(|each| each.id.clone())
 }
 
-/// The field in the column beside a field's in its band, on the row nearest its own.
-fn beside_in_band(
-    details: &UiDetailsDescription,
+/// The field or list row in the column beside a place's in its band, on the row nearest its own.
+fn beside_in_band<'a>(
+    boxes: &'a [UiFieldBox],
     from: &UiFieldBox,
     is_right: bool,
-) -> Option<FieldId> {
-    let columns = &details.groups.get(from.band)?.columns;
-    let column = if is_right { from.column.checked_add(1) } else { from.column.checked_sub(1) };
-    let beside: &UiColumnDescription = columns.get(column?)?;
-    let nearest = beside.fields.get(from.row).or_else(|| beside.fields.last())?;
-    nearest.id().cloned()
+) -> Option<&'a UiFieldBox> {
+    let column = if is_right { from.column.checked_add(1) } else { from.column.checked_sub(1) }?;
+    let rows: Vec<&UiFieldBox> =
+        boxes.iter().filter(|each| each.band == from.band && each.column == column).collect();
+    rows.iter().find(|each| each.row == from.row).or_else(|| rows.last()).copied()
 }
 
 /// The field of a table an arrow moves the cursor to from a field of it; none at the table's edge that way.

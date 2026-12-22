@@ -119,6 +119,7 @@ pub fn describe_sourced_page(
     groups.extend(groups_above_columns(shown, document, &mut numbers));
     let columns = column_groups(shown, document, &mut numbers);
     align_labels_above(&mut groups, columns.first());
+    let first_of_columns = groups.len();
     groups.extend(columns);
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
@@ -134,9 +135,21 @@ pub fn describe_sourced_page(
     };
     if let Some(list) = &shown.list {
         let first = u32::try_from(described.places().len() + 1).unwrap_or(u32::MAX);
-        described.list = Some(list_of(list, first));
+        place_list(&mut described.groups, first_of_columns, list_of(list, first));
     }
     Some(described)
+}
+
+/// A tab's list put first in the first group of its columns, at a place among the page's groups, or in a group of its
+/// own where the tab has no columns, as More Generators has none.
+fn place_list(groups: &mut Vec<UiColumnGroupDescription>, at: usize, list: UiListDescription) {
+    match groups.get_mut(at) {
+        Some(group) => group.list = Some(list),
+        None => groups.push(UiColumnGroupDescription {
+            list: Some(list),
+            ..UiColumnGroupDescription::new(Vec::new())
+        }),
+    }
 }
 
 /// The rows a list scrolling in a box shows at once, and the cells its box is wide at least, room for a long name (the
@@ -216,6 +229,7 @@ pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDe
         UiColumnDescription { measure: header_measure(padded), ..column_of(None, fields) }
     };
     UiColumnGroupDescription {
+        list: None,
         columns: (0..widest).map(column).collect(),
         style: UiGroupStyle::Header,
     }
@@ -245,7 +259,7 @@ fn line_rows(line: &[PageField]) -> Vec<PageRow> {
 
 /// The lines a tab takes on the glass, counted from the fields it shows without describing them: the fields above it,
 /// its lines of fields, its rows above its columns, its tallest column at least as tall as the fewest lines its columns
-/// keep, a blank line under each of them but a line of fields with another under it, and its table under them.
+/// keep, its list among the first group of its columns, a blank line under each of them but a line of fields with another under it, and its table under them.
 fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
     let head = tab.head.as_ref().map_or(0, |head| {
         let fields = UiHeadFields::of(head, document);
@@ -258,7 +272,12 @@ fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
     let group_lines = |group: Vec<UiPlacedColumn>| {
         group.iter().map(|column| column.fewest_lines.max(lines_of(column))).max().unwrap_or(0)
     };
-    let columns = placed_groups(tab).into_iter().map(group_lines);
+    let mut columns: Vec<u32> = placed_groups(tab).into_iter().map(group_lines).collect();
+    let list = tab.list.as_ref().map_or(0, |list| list_of(list, 0).lines());
+    match columns.first_mut() {
+        Some(first) => *first = (*first).max(list),
+        None => columns.push(list),
+    }
     let line_count = |line: &Vec<PageField>| u32::from(field_count(&line_rows(line), document) > 0);
     let lines = tab.lines.iter().map(line_count).sum();
     let groups = [head, lines, field_count(&tab.top, document)].into_iter().chain(columns);

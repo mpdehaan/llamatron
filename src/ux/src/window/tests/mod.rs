@@ -41,7 +41,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
-use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS, PATTERNS};
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
@@ -51,6 +51,7 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
+use llamatron_strings::labels::MSG_NAME_LABEL;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
 
 use super::*;
@@ -1803,7 +1804,7 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
 
 /// The names of the rows of the page's list, the row that adds one last; none on a page of no list.
 fn page_rows(window: &mut UiWindow) -> Vec<(String, bool)> {
-    let list = shown_details(window).and_then(|page| page.list);
+    let list = shown_details(window).and_then(|page| page.list().cloned());
     let rows = list.map(|list| list.rows).unwrap_or_default();
     rows.iter().map(|row| (row.name().to_string(), row.is_new_item)).collect()
 }
@@ -1867,7 +1868,7 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
 }
 
 /// A clip's patterns stand in a box at least 40 characters wide, room for a long pattern's name, showing eight rows at
-/// once (the user, 2026-12-14).
+/// once (the user, 2026-12-14), as the first column of its Settings, beside its ORDER and PLAYING, under its Name.
 #[test]
 fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
     let mut window = test_window();
@@ -1876,8 +1877,25 @@ fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
         scene: scene_id(&window, TEST_SCENE),
     };
     assert!(window.open(clip));
-    window.session.navigation.trail_mut().top_mut().tab = Some(PATTERNS);
-    let list = shown_details(&mut window).and_then(|page| page.list).expect("the clip's patterns");
+    let page = shown_details(&mut window).expect("the clip's page");
+    let chosen = page.chosen_tab().map(|tab| tab.title.clone());
+    assert_eq!(chosen, Some(tabs::SETTINGS.label()), "the clip opens on its Settings");
+    let with_list = page.groups.iter().position(|group| group.list.is_some());
+    let name_group = page.groups.iter().position(|group| {
+        group
+            .columns
+            .iter()
+            .flat_map(|column| &column.fields)
+            .any(|field| field.label == MSG_NAME_LABEL)
+    });
+    assert!(name_group < with_list, "the Name stands above the list");
+    let headings = |at: usize| {
+        page.groups[at].columns.iter().filter_map(|column| column.heading.clone()).count()
+    };
+    let with_list = with_list.expect("the Settings list the clip's patterns");
+    let order_and_playing = 2;
+    assert_eq!(headings(with_list), order_and_playing, "ORDER and PLAYING follow the list");
+    let list = page.list().cloned().expect("the clip's patterns");
     let widest = list.headings.first().map(|heading| heading.cells).unwrap_or_default();
     let long_name = "a pattern named at forty characters long";
     assert!(widest >= u32::try_from(long_name.len()).unwrap_or(u32::MAX), "{widest} cells");

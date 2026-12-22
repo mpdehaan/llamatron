@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
-//! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's Patterns is drawn landing
+//! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's patterns is drawn landing
 //! before the row under the pointer; every tab of both of a track's pages shows its own rows;
 //! a tab's columns move in blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box,
 //! a drag on a gauge changes its value, a double click on a gauge or a stepped number opens its box, a stepped value
@@ -18,7 +18,7 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_ux::description::details::UiDetailsDescription;
-use llamatron_ux::testing::constants::{ENGINE_FIELD, PATTERNS_TAB, TEST_SCENE, TEST_TRACK};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
@@ -452,7 +452,7 @@ fn first_words(page: &UiDetailsDescription) -> Option<String> {
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let first_row = columns.flat_map(|column| &column.fields).next().map(|field| &field.label);
     let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
-    let first_listed = page.list.iter().flat_map(|list| &list.rows).next();
+    let first_listed = page.list().into_iter().flat_map(|list| &list.rows).next();
     let first_line =
         page.grid.iter().flat_map(|grid| &grid.drawing.lines).find(|line| !line.trim().is_empty());
     first_row
@@ -547,7 +547,7 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// The tests' clip opened from Arrange on its Patterns tab, the sidebar on its Patterns mode: a pattern of the clip's
+/// The tests' clip opened from Arrange on its Settings, which list its patterns, the sidebar on its Patterns mode: a pattern of the clip's
 /// kind it does not play, dragged from the sidebar over the clip's first pattern and not let go, is drawn landing
 /// before that row; ESC puts it back, then Back to Arrange.
 pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(
@@ -565,7 +565,6 @@ pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_th
     let mut cells = arrange.grid().into_iter().flatten().flatten();
     let target = cells.find(|(_, at)| *at == place).map(|(target, _)| target);
     tour.click_place(target.expect("Arrange shows the tests' clip"), DOUBLE_CLICK);
-    tour.click(PATTERNS_TAB);
     tour.press(&[lists::PATTERNS_KEY]);
     let dragged = UiDoorStep::DragOver { from: another.clone(), onto: first.clone() };
     let shown: UiDragShown = tour.ask(&dragged);

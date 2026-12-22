@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The lists a page shows on a tab of its own, as the text UI's: a clip's Patterns and a track's, a scene's or a
-//! clip's More Generators. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
+//! The lists a page shows on a tab: a clip's patterns, the first column of its Settings, and a track's, a scene's or
+//! a clip's More Generators. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
 //! takes it out of the list, and "+ Add" or A adds one, each change the model's operation and one step of the set's
 //! history. A clip adds a pattern it chooses among those of its track's kind, or a new one it names; More Generators
 //! adds one of the generators the set holds.
@@ -10,9 +10,9 @@
 use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::constants::tabs::{MORE_GENERATORS, PATTERNS};
 use llamatron_model::objects::song::clip_patterns::{ADD_TO_CLIP, REMOVE_CLIP_PATTERN};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -52,20 +52,22 @@ impl UiWindow {
     fn page_list(&self, place: Option<&Focus>) -> Option<(UiPageList, Option<usize>)> {
         let page = self.describe_page();
         let UiPageDescription::Details(details) = &*page else { return None };
-        let tab = details.chosen_tab()?.name?;
-        let rows = details.list.iter().flat_map(|list| &list.rows).filter(|row| row.is_item());
+        let rows =
+            details.list().into_iter().flat_map(|list| &list.rows).filter(|row| row.is_item());
         let at = match place {
             Some(Focus::Row(row)) => row.index(rows.map(UiListRow::name)),
             _ => None,
         };
-        let list = match self.page_address() {
-            &PageAddress::Clip { track, scene } if tab == PATTERNS => {
+        let document = &self.session.document;
+        let shown = self.session.navigation.trail().top().shown_list(document.scope())?;
+        let list = match (shown, self.page_address()) {
+            (PageListKind::ClipPatterns, &PageAddress::Clip { track, scene }) => {
                 UiPageList::Patterns(ArrangePlace::Cell { scene, track })
             }
-            address if tab == MORE_GENERATORS => {
-                UiPageList::Generators(address.generator_owner(self.session.document.song())?)
+            (PageListKind::Generators, address) => {
+                UiPageList::Generators(address.generator_owner(document.song())?)
             }
-            _ => return None,
+            (PageListKind::ClipPatterns, _) => return None,
         };
         Some((list, at))
     }
@@ -79,13 +81,23 @@ impl UiWindow {
         self.run_operation(add, Request::new(target));
     }
 
-    /// ENTER or a double click on a row of More Generators: the generator's page opens, the keys on it.
+    /// ENTER or a double click on a row of the page's list: a clip's pattern's page opens over the clip's; a listed
+    /// generator's page opens, the keys on it.
     pub(crate) fn open_listed(&mut self, place: &Focus) {
-        let Some((UiPageList::Generators(holder), Some(at))) = self.page_list(Some(place)) else {
+        let (Some((list, Some(at))), Focus::Row(row)) = (self.page_list(Some(place)), place) else {
             return;
         };
-        if let Some(name) = holder.listed(self.session.document.scope()).get(at).cloned() {
-            self.open_with_keys(PageAddress::Item { mode: SidebarMode::Generators, name });
+        match list {
+            UiPageList::Patterns(_) => {
+                self.open(PageAddress::pattern(row.name()));
+            }
+            UiPageList::Generators(holder) => {
+                let Some(name) = holder.listed(self.session.document.scope()).get(at).cloned()
+                else {
+                    return;
+                };
+                self.open_with_keys(PageAddress::Item { mode: SidebarMode::Generators, name });
+            }
         }
     }
 

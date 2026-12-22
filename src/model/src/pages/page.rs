@@ -16,7 +16,7 @@ use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageField, PageList, PageTab, TabHead};
+use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead};
 use crate::pages::sound_tabs::mixer_tabs;
 use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
@@ -119,6 +119,9 @@ impl Page {
         let mut tabs = Vec::new();
         let mut first_shown = None;
         for source in sources {
+            if source.joins(&mut tabs, object, scope) {
+                continue;
+            }
             if first_shown.is_none() && !matches!(source, TabSource::Drawings(_)) {
                 first_shown = Some(tabs.len());
             }
@@ -223,7 +226,7 @@ pub enum PageHead {
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
 /// those another source of the page places on their own; one of those tabs, where its source stands; the global
 /// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
-/// itself; a tab that is a list of the object's; the tabs a front end draws
+/// itself; a list of the object's, on a tab of its own or joining an earlier one; the tabs a front end draws
 /// the object on, as it stands; a tab for each of the current song's mixers; or the tabs of the instrument the object
 /// is, its settings and each part of its sound, a kit's first voice chosen.
 #[derive(Clone, Copy)]
@@ -260,6 +263,12 @@ impl TabSource {
     fn own_tab_name(&self) -> Option<TabName> {
         let TabSource::OwnTab(own_tab) = self else { return None };
         Some(own_tab.name)
+    }
+
+    /// Whether the source is a list that joins a tab of its name among the tabs given so far, which it then does.
+    fn joins(&self, tabs: &mut [PageTab], object: &PageObject, scope: ReadScope<'_>) -> bool {
+        let TabSource::List(list) = self else { return false };
+        list.joins(tabs, object, scope)
     }
 
     /// The picture the source's tabs carry wherever they stand, rather than their page's: the current song's, the
@@ -319,11 +328,13 @@ struct TabsAsked<'a> {
     kit_voice: usize,
 }
 
-/// A tab that is a list of an object's: its name, its list's heading, the words naming each item the object lists,
-/// and whether the list scrolls in a box of its own.
+/// A list of an object's on a tab: the tab's name, a tab of its own unless an earlier source of the page gives a tab of
+/// that name, which the list then joins as its first column (a clip's patterns on its Settings); what it lists; its
+/// heading; the words naming each item the object lists; and whether the list scrolls in a box of its own.
 #[derive(Clone, Copy)]
 pub struct TabList {
     pub name: TabName,
+    pub kind: PageListKind,
     pub heading: &'static str,
     pub rows: fn(&PageObject, ReadScope<'_>) -> Vec<String>,
     pub is_scrolled: bool,
@@ -332,8 +343,20 @@ pub struct TabList {
 impl TabList {
     /// The tab of the list as the object holds it.
     fn tab(&self, object: &PageObject, scope: ReadScope<'_>) -> PageTab {
+        PageTab { list: Some(self.list(object, scope)), ..PageTab::new(self.name) }
+    }
+
+    /// The list as the object holds it.
+    fn list(&self, object: &PageObject, scope: ReadScope<'_>) -> PageList {
         let rows = (self.rows)(object, scope);
-        let list = PageList { heading: self.heading, rows, is_scrolled: self.is_scrolled };
-        PageTab { list: Some(list), ..PageTab::new(self.name) }
+        let (kind, heading, is_scrolled) = (self.kind, self.heading, self.is_scrolled);
+        PageList { kind, heading, rows, is_scrolled }
+    }
+
+    /// Whether the list joins a tab of its name among the tabs given so far, as its list, which it then does.
+    fn joins(&self, tabs: &mut [PageTab], object: &PageObject, scope: ReadScope<'_>) -> bool {
+        let Some(tab) = tabs.iter_mut().find(|tab| tab.name == self.name) else { return false };
+        tab.list = Some(self.list(object, scope));
+        true
     }
 }

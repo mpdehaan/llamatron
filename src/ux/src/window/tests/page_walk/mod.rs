@@ -395,7 +395,7 @@ fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
         })
         .collect();
     let drawn =
-        (page.list.is_some(), page.grid.is_some(), page.table.is_some(), page.sections.len());
+        (page.list().is_some(), page.grid.is_some(), page.table.is_some(), page.sections.len());
     format!("{kind:?} {labels:?} {chosen:?} {fields:?} {drawn:?}")
 }
 
@@ -426,8 +426,8 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &PageAddress) {
         return;
     }
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
-    let has_fields = !page.groups.is_empty() || page.table.is_some();
-    if page.grid.is_some() || (!has_fields && page.list.is_none()) {
+    let has_fields = page.fields().next().is_some();
+    if page.grid.is_some() || (!has_fields && page.list().is_none()) {
         walk.problem("a track's tab is drawn in characters");
     }
 }

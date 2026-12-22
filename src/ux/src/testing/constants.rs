@@ -4,7 +4,7 @@
 //! The names the tests find things by on the tests' set.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::{MSG_KIND_LABEL, MSG_PATTERNS_LABEL};
+use llamatron_strings::text::labels::MSG_KIND_LABEL;
 use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
@@ -14,8 +14,6 @@ pub const TEST_SET: &str =
 /// A track's and a scene's names on the tests' set's Arrange, which the tests put the cursor on.
 pub const TEST_TRACK: &str = "chords";
 pub const TEST_SCENE: &str = "intro";
-/// A clip's page's tab of the patterns it plays.
-pub const PATTERNS_TAB: &str = MSG_PATTERNS_LABEL;
 /// The name the set's own page shows: its caption.
 pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 /// The field of a track's Instrument page that chooses what makes its sound.

@@ -61,7 +61,7 @@ use crate::pages::page::{
     TabList, TabSource,
 };
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageField, PageRow, PageTab};
+use crate::pages::page_tab::{PageField, PageListKind, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
 use crate::pages::sound_tabs::part_tabs;
 
@@ -112,14 +112,14 @@ pub static SCENE_PAGE: Page = Page::new(
     Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 
-/// A clip's: the patterns it plays, its own tabs with its name at the top of the first, the generators built into it,
-/// then the generators it lists.
+/// A clip's: its own tabs with its name at the top of the first, its Settings, whose first column is the patterns it
+/// plays, the generators built into it, then the generators it lists.
 pub static CLIP_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Arrange, caption: PageCaption::Filled(clip_caption) },
     PageHead::Nothing,
     PageTabs::new(&[
-        TabSource::List(CLIP_PATTERNS),
         TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
+        TabSource::List(CLIP_PATTERNS),
         TabSource::Generators,
         TabSource::List(LISTED_GENERATORS),
     ]),
@@ -207,14 +207,16 @@ pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName:
 /// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.
 const LISTED_GENERATORS: TabList = TabList {
     name: tabs::MORE_GENERATORS,
+    kind: PageListKind::Generators,
     heading: labels::MSG_GENERATORS_FIELD_LABEL,
     rows: listed_generators,
     is_scrolled: false,
 };
 
-/// A clip's Patterns tab: the patterns it plays, in its list's order.
+/// The first column of a clip's Settings tab: the patterns it plays, in its list's order.
 const CLIP_PATTERNS: TabList = TabList {
-    name: tabs::PATTERNS,
+    name: tabs::SETTINGS,
+    kind: PageListKind::ClipPatterns,
     heading: labels::MSG_PATTERNS_LABEL,
     rows: clip_patterns,
     is_scrolled: true,

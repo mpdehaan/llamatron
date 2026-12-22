@@ -13,6 +13,11 @@ use ts_rs::TS;
 use crate::lights::UiLightId;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
+/// The lines over a list's rows: a heading row; or, over a list scrolling in a box, its title, the blank line under it
+/// and the blank line at the top inside the box, as the page draws them.
+const LIST_HEADING_LINES: u32 = 1;
+const BOXED_LIST_TITLE_LINES: u32 = 3;
+
 /// A list: its columns' headings and widths, its rows, how many rows its box shows where it scrolls inside one, the
 /// cursor's row, and the row marked as the one chosen now, such as a picker's current choice.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -67,6 +72,23 @@ impl UiListDescription {
             new_row.is_new_item = true;
         }
         list
+    }
+
+    /// The lines the list takes on a page: those above its first row, then its rows, or as many as its box shows.
+    pub fn lines(&self) -> u32 {
+        let rows = u32::try_from(self.rows.len()).unwrap_or(u32::MAX);
+        self.lines_above_rows() + self.shown_rows.unwrap_or(rows)
+    }
+
+    /// The lines over the list's first row: none where its columns have no titles; else its heading row, or where it
+    /// scrolls in a box, its title, the blank line under it and the blank line inside the box.
+    pub fn lines_above_rows(&self) -> u32 {
+        let has_titles = self.headings.iter().any(|heading| !heading.title.is_empty());
+        match (has_titles, self.shown_rows) {
+            (false, _) => 0,
+            (true, None) => LIST_HEADING_LINES,
+            (true, Some(_)) => BOXED_LIST_TITLE_LINES,
+        }
     }
 
     /// The target of the row at a place in the list.

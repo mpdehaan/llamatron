@@ -5,7 +5,6 @@
 //! scene's or a clip's page; up and down a page's rows and the sidebar's list.
 
 use llamatron_model::commands::command::Command;
-use llamatron_model::constants::tabs::PATTERNS;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -37,7 +36,7 @@ pub enum UiPageMove {
     Act(Focus, Command),
     /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
     AddRow,
-    /// The cursor goes to a row of the page's list, which opens what it lists, as a generator on More Generators.
+    /// The cursor goes to a row of the page's list, which opens what it lists, as a clip's pattern or a generator.
     OpenRow(Focus),
     /// The cursor stays on a row of the page's list, which is taken out of it.
     RemoveRow(Focus),
@@ -180,27 +179,21 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
     Some(UiPageMove::Pick(name.clone(), choices.clone()))
 }
 
-/// What a row of a page's list does when pressed: the row that adds one adds there, a row of a clip's list of
-/// patterns opens its pattern, and any other row opens what it lists; nothing for any other place.
+/// What a row of a page's list does when pressed: the row that adds one adds there, and any other row opens what it
+/// lists; nothing for any other place.
 pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
-    let name = match place {
-        Focus::NewItem => return adding_row(details),
-        Focus::Row(row) => row.name(),
-        _ => return UiPageMove::Nothing,
-    };
-    let is_patterns = details.chosen_tab().is_some_and(|tab| tab.name == Some(PATTERNS));
-    if !details.places().into_iter().any(|(_, listed)| listed == *place) {
-        UiPageMove::Nothing
-    } else if is_patterns {
-        UiPageMove::Open(PageAddress::pattern(name))
-    } else {
-        UiPageMove::OpenRow(place.clone())
+    match place {
+        Focus::NewItem => adding_row(details),
+        Focus::Row(_) if details.places().into_iter().any(|(_, listed)| listed == *place) => {
+            UiPageMove::OpenRow(place.clone())
+        }
+        _ => UiPageMove::Nothing,
     }
 }
 
 /// The row that adds to the page's list, where it has one, which A presses from anywhere on the page.
 pub fn adding_row(details: &UiDetailsDescription) -> UiPageMove {
-    let mut rows = details.list.iter().flat_map(|list| &list.rows);
+    let mut rows = details.list().into_iter().flat_map(|list| &list.rows);
     if rows.any(|row| row.is_new_item) {
         UiPageMove::AddRow
     } else {

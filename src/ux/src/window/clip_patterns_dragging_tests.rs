@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The mouse on a clip's Patterns, as a person uses it: a pattern dragged from the sidebar goes in where it is let go,
+//! The mouse on a clip's patterns, the first column of its Settings, as a person uses it: a pattern dragged from the sidebar goes in where it is let go,
 //! and a row dragged along the list moves there, the bar showing where while it is carried; each drop one undo step.
 
 use std::path::Path;
@@ -14,7 +14,7 @@ use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::text::labels::{PageName, MSG_PATTERNS_LABEL, MSG_USER_TAB};
+use llamatron_strings::text::labels::{PageName, MSG_USER_TAB};
 
 use crate::testing::constants::{
     KIT_ON_MELODIC_REFUSED, KIT_TRACK, TEST_SCENE, TEST_SET, TEST_TRACK,
@@ -31,7 +31,7 @@ const ROWS_TO_MOVE_ALONG: usize = 3;
 
 /// The rows of the page's list, the row that adds one left out.
 fn listed(reader: &UiDescriptionReader) -> Vec<String> {
-    let rows = reader.details().and_then(|page| page.list.as_ref()).map(|list| list.rows.clone());
+    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
     let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
     rows.map(|row| row.name().to_string()).collect()
 }
@@ -45,7 +45,8 @@ fn row(name: &str) -> Focus {
     Focus::Row(ListRowId::new(name))
 }
 
-/// The reader on the tests' clip's page, its Patterns tab shown and the sidebar showing the patterns; the patterns of
+/// The reader on the tests' clip's page, which opens on the Settings that list its patterns, the sidebar showing the
+/// patterns; the patterns of
 /// the clip's track's kind it does not play, and the pattern the kit track's clip plays, by name.
 fn on_clips_patterns() -> (UiDescriptionReader, Vec<String>, String) {
     let mut reader = UiDescriptionReader::new();
@@ -56,7 +57,6 @@ fn on_clips_patterns() -> (UiDescriptionReader, Vec<String>, String) {
     let kit = kit.expect("the kit track plays on the tests' scene");
     let of_its_kind = patterns_for_track(reader.window().session.document.scope(), track);
     assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_PATTERNS_LABEL, UiClickCount::Single));
     assert!(reader.click_mode(PageName::PATTERNS));
     let played = listed(&reader);
     let others = of_its_kind.into_iter().filter(|name| !played.contains(name)).collect();

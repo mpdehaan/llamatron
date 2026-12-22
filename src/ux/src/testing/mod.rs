@@ -489,7 +489,7 @@ impl UiDescriptionReader {
         };
         let mut lines: Vec<String> = self.caption().into_iter().collect();
         lines.extend(details.tabs.labels.iter().map(|tab| tab.title.clone()));
-        let rows = details.list.iter().flat_map(|list| &list.rows);
+        let rows = details.list().into_iter().flat_map(|list| &list.rows);
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
         lines.extend(details.grid.iter().flat_map(|grid| grid.drawing.lines.iter().cloned()));

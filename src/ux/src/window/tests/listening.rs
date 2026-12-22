@@ -119,7 +119,6 @@ impl UiPlayedPattern {
         window.show_arrange();
         assert!(window.open(PageAddress::Clip { track, scene: self.scene }), "the clip opens");
         let top = window.session.navigation.trail_mut().top_mut();
-        top.tab = Some(PATTERNS);
         top.cursor = Some(Focus::Row(ListRowId::new(&self.pattern)));
         window.perform(key(Key::Enter));
         assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "ENTER opens it");

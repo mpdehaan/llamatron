@@ -150,7 +150,7 @@ impl UiWindow {
     /// Whether a field of the page has no field under it, so that Down from it goes into the drawing.
     fn is_lowest(&self, field: &FieldId) -> bool {
         let UiPageDescription::Details(details) = &*self.describe_page() else { return false };
-        field_toward(details, field, Key::Down).is_none()
+        field_toward(details, &Focus::Field(field.clone()), Key::Down).is_none()
     }
 
     /// The lowest field over the drawing, the leftmost of them, where Up from the drawing's top goes; none on a page

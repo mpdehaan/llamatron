@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The arrows from every field of a tab: Up and Down the next field of its own column where there is one; Left and
 //! Right the nearest field on its own line that way, where a column that way has one there (an effect's choice standing
-//! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, or the
-//! field itself past the band's first or last column. No place stands for two targets.
+//! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, a row
+//! of the band's list left of its first column where it has one, as a clip's patterns, or the field itself past the
+//! band's first or last column. No place stands for two targets.
 
 use std::collections::VecDeque;
 
@@ -70,8 +71,11 @@ fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> O
     let every = |each: &UiColumnDescription| {
         (0..each.fields.len()).filter_map(|row| place(each, row)).collect()
     };
-    let beside = |by: Option<usize>| {
-        by.and_then(|by| columns.get(by)).map_or_else(|| vec![from.clone()], every)
+    let listed = || group.list.iter().flat_map(|list| list.places()).map(|(_, row)| row).collect();
+    let beside = |by: Option<usize>| match by.and_then(|by| columns.get(by)) {
+        Some(each) => every(each),
+        None if by.is_none() && group.list.is_some() => listed(),
+        None => vec![from.clone()],
     };
     Some(match key {
         Key::Left => columns[..at]

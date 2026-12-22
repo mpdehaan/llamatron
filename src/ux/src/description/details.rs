@@ -27,7 +27,7 @@ use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; its tabs; and what the chosen tab
-/// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
+/// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them; the marks at
 /// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
@@ -37,7 +37,6 @@ use crate::window::targets::UiTargetId;
 pub struct UiDetailsDescription {
     pub color: PageGroup,
     pub opening: Option<UiDrawing>,
-    pub list: Option<UiListDescription>,
     pub grid: Option<UiDrawing>,
     pub sections: Vec<UiPageSection>,
     pub closing: Option<UiDrawing>,
@@ -73,7 +72,6 @@ impl UiDetailsDescription {
         UiDetailsDescription {
             color,
             opening: None,
-            list: None,
             grid: None,
             sections: Vec::new(),
             closing: None,
@@ -89,8 +87,9 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it stands for, top to bottom: the tabs, the list's rows, the fields, group
-    /// by group and column by column, then the sections, and last the drawing that holds its own cursor.
+    /// Every target with the place it stands for, top to bottom: the tabs; group by group, the rows of the group's
+    /// list, then its fields column by column; the table's fields; then the sections, and last the drawing that holds
+    /// its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let mut places: Vec<(UiTargetId, Focus)> = self
             .tabs
@@ -98,11 +97,14 @@ impl UiDetailsDescription {
             .iter()
             .filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?))))
             .collect();
-        places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
-        let fields = self.fields();
-        places.extend(
-            fields.filter_map(|field| Some((field.target, Focus::Field(field.id()?.clone())))),
-        );
+        let field_place =
+            |field: &UiFieldDescription| Some((field.target, Focus::Field(field.id()?.clone())));
+        for group in &self.groups {
+            places.extend(group.list.as_ref().map(UiListDescription::places).unwrap_or_default());
+            let fields = group.columns.iter().flat_map(|column| &column.fields);
+            places.extend(fields.filter_map(field_place));
+        }
+        places.extend(self.table.iter().flat_map(UiFieldTable::cells).filter_map(field_place));
         places.extend(
             self.sections
                 .iter()
@@ -131,6 +133,11 @@ impl UiDetailsDescription {
         columns
             .flat_map(|column| &column.fields)
             .chain(self.table.iter().flat_map(UiFieldTable::cells))
+    }
+
+    /// The tab's list, standing first in its column group, such as a clip's patterns; none on a tab of no list.
+    pub fn list(&self) -> Option<&UiListDescription> {
+        self.groups.iter().find_map(|group| group.list.as_ref())
     }
 
     /// The field of an identity.
@@ -205,10 +212,12 @@ pub struct UiTabBoxMeasure {
     pub rows: u32,
 }
 
-/// Columns side by side, in the style of their group.
+/// Columns side by side, in the style of their group, the first of them a list where the group has one, such as a
+/// clip's patterns before its ORDER and PLAYING.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnGroupDescription {
+    pub list: Option<UiListDescription>,
     pub columns: Vec<UiColumnDescription>,
     pub style: UiGroupStyle,
 }
@@ -225,7 +234,7 @@ pub enum UiGroupStyle {
 impl UiColumnGroupDescription {
     /// Columns side by side, as a settings page's.
     pub fn new(columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
-        UiColumnGroupDescription { columns, style: UiGroupStyle::Columns }
+        UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
     }
 
     /// The lines of a header's fields, top to bottom: each column's field at each place.

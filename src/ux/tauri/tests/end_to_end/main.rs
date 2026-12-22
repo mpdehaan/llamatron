@@ -53,7 +53,7 @@ use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::list::UiListRow;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
-use llamatron_ux::testing::constants::{ENGINE_FIELD, PATTERNS_TAB, TEST_SCENE, TEST_TRACK};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
@@ -173,8 +173,7 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
 pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
-    assert!(reader.click(PATTERNS_TAB, UiClickCount::Single), "the clip has a Patterns tab");
-    let rows = reader.details().and_then(|page| page.list.clone()).map(|list| list.rows);
+    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
     let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
     let played: Vec<String> = rows.map(|row| row.name().to_string()).collect();
     assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");

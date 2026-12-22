@@ -18,7 +18,6 @@ use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome};
-use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
@@ -29,6 +28,7 @@ use llamatron_model::objects::song::clip_patterns::{
 };
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::page_tab::PageListKind;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_strings::named;
@@ -313,11 +313,11 @@ impl SetSession {
         Some(self.checked_landing(DragPlace::Page(over), kind, Ok(edit)))
     }
 
-    /// The cell of the clip whose Patterns the page on top shows; none on any other page or tab.
+    /// The cell of the clip whose list of patterns the page on top shows; none on any other page or tab.
     fn shown_clip_list(&self) -> Option<ArrangePlace> {
         let visit = self.navigation.trail().top();
         let PageAddress::Clip { track, scene } = visit.address else { return None };
-        let is_shown = visit.shown_tab(self.document.scope()) == Some(tabs::PATTERNS);
+        let is_shown = visit.shown_list(self.document.scope()) == Some(PageListKind::ClipPatterns);
         is_shown.then_some(ArrangePlace::Cell { scene, track })
     }
 

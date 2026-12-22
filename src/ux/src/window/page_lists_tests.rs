@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's Patterns and a holder's More Generators as a person uses them: "+ Add" and A add, ENTER opens, `Bksp` takes
+//! A clip's patterns on its Settings and a holder's More Generators as a person uses them: "+ Add" and A add, ENTER opens, `Bksp` takes
 //! out, each undone as one step; and a double click on a field does what ENTER does there.
 
 use std::path::Path;
@@ -12,8 +12,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_PATTERNS_LABEL,
-    MSG_USER_TAB,
+    MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_USER_TAB,
 };
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTION};
 
@@ -43,7 +42,7 @@ const REPEATED_AGAIN_ROW: usize = 2;
 
 /// The rows of the page's list, the row that adds one left out.
 fn listed(reader: &UiDescriptionReader) -> Vec<String> {
-    let rows = reader.details().and_then(|page| page.list.as_ref()).map(|list| list.rows.clone());
+    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
     let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
     rows.map(|row| row.name().to_string()).collect()
 }
@@ -52,11 +51,10 @@ fn undo(reader: &mut UiDescriptionReader) {
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
 }
 
-/// The reader on the tests' clip's page, its Patterns tab shown.
+/// The reader on the tests' clip's page, which opens on the Settings that list its patterns.
 fn on_clips_patterns() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_PATTERNS_LABEL, UiClickCount::Single));
     reader
 }
 

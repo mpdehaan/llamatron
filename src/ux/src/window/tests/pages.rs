@@ -22,9 +22,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NO_DRAWS_CONFIGURED,
-    MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL,
+    MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
+    MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB,
+    MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -558,23 +558,45 @@ fn a_shapes_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     assert_eq!(counts.last(), Some(&LONGEST_BARS), "{counts:?}");
 }
 
+/// A clip's page opens on its Settings, which list its patterns as their first column under its Name (UX-98): Down
+/// from the tab reaches the Name and then the first pattern, Right goes on to the fields beside the list and Left back
+/// to it, ENTER opens the pattern, and ESC from the pattern comes back to the clip on that pattern's row.
 #[test]
-fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
+fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let tabs: Vec<String> = reader
         .details()
         .map(|details| details.tabs.labels.iter().map(|tab| tab.title.clone()).collect())
         .unwrap_or_default();
-    assert_eq!(tabs.first().map(String::as_str), Some("Patterns"));
-    assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));
-    assert_eq!(reader.chosen_tab(), Some("Patterns"));
-    assert_eq!(reader.cursor(), Some(reader.tab_place("Patterns")));
+    let settings = "Settings";
+    assert_eq!(tabs.first().map(String::as_str), Some(settings));
+    assert!(!tabs.iter().any(|tab| tab == "Patterns"), "no Patterns tab: {tabs:?}");
+    assert_eq!(reader.chosen_tab(), Some(settings));
+    assert_eq!(reader.cursor(), Some(reader.tab_place(settings)));
     reader.press(Key::Down);
-    let first_pattern = "stabs";
-    assert_eq!(reader.cursor(), Some(Focus::Row(ListRowId::new(first_pattern))));
+    let on_field = match reader.cursor() {
+        Some(Focus::Field(id)) => reader.details().and_then(|page| page.field(&id).cloned()),
+        _ => None,
+    };
+    let label = on_field.map(|field| field.label);
+    assert_eq!(label.as_deref(), Some(MSG_NAME_LABEL), "Down reaches the Name");
+    reader.press(Key::Down);
+    let stabs = "stabs";
+    let first_pattern = Focus::Row(ListRowId::new(stabs));
+    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "then the first pattern");
+    reader.press(Key::Down);
+    assert_eq!(reader.cursor(), Some(Focus::NewItem), "Down goes along the list");
+    reader.press(Key::Up);
+    reader.press(Key::Right);
+    assert!(matches!(reader.cursor(), Some(Focus::Field(_))), "Right reaches the fields beside");
+    reader.press(Key::Left);
+    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "Left comes back to the list");
     reader.press(Key::Enter);
     assert_eq!(reader.caption().as_deref(), Some("PATTERN: stabs"));
+    reader.press(Key::Escape);
+    assert_eq!(reader.chosen_tab(), Some(settings), "ESC comes back to the clip's Settings");
+    assert_eq!(reader.cursor(), Some(first_pattern), "on the pattern's row");
 }
 
 /// The key that opens what the cursor stands on, J.
@@ -582,7 +604,7 @@ const JUMP: Key = Key::Character('j');
 
 /// The patterns a clip's page lists, by their names.
 fn listed_patterns(reader: &UiDescriptionReader) -> Vec<String> {
-    let rows = reader.details().and_then(|page| page.list.clone()).map(|list| list.rows);
+    let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
     let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
     rows.map(|row| row.name().to_string()).collect()
 }
@@ -655,6 +677,8 @@ fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let clip = reader.window().page_address().clone();
+    // Down from the Settings tab reaches the clip's Name, and Down again its first pattern.
+    reader.press(Key::Down);
     reader.press(Key::Down);
     let on_row = reader.cursor();
     let pattern = listed_patterns(&reader).first().cloned().expect("the clip plays a pattern");

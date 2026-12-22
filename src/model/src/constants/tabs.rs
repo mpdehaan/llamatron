@@ -57,11 +57,9 @@ pub const SHAPES_GENERATOR: TabName =
     TabName::new("shapes_generator", shapes::MSG_LABEL).with_icon(Icon::Curve);
 pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL).with_icon(Icon::Clock);
 
-/// The tabs that are lists: a track's, a scene's and a clip's More Generators, and a clip's Patterns.
+/// The tab that is a list: a track's, a scene's and a clip's More Generators.
 pub const MORE_GENERATORS: TabName =
     TabName::new("more_generators", labels::MSG_USER_TAB).with_icon(Icon::Ellipsis);
-pub const PATTERNS: TabName =
-    TabName::new("patterns", labels::MSG_PATTERNS_LABEL).with_icon(Icon::Table);
 
 /// The tabs of a pattern's page that draw it, before its own Details.
 pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon::Steelpan);

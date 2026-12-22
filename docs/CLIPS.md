@@ -9,17 +9,18 @@ change how they play there without changing the patterns.
 
 On Arrange, double click a clip, or press `ENTER` on it. The path above the
 page names the clip by its track and its scene after the llama, such as
-`Clip for (Track: chords, Scene: intro)`. Its tabs start with the clip's patterns and
-its settings.
+`Clip for (Track: chords, Scene: intro)`. The page opens on its Settings tab.
 
-**Patterns tab**
+**Settings tab**
 
-![The Patterns tab of a clip's page](screenshots/clip_patterns.png)
+Under the clip's Name, the PATTERNS list stands first, with the ORDER and
+PLAYING settings beside it. Left and Right move between the list and the
+settings. Up and Down move along the list.
 
 | Key | What it does |
 | --- | --- |
 | `ENTER` on `+ Add` | Adds an existing pattern of the track's kind, or a new blank one by the name typed |
-| `ENTER` or `J` | Opens the pattern |
+| `ENTER` or `J` | Opens the pattern. `ESC` comes back to the clip on the pattern's row. |
 | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
 | `L` | Listens to the clip, over and over, until `L` is pressed again |
 
@@ -37,8 +38,6 @@ pattern back.
 The Listen and Stop buttons under the tabs do the same as `L`. Listen plays
 the clip as it sounds in its scene. If no track of the song can sound, it
 plays through FluidSynth.
-
-**Settings tab**
 
 | Setting | What it does |
 | --- | --- |
