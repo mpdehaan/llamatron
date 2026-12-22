@@ -139,14 +139,14 @@ last chorus.
 
 A solo guitar showpiece with picked runs, bends, dives, a fast study and tapped
 arpeggios. A progression moves the study's chords. The tremolo picking uses a
-Ratchet of 4, and the Drift generator raises it. An Arpeggiator plays the tapped
-arpeggios. The opening run returns at the end.
+Ratchet of 4 and climbs twice, the second time higher. An Arpeggiator plays the
+tapped arpeggios. The opening run returns at the end.
 
 [`examples/by_genre/rock/volcano.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/volcano.yml) · E minor · 100 BPM · 1:36 · 11 scenes · 5 tracks
 
-| FluidSynth | chords | arps | ratchets | "More Generators" | ties | tempo changes | progressions |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| FluidSynth | chords | arps | ratchets | ties | tempo changes | progressions |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="why_say_it_again"></a>
 ## New Wave: `why_say_it_again.yml`

@@ -35,12 +35,11 @@ pub(crate) struct History {
     redo: Vec<Snapshot>,
 }
 
-const SETLIST_SECTIONS: [&str; 13] = [
+const SETLIST_SECTIONS: [&str; 12] = [
     file_format::SetSectionWords::SCALES,
     file_format::SetSectionWords::PATTERNS,
     generators::ARPS,
     generators::CHORDS,
-    generators::DRIFTS,
     generators::ACCOMPANIMENTS,
     generators::HOCKETS,
     generators::MUSICIANS,

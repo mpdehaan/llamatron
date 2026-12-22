@@ -46,12 +46,12 @@ fn the_generators_order_lists_its_steps_then_the_rest_and_a_move_or_a_sort_write
     let (first, second, third) = ("first", "second", "third");
     let none = || Data::Map(Vec::new());
     let arps = Data::map_of(vec![(first, none()), (second, none())]);
-    let drifts = Data::map_of(vec![(third, none())]);
-    let order = Data::List(vec![order_step(generators::DRIFT, third)]);
+    let timings = Data::map_of(vec![(third, none())]);
+    let order = Data::List(vec![order_step(generators::TIMING, third)]);
     let data = Data::map_of(vec![
         (GENERATOR_ORDER.name(), order),
         (generators::ARPS, arps),
-        (generators::DRIFTS, drifts),
+        (generators::TIMINGS, timings),
     ]);
     let mut set = Setlist::from_data(&data).expect("a set of generators reads");
     let names = |set: &Setlist| set.listed_names(generators::ARPS);
@@ -63,7 +63,7 @@ fn the_generators_order_lists_its_steps_then_the_rest_and_a_move_or_a_sort_write
     let steps = set.own(&GENERATOR_ORDER).and_then(|order| order.as_list().map(<[Data]>::len));
     assert_eq!(steps, Some(names(&set).len()), "the order names every generator once moved");
     assert_eq!(set.items(generators::ARPS)[0].0, first, "the section itself stays as written");
-    assert_eq!(set.perform(generators::DRIFTS, ListActionRequest::Sort), Ok(true));
+    assert_eq!(set.perform(generators::TIMINGS, ListActionRequest::Sort), Ok(true));
     assert_eq!(names(&set), [first, second, third]);
 }
 

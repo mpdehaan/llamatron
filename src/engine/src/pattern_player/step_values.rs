@@ -125,7 +125,7 @@ impl BorrowedScale {
 }
 
 /// The scale type a set writes by a name, capitals and spaces aside, or the refusal of a name that is none.
-pub(super) fn scale_type_written(written: &str) -> Rendered<ScaleType> {
+fn scale_type_written(written: &str) -> Rendered<ScaleType> {
     let name = written.trim().to_uppercase().replace(' ', "_");
     ScaleType::named(&name)
         .ok_or_else(|| refused(errors::ERR_NO_SUCH_SCALE_TYPE, &[(fill::KIND, &written)]))

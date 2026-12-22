@@ -70,6 +70,5 @@ pub enum Icon {
     Volume,
     Wand,
     Water,
-    Wind,
     Wrench,
 }

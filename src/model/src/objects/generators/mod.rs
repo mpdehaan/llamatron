@@ -8,7 +8,6 @@ pub mod accompaniment;
 pub mod arp;
 pub mod chords;
 pub mod constants;
-pub mod drift;
 pub mod hocket;
 pub mod musician;
 pub mod new_generator;
@@ -30,20 +29,15 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, named};
 
 use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use crate::kinds::checked::CheckedKind;
-use crate::kinds::length::LengthKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
-use crate::objects::choices::time_lengths::{over_lengths, IN_BARS};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::ids::TrackId;
-use crate::objects::row_choices::{in_name_order, scale_choices};
-use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::schema::validation::{check_track_id, Blank, KnownNames};
 
@@ -57,10 +51,6 @@ pub static RESTART: Setting<ChoiceKind<GeneratorRestart>> = Setting::new(
     labels::MSG_RESTART_LABEL,
     ChoiceKind::named(GENERATOR_RESTART_NAMES),
 );
-/// How long one step of the generator lasts, a Drift's trigger or a chord of a Chords' progression, in bars (3326, the
-/// user); left out, a bar.
-pub static EVERY: Setting<LengthKind> =
-    Setting::optional(generators::EVERY, labels::MSG_EVERY_LABEL, IN_BARS);
 /// The track whose chords the generator follows; left out, none.
 pub static CHORDS_FROM: Setting<CheckedKind<TrackId>> =
     followed_track(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL);
@@ -92,25 +82,17 @@ pub(crate) fn followed_track_entry(
         .none_labeled(marks::MSG_NONE_SHOWN)
 }
 
-/// How long one step of the generator lasts, in whole notes at a bar's length: a bar where it is left out.
-pub fn every(generator: &GeneratorSettings, bar: Rational) -> Rational {
-    generator.own(&EVERY).map_or(bar, |every| EVERY.kind().to_whole_notes(every, bar))
-}
-
-/// Where a generator stands: the set's own, or built into a track, a scene or a clip; and the set's scales, in name
-/// order, which a drift's Scale names.
+/// Where a generator stands: the set's own, or built into a track, a scene or a clip; and the tracks it may follow.
 pub struct GeneratorSettingsContext {
     pub is_built_in: bool,
-    pub scales: Vec<LabeledChoice>,
     pub tracks: Vec<LabeledChoice>,
 }
 
 impl GeneratorSettingsContext {
     /// A generator of a set, the set's own, played in a song whose tracks it may follow.
-    pub fn new(set: &Setlist, song: Option<&Song>) -> GeneratorSettingsContext {
+    pub fn new(song: Option<&Song>) -> GeneratorSettingsContext {
         GeneratorSettingsContext {
             is_built_in: false,
-            scales: in_name_order(scale_choices(set)),
             tracks: song.map_or_else(Vec::new, |song| song.track_choices(|_| true)),
         }
     }
@@ -119,19 +101,6 @@ impl GeneratorSettingsContext {
 /// Its Enabled's entry: on where left out for a generator of the set, off for a built-in one.
 pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(&ENABLED).defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
-}
-
-/// Its Every's entry, offering the lengths in bars but the bar it takes where left out, with the length it holds.
-pub(crate) fn every_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
-    ObjectSetting::of(&EVERY).offering_around(every_lengths).none_labeled(marks::MSG_ONE_BAR_SHOWN)
-}
-
-/// The lengths in bars an Every is chosen from, with the length held among them, but the bar it takes where left out.
-fn every_lengths(held: Option<&str>) -> Vec<LabeledChoice> {
-    let one_bar = Rational::whole(1).to_string();
-    let mut choices = over_lengths(held);
-    choices.retain(|choice| choice.value.choice_text().as_deref() != Some(one_bar.as_str()));
-    choices
 }
 
 /// A generator's settings, held in its store by its kind's declarations.

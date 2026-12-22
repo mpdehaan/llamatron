@@ -10,6 +10,7 @@
 use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -18,9 +19,10 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::Rational;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, TemplateValue};
+use llamatron_strings::{errors, labels, marks, TemplateValue};
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
@@ -28,11 +30,13 @@ use crate::file::constants::file_format::{
     SetSectionWords, StatementPart, TrackWords,
 };
 use crate::kinds::checked::CheckedDataKind;
+use crate::kinds::length::LengthKind;
+use crate::objects::choices::time_lengths::{over_lengths, IN_BARS};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::progression::{progression_of, ProgressionChord};
 use crate::objects::generators::{
-    enabled_entry, every_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext,
-    CHORDS_FROM, EVERY, RESTART,
+    enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+    RESTART,
 };
 use crate::objects::pattern::rows::{plain_data, Plain};
 use crate::objects::track::settings::octave;
@@ -335,6 +339,10 @@ fn check_tensions_row(
         .is_some_and(|values| values.iter().all(|item| item.is_null() || is_tensions(item)));
     refused_unless(fits, errors::ERR_BAD_PROGRESSION_TENSIONS, || as_value_of(value))
 }
+
+/// How long each chord of its progression lasts, in bars (3326, the user); left out, a bar.
+pub static EVERY: Setting<LengthKind> =
+    Setting::optional(generators::EVERY, labels::MSG_EVERY_LABEL, IN_BARS);
 /// The chord an Auto chord builds on each note, each shown by its name; from the scale where left out.
 pub static AUTO_CHORD: Setting<ChoiceKind<AutoChordKind>> =
     Setting::new(PatternRowWords::CHORD, MSG_CHORD_LABEL, ChoiceKind::named(AUTO_CHORD_NAMES));
@@ -361,6 +369,19 @@ pub static ROOT_IN_BASS: Setting<FlagKind> =
 /// The progression's chords, each with what it names; the first degree alone where it names none.
 pub fn progression(chords: &GeneratorSettings) -> Vec<ProgressionChord> {
     progression_of(|setting| chords.own(setting))
+}
+
+/// How long each chord of its progression lasts, in whole notes at a bar's length: a bar where it is left out.
+pub fn every(chords: &GeneratorSettings, bar: Rational) -> Rational {
+    chords.own(&EVERY).map_or(bar, |every| EVERY.kind().to_whole_notes(every, bar))
+}
+
+/// The lengths in bars an Every is chosen from, with the length held among them, but the bar it takes where left out.
+fn every_lengths(held: Option<&str>) -> Vec<LabeledChoice> {
+    let one_bar = Rational::whole(1).to_string();
+    let mut choices = over_lengths(held);
+    choices.retain(|choice| choice.value.choice_text().as_deref() != Some(one_bar.as_str()));
+    choices
 }
 
 /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
@@ -428,7 +449,10 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&SCALES),
         ObjectSetting::of(&QUALITIES),
         ObjectSetting::of(&TENSIONS),
-        every_entry().when(plays_a_progression),
+        ObjectSetting::of(&EVERY)
+            .offering_around(every_lengths)
+            .none_labeled(marks::MSG_ONE_BAR_SHOWN)
+            .when(plays_a_progression),
         followed_track_entry(&CHORDS_FROM).when(follows_a_progression),
         ObjectSetting::of(&AUTO_CHORD).when(builds_auto_chords),
         ObjectSetting::of(&NOTE_ON_TOP).when(builds_auto_chords),

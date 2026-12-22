@@ -124,8 +124,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if !resets.is_empty() && self.scene.first_play {
             self.registers.as_clip_starts(&resets);
         }
-        // A clip played to count its draws grabs nothing, hears no drift, and runs through no generator or shape, none of which
-        // changes what its steps draw or how long it lasts.
+        // A clip played to count its draws grabs nothing and runs through no generator or shape, none of which changes what
+        // its steps draw or how long it lasts.
         let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
         let grab = match grab_track {
             Some(other) => self.realizer.grab_source(self.scene, self.track, other)?,
@@ -140,7 +140,6 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             pattern_cache: self.realizer.pattern_cache(),
         })
         .grabbing(scale, grab)
-        .hearing(if counting { None } else { self.realizer.hearing(self.scene, self.track)? })
         .redrawing(self.realizer.redrawing());
         // A looping clip that a step of its pattern can stop is never cut to its scene nor made to fill it.
         let looping = self.realizer.fills_its_scene(self.scene, self.track);
@@ -332,11 +331,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     Generator::Timing(timing.without_glide())
                 }
             }
-            // A shape works on the finished clip, a Hocket deals its notes out as the clip is finished and a drift is
-            // heard by the clip's steps: none of them runs as a step of the clip's generators.
-            GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => {
-                return Ok(None)
-            }
+            // A shape works on the finished clip and a Hocket deals its notes out as the clip is finished: neither runs as
+            // a step of the clip's generators.
+            GeneratorKind::Shapes | GeneratorKind::Hocket => return Ok(None),
             GeneratorKind::Arp => {
                 let seed =
                     self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;

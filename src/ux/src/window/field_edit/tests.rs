@@ -15,8 +15,8 @@ use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::generators::chords::EVERY;
 use llamatron_model::objects::generators::shapes::SWELL;
-use llamatron_model::objects::generators::EVERY;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::scene::settings::{ARTICULATE, DENSITY};
@@ -33,7 +33,9 @@ use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
+use crate::testing::live_pages::{
+    every_tab, live_addresses, reader_on_progression, with_every_generator,
+};
 use crate::testing::{click_on, gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::targets::UiTargetId;
@@ -252,14 +254,14 @@ const PERCENT_STEPS: i64 = 20;
 /// The key that steps a value down.
 const STEP_DOWN: Key = Key::Character('[');
 
-/// A generator's Every and every shape's Over, on every page drawn from a set with a generator of every kind, a
-/// scene's among them, are stepped by `]` through each bar length they offer, in order, and by `[` back through each,
+/// A Chords' Every in its Progression mode and every shape's Over, on every page drawn from a set with a generator of
+/// every kind, a scene's among them, are stepped by `]` through each bar length they offer, in order, and by `[` back through each,
 /// Every going round past either end (N.1, 4011) and Over, a gauge, stopping at its ends (3312).
 #[test]
 fn every_and_over_step_through_the_bar_lengths_they_offer() {
     let lengths = [EVERY.id(), DENSITY.over.id(), SWELL.over.id(), ARTICULATE.over.id()];
-    let document = with_every_generator((FIXTURES[0].build)());
-    let mut walk = UiFieldEditWalk { window: UiWindow::new(SetSession::new(document)) };
+    let window = reader_on_progression((FIXTURES[0].build)()).into_window();
+    let mut walk = UiFieldEditWalk { window };
     let mut walked = Vec::new();
     for address in live_addresses(&walk.window.session.document) {
         walk.window.show_arrange();

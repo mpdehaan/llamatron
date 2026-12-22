@@ -286,8 +286,7 @@ fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_o
             GeneratorSettings::from_data(entry.name, data).expect("a generator it wrote reads")
         };
         let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
-        let set = Setlist::empty().expect("an empty set");
-        let of_the_set = GeneratorSettingsContext::new(&set, None);
+        let of_the_set = GeneratorSettingsContext::new(None);
         walk_every_setting(&new, Some(&of_the_set), layout, &filing);
     }
 }

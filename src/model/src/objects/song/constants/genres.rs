@@ -40,7 +40,6 @@ pub(crate) const ELECTRO: &str = "electro";
 pub const FUNK: &str = "funk";
 pub(crate) const HOUSE: &str = "house";
 pub(crate) const ITALO: &str = "italo";
-pub(crate) const ROOTS: &str = "roots";
 pub const SUNSHINE: &str = "sunshine";
 pub(crate) const TECHNO: &str = "techno";
 pub(crate) const TRANCE: &str = "trance";

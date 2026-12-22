@@ -15,7 +15,6 @@ pub mod scene_notes;
 pub mod tempo;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
@@ -24,13 +23,12 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::{hocket, GeneratorSettings};
+use llamatron_model::objects::generators::hocket;
 use llamatron_model::objects::groove::choice::GrooveChoice;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist::{self, Item, Setlist};
+use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
@@ -41,13 +39,11 @@ use llamatron_strings::{errors, named, names};
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
 use crate::clip_player::ClipSlotPlayer;
-use crate::drift::SongDrifts;
 use crate::error::{refused, RenderError, Rendered};
 use crate::generators::accompaniment::guitar::strum_values;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, GrooveOffsets};
-use crate::pattern_player::ClipDrifts;
 use crate::realizer::draws::{song_draws, takes_draws, REGISTER_SEED_OFFSET};
 use crate::realizer::generator_steps::GeneratorStep;
 use crate::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
@@ -132,8 +128,6 @@ pub struct SongRealizer<'a> {
     following: RefCell<Vec<(i64, TrackId)>>,
     // The tracks whose clips wait on another's notes to grab, so that tracks that grab from each other in a circle are refused.
     grabbing: RefCell<Vec<TrackId>>,
-    // The song's drifts as it plays, which every clip naming one hears.
-    drift: Rc<RefCell<SongDrifts>>,
     // The song's draws, AD first, whether any holds a value, and whether playing can take one at all.
     draws: Rc<Vec<DrawSlots>>,
     uses_draws: bool,
@@ -150,18 +144,6 @@ pub struct SongRealizer<'a> {
 pub(crate) struct ClipLocation<'s, 'a> {
     pub(crate) scene: &'s SceneRepeat<'a>,
     pub(crate) track: TrackId,
-}
-
-/// Every drift of a set, by its name, with its settings.
-fn drift_settings(setlist: &Setlist) -> HashMap<String, GeneratorSettings> {
-    setlist
-        .items(generators::DRIFTS)
-        .iter()
-        .filter_map(|(name, item)| match item {
-            Item::Generator(settings) => Some((name.clone(), settings.clone())),
-            _ => None,
-        })
-        .collect()
 }
 
 /// What a strum's seed adds, so that its loose timing draws apart from everything else, and how many seeds a render picks from.
@@ -215,11 +197,6 @@ impl<'a> SongRealizer<'a> {
             pattern_cache: Rc::new(PatternCache::default()),
             following: RefCell::new(Vec::new()),
             grabbing: RefCell::new(Vec::new()),
-            drift: Rc::new(RefCell::new(SongDrifts::new(
-                seed,
-                time_signature.bar_length(),
-                drift_settings(setlist),
-            ))),
             draws: Rc::new(song_draws(song)),
             uses_draws: song_draws(song).iter().any(|draw| !draw.filled_places().is_empty()),
             changes_registers: takes_draws(setlist),
@@ -343,32 +320,6 @@ impl<'a> SongRealizer<'a> {
         let scene_groove = scene.scene.own(&scene::GROOVE).map(choice_data);
         let choices = [track_groove.as_ref(), scene_groove.as_ref(), Some(&song_groove)];
         groove_for(self.setlist, &choices)
-    }
-
-    /// The drifts a track's clip in a written-out scene hears, or None where its generators name none.
-    pub(crate) fn hearing(
-        &self,
-        scene: &SceneRepeat<'a>,
-        track: TrackId,
-    ) -> Rendered<Option<ClipDrifts>> {
-        let mut names = Vec::new();
-        let mut origins = Vec::new();
-        for step in self.generator_steps(scene, track)?.iter() {
-            if step.kind == GeneratorKind::Drift {
-                let start = self.run_start(scene, step.restart());
-                origins.push((step.name.clone(), self.scene_start(&self.scenes[start])?));
-                names.push(step.name.clone());
-            }
-        }
-        if names.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(ClipDrifts {
-            drift: Rc::clone(&self.drift),
-            names,
-            origins,
-            scene_start: self.scene_start(scene)?,
-        }))
     }
 
     /// The notes the Hockets a track's clip names hand it in a written-out scene, in time order.

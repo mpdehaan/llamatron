@@ -5,32 +5,25 @@
 //! its tensions, its omitted notes, its doubling and its Bass.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_model::objects::scale::KIND;
-use llamatron_model::values::note::{Expression, Note, NoteError, Spelling, MIN_OCTAVE};
+use llamatron_model::values::note::{NoteError, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 
-use crate::drift::StepEffects;
 use crate::error::{refused, RenderError, Rendered};
-use crate::pattern_player::step_values::{
-    scale_type_written, BassAbove, BorrowedScale, StepValues,
-};
+use crate::pattern_player::step_values::{BassAbove, BorrowedScale, StepValues};
 use crate::pattern_player::PatternPlayer;
 use crate::sound::{NoteSound, Playable, ScaleNote};
 
 /// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
 #[derive(Clone, Copy)]
-pub(super) struct ScalePlace<'e> {
+pub(super) struct ScalePlace {
     pub(super) octave: i64,
     pub(super) shift: i64,
-    /// What the drifts the clip hears do to the step, whose scale and root take the clip's place.
-    pub(super) effects: &'e StepEffects,
 }
 
 /// A scale of the set rooted at an octave, cached by its name and the octave for the clip's other steps.
@@ -42,9 +35,9 @@ pub(super) struct RootedScale {
 
 /// A step's Bass and where the step's notes sit in its scale.
 #[derive(Clone, Copy)]
-struct BassPlace<'e> {
+struct BassPlace {
     bass: BassAbove,
-    place: ScalePlace<'e>,
+    place: ScalePlace,
 }
 
 /// The scale a step asks for: the clip's scale by name, the octave its root sits in, and the scale type the step
@@ -129,28 +122,9 @@ fn doubled(sound: Playable, doubling: NoteDoubling) -> Playable {
 impl<'a> PatternPlayer<'a> {
     /// The clip's scale rooted at an octave, or the scale type a step borrows on the same root; the inner error is an octave
     /// a root cannot be in.
-    /// The scale and root a drift the clip hears overrides it with take its place.
-    pub(super) fn scale_at(
-        &self,
-        asked: &ScaleAsked<'_>,
-        effects: &StepEffects,
-    ) -> Rendered<Result<Scale, NoteError>> {
+    pub(super) fn scale_at(&self, asked: &ScaleAsked<'_>) -> Rendered<Result<Scale, NoteError>> {
         let ScaleAsked { name, octave, kind } = *asked;
-        let scale_name = effects.scale.as_deref().unwrap_or(name);
-        if let Some(root) = &effects.root {
-            let named = self.named_scale(scale_name)?;
-            let spelling = Spelling { name: root, octave };
-            let root = match Note::new(spelling, Expression::default()) {
-                Ok(root) => root,
-                Err(problem) => return Ok(Err(problem)),
-            };
-            let kind = match kind {
-                Some(borrowed) => borrowed.scale_type()?,
-                None => scale_type_written(&named.get(&KIND))?,
-            };
-            return Ok(Ok(Scale::new(root, kind)));
-        }
-        let scale = match self.rooted_scale(scale_name, octave)? {
+        let scale = match self.rooted_scale(name, octave)? {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(problem)),
         };
@@ -166,7 +140,7 @@ impl<'a> PatternPlayer<'a> {
         &self,
         sound: Playable,
         values: &StepValues,
-        place: ScalePlace<'_>,
+        place: ScalePlace,
     ) -> Rendered<Playable> {
         let chord_tones = match &sound {
             Playable::Chord { notes, .. } => notes.len(),
@@ -196,7 +170,7 @@ impl<'a> PatternPlayer<'a> {
         &self,
         sound: Playable,
         values: &StepValues,
-        under: BassPlace<'_>,
+        under: BassPlace,
     ) -> Rendered<Playable> {
         let Some(scale_name) = self.scale_name.as_deref() else {
             return Ok(sound);
@@ -204,7 +178,7 @@ impl<'a> PatternPlayer<'a> {
         if values.degree.is_none() {
             return Ok(sound);
         }
-        let ScalePlace { octave, shift, effects } = under.place;
+        let ScalePlace { octave, shift } = under.place;
         let BassAbove { steps, half_steps } = under.bass;
         let notes = match &sound {
             Playable::Note(note) => vec![*note],
@@ -213,7 +187,7 @@ impl<'a> PatternPlayer<'a> {
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
         let scale = self
-            .scale_at(&asked, effects)?
+            .scale_at(&asked)?
             .map_err(|problem| RenderError::from_note_error(self.setlist, problem))?;
         let first = notes[0];
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);

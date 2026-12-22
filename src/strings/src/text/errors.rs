@@ -41,8 +41,6 @@ pub const ERR_LENGTH_NOT_POSITIVE: &str = "a length must be more than zero, got 
 pub const ERR_NOT_A_CHOICE: &str = "{name} must be one of: {choices}, got {value!r}";
 /// A Mod Matrix route's source, via or destination that the matrix cannot read.
 pub const ERR_NOT_READ_BY_MATRIX: &str = "{name} must be something the Mod Matrix reads, got {value!r}";
-pub const ERR_DRIFT_BAD_SCALE: &str = "must be the name of a scale, got {value!r}";
-pub const ERR_DRIFT_BAD_ROOT: &str = "must be one of: {roots}, got {value!r}";
 pub const ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE: &str = "root_in_bass must be true or false, got {value!r}";
 pub const ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE: &str = "voice_leading must be true or false, got {value!r}";
 pub const ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE: &str = "note_on_top must be true or false, got {value!r}";

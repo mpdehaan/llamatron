@@ -109,7 +109,7 @@ synthesizer voices also have their own high-speed arpeggiators in addition to th
 It is not required to adopt randomness in your compositions, but llamatron has quite a lot of support for it.
 
 llamatron offers probability per step, random and brownian play directions,
-randomized arpeggiator orders, "drift" features that can alter velocity, CCs, and base pitch slowly across a song, 
+randomized arpeggiator orders, 
 various modulators on instruments, draws dealt in a random order, and lists of generators that stack these on a clip.
 
 ## Live Play

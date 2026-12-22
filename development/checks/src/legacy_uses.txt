@@ -5,8 +5,6 @@
 src/model/src/objects/generators/accompaniment.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/arp.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/chords.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/drift.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/drift.rs versions_of
 src/model/src/objects/generators/hocket.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/musician.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/phrasing.rs MSG_CAPTION_WORD

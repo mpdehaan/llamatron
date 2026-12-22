@@ -27,7 +27,7 @@ use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::notes::letter_name;
 use llamatron_model::objects::pattern::rows::{
-    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
+    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY,
 };
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::shown::note_error_text;
@@ -44,7 +44,6 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
 
 use crate::clip::ControlChange;
-use crate::drift::{SongDrifts, StepEffects};
 use crate::error::{refused, Rendered};
 use crate::grab_source::GrabSource;
 use crate::keyswitch::SwitchedSlots;
@@ -88,7 +87,6 @@ struct StepInputs<'a> {
     octave: i64,
     drum: bool,
     where_: &'a str,
-    effects: &'a StepEffects,
 }
 
 /// What a pass through a pattern is for: one the clip plays, which grabs and changes the registers, or the target a
@@ -120,7 +118,6 @@ struct StepCall<'a> {
     drum: bool,
     default_octave: i64,
     where_: &'a str,
-    effects: &'a StepEffects,
     velocity_added: i64,
     note_moved: i64,
     grabbed: Option<i64>,
@@ -163,8 +160,6 @@ pub(crate) struct PatternPlayer<'a> {
     clip_scale: Option<Scale>,
     // What the clip's grab steps take notes from, or None for a clip that grabs nothing.
     grab: Option<GrabSource>,
-    // The drifts the clip hears, or None.
-    hearing: Option<ClipDrifts>,
     // The scales the clip's steps asked for so far, each rooted at an octave.
     rooted: RefCell<Vec<RootedScale>>,
     // The patterns the clip has played so far.
@@ -175,15 +170,6 @@ pub(crate) struct PatternPlayer<'a> {
     redrawing: [bool; DRAW_COUNT],
     // The render's cache of its patterns' steps.
     pattern_cache: Rc<PatternCache>,
-}
-
-/// The drifts a clip hears: the song's play of them, the ones its generators name, where each one's clock starts, and where the
-/// clip's scene starts from the song's top.
-pub(crate) struct ClipDrifts {
-    pub(crate) drift: Rc<RefCell<SongDrifts>>,
-    pub(crate) names: Vec<String>,
-    pub(crate) origins: Vec<(String, Rational)>,
-    pub(crate) scene_start: Rational,
 }
 
 /// What a pattern player is made for: the set, the song and the track whose patterns it plays, and the scene's number
@@ -242,13 +228,9 @@ fn gate_of(values: &StepValues, step_length: Rational) -> Rational {
 fn played_by_chance(
     slices: Vec<Playable>,
     probability: Option<i64>,
-    added: i64,
     rolls: &mut SeededRandom,
 ) -> Vec<Playable> {
-    let mut probability = probability.unwrap_or(DEFAULT_PROBABILITY);
-    if added != 0 {
-        probability = (probability + added).clamp(MIN_PROBABILITY, MAX_PROBABILITY);
-    }
+    let probability = probability.unwrap_or(DEFAULT_PROBABILITY);
     if probability >= MAX_PROBABILITY {
         return slices;
     }
@@ -271,7 +253,6 @@ impl<'a> PatternPlayer<'a> {
         PatternPlayer {
             clip_scale: None,
             grab: None,
-            hearing: None,
             rooted: RefCell::new(Vec::new()),
             played: RefCell::new(Vec::new()),
             scale_size: Cell::new(None),
@@ -309,11 +290,6 @@ impl<'a> PatternPlayer<'a> {
                 .flatten()
                 .any(|statement| statement.draws_read().iter().any(|name| self.redrawing[*name]))
         })
-    }
-
-    /// The player hearing the drifts its clip's generators name.
-    pub(crate) fn hearing(self, hearing: Option<ClipDrifts>) -> PatternPlayer<'a> {
-        PatternPlayer { hearing, ..self }
     }
 
     pub(crate) fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
@@ -481,7 +457,6 @@ impl<'a> PatternPlayer<'a> {
         }
         so_far.tied_to = Some(so_far.sounding.len());
         let added = plan.added_by_draws(values, &current);
-        let effects = self.effects_at(now.moment);
         let accent = if values.accent { self.accent } else { 0 };
         let gate = gate_of(values, plan.step_length).min(plan.pass_length - now.time);
         so_far.switch_on(&now, gate);
@@ -491,8 +466,7 @@ impl<'a> PatternPlayer<'a> {
             drum: plan.drum,
             default_octave: plan.default_octave,
             where_: plan.where_,
-            effects: &effects,
-            velocity_added: accent + added.velocity + effects.velocity,
+            velocity_added: accent + added.velocity,
             note_moved: added.note,
             grabbed,
             heard: !muted,
@@ -505,27 +479,16 @@ impl<'a> PatternPlayer<'a> {
 
     /// A kit's hits on a step, which last the step.
     fn play_hits(&self, plan: &PassPlan<'_>, so_far: &mut PassSoFar<'_>, now: &StepNow<'_>) {
-        let effects = self.effects_at(now.moment);
         let play = HitAdditions {
             length: plan.step_length.min(plan.pass_length - now.time),
             default_velocity: self.default_velocity,
             accent: self.accent,
-            velocity_added: effects.velocity,
             counting: plan.counting,
         };
         let hits = &now.values.hits;
         if let Some(sound) = self.kit_notes.sound(hits, &play, so_far.rolls) {
             so_far.sounding.push((now.time, vec![sound]));
         }
-    }
-
-    /// What the drifts the clip hears do to a step at a moment of the clip, or nothing for a clip that hears none.
-    fn effects_at(&self, moment: Rational) -> StepEffects {
-        let Some(hearing) = &self.hearing else {
-            return StepEffects::default();
-        };
-        let mut drift = hearing.drift.borrow_mut();
-        drift.effects(&hearing.names, hearing.scene_start + moment, &hearing.origins)
     }
 
     /// What one step plays, lasting its gate, as more than one sound if it ratchets.
@@ -536,7 +499,6 @@ impl<'a> PatternPlayer<'a> {
             drum,
             default_octave,
             where_,
-            effects,
             velocity_added,
             note_moved,
             grabbed,
@@ -550,13 +512,10 @@ impl<'a> PatternPlayer<'a> {
         let offset = values.ratchet_offset.unwrap_or(0);
         let transpose = if drum { 0 } else { self.transpose };
         let slice_length = length / Rational::whole(ratchet as i128);
-        // A drift the clip hears moves its notes along the scale, but no drum's.
-        let moved = note_moved + if drum { 0 } else { effects.degree };
-        let play =
-            StepInputs { values, length: slice_length, velocity, octave, drum, where_, effects };
+        let play = StepInputs { values, length: slice_length, velocity, octave, drum, where_ };
         let mut slices = Vec::new();
         for place in 0..ratchet {
-            let shift = transpose + moved + place * offset;
+            let shift = transpose + note_moved + place * offset;
             // Only the last slice glides into what follows the step.
             let glide = if values.glide && place == ratchet - 1 {
                 NoteGlide::IntoNext
@@ -570,7 +529,7 @@ impl<'a> PatternPlayer<'a> {
             };
             // Most steps play one note as it is, so only a step with chord rows is voiced.
             if values.is_voiced() {
-                let place = ScalePlace { octave, shift, effects };
+                let place = ScalePlace { octave, shift };
                 sound = self.voiced(sound, values, place)?;
             }
             slices.push(sound);
@@ -582,7 +541,7 @@ impl<'a> PatternPlayer<'a> {
         if counting {
             return Ok(slices);
         }
-        Ok(played_by_chance(slices, values.probability, effects.probability, rolls))
+        Ok(played_by_chance(slices, values.probability, rolls))
     }
 
     /// A grabbed note, moved along the clip's scale, or by half steps for drums, with the step's chord built on it; a note
@@ -680,7 +639,7 @@ impl<'a> PatternPlayer<'a> {
         slice: Slice,
         octave: i64,
     ) -> Rendered<Result<Playable, NoteError>> {
-        let StepInputs { values, length, velocity, where_, effects, .. } = *play;
+        let StepInputs { values, length, velocity, where_, .. } = *play;
         let Slice { glide, shift } = slice;
         let Some(scale_name) = &self.scale_name else {
             return Err(refused(
@@ -689,7 +648,7 @@ impl<'a> PatternPlayer<'a> {
             ));
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
-        let scale: Scale = match self.scale_at(&asked, effects)? {
+        let scale: Scale = match self.scale_at(&asked)? {
             Ok(scale) => scale,
             Err(problem) => return Ok(Err(problem)),
         };

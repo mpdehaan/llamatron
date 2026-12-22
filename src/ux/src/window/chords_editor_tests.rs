@@ -15,7 +15,7 @@ use llamatron_core::data::Data;
 use llamatron_document::Document;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::file::constants::file_format::Accidental;
-use llamatron_model::objects::generators::chords::{self, MSG_MODE_LABEL};
+use llamatron_model::objects::generators::chords;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::progression::{
     qualities, ChordPart, ProgressionChord, NEW_CHORD,
@@ -25,19 +25,16 @@ use llamatron_model::objects::generators::ready_progressions::{
 };
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::pattern_rows::PatternRows;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::set_session::SetSession;
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
-use crate::testing::live_pages::with_every_generator;
+use crate::testing::constants::TEST_SET;
+use crate::testing::live_pages::{added_generator_name, reader_on_progression};
 use crate::testing::{cell_dropdown, subwindow_tabs, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
-use crate::window::UiWindow;
 
 /// The keys of Undo, `[`, `]`, Insert step and Pick progression.
 const UNDO_KEY: Key = Key::Control('z');
@@ -58,21 +55,10 @@ const SECOND_INVERSION: i64 = 2;
 const SECOND_INVERSION_KEY: Key = Key::Character('2');
 const NO_INVERSION_KEY: Key = Key::Character('0');
 
-/// The name of the Chords the tests edit.
-fn chords_name() -> String {
-    format!("{} {ADDED_GENERATOR}", generators::CHORDS)
-}
-
 /// A reader on the editor of a Chords' progression, its Mode made Progression and ENTER pressed on its Chords.
 fn on_progression() -> UiDescriptionReader {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
-    let address = PageAddress::Item { mode: SidebarMode::Generators, name: chords_name() };
-    assert!(window.open(address), "the Chords' page opens");
-    let mut reader = UiDescriptionReader::of(window);
-    reader.read();
-    assert!(reader.move_to(MSG_MODE_LABEL), "the cursor reaches Mode");
-    reader.press(STEP_DOWN_KEY);
+    let mut reader = reader_on_progression(document);
     assert!(reader.move_to(chords::MSG_LABEL), "Progression shows Chords");
     reader.press(Key::Enter);
     let address = reader.window().page_address();
@@ -84,7 +70,8 @@ fn on_progression() -> UiDescriptionReader {
 fn progression(reader: &UiDescriptionReader) -> Vec<ProgressionChord> {
     let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::CHORDS);
     let section = entry.expect("the Chords' kind").section;
-    let address = GeneratorAddress::Named { section, name: chords_name() };
+    let name = added_generator_name(generators::CHORDS);
+    let address = GeneratorAddress::Named { section, name };
     let settings = address.settings(reader.window().session.document.scope()).expect("it is there");
     chords::progression(&settings)
 }

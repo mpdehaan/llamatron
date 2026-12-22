@@ -10,7 +10,7 @@ patterns:
 
 generators:
   - { name: ghost, kind: sparkler, depth: 3 }
-  - { name: climb, kind: drift }
+  - { name: climb, kind: arp }
 
 songs:
   - name: song

@@ -141,6 +141,11 @@ impl UiDescriptionReader {
         &self.window
     }
 
+    /// The window itself, as the reader leaves it.
+    pub fn into_window(self) -> UiWindow {
+        self.window
+    }
+
     /// Send an input and read what the window then shows; what the engine is asked for.
     pub fn send(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         let asked = self.window.perform(input);

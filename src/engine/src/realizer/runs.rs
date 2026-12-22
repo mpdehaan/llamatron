@@ -15,15 +15,6 @@ use crate::error::Rendered;
 use crate::realizer::{SceneRepeat, SongRealizer};
 
 impl<'a> SongRealizer<'a> {
-    /// Where a written-out scene starts from the song's top: the scenes before it laid end to end.
-    pub(super) fn scene_start(&self, scene: &SceneRepeat<'a>) -> Rendered<Rational> {
-        let mut start = Rational::ZERO;
-        for written in &self.scenes[..(scene.number - 1) as usize] {
-            start = start + self.scene_length(written)?;
-        }
-        Ok(start)
-    }
-
     /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
     /// play of this scene, or the song's first.
     pub(super) fn run_start(

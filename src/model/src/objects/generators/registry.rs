@@ -9,8 +9,8 @@ use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
-    GeneratorSettings, GeneratorSettingsContext,
+    accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing, GeneratorSettings,
+    GeneratorSettingsContext,
 };
 use crate::objects::setlist::Setlist;
 use crate::pages::musician_table::musician_table;
@@ -53,15 +53,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: chords::MSG_LABEL,
         changed_word: chords::MSG_CHANGED_WORD,
         layout: chords::layout,
-        table: None,
-    },
-    GeneratorEntry {
-        name: generators::DRIFT,
-        section: generators::DRIFTS,
-        built_in_place: None,
-        label: drift::MSG_LABEL,
-        changed_word: drift::MSG_CHANGED_WORD,
-        layout: drift::layout,
         table: None,
     },
     GeneratorEntry {

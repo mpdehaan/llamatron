@@ -71,7 +71,6 @@ import {
   faWandMagicSparkles,
   faWater,
   faWaveSquare,
-  faWind,
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -238,7 +237,6 @@ export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   Volume: faVolumeHigh,
   Wand: faWandMagicSparkles,
   Water: faWater,
-  Wind: faWind,
   Wrench: faScrewdriverWrench,
 };
 

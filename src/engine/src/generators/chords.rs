@@ -18,7 +18,7 @@ use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTAL
 use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::{every, GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::{
@@ -78,7 +78,7 @@ impl<'a> ChordsPlan<'a> {
     }
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
-        let every = every(self.settings, bar);
+        let every = chords::every(self.settings, bar);
         let chords = chords::progression(self.settings);
         let accidentals = chords
             .iter()

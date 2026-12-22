@@ -9,10 +9,13 @@ use std::path::Path;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use llamatron_model::objects::generators::chords::MSG_MODE_LABEL;
+use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
@@ -20,7 +23,7 @@ use llamatron_session::set_session::SetSession;
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
-use crate::testing::{click_on, test_window};
+use crate::testing::{click_on, test_window, UiDescriptionReader};
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
 
@@ -83,10 +86,31 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
     windows
 }
 
+/// The key that steps a Chords' Mode from the one it starts in to Progression.
+const TO_PROGRESSION_KEY: Key = Key::Character('[');
+
+/// The name of the generator of a kind that a set with a generator of every kind has added.
+pub fn added_generator_name(kind: &str) -> String {
+    format!("{kind} {ADDED_GENERATOR}")
+}
+
+/// A reader of a window on a fixture with a generator of every kind added, its Chords' page open and its Mode stepped
+/// to Progression, which shows the progression and its Every.
+pub fn reader_on_progression(document: Document) -> UiDescriptionReader {
+    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
+    let name = added_generator_name(generators::CHORDS);
+    let address = PageAddress::Item { mode: SidebarMode::Generators, name };
+    assert!(window.open(address), "the Chords' page opens");
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.move_to(MSG_MODE_LABEL), "the cursor reaches Mode");
+    reader.press(TO_PROGRESSION_KEY);
+    reader
+}
+
 /// A fixture with a named generator of every kind added, as the sidebar's Generators adds one.
 pub fn with_every_generator(mut document: Document) -> Document {
     for entry in GENERATOR_REGISTRY {
-        let name = format!("{} {ADDED_GENERATOR}", entry.name);
+        let name = added_generator_name(entry.name);
         let added = document.change_whole_set(|scope, _| scope.setlist.add_generator(entry, &name));
         added.expect("a generator is added");
         document.record_edit();

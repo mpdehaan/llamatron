@@ -29,9 +29,9 @@ pub use draws::{
     STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
 };
 pub use generators::{
-    AccompanimentStyle, AccompanimentWords, ChordQualityWords, DriftDirection, DriftValue,
-    GeneratorKind, GeneratorRestart, NamedProgressionWords, ReadyBarWords, ShapeThenWords,
-    ShapeWords, StrokeWords, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES,
+    AccompanimentStyle, AccompanimentWords, ChordQualityWords, GeneratorKind, GeneratorRestart,
+    NamedProgressionWords, ReadyBarWords, ShapeThenWords, ShapeWords, StrokeWords,
+    GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES,
 };
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,

@@ -20,7 +20,7 @@ use crate::file::constants::file_format::{
     SetlistWords, SongWords, TrackWords,
 };
 use crate::kinds::length::LengthKind;
-use crate::objects::generators::{self, shapes};
+use crate::objects::generators::{chords, shapes};
 use crate::objects::global::GlobalSettings;
 use crate::objects::scene;
 use crate::schema::validation::{bars_written, fraction_data, number};
@@ -95,7 +95,7 @@ fn with_each_item(data: Data, key: &str, change: &impl Fn(&mut Data)) -> Data {
 }
 
 /// Every length counted in bars, which files saved before 1.1.24 may write in words, such as "8 bars": a ramp's and a
-/// fade's Over, a pattern's sharing the scene's keys, a shape's Over and a generator's Every.
+/// fade's Over, a pattern's sharing the scene's keys, a shape's Over and a Chords' Every.
 static LENGTHS_IN_BARS: [&Setting<LengthKind>; 10] = [
     &scene::TEMPO_IN.over,
     &scene::TEMPO_OUT.over,
@@ -106,13 +106,13 @@ static LENGTHS_IN_BARS: [&Setting<LengthKind>; 10] = [
     &scene::DENSITY.over,
     &scene::ARTICULATE.over,
     &shapes::SWELL.over,
-    &generators::EVERY,
+    &chords::EVERY,
 ];
 
 /// The lengths counted in bars that files saved before 1.1.24 write in whole notes where they write a number: a shape's
-/// Over and a generator's Every.
+/// Over and a Chords' Every.
 static LENGTHS_ONCE_IN_WHOLE_NOTES: [&Setting<LengthKind>; 4] =
-    [&scene::DENSITY.over, &scene::ARTICULATE.over, &shapes::SWELL.over, &generators::EVERY];
+    [&scene::DENSITY.over, &scene::ARTICULATE.over, &shapes::SWELL.over, &chords::EVERY];
 
 /// Every length counted in bars written as a plain number of bars (3325 A, 3326): one in words, such as "8 bars", as its
 /// number; a shape's Over or an Every in whole notes divided by the bar of the song it plays in, the set's first song's

@@ -13,7 +13,6 @@ pub enum GeneratorKind {
     Accompaniment,
     Arp,
     Chords,
-    Drift,
     Hocket,
     Musician,
     Phrasing,
@@ -23,11 +22,10 @@ pub enum GeneratorKind {
 
 impl GeneratorKind {
     /// Every kind, in the order of their words.
-    pub const ALL: [GeneratorKind; 9] = [
+    pub const ALL: [GeneratorKind; 8] = [
         GeneratorKind::Accompaniment,
         GeneratorKind::Arp,
         GeneratorKind::Chords,
-        GeneratorKind::Drift,
         GeneratorKind::Hocket,
         GeneratorKind::Musician,
         GeneratorKind::Phrasing,
@@ -41,7 +39,6 @@ impl GeneratorKind {
             GeneratorKind::Accompaniment => generators::ACCOMPANIMENT,
             GeneratorKind::Arp => generators::ARP,
             GeneratorKind::Chords => generators::CHORDS,
-            GeneratorKind::Drift => generators::DRIFT,
             GeneratorKind::Hocket => generators::HOCKET,
             GeneratorKind::Musician => generators::MUSICIAN,
             GeneratorKind::Phrasing => generators::PHRASING,
@@ -54,15 +51,6 @@ impl GeneratorKind {
     pub fn named(word: &str) -> Option<GeneratorKind> {
         GeneratorKind::ALL.into_iter().find(|kind| kind.word() == word)
     }
-}
-
-pub struct DriftDirection;
-
-impl DriftDirection {
-    pub const FORWARD: &'static str = "forward";
-    pub const LOOP: &'static str = "loop";
-    pub(crate) const PENDULUM: &'static str = "pendulum";
-    pub(crate) const BROWNIAN: &'static str = "brownian";
 }
 
 pub struct NamedProgressionWords;
@@ -309,12 +297,4 @@ impl ShapeThenWords {
     pub const HOLD: &'static str = "hold";
     pub const REPEAT: &'static str = "repeat";
     pub const BOUNCE: &'static str = "bounce";
-}
-
-pub struct DriftValue;
-
-impl DriftValue {
-    pub(crate) const DEGREE_RANDOM: &'static str = "degree_random";
-    pub(crate) const SCALE_PROBABILITY: &'static str = "scale_probability";
-    pub(crate) const ROOT_PROBABILITY: &'static str = "root_probability";
 }

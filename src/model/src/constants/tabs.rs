@@ -14,7 +14,7 @@ use llamatron_strings::text::window::{
 use llamatron_strings::{labels, synths};
 
 use crate::objects::generators::{
-    accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
+    accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing,
 };
 
 /// A scene's and a clip's first tab.
@@ -47,7 +47,6 @@ pub const ACCOMPANIMENT: TabName =
     TabName::new("accompaniment", accompaniment::MSG_TAB_LABEL).with_icon(Icon::Guitar);
 pub const ARP: TabName = TabName::new("arp", arp::MSG_TAB_LABEL).with_icon(Icon::TrendUp);
 pub const CHORDS: TabName = TabName::new("chords", chords::MSG_TAB_LABEL).with_icon(Icon::Layers);
-pub const DRIFT: TabName = TabName::new("drift", drift::MSG_LABEL).with_icon(Icon::Wind);
 pub const HOCKET: TabName = TabName::new("hocket", hocket::MSG_LABEL).with_icon(Icon::PeopleArrows);
 pub const MUSICIAN: TabName =
     TabName::new("musician", musician::MSG_TAB_LABEL).with_icon(Icon::Person);
