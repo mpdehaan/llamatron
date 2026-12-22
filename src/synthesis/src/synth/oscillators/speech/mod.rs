@@ -116,6 +116,11 @@ pub(crate) static CLOCK: Setting<WholeKind> =
 pub(crate) static NOTE_TRIGGER: Setting<FlagKind> =
     Setting::new(spec::NOTE_TRIGGER, text::MSG_NOTE_TRIGGER, FlagKind).defaulting_to(false);
 
+/// Whether the oscillators a spec describes say Words.
+pub fn says_words(spec: &Data) -> bool {
+    super::range(&OSCILLATORS_TYPE.value_in(spec)) == Suitability::Speech
+}
+
 /// What starts a piece of a speech synth's Words: each pass of a pattern, saying a line over the pass, or each note,
 /// saying a word (Note trigger). Every sound that says no words is cued by its passes, whose lines it never hears.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,8 +132,7 @@ pub enum SpeechCue {
 impl SpeechCue {
     /// What cues the Words of the oscillators a spec describes: their notes where they are Speech with Note trigger on.
     pub fn of(spec: &Data) -> SpeechCue {
-        let is_speech = super::range(&OSCILLATORS_TYPE.value_in(spec)) == Suitability::Speech;
-        if is_speech {
+        if says_words(spec) {
             SpeechOscillators::from_data(spec).cue()
         } else {
             SpeechCue::EachPass

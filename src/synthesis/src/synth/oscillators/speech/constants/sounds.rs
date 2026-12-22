@@ -15,8 +15,13 @@ use super::super::sounds::{
 /// The speech sounds: 16 vowels, 4 sonorants, 3 nasals, 8 fricatives, 2 affricates, 6 plosives, 2 aspirates and the
 /// pause.
 const SOUND_COUNT: usize = 42;
-/// Klatt's level of voicing in a vowel, a sonorant or a nasal, in dB.
+/// Klatt's level of voicing in a vowel, in dB.
 const VOICED: f32 = 60.0;
+/// The voicing of the approximants w, y and r, in dB: Klatt's own, about 10 dB under a vowel's (his p. 987), since
+/// Sacia and Beck, whose levels the other voiced sounds take, did not measure them. At a vowel's 60 dB each stood as
+/// loud as the vowel beside it, and a note's harmonic on r's second formant, which its third stands close enough to
+/// lift, rang as a tone of its own (SPEECH.md 3.6).
+const APPROXIMANT_VOICING: f32 = 50.0;
 /// Klatt's levels of a voiced fricative's frication and of the quasi-sinusoidal voicing under a closure; and the
 /// voicing under a voiced fricative, 7 dB under Klatt's, so that v and dh, whose hiss is weak, stand under the vowel
 /// as English speakers' do (Jongman, Wayland and Wong 2000, Table 3): at Klatt's 47 dB the voice alone stood v and dh
@@ -116,8 +121,9 @@ const fn velar(row: SoundRow) -> SoundRow {
     SoundRow { formants_from: FormantsFrom::Following { first_bandwidth }, ..row }
 }
 
-/// A sound voiced at its own level, Klatt's AV, in dB, in place of Klatt's 60 for every voiced sound: each set so the
-/// sound stands against [ɑ] as Sacia and Beck measured English speakers' sounds (SPEECH.md 3.6).
+/// A sound voiced at its own level, Klatt's AV, in dB, in place of Klatt's 60 for a vowel: each set so the sound
+/// stands against [ɑ] as Sacia and Beck measured English speakers' sounds, or as Klatt gives it where they measured none
+/// (SPEECH.md 3.6).
 const fn voiced_at(row: SoundRow, voicing: f32) -> SoundRow {
     SoundRow { source: SoundSource { voicing, ..row.source }, ..row }
 }
@@ -398,18 +404,24 @@ pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
         56.4,
     ),
     voiced_at(vowel("AX", AX_SHAPE, AX_SHAPE, lengths(120.0, 60.0)), 56.3),
-    steady("w", SoundKind::Sonorant, W_SHAPE, lengths(80.0, 60.0)),
-    steady(
-        "y",
-        SoundKind::Sonorant,
-        formants([260.0, 2070.0, 3020.0], [40.0, 250.0, 500.0]),
-        lengths(80.0, 40.0),
+    voiced_at(steady("w", SoundKind::Sonorant, W_SHAPE, lengths(80.0, 60.0)), APPROXIMANT_VOICING),
+    voiced_at(
+        steady(
+            "y",
+            SoundKind::Sonorant,
+            formants([260.0, 2070.0, 3020.0], [40.0, 250.0, 500.0]),
+            lengths(80.0, 40.0),
+        ),
+        APPROXIMANT_VOICING,
     ),
-    steady(
-        "r",
-        SoundKind::Sonorant,
-        formants([310.0, 1060.0, 1380.0], [70.0, 100.0, 120.0]),
-        lengths(80.0, 30.0),
+    voiced_at(
+        steady(
+            "r",
+            SoundKind::Sonorant,
+            formants([310.0, 1060.0, 1380.0], [70.0, 100.0, 120.0]),
+            lengths(80.0, 30.0),
+        ),
+        APPROXIMANT_VOICING,
     ),
     voiced_at(
         steady(

@@ -25,6 +25,7 @@ use llamatron_model::objects::global::midi_input::{
     MIDI_RECORDING,
 };
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
+use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::pattern::kit_rows::kit_rows;
 use llamatron_model::objects::pattern::notes::{played_scale, value};
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
@@ -35,8 +36,11 @@ use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
+use llamatron_strings::labels::{MSG_DETAILS_TAB, MSG_WORDS_LABEL};
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
-use llamatron_strings::synths::{MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB};
+use llamatron_strings::synths::{
+    MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL,
+};
 
 use super::arpeggio_editor_tests::on_arpeggio_field;
 use super::kit_keys_tests::{on_kit, INSTRUMENT_KEY};
@@ -565,6 +569,53 @@ fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
     assert_ne!(sent(&reader), before, "the edited sound is sent");
     assert_eq!(sent(&reader), edited);
     assert_eq!(sounding(reader.window()), [struck(G)], "the key is still held");
+}
+
+/// The key that opens an instrument's preview pattern, the type of oscillators that says words, and the lines typed
+/// into the preview's Words.
+const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
+const SPEECH: &str = "Speech";
+const PREVIEW_WORDS: &str = "danger will robinson\nhello";
+
+/// The lines of Words the keys held say on the instrument the page shown plays them on.
+fn words_said(window: &UiWindow) -> Vec<String> {
+    let setlist = window.session.document.setlist();
+    let Some(ListenInstrument::Held(key)) = window.session.keys_instrument() else {
+        return Vec::new();
+    };
+    let lines = setlist.words_lines(setlist.instrument(&key).expect("the track's instrument"));
+    let said = window.session.playback.held_keys().said_lines();
+    said.iter().map(|said| lines[usize::from(said.line)].clone()).collect()
+}
+
+/// A key on a Speech instrument whose preview pattern holds words says the words from the beginning at the key's
+/// pitch, the next key saying them from the beginning again (3892 A); with no words in the preview a key says none.
+#[test]
+fn each_key_on_a_speech_instrument_says_its_preview_words_from_the_beginning() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
+    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "the Type's picker opens");
+    assert!(reader.click_subwindow_row(SPEECH), "Speech is offered");
+    reader.take_midi_key(pressed(G));
+    assert_eq!(words_said(reader.window()), Vec::<String>::new(), "no words are typed yet");
+    reader.take_midi_key(released(G));
+
+    reader.press(PREVIEW_PATTERN_KEY);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single), "the preview shows Details");
+    assert!(reader.move_to(MSG_WORDS_LABEL));
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box(PREVIEW_WORDS), "ENTER opens the box of Words");
+    reader.press(Key::Enter);
+    reader.press(Key::Escape);
+
+    let beginning = PREVIEW_WORDS.lines().next().expect("a first line");
+    for key in [C, G] {
+        reader.take_midi_key(pressed(key));
+        assert_eq!(words_said(reader.window()), [beginning], "key {key} says the words");
+        assert_eq!(sounding(reader.window()), [struck(key)], "at its own pitch");
+        reader.take_midi_key(released(key));
+    }
 }
 
 /// A key on a track's page whose keys' sender has stopped, as a failing backend stops it, starts the sender again

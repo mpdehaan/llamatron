@@ -14,17 +14,31 @@ use llamatron_document::testing::found::track_named;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::LEAD;
 use llamatron_document::Document;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
+use llamatron_model::objects::song::NewTrack;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_playback::constants::spec;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::transport::fluid_channels;
 use llamatron_playback::sound_spec::mixers_spec;
+use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
+use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
+use llamatron_tests::scenarios::pattern_of;
+use llamatron_tests::sounds::speech;
+use llamatron_tests::test_names::TUNE;
 
-use super::testing::{energy_of, RATE};
+use super::testing::{energy_of, power_at, RATE};
 
-/// The key struck, middle C; how long it is held, longer than any step, and how long it rings after.
+/// The key struck, middle C, and the C over it; how long a key is held, longer than any step, and how long it rings
+/// after.
 const NOTE: u8 = 60;
+const HIGHER_NOTE: u8 = 72;
 const HELD_SECONDS: f64 = 2.0;
 const RINGING_SECONDS: f64 = 1.0;
 /// How long a stretch of the sound is measured over, and the left and right samples of each moment.
@@ -34,29 +48,34 @@ const CHANNELS: usize = 2;
 const HARD: u8 = 120;
 const SOFT: u8 = 30;
 
-/// What a key held on the lead's built-in synth plays, left and right in turn: the key struck at a velocity through
-/// playback, and the sound and the key it sends played by the renderer, held for its time and then let go.
+/// What a middle C held on the lead's built-in synth plays, struck at a velocity.
 fn held_key(velocity: u8) -> Vec<f32> {
     let document = Document::new(read_set("pages/listening.yml"), None);
+    held_on_lead(&document, SoundingKey { note: NOTE, velocity })
+}
+
+/// What a key held on the lead's built-in synth of a set plays, left and right in turn: the key struck through
+/// playback, and the sound and the note it sends played by the renderer, held for its time and then let go.
+fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
     let song = document.song();
     let lead = track_named(song, LEAD).expect("the lead");
     let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
     let lead_synth = ListenInstrument::Held(key);
     let mut playback = Playback::default();
-    let struck = SoundingKey { note: NOTE, velocity };
-    playback.press_key(&document, &lead_synth, struck).expect("the lead's synth sounds");
+    playback.press_key(document, &lead_synth, struck).expect("the lead's synth sounds");
     let [sounding] = playback.held_keys().sounding()[..] else {
         panic!("one key sounds");
     };
-    let sound = HeldKeys::sound(&document, &lead_synth).expect("a built-in sound");
+    let sound = HeldKeys::sound(document, &lead_synth).expect("a built-in sound");
     let mixers = mixers_spec(song, &fluid_channels(song, &[])).expect("the song's mixers");
+    let words_line = playback.held_keys().said_lines().first().copied();
     let note = |seconds: f64, kind: i64, velocity: u8| ScheduledNote {
         seconds,
         kind,
         instrument: 0,
         pitch: f64::from(sounding.note),
         velocity: f64::from(velocity),
-        words_line: None,
+        words_line,
     };
     let requests = [
         RenderRequest::Mixers(mixers),
@@ -115,4 +134,47 @@ fn a_key_struck_harder_sounds_louder() {
     let hard = energy_before(&held_key(HARD), HELD_SECONDS);
     let soft = energy_before(&held_key(SOFT), HELD_SECONDS);
     assert!(hard > soft, "struck hard {hard}, softly {soft}");
+}
+
+/// A bar of steps that play nothing.
+const REST_BAR: [Option<i64>; 4] = [None; 4];
+
+/// A set whose lead is a Speech instrument, its preview holding the Words given, beside a pattern that holds others.
+fn speech_saying(preview: &[&str], others: &[&str]) -> Document {
+    let mut set = Setlist::empty().expect("an empty set");
+    set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
+    let others = Item::Pattern(pattern_of(&REST_BAR, others));
+    set.add_item(SetSectionWords::PATTERNS, TUNE, others).expect("the pattern");
+    let mut instrument = speech(SpeechCue::EachPass);
+    instrument.set_preview(pattern_of(&REST_BAR, preview), None);
+    let lead = NewTrack { name: LEAD, place: None, kind: TrackType::Normal };
+    set.song_mut(spec::SONG).expect("the song").add_track(&lead, instrument);
+    Document::new(set, None)
+}
+
+/// How strong a key's own pitch is in what it plays, against the pitch an octave under it, as a ratio of their power:
+/// far over 1 where the voice sounds at the key's pitch.
+fn strength_at_pitch(samples: &[f32], note: u8) -> f64 {
+    let left: Vec<f32> = samples.iter().step_by(CHANNELS).copied().collect();
+    let power = |pitch: f64| power_at(&left, frequency_of(pitch));
+    power(f64::from(note)) / power(f64::from(note) - SEMITONES_AN_OCTAVE)
+}
+
+/// A key held on a Speech instrument says its preview's first line at the key's pitch, whatever Words the set's
+/// patterns hold before it, and nothing where the preview holds none (3892 A).
+#[test]
+fn a_key_on_speech_says_its_previews_words_at_the_keys_pitch() {
+    let (words, others) = (["hello", "goodbye"], ["danger will robinson"]);
+    let played = |document: &Document, note: u8| {
+        held_on_lead(document, SoundingKey { note, velocity: HARD })
+    };
+    let said = played(&speech_saying(&words, &others), NOTE);
+    assert!(energy_of(&said) > 0.0, "the words are heard");
+    assert_eq!(said, played(&speech_saying(&words[..1], &[]), NOTE), "the preview's first line");
+    assert_eq!(energy_of(&played(&speech_saying(&[], &others), NOTE)), 0.0, "no words, no sound");
+    let plainly_at_pitch = 10.0;
+    for note in [NOTE, HIGHER_NOTE] {
+        let strength = strength_at_pitch(&played(&speech_saying(&words, &others), note), note);
+        assert!(strength > plainly_at_pitch, "key {note} says them at its pitch: {strength}");
+    }
 }

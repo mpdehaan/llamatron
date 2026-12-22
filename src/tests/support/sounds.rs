@@ -16,7 +16,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
-use llamatron_synthesis::synth::oscillators::speech::SpokenLine;
+use llamatron_synthesis::synth::oscillators::speech::{SpeechCue, SpokenLine};
 
 use crate::test_names::SAID_LINE;
 
@@ -61,6 +61,15 @@ pub fn built_in(sound: Data) -> Instrument {
         (InstrumentWords::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
+}
+
+/// A built-in instrument playing Speech, its Words cued by each pass, or by each note, which its Note trigger says.
+pub fn speech(cue: SpeechCue) -> Instrument {
+    let oscillators = settings(&[
+        (spec::TYPE, Data::text(spec::SPEECH)),
+        (spec::NOTE_TRIGGER, Data::Bool(cue == SpeechCue::EachNote)),
+    ]);
+    built_in(settings(&[(spec::OSCILLATORS, oscillators)]))
 }
 
 /// The rows an object's page shows for a part's data, as it stands, every column's one after another.

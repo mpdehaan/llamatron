@@ -22,8 +22,8 @@ use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
 use crate::synths::testing::{
-    differs, energy_of, first_note, instrument, played, route, sound, text, typed, whole, CHUNK,
-    HELD_SECONDS, PITCH, RATE, VELOCITY,
+    differs, energy_of, first_note, instrument, played, power_at, route, sound, squared, text,
+    typed, whole, CHUNK, HELD_SECONDS, PITCH, RATE, VELOCITY,
 };
 
 /// Where "hello" is heard: its first 25 ms, the toy's first frame, which lands from silence, and the span of its
@@ -118,7 +118,8 @@ fn word_meetings(line: &str) -> Vec<(f64, f64)> {
 /// loud click between some of the words): the loudest 10 ms span where two words meet stands within 12 dB of the
 /// line's median sounding span, where an unreleased plosive's burst and a word-final plosive's breath stood 20 dB
 /// above it, and a click of 1 ms planted between "quick" and "brown" stands 18.9 dB above it. Only the meetings are
-/// measured, since a sound inside a word, such as Toy's r of "brown" (13.5 dB over the median as the bends were built), stands loud without a click.
+/// measured, since a sound inside a word, such as Toy's r of "brown" (9.6 dB over the median), stands loud without a
+/// click.
 #[test]
 fn a_line_of_words_says_no_burst_between_them() {
     let meetings = word_meetings(WORDS_LINE);
@@ -547,28 +548,13 @@ const BANDS: usize = 20;
 const BANDS_AN_OCTAVE: f64 = 3.0;
 const BAND_WINDOW_SECONDS: f64 = 0.05;
 const BAND_STEP: f64 = 20.0;
-/// A band's edges, half a band either side of its center; an octave's ratio; and the Hann window's half height.
+/// A band's edges, half a band either side of its center; and an octave's ratio.
 const HALF_BAND: f64 = 0.5;
 const OCTAVE: f64 = 2.0;
-const HANN_HALF: f64 = 0.5;
 /// A setting moved, with the settings it is heard in company of.
 type MovedSetting = (Vec<(&'static str, Data)>, (&'static str, Data));
 /// What a setting is heard in: the test's line of words, and a held [ɑ], where no consonant covers the vowel's top.
 const HELD_VOWEL: &str = "/AA/";
-
-/// The power of one frequency in a window of samples, Hann-weighted, by Goertzel's recursion.
-fn power_at(samples: &[f32], hertz: f64) -> f64 {
-    let length = samples.len() as f64;
-    let coefficient = 2.0 * (std::f64::consts::TAU * hertz / RATE).cos();
-    let (mut last, mut before) = (0.0, 0.0);
-    for (at, value) in samples.iter().enumerate() {
-        let hann = HANN_HALF - HANN_HALF * (std::f64::consts::TAU * at as f64 / length).cos();
-        let next = f64::from(*value) * hann + coefficient * last - before;
-        before = last;
-        last = next;
-    }
-    (last * last + before * before - coefficient * last * before) / (length * length)
-}
 
 /// A playing's level in each third-octave band, in dB, its power averaged over the windows.
 fn band_levels(playing: &[f32]) -> Vec<f64> {
@@ -978,9 +964,9 @@ const ER_AGAINST_AA: (f64, f64) = (384.0, 1380.0);
 /// How near a sound stands to its measured level, in dB.
 const NEAR_MEASURED: f64 = 1.0;
 
-/// A sound's mean level over the middle half of its frames in a line said by the Computer at its defaults, in dB: its
-/// steady part, where the formants have left the sounds beside it.
-fn middle_level(line: &str, sound: usize) -> f64 {
+/// The middle half of a sound's frames in a line said at the voice's defaults, in seconds: its steady part, where the
+/// formants have left the sounds beside it.
+fn middle_of(line: &str, sound: usize) -> (f64, f64) {
     let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
     let frames = frames_of(&Phrase::from_line(line).expect("the line reads"), timing);
     let first = frames.iter().position(|frame| frame.sound == sound).expect("the sound has frames");
@@ -989,10 +975,22 @@ fn middle_level(line: &str, sound: usize) -> f64 {
     let quarters = 4;
     let quarter = (end - first) / quarters;
     let frame_seconds = f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
-    let middle = ((first + quarter) as f64 * frame_seconds, (end - quarter) as f64 * frame_seconds);
-    let playing = said_notes(line, &computer(&[]), 1);
-    let samples = span(&playing, middle);
+    ((first + quarter) as f64 * frame_seconds, (end - quarter) as f64 * frame_seconds)
+}
+
+/// The mean level of some samples, in dB.
+fn level_of(samples: &[f32]) -> f64 {
     DECIBELS_A_DECADE / 2.0 * (energy_of(samples) / samples.len() as f64).log10()
+}
+
+/// A sound's mean level over its middle in a line said by the Computer at its defaults, in dB.
+fn middle_level(line: &str, sound: usize) -> f64 {
+    middle_level_in(line, sound, &computer(&[]))
+}
+
+/// A sound's mean level over its middle in a line said with some settings, in dB.
+fn middle_level_in(line: &str, sound: usize, settings: &[(&str, Data)]) -> f64 {
+    level_of(span(&said_notes(line, settings, 1), middle_of(line, sound)))
 }
 
 /// A power against another as Sacia and Beck give them, in dB.
@@ -1036,6 +1034,58 @@ fn each_nasal_and_l_stands_under_ah_as_english_speakers_do() {
     assert!(far.is_empty(), "{far:?} of {apart:?}");
 }
 
+/// Every way Speech sounds its plain voice: the Computer with each Source, and Toy.
+fn every_voice() -> Vec<Vec<(&'static str, Data)>> {
+    let sources = [spec::SAW, spec::GLOTTAL, spec::PULSE];
+    let mut voices: Vec<Vec<(&'static str, Data)>> =
+        sources.iter().map(|source| computer(&[(spec::SOURCE, text(source))])).collect();
+    voices.push(toy(&[]));
+    voices
+}
+
+/// w, y and r, said between two [ɑ], each stand well under the vowel they lead into, in every voice, as Klatt voices a
+/// sonorant about 10 dB under its vowel ("Software for a cascade/parallel formant synthesizer", JASA 67(3), 1980, p.
+/// 987).
+#[test]
+fn w_y_and_r_stand_well_under_the_vowel_they_lead_into() {
+    let least_under = 6.0;
+    let sonorants = ["w", "y", "r"];
+    let (sonorant_place, vowel_place) = (1, 2);
+    let near: Vec<(&str, usize, f64)> = sonorants
+        .iter()
+        .flat_map(|sonorant| (0..every_voice().len()).map(move |voice| (*sonorant, voice)))
+        .map(|(sonorant, voice)| {
+            let (line, settings) = (format!("/AA {sonorant} AA/"), &every_voice()[voice]);
+            let vowel = middle_level_in(&line, vowel_place, settings);
+            (sonorant, voice, vowel - middle_level_in(&line, sonorant_place, settings))
+        })
+        .collect();
+    assert!(near.iter().all(|(.., under)| *under >= least_under), "{near:?}");
+}
+
+/// A long flat C3 saying "danger danger will robinson" rings no high tone on the r of "robinson": the note's fourth
+/// harmonic, 1047 Hz, which falls on r's second formant (1060 Hz), stands at least 14 dB under the same harmonic in the
+/// vowel after it, however the voice is made; with r voiced as loud as a vowel it stood 6 to 11 dB under.
+#[test]
+fn a_flat_c3_rings_no_high_tone_on_an_r() {
+    let (c3, line, r, vowel) = (60.0, "danger danger will robinson", 13, 14);
+    let least_under = 14.0;
+    let pitch_hz = llamatron_synthesis::synth::oscillators::frequency_of(c3);
+    let (over_the_third, under_the_fifth) = (3.5, 4.5);
+    let fourth_harmonic = (over_the_third * pitch_hz, under_the_fifth * pitch_hz);
+    let under: Vec<f64> = every_voice()
+        .iter()
+        .map(|settings| {
+            let playing = said_notes_at(line, settings, 1, c3);
+            let tone_in = |sound| {
+                harmonics_power(span(&playing, middle_of(line, sound)), pitch_hz, fourth_harmonic)
+            };
+            tone_in(vowel) - tone_in(r)
+        })
+        .collect();
+    assert!(under.iter().all(|under| *under >= least_under), "{under:?}");
+}
+
 /// A stressed vowel is louder than an unstressed one, a stressed vowel of a word typed in capitals louder still, and a
 /// line's last vowel held near an unstressed one, as eSpeak NG's English amplitudes set them (18 unstressed, 20
 /// stressed, 25 in capitals, at most 19 last): 0.9, 2.9 and 0.5 dB over an unstressed vowel, within 0.3 dB.
@@ -1054,7 +1104,7 @@ fn a_stressed_vowel_is_louder_than_an_unstressed_one_and_one_in_capitals_louder_
     assert!(wanted.iter().all(|(said, want)| (said - want).abs() < near), "{wanted:?}");
 }
 
-/// The power of a steady span's harmonics of a pitch between two frequencies, in dB, read through a Hann window so
+/// The mean power of a steady span's harmonics of a pitch between two frequencies, in dB, read through a Hann window so
 /// that the strong low harmonics' leakage does not cover the weak high ones.
 fn harmonics_power(span: &[f32], pitch_hz: f64, (low, high): (f64, f64)) -> f64 {
     let length = span.len() as f64;
@@ -1070,7 +1120,7 @@ fn harmonics_power(span: &[f32], pitch_hz: f64, (low, high): (f64, f64)) -> f64 
     let (first, last) = ((low / pitch_hz).ceil() as usize, (high / pitch_hz).floor() as usize);
     let power: f64 = (first..=last)
         .map(|harmonic| strength_at(&windowed, harmonic as f64 * pitch_hz))
-        .map(|strength| strength * strength)
+        .map(|strength| squared(strength / length))
         .sum();
     DECIBELS_A_DECADE / 2.0 * power.log10()
 }

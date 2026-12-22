@@ -17,6 +17,7 @@ use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
@@ -43,22 +44,45 @@ pub struct SoundingKey {
     pub velocity: u8,
 }
 
-/// A key held down: the key struck, and the note it sounds the instrument with.
+/// A key held down: the key struck, the note it sounds the instrument with, and the piece of Words that note says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct HeldKey {
     key: u8,
     sent: SoundingKey,
+    words_line: Option<SaidLine>,
+}
+
+impl HeldKey {
+    /// The start or the end of its note, at a velocity.
+    fn note(self, kind: i64, velocity: i64) -> KeyEvent {
+        KeyEvent {
+            kind,
+            number: i64::from(self.sent.note),
+            value: velocity,
+            words_line: self.words_line,
+        }
+    }
+}
+
+/// One event the keys send: its kind, its number and value, and the piece of Words a note says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct KeyEvent {
+    kind: i64,
+    number: i64,
+    value: i64,
+    words_line: Option<SaidLine>,
 }
 
 /// What a key is sounded through: the route, the track whose instrument it is where it has one, the built-in sound
-/// the route's synth plays, none for an instrument outside llamatron, and the instrument with the kind of track it
-/// plays on, which say the note each key plays on it.
+/// the route's synth plays, none for an instrument outside llamatron, the instrument with the kind of track it
+/// plays on, which say the note each key plays on it, and the piece of Words each key says, where it has one.
 struct KeyRoute {
     route: TrackOutput,
     track: Option<TrackId>,
     sound: Option<Data>,
     instrument: Instrument,
     kind: TrackType,
+    words_line: Option<SaidLine>,
 }
 
 /// The keys sounding, the sender they sound on while it is open, the port it is open on, the route they last sounded
@@ -97,9 +121,10 @@ impl HeldKeys {
         self.listened = Some(listened.clone());
         self.heard = Some(document.revision());
         self.release(key.note);
-        self.send(NOTE_ON, i64::from(note), i64::from(key.velocity));
         let sent = SoundingKey { note, velocity: key.velocity };
-        self.sounding.push(HeldKey { key: key.note, sent });
+        let held = HeldKey { key: key.note, sent, words_line: found.words_line };
+        self.send(held.note(NOTE_ON, i64::from(key.velocity)));
+        self.sounding.push(held);
         Ok(())
     }
 
@@ -127,7 +152,7 @@ impl HeldKeys {
     pub fn release(&mut self, key: u8) {
         let Some(held) = self.held(key) else { return };
         self.sounding.retain(|each| each.key != key);
-        self.send(NOTE_OFF, i64::from(held.sent.note), NO_VELOCITY);
+        self.send(held.note(NOTE_OFF, NO_VELOCITY));
     }
 
     /// A key held down, where it sounds.
@@ -148,6 +173,12 @@ impl HeldKeys {
     #[cfg(feature = "testing")]
     pub fn sounding(&self) -> Vec<SoundingKey> {
         self.sounding.iter().map(|held| held.sent).collect()
+    }
+
+    /// The pieces of Words the keys sounding say, in the order they were pressed, for a test of what they say.
+    #[cfg(feature = "testing")]
+    pub fn said_lines(&self) -> Vec<SaidLine> {
+        self.sounding.iter().filter_map(|held| held.words_line).collect()
     }
 
     /// The built-in sound a key on an instrument sends, as the backend compiles it, for a test of how it sounds; none
@@ -198,11 +229,12 @@ impl HeldKeys {
 
     /// The program and the pan a route chooses, sent before its first key.
     fn choose_program_and_pan(&mut self, route: &TrackOutput) {
+        let event = |kind, number, value| KeyEvent { kind, number, value, words_line: None };
         if let Some(program) = route.program {
-            self.send(PROGRAM_CHANGE, program, NO_VELOCITY);
+            self.send(event(PROGRAM_CHANGE, program, NO_VELOCITY));
         }
         if let Some(pan) = route.pan {
-            self.send(CONTROL_CHANGE, i64::from(PAN_CONTROL), pan);
+            self.send(event(CONTROL_CHANGE, i64::from(PAN_CONTROL), pan));
         }
     }
 
@@ -223,7 +255,7 @@ impl HeldKeys {
     }
 
     /// Send one event of the keys at once, on the route they sound through.
-    fn send(&mut self, kind: i64, number: i64, value: i64) {
+    fn send(&mut self, event: KeyEvent) {
         let (Some(sender), Some(route)) = (self.sender.as_mut(), self.route.as_ref()) else {
             return;
         };
@@ -232,15 +264,23 @@ impl HeldKeys {
             seconds: sender.now(),
             port: route.port.clone(),
             channel: route.channel,
-            kind,
-            number,
-            value,
+            kind: event.kind,
+            number: event.number,
+            value: event.value,
             tag: ClipTag { scene: KEYS_SCENE, track: keys_track(), play: 0 },
             switch: false,
-            words_line: None,
+            words_line: event.words_line,
         };
         sender.add(vec![event]);
     }
+}
+
+/// The piece of its preview's Words each key on an instrument says, by the instrument's key, at its own speed however
+/// long the key is held; none where the preview holds no Words.
+fn preview_line(document: &Document, instrument: &str) -> Option<SaidLine> {
+    let line = document.setlist().preview_words_line(instrument)?;
+    let line = u16::try_from(line).ok()?;
+    Some(SaidLine { line, length: Rational::ZERO, fit: LineFit::Natural })
 }
 
 /// The instrument a MIDI input is tried on (3640 A): FluidSynth's piano where FluidSynth is installed, else a new
@@ -278,9 +318,17 @@ fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRout
     };
     if !held.is_built_in() {
         let route = outside_route(Some(&held), kind.is_drum());
-        return Ok(KeyRoute { route, track, sound: None, instrument: held, kind });
+        return Ok(KeyRoute {
+            route,
+            track,
+            sound: None,
+            instrument: held,
+            kind,
+            words_line: None,
+        });
     }
-    let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held))?;
+    let sound = Some(synth_spec(&held, SetGiven::of(document.setlist(), &held))?);
     let route = built_in_route(&name, KEYS_SYNTH);
-    Ok(KeyRoute { route, track, sound: Some(sound), instrument: held, kind })
+    let words_line = preview_line(document, &name);
+    Ok(KeyRoute { route, track, sound, instrument: held, kind, words_line })
 }

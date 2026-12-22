@@ -49,6 +49,18 @@ saying a line, so a pattern of four notes over "count from three" says
 Only Speech says the words. Another instrument playing the same pattern plays
 its notes and ignores them.
 
+### Words From a MIDI Keyboard
+
+To say words from a MIDI keyboard, type them into Words in the instrument's
+[preview pattern](../../INSTRUMENTS.md#preview-pattern). Each key then says
+the preview's first line from its beginning, at the key's pitch, wherever the
+keys [play the instrument](../../MIDI_INPUT.md#trying-instruments).
+
+- The line is said whole, at its own speed set by Pace, however soon the key
+  is let go.
+- With Note trigger on, each key says the line's first word.
+- With no words in the preview pattern, the keys are silent on Speech.
+
 ## Spelling
 
 Speech reads ordinary spelling by the letter-to-sound rules of NRL Report

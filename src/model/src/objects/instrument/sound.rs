@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
+use llamatron_synthesis::synth::oscillators::speech::{self, SpeechCue};
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use crate::objects::instrument::previews::PreviewKind;
@@ -49,6 +49,11 @@ impl Sound {
             oscillators::Suitability::Chords => PreviewKind::Chords,
             oscillators::Suitability::Any | oscillators::Suitability::Speech => PreviewKind::Melody,
         }
+    }
+
+    /// Whether the sound says Words, as Speech does.
+    pub fn says_words(&self) -> bool {
+        speech::says_words(&self.part(OSCILLATORS))
     }
 
     /// What cues each piece of the Words the sound says: each pass's line, or under Speech's Note trigger each note's

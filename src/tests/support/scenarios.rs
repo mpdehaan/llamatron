@@ -1,16 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A scenario's song as the tests hear it: played into clips with the tests' seed, the clip a track plays in its
-//! first scene, the chords a clip sounds, and a player of the song.
+//! A scenario's pattern built step by step, and its song as the tests hear it: played into clips with the tests' seed,
+//! the clip a track plays in its first scene, the chords a clip sounds, and a player of the song.
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::player::Player;
 use llamatron_playback::realtime::score::PlayableSong;
@@ -20,6 +25,26 @@ use crate::{read_set, track_id};
 
 /// What a clip sounds: each note or chord's start, and its MIDI numbers, lowest first.
 pub type HeardChord = (Rational, Vec<i64>);
+
+/// The length of each step of a scenario's pattern, a quarter note.
+pub const STEP_SIZE: (i128, i128) = (1, 4);
+
+/// A pattern whose steps each play their degree, or nothing, and which says some Words.
+pub fn pattern_of(degrees: &[Option<i64>], words: &[&str]) -> Pattern {
+    let step_size = Rational::new(STEP_SIZE.0, STEP_SIZE.1);
+    let mut pattern = Pattern::blank(degrees.len() as i64, None, TrackType::Normal, step_size)
+        .expect("a pattern");
+    for (step, degree) in degrees.iter().enumerate() {
+        if let Some(degree) = degree {
+            pattern
+                .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(*degree)))
+                .expect("the degree");
+        }
+    }
+    let lines: Vec<String> = words.iter().map(|line| line.to_string()).collect();
+    pattern.set(&WORDS, Some(lines)).expect("the words");
+    pattern
+}
 
 /// The scenario's song played into clips with the tests' seed.
 pub fn rendered(set: &Setlist) -> ExportedSong {

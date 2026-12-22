@@ -90,7 +90,9 @@ opened from one of these to edit a setting, such as the steps of SID's
 Arpeggio or an arpeggiator's Offsets. These pages show no marks. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. A change to the instrument's sound made while a key is held
-reaches that key at once, without pressing it again.
+reaches that key at once, without pressing it again. On Speech, each key
+[says the words](synths/oscillators/SPEECH.md#words-from-a-midi-keyboard) of
+the instrument's preview pattern.
 
 On a drum track, the octave a key is in makes no difference, so the drums
 sound right whatever octave the keyboard plays in. The notes here are named

@@ -8,7 +8,6 @@
 //! note says the next word instead, at its own speed, the words read line after line and counted the same way. A WAV
 //! export says them through Speech.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::clip::FinishedClip;
@@ -16,13 +15,10 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{
-    ChordQualityWords, PatternRowWords, SetSectionWords,
-};
+use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -32,15 +28,13 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 use llamatron_playback::offline::render_song;
-use llamatron_synthesis::constants::spec as sound_words;
-use llamatron_synthesis::synth::oscillators::speech::LineFit;
-use llamatron_tests::scenarios::{first_clip, rendered};
-use llamatron_tests::sounds::{built_in, settings};
+use llamatron_synthesis::synth::oscillators::speech::{LineFit, SpeechCue};
+use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, STEP_SIZE};
+use llamatron_tests::sounds::speech;
 use llamatron_tests::{test_names, track_id};
 
 const TRACK: &str = test_names::LEAD;
-/// A quarter note, each step's length, and the steps of a bar of four.
-const STEP_SIZE: (i128, i128) = (1, 4);
+/// The steps of a bar of four.
 const BAR_STEPS: usize = 4;
 /// A bar of four, in whole notes.
 const BAR: (i128, i128) = (1, 1);
@@ -73,9 +67,9 @@ impl<'a> Played<'a> {
         Played { degrees, words, clip_repeat: ONCE, scene_repeat: ONCE, scenes: 1, instrument }
     }
 
-    /// A pattern played once, by one scene played once, through Speech with Note trigger on or off.
-    fn spoken(degrees: &'a [Option<i64>], words: &'a [&'a str], note_trigger: bool) -> Played<'a> {
-        Played { instrument: speech(note_trigger), ..Played::once(degrees, words) }
+    /// A pattern played once, by one scene played once, through Speech, its Words cued by each pass or each note.
+    fn spoken(degrees: &'a [Option<i64>], words: &'a [&'a str], cue: SpeechCue) -> Played<'a> {
+        Played { instrument: speech(cue), ..Played::once(degrees, words) }
     }
 
     fn set(&self) -> Setlist {
@@ -105,32 +99,6 @@ impl<'a> Played<'a> {
         set.check_references().expect("the song reads");
         set
     }
-}
-
-/// A built-in instrument playing Speech, with Note trigger on or off.
-fn speech(note_trigger: bool) -> Instrument {
-    let oscillators = settings(&[
-        (sound_words::TYPE, Data::text(sound_words::SPEECH)),
-        (sound_words::NOTE_TRIGGER, Data::Bool(note_trigger)),
-    ]);
-    built_in(settings(&[(sound_words::OSCILLATORS, oscillators)]))
-}
-
-/// A pattern whose steps each play their degree, or nothing, and which says some Words.
-fn pattern_of(degrees: &[Option<i64>], words: &[&str]) -> Pattern {
-    let step_size = Rational::new(STEP_SIZE.0, STEP_SIZE.1);
-    let mut pattern = Pattern::blank(degrees.len() as i64, None, TrackType::Normal, step_size)
-        .expect("a pattern");
-    for (step, degree) in degrees.iter().enumerate() {
-        if let Some(degree) = degree {
-            pattern
-                .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(*degree)))
-                .expect("the degree");
-        }
-    }
-    let lines: Vec<String> = words.iter().map(|line| line.to_string()).collect();
-    pattern.set(&WORDS, Some(lines)).expect("the words");
-    pattern
 }
 
 /// Bars whose first step plays a degree, the others resting, one bar for each degree given.
@@ -264,9 +232,6 @@ fn a_pattern_with_no_words_says_no_line() {
     assert!(lines_said(&Played::once(&degrees, &[]).set()).is_empty());
 }
 
-/// Note trigger's on and off.
-const NOTE_TRIGGER_ON: bool = true;
-const NOTE_TRIGGER_OFF: bool = false;
 /// How many words the countdown's three lines hold: "Count from three", "Then two", "Then one".
 const COUNTDOWN_WORDS: usize = 7;
 
@@ -278,7 +243,7 @@ fn step(place: usize) -> Rational {
 #[test]
 fn under_note_trigger_each_note_says_the_next_word_at_its_own_speed() {
     let degrees = [Some(ROOT), None, Some(FIFTH), Some(ROOT)];
-    let set = Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON).set();
+    let set = Played::spoken(&degrees, &COUNTDOWN, SpeechCue::EachNote).set();
     let (first, second, third) = (0, 1, 2);
     let (first_note, second_note, third_note) = (0, 2, 3);
     let expected =
@@ -290,7 +255,7 @@ fn under_note_trigger_each_note_says_the_next_word_at_its_own_speed() {
 #[test]
 fn under_note_trigger_a_words_pitch_is_its_notes() {
     let degrees = [Some(ROOT), Some(FIFTH)];
-    let set = Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON).set();
+    let set = Played::spoken(&degrees, &COUNTDOWN, SpeechCue::EachNote).set();
     let pitches: Vec<i64> = lines_said(&set).iter().map(|(_, _, pitch, _)| *pitch).collect();
     assert_eq!(pitches.len(), degrees.len());
     assert_ne!(pitches[0], pitches[1], "each word takes its own note's pitch");
@@ -300,7 +265,7 @@ fn under_note_trigger_a_words_pitch_is_its_notes() {
 fn under_note_trigger_the_words_carry_on_over_passes_and_start_over() {
     let degrees = vec![Some(ROOT); BAR_STEPS];
     let played =
-        Played { clip_repeat: TWICE, ..Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON) };
+        Played { clip_repeat: TWICE, ..Played::spoken(&degrees, &COUNTDOWN, SpeechCue::EachNote) };
     let pieces: Vec<u16> = starts_and_pieces(&played.set()).iter().map(|(_, line)| *line).collect();
     let expected: Vec<u16> =
         (0..BAR_STEPS * TWICE as usize).map(|note| (note % COUNTDOWN_WORDS) as u16).collect();
@@ -317,7 +282,7 @@ fn under_note_trigger_a_scenes_repeat_goes_on_and_a_scene_launched_afresh_says_t
     let played = Played {
         scene_repeat: TWICE,
         scenes: two_scenes,
-        ..Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON)
+        ..Played::spoken(&degrees, &COUNTDOWN, SpeechCue::EachNote)
     };
     let (first_play, repeat, next_scene) = (0, BAR_STEPS as u16, 0);
     let expected = vec![Some(first_play), Some(repeat), Some(next_scene)];
@@ -346,7 +311,7 @@ fn heard_starts(set: &Setlist) -> Vec<Rational> {
 #[test]
 fn under_note_trigger_a_word_starts_where_the_groove_moves_its_note() {
     let degrees = [Some(ROOT), Some(ROOT)];
-    let set = swung(Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON).set());
+    let set = swung(Played::spoken(&degrees, &COUNTDOWN, SpeechCue::EachNote).set());
     let (first_note, swung_note, halves) = (0, 1, 2);
     let half_a_step = step(swung_note) / Rational::whole(halves);
     assert_eq!(heard_starts(&set), vec![step(first_note), step(swung_note) + half_a_step]);
@@ -358,8 +323,10 @@ const THREE_STEPS: usize = 3;
 #[test]
 fn with_note_trigger_off_a_line_starts_at_its_pass_whatever_the_groove() {
     let three_steps = [Some(ROOT); THREE_STEPS];
-    let played =
-        Played { clip_repeat: TWICE, ..Played::spoken(&three_steps, &COUNTDOWN, NOTE_TRIGGER_OFF) };
+    let played = Played {
+        clip_repeat: TWICE,
+        ..Played::spoken(&three_steps, &COUNTDOWN, SpeechCue::EachPass)
+    };
     let set = swung(played.set());
     assert_eq!(
         heard_starts(&set),
@@ -371,8 +338,10 @@ fn with_note_trigger_off_a_line_starts_at_its_pass_whatever_the_groove() {
 #[test]
 fn with_note_trigger_off_speech_says_one_line_a_pass_squeezed_into_it() {
     let every_step = vec![Some(ROOT); BAR_STEPS];
-    let played =
-        Played { clip_repeat: TWICE, ..Played::spoken(&every_step, &COUNTDOWN, NOTE_TRIGGER_OFF) };
+    let played = Played {
+        clip_repeat: TWICE,
+        ..Played::spoken(&every_step, &COUNTDOWN, SpeechCue::EachPass)
+    };
     let set = played.set();
     let (first, second) = (0, 1);
     assert_eq!(
@@ -397,7 +366,8 @@ fn exported(set: Setlist) -> Vec<f64> {
 #[test]
 fn a_wav_export_says_a_patterns_words_through_speech() {
     let degrees = first_beats(&[Some(ROOT); TWO_BARS]);
-    let said = |words: &[&str]| exported(Played::spoken(&degrees, words, NOTE_TRIGGER_OFF).set());
+    let said =
+        |words: &[&str]| exported(Played::spoken(&degrees, words, SpeechCue::EachPass).set());
     let countdown = said(&COUNTDOWN);
     assert!(countdown.iter().any(|sample| *sample != 0.0), "the countdown is heard");
     assert!(said(&[]).iter().all(|sample| *sample == 0.0), "no Words says nothing");

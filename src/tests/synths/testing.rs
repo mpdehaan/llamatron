@@ -409,6 +409,23 @@ impl EditTurns {
     }
 }
 
+/// The Hann window's half height.
+const HANN_HALF: f64 = 0.5;
+
+/// The power of one frequency in a window of samples, Hann-weighted, by Goertzel's recursion.
+pub(crate) fn power_at(samples: &[f32], hertz: f64) -> f64 {
+    let length = samples.len() as f64;
+    let coefficient = 2.0 * (std::f64::consts::TAU * hertz / RATE).cos();
+    let (mut last, mut before) = (0.0, 0.0);
+    for (at, value) in samples.iter().enumerate() {
+        let hann = HANN_HALF - HANN_HALF * (std::f64::consts::TAU * at as f64 / length).cos();
+        let next = f64::from(*value) * hann + coefficient * last - before;
+        before = last;
+        last = next;
+    }
+    (last * last + before * before - coefficient * last * before) / (length * length)
+}
+
 /// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
 pub(crate) fn differs(first: &[f32], second: &[f32]) -> bool {
     let difference: f64 =

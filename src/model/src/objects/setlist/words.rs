@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The lines a speech synth's sound holds: every pattern's Words in the set's order, then its instrument's own preview
 //! pattern's; and where among them, or among their words under Note trigger, each pattern's start, which a note's
-//! line or word counts from.
+//! line or word counts from, and a key's stands.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use super::{Item, Setlist};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::instrument::previews::preview_instrument;
+use crate::objects::instrument::previews::{preview_instrument, preview_key};
+use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::Instrument;
 use crate::objects::pattern::{Pattern, WORDS};
 
@@ -47,6 +48,16 @@ impl Setlist {
     /// How many pieces a cue makes of a pattern's Words, by its name; none for a name no pattern has.
     pub fn words_line_count(&self, pattern: &str, cue: SpeechCue) -> usize {
         self.pattern(pattern).map_or(0, |found| pieces_of(found, cue))
+    }
+
+    /// Where the piece each key on an instrument says stands among the pieces its sound's cue makes of `words_lines`,
+    /// by the instrument's key: its preview pattern's first; none where the preview holds no Words, or the sound says
+    /// none.
+    pub fn preview_words_line(&self, instrument: &str) -> Option<usize> {
+        let sound = Sound::of(self.instrument(instrument)?);
+        let (cue, preview) = (sound.speech_cue(), preview_key(instrument));
+        let is_said = sound.says_words() && self.words_line_count(&preview, cue) > 0;
+        is_said.then(|| self.first_words_line(&preview, cue))
     }
 }
 
