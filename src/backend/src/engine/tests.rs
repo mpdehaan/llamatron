@@ -544,9 +544,16 @@ fn part_of_defaults(part: &llamatron_synthesis::Part) -> Data {
     Data::Map(vec![(spec::TYPE.into(), part.name.into())])
 }
 
+/// How a one-voice patch plays a note that overlaps the one before it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NoteOverlap {
+    Restruck,
+    Slid,
+}
+
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
 /// or striking each afresh.
-fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
+fn one_voice_of(oscillators: &Data, overlap: NoteOverlap) -> Box<Patch> {
     let adsr = part_of_defaults(&llamatron_synthesis::synth::envelopes::adsr::ADSR);
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators.clone()),
@@ -554,7 +561,7 @@ fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
         (spec::VOICES.into(), 1.into()),
     ]);
     let mut patch = Box::new(Patch::compiled(&spec, RATE));
-    patch.glides = glides;
+    patch.glides = overlap == NoteOverlap::Slid;
     patch
 }
 
@@ -652,22 +659,27 @@ const RISES_APART: usize = 4;
 #[test]
 fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
     let types = every_oscillator_of_one_voice();
-    let glides = false;
+    // Each type alone, played once: its sound is the same whichever type the note is carried from.
+    let fresh_sounds: Vec<(f32, usize)> = types
+        .iter()
+        .map(|(_, oscillators)| {
+            let mut alone = AudioEngine::new(RATE, None);
+            alone.set_instrument(0, one_voice_of(oscillators, NoteOverlap::Restruck));
+            alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
+            loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS)
+        })
+        .collect();
     for (from_name, from) in &types {
-        for (to_name, to) in &types {
+        for ((to_name, to), fresh) in types.iter().zip(&fresh_sounds) {
             let mut engine = AudioEngine::new(RATE, None);
-            engine.set_instrument(0, one_voice_of(from, glides));
+            engine.set_instrument(0, one_voice_of(from, NoteOverlap::Restruck));
             engine.schedule(note(0, NOTE_ON, LOW_NOTE));
             let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
-            engine.set_instrument(0, one_voice_of(to, glides));
+            engine.set_instrument(0, one_voice_of(to, NoteOverlap::Restruck));
             let (carried, _) = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
             let again = (THIRD_PART * CHUNK) as i64;
             engine.schedule(note(again, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
-            let mut alone = AudioEngine::new(RATE, None);
-            alone.set_instrument(0, one_voice_of(to, glides));
-            alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
-            let fresh = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
             let half = 0.5;
             assert!(carried > fresh.0 * half, "{from_name} carried into {to_name}: {carried}");
             assert!(restruck.0 > fresh.0 * half, "{from_name} to {to_name} restruck: {restruck:?}");
@@ -684,9 +696,9 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
 #[test]
 fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
     for (name, oscillators) in every_oscillator_of_one_voice() {
-        for glides in [false, true] {
+        for overlap in [NoteOverlap::Restruck, NoteOverlap::Slid] {
             let mut engine = AudioEngine::new(RATE, None);
-            engine.set_instrument(0, one_voice_of(&oscillators, glides));
+            engine.set_instrument(0, one_voice_of(&oscillators, overlap));
             engine.schedule(note(0, NOTE_ON, LOW_NOTE));
             let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
             engine.schedule(note(
@@ -697,13 +709,13 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
             let _ = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
             let (_, moved) = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
             let mut alone = AudioEngine::new(RATE, None);
-            alone.set_instrument(0, one_voice_of(&oscillators, glides));
+            alone.set_instrument(0, one_voice_of(&oscillators, overlap));
             alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
             let (_, fresh) = loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS);
             assert!(
                 moved.abs_diff(fresh) <= RISES_APART,
-                "{name}, sliding {glides}: {moved} cycles against {fresh}"
+                "{name}, {overlap:?}: {moved} cycles against {fresh}"
             );
         }
     }
