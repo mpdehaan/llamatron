@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The drum kit's pieces as the General MIDI kit places them, each a note a drum step holds: its name, its sharp where
-//! it has one, and its octave, as llamatron counts octaves (the kick is C3, key 36).
+//! it has one, and its octave as a set's file counts octaves, from 0 (the kick, C1 under Live's Octave labels and MIDI
+//! note 36, is C in octave 3).
 
 use llamatron_model::values::tables::note::NoteName;
 

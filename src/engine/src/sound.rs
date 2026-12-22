@@ -6,14 +6,11 @@
 //! a length, the time until the next position of the clip starts, exact, or none for one that takes the clip's note length.
 //! A chord's length is its longest note's.
 
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::{Number, Rational};
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::values::note::{
-    semitones_above_c, Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE,
-};
-use llamatron_model::values::tables::note::{
-    NoteName, FLAT_NAMES, FLAT_SIGN, NOTE_NAMES, SHARP_NAMES,
-};
+use llamatron_model::values::note::{Expression, Note, NoteError, Spelling};
+use llamatron_model::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SHARP_NAMES};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -21,6 +18,13 @@ use llamatron_strings::{errors, named};
 /// A note that would leave the MIDI range or the octaves, an error a caller may catch.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct NoteRangeError(pub String);
+
+impl From<NoteRangeError> for NoteError {
+    /// A note moved out of the MIDI range is a value refused, in the same words.
+    fn from(error: NoteRangeError) -> NoteError {
+        ValueError::new(error.0).into()
+    }
+}
 
 /// The finest a float length is taken to: the nearest millionth of a whole note.
 pub(crate) const FINEST_LENGTH: i128 = 1_000_000;
@@ -70,29 +74,9 @@ impl Playable {
         length: Option<Rational>,
         velocity: i64,
         glide: NoteGlide,
-    ) -> Result<NoteSound, NoteRangeError> {
-        let Spelling { name, octave } = spelling;
-        let semitones = semitones_above_c(name).ok_or_else(|| {
-            llamatron_strings::out_of_line(|| {
-                NoteRangeError(named(
-                    errors::ERR_NO_SUCH_NOTE_NAME,
-                    &[(fill::NAME, (name).to_string().into())],
-                ))
-            })
-        })?;
-        let midi = octave * HALF_STEPS_PER_OCTAVE + semitones;
-        if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave)
-            && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi)
-        {
-            let name = spelled(name);
-            return Ok(NoteSound { length, midi, velocity, glide, name });
-        }
-        let expression = Expression { velocity: Some(velocity), ..Expression::default() };
-        let refusal = Note::new(spelling, expression)
-            .err()
-            .map(|problem| problem.into_message())
-            .unwrap_or_default();
-        Err(NoteRangeError(refusal))
+    ) -> Result<NoteSound, NoteError> {
+        let note = Note::new(spelling, Expression::default())?;
+        Ok(NoteSound { length, midi: note.midi_number(), velocity, glide, name: note.name() })
     }
 
     /// A chord of a root and the notes some half steps above it, or what is wrong where one leaves the MIDI range.
@@ -213,11 +197,6 @@ impl NoteSound {
             ..*self
         })
     }
-}
-
-/// A note name as one of the names the program spells with, for a sound to keep.
-fn spelled(name: &str) -> &'static str {
-    NOTE_NAMES.iter().copied().find(|known| *known == name).unwrap_or(NoteName::C)
 }
 
 /// A degree of a scale as a note is to play it: the degree, moved by some scale notes and half steps, and for how long,

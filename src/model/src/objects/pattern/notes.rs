@@ -349,6 +349,11 @@ impl StepNote {
     }
 }
 
+/// The name of the note a drum's step writes, its octave left out, such as C#: its letter and its sign, empty for none.
+pub fn letter_name(letter: &Data, sign: &str) -> String {
+    format!("{}{sign}", letter.as_written())
+}
+
 pub struct NoteSpan {
     pub step: usize,
     pub length: Rational,

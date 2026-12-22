@@ -18,7 +18,7 @@ use crate::file::constants::file_format::ScaleWords;
 use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::scale::settings::scale_layout;
 pub use crate::objects::scale::settings::{KIND, ROOT};
-use crate::values::note::{Expression, Note, Spelling};
+use crate::values::note::{Expression, Note, NoteError, Spelling};
 use crate::values::scale::{Scale, ScaleType};
 
 /// A scale the set names: a root and a type.
@@ -74,7 +74,7 @@ impl NamedScale {
     }
 
     /// The scale with its root in an octave.
-    pub fn scale_at(&self, octave: i64) -> Result<Scale, ValueError> {
+    pub fn scale_at(&self, octave: i64) -> Result<Scale, NoteError> {
         let written = self.get(&ROOT);
         let spelling = Spelling { name: &written, octave };
         let root = Note::new(spelling, Expression::default())?;

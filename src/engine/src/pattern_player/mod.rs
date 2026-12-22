@@ -25,15 +25,17 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
 use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::notes::letter_name;
 use llamatron_model::objects::pattern::rows::{
     DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
 };
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
+use llamatron_model::objects::setlist::shown::note_error_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::validation::written_length;
-use llamatron_model::values::note::{Spelling, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::values::note::{NoteError, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -197,15 +199,11 @@ pub(crate) struct PatternPlayerContext<'a, 's> {
 }
 
 /// A drum step's note at an octave, named by its letter and accidental, moved some half steps.
-fn drum_sound(
-    play: &StepInputs<'_>,
-    slice: Slice,
-    octave: i64,
-) -> Result<Playable, NoteRangeError> {
+fn drum_sound(play: &StepInputs<'_>, slice: Slice, octave: i64) -> Result<Playable, NoteError> {
     let StepInputs { values, length, velocity, .. } = *play;
     let Slice { glide, shift } = slice;
-    let letter = values.degree.as_ref().map(Data::as_written).unwrap_or_default();
-    let name = format!("{letter}{}", values.accidental_written());
+    let written = |letter| letter_name(letter, values.accidental_written());
+    let name = values.degree.as_ref().map(written).unwrap_or_default();
     let spelling = Spelling { name: &name, octave };
     let note = Playable::named_note(spelling, Some(length), velocity, glide)?;
     if shift == 0 {
@@ -220,6 +218,7 @@ fn drum_sound(
                     (fill::SHIFT, (shift).to_string().into()),
                 ],
             ))
+            .into()
         })
     })
 }
@@ -646,7 +645,7 @@ impl<'a> PatternPlayer<'a> {
         let (octaves, shift) = (slice.shift.div_euclid(size), slice.shift.rem_euclid(size));
         let octave = (octave + octaves).clamp(MIN_OCTAVE, MAX_OCTAVE);
         let within_octave = Slice { shift, ..slice };
-        let attempt = |at_octave: i64| -> Rendered<Result<Playable, NoteRangeError>> {
+        let attempt = |at_octave: i64| -> Rendered<Result<Playable, NoteError>> {
             if drum {
                 Ok(drum_sound(play, within_octave, at_octave))
             } else {
@@ -666,9 +665,10 @@ impl<'a> PatternPlayer<'a> {
                 }
             }
         }
+        let problem = note_error_text(self.setlist, problem);
         Err(refused(
             errors::ERR_CANT_PLAY,
-            &[(problem_keys::WHERE, &where_), (problem_keys::PROBLEM, &problem.0)],
+            &[(problem_keys::WHERE, &where_), (problem_keys::PROBLEM, &problem)],
         ))
     }
 
@@ -679,7 +679,7 @@ impl<'a> PatternPlayer<'a> {
         play: &StepInputs<'_>,
         slice: Slice,
         octave: i64,
-    ) -> Rendered<Result<Playable, NoteRangeError>> {
+    ) -> Rendered<Result<Playable, NoteError>> {
         let StepInputs { values, length, velocity, where_, effects, .. } = *play;
         let Slice { glide, shift } = slice;
         let Some(scale_name) = &self.scale_name else {
@@ -691,7 +691,7 @@ impl<'a> PatternPlayer<'a> {
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
         let scale: Scale = match self.scale_at(&asked, effects)? {
             Ok(scale) => scale,
-            Err(problem) => return Ok(Err(NoteRangeError(problem.into_message()))),
+            Err(problem) => return Ok(Err(problem)),
         };
         let half_steps = values.accidental_half_steps();
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
@@ -709,15 +709,15 @@ impl<'a> PatternPlayer<'a> {
             };
             let notes: Result<Vec<NoteSound>, NoteRangeError> =
                 above.iter().map(|above| at(degree + above)).collect();
-            return Ok(notes.map(Playable::chord));
+            return Ok(notes.map(Playable::chord).map_err(NoteError::from));
         }
         let root = match at(degree) {
             Ok(root) => root,
-            Err(problem) => return Ok(Err(problem)),
+            Err(problem) => return Ok(Err(problem.into())),
         };
         Ok(match symbol.and_then(fixed_chord) {
             None => Ok(Playable::Note(root)),
-            Some(shape) => Playable::chord_above(root, shape),
+            Some(shape) => Playable::chord_above(root, shape).map_err(NoteError::from),
         })
     }
 }

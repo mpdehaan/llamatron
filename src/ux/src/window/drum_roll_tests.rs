@@ -27,7 +27,8 @@ use crate::window::input::UiGlassRoom;
 const DRUM_VOICES: &str = "pages/drum_voices.yml";
 const HIT_BEAT: &str = "hit beat";
 pub(super) const VOICED_BEAT: &str = "voiced beat";
-/// A step of both beats that holds no note, and the letter and the octave of the row under C3.
+/// A step of both beats that holds no note, and the letter and the octave, as the file counts octaves, of the row under
+/// the kick's C1.
 const EMPTY_STEP: usize = 2;
 const B_LETTER: &str = "B";
 const B_OCTAVE: i64 = 2;
@@ -108,9 +109,9 @@ fn a_drum_voice_rolls_rows_are_every_half_step_named_by_letter_with_no_degree() 
     assert_eq!(names.len(), HALF_STEPS_PER_OCTAVE, "each row a half step: {names:?}");
 }
 
-/// Down from the row of the pattern's first note, C in octave 3, and Space writes B in octave 2 by its letter in the
-/// Note row; on the drum whose hit rings out on its
-/// own the note is one step long, on the drum played by voices it lasts the entry size, tied on.
+/// Down from the row of the pattern's first note, C1, and Space writes B0, which the file stores as B in octave 2, by its
+/// letter in the Note row; on the drum whose hit rings out on its own the note is one step long, on the drum played by
+/// voices it lasts the entry size, tied on.
 #[test]
 fn space_on_a_drum_voice_roll_writes_the_rows_letter_one_step_long_where_the_hit_rings_out() {
     for (name, is_tied) in [(HIT_BEAT, false), (VOICED_BEAT, true)] {

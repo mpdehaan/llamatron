@@ -5,7 +5,9 @@
 
 use std::fmt::Display;
 
-use llamatron_model::objects::setlist::SongFileError;
+use llamatron_model::objects::setlist::shown::note_error_text;
+use llamatron_model::objects::setlist::{Setlist, SongFileError};
+use llamatron_model::values::note::NoteError;
 use llamatron_strings::{named, TemplateValue};
 
 use crate::sound::NoteRangeError;
@@ -23,6 +25,13 @@ impl Display for RenderError {
         match self {
             RenderError::Refused(problem) => formatter.write_str(problem),
         }
+    }
+}
+
+impl RenderError {
+    /// A note that cannot be made refuses the render, saying why, the note named as the set shows it.
+    pub(crate) fn from_note_error(setlist: &Setlist, error: NoteError) -> RenderError {
+        RenderError::Refused(note_error_text(setlist, error))
     }
 }
 

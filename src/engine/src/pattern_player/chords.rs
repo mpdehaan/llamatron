@@ -11,7 +11,7 @@ use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::scale::KIND;
-use llamatron_model::values::note::{Expression, Note, Spelling, MIN_OCTAVE};
+use llamatron_model::values::note::{Expression, Note, NoteError, Spelling, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -134,7 +134,7 @@ impl<'a> PatternPlayer<'a> {
         &self,
         asked: &ScaleAsked<'_>,
         effects: &StepEffects,
-    ) -> Rendered<Result<Scale, llamatron_core::editing::value_error::ValueError>> {
+    ) -> Rendered<Result<Scale, NoteError>> {
         let ScaleAsked { name, octave, kind } = *asked;
         let scale_name = effects.scale.as_deref().unwrap_or(name);
         if let Some(root) = &effects.root {
@@ -214,7 +214,7 @@ impl<'a> PatternPlayer<'a> {
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
         let scale = self
             .scale_at(&asked, effects)?
-            .map_err(|problem| RenderError::Refused(problem.into_message()))?;
+            .map_err(|problem| RenderError::from_note_error(self.setlist, problem))?;
         let first = notes[0];
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = ScaleNote::new(degree + steps, shift, half_steps, first.velocity)
@@ -250,7 +250,7 @@ impl<'a> PatternPlayer<'a> {
         let scale = self
             .named_scale(name)?
             .scale_at(MIN_OCTAVE)
-            .map_err(|problem| RenderError::Refused(problem.into_message()))?;
+            .map_err(|problem| RenderError::from_note_error(self.setlist, problem))?;
         let size = scale.scale_type().shape().len() as i64;
         self.scale_size.set(Some(size));
         Ok(size)
@@ -259,11 +259,7 @@ impl<'a> PatternPlayer<'a> {
     /// A scale of the set rooted at an octave: worked out the first time a step of the clip asks for it and cached for
     /// the steps after. A scale the set has not, or an octave its root cannot be in, is never cached, and refused each
     /// time it is asked for.
-    fn rooted_scale(
-        &self,
-        name: &str,
-        octave: i64,
-    ) -> Rendered<Result<Scale, llamatron_core::editing::value_error::ValueError>> {
+    fn rooted_scale(&self, name: &str, octave: i64) -> Rendered<Result<Scale, NoteError>> {
         let cache = self.rooted.borrow();
         let found = cache.iter().find(|rooted| rooted.octave == octave && rooted.name == name);
         if let Some(rooted) = found {

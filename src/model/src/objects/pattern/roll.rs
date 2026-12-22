@@ -18,13 +18,13 @@ use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::instrument::listened_instrument::listened_instrument;
 use crate::objects::pattern::chord_tones::chord_tones;
 use crate::objects::pattern::notes::{
-    self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
-    StepNote,
+    self, covering_notes, letter_name, pattern_octave_range, pattern_scale, scale_half_steps,
+    scale_root, value, StepNote,
 };
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
-use crate::objects::setlist::shown::shown_octave;
+use crate::objects::setlist::shown::{shown_note_name, shown_octave};
 use crate::objects::setlist::Setlist;
 use crate::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use crate::values::scale::SPELLING_OCTAVE;
@@ -262,11 +262,11 @@ impl<'a> Roll<'a> {
     /// letter of its own on C.
     fn letter_pitch(&self, step: usize) -> Option<i64> {
         let letter = match value(self.pattern, PatternRowWords::DEGREE, step) {
-            Some(letter) => letter.as_written(),
-            None if self.grabs(step) => GRABBED_LETTER.to_string(),
+            Some(letter) => letter.clone(),
+            None if self.grabs(step) => Data::text(GRABBED_LETTER),
             None => return None,
         };
-        let name = format!("{letter}{}", self.accidental_symbol(step).unwrap_or(""));
+        let name = letter_name(&letter, self.accidental_symbol(step).unwrap_or(""));
         let spelling = Spelling { name: &name, octave: self.step_octave(step) };
         let note = Note::new(spelling, Expression::default()).ok()?;
         Some(self.clamp_pitch(note.midi_number()))
@@ -339,9 +339,12 @@ impl<'a> Roll<'a> {
         snap_to_row(self.clamp_pitch(pitch), rows)
     }
 
+    /// The label of a row's pitch: its note's name, and its degree where the rows have degrees; its octave and its
+    /// degree where the pattern plays in no scale.
     pub fn row_label(&self, pitch: i64) -> String {
         let (degree, octave, accidental) = self.degree_at(pitch);
-        let shown = |octave: i64| shown_octave(self.setlist, octave).to_string();
+        let shown =
+            |name: &str, octave: i64| shown_note_name(self.setlist, Spelling { name, octave });
         let label = |note: String, degree: String| {
             named(
                 labels::MSG_ROLL_ROW_LABEL,
@@ -352,26 +355,17 @@ impl<'a> Roll<'a> {
             RollPitches::Scale(scale) => scale_root(self.setlist, scale),
             RollPitches::HalfSteps => {
                 let note = self.note_at(pitch);
-                let sign = note.accidental.unwrap_or("");
-                let name = format!("{}{sign}{}", note.degree.as_written(), shown(note.octave));
-                return label(name, String::new()).trim_end().to_string();
+                let name = letter_name(&note.degree, note.accidental.unwrap_or(""));
+                return label(shown(&name, note.octave), String::new()).trim_end().to_string();
             }
-            RollPitches::Degrees => {
-                let octave_only = named(
-                    marks::MSG_ROLL_OCTAVE_ONLY,
-                    &[(fill::OCTAVE, shown(octave).as_str().into())],
-                );
-                return label(octave_only, degree.to_string());
-            }
+            RollPitches::Degrees => return label(self.octave_label(octave), degree.to_string()),
         };
         let Ok(at) = Note::new(Spelling { name: &root, octave }, Expression::default()) else {
             return String::new();
         };
         if accidental.is_some() {
             let (name, sounding) = at.spelled_half_step(pitch.rem_euclid(self.per_octave));
-            return label(format!("{name}{}", shown(sounding)), String::new())
-                .trim_end()
-                .to_string();
+            return label(shown(name, sounding), String::new()).trim_end().to_string();
         }
         let place = (degree - MIN_DEGREE) as usize;
         let Ok(spelling) =
@@ -384,20 +378,23 @@ impl<'a> Roll<'a> {
             - SPELLING_OCTAVE;
         let name =
             spelling.half_step(self.scale_steps[place]).map(|note| note.name()).unwrap_or("");
-        label(format!("{name}{}", shown(sounding)), degree.to_string())
+        label(shown(name, sounding), degree.to_string())
+    }
+
+    /// An octave as a row's label shows it where the pattern plays in no scale, and so names no note.
+    fn octave_label(&self, octave: i64) -> String {
+        let octave = shown_octave(self.setlist, octave);
+        named(marks::MSG_ROLL_OCTAVE_ONLY, &[(fill::OCTAVE, octave.into())])
     }
 
     /// The labels of the rows whose labels are the widest a row of the pattern can have, which a front end measures
     /// to make room for any row's label.
     pub fn widest_row_labels(&self) -> Vec<String> {
-        let octave = [MIN_OCTAVE, MAX_OCTAVE]
-            .iter()
-            .map(|number| shown_octave(self.setlist, *number).to_string())
-            .max_by_key(|text| text.len())
-            .unwrap_or_default();
-        let mut notes =
-            vec![named(marks::MSG_ROLL_OCTAVE_ONLY, &[(fill::OCTAVE, octave.as_str().into())])];
-        notes.extend(ROOT_NAMES.iter().map(|name| format!("{name}{octave}")));
+        let width = |octave: &i64| self.octave_label(*octave).len();
+        let octave = [MIN_OCTAVE, MAX_OCTAVE].into_iter().max_by_key(width).unwrap_or(MAX_OCTAVE);
+        let mut notes = vec![self.octave_label(octave)];
+        let named_notes = ROOT_NAMES.iter().map(|name| Spelling { name, octave });
+        notes.extend(named_notes.map(|note| shown_note_name(self.setlist, note)));
         notes
             .iter()
             .map(|note| {

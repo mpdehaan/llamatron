@@ -29,7 +29,7 @@ use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange};
-use crate::error::{refused, Rendered};
+use crate::error::{refused, RenderError, Rendered};
 use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
@@ -111,9 +111,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let found = self
             .first_pattern
             .get_or_init(|| setlist.pattern(&self.clip_slot.first_pattern_name()));
-        found.ok_or_else(|| {
-            crate::error::RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string())
-        })
+        found.ok_or_else(|| RenderError::Refused(errors::ERR_CLIP_PATTERN_MISSING.to_string()))
     }
 
     /// The finished clip.
@@ -587,7 +585,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         named
             .scale_at(octave)
             .map(Some)
-            .map_err(|problem| crate::error::RenderError::Refused(problem.into_message()))
+            .map_err(|problem| RenderError::from_note_error(setlist, problem))
     }
 
     fn seed_for(&self, template: &str) -> Option<String> {

@@ -55,7 +55,7 @@ pub fn step_of(degree: i64, octave: i64) -> i64 {
 }
 
 /// The MIDI note number of a step in a key whose first degree is a number of half steps above C, its scale's seven
-/// degrees standing the shape's half steps above it, counting octaves as llamatron does, C3 being MIDI 36.
+/// degrees standing the shape's half steps above it, counting octaves from 0, C in octave 3 being MIDI note 36.
 pub fn midi_of(step: i64, tonic_above_c: i64, shape: &[i64]) -> i64 {
     let octave = step.div_euclid(DEGREES_IN_A_SCALE);
     let place = (degree_of(step) - 1) as usize;

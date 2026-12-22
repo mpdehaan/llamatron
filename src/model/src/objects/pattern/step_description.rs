@@ -13,11 +13,11 @@ use llamatron_strings::{fill, messages, named};
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::choices::step_dot::StepDot;
-use crate::objects::pattern::notes::{self, scale_half_steps, scale_root, value};
+use crate::objects::pattern::notes::{self, letter_name, scale_half_steps, scale_root, value};
 use crate::objects::pattern::roll::Roll;
 use crate::objects::pattern::rows::{MAX_GATE, MIN_DEGREE};
-use crate::objects::song::Song;
-use crate::objects::{setlist, song};
+use crate::objects::setlist::shown::shown_note_name;
+use crate::objects::song::{self, Song};
 use crate::pages::pattern_rows::data_text;
 use crate::schema::validation::written_length;
 use crate::values::note::{Expression, Note, Spelling};
@@ -107,9 +107,9 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         .and_then(Data::as_i64)
         .unwrap_or(roll.default_octave);
     let setlist = roll.setlist;
-    let offset = setlist.get(&setlist::OCTAVE_LABELS).octave_offset();
     if roll.pattern.is_drum() {
-        return Some(format!("{}{accidental}{}", data_text(degree), octave - offset));
+        let name = letter_name(degree, accidental);
+        return Some(shown_note_name(setlist, Spelling { name: &name, octave }));
     }
     let scale = scale?;
     let half_steps = scale_half_steps(setlist, scale);
@@ -129,5 +129,6 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         .ok()?
         .half_step(moved)
         .ok()?;
-    Some(format!("{}{}", note.name(), note.octave_number() - REFERENCE_OCTAVE + octave - offset))
+    let octave = note.octave_number() - REFERENCE_OCTAVE + octave;
+    Some(shown_note_name(setlist, Spelling { name: note.name(), octave }))
 }

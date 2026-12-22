@@ -15,7 +15,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named, reprs, TemplateValue};
 
-use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
 
@@ -100,10 +99,26 @@ fn checked_velocity(velocity: Option<i64>) -> Result<Option<i64>, ValueError> {
 }
 
 /// How a note is spelled: its name, such as C# or Db, and its octave.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spelling<'n> {
     pub name: &'n str,
     pub octave: i64,
+}
+
+/// Why no note can be made: a value refused, in the words that say why, or a note outside the MIDI range, by its
+/// spelling and the number it would have, which is worded where the set is known (`note_error_text`), since the set's
+/// Octave labels number its octave.
+#[derive(Clone, Debug, PartialEq)]
+pub enum NoteError {
+    Value(ValueError),
+    OutsideMidi { spelling: Spelling<'static>, number: i64 },
+}
+
+impl From<ValueError> for NoteError {
+    /// A value refused, such as a length or an octave.
+    fn from(error: ValueError) -> NoteError {
+        NoteError::Value(error)
+    }
 }
 
 /// How a note is played: for how long, how hard, and whether it glides to the next. A note made only for its pitch
@@ -117,7 +132,7 @@ pub struct Expression {
 
 impl Note {
     /// The note a spelling names, played with an expression, or what is wrong with either.
-    pub fn new(spelling: Spelling<'_>, expression: Expression) -> Result<Note, ValueError> {
+    pub fn new(spelling: Spelling<'_>, expression: Expression) -> Result<Note, NoteError> {
         let Spelling { name, octave: octave_number } = spelling;
         let Expression { length, velocity, glide } = expression;
         let length = length.map(checked_length).transpose()?;
@@ -126,7 +141,8 @@ impl Note {
             return Err(ValueError::new(named(
                 errors::ERR_BAD_NOTE_NAME,
                 &[(fill::VALUE, name.into())],
-            )));
+            ))
+            .into());
         };
         if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&octave_number) {
             return Err(ValueError::new(named(
@@ -136,19 +152,14 @@ impl Note {
                     (fill::LOWEST, MIN_OCTAVE.into()),
                     (fill::HIGHEST, MAX_OCTAVE.into()),
                 ],
-            )));
+            ))
+            .into());
         }
         let midi_number =
             octave_number * HALF_STEPS_PER_OCTAVE + semitones_above_c(name).unwrap_or(0);
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi_number) {
-            return Err(ValueError::new(named(
-                errors::ERR_OUTSIDE_MIDI,
-                &[
-                    (file_format::FileLayout::NAME, name.into()),
-                    (file_format::PatternRowWords::OCTAVE, octave_number.into()),
-                    (problem_keys::NUMBER, midi_number.into()),
-                ],
-            )));
+            let spelling = Spelling { name, octave: octave_number };
+            return Err(NoteError::OutsideMidi { spelling, number: midi_number });
         }
         Ok(Note { name, octave_number, length, velocity, glide, midi_number })
     }
@@ -176,7 +187,7 @@ impl Note {
     }
 
     /// The note some half steps higher, or lower for a negative count, spelled as spelled_half_step spells it.
-    pub fn half_step(&self, steps: i64) -> Result<Note, ValueError> {
+    pub fn half_step(&self, steps: i64) -> Result<Note, NoteError> {
         let (name, octave_number) = self.spelled_half_step(steps);
         let midi_number = self.midi_number + steps;
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi_number) {

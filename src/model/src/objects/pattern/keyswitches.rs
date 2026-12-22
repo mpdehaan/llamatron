@@ -19,9 +19,10 @@ use crate::objects::instrument::listened_instrument::instrument_key;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::KEYSWITCHES;
-use crate::objects::setlist::shown::shown_octave;
+use crate::objects::setlist::shown::{shown_note_name, shown_octave};
 use crate::objects::setlist::uses::clip_slots_naming;
 use crate::objects::setlist::Setlist;
+use crate::values::note::Spelling;
 use crate::values::tables::note::SHARP_NAMES;
 
 /// Every one of these rows edits the same Keyswitch row of the pattern.
@@ -72,8 +73,8 @@ pub fn note_text(setlist: &Setlist, note: i64) -> String {
 
 /// A MIDI note's name with its octave, in the set's numbering of octaves, such as C#3.
 pub fn note_name(setlist: &Setlist, note: i64) -> String {
-    let octave = note_octave(setlist, note);
-    format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
+    let name = SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
+    shown_note_name(setlist, Spelling { name, octave: note.div_euclid(HALF_STEPS_PER_OCTAVE) })
 }
 
 /// A MIDI note's octave, in the set's numbering of octaves.

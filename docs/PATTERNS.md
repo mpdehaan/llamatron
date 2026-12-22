@@ -204,8 +204,9 @@ note names.
 ### Drum Voice Patterns
 
 On a drum voice pattern, the Roll's rows are every note in every octave, such
-as `C1`, `C#1` and `D1`, with no degrees. A note drawn there writes its letter,
-sharp or flat and octave in the step's Note row. A drum voice has no chords,
+as `C1`, `C#1` and `D1`, with no degrees. The kick's note is `C1` with
+[Octave labels](MODEL.md#octave-numbering) at Live. A note drawn there writes
+its letter, sharp or flat and octave in the step's Note row. A drum voice has no chords,
 so `H` and the other notes of a chord are not offered. Where the track's drum
 rings out on its own whatever a note's length, as MechaDrum's does, each note
 is drawn one step long, and `E`, `[`, `]`, `X` and dragging a note's right
@@ -214,7 +215,7 @@ edge are not offered.
 ## Grid
 
 The Grid tab shows the pattern as rows of values, one column a step. A drum
-voice pattern has only this view.
+voice pattern has the [Roll](#piano-roll) as well as the Grid.
 
 ![The Grid of a bass pattern](screenshots/pattern_grid.png)
 

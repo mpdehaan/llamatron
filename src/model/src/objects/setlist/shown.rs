@@ -1,19 +1,44 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reads the set's settings, with their defaults.
+//! Values of the set as its pages and messages show them: an octave and a note's name in the set's Octave labels, a
+//! number, a choice's name and a list of names; and the notes the set's drum octave gives a drum voice.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::rational::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::template::shortest_float;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
+use llamatron_strings::{errors, named};
 
 use crate::objects::naming::name_order;
 use crate::objects::setlist::{self, Setlist};
+use crate::values::note::{NoteError, Spelling};
 
+/// An octave a pattern stores, numbered as the set's Octave labels say.
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     octave - setlist.get(&setlist::OCTAVE_LABELS).octave_offset()
+}
+
+/// A note's name as every page and message shows it, such as C#1: its letter with its sign, and its octave numbered as
+/// the set's Octave labels say.
+pub fn shown_note_name(setlist: &Setlist, spelling: Spelling<'_>) -> String {
+    format!("{}{}", spelling.name, shown_octave(setlist, spelling.octave))
+}
+
+/// Why no note can be made, as a person reads it, a note outside the MIDI range by the name the set shows it by.
+pub fn note_error_text(setlist: &Setlist, error: NoteError) -> String {
+    match error {
+        NoteError::Value(refused) => refused.into_message(),
+        NoteError::OutsideMidi { spelling, number } => named(
+            errors::ERR_OUTSIDE_MIDI,
+            &[
+                (fill::NAME, shown_note_name(setlist, spelling).into()),
+                (fill::NUMBER, number.into()),
+            ],
+        ),
+    }
 }
 
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {
