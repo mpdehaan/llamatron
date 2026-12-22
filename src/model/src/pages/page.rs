@@ -4,6 +4,7 @@
 //! A page of one of the set's objects, declared as data for every front end: its stripe, what stands above its tabs,
 //! and where its tabs come from, in order; and the tabs it gives for an object as it stands.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
@@ -13,24 +14,32 @@ use crate::addresses::{GeneratorOwner, GlobalRef, SongRef};
 use crate::objects::global::GlobalSettings;
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
+use crate::pages::artwork::PageArtwork;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageTab, TabHead};
-use crate::pages::sound_tabs::{mixer_tabs, FIRST_VOICE};
+use crate::pages::sound_tabs::mixer_tabs;
 use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
-    SCALE_PAGE, SCENE_PAGE, SET_PAGE, TRACK_PAGE,
+    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
-/// A page: its stripe, what stands above its tabs, and the sources of its tabs in order.
+/// A page: its stripe, what stands above its tabs, the sources of its tabs in order, and the picture printed under its
+/// glass, where it has one.
 pub struct Page {
     stripe: PageStripe,
     head: PageHead,
     tabs: &'static [TabSource],
+    artwork: Option<PageArtwork>,
 }
 
 impl Page {
-    pub const fn new(stripe: PageStripe, head: PageHead, tabs: &'static [TabSource]) -> Page {
-        Page { stripe, head, tabs }
+    pub const fn new(
+        stripe: PageStripe,
+        head: PageHead,
+        tabs: &'static [TabSource],
+        artwork: Option<PageArtwork>,
+    ) -> Page {
+        Page { stripe, head, tabs, artwork }
     }
 
     /// The page that shows an object, from the registry.
@@ -55,17 +64,31 @@ impl Page {
         &self.stripe
     }
 
-    /// The page's tabs for an object as it stands, in order, its name above the first tab that is not a drawing of it
-    /// where the page shows it there.
-    pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
+    /// The picture printed under the page's glass, where it has one.
+    pub fn artwork(&self) -> Option<&PageArtwork> {
+        self.artwork.as_ref()
+    }
+
+    /// The page's tabs for an object as it stands, in order, an instrument's with a kit's voice of a number from 1
+    /// chosen, its name above the first tab that is not a drawing of it where the page shows it there; each tab
+    /// carries the picture of its source, else the page's.
+    pub fn tabs(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        kit_voice: usize,
+    ) -> Vec<PageTab> {
         let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
+        let asked = TabsAsked { later: &later, kit_voice };
         let mut tabs = Vec::new();
         let mut first_shown = None;
         for source in self.tabs {
             if first_shown.is_none() && !matches!(source, TabSource::Drawings(_)) {
                 first_shown = Some(tabs.len());
             }
-            tabs.extend(source.tabs(object, scope, &later));
+            let artwork = source.artwork().or_else(|| self.artwork.clone());
+            let carrying = |tab: PageTab| PageTab { artwork: artwork.clone(), ..tab };
+            tabs.extend(source.tabs(object, scope, &asked).into_iter().map(carrying));
         }
         let first_shown = first_shown.and_then(|place| tabs.get_mut(place));
         if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
@@ -103,19 +126,26 @@ pub enum PageCaption {
 }
 
 /// A page's caption as it stands: the words before the name the page is called by, that name, and the words after
-/// it, each empty where there are none, as "DRUM KIT PATTERN:", "beat" and "8 VOICES".
+/// it, each empty where there are none, as "DRUM KIT PATTERN:", "beat" and "8 VOICES"; and the picture shown in place
+/// of the name, where there is one, the name then said under the pointer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct Caption {
     pub label: String,
     pub name: String,
     pub after: String,
+    pub icon: Option<Icon>,
 }
 
 impl Caption {
     /// A caption of a label before a name.
     pub fn new(label: &str, name: String) -> Caption {
-        Caption { label: label.to_string(), name, after: String::new() }
+        Caption { label: label.to_string(), name, after: String::new(), icon: None }
+    }
+
+    /// The caption shown by a picture in place of its name.
+    pub fn with_icon(self, icon: Icon) -> Caption {
+        Caption { icon: Some(icon), ..self }
     }
 
     /// A caption that is a text alone, the text being its name.
@@ -195,9 +225,21 @@ impl TabSource {
         Some(own_tab.name)
     }
 
-    /// The tabs the source gives for an object as it stands, those placed on settings on the rows of the settings' own
-    /// object.
-    fn tabs(&self, object: &PageObject, scope: ReadScope<'_>, later: &[TabName]) -> Vec<PageTab> {
+    /// The picture the source's tabs carry wherever they stand, rather than their page's: the current song's, the
+    /// song's own; none for another source.
+    fn artwork(&self) -> Option<PageArtwork> {
+        matches!(self, TabSource::CurrentSong).then_some(SONG_ARTWORK)
+    }
+
+    /// The tabs the source gives for an object as it stands, as its page asks for them, those placed on settings on the
+    /// rows of the settings' own object.
+    fn tabs(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        asked: &TabsAsked<'_>,
+    ) -> Vec<PageTab> {
+        let TabsAsked { later, kit_voice } = *asked;
         let own = |placed: fn(&SharedRows) -> Vec<PageTab>| {
             object.rows().map_or_else(Vec::new, |rows| placed(&rows))
         };
@@ -209,7 +251,7 @@ impl TabSource {
                 own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
             }
             TabSource::Mixers => mixer_tabs(scope),
-            TabSource::Instrument => object.instrument_tabs(scope, FIRST_VOICE),
+            TabSource::Instrument => object.instrument_tabs(scope, kit_voice),
             TabSource::Global => PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()),
             TabSource::CurrentSong => {
                 let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
@@ -233,6 +275,14 @@ impl TabSource {
             }
         }
     }
+}
+
+/// How a page asks each source for its tabs: leaving out the own tabs another source places on their own, and with a
+/// kit's voice of a number from 1 chosen on an instrument's.
+#[derive(Clone, Copy)]
+struct TabsAsked<'a> {
+    later: &'a [TabName],
+    kit_voice: usize,
 }
 
 /// A tab that is a list of an object's: its name, its list's heading, the words naming each item the object lists,

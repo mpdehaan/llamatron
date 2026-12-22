@@ -1422,3 +1422,84 @@
   min-width: 0;
   white-space: pre-wrap;
 }
+
+/* A picture printed under the glass (UX-96): behind everything its area shows, taking no pointer, at the area's lower
+   right, against its right edge inset by the margin the text keeps on the left and on its bottom margin; drawn smooth
+   in solid shades. A sidebar mode's stands at the foot of the list, inset as the list's rows are; a page's at the
+   page's lower right, its words over its foot, left out where it would cover anything the page shows. */
+.artwork {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* A line on a picture's edge is drawn whole, half of it outside the picture's box, as the mockup drew it. */
+.artwork-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.artwork-drawing .filled {
+  stroke: none;
+}
+
+.artwork-drawing .stroked {
+  fill: none;
+}
+
+.artwork-drawing .stroked[data-round] {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.artwork-drawing .art.filled {
+  fill: var(--artwork-ink);
+}
+
+.artwork-drawing .art.stroked {
+  stroke: var(--artwork-ink);
+}
+
+.artwork-drawing .shade.filled {
+  fill: var(--artwork-shade);
+}
+
+.artwork-drawing .shade.stroked {
+  stroke: var(--artwork-shade);
+}
+
+.artwork-drawing .back.filled {
+  fill: var(--glass-backlight);
+}
+
+.artwork-drawing .back.stroked {
+  stroke: var(--glass-backlight);
+}
+
+.sidebar-artwork {
+  right: var(--gap);
+  width: var(--sidebar-artwork-size);
+}
+
+.page-artwork {
+  width: var(--page-artwork-width);
+}
+
+.page-artwork[data-unseen] {
+  visibility: hidden;
+}
+
+.artwork-label {
+  position: absolute;
+  right: 0;
+  bottom: var(--artwork-label-rise);
+  font-family: var(--font-glass);
+  font-size: var(--artwork-label-size);
+  line-height: round(var(--artwork-label-size), 1px);
+  color: var(--glass-ink);
+  white-space: pre;
+}

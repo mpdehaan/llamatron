@@ -54,8 +54,8 @@ track. A drum pattern is made on Arrange, from a drum track's empty cell.
 
 ## Pattern Page
 
-The path above the page names the pattern, such as
-`ARRANGE > PATTERN: bounce`, and a kit pattern's also counts its voices. The
+The path above the page names the pattern after the llama, such as
+`PATTERN: bounce`, and a kit pattern's also counts its voices. The
 first tabs show the pattern's steps, by its [kind](#pattern-kinds), and the
 page opens on the first of them. The next tab, Details, holds the pattern's
 settings, and the last holds its [Fades](#fades). `Tab`, or a click on a tab,

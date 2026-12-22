@@ -6,6 +6,7 @@
 //! modes.
 
 pub mod about;
+pub mod artwork;
 pub mod chord_lists;
 pub mod lists;
 pub mod matrix_table;
@@ -25,6 +26,7 @@ pub mod track_half;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::labels::PageName;
 use llamatron_strings::text::window::{
     MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_CLIP_NAME, MSG_WINDOW_DRAW_CAPTION,
     MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, MSG_WINDOW_GENERATOR_CAPTION,
@@ -53,6 +55,7 @@ use crate::objects::song::Draw;
 use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::pages::artwork::{Artwork, PageArtwork};
 use crate::pages::page::{
     Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageStripe, TabDrawings, TabList,
     TabSource,
@@ -71,6 +74,7 @@ pub static TRACK_PAGE: Page = Page::new(
         TabSource::Generators { is_group_start: true },
         TabSource::List(LISTED_GENERATORS),
     ],
+    Some(PageArtwork::new(Artwork::SlipperyRoad, PageName::TRACK)),
 );
 
 /// A track's Instrument page: the tabs of the instrument it plays.
@@ -81,6 +85,7 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
     },
     PageHead::Nothing,
     &[TabSource::Instrument],
+    Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
 /// A scene's: its name above its own tabs, then the generators it lists.
@@ -91,6 +96,7 @@ pub static SCENE_PAGE: Page = Page::new(
         TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
         TabSource::List(LISTED_GENERATORS),
     ],
+    Some(PageArtwork::new(Artwork::Mountains, PageName::SCENE)),
 );
 
 /// A clip's: the patterns it plays, its own tabs with its name at the top of the first, the generators built into it,
@@ -104,6 +110,7 @@ pub static CLIP_PAGE: Page = Page::new(
         TabSource::Generators { is_group_start: false },
         TabSource::List(LISTED_GENERATORS),
     ],
+    Some(PageArtwork::new(Artwork::Paperclip, PageName::CLIP)),
 );
 
 /// A generator's, which its row of the sidebar's Generators opens: its name above its tab.
@@ -111,6 +118,7 @@ pub static GENERATOR_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Generators, caption: PageCaption::Filled(generator_caption) },
     PageHead::Name,
     &[TabSource::Generators { is_group_start: false }],
+    Some(PageArtwork::new(Artwork::Tree, PageName::GENERATOR)),
 );
 
 /// A scale's, which its row of the sidebar's Scales opens: its name above its settings.
@@ -118,6 +126,7 @@ pub static SCALE_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Scales, caption: PageCaption::Named(MSG_WINDOW_SCALE_CAPTION) },
     PageHead::Name,
     &[TabSource::Own(PageTab::all_placed::<NamedScale, ()>)],
+    Some(PageArtwork::new(Artwork::School, PageName::SCALE)),
 );
 
 /// A draw's, which its row of the sidebar's Draws opens: its settings.
@@ -125,6 +134,7 @@ pub static DRAW_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Draws, caption: PageCaption::Named(MSG_WINDOW_DRAW_CAPTION) },
     PageHead::Nothing,
     &[TabSource::Own(PageTab::all_placed::<Draw, ()>)],
+    Some(PageArtwork::new(Artwork::Cards, PageName::DRAW)),
 );
 
 /// A pattern's, which its row of the sidebar's Patterns opens on the first: the tabs it is drawn on, then its name above
@@ -140,6 +150,7 @@ pub static PATTERN_PAGE: Page = Page::new(
             name: tabs::FADES,
         }),
     ],
+    Some(PageArtwork::new(Artwork::Rectangles, PageName::PATTERN)),
 );
 
 /// A groove's, which its row of the sidebar's Grooves opens: its caption alone, over the cells a front end draws.
@@ -150,6 +161,7 @@ pub static GROOVE_PAGE: Page = Page::new(
     },
     PageHead::Nothing,
     &[],
+    Some(PageArtwork::new(Artwork::RecordPlayer, PageName::GROOVE)),
 );
 
 /// The current song's mixers', which each row of the sidebar's Mixers opens on its mixer's tab: a tab a mixer.
@@ -157,6 +169,7 @@ pub static MIXERS_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Mixers, caption: PageCaption::Text(labels::Crumb::MIXERS) },
     PageHead::Nothing,
     &[TabSource::Mixers],
+    Some(PageArtwork::new(Artwork::SpeakerWaves, PageName::MIXERS)),
 );
 
 /// The set's: the global settings' tab first (3638 A), then its own tab, then the current song's, under the choice of
@@ -172,7 +185,11 @@ pub static SET_PAGE: Page = Page::new(
         TabSource::Own(PageTab::all_placed::<Setlist, ()>),
         TabSource::CurrentSong,
     ],
+    None,
 );
+
+/// The current song's picture, which its tabs carry wherever they stand.
+pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
 /// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.
 const LISTED_GENERATORS: TabList = TabList {

@@ -9,7 +9,8 @@
 // tab's so that nothing under them moves from tab to tab; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
 // pattern's steps', and over them the one line of the moment playing; two blank lines under the tab box, the page's own buttons,
-// drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed. A column is a grid whose
+// drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed; and behind them all, at the
+// glass's lower right, the page's picture with its kind in words, where it has one. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type {
   UiColumnDescription,
@@ -17,6 +18,7 @@ import type {
   UiDragDescription,
   UiTargetId,
 } from '../generated/descriptions';
+import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
@@ -124,6 +126,7 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />
         </div>
       )}
+      {details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );
 }

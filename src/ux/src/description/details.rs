@@ -12,6 +12,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::pages::artwork::PageArtwork;
 use llamatron_model::pages::page::{Page, PageGroup};
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
@@ -28,8 +29,9 @@ use crate::window::targets::UiTargetId;
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; its tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
-/// the one the keys' cursor is on while the keys are on them; and the marks at
-/// a pattern editor's upper right, each a button showing a setting of the set by its face.
+/// the one the keys' cursor is on while the keys are on them; the marks at
+/// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
+/// under the glass with the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
@@ -47,6 +49,7 @@ pub struct UiDetailsDescription {
     pub button_cursor: Option<Command>,
     pub table: Option<UiFieldTable>,
     pub marks: Vec<UiBarButton>,
+    pub artwork: Option<PageArtwork>,
 }
 
 /// A section of a page that opens and closes, as a pattern's steps' do: its title, its heading's line as the terminal
@@ -82,6 +85,7 @@ impl UiDetailsDescription {
             button_cursor: None,
             table: None,
             marks: Vec::new(),
+            artwork: None,
         }
     }
 

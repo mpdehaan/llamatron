@@ -5,6 +5,7 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::artwork::Artwork;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::KeyRegion;
@@ -75,8 +76,8 @@ impl UiCursorRegion for UiSidebarDescription {
 pub const MODES_A_ROW: isize = 6;
 
 /// One of the sidebar's modes: which it is, its icon, its name, what it says under the pointer (its name and the key that
-/// opens its page), whether it is the mode shown, and the color of the pages it lists,
-/// which its icon is drawn in.
+/// opens its page), whether it is the mode shown, the color of the pages it lists,
+/// which its icon is drawn in, and the picture printed under the sidebar's glass while it is shown.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarMode {
@@ -87,4 +88,5 @@ pub struct UiSidebarMode {
     pub hint: String,
     pub is_chosen: bool,
     pub color: PageGroup,
+    pub artwork: Artwork,
 }

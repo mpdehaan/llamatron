@@ -28,6 +28,7 @@ use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -442,7 +443,7 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     if !object.exists(scope) {
         return walk.problem("the set has no such pattern");
     }
-    let tabs = Page::of(&object).tabs(&object, scope);
+    let tabs = Page::of(&object).tabs(&object, scope, FIRST_VOICE);
     let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {

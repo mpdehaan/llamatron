@@ -271,6 +271,18 @@
   /* The circle before the path and the sidebar's heading, a little smaller than their capitals (3394). */
   --color-dot-size: 0.6em;
   --placeholder-tint: 50%;
+  /* The pictures printed under the glass (UX-96), as the approved mockup draws them: their dim ink and the lighter
+     shade of it, each solid, never see-through; a sidebar mode's square, half the sidebar wide; a page's picture ten
+     of the glass's lines wide, as wide to its height as the mockup's 300 by 170, and the page's kind in words across
+     its foot as large as the mockup's, 43 to the picture's 300, its foot standing 4 of the picture's 170 above the
+     picture's bottom; and the llama in the path, a dot of the glass a pixel. */
+  --artwork-ink: color-mix(in srgb, var(--glass-ink) 34%, var(--glass-backlight));
+  --artwork-shade: color-mix(in srgb, var(--glass-ink) 17%, var(--glass-backlight));
+  --sidebar-artwork-size: calc(var(--sidebar-width) / 2);
+  --page-artwork-width: calc(var(--glass-line) * 10);
+  --artwork-label-size: calc(var(--page-artwork-width) * 43 / 300);
+  --artwork-label-rise: calc(var(--page-artwork-width) * 4 / 300);
+  --llama-size: 24px;
   /* The light tint of the ink the scroll mark's track is drawn in (LCD.8). */
   --thin-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   /* The scroll mark's block, standing across its track (LCD.8). */

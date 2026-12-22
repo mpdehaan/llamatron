@@ -7,8 +7,11 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
+use llamatron_model::pages::artwork::PageArtwork;
 use llamatron_model::pages::own_editors::{EditedSetting, StepPlace};
+use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::own_editor::EditorPage;
 
 use crate::description::details::{page_color, UiDetailsDescription};
@@ -23,8 +26,8 @@ use crate::window::targets::UiTargetId;
 const DRAWING: UiTargetId = UiTargetId(1);
 
 /// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the group of the
-/// page of the object the setting is of, and the row's drawing, the cursor in it as the page opens; none where the set
-/// holds no such setting.
+/// page of the object the setting is of, and the row's drawing, the cursor in it as the page opens, under the picture
+/// of the object's page where the editor is its body; none where the set holds no such setting.
 pub fn describe_own_editor(
     document: &Document,
     object: &PageObject,
@@ -40,7 +43,15 @@ pub fn describe_own_editor(
     let grid = UiDrawing { target: Some(DRAWING), drawing };
     let mut described = drawn_page(color, grid);
     described.cursor = Some(DRAWING);
+    described.artwork = body_artwork(object, &shown.visit.address);
     Some(described)
+}
+
+/// The picture of the object's page where the editor is that page's body, as a groove's cells are its page; none for
+/// a setting's own editor opened from another page.
+fn body_artwork(object: &PageObject, address: &PageAddress) -> Option<PageArtwork> {
+    let is_page_body = !matches!(address, PageAddress::OwnEditor(_));
+    Page::of(object).artwork().filter(|_| is_page_body).cloned()
 }
 
 /// The place of an editor's row drawn at a character of a target, and the level of its gauge there; none off the

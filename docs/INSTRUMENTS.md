@@ -9,7 +9,7 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 On Arrange, put the cursor on the lower half of a track's header, the half with
 the symbol of the track's kind, and press `ENTER` or double click it. The
 track's Instrument page opens, with the instrument's settings. The path above
-the page names the track, such as `ARRANGE > INSTRUMENT: chords`.
+the page names the track after the llama, such as `INSTRUMENT: chords`.
 
 ![The Instrument Settings tab of a track's instrument](screenshots/instrument_settings.png)
 

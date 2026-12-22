@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's modes, each declared once for every front end, in the order of their icons: its icon, the list it
-//! shows and the group of the pages its rows open; its title is the text of the command that shows it.
+//! shows, the group of the pages its rows open and its picture; its title is the text of the command that shows it.
 
 use llamatron_core::editing::icon::Icon;
 
@@ -10,6 +10,7 @@ use crate::addresses::scope::ReadScope;
 use crate::commands::action::{CommandAction, Move};
 use crate::commands::command::Command;
 use crate::objects::naming::name_order;
+use crate::pages::artwork::Artwork;
 use crate::pages::lists::{self, ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
 use crate::pages::page::PageGroup;
 
@@ -25,29 +26,52 @@ pub enum SidebarMode {
     Grooves,
 }
 
-/// What a mode is: its icon, the list it shows, and the group of the pages its rows open; the command that shows it,
-/// whose text is its title, names it in the commands' table.
+/// What a mode is: its icon, the list it shows, the group of the pages its rows open, and the picture printed under
+/// the sidebar's glass while it is shown; the command that shows it, whose text is its title, names it in the
+/// commands' table.
 struct ModeDeclaration {
     icon: Icon,
     list: &'static ItemList,
     group: PageGroup,
+    artwork: Artwork,
 }
 
-static PATTERNS_MODE: ModeDeclaration =
-    ModeDeclaration { icon: Icon::Table, list: &lists::PATTERNS, group: PageGroup::Patterns };
-static SCALES_MODE: ModeDeclaration =
-    ModeDeclaration { icon: Icon::Stairs, list: &lists::SCALES, group: PageGroup::Scales };
-static MIXERS_MODE: ModeDeclaration =
-    ModeDeclaration { icon: Icon::Sliders, list: &lists::MIXERS, group: PageGroup::Mixers };
-static DRAWS_MODE: ModeDeclaration =
-    ModeDeclaration { icon: Icon::Dice, list: &lists::DRAWS, group: PageGroup::Draws };
+static PATTERNS_MODE: ModeDeclaration = ModeDeclaration {
+    icon: Icon::Table,
+    list: &lists::PATTERNS,
+    group: PageGroup::Patterns,
+    artwork: Artwork::SquareOfRectangles,
+};
+static SCALES_MODE: ModeDeclaration = ModeDeclaration {
+    icon: Icon::Stairs,
+    list: &lists::SCALES,
+    group: PageGroup::Scales,
+    artwork: Artwork::Fishbowl,
+};
+static MIXERS_MODE: ModeDeclaration = ModeDeclaration {
+    icon: Icon::Sliders,
+    list: &lists::MIXERS,
+    group: PageGroup::Mixers,
+    artwork: Artwork::Cabinet,
+};
+static DRAWS_MODE: ModeDeclaration = ModeDeclaration {
+    icon: Icon::Dice,
+    list: &lists::DRAWS,
+    group: PageGroup::Draws,
+    artwork: Artwork::Spade,
+};
 static GENERATORS_MODE: ModeDeclaration = ModeDeclaration {
     icon: Icon::Computer,
     list: &lists::GENERATORS,
     group: PageGroup::Generators,
+    artwork: Artwork::Sierpinski,
 };
-static GROOVES_MODE: ModeDeclaration =
-    ModeDeclaration { icon: Icon::Drum, list: &lists::GROOVES, group: PageGroup::Grooves };
+static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
+    icon: Icon::Drum,
+    list: &lists::GROOVES,
+    group: PageGroup::Grooves,
+    artwork: Artwork::Record,
+};
 
 impl SidebarMode {
     /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
@@ -63,6 +87,11 @@ impl SidebarMode {
     /// The mode's icon.
     pub fn icon(self) -> Icon {
         self.declaration().icon
+    }
+
+    /// The picture printed under the sidebar's glass while the mode is shown.
+    pub fn artwork(self) -> Artwork {
+        self.declaration().artwork
     }
 
     /// What the mode is declared to be.

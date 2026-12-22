@@ -450,6 +450,11 @@ impl UiDescriptionReader {
         self.path.iter().flat_map(|path| &path.parts).map(|part| part_text(&part.caption)).collect()
     }
 
+    /// The captions of the path's parts as last shown, Arrange's first.
+    pub fn path_parts(&self) -> Vec<Caption> {
+        self.path.iter().flat_map(|path| &path.parts).map(|part| part.caption.clone()).collect()
+    }
+
     /// The words of the shown page's part of the path, Arrange's on Arrange.
     pub fn caption(&self) -> Option<String> {
         self.path().pop()

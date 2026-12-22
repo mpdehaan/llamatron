@@ -9,6 +9,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
+use crate::pages::artwork::PageArtwork;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a kit's voice's name, by
 /// its number from 1, renamed from its field, and whether its settings are the ones shown; or a row of no setting, by its
@@ -107,7 +108,8 @@ pub enum TabHead {
 /// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
 /// over a pattern's drawing, its rows above its columns, its columns in rows, its blocks side by side under them, its
 /// table under them, its list in their place, its remarks under everything, its mark where it has
-/// one, and whether it starts a group of tabs, as a page's first tab always does.
+/// one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass
+/// while it is shown, where there is one.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -121,6 +123,7 @@ pub struct PageTab {
     pub remarks: &'static [&'static str],
     pub is_on: Option<bool>,
     pub is_group_start: bool,
+    pub artwork: Option<PageArtwork>,
 }
 
 impl PageTab {
@@ -138,6 +141,7 @@ impl PageTab {
             remarks: &[],
             is_on: None,
             is_group_start: false,
+            artwork: None,
         }
     }
 

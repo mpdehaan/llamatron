@@ -79,7 +79,8 @@ The keys of the buttons that leave still work.
 **The sidebar.** The list of the mode chosen, such as the set's patterns, with
 a search box over it and buttons under it. The heading over the list names
 the mode after a small circle in the mode's color, such as red for Patterns.
-In Patterns, the box beside the
+A dim picture of the mode, such as a record for Grooves, is printed at the
+foot of the list, behind its rows. In Patterns, the box beside the
 search chooses which group of patterns the list shows. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
 a clip of it there. When the list holds more rows than fit, a thin track at
@@ -88,12 +89,16 @@ rows in view.
 
 **The page.** The path above the page names every page open, from Arrange to
 the one shown, such as
-`ARRANGE > Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. A small
-circle starts the path, in the color of the status stripe on that page. Each
-underlined name is a link: click it to go back to its page. `ESC` goes back
+`> Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. A small
+circle starts the path, in the color of the status stripe on that page. A
+llama, llamatron's mascot, stands for Arrange at the start of the path. The
+llama and each underlined name are links: click one to go back to its page. `ESC` goes back
 one page at a time along the path. A page with tabs shows them across its top.
 Listen and Stop buttons stand under a page that has something to hear, such as
-a clip, a pattern, a scale or an instrument.
+a clip, a pattern, a scale or an instrument. Where a page leaves room at its
+lower right, a dim picture of its kind is printed there under the glass, with
+the kind's name in large type, such as a paperclip and "Clip" on a clip's
+page. The picture never covers a field, and a page without room shows none.
 
 **The legend.** The foot of every page lists the page's own keys that act
 where the cursor is, such as `L loop` on a scene's name on Arrange. The keys

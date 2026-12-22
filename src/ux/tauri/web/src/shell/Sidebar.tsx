@@ -10,7 +10,8 @@
 // field on the glass which has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
 // width; and under it the list, scrolling inside the pane, its scroll mark at its right edge standing only where
-// it holds more than it shows (LCD.8); and at the glass's foot the mode's buttons, drawn on the glass by their words as
+// it holds more than it shows (LCD.8), the chosen mode's picture printed behind it at its lower right (UX-96); and at
+// the glass's foot the mode's buttons, drawn on the glass by their words as
 // every button on the glass is, the one under the keys' cursor inverted while the keys are there. A row dragged from
 // the list is marked as every drag's starting place is.
 // A mode's icon is found by its name and its words under the pointer come from Rust; the sidebar is marked with the
@@ -19,6 +20,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { UiDragDescription, UiSidebarDescription } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
+import { SidebarArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
 import { ScrollMark } from '../widgets/ScrollBox';
@@ -78,6 +80,7 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
   const box = useRef<HTMLInputElement>(null);
   const keysIn = sidebar?.keys_in ?? null;
   useCaretWhileKeysIn(box, keysIn === 'Filter');
+  const chosen = sidebar?.modes.find((mode) => mode.is_chosen);
   return (
     <aside class="sidebar" data-keys="List" data-keys-in={keysIn ?? undefined}>
       {sidebar && (
@@ -96,6 +99,7 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
               />
             </div>
             <div class={`sidebar-list ${SCROLL_FRAME}`} ref={frame}>
+              {chosen && <SidebarArtwork picture={chosen.artwork} />}
               <div class={SCROLL_AREA} ref={area}>
                 <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} drag={drag} />
               </div>

@@ -18,6 +18,7 @@ import type {
   UiPathDescription,
   UiSubwindowDescription,
 } from '../generated/descriptions';
+import { Icon, ICON_DRAWINGS } from '../icons';
 import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import { ColorDot } from './ColorDot';
@@ -35,7 +36,8 @@ type Frame = {
 };
 
 /** The path: a circle in the color the top bar's stripe shows (3394); then each part its words before its name, its
- * name, which a click on shows its page, and its words after, the separator between two parts. */
+ * name, or the picture shown in its place with the name under the pointer, which a click on shows its page, and its
+ * words after, the separator between two parts. */
 function Path({ path, color }: { path: UiPathDescription | null; color: PageColor }) {
   return (
     <div class="page-caption">
@@ -45,8 +47,8 @@ function Path({ path, color }: { path: UiPathDescription | null; color: PageColo
           {at > 0 && <span class="path-separator">{path.separator}</span>}
           <span class="path-part">
             {part.caption.label && <span>{part.caption.label}</span>}
-            <span class="path-link" data-target={part.target}>
-              {part.caption.name}
+            <span class="path-link" data-target={part.target} title={part.caption.icon ? part.caption.name : undefined}>
+              {part.caption.icon ? <Icon icon={ICON_DRAWINGS[part.caption.icon]} /> : part.caption.name}
             </span>
             {part.caption.after && <span>{part.caption.after}</span>}
           </span>

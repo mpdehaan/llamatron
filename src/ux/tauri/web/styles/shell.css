@@ -438,6 +438,13 @@ body {
   cursor: pointer;
 }
 
+/* The llama in place of Arrange's name, its dots the glass's own, drawn sharp (UX-96). */
+.path-link .icon {
+  width: var(--llama-size);
+  height: var(--llama-size);
+  shape-rendering: crispEdges;
+}
+
 /* The sidebar's pane of glass: the filter's row at its top, the list under it taking the rest. */
 .sidebar-glass {
   display: flex;
@@ -489,6 +496,8 @@ body {
 }
 
 .sidebar-list {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1;
   min-height: 0;

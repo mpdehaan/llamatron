@@ -55,10 +55,7 @@ pub fn object_page(
     if !object.exists(scope) {
         return None;
     }
-    let tabs = match object {
-        PageObject::Instrument(_) => object.instrument_tabs(scope, kit_voice),
-        _ => Page::of(object).tabs(object, scope),
-    };
+    let tabs = Page::of(object).tabs(object, scope, kit_voice);
     Some(UiSourcedPage { color: page_color(object), tabs })
 }
 

@@ -5,6 +5,7 @@
 
 use std::iter;
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
@@ -82,11 +83,13 @@ impl PageVisit {
         self.opened_clip.map(|clip| clip.track)
     }
 
-    /// The page's part of the path: Arrange's own word; a setting's own editor's, the setting's label; the caption of
+    /// The page's part of the path: Arrange's own word, shown by the llama; a setting's own editor's, the setting's label; the caption of
     /// any other object's page; none for the stress table, or where the set holds no such object.
     pub fn caption(&self, scope: ReadScope<'_>) -> Option<Caption> {
         match &self.address {
-            PageAddress::Arrange => Some(Caption::from_text(MSG_WINDOW_ARRANGE_CAPTION)),
+            PageAddress::Arrange => {
+                Some(Caption::from_text(MSG_WINDOW_ARRANGE_CAPTION).with_icon(Icon::Llama))
+            }
             PageAddress::StressTable => None,
             PageAddress::OwnEditor(edited) => {
                 Some(Caption::from_text(edited.rows.row(scope, edited.setting)?.label))
@@ -102,7 +105,7 @@ impl PageVisit {
     pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
         self.tab.or_else(|| {
             let object = self.address.page_object(scope)?;
-            Page::of(&object).tabs(&object, scope).first().map(|tab| tab.name)
+            Page::of(&object).tabs(&object, scope, self.kit_voice).first().map(|tab| tab.name)
         })
     }
 

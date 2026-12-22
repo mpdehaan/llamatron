@@ -34,8 +34,8 @@ fn shown_rows(document: &Document, state: &SidebarState) -> ModeRows {
     shown_mode(state).rows(document.scope())
 }
 
-/// The sidebar's mode icons in the model's order, each with its icon, title, its command's hint under the pointer and
-/// group, the mode shown chosen.
+/// The sidebar's mode icons in the model's order, each with its icon, title, its command's hint under the pointer,
+/// group and picture, the mode shown chosen.
 fn sidebar_modes(shown: SidebarMode) -> Vec<UiSidebarMode> {
     let first = UiTargetRange::SidebarModes.first();
     let modes = SidebarMode::ALL.iter().zip(first..).map(|(mode, target)| UiSidebarMode {
@@ -46,6 +46,7 @@ fn sidebar_modes(shown: SidebarMode) -> Vec<UiSidebarMode> {
         hint: mode.command().map(hint).unwrap_or_default(),
         is_chosen: *mode == shown,
         color: mode.group(),
+        artwork: mode.artwork(),
     });
     modes.collect()
 }

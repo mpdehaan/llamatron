@@ -40,6 +40,7 @@ pub enum Icon {
     Keyboard,
     LargeTable,
     Layers,
+    Llama,
     Microphone,
     MidiPort,
     Mound,

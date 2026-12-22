@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod adding_groups;
+mod artwork;
 mod deleting;
 mod effect_slots;
 mod exporting;
@@ -47,7 +48,7 @@ use llamatron_model::objects::track;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::sound_tabs::part_tabs;
+use llamatron_model::pages::sound_tabs::{part_tabs, FIRST_VOICE};
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
@@ -1746,7 +1747,7 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     let grid = tabs::GRID;
     let has_grid = |window: &UiWindow, name: &str| {
         let object = PageObject::Pattern(PatternRef { name: name.to_string() });
-        let tabs = Page::of(&object).tabs(&object, window.session.document.scope());
+        let tabs = Page::of(&object).tabs(&object, window.session.document.scope(), FIRST_VOICE);
         tabs.iter().any(|tab| tab.name == grid)
     };
     let with_grid: Vec<&String> = rows.iter().filter(|name| has_grid(&window, name)).collect();

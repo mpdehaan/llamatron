@@ -8,8 +8,8 @@ change how they play there without changing the patterns.
 ## Clip Settings
 
 On Arrange, double click a clip, or press `ENTER` on it. The path above the
-page names the clip by its track and its scene, such as
-`ARRANGE > Clip for (Track: chords, Scene: intro)`. Its tabs start with the clip's patterns and
+page names the clip by its track and its scene after the llama, such as
+`Clip for (Track: chords, Scene: intro)`. Its tabs start with the clip's patterns and
 its settings.
 
 **Patterns tab**

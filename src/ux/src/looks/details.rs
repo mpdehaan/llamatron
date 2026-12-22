@@ -129,6 +129,7 @@ pub fn describe_sourced_page(
         cursor,
         table,
         grid: tab_remarks(shown.remarks),
+        artwork: shown.artwork.clone(),
         ..UiDetailsDescription::new(page.color)
     };
     if let Some(list) = &shown.list {

@@ -96,6 +96,16 @@ impl PageName {
     pub const GROOVES: &'static str = "Grooves";
     pub const MIXERS: &'static str = "Mixers";
     pub const DRAWS: &'static str = "Draws";
+    pub const INSTRUMENT: &'static str = "Instrument";
+    pub const TRACK: &'static str = "Track";
+    pub const PATTERN: &'static str = "Pattern";
+    pub const CLIP: &'static str = "Clip";
+    pub const SCENE: &'static str = "Scene";
+    pub const SONG: &'static str = "Song";
+    pub const SCALE: &'static str = "Scale";
+    pub const GROOVE: &'static str = "Groove";
+    pub const DRAW: &'static str = "Draw";
+    pub const GENERATOR: &'static str = "Generator";
     pub const SAVE: &'static str = "Save";
     pub const OPEN: &'static str = "Open";
     pub const EXPORT: &'static str = "Export";

@@ -6,6 +6,7 @@
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
 import { RoleValues } from '../generated/descriptions';
+import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { TEXT_LINES } from '../widgets/FieldRow';
@@ -1113,7 +1114,29 @@ export function brokenRules(): string[] {
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
     ...charactersDrawnAlone(),
+    ...artworkClearOfText(glass),
   ];
+}
+
+/** Rule 36: a page's picture printed under the glass, where it is shown, covers no text of the page, so that it never
+ * covers a field (UX-96). */
+function artworkClearOfText(glass: HTMLElement): string[] {
+  const artwork = glass.querySelector<HTMLElement>(`.${ARTWORK_CLASS}:not([data-unseen])`);
+  if (!artwork) {
+    return [];
+  }
+  const own = artwork.getBoundingClientRect();
+  const range = document.createRange();
+  const texts = document.createTreeWalker(glass, NodeFilter.SHOW_TEXT);
+  const covered: string[] = [];
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    range.selectNodeContents(text);
+    const isOutside = !artwork.contains(text);
+    if (isOutside && text.textContent?.trim() && [...range.getClientRects()].some((box) => overlaps(box, own))) {
+      covered.push(`36: the page's picture covers "${text.textContent}"`);
+    }
+  }
+  return covered;
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */
