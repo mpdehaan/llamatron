@@ -192,13 +192,13 @@ pub const ERR_TOOL_BUILT_BEFORE_CHANGE: &str =
     "built before the latest change, to {file}: run sh build.sh";
 pub const ERR_ADD_ANOTHER_PATTERN: &str = "Add another pattern of the same kind to morph to, on the Patterns page.";
 pub const ERR_NO_INSTRUMENTS_TITLE: &str = "No instruments";
-pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Every track's Engine is Off, or has no device. Choose an Engine on a track's Instrument side, from Arrange.";
+pub const ERR_ADD_INSTRUMENT_FIRST: &str = "Every track's Engine is Off, or has no device. Choose an Engine on a track's Instrument page, from Arrange.";
 pub const ERR_CANT_PLAY_TITLE: &str = "Cannot play";
 pub const ERR_CANT_EDIT_NOTES_TITLE: &str = "Cannot edit the notes";
 pub const ERR_WIZARD_NO_TUNE: &str = "the section has no tune to edit";
-pub const ERR_NO_TRACK_HAS_A_DEVICE: &str = "No track plays through an instrument with a device. Choose a device for an instrument on the Instruments page.";
+pub const ERR_NO_TRACK_HAS_A_DEVICE: &str = "No track plays through an instrument with a device. Choose a device for an instrument on a track's Instrument page.";
 pub const ERR_NO_SUCH_MIDI_INPUT: &str = "no MIDI input called ({name})";
-pub const ERR_DEVICE_NOT_CONNECTED: &str = "The device of instrument ({instrument}), ({device}), is not connected. Choose another on the Instruments page.";
+pub const ERR_DEVICE_NOT_CONNECTED: &str = "The device of instrument ({instrument}), ({device}), is not connected. Choose another on the track's Instrument page.";
 pub const ERR_FLUIDSYNTH_NOT_INSTALLED: &str = "Some tracks play through FluidSynth, which is not installed. Run sh user_scripts/install_fluidsynth.sh in the llamatron folder to install it.";
 pub const ERR_PREVIEW_DEVICE_NOT_CONNECTED: &str = "the device of instrument ({name}), ({device}), is not connected, so nothing plays";
 pub const ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED: &str = "instrument ({name}) plays through FluidSynth, which is not installed, so nothing plays";
@@ -269,7 +269,7 @@ pub static ERR_TRACKS_NEED_DEVICE: &[&str] = &[
 ];
 pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
 pub const ERR_WAV_SILENCED: &str = "the output was silenced because the mix was far too loud, so no file was written";
-pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on an instrument's Engine tab";
+pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's Instrument Settings tab";
 pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its name; the ports are: {names}";
 pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels, and the song has {total} tracks: {names}";
 pub const ERR_ROUTES_NEED_PORT: &str = "--list-routes and --track-assign need --midi-port";
