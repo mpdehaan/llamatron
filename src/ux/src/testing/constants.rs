@@ -30,6 +30,8 @@ pub const EXPORTS_FOLDER: &str = "exports";
 /// tests, run at once, never empty each other's.
 pub const COMMAND_LINE_FOLDER: &str = "command_line";
 pub const DIALOG_FOLDER: &str = "dialog";
+/// The file in the Export dialog's folder of the short set its test exports.
+pub const SHORT_SET: &str = "short_set.yml";
 /// The folders under the exports' that two windows exporting at once go to, one each.
 pub const AT_ONCE_FOLDERS: [&str; 2] = ["at_once_first", "at_once_second"];
 /// The folders under the exports' that two WAV exports of one song, one after the other, go to, one each.

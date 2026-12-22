@@ -8,14 +8,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Barrier};
 use std::thread;
 
+use llamatron_document::testing::fixtures;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
+use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_WAV_EXPORT_RUNNING};
 
 use crate::testing::constants::{
-    AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, FRESH_FOLDERS,
+    AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, FRESH_FOLDERS, SHORT_SET,
     WINDOW_TESTS_FOLDER,
 };
 use crate::testing::test_window;
@@ -56,30 +58,34 @@ fn export_into(window: &mut UiWindow, kind: ExportKind, folder: &Path) {
     window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(folder.display().to_string()) }));
 }
 
+/// The window on a new set, whose song is one short clip on a built-in synth, so that its WAV export takes little time.
+fn short_song_window() -> UiWindow {
+    UiWindow::new(SetSession::new(fixtures::empty_set()))
+}
+
 /// Each kind chosen in the Export dialog, then a folder chosen, writes the current song's export of that kind into the
 /// folder, and the status names the kind by its short word and the folder it went to.
 #[test]
 fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
     for kind in ExportKind::ALL {
-        let mut window = test_window();
+        let mut window = short_song_window();
         let folder = empty_folder(DIALOG_FOLDER, kind);
+        let set = folder.with_file_name(SHORT_SET);
+        window.session.document.save(&set).expect("the set saves");
         export_into(&mut window, kind, &folder);
         assert!(!files_in(&folder).is_empty(), "{kind:?} writes its files into the folder");
         assert!(!window.session.status().is_refusal, "{kind:?} is not refused");
         let folder = folder.display().to_string();
         let said = &window.session.status().text;
         assert!(said.contains(kind.word()) && said.ends_with(&folder), "{kind:?} says {said}");
-        assert_eq!(
-            window.session.document.path(),
-            test_window().session.document.path(),
-            "no set is opened"
-        );
+        assert_eq!(window.session.document.path(), Some(set.as_path()), "no set is opened");
     }
 }
 
 /// A WAV export started while another runs in the same program is refused under the export's title, saying a WAV export
 /// is already running, and writes nothing, while the one running writes its file (1620 A). Two windows export at once,
-/// since one window takes one input at a time.
+/// since one window takes one input at a time, and they export the tests' whole song, which takes seconds, so that the
+/// first is still running when the second starts.
 #[test]
 fn a_wav_export_started_while_another_runs_is_refused_and_the_one_running_writes_its_file() {
     let kind = ExportKind::Wav;
@@ -125,7 +131,7 @@ fn a_wav_export_started_while_another_runs_is_refused_and_the_one_running_writes
 #[test]
 fn two_wav_exports_of_the_same_song_sound_apart() {
     let kind = ExportKind::Wav;
-    let mut window = test_window();
+    let mut window = short_song_window();
     let exported: Vec<Vec<u8>> = FRESH_FOLDERS
         .into_iter()
         .map(|way| {
