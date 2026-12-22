@@ -12,6 +12,7 @@ use llamatron_model::commands::operation::{Request, Target};
 
 use crate::commands::host::CommandHost;
 use crate::commands::keys::{command_keys, pressed_by};
+use crate::commands::pending_pages::pending_page;
 use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::navigation::KeyRegion;
@@ -246,6 +247,11 @@ impl CommandDispatcher {
             }
             CommandAction::HostRequest(request) => host.carry_out(request),
             CommandAction::OpenModal(modal) => host.open_modal(modal),
+            CommandAction::OpenPending => {
+                if let Some(address) = pending_page(host.session(), command) {
+                    host.open_page(address);
+                }
+            }
             CommandAction::Undo => host.session().step_history(HistoryDirection::Undo),
             CommandAction::Redo => host.session().step_history(HistoryDirection::Redo),
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),
@@ -260,13 +266,18 @@ impl CommandDispatcher {
     }
 }
 
-/// What an operation acts on: the set's file, the current song and the kinds of export from the session; what the
+/// What an operation acts on: the set's file, the current song, the kinds of export and the pending object of the page
+/// shown from the session; what the
 /// cursor is on from the front end.
 fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
     match kind {
         TargetKind::SetFile => Some(Target::File(host.session().set_file())),
         TargetKind::Song => Some(Target::Song),
         TargetKind::Exports => Some(Target::Exports(ExportKind::offers())),
+        TargetKind::Pending => {
+            let shown = &host.session().navigation.trail().top().address;
+            shown.pending().cloned().map(Target::Pending)
+        }
         _ => host.target(kind),
     }
 }

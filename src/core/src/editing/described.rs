@@ -120,6 +120,7 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) short_label: Option<&'static str>,
     /// The line shown directly under its field, where it has one.
     pub(crate) remark: Option<&'static str>,
+    pub(crate) remark_by: Option<fn(&O, &C) -> String>,
     offered: OfferedValues,
     pub(crate) control: ControlKind,
     /// How a page shows the value where it is a whole number.
@@ -197,6 +198,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             label: setting.label(),
             short_label: setting.short_label(),
             remark: setting.remark(),
+            remark_by: None,
             offered: Box::new(move || setting.kind().offered()),
             control: setting.control(),
             format: setting.format(),
@@ -292,6 +294,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, its prompt or picker under a title of its own, such as an arpeggio's steps or a scene's Scale.
     pub fn titled(self, title: String) -> ObjectSetting<O, C> {
         ObjectSetting { title: Some(title), ..self }
+    }
+
+    /// The entry, the line under its field worked out from the object where it stands.
+    pub fn remarked_by(self, remark: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
+        ObjectSetting { remark_by: Some(remark), ..self }
     }
 
     /// The entry, its prompt or picker under a title worked out from the object where it stands.

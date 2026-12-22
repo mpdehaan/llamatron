@@ -201,6 +201,14 @@ pub static SET_PAGE: Page = Page::new(
     None,
 );
 
+/// An object's that a person fills in before it changes the set, such as the song wizard's: the tabs it places itself.
+pub static PENDING_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Filled(pending_caption) },
+    PageHead::Nothing,
+    PageTabs::new(&[TabSource::Pending]),
+    None,
+);
+
 /// The current song's picture, which its tabs carry wherever they stand.
 pub const SONG_ARTWORK: PageArtwork = PageArtwork::new(Artwork::Staff, PageName::SONG);
 
@@ -246,6 +254,12 @@ fn generator_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Captio
     let kind = kind_of(scope.setlist(), name)?.label.to_uppercase();
     let label = named(MSG_WINDOW_GENERATOR_CAPTION, &[(fill::KIND, kind.into())]);
     Some(Caption::new(&label, name.to_string()))
+}
+
+/// A pending object's caption, as it gives it; none for another object.
+fn pending_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
+    let PageObject::Pending(pending) = object else { return None };
+    Some(pending.caption(scope))
 }
 
 /// A pattern's caption: its name as the sidebar shows it, and a kit's count of voices; none for another object.

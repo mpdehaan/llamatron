@@ -11,8 +11,9 @@ use crate::commands::operation::Operation;
 use crate::commands::outcome::ProgramRequest;
 use crate::pages::sidebar_modes::SidebarMode;
 
-/// What a command does, Undo and Redo stepping the set's history; its key pressed on what the cursor is on, which does
-/// with it what its kind does; nothing yet, for a command not built yet.
+/// What a command does, Undo and Redo stepping the set's history; an object a person fills in before it changes the
+/// set opened on a page of its own; its key pressed on what the cursor is on, which does with it what its kind does;
+/// nothing yet, for a command not built yet.
 #[derive(Clone)]
 pub enum CommandAction {
     NotBuilt,
@@ -21,6 +22,7 @@ pub enum CommandAction {
     Playback(PlaybackRequest),
     HostRequest(ProgramRequest),
     OpenModal(Modal),
+    OpenPending,
     Undo,
     Redo,
     Edit(EditRequest),
@@ -33,7 +35,8 @@ pub enum CommandAction {
 /// track of the column it is in; the place of a new scene or a new track by where it is;
 /// the track or scene whose header it is on; the item under a list's cursor; the group of patterns whose heading the
 /// sidebar's list's cursor is on;
-/// the part of a sound under the cursor; or the instrument the Instrument page shown plays through.
+/// the part of a sound under the cursor; the instrument the Instrument page shown plays through; or the pending object
+/// of the page shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TargetKind {
     SetFile,
@@ -49,6 +52,7 @@ pub enum TargetKind {
     GroupHeading,
     PartUnderCursor,
     ShownInstrument,
+    Pending,
 }
 
 /// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the

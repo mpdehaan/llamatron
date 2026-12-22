@@ -100,6 +100,7 @@ use std::sync::Arc;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::bars::{
     Bar, ITEM_BUTTONS, ITEM_EDITS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE,
@@ -109,6 +110,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
+use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
@@ -121,6 +123,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::ARRANGE_PLACE;
 use llamatron_session::navigation::KeyRegion;
+use llamatron_session::page_closing::{PageOpener, PageOpening};
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;
@@ -523,14 +526,17 @@ impl UiWindow {
     }
 
     /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, Copy and
-    /// Delete where the page stands for an item that takes either, then Listen and Stop where the page has something
-    /// of its own to listen to.
+    /// Delete where the page stands for an item that takes either, those a pending object gives the tab shown, then
+    /// Listen and Stop where the page has something of its own to listen to.
     fn page_bars(&self) -> Vec<Bar> {
         let listens = self.session.is_listened_to().then_some(LISTEN_BUTTONS);
         let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
         let is_edited = ITEM_EDITS.iter().any(|edit| self.page_offers(edit.kind));
         let items = is_edited.then_some(ITEM_BUTTONS);
-        saves.into_iter().chain(items).chain(listens).collect()
+        let visit = self.session.navigation.trail().top();
+        let shown = visit.address.pending().zip(visit.shown_tab(self.session.document.scope()));
+        let own = shown.and_then(|(object, tab)| object.tab_buttons(tab));
+        saves.into_iter().chain(items).chain(own).chain(listens).collect()
     }
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the
@@ -943,7 +949,7 @@ impl UiWindow {
             return;
         }
         if let Some(at) = path_place(press.target) {
-            self.session.navigation.show_page(at);
+            self.session.return_to_page(at);
         } else if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
@@ -1035,11 +1041,14 @@ impl UiWindow {
 
     /// Open the set's page on a tab of a name over the page shown, the keys going to it.
     fn open_set_page_on(&mut self, name: TabName) {
-        if *self.page_address() != PageAddress::SetFile {
-            self.open_with_keys(PageAddress::SetFile);
+        let tab = Some(name);
+        if *self.page_address() == PageAddress::SetFile {
+            self.session.navigation.trail_mut().top_mut().tab = tab;
+            self.open_cursor();
+        } else {
+            let opening = PageOpening::new(PageAddress::SetFile, PageOpener::Command);
+            self.open_as(PageOpening { tab, ..opening });
         }
-        self.session.navigation.trail_mut().top_mut().tab = Some(name);
-        self.open_cursor();
     }
 
     /// The set's file name, as the top bar shows it.
@@ -1053,8 +1062,7 @@ impl UiWindow {
     /// Listen playing going on with the pattern shown (3550 A).
     fn open_sidebar_row(&mut self) {
         if let Some(row) = self.sidebar_row() {
-            self.open_with_keys(row);
-            self.session.listen_to_shown_pattern();
+            self.open_as(PageOpening::new(row, PageOpener::SidebarRow));
         }
     }
 
@@ -1103,10 +1111,8 @@ impl UiWindow {
     }
 
     /// Open a page, where the set has what it shows, the keys going to it.
-    fn open_with_keys(&mut self, address: PageAddress) {
-        if self.open(address) {
-            self.session.navigation.give_keys(KeyRegion::Page);
-        }
+    pub(in crate::window) fn open_with_keys(&mut self, address: PageAddress) {
+        self.open_as(PageOpening::new(address, PageOpener::Command));
     }
 
     /// The sidebar's modes, in the order of their icons.
@@ -1191,15 +1197,27 @@ impl UiWindow {
         }
     }
 
-    /// Open a page over the others, on its first tab, the cursor on its first place, where the set has what it shows, or it is the stress table; whether it opened.
+    /// Open a page over the others, on its first tab, the keys staying where they are; whether it opened.
     pub(crate) fn open(&mut self, address: PageAddress) -> bool {
-        let is_shown =
-            address == PageAddress::StressTable || address.is_live(self.session.document.scope());
-        if is_shown {
-            self.session.navigation.open(address);
-            self.open_cursor();
+        self.open_as(PageOpening::new(address, PageOpener::Link))
+    }
+
+    /// Open a page as the session opens it; whether it opened, which waits on a page it closes being asked about.
+    pub(in crate::window) fn open_as(&mut self, opening: PageOpening) -> bool {
+        let opened = self.session.open_page(opening);
+        if let Some(by) = opened {
+            self.follow_opening(by);
         }
-        is_shown
+        opened.is_some()
+    }
+
+    /// The window's part of a page's opening: the cursor on its first place, and a pattern's Listen playing gone on
+    /// with where what opened the page goes on with it (3550 A).
+    pub(in crate::window) fn follow_opening(&mut self, by: PageOpener) {
+        self.open_cursor();
+        if by.is_going_on_listening() {
+            self.session.listen_to_shown_pattern();
+        }
     }
 
     /// A field's picker opened under it, a setting's choices read as it opens, so that a list from outside the set,
@@ -1405,8 +1423,8 @@ impl UiWindow {
     /// Make a song of the set current, by its place among the songs by name: Arrange shows it, and where the set's page
     /// was shown, it stays, on its Song tab.
     pub(crate) fn load_song(&mut self, row: usize) {
-        if let Some(name) = songs_by_name(self.session.document.setlist()).get(row).cloned() {
-            self.turn_to_song(&name);
+        if let Some(name) = songs_by_name(self.session.document.setlist()).get(row) {
+            self.run_on_listed(&TURN_TO_SONG, ListedItem::song(name));
         }
     }
 
@@ -1455,15 +1473,9 @@ impl UiWindow {
         let Some(row) = self.sidebar_row() else {
             return;
         };
-        let shown = &self.session.navigation.trail().top().address;
-        if *shown == row {
-            return;
+        if *self.page_address() != row {
+            self.open_as(PageOpening::new(row, PageOpener::Browsing));
         }
-        if matches!(shown, PageAddress::Item { .. }) {
-            self.session.navigation.close_page();
-        }
-        self.open(row);
-        self.session.listen_to_shown_pattern();
     }
 
     /// The keys come into the sidebar's list from above it or from the page, where no row is chosen yet: the first row

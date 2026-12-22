@@ -122,7 +122,9 @@ impl UiWindow {
             return Some(DialogSpot::Tab(at));
         }
         match self.session.dialog() {
-            Some(OpenDialog::Settings(dialog)) => settings_dialog_spot(dialog, press),
+            Some(OpenDialog::Settings(dialog)) => {
+                settings_dialog_spot(dialog, &self.session.document, press)
+            }
             Some(dialog) => step_dialog_spot(dialog, &self.session.document, press),
             None => {
                 let (choices, _) = self.session.picker()?;

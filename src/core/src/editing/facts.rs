@@ -23,7 +23,7 @@ pub struct ResolvedRow {
     pub label: &'static str,
     pub short_label: Option<&'static str>,
     /// The line shown directly under the row's field, where it has one.
-    pub remark: Option<&'static str>,
+    pub remark: Option<String>,
     pub setting: Option<&'static str>,
     pub line: Option<CellLine>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
@@ -94,7 +94,9 @@ impl ResolvedRow {
         ResolvedRow {
             label: row.label,
             short_label: row.short_label,
-            remark: row.remark,
+            remark: row
+                .remark_by
+                .map_or(row.remark.map(str::to_string), |remark| Some(remark(object, context))),
             setting: Some(row.file_key()),
             line: row.line,
             number: row.number,

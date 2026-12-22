@@ -12,6 +12,7 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_importers::import::{MidiImport, MIDI_EXTENSIONS};
 use llamatron_importers::import_dialog::ImportDialog;
 use llamatron_model::commands::outcome::ProgramRequest;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::exports::FolderExport;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
@@ -118,7 +119,7 @@ impl SetSession {
             Ok(import) => {
                 let song = path.file_stem().map(|stem| stem.to_string_lossy()).unwrap_or_default();
                 let dialog = ImportDialog::new(import, &song, self.document.setlist());
-                self.open_settings_dialog(Box::new(dialog));
+                self.open_settings_dialog(SharedPending::new(dialog));
             }
             Err(problem) => {
                 let file = path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();

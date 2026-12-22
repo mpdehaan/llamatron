@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Strides};
-use llamatron_core::editing::described::{HasLayout, ObjectSetting};
+use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
@@ -65,15 +65,33 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
     }
 }
 
-/// The rows of an object's settings, in its layout's order, each with its setting, the object standing where a context
-/// puts it.
-pub fn object_rows<O, C>(object: &O, context: &C) -> Vec<(SettingId, ResolvedRow)>
+/// The row of one of an object's settings, the object standing where a context puts it; None where it has no such
+/// setting.
+pub fn object_row<O, C>(object: &O, context: &C, setting: SettingId) -> Option<ResolvedRow>
 where
     O: HasLayout<C> + Clone + 'static,
 {
-    let row =
-        |entry: ObjectSetting<O, C>| (entry.id(), ResolvedRow::of(&entry, object, context, object));
-    O::layout().into_settings().into_iter().map(row).collect()
+    let entry = O::layout().into_setting(setting)?;
+    Some(ResolvedRow::of(&entry, object, context, object))
+}
+
+/// A value stored through an object's row of a setting, none leaving the setting out; refused, and nothing changed,
+/// where the row or the object refuses it. A setting the object does not have changes nothing.
+pub fn store_value<O, C>(
+    object: &mut O,
+    context: &C,
+    setting: SettingId,
+    value: Option<&Data>,
+) -> Result<(), Refused>
+where
+    O: HasLayout<C> + Clone + 'static,
+{
+    let Some(entry) = O::layout().into_setting(setting) else { return Ok(()) };
+    let value = PlainValue::of(value);
+    if let Some(refusal) = entry.refusal(object, context, &value) {
+        return Err(refusal);
+    }
+    Ok(entry.value().store(object, &value)?)
 }
 
 /// A person's edit of one of an object's settings stored through its row, as a page's field stores it; refused, and
@@ -87,13 +105,9 @@ pub fn edit_object<O, C>(
 where
     O: HasLayout<C> + Clone + 'static,
 {
-    let Some(entry) = O::layout().into_setting(edit.setting) else { return Ok(()) };
-    let row = ResolvedRow::of(&entry, object, context, object);
+    let Some(row) = object_row(object, context, edit.setting) else { return Ok(()) };
     match edited(&row, edit.edit, setlist) {
-        Edited::Stores(value) => entry
-            .value()
-            .store(object, &PlainValue::of(value.as_ref()))
-            .map_err(|refusal| Refused::said(ValueError::into_message(refusal))),
+        Edited::Stores(value) => store_value(object, context, edit.setting, value.as_ref()),
         Edited::Keeps => Ok(()),
         Edited::Refused(line) => Err(Refused::said(line)),
     }
@@ -198,7 +212,7 @@ mod tests {
     use llamatron_core::editing::facts::ResolvedRow;
     use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 
-    use super::{edit_object, edited, object_rows, Edited, FieldEdit, SettingEdit};
+    use super::{edit_object, edited, object_row, Edited, FieldEdit, SettingEdit};
     use crate::objects::global::midi_input::MIDI_INPUT_CHANNEL;
     use crate::objects::global::GlobalSettings;
     use crate::objects::setlist::Setlist;
@@ -210,9 +224,8 @@ mod tests {
         let typed = number.to_string();
         let edit = SettingEdit { setting: MIDI_INPUT_CHANNEL.id(), edit: FieldEdit::Type(&typed) };
         edit_object(&mut global, &(), edit, &setlist).expect("a channel in range is taken");
-        let rows = object_rows(&global, &());
-        let found = rows.into_iter().find(|(setting, _)| *setting == MIDI_INPUT_CHANNEL.id());
-        (found.expect("the channel's row").1, setlist)
+        let row = object_row(&global, &(), MIDI_INPUT_CHANNEL.id()).expect("the channel's row");
+        (row, setlist)
     }
 
     #[test]

@@ -169,9 +169,9 @@ impl Navigation {
         self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(renames));
     }
 
-    /// Close a page over Arrange by its place from the bottom, with every page over it.
-    pub fn close_from(&mut self, at: usize) {
-        self.trail.close_from(at);
+    /// Close the pages a change of the set took away (`PageTrail::close_gone`).
+    pub(crate) fn close_gone(&mut self, at: usize) {
+        self.trail.close_gone(at);
     }
 
     /// Close the page on top, never Arrange, the keys given back to the page where they were on its buttons.

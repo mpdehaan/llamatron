@@ -24,6 +24,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
 use crate::open_dialog::{AnswerButton, OpenDialog};
+use crate::page_closing::{PageClosing, PageOpener};
 use crate::pattern_page::questions::PageQuestion;
 use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
@@ -51,6 +52,7 @@ enum Asking {
     Page(PageQuestion),
     Field(FieldId),
     Dropdown(Dropdown, Option<SharedRows>),
+    Closing(PageClosing),
 }
 
 /// What a dropdown opened from: a choice field of the page, the song's button, or the cell under a pattern's grid's
@@ -63,11 +65,13 @@ pub enum Dropdown {
 }
 
 /// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
-/// answer, or a page's field with the text typed in its box or the place of the choice chosen in its dropdown.
+/// answer, a page's field with the text typed in its box or the place of the choice chosen in its dropdown, or a page
+/// opened, by what opened it.
 pub enum Answered {
     Operation(Outcome),
     Page(PageQuestion, Answer),
     Field(FieldId, Answer, CursorAfter),
+    Opened(PageOpener),
 }
 
 /// Where the page's cursor goes once a field's box or dropdown is answered: it stays on the field, or, a box of several
@@ -163,7 +167,7 @@ impl PromptState {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
             Asking::Dropdown(_, rows) => rows.clone(),
-            Asking::Page(_) | Asking::Field(_) => None,
+            Asking::Page(_) | Asking::Field(_) | Asking::Closing(_) => None,
         }
     }
 
@@ -207,10 +211,14 @@ fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
 }
 
 impl SetSession {
-    /// Run an operation on a request, answered so far as it is: its next prompt shown and waiting, or, where it asks
-    /// nothing more, its change made and its result applied (`apply_result`). The outcome where it was applied, for
-    /// what the front end still does of it; none while a prompt waits or where it was refused.
-    pub fn run(&mut self, operation: &'static Operation, request: Request) -> Option<Outcome> {
+    /// Go on with an operation on a request, answered so far as it is, the pages it closes asked about already
+    /// (`run`): its next prompt shown and waiting, or, where it asks nothing more, its change made and its result
+    /// applied.
+    pub(crate) fn go_on_with(
+        &mut self,
+        operation: &'static Operation,
+        request: Request,
+    ) -> Option<Outcome> {
         let was_live = self.live_pages();
         let result = match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Err(refused),
@@ -266,9 +274,17 @@ impl SetSession {
         }
     }
 
-    /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done.
+    /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done, and the dialog whose
+    /// answer would have closed a page is shown again.
     pub fn close_prompt(&mut self) {
-        self.prompt = None;
+        if let Some(Asking::Closing(closing)) = self.prompt.take().map(|state| state.asking) {
+            self.dialog = closing.into_dialog();
+        }
+    }
+
+    /// Ask whether pages close, by the question of one of them.
+    pub(crate) fn ask_closing(&mut self, closing: PageClosing, question: Dialog) {
+        self.ask(Asking::Closing(closing), question, None);
     }
 
     /// Ask a dialog, waiting on its answer, in place of any dialog open.
@@ -352,8 +368,9 @@ impl SetSession {
         match state.asking {
             Asking::Operation { operation, mut request } => {
                 request.answers.push(answer);
-                self.run(operation, request).map(Answered::Operation)
+                self.go_on_with(operation, request).map(Answered::Operation)
             }
+            Asking::Closing(closing) => self.close_now(closing),
             Asking::Page(question) | Asking::Dropdown(Dropdown::Cell(question), _) => {
                 Some(Answered::Page(question, answer))
             }

@@ -23,6 +23,7 @@ pub mod launch;
 pub mod navigation;
 pub mod open_dialog;
 pub mod own_editor;
+pub mod page_closing;
 pub mod pattern_page;
 pub mod picker_search;
 pub mod playing;

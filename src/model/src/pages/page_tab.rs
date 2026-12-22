@@ -36,20 +36,21 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading where it has one, its rows, the fewest lines it takes, its heading's counted, so
-/// that a column whose rows come and go keeps its height, and whether it starts a new row of columns under the row
-/// before.
+/// A column of a tab: its heading where it has one, its rows, the blank lines above it, so that its rows stand beside
+/// those under another column's heading, the fewest lines it takes, its heading's counted, so that a column whose rows
+/// come and go keeps its height, and whether it starts a new row of columns under the row before.
 #[derive(Clone, Debug, Default)]
 pub struct PageColumn {
     pub heading: Option<String>,
     pub rows: Vec<PageRow>,
+    pub blank_lines_above: u32,
     pub fewest_lines: usize,
     pub is_row_start: bool,
 }
 
 impl PageColumn {
     pub fn new(heading: Option<String>, rows: Vec<PageRow>) -> PageColumn {
-        PageColumn { heading, rows, fewest_lines: 0, is_row_start: false }
+        PageColumn { heading, rows, ..PageColumn::default() }
     }
 }
 

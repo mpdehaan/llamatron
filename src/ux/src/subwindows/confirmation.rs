@@ -7,7 +7,7 @@
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
-use llamatron_model::commands::settings_dialog::AnswerTitles;
+use llamatron_model::commands::pending_object::AnswerTitles;
 use llamatron_session::open_dialog::AnswerButton;
 use llamatron_session::prompts::PromptState;
 use llamatron_strings::text::window::ActionTitle;

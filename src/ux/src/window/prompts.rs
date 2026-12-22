@@ -31,7 +31,7 @@ impl UiWindow {
     }
 
     /// Answer the prompt shown: an operation's result applied once it asks nothing more, the sidebar's cursor kept in
-    /// its list; a pattern page's question's edit made; a field's edit made, the cursor moving on past the field where
+    /// its list; a page opened once a page it closes was asked about; a pattern page's question's edit made; a field's edit made, the cursor moving on past the field where
     /// the reply asks it to.
     pub(crate) fn answer_prompt(&mut self, reply: Reply) {
         let neighbours = self.sidebar_neighbours();
@@ -40,6 +40,7 @@ impl UiWindow {
                 self.follow_outcome(outcome);
                 self.keep_sidebar_cursor(&neighbours);
             }
+            Some(Answered::Opened(by)) => self.follow_opening(by),
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
             Some(Answered::Field(field, answer, after)) => {
                 self.answer_field(&field, answer);
@@ -82,8 +83,8 @@ impl UiWindow {
 
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header,
     /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
-    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
-    /// voice. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
+    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, a row of the
+    /// page's list, or the name of a kit's voice. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
     /// so that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {

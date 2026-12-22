@@ -180,6 +180,7 @@ pub const MSG_WIZARD_REWRITE_QUESTION: &str = "Rewrite the {what} (your notes ar
 pub const MSG_WIZARD_LISTENING_ALONE: &str = "listening to the {part} tune alone";
 pub const MSG_WIZARD_LISTENING_WITH_BAND: &str = "listening to the {part} with the band";
 pub const MSG_WIZARD_SONG_ADDED: &str = "added song ({name})";
+pub const MSG_WIZARD_CLOSE_QUESTION: &str = "Close the song wizard (the song is not added)?";
 pub const MSG_WIZARD_SECTION_ADDED: &str = "added section ({name})";
 pub const MSG_WIZARD_SECTION_COPIED: &str = "copied section ({name})";
 pub const MSG_WIZARD_SECTION_DELETED: &str = "deleted section ({name})";

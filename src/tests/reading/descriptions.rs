@@ -25,7 +25,7 @@ fn described(set_text: &str, song_text: &str) -> Setlist {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_starting_song(SONG).expect("a song");
     let mut global = GlobalSettings::new();
-    let mut scope = EditScope { setlist: &mut set, global: &mut global, song: SONG.to_string() };
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     SetRef.edit(&mut scope, DESCRIPTION.id(), FieldEdit::Type(set_text)).expect("the set's");
     SongRef.edit(&mut scope, DESCRIPTION.id(), FieldEdit::Type(song_text)).expect("the song's");
     set

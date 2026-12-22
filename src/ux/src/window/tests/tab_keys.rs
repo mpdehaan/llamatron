@@ -10,6 +10,7 @@ use crate::description::window::UiScroll;
 use crate::testing::constants::{JUMP_KEY, MUNGE_KEY, TEST_SCENE, TEST_TRACK};
 use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::input::UiClickCount;
+use crate::window::tests::song_wizard::SONG_WIZARD_KEY;
 
 /// The key that opens the set's page.
 const SETTINGS_KEY: Key = Key::Control('f');
@@ -22,7 +23,8 @@ fn on_pattern() -> UiDescriptionReader {
     reader
 }
 
-/// Each page of fields with tabs as a person opens it, by name: a track's, a scene's, a clip's and the set's.
+/// Each page of fields with tabs as a person opens it, by name: a track's, a scene's, a clip's, the set's and the song
+/// wizard's.
 fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     let mut track = UiDescriptionReader::new();
     assert!(track.click(TEST_TRACK, UiClickCount::Double));
@@ -32,7 +34,15 @@ fn pages_of_fields() -> Vec<(&'static str, UiDescriptionReader)> {
     assert!(clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
     let mut set = UiDescriptionReader::new();
     set.press(SETTINGS_KEY);
-    vec![("a track's", track), ("a scene's", scene), ("a clip's", clip), ("the set's", set)]
+    let mut wizard = UiDescriptionReader::new();
+    wizard.press(SONG_WIZARD_KEY);
+    vec![
+        ("a track's", track),
+        ("a scene's", scene),
+        ("a clip's", clip),
+        ("the set's", set),
+        ("the song wizard's", wizard),
+    ]
 }
 
 /// The tabs of the dialog open and the one shown.

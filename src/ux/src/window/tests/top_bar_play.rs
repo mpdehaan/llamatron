@@ -16,6 +16,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, on_first_mixer};
 use crate::testing::UiDescriptionReader;
+use crate::window::tests::song_wizard::{raise_tempo, SONG_WIZARD_KEY};
 
 /// The scene the song starts from.
 const FIRST_SCENE: usize = 0;
@@ -121,6 +122,19 @@ fn play_and_listen_side_by_side_are_each_lit_for_their_own_and_each_takes_the_ot
         reader.press(Key::Space);
         assert_ne!(play_and_listen(&reader).0, on, "{address:?}: Space starts no song");
     }
+}
+
+/// Play on the song wizard's page starts the song and leaves the wizard open with its choices, asking nothing.
+#[test]
+fn play_on_the_song_wizards_page_starts_the_song_and_asks_nothing() {
+    let mut reader = UiDescriptionReader::new();
+    reader.press(SONG_WIZARD_KEY);
+    raise_tempo(&mut reader);
+    let wizard = reader.window().page_address().clone();
+    click_top_bar(&mut reader, Command::Play);
+    assert_eq!(playing_scenes(&reader), BTreeSet::from([FIRST_SCENE]));
+    assert!(!reader.is_subwindow_open(), "nothing is asked");
+    assert_eq!(*reader.window().page_address(), wizard, "the wizard stays open as it was");
 }
 
 /// Every page of the tests' set offers Play, which starts the song and leaves the page shown.

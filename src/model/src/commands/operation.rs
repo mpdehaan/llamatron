@@ -16,6 +16,7 @@ use crate::addresses::sound_resets::SoundReset;
 use crate::addresses::{GeneratorOwner, PatternRef};
 use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
+use crate::commands::pending_object::SharedPending;
 use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::{ExportOffer, FolderExport};
 use crate::file::set_file::SetFile;
@@ -38,7 +39,8 @@ use crate::pages::own_editors::EditedSetting;
 /// path; a group of patterns by its name; the kinds of export the program
 /// offers; the track, scene or clip whose generators a page lists; the note the piano roll's cursor is on; a note
 /// dragged on the piano roll; the hit a kit's grid's cursor is on; a step of a pattern with what is written to its
-/// rows; or a setting edited on its own editor.
+/// rows; a setting edited on its own editor, or typed in a box where no page shows it; or an object a person fills in
+/// before it changes the set.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -67,6 +69,7 @@ pub enum Target {
     Exporting(FolderExport),
     Generators(GeneratorOwner),
     Edited(EditedSetting),
+    Pending(SharedPending),
 }
 
 /// An operation asked of a target, with the answers its dialogs were given so far.
@@ -107,11 +110,12 @@ enum Prompting {
 }
 
 /// An operation: the title of the command it is, none for an edit a key makes on a cell of a page's drawing, which is
-/// no command; what it asks and its change.
+/// no command; what it asks and its change; and whether it closes the pages open over Arrange.
 pub struct Operation {
     pub title: Option<&'static str>,
     prompting: Prompting,
     change: Change,
+    is_closing_pages: bool,
 }
 
 impl Request {
@@ -130,14 +134,29 @@ impl Request {
 }
 
 impl Operation {
+    /// An operation of a title that asks and changes as given, the pages open staying open.
+    const fn new(title: Option<&'static str>, prompting: Prompting, change: Change) -> Operation {
+        Operation { title, prompting, change, is_closing_pages: false }
+    }
+
+    /// The operation as one that closes the pages open over Arrange, as another song or another set shown does.
+    pub const fn closing_pages(self) -> Operation {
+        Operation { is_closing_pages: true, ..self }
+    }
+
+    /// Whether the operation closes the pages open over Arrange.
+    pub fn is_closing_pages(&self) -> bool {
+        self.is_closing_pages
+    }
+
     /// An operation applied at once, asking nothing.
     pub const fn immediate(title: &'static str, change: Change) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Nothing, change }
+        Operation::new(Some(title), Prompting::Nothing, change)
     }
 
     /// An operation asking a dialog once, applied with its answer.
     pub const fn asks_once(title: &'static str, dialog: Asking, change: Change) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Once(dialog), change }
+        Operation::new(Some(title), Prompting::Once(dialog), change)
     }
 
     /// An operation asking its dialogs one after another, each depending on the answers before.
@@ -146,23 +165,19 @@ impl Operation {
         next_dialog: NextDialog,
         change: Change,
     ) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Each(next_dialog), change }
+        Operation::new(Some(title), Prompting::Each(next_dialog), change)
     }
 
     /// An operation asking a setting of its target exactly as the setting's field asks it, and storing the answer as
     /// the field stores it.
     pub const fn asks_field(title: &'static str, setting: SettingId) -> Operation {
-        Operation {
-            title: Some(title),
-            prompting: Prompting::Field,
-            change: Change::Field(setting),
-        }
+        Operation::new(Some(title), Prompting::Field, Change::Field(setting))
     }
 
     /// An edit a page's own input makes, such as a key on a cell of its drawing or a step dialog's choice: no command,
     /// so it has no title, and applied at once.
     pub const fn on_cell(change: Applying) -> Operation {
-        Operation { title: None, prompting: Prompting::Nothing, change: Change::Edit(change) }
+        Operation::new(None, Prompting::Nothing, Change::Edit(change))
     }
 
     /// The dialog asked next of a request; none once the operation can be applied. An operation asking once asks
@@ -221,7 +236,7 @@ impl Target {
 
 /// A setting of a request's target stored from its answer as the setting's field stores it: a choice by its key, or a
 /// text typed; refused in the setting's own words.
-fn store_field(
+pub(crate) fn store_field(
     scope: &mut EditScope<'_>,
     request: &Request,
     setting: SettingId,

@@ -90,8 +90,8 @@ pub(crate) fn apply(
     target: Target,
     answers: Vec<Answer>,
 ) -> Result<Outcome, Refused> {
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     let mut random = MersenneTwister::new(Seed::Whole(SEED));
     let request = Request { target, answers };
     operation.apply(&mut scope, &request, &mut random)

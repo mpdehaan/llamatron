@@ -7,24 +7,51 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::addresses::scope::EditScope;
+use llamatron_model::commands::pending_object::SharedPending;
 
+use crate::navigation::page_address::PageAddress;
+use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 
 impl SetSession {
     /// Make an edit of the set as one undo step, whole or not at all: refused, nothing changed; a change that leaves the
     /// set as it was leaves its unsaved changes as they were, and only ends an undo step it was continuing (3090 A). A
     /// change of the global settings is saved to their file at once and makes no undo step (3639 A), a save that fails
-    /// told on the status line. What the change answers is given back.
+    /// told on the status line. A pending object the change filled in further is stored where it is shown. What the change
+    /// answers is given back.
     pub fn edit<T>(
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, Refused>,
     ) -> Result<T, Refused> {
-        let answered = self.document.change_whole_set(change)?;
+        let pending = self.pending().cloned();
+        let (answered, filled_in) = self.document.change_whole_set(|edited, random| {
+            edited.pending = pending;
+            change(edited, random).map(|answered| (answered, edited.pending.take()))
+        })?;
+        self.set_pending(filled_in);
         self.document.record_edit();
         if let Err(error) = self.document.save_global_settings() {
             self.tell(error.into_message());
         }
         Ok(answered)
+    }
+
+    /// The object a person is filling in where the keys are: the dialog's shown, else the page's on top; none where
+    /// neither shows one.
+    fn pending(&self) -> Option<&SharedPending> {
+        match &self.dialog {
+            Some(OpenDialog::Settings(dialog)) => Some(dialog.object()),
+            _ => self.navigation.trail().top().address.pending(),
+        }
+    }
+
+    /// The object a person is filling in, as an edit left it, stored where it is shown.
+    fn set_pending(&mut self, object: Option<SharedPending>) {
+        let Some(object) = object else { return };
+        match &mut self.dialog {
+            Some(OpenDialog::Settings(dialog)) => dialog.set_object(object),
+            _ => self.navigation.trail_mut().top_mut().address = PageAddress::Pending(object),
+        }
     }
 }
 

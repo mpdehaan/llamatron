@@ -12,6 +12,9 @@ pub const MIDI_EXTENSIONS: [&str; 2] = ["mid", "midi"];
 /// The one tab the import's choices are placed on.
 pub(crate) const IMPORT_TAB: TabName = TabName::new("import", importing::MSG_IMPORT_TITLE);
 
+/// The word of the import's one part, its choices.
+pub(crate) const CHOICES_PART: &str = "choices";
+
 /// The names the import's choices go by; nothing writes them to a file.
 pub(crate) struct ImportChoiceWords;
 

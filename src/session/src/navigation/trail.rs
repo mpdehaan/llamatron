@@ -68,6 +68,11 @@ impl PageVisit {
         }
     }
 
+    /// What a person is asked before the page closes; none where closing it loses nothing they filled in.
+    pub(crate) fn closing_question(&self) -> Option<&'static str> {
+        self.address.pending()?.closing_question()
+    }
+
     /// The clip the page's cursor is on: a clip's page's own, or the clip's cell Arrange's cursor is on; none anywhere
     /// else.
     pub fn cursor_clip(&self) -> Option<ClipId> {
@@ -201,6 +206,18 @@ impl PageTrail {
     /// Every page open over Arrange, from the bottom, to change.
     pub(super) fn pages_mut(&mut self) -> impl Iterator<Item = &mut PageVisit> {
         self.over.iter_mut()
+    }
+
+    /// Close a page over Arrange by its place from the bottom, whose object a change of the set took away, with every
+    /// page over it but one whose closing would lose what a person filled in, which stays.
+    pub(super) fn close_gone(&mut self, at: usize) {
+        let over = self.over.split_off(at);
+        self.over.extend(over.into_iter().filter(|visit| visit.closing_question().is_some()));
+    }
+
+    /// The place of a page among those open, Arrange's the first; none where it is not open.
+    pub(crate) fn place(&self, address: &PageAddress) -> Option<usize> {
+        self.visits().position(|visit| visit.address == *address)
     }
 
     /// Close a page over Arrange by its place from the bottom, with every page over it: from a place of `visits`, every

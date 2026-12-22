@@ -164,13 +164,12 @@ pub const MSG_SONG_TAB: &str = "Song";
 pub const MSG_WIZARD_GENRE_TAB: &str = "Genre";
 pub const MSG_WIZARD_COMPOSITION_TAB: &str = "Composition";
 pub const MSG_WIZARD_APPLY_TAB: &str = "Apply";
-pub const MSG_WIZARD_CAPTION: &str = "NEW SONG WIZARD: {name}";
+pub const MSG_WIZARD_CAPTION: &str = "NEW SONG WIZARD:";
 pub const MSG_WIZARD_KEY_LABEL: &str = "Key";
 pub const MSG_WIZARD_FORM_LABEL: &str = "Form";
 pub const MSG_WIZARD_KEY_SHOWN: &str = "{root} {kind}";
 pub const MSG_WIZARD_TEMPO_RANGE: &str = "the subgenre's tempo: {lowest} to {highest}";
 pub const MSG_WIZARD_ANOTHER_TAKE_BUTTON: &str = "Another Take";
-pub const MSG_WIZARD_APPLY_BUTTON: &str = "Apply";
 pub const MSG_WIZARD_FORM_TAB: &str = "Form";
 pub const MSG_WIZARD_BAND_TAB: &str = "Band";
 /// The nodes of the song wizard's trees, and the headings of their panels.
@@ -392,8 +391,6 @@ pub const MSG_WIZARD_PRE_CHORUS_COMMON_NOTE: &str = "hands off on the chorus's f
 pub const MSG_WIZARD_PRE_CHORUS_ABOVE: &str = "hands off a step over the chorus's first strong note";
 pub const MSG_WIZARD_CHORUS_AFTER: &str = "the chorus after it: {what}";
 /// What the line under the wizard's tab box says beside the keys that turn its tabs.
-pub const MSG_WIZARD_BACK: &str = "< Back";
-pub const MSG_WIZARD_NEXT: &str = "Next >";
 pub const MSG_GENERAL_HEADING: &str = "General";
 pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
 pub const MSG_PROTECTED_LABEL: &str = "Protected";

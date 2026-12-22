@@ -7,7 +7,7 @@ use llamatron_drawing::drawn::Role;
 use llamatron_drawing::text::Text;
 use llamatron_drawing::theme::style_of;
 use llamatron_drawing::{wrapped, Styles};
-use llamatron_model::commands::settings_dialog::{Remark, RemarkWeight};
+use llamatron_model::commands::pending_object::{Remark, RemarkWeight};
 
 use crate::description::drawing::UiDrawing;
 

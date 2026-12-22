@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Undo and Redo, a step of the set's history at a time, as the text UI steps it, and every page open following a
 //! change of the set: the status says what was undone or restored, or that there is nothing to; every page follows what
-//! the change renamed, and a page drawn from the set whose object the change took away closes, with every page over it.
+//! the change renamed, and a page drawn from the set whose object the change took away closes, with every page over it
+//! but one a person has filled in.
 
 use llamatron_document::history::Renames;
 use llamatron_document::HistoryStep;
@@ -39,13 +40,14 @@ impl SetSession {
     }
 
     /// Every page open following a change of the set: each following what it renamed, and the first page that was
-    /// drawn from the set but whose object the change took away closing, with every page over it.
+    /// drawn from the set but whose object the change took away closing, with every page over it but one a person has
+    /// filled in.
     pub(crate) fn follow_set_change(&mut self, was_live: &[bool], renames: &Renames) {
         self.navigation.follow_renames(renames);
         let is_live = self.live_pages();
         let gone = was_live.iter().zip(&is_live).position(|(was, is)| *was && !is);
         if let Some(at) = gone {
-            self.navigation.close_from(at);
+            self.navigation.close_gone(at);
         }
     }
 

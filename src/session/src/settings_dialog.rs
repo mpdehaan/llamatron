@@ -7,11 +7,12 @@
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_model::commands::settings_dialog::DialogObject;
-use llamatron_model::fields::field_edits::{FieldEdit, SettingEdit};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::commands::pending_object::SharedPending;
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::pages::page_tab::PageRow;
 
 use crate::input::key::Key;
 use crate::open_dialog::{AnswerButton, OpenDialog};
@@ -32,35 +33,65 @@ pub enum DialogPlace {
     Button(AnswerButton),
 }
 
+/// A field of a settings dialog: the rows it is read and changed through, its setting and its row's facts.
+#[derive(Clone)]
+pub struct DialogField {
+    pub rows: SharedRows,
+    pub setting: SettingId,
+    pub row: ResolvedRow,
+}
+
+/// What a key or a click on a settings dialog asks of the session: the dialog answered with a button, an edit of the
+/// field under its cursor, or the text typed in that field's box stored.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DialogPress {
+    Answer(AnswerButton),
+    Edit(FieldEdit<'static>),
+    Type(String),
+}
+
 /// A dialog of an object's settings: the object, where its cursor stands, and the text being typed in a field's box.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SettingsDialog {
-    object: Box<dyn DialogObject>,
+    object: SharedPending,
     place: DialogPlace,
     typed: Option<String>,
 }
 
-impl PartialEq for SettingsDialog {
-    /// Two dialogs are the same where they show the same: their title, settings, remarks, cursor and box.
-    fn eq(&self, other: &SettingsDialog) -> bool {
-        self.object.title() == other.object.title()
-            && self.object.settings() == other.object.settings()
-            && self.object.remarks() == other.object.remarks()
-            && self.place == other.place
-            && self.typed == other.typed
-    }
+/// The fields of the first tab of an object, in its order, as they stand.
+fn dialog_fields(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogField> {
+    let field = |row: PageRow| match row {
+        PageRow::Setting { rows, setting } => {
+            let row = rows.row(scope, setting)?;
+            Some(DialogField { rows, setting, row })
+        }
+        PageRow::Voice { .. } | PageRow::Fixed { .. } => None,
+    };
+    let columns = object.page_tabs(scope).into_iter().take(1).flat_map(|tab| tab.columns);
+    columns.flat_map(|column| column.rows).filter_map(field).collect()
 }
 
 impl SettingsDialog {
     /// The dialog of an object, its cursor on its first field.
-    pub fn new(object: Box<dyn DialogObject>) -> SettingsDialog {
-        let first = object.rows().first().map(|(setting, _)| *setting);
+    pub fn new(object: SharedPending, scope: ReadScope<'_>) -> SettingsDialog {
+        let first = dialog_fields(&object, scope).first().map(|field| field.setting);
         let place = first.map_or(DialogPlace::Button(AnswerButton::Yes), DialogPlace::Field);
         SettingsDialog { object, place, typed: None }
     }
 
-    pub fn object(&self) -> &dyn DialogObject {
-        self.object.as_ref()
+    /// The object the dialog fills in.
+    pub fn object(&self) -> &SharedPending {
+        &self.object
+    }
+
+    /// The object as an edit of one of its fields left it.
+    pub(crate) fn set_object(&mut self, object: SharedPending) {
+        self.object = object;
+    }
+
+    /// Its fields in order, as the object now stands.
+    pub fn fields(&self, scope: ReadScope<'_>) -> Vec<DialogField> {
+        dialog_fields(&self.object, scope)
     }
 
     /// Where the cursor stands.
@@ -73,55 +104,54 @@ impl SettingsDialog {
         self.typed.as_deref()
     }
 
-    /// The row of the field under the cursor, where it is on a field.
-    pub fn row(&self) -> Option<ResolvedRow> {
+    /// The field under the cursor, where it is on one.
+    pub fn field(&self, scope: ReadScope<'_>) -> Option<DialogField> {
         let DialogPlace::Field(setting) = self.place else { return None };
-        self.object.rows().into_iter().find(|(each, _)| *each == setting).map(|(_, row)| row)
+        self.fields(scope).into_iter().find(|field| field.setting == setting)
     }
 
     /// A key, as a settings page takes it: while a box is open, ENTER stores its text; else Up and Down move over the
     /// fields, then the answer buttons under them, Left and Right between the buttons, `[` and `]` step the field's
     /// value, Space flips a switch, `Bksp` clears the field, ENTER opens a text field's box, flips a switch and answers
-    /// with the button the cursor is on. An edit refused is given back, nothing changed.
-    pub fn press(&mut self, key: Key, setlist: &Setlist) -> Result<Option<AnswerButton>, Refused> {
+    /// with the button the cursor is on. What the key asks of the session is given back; none where it only moved the
+    /// cursor or opened a box.
+    pub fn press(&mut self, key: Key, scope: ReadScope<'_>) -> Option<DialogPress> {
         if self.typed.is_some() {
-            if key == Key::Enter {
-                self.store_typed(setlist)?;
-            }
-            return Ok(None);
+            return if key == Key::Enter { self.take_typed() } else { None };
         }
         let edit = match (self.place, key) {
-            (DialogPlace::Button(button), Key::Enter) => return Ok(Some(button)),
+            (DialogPlace::Button(button), Key::Enter) => return Some(DialogPress::Answer(button)),
             (DialogPlace::Button(_), Key::Left) => {
                 self.place = DialogPlace::Button(AnswerButton::Yes);
-                return Ok(None);
+                return None;
             }
             (DialogPlace::Button(_), Key::Right) => {
                 self.place = DialogPlace::Button(AnswerButton::No);
-                return Ok(None);
+                return None;
             }
             (_, Key::Up) => {
-                self.move_cursor(DOWNWARD);
-                return Ok(None);
+                self.move_cursor(DOWNWARD, scope);
+                return None;
             }
             (_, Key::Down) => {
-                self.move_cursor(UPWARD);
-                return Ok(None);
+                self.move_cursor(UPWARD, scope);
+                return None;
             }
-            (DialogPlace::Field(_), Key::Enter) => return self.open_field(setlist).map(|()| None),
+            (DialogPlace::Field(_), Key::Enter) => return self.open_field(scope),
             (DialogPlace::Field(_), STEP_DOWN) => FieldEdit::Step(DOWNWARD),
             (DialogPlace::Field(_), STEP_UP) => FieldEdit::Step(UPWARD),
             (DialogPlace::Field(_), Key::Space) => FieldEdit::Flip,
             (DialogPlace::Field(_), Key::Backspace) => FieldEdit::Clear,
-            _ => return Ok(None),
+            _ => return None,
         };
-        self.edit(edit, setlist).map(|()| None)
+        Some(DialogPress::Edit(edit))
     }
 
     /// The cursor moved a field up or down, from the last field onto the first answer button and back; it stops at
     /// either end.
-    fn move_cursor(&mut self, by: i64) {
-        let fields: Vec<SettingId> = self.object.rows().into_iter().map(|(each, _)| each).collect();
+    fn move_cursor(&mut self, by: i64, scope: ReadScope<'_>) {
+        let fields: Vec<SettingId> =
+            self.fields(scope).into_iter().map(|field| field.setting).collect();
         let at = match self.place {
             DialogPlace::Field(setting) => fields.iter().position(|each| *each == setting),
             DialogPlace::Button(_) => Some(fields.len()),
@@ -134,40 +164,31 @@ impl SettingsDialog {
         };
     }
 
-    /// An edit of the field under the cursor.
-    fn edit(&mut self, edit: FieldEdit<'_>, setlist: &Setlist) -> Result<(), Refused> {
-        let DialogPlace::Field(setting) = self.place else { return Ok(()) };
-        self.object.edit(SettingEdit { setting, edit }, setlist)
-    }
-
     /// ENTER on the field under the cursor: a switch flipped; a text field's box opened, holding its value.
-    fn open_field(&mut self, setlist: &Setlist) -> Result<(), Refused> {
-        let Some(row) = self.row() else { return Ok(()) };
+    fn open_field(&mut self, scope: ReadScope<'_>) -> Option<DialogPress> {
+        let row = self.field(scope)?.row;
         match row.control {
-            ControlKind::Toggle => self.edit(FieldEdit::Flip, setlist),
+            ControlKind::Toggle => return Some(DialogPress::Edit(FieldEdit::Flip)),
             ControlKind::Typed if row.choices.is_none() => {
                 self.typed = Some(row.own.choice_text().unwrap_or_default());
-                Ok(())
             }
-            _ => Ok(()),
+            _ => {}
         }
+        None
     }
 
-    /// The text typed stored in the field whose box is open, the box closing; a blank text stores nothing, as the text
-    /// UI kept the name it had.
-    fn store_typed(&mut self, setlist: &Setlist) -> Result<(), Refused> {
-        let typed = self.typed.take().unwrap_or_default();
+    /// The text typed in the box open, to be stored in its field, the box closing; none for a blank text, which leaves
+    /// the field as it was, as the text UI did.
+    fn take_typed(&mut self) -> Option<DialogPress> {
+        let typed = self.typed.take()?;
         let text = typed.trim();
-        if text.is_empty() {
-            return Ok(());
-        }
-        self.edit(FieldEdit::Type(text), setlist)
+        (!text.is_empty()).then(|| DialogPress::Type(text.to_string()))
     }
 
     /// A text typed or pasted into the open box, cut to the most characters its field takes; nothing where none is
     /// open.
-    pub fn type_text(&mut self, text: &str) {
-        let longest = self.row().and_then(|row| row.longest).unwrap_or(usize::MAX);
+    pub fn type_text(&mut self, text: &str, scope: ReadScope<'_>) {
+        let longest = self.field(scope).and_then(|field| field.row.longest).unwrap_or(usize::MAX);
         if let Some(typed) = self.typed.as_mut() {
             *typed = text.chars().take(longest).collect();
         }
@@ -183,31 +204,40 @@ impl SettingsDialog {
         &mut self,
         setting: SettingId,
         is_opening: bool,
-        setlist: &Setlist,
-    ) -> Result<(), Refused> {
+        scope: ReadScope<'_>,
+    ) -> Option<DialogPress> {
         if self.typed.is_some() {
-            return Ok(());
+            return None;
         }
         let was_there = self.place == DialogPlace::Field(setting);
         self.place = DialogPlace::Field(setting);
         if is_opening && was_there {
-            return self.open_field(setlist);
+            return self.open_field(scope);
         }
-        Ok(())
+        None
     }
 }
 
 impl SetSession {
     /// Open a dialog of an object's settings over the page.
-    pub fn open_settings_dialog(&mut self, object: Box<dyn DialogObject>) {
-        self.open_dialog(OpenDialog::Settings(Box::new(SettingsDialog::new(object))));
+    pub fn open_settings_dialog(&mut self, object: SharedPending) {
+        let dialog = SettingsDialog::new(object, self.document.scope());
+        self.open_dialog(OpenDialog::Settings(Box::new(dialog)));
     }
 
-    /// A settings dialog answered with its first button: the set changed as its object says, as one undo step, and the
-    /// result applied as an operation's is; a refusal shown, nothing changed.
-    pub(crate) fn answer_settings_dialog(&mut self, dialog: &SettingsDialog) -> Option<Reply> {
-        let was_live = self.live_pages();
-        let result = self.edit(|edited, _| dialog.object().answer(edited));
-        self.apply_result(result, &was_live).map(|outcome| Reply::Applied(Box::new(outcome)))
+    /// What a key or a click on the settings dialog shown asks: its answer given; or its field under the cursor changed as
+    /// a page's field is, a refusal shown and nothing changed.
+    pub(crate) fn follow_dialog_press(&mut self, pressed: &DialogPress) -> Option<Reply> {
+        let edit = match pressed {
+            DialogPress::Answer(button) => return self.answer_with(*button),
+            DialogPress::Edit(edit) => *edit,
+            DialogPress::Type(text) => FieldEdit::Type(text),
+        };
+        let Some(OpenDialog::Settings(dialog)) = &self.dialog else { return None };
+        let DialogField { rows, setting, .. } = dialog.field(self.document.scope())?;
+        if let Err(refusal) = self.edit(|edited, _| rows.edit(edited, setting, edit)) {
+            self.show_refusal(refusal);
+        }
+        None
     }
 }

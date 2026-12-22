@@ -15,6 +15,7 @@ pub mod new_song;
 pub mod pattern_groups;
 pub(crate) mod settings;
 pub mod shown;
+pub mod song_choice;
 #[cfg(test)]
 mod tests;
 pub mod uses;

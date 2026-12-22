@@ -20,7 +20,7 @@ use crate::pages::page_tab::{PageField, PageList, PageListKind, PageTab, TabHead
 use crate::pages::sound_tabs::mixer_tabs;
 use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
-    SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
+    PENDING_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
 
 /// A page: its stripe, what stands above its tabs, where its tabs come from and the groups they stand in, and the
@@ -91,6 +91,7 @@ impl Page {
             PageObject::Groove(_) => &GROOVE_PAGE,
             PageObject::Mixers => &MIXERS_PAGE,
             PageObject::Set => &SET_PAGE,
+            PageObject::Pending(_) => &PENDING_PAGE,
         }
     }
 
@@ -228,7 +229,7 @@ pub enum PageHead {
 /// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
 /// itself; a list of the object's, on a tab of its own or joining an earlier one; the tabs a front end draws
 /// the object on, as it stands; a tab for each of the current song's mixers; or the tabs of the instrument the object
-/// is, its settings and each part of its sound, a kit's first voice chosen.
+/// is, its settings and each part of its sound, a kit's first voice chosen; or the tabs a pending object places itself.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
@@ -240,6 +241,7 @@ pub enum TabSource {
     Generators,
     List(TabList),
     Drawings(TabDrawings),
+    Pending,
 }
 
 /// The tabs a front end draws an object on: their names, as the object stands, and the lines of fields each shows over
@@ -298,6 +300,10 @@ impl TabSource {
             }
             TabSource::Mixers => mixer_tabs(scope),
             TabSource::Instrument => object.instrument_tabs(scope, kit_voice),
+            TabSource::Pending => match object {
+                PageObject::Pending(pending) => pending.page_tabs(scope),
+                _ => Vec::new(),
+            },
             TabSource::Global => PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()),
             TabSource::CurrentSong => {
                 let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());

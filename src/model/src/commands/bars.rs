@@ -140,6 +140,9 @@ pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 pub static LISTEN_BUTTONS: Bar =
     Bar::new(&[&[Command::PreviewPattern, Command::KeyswitchMap, Command::Listen, Command::Stop]]);
 
+/// The button under the tab of a pending object's page that answers it, such as the song wizard's Apply tab.
+pub static APPLY_BUTTONS: Bar = Bar::new(&[&[Command::Apply]]);
+
 /// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a
 /// sidebar mode's row opened whose item its list copies, doing what the list's Copy does (3254, 3259); Delete, where
 /// the page's item can be deleted, the song on the song's page included.

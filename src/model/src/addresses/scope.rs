@@ -4,17 +4,20 @@
 //! The set and the song a page is on, with the global settings every set is edited under, as an address reads them and
 //! as a change edits them.
 
+use crate::commands::pending_object::SharedPending;
 use crate::objects::global::GlobalSettings;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 
-/// The set as an address reads it, the song it is on, and the global settings.
+/// The set as an address reads it, the song it is on, the global settings, and, partway through a change, the pending
+/// object as the change leaves it.
 #[derive(Clone, Copy)]
 pub struct ReadScope<'a> {
     setlist: &'a Setlist,
     global: &'a GlobalSettings,
     song_name: &'a str,
     song: &'a Song,
+    pending: Option<&'a SharedPending>,
 }
 
 impl<'a> ReadScope<'a> {
@@ -25,7 +28,7 @@ impl<'a> ReadScope<'a> {
         song_name: &'a str,
     ) -> Option<ReadScope<'a>> {
         let song = setlist.song(song_name)?;
-        Some(ReadScope { setlist, global, song_name, song })
+        Some(ReadScope { setlist, global, song_name, song, pending: None })
     }
 
     pub fn setlist(&self) -> &'a Setlist {
@@ -43,23 +46,40 @@ impl<'a> ReadScope<'a> {
     pub fn song_name(&self) -> &'a str {
         self.song_name
     }
+
+    /// The pending object as the change under way leaves it; none where no change has changed one.
+    pub fn pending(&self) -> Option<&'a SharedPending> {
+        self.pending
+    }
 }
 
 /// The set as a change edits it, the global settings beside it, and the song it is on, which follows the song's own
-/// rename and deletion so that the change ends on a song the set holds.
+/// rename and deletion so that the change ends on a song the set holds; and the pending object as the change leaves it,
+/// where it changed one.
 pub struct EditScope<'a> {
     pub setlist: &'a mut Setlist,
     pub global: &'a mut GlobalSettings,
     pub song: String,
+    pub pending: Option<SharedPending>,
 }
 
-impl EditScope<'_> {
+impl<'a> EditScope<'a> {
+    /// The set to edit on one of its songs, under the global settings, no pending object changed.
+    pub fn new(
+        setlist: &'a mut Setlist,
+        global: &'a mut GlobalSettings,
+        song: String,
+    ) -> EditScope<'a> {
+        EditScope { setlist, global, song, pending: None }
+    }
+
     pub fn song(&mut self) -> Option<&mut Song> {
         self.setlist.song_mut(&self.song)
     }
 
     /// The set as it stands in the change so far, read on the same song; None where the set holds no such song.
     pub fn read_scope(&self) -> Option<ReadScope<'_>> {
-        ReadScope::new(self.setlist, self.global, &self.song)
+        let scope = ReadScope::new(self.setlist, self.global, &self.song)?;
+        Some(ReadScope { pending: self.pending.as_ref(), ..scope })
     }
 }

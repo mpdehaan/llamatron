@@ -40,7 +40,7 @@ impl Setlist {
 
 /// New song: its name asked, a name new to the set first; Arrange then shown on it.
 pub static NEW_SONG: Operation =
-    Operation::asks_once(ActionTitle::ADD, new_song_box, Change::Edit(add_song));
+    Operation::asks_once(ActionTitle::ADD, new_song_box, Change::Edit(add_song)).closing_pages();
 
 /// The new song's name asked, a name new to the set's songs first.
 fn new_song_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {

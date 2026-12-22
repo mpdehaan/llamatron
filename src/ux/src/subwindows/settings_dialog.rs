@@ -10,7 +10,7 @@ use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_session::open_dialog::DialogSpot;
-use llamatron_session::settings_dialog::{DialogPlace, SettingsDialog};
+use llamatron_session::settings_dialog::{DialogField, DialogPlace, SettingsDialog};
 
 use crate::description::details::{UiColumnGroupDescription, UiDetailsDescription};
 use crate::description::page::UiPageDescription;
@@ -31,15 +31,17 @@ fn field_target(at: usize) -> UiTargetId {
 fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescription {
     let object = dialog.object();
     let remarks = object.remarks();
-    let rows = object.rows();
-    let fields = rows
+    let shown = dialog.fields(document.scope());
+    let fields = shown
         .iter()
         .enumerate()
-        .map(|(at, (_, row))| field_of(row, row.label.to_string(), document, field_target(at)))
+        .map(|(at, DialogField { row, .. })| {
+            field_of(row, row.label.to_string(), document, field_target(at))
+        })
         .collect();
     let cursor = match dialog.place() {
         DialogPlace::Field(setting) if dialog.typed().is_none() => {
-            rows.iter().position(|(each, _)| *each == setting).map(field_target)
+            shown.iter().position(|field| field.setting == setting).map(field_target)
         }
         _ => None,
     };
@@ -57,16 +59,18 @@ fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescr
 pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSubwindowDescription {
     let object = dialog.object();
     let look = UiPageDescription::Details(Box::new(settings_look(dialog, document)));
+    let title = object.caption(document.scope()).name;
     let buttons = titled_answer_buttons(object.answer_titles());
-    let subwindow =
-        UiSubwindowDescription::dialog(object.title(), UiSubwindowStyle::Plain, look, buttons);
+    let subwindow = UiSubwindowDescription::dialog(&title, UiSubwindowStyle::Plain, look, buttons);
     match (dialog.typed(), dialog.place()) {
         (Some(text), _) => {
             let text_box = UiTextBox {
                 target: UiTargetId(UiTargetRange::TextBox.first()),
                 text: text.to_string(),
                 area: None,
-                longest: dialog.row().and_then(|row| u32::try_from(row.longest?).ok()),
+                longest: dialog
+                    .field(document.scope())
+                    .and_then(|field| u32::try_from(field.row.longest?).ok()),
                 is_on_last_line: false,
             };
             subwindow.asking(Command::Yes, Some(text_box))
@@ -77,9 +81,13 @@ pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSub
 }
 
 /// The field of a settings dialog under a press, its second click of a double click opening it; none off its fields.
-pub fn settings_dialog_spot(dialog: &SettingsDialog, press: &UiPointerPress) -> Option<DialogSpot> {
+pub fn settings_dialog_spot(
+    dialog: &SettingsDialog,
+    document: &Document,
+    press: &UiPointerPress,
+) -> Option<DialogSpot> {
     let at = press.target.0.checked_sub(UiTargetRange::DialogFields.first())?;
-    let (setting, _) = dialog.object().rows().get(usize::try_from(at).ok()?).cloned()?;
+    let setting = dialog.fields(document.scope()).get(usize::try_from(at).ok()?)?.setting;
     Some(match press.clicks {
         UiClickCount::Single => DialogSpot::Field(setting),
         UiClickCount::Double => DialogSpot::OpenField(setting),

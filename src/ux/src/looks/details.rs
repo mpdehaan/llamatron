@@ -484,7 +484,7 @@ pub(crate) fn field_of(
         control: control_of(row, document),
         source_text: source.map(|source| source.source_text()),
         is_locked: row.locked.is_some(),
-        remark: row.remark.map(str::to_string),
+        remark: row.remark.clone(),
         subject: None,
     }
 }
@@ -604,7 +604,7 @@ impl UiPlacedColumn {
             heading: column.heading.clone(),
             rows: column.rows.clone(),
             fields_above_heading: 0,
-            blank_lines_above: 0,
+            blank_lines_above: column.blank_lines_above,
             frame,
             fewest_lines: u32::try_from(column.fewest_lines).unwrap_or(u32::MAX),
         }

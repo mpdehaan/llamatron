@@ -10,6 +10,7 @@ use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
 
 use crate::input::key::Key;
+use crate::navigation::page_address::PageAddress;
 use crate::set_session::SetSession;
 
 /// A front end, as the session's command dispatcher performs a command through it.
@@ -25,6 +26,9 @@ pub trait CommandHost {
 
     /// Move where the person is, a step back or on where the move goes either way.
     fn navigate(&mut self, to: Move, by: isize);
+
+    /// Open a page over the page shown, the keys going to it.
+    fn open_page(&mut self, address: PageAddress);
 
     /// Carry out what only the program can do.
     fn carry_out(&mut self, request: ProgramRequest);

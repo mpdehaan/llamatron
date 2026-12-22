@@ -17,6 +17,7 @@ use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 use llamatron_model::pages::sound_tabs::part_tabs::OSCILLATORS;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::page_closing::{PageOpener, PageOpening};
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::bespoke::pattern::UiShownPattern;
@@ -85,10 +86,9 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
         let (Some(track), voice) = (page.kit_track(), page.kit_voice_number()) else { return };
-        if self.open(PageAddress::Track { track, half: TrackHalf::Instrument }) {
-            let visit = self.session.navigation.trail_mut().top_mut();
-            visit.tab = Some(OSCILLATORS);
-            visit.kit_voice = voice;
-        }
+        let address = PageAddress::Track { track, half: TrackHalf::Instrument };
+        let tab = Some(OSCILLATORS);
+        let kit_voice = Some(voice);
+        self.open_as(PageOpening { address, tab, kit_voice, by: PageOpener::Link });
     }
 }

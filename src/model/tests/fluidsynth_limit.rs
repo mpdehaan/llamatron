@@ -51,16 +51,16 @@ fn full_set() -> Option<(Setlist, TrackId, TrackId)> {
 fn give_engine(set: &mut Setlist, track: TrackId, engine: SoundEngine) -> Result<(), Refused> {
     let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
     let chosen = SOUND_ENGINE.kind().to_plain(&engine).into_data();
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     instrument.write(&mut scope, SOUND_ENGINE.id(), chosen)
 }
 
 /// A person's edit of a track's Engine field, such as `]`, stored as the field stores it.
 fn edit_engine(set: &mut Setlist, track: TrackId, edit: FieldEdit<'_>) -> Result<(), Refused> {
     let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     llamatron_model::addresses::addressed::SettingRows::edit(
         &instrument,
         &mut scope,
@@ -82,8 +82,8 @@ fn held(engine: SoundEngine) -> Option<Data> {
 
 /// A track's Mute field given a value, as the field stores it.
 fn store_mute(set: &mut Setlist, track: TrackId, muted: Data) -> Result<(), Refused> {
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     TrackRef { id: track }.write(&mut scope, MUTE.id(), Some(muted))
 }
 

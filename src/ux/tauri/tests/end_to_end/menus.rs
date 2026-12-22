@@ -15,7 +15,7 @@ use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::page::UiPageDescription;
-use llamatron_ux::testing::constants::SET_PAGE;
+use llamatron_ux::testing::constants::{SET_PAGE, WIZARD_PAGE};
 use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
@@ -210,8 +210,8 @@ fn hint_of(id: Command) -> String {
 
 /// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, Back to Arrange; Right
 /// moves along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's page, as
-/// a click on it does; a click on the song's name opens its page; the song's ▾ drops down the songs, the current one,
-/// then "+ Add", under the song's button; Export opens a dialog of every export.
+/// a click on it does; a click on the song's name opens its page, and one on the wand the song wizard's; the song's ▾
+/// drops down the songs, the current one, then "+ Add", under the song's button; Export opens a dialog of every export.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
     let song = crate::current_song();
     let buttons: Vec<String> = tour
@@ -238,7 +238,12 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
     let by_keys = tour.stop();
     tour.expect(by_keys.names(SET_PAGE), format!("ENTER on the gear opens {:?}", by_keys.covering));
     let _: Value = tour.ask(&UiDoorStep::Back);
-    for (id, name) in [(Command::SetSettings, SET_PAGE), (Command::SongSettings, song.as_str())] {
+    let pages = [
+        (Command::SetSettings, SET_PAGE),
+        (Command::SongSettings, song.as_str()),
+        (Command::SongWizard, WIZARD_PAGE),
+    ];
+    for (id, name) in pages {
         let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(id) });
         let opened = tour.walk_page(name);
         tour.expect(opened.names(name), format!("{id:?} clicked opens {:?}", opened.covering));

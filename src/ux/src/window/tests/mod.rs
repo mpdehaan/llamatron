@@ -6,6 +6,7 @@ mod adding;
 mod adding_groups;
 mod arrange_deleting;
 mod artwork;
+mod closing_question;
 mod deleting;
 mod dialog_keys;
 mod dropped_routes;
@@ -36,6 +37,7 @@ mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;
 mod silent_tracks;
+mod song_wizard;
 mod sound_picker;
 mod tab_keys;
 mod top_bar_play;
@@ -1475,7 +1477,11 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
         by_keys.perform(key(Key::Enter));
         let mut clicked = test_window();
         clicked.perform(choose(*id));
-        assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
+        assert_eq!(by_keys.path(), clicked.path(), "{id:?}");
+        // Each window started an object of its own on a page of one, so its path alone is the same.
+        if by_keys.page_address().pending().is_none() {
+            assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
+        }
         let kinds = (subwindow_kind(&by_keys.subwindow()), subwindow_kind(&clicked.subwindow()));
         assert_eq!(kinds.0, kinds.1, "{id:?}");
         assert_eq!(by_keys.session.status(), clicked.session.status(), "{id:?}");

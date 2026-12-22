@@ -95,12 +95,13 @@ pub enum Fact {
     HasName,
     OnMovableRow,
     CarryingRow,
+    OnPending,
 }
 
 /// The facts that hold where the person is, which a front end gathers once for every command it asks of.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CommandContext {
-    facts: u64,
+    facts: u128,
 }
 
 impl CommandContext {
@@ -127,7 +128,7 @@ impl CommandContext {
 
 impl Fact {
     /// The fact's bit among a context's facts.
-    fn bit(self) -> u64 {
+    fn bit(self) -> u128 {
         1 << self as u32
     }
 }

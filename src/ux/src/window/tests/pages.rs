@@ -256,7 +256,10 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         PageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
         PageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
         PageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
-        PageAddress::Arrange | PageAddress::OwnEditor(_) | PageAddress::StressTable => Vec::new(),
+        PageAddress::Arrange
+        | PageAddress::OwnEditor(_)
+        | PageAddress::Pending(_)
+        | PageAddress::StressTable => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()
 }

@@ -53,8 +53,8 @@ fn two_patterns() -> Option<Setlist> {
 /// The text typed into a pattern's Words, as its Details tab types it.
 fn type_words(set: &mut Setlist, pattern: &str, typed: &str) -> Result<(), Refused> {
     let rows = PatternRef { name: pattern.to_string() };
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     rows.edit(&mut scope, WORDS.id(), FieldEdit::Type(typed))
 }
 
@@ -72,8 +72,8 @@ fn lines(typed: &str) -> Vec<String> {
 /// is refused.
 fn munge(set: &mut Setlist, label: &str, answer: &Answer) -> Option<Outcome> {
     let munge: &Munge = MUNGES.iter().find(|munge| munge.label == label)?;
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     let target = WholePattern::new(scope.read_scope()?, PATTERN, FIRST_STEP)?;
     let mut random = MersenneTwister::new(Seed::Whole(SEED));
     munge.make(&mut scope, MungeInput::new(&target, Some(answer)), &mut random).ok()

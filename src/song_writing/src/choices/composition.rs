@@ -73,7 +73,8 @@ pub(crate) const TUNE_NODES: [TuneNode; 4] =
     [TuneNode::MainIdea, TuneNode::Chorus, TuneNode::Verse, TuneNode::PreChorus];
 
 impl TuneNode {
-    fn index(self) -> usize {
+    /// The node's place in the chain, from 0.
+    pub(crate) fn index(self) -> usize {
         TUNE_NODES.iter().position(|node| *node == self).unwrap_or(0)
     }
 
@@ -191,6 +192,11 @@ impl Composition {
     /// The writer and plans given back to the subgenre, the takes and the notes written by hand kept.
     pub fn leave_choices_to_the_subgenre(&mut self) {
         self.settings = Settings::default();
+    }
+
+    /// Whether a person chose the writer or a plan.
+    pub(crate) fn has_choices(&self) -> bool {
+        self.settings != Settings::default()
     }
 
     /// Which take of a node is written: 0 for the first.

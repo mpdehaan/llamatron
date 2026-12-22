@@ -11,8 +11,10 @@ use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::input::key::Key;
@@ -202,6 +204,7 @@ impl UiWindow {
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
+                (Fact::OnPending, address.pending().is_some()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
@@ -291,8 +294,17 @@ impl UiWindow {
             (Fact::CanAdjust, takes(&[Key::Character('['), Key::Character(']')])),
             (Fact::CanClear, takes(&[Key::Backspace])),
             (Fact::CanEditCell, field.is_none() && takes(&[Key::Space, Key::Enter])),
-            (Fact::HasName, details.field(&FieldId::Name).is_some()),
+            (
+                Fact::HasName,
+                self.pending_name().is_some() || details.field(&FieldId::Name).is_some(),
+            ),
         ]
+    }
+
+    /// The setting that names what the pending object of the page shown makes, whichever tab is shown; none on any
+    /// other page.
+    pub(super) fn pending_name(&self) -> Option<EditedSetting> {
+        self.page_address().pending().and_then(SharedPending::name_setting)
     }
 
     /// Whether what the cursor is on takes a key: a cell of a pattern's drawing, a step of a setting's own editor that

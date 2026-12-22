@@ -2293,6 +2293,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-playback",
  "llamatron-session",
+ "llamatron-song-writing",
  "llamatron-strings",
  "serde",
  "serde_json",

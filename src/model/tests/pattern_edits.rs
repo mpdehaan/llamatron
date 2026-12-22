@@ -68,8 +68,8 @@ fn apply(
     target: Target,
     answers: Vec<Answer>,
 ) -> Result<Outcome, Refused> {
-    let mut scope =
-        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(set, &mut global, SONG.to_string());
     let mut random = MersenneTwister::new(Seed::Whole(SEED));
     operation.apply(&mut scope, &Request { target, answers }, &mut random)
 }
@@ -254,8 +254,8 @@ fn a_time_signature_typed_that_is_none_is_refused_with_the_text_in_parentheses()
     let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
     let not_one = "7/9";
     let rows = PatternRef { name: PATTERN.to_string() };
-    let mut scope =
-        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     let refused = rows.edit(&mut scope, TIME_SIGNATURE.id(), FieldEdit::Type(not_one));
     let lines = refused.expect_err(REFUSED).lines.concat();
     assert!(lines.contains(&format!("({not_one})")), "{lines}");
@@ -270,15 +270,15 @@ fn a_patterns_grouping_is_saved_and_read_back_and_none_is_not_written() {
     let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
     let (signature, grouping) = ("7/8", "2+3+2");
     let rows = PatternRef { name: PATTERN.to_string() };
-    let mut scope =
-        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     rows.edit(&mut scope, TIME_SIGNATURE.id(), FieldEdit::Choose(Some(signature))).expect(PUT);
     rows.edit(&mut scope, GROUPING.id(), FieldEdit::Choose(Some(grouping))).expect(PUT);
     let again = Setlist::from_data(&set.to_data()).expect("the saved set opens");
     let own = again.pattern(PATTERN).and_then(|pattern| pattern.own(&GROUPING));
     assert_eq!(own.map(|own| own.to_text()), Some(grouping.to_string()));
-    let mut scope =
-        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     rows.edit(&mut scope, GROUPING.id(), FieldEdit::Clear).expect(PUT);
     let data = set.pattern(PATTERN).map(|pattern| pattern.to_data());
     assert_eq!(data.as_ref().and_then(|data| data.get(PatternWords::GROUPING)), None);
@@ -290,8 +290,8 @@ fn a_patterns_grouping_is_saved_and_read_back_and_none_is_not_written() {
 fn a_step_size_typed_longer_than_the_longest_takes_the_longest_and_a_word_is_refused() {
     let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
     let rows = PatternRef { name: PATTERN.to_string() };
-    let mut scope =
-        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     let past = (MAX_STEP_SIZE + 1).to_string();
     rows.edit(&mut scope, STEP_SIZE.id(), FieldEdit::Type(&past)).expect(PUT);
     let word = "long";
@@ -308,8 +308,8 @@ fn a_grouping_typed_that_is_not_twos_and_threes_is_refused_with_the_text_in_pare
     let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
     let not_one = "4+3";
     let rows = PatternRef { name: PATTERN.to_string() };
-    let mut scope =
-        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     let refused = rows.edit(&mut scope, GROUPING.id(), FieldEdit::Type(not_one));
     let lines = refused.expect_err(REFUSED).lines.concat();
     assert!(lines.contains(&format!("({not_one})")), "{lines}");

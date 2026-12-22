@@ -4,7 +4,7 @@
 //! The names the tests find things by on the tests' set.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::MSG_KIND_LABEL;
+use llamatron_strings::text::labels::{MSG_KIND_LABEL, MSG_WIZARD_CAPTION};
 use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
@@ -16,6 +16,8 @@ pub const TEST_TRACK: &str = "chords";
 pub const TEST_SCENE: &str = "intro";
 /// The name the set's own page shows: its caption.
 pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
+/// The words the song wizard's page starts its caption with.
+pub const WIZARD_PAGE: &str = MSG_WIZARD_CAPTION;
 /// The field of a track's Instrument page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
@@ -38,6 +40,9 @@ pub const AT_ONCE_FOLDERS: [&str; 2] = ["at_once_first", "at_once_second"];
 pub const FRESH_FOLDERS: [&str; 2] = ["fresh_first", "fresh_second"];
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
 pub const IMPORT_FOLDER: &str = "import_midi";
+/// The folders under that one the song wizard's test and the closing question's write their MIDI files to.
+pub const SONG_WIZARD_FOLDER: &str = "song_wizard";
+pub const CLOSING_FOLDER: &str = "closing_question";
 /// The keys of Undo, Insert step and Remove step.
 pub const UNDO_KEY: Key = Key::Control('z');
 /// The keys that add to what the cursor is on, that copy a list's item from its row or its page, and that copy what

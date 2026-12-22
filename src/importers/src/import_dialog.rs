@@ -7,29 +7,34 @@
 use std::fmt;
 use std::sync::Arc;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
-use llamatron_core::editing::settings::Settings;
-use llamatron_model::addresses::scope::EditScope;
+use llamatron_model::addresses::pending_rows::{PendingField, PendingPart};
+use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::commands::settings_dialog::{
-    AnswerTitles, DialogObject, DialogRemarks, Remark, RemarkWeight,
+use llamatron_model::commands::pending_object::{
+    AnswerTitles, DialogRemarks, PartRows, PendingObject, Remark, RemarkWeight,
 };
-use llamatron_model::fields::field_edits::{edit_object, object_rows, SettingEdit};
+use llamatron_model::fields::field_edits::{object_row, store_value};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::page::Caption;
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_strings::named;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::text::{fill, importing};
 
+use crate::constants::CHOICES_PART;
 use crate::import::{ImportResult, MidiImport};
 use crate::import_choices::{ImportChoices, LONGEST_PATTERN};
 use crate::writing::{add_imported, default_scale_name};
 
 /// The most keys the found line names; past them it names the first and counts the rest.
 const MAX_NAMED_KEYS: usize = 2;
+/// The import's one part, its choices.
+const CHOICES: PendingPart = PendingPart { kind: CHOICES_PART, place: 0 };
 /// What the found line shows of a file of no time signature.
 const NO_TIME_SIGNATURE: &str = "None";
 
@@ -139,26 +144,31 @@ impl fmt::Debug for ImportDialog {
     }
 }
 
-impl DialogObject for ImportDialog {
-    fn title(&self) -> &str {
-        importing::MSG_IMPORT_TITLE
+impl PendingObject for ImportDialog {
+    fn caption(&self, _scope: ReadScope<'_>) -> Caption {
+        Caption::from_text(importing::MSG_IMPORT_TITLE)
     }
 
     fn answer_titles(&self) -> AnswerTitles {
         AnswerTitles { accept: importing::MSG_IMPORT_BUTTON, refuse: ActionTitle::CANCEL }
     }
 
-    fn rows(&self) -> Vec<(SettingId, ResolvedRow)> {
-        object_rows(&self.choices, &())
+    fn tabs(&self, rows_of: PartRows<'_>, _scope: ReadScope<'_>) -> Vec<PageTab> {
+        PageTab::all_placed::<ImportChoices, ()>(&rows_of(CHOICES))
     }
 
-    fn settings(&self) -> &Settings {
-        self.choices.settings()
+    fn row(&self, field: PendingField, _scope: ReadScope<'_>) -> Option<ResolvedRow> {
+        object_row(&self.choices, &(), field.setting)
     }
 
     /// The choice stored, and what the choices now make worked out again.
-    fn edit(&mut self, edit: SettingEdit<'_>, setlist: &Setlist) -> Result<(), Refused> {
-        edit_object(&mut self.choices, &(), edit, setlist)?;
+    fn write(
+        &mut self,
+        field: PendingField,
+        value: Option<&Data>,
+        setlist: &Setlist,
+    ) -> Result<(), Refused> {
+        store_value(&mut self.choices, &(), field.setting, value)?;
         self.imported = Arc::new(self.import.imported(setlist, &self.choices));
         Ok(())
     }
@@ -190,7 +200,7 @@ impl DialogObject for ImportDialog {
         })
     }
 
-    fn clone_box(&self) -> Box<dyn DialogObject> {
+    fn clone_box(&self) -> Box<dyn PendingObject> {
         Box::new(self.clone())
     }
 }

@@ -32,7 +32,8 @@ use llamatron_model::kinds::checked::CheckedKind;
 use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::scale::{ScaleType, SCALE_TYPE_KIND};
-use llamatron_strings::labels;
+use llamatron_strings::text::fill;
+use llamatron_strings::{labels, named};
 
 use crate::chart::{Chart, SectionKind};
 use crate::choices::composition::{Composition, TuneNode};
@@ -133,7 +134,7 @@ pub(crate) static BAND: Setting<ChoiceKind<Strength>> = Setting::optional(
 );
 
 /// Where the wizard's choices stand: the song as written from them, the songs the subgenre would write for the key and
-/// for the scale where a person leaves each to it, the song it would write for the composition's writer and plans, the
+/// tempo and for the scale where a person leaves each to it, the song it would write for the composition's writer and plans, the
 /// place of the section or player a row is of, and the node of the chain a composition's row is of.
 pub struct WizardChoicesContext<'a> {
     pub chart: &'a Chart,
@@ -182,8 +183,11 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for WizardChoices {
         let mut song = song_entries();
         song.extend(contrast_entries());
         let song_ids = song.iter().map(ObjectSetting::id).collect();
-        entries
-            .push(ObjectSetting::of(&TEMPO).inherited_from(InheritedFrom::Subgenre, drawn_tempo));
+        entries.push(
+            ObjectSetting::of(&TEMPO)
+                .inherited_from(InheritedFrom::Subgenre, drawn_tempo)
+                .remarked_by(|choices, _| tempo_range(choices)),
+        );
         entries.extend(song);
         ObjectLayout::filed(entries)
             .tab(
@@ -313,6 +317,15 @@ fn drawn_tempo(_: &WizardChoices, at: &WizardChoicesContext<'_>) -> PlainValue {
     PlainValue::Whole(at.drawn_key.frame.tempo)
 }
 
+/// The tempos the subgenre draws from, as the line under Tempo says them.
+fn tempo_range(choices: &WizardChoices) -> String {
+    let tempo = &choices.subgenre.tempo;
+    named(
+        labels::MSG_WIZARD_TEMPO_RANGE,
+        &[(fill::LOWEST, tempo.slowest.into()), (fill::HIGHEST, tempo.fastest.into())],
+    )
+}
+
 impl WizardChoices {
     /// Choices that leave everything to the subgenre.
     pub fn new(subgenre: &'static Subgenre, seed: i64) -> WizardChoices {
@@ -348,14 +361,18 @@ impl WizardChoices {
         Ok(())
     }
 
-    /// Starts every choice again from a subgenre of the song's genre, by its name, its first for None.
+    /// Starts every choice again from a subgenre of the song's genre, by its name, its first for None; nothing changes
+    /// where the subgenre is the song's already.
     fn set_subgenre(&mut self, name: Option<String>) -> Result<(), ValueError> {
         let genre = self.subgenre.genre;
-        let subgenre = match name {
+        let named = match name {
             Some(name) => presets_of(genre, &name),
             None => SUBGENRES.iter().copied().find(|subgenre| subgenre.genre == genre),
         };
-        self.start_again(subgenre.ok_or_else(ValueError::wrong_kind)?);
+        let subgenre = named.ok_or_else(ValueError::wrong_kind)?;
+        if subgenre.name != self.subgenre.name {
+            self.start_again(subgenre);
+        }
         Ok(())
     }
 

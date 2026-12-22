@@ -88,8 +88,7 @@ fn change_copy<T, E>(
     change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     random: &mut MersenneTwister,
 ) -> Result<(T, SetCopy), E> {
-    let mut scope =
-        EditScope { setlist: &mut copy.setlist, global: &mut copy.global, song: copy.song };
+    let mut scope = EditScope::new(&mut copy.setlist, &mut copy.global, copy.song);
     let answered = change(&mut scope, random)?;
     copy.song = scope.song;
     Ok((answered, copy))

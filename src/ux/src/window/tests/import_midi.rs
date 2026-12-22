@@ -65,12 +65,17 @@ fn lead(text: &str) -> &str {
 }
 
 /// The Import MIDI dialog open on the tests' set's song exported as MIDI, by the top bar's button.
-fn import_dialog(test: &str) -> UiDescriptionReader {
+pub(super) fn import_dialog(test: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
+    open_import(&mut reader, test);
+    reader
+}
+
+/// The same dialog opened over whatever a window shows.
+pub(super) fn open_import(reader: &mut UiDescriptionReader, test: &str) {
     reader.send(choose(Command::ImportMidi));
     reader.send(chosen(&midi_file(test)));
     assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "the dialog opens");
-    reader
 }
 
 /// Down pressed until the dialog's cursor is on a field.

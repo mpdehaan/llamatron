@@ -285,6 +285,18 @@ impl Chart {
         })
     }
 
+    /// Whether a node of the chain writes a tune of the song: the main idea always, the verse where it carries the main
+    /// tune or has one of its own, the others where the song has theirs.
+    pub(crate) fn has_tune(&self, node: TuneNode) -> bool {
+        let has_own = match node {
+            TuneNode::MainIdea => true,
+            TuneNode::Chorus => false,
+            TuneNode::Verse => self.verse.is_some(),
+            TuneNode::PreChorus => self.pre_chorus.is_some(),
+        };
+        has_own || self.main_tune_node() == Some(node)
+    }
+
     /// The chart of a song, written from the choices: the same choices give the same chart.
     pub fn write(choices: &WizardChoices) -> Chart {
         let draws = SeededPicks::new(choices.seed());

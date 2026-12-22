@@ -12,6 +12,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::action::DialogAnswer;
 use llamatron_model::commands::dialog::{ChoiceTab, Dialog};
 use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::pending_object::ANSWER_PENDING;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
@@ -144,7 +145,8 @@ impl SetSession {
             self.close_prompt();
             self.stop_sound_trial_left(None);
         } else if !self.put_back_row() {
-            self.navigation.close_page();
+            let below = self.navigation.trail().pages().count().saturating_sub(1);
+            self.return_to_page(below);
         }
         None
     }
@@ -160,9 +162,8 @@ impl SetSession {
     /// answer buttons' (`press_on_prompt`); nothing on a notice.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
-            let pressed = dialog.press(key, self.document.setlist());
-            let answer = pressed.map_err(|refusal| self.show_refusal(refusal)).ok()??;
-            return self.answer_with(answer);
+            let pressed = dialog.press(key, self.document.scope())?;
+            return self.follow_dialog_press(&pressed);
         }
         let answer = match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
@@ -228,11 +229,8 @@ impl SetSession {
         ) = (self.dialog.as_mut(), spot)
         {
             let is_opening = matches!(spot, DialogSpot::OpenField(_));
-            let clicked = dialog.click_field(setting, is_opening, self.document.setlist());
-            if let Err(refusal) = clicked {
-                self.show_refusal(refusal);
-            }
-            return None;
+            let pressed = dialog.click_field(setting, is_opening, self.document.scope())?;
+            return self.follow_dialog_press(&pressed);
         }
         match (self.dialog.as_mut(), spot) {
             (None, DialogSpot::Tab(at)) => {
@@ -282,10 +280,13 @@ impl SetSession {
     /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument, a
     /// settings dialog's first button changes the set as its object says; on the prompt's question or box YES is the
     /// reply and NO refuses it; a picker takes no such answer.
-    fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
+    pub(crate) fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
             Some(OpenDialog::Settings(dialog)) if button == AnswerButton::Yes => {
-                return self.answer_settings_dialog(&dialog);
+                let request = Request::new(Target::Pending(dialog.object().clone()));
+                let answered = Some(OpenDialog::Settings(dialog));
+                let outcome = self.run_answering(&ANSWER_PENDING, request, answered)?;
+                return Some(Reply::Applied(Box::new(outcome)));
             }
             Some(OpenDialog::Settings(_)) => {}
             Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
@@ -345,7 +346,7 @@ impl SetSession {
     pub fn type_in_dialog(&mut self, text: &str) {
         match self.dialog.as_mut() {
             Some(OpenDialog::KeyswitchMap(map)) => map.type_name(text),
-            Some(OpenDialog::Settings(dialog)) => dialog.type_text(text),
+            Some(OpenDialog::Settings(dialog)) => dialog.type_text(text, self.document.scope()),
             _ => self.type_in_box(text),
         }
     }

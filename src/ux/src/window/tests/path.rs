@@ -22,9 +22,9 @@ use crate::window::input::UiClickCount;
 /// A pattern of the tests' set, opened from the sidebar, and the words of its part of the path; the track's part of
 /// the path, and the part of the clip of the tests' track in the tests' scene; the parts of the path on a clip's
 /// pattern: Arrange's, the clip's and the pattern's.
-mod test_names {
-    pub(super) const PATTERN: &str = "bounce";
-    pub(super) const PATTERN_PART: &str = "PATTERN: bounce";
+pub(super) mod test_names {
+    pub(in crate::window::tests) const PATTERN: &str = "bounce";
+    pub(in crate::window::tests) const PATTERN_PART: &str = "PATTERN: bounce";
     pub(super) const TRACK_PART: &str = "TRACK: chords";
     pub(super) const CLIP_NAME: &str = "(Track: chords, Scene: intro)";
     pub(super) const PARTS_ON_CLIPS_PATTERN: usize = 3;

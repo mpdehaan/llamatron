@@ -24,6 +24,7 @@ pub(crate) mod key_choice;
 pub mod last_chorus;
 pub(crate) mod main_idea;
 pub(crate) mod melody;
+pub mod new_song;
 pub mod own_chords;
 pub(crate) mod pre_chorus_styles;
 pub mod pre_chorus_tune;

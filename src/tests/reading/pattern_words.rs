@@ -30,8 +30,8 @@ fn words_typed(typed: &str) -> Setlist {
     let blank = BlankPattern { name: PATTERN, steps: STEPS, group: None, kind: TrackType::Normal };
     set.add_blank_pattern(&blank).expect("a pattern");
     let rows = PatternRef { name: PATTERN.to_string() };
-    let mut scope =
-        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let mut global = GlobalSettings::new();
+    let mut scope = EditScope::new(&mut set, &mut global, SONG.to_string());
     rows.edit(&mut scope, WORDS.id(), FieldEdit::Type(typed)).expect("the words are typed");
     set
 }

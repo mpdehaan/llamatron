@@ -30,7 +30,7 @@ is fixed.
   no mode)
 - The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `ESC` Back (`← Esc`) ·
   `Ctrl+F` File settings (the gear) ·
-  `Ctrl+X` Export · `Ctrl+W` Song wizard (not built); and `Ctrl+K` the next glass color (the paint roller) everywhere;
+  `Ctrl+X` Export · `Ctrl+W` Song wizard; and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key, such as "Patterns (Ctrl+P)"
 - `Space` Play (Arrange, a scene's page), or Stop while something plays; the Play button on every page, from the first
   scene on any other · `L` Listen (a clip's, a pattern's, a scale's page, a track's Instrument page) in place of the
@@ -125,6 +125,19 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   onto another takes its place, onto `+ Add` goes last
 - An instrument's FX tab and a mixer's tab: Mouse: an effect slot dragged by its FX line onto another slot swaps
   places with it, each with its effect and settings; an empty slot does not drag
+
+## The Song Wizard
+
+Its page's tabs, Genre, Form, Band, Composition and Apply, are pages of fields, with a settings page's keys.
+
+- `Ctrl+W` opens it, or brings it back where it is open under another page
+- `N` types the song's name, on any tab
+- `Bksp` gives a field back to the subgenre
+- The Apply tab's Apply button adds the song and shows Arrange on it
+- `ESC`, Back to Arrange, or a click on another part of the path closes it
+- Where anything was chosen, whatever would close it asks first: the ways above, a page open under it opened again,
+  another song, `+ Add` in the songs' dropdown, Import MIDI's Import, another set, a new set, and quitting. NO leaves
+  everything as it was, and YES does what was asked for; a set with unsaved changes asks about those next
 
 ## Own Editors
 

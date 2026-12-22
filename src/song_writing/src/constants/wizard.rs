@@ -36,10 +36,22 @@ impl SourceWord {
     pub(crate) const KEY_CHANGE: &'static str = "key change";
 }
 
+/// The word of each kind of part a new song has settings in, which nothing shows or writes.
+pub(crate) struct SongPartWord;
+
+impl SongPartWord {
+    pub(crate) const CHOICES: &'static str = "choices";
+    pub(crate) const NAME: &'static str = "name";
+    pub(crate) const PLAYER: &'static str = "player";
+    pub(crate) const DRUMMER: &'static str = "drummer";
+    pub(crate) const TUNE: &'static str = "tune";
+}
+
 /// The name of each of a person's choices in the wizard, by which its object holds it.
 pub(crate) struct ChoiceWord;
 
 impl ChoiceWord {
+    pub(crate) const NAME: &'static str = "name";
     pub(crate) const GENRE: &'static str = "genre";
     pub(crate) const SUBGENRE: &'static str = "subgenre";
     pub(crate) const KEY: &'static str = "key";

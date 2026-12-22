@@ -8,8 +8,8 @@ use std::collections::HashSet;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
-    Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, ITEM_BUTTONS, LISTEN_BUTTONS, NOTICE_BUTTONS,
-    SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, TOP_BAR_WIZARD,
+    Bar, APPLY_BUTTONS, CONFIRM_BUTTONS, DIALOG_BUTTONS, ITEM_BUTTONS, LISTEN_BUTTONS,
+    NOTICE_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -78,6 +78,7 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         LISTEN_BUTTONS,
         NOTICE_BUTTONS,
         ITEM_BUTTONS,
+        APPLY_BUTTONS,
     ];
     TOP_BAR_ORDER.into_iter().chain(others)
 }
@@ -272,9 +273,13 @@ const SONG_WIZARD_KEY: Key = Key::Control('w');
 const FILE_SETTINGS_KEY: Key = Key::Control('f');
 const EXPORT_KEY: Key = Key::Control('x');
 
+/// Whether the page shown is the song wizard's.
+fn is_song_wizard(reader: &UiDescriptionReader) -> bool {
+    reader.window().page_address().pending().is_some()
+}
+
 /// The top bar's buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color,
-/// Ctrl+F opens the set's file settings, Ctrl+X opens Export's dialog, and Ctrl+W says the song wizard is not built
-/// yet; each button's hint names its key, as every mode's icon's does: "Patterns (Ctrl+P)".
+/// Ctrl+F opens the set's file settings, Ctrl+X opens Export's dialog, and Ctrl+W opens the song wizard; each button's hint names its key, as every mode's icon's does: "Patterns (Ctrl+P)".
 #[test]
 fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() {
     let mut reader = UiDescriptionReader::new();
@@ -282,9 +287,7 @@ fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() 
     reader.press(GLASS_COLOR_KEY);
     assert_eq!(color(&reader), Some(UiGlassColor::Blue), "Ctrl+K");
     reader.press(SONG_WIZARD_KEY);
-    let told = reader.status().map(|bar| bar.text.clone()).unwrap_or_default();
-    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SONG_WIZARD.into())]);
-    assert_eq!(told, not_built, "Ctrl+W");
+    assert!(is_song_wizard(&reader), "Ctrl+W");
     reader.press(FILE_SETTINGS_KEY);
     assert_eq!(*reader.window().page_address(), PageAddress::SetFile, "Ctrl+F");
     reader.press(EXPORT_KEY);
@@ -665,10 +668,7 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
         assert!(reader.click_mode(&title));
         let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
         reader.send(UiUserInput::Action(UiChosenAction { action: Command::SongWizard }));
-        let told = reader.status().map(|bar| bar.text.clone()).unwrap_or_default();
-        let not_built =
-            named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SONG_WIZARD.into())]);
-        assert_eq!(told, not_built, "{title}");
+        assert!(is_song_wizard(&reader), "{title}");
         assert_eq!(reader.sidebar().map(|shown| &shown.list), Some(&sidebar.list), "{title}");
     }
 }

@@ -36,15 +36,16 @@ pub static SAVE: Operation =
 
 /// Open: asked first where the set has unsaved changes, then the set file opened.
 pub static OPEN: Operation =
-    Operation::asks_once(PageName::OPEN, unsaved_question, Change::Request(open));
+    Operation::asks_once(PageName::OPEN, unsaved_question, Change::Request(open)).closing_pages();
 
 /// New: refused while a draft is held, asked first where the set has unsaved changes, then a new set started.
 pub static NEW_SET: Operation =
-    Operation::asks_once(MSG_NEW_SET_BUTTON, new_set_question, Change::Request(new_set));
+    Operation::asks_once(MSG_NEW_SET_BUTTON, new_set_question, Change::Request(new_set))
+        .closing_pages();
 
 /// Quit: where the set has unsaved changes, a choice between quitting without saving and saving first; then quitting.
 pub static QUIT: Operation =
-    Operation::asks_once(PageName::QUIT, quit_choice, Change::Request(quit));
+    Operation::asks_once(PageName::QUIT, quit_choice, Change::Request(quit)).closing_pages();
 
 /// The set's file a request acts on.
 fn set_file(target: &Target) -> Option<&SetFile> {

@@ -1,0 +1,516 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The song wizard's page as a person uses it: opened by its button or its key, its fields filled in from the subgenre
+//! until a person chooses, a choice given back to the subgenre, the song named, and Apply adding it to the set as one
+//! undo step; ESC leaves the set as it was, asking first where something was chosen.
+
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_document::testing::fixtures::arena_rock;
+use llamatron_document::Document;
+use llamatron_model::commands::command::Command;
+use llamatron_model::commands::pending_object::SharedPending;
+use llamatron_model::objects::choices::root_name::RootName;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::constants::genres::{BLUES, POP, PUNK, SHUFFLE, SUNSHINE};
+use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::trail::ARRANGE_PLACE;
+use llamatron_session::open_dialog::OpenDialog;
+use llamatron_session::set_session::SetSession;
+use llamatron_song_writing::choices::composition::CHORUS_PLAN;
+use llamatron_song_writing::choices::member::PLAYS;
+use llamatron_song_writing::choices::{WizardChoices, KEY};
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::make_song;
+use llamatron_song_writing::new_song::NewSong;
+use llamatron_strings::labels::PageName;
+use llamatron_strings::text::fill;
+use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::{labels, messages, named, synths};
+
+use crate::description::page::UiPageDescription;
+use crate::testing::constants::{NEW_SONG, SONG_WIZARD_FOLDER, UNDO_KEY};
+use crate::testing::{test_window, UiDescriptionReader};
+use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
+use crate::window::tests::import_midi::import_dialog;
+use crate::window::tests::path::test_names::{PATTERN, PATTERN_PART};
+use crate::window::UiWindow;
+
+/// The key that opens the song wizard wherever the cursor is.
+pub(super) const SONG_WIZARD_KEY: Key = Key::Control('w');
+/// The key that steps a value up, and the one that names what a page shows.
+const STEP_UP: Key = Key::Character(']');
+const NAME_KEY: Key = Key::Character('n');
+/// The song wizard's tabs, in their order.
+const TABS: [&str; 5] = [
+    labels::MSG_WIZARD_GENRE_TAB,
+    labels::MSG_WIZARD_FORM_TAB,
+    labels::MSG_WIZARD_BAND_TAB,
+    labels::MSG_WIZARD_COMPOSITION_TAB,
+    labels::MSG_WIZARD_APPLY_TAB,
+];
+/// The row of the Key field's picker a test picks, past the marked first, which gives the key back to the subgenre.
+const PICKED_KEY_ROW: usize = 3;
+/// The seeds the tests of the wizard's songs name, each the place among a set's songs of a song it makes.
+const SEEDS: [i64; 2] = [1, 17];
+/// The tempo of the songs a set starts with.
+const STARTING_TEMPO: i64 = 120;
+
+/// The song wizard open on the tests' set.
+fn open_wizard() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    reader.press(SONG_WIZARD_KEY);
+    assert_eq!(reader.tab_titles(), TABS, "the wizard's page shows");
+    reader
+}
+
+/// The wizard's tab of a title shown, by a click on it.
+fn show_tab(reader: &mut UiDescriptionReader, title: &str) {
+    let tab = reader.tab_place(title);
+    assert!(reader.click_place(&tab, UiClickCount::Single), "{title}");
+    assert_eq!(reader.chosen_tab(), Some(title));
+}
+
+/// A click on the field of a label, the cursor put there.
+fn click_field(reader: &mut UiDescriptionReader, label: &str) {
+    let id = reader.field(label).and_then(|field| field.id().cloned());
+    let field = Focus::Field(id.unwrap_or_else(|| panic!("the page shows {label}")));
+    assert!(reader.click_place(&field, UiClickCount::Single), "{label}");
+}
+
+/// The rows of the picker a click on a field opens.
+fn open_picker(reader: &mut UiDescriptionReader, label: &str) -> Vec<String> {
+    click_field(reader, label);
+    reader.subwindow_rows()
+}
+
+/// What stands after a field's value to say where it comes from; none for a value of the song's own.
+fn source(reader: &UiDescriptionReader, label: &str) -> Option<String> {
+    reader.field(label).and_then(|field| field.source_text.clone())
+}
+
+fn value(reader: &UiDescriptionReader, label: &str) -> String {
+    reader.value(label).unwrap_or_else(|| panic!("the page shows {label}")).to_string()
+}
+
+fn song_names(reader: &UiDescriptionReader) -> Vec<String> {
+    let setlist = reader.window().session.document.setlist();
+    setlist.song_names().into_iter().map(str::to_string).collect()
+}
+
+fn setlist(reader: &UiDescriptionReader) -> Setlist {
+    reader.window().session.document.setlist().clone()
+}
+
+fn is_on_arrange(reader: &UiDescriptionReader) -> bool {
+    matches!(reader.page(), Some(UiPageDescription::Arrange(_)))
+}
+
+/// Tempo reached by the arrows, as it stands beside Genre, and made the song's own, one faster than the subgenre's.
+pub(super) fn raise_tempo(reader: &mut UiDescriptionReader) {
+    assert!(reader.move_to(labels::MSG_TEMPO_LABEL));
+    reader.press(STEP_UP);
+}
+
+/// The Apply tab's button clicked.
+fn apply(reader: &mut UiDescriptionReader) {
+    show_tab(reader, labels::MSG_WIZARD_APPLY_TAB);
+    let buttons = reader.details().map(|details| details.buttons.clone()).unwrap_or_default();
+    assert!(buttons.iter().any(|button| button.title == ActionTitle::APPLY), "{buttons:?}");
+    reader.send(choose(Command::Apply));
+}
+
+/// The wizard's button in the top bar opens its page on Genre, where the genre, subgenre, scale and key stand in one
+/// column, and the tempo and the song's name in the next.
+#[test]
+fn the_song_wizards_button_opens_its_page_of_five_tabs_on_genre() {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(Command::SongWizard));
+    assert_eq!(reader.tab_titles(), TABS);
+    assert_eq!(reader.chosen_tab(), Some(labels::MSG_WIZARD_GENRE_TAB));
+    let details = reader.details().expect("the wizard's page is shown");
+    let columns = details.groups.iter().flat_map(|group| &group.columns);
+    let shown: Vec<Vec<&str>> = columns
+        .map(|column| column.fields.iter().map(|field| field.label.as_str()).collect())
+        .collect();
+    let style = vec![
+        labels::MSG_GENRE_LABEL,
+        labels::MSG_SUBGENRE_LABEL,
+        labels::MSG_SCALE_LABEL,
+        labels::MSG_WIZARD_KEY_LABEL,
+    ];
+    assert_eq!(shown, [style, vec![labels::MSG_TEMPO_LABEL, labels::MSG_NAME_LABEL]]);
+}
+
+/// Every tab shows fields of its own: the Form tab the song's, Band and Composition a column for each player and tune.
+#[test]
+fn every_tab_of_the_wizard_shows_its_fields() {
+    let mut reader = open_wizard();
+    for title in TABS {
+        show_tab(&mut reader, title);
+        let fields = reader.details().map(|details| details.fields().count());
+        assert!(fields.is_some_and(|count| count > 0), "{title} shows no field");
+    }
+}
+
+/// `]` on Tempo makes the tempo the song's own, one faster, and Bksp gives it back to the subgenre.
+#[test]
+fn a_stepped_tempo_is_the_songs_own_until_bksp_gives_it_back_to_the_subgenre() {
+    let mut reader = open_wizard();
+    let tempo = labels::MSG_TEMPO_LABEL;
+    let given = value(&reader, tempo);
+    let from_subgenre = Some(InheritedFrom::Subgenre.source_text());
+    assert_eq!(source(&reader, tempo), from_subgenre);
+    raise_tempo(&mut reader);
+    let raised = given.parse::<i64>().expect("the tempo is a number") + 1;
+    assert_eq!((value(&reader, tempo), source(&reader, tempo)), (raised.to_string(), None));
+    raise_tempo(&mut reader);
+    reader.press(Key::Backspace);
+    assert_eq!((value(&reader, tempo), source(&reader, tempo)), (given, from_subgenre));
+}
+
+/// A key picked is the song's own, and the picker's marked first row gives it back to the subgenre.
+#[test]
+fn a_picked_key_is_given_back_to_the_subgenre_by_the_marked_first_row() {
+    let mut reader = open_wizard();
+    let key = labels::MSG_WIZARD_KEY_LABEL;
+    let given = (value(&reader, key), source(&reader, key));
+    assert_eq!(given.1, Some(InheritedFrom::Subgenre.source_text()));
+    let rows = open_picker(&mut reader, key);
+    let picked = rows.get(PICKED_KEY_ROW).expect("the picker offers the keys").clone();
+    assert!(reader.click_subwindow_row(&picked));
+    assert_eq!((value(&reader, key), source(&reader, key)), (picked, None));
+    let rows = open_picker(&mut reader, key);
+    assert!(rows[0].contains(&given.0), "the subgenre's key comes first: {rows:?}");
+    assert!(reader.click_subwindow_row(&rows[0]));
+    assert_eq!((value(&reader, key), source(&reader, key)), given);
+}
+
+/// Another genre shows its first subgenre and gives every choice back.
+#[test]
+fn another_genre_shows_its_first_subgenre_and_gives_every_choice_back() {
+    let mut reader = open_wizard();
+    raise_tempo(&mut reader);
+    open_picker(&mut reader, labels::MSG_GENRE_LABEL);
+    assert!(reader.click_subwindow_row(BLUES));
+    assert_eq!(value(&reader, labels::MSG_GENRE_LABEL), BLUES);
+    assert_eq!(value(&reader, labels::MSG_SUBGENRE_LABEL), SHUFFLE);
+    let tempo = source(&reader, labels::MSG_TEMPO_LABEL);
+    assert_eq!(tempo, Some(InheritedFrom::Subgenre.source_text()));
+}
+
+/// A genre is found by typing its name in the Genre field's picker, and ENTER chooses it.
+#[test]
+fn a_genre_typed_in_its_picker_is_chosen_by_enter() {
+    let mut reader = open_wizard();
+    open_picker(&mut reader, labels::MSG_GENRE_LABEL);
+    for letter in BLUES.to_lowercase().chars() {
+        reader.press(Key::Character(letter));
+    }
+    assert_eq!(reader.subwindow_rows(), [BLUES]);
+    reader.press(Key::Enter);
+    assert_eq!(value(&reader, labels::MSG_GENRE_LABEL), BLUES);
+}
+
+/// The genre or the subgenre shown, picked again or cleared with `Bksp`, leaves every choice as it was.
+#[test]
+fn the_genre_and_subgenre_shown_chosen_again_or_cleared_leave_every_choice() {
+    for label in [labels::MSG_GENRE_LABEL, labels::MSG_SUBGENRE_LABEL] {
+        let mut reader = open_wizard();
+        raise_tempo(&mut reader);
+        let (shown, tempo) = (value(&reader, label), value(&reader, labels::MSG_TEMPO_LABEL));
+        open_picker(&mut reader, label);
+        assert!(reader.click_subwindow_row(&shown));
+        assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "{label} picked again");
+        reader.press(Key::Backspace);
+        assert_eq!(value(&reader, label), shown);
+        assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "{label} cleared");
+        assert_eq!(source(&reader, labels::MSG_TEMPO_LABEL), None);
+    }
+}
+
+/// `Bksp` on a subgenre that is not its genre's first gives the first back and starts every choice again, as choosing it
+/// does.
+#[test]
+fn bksp_on_another_subgenre_gives_the_first_back_and_starts_the_choices_again() {
+    let mut reader = open_wizard();
+    let first = value(&reader, labels::MSG_SUBGENRE_LABEL);
+    open_picker(&mut reader, labels::MSG_SUBGENRE_LABEL);
+    assert!(reader.click_subwindow_row(PUNK));
+    raise_tempo(&mut reader);
+    click_field(&mut reader, labels::MSG_SUBGENRE_LABEL);
+    reader.press(Key::Escape);
+    reader.press(Key::Backspace);
+    assert_eq!(value(&reader, labels::MSG_SUBGENRE_LABEL), first);
+    let tempo = source(&reader, labels::MSG_TEMPO_LABEL);
+    assert_eq!(tempo, Some(InheritedFrom::Subgenre.source_text()));
+}
+
+/// N asks for the song's name on every tab, the tab staying shown, and the name typed is the one the Genre and Apply
+/// tabs show.
+#[test]
+fn n_asks_for_the_songs_name_on_every_tab() {
+    for (place, title) in TABS.into_iter().enumerate() {
+        let mut reader = open_wizard();
+        let name = format!("{NEW_SONG} {place}");
+        show_tab(&mut reader, title);
+        reader.press(NAME_KEY);
+        assert_eq!(reader.subwindow_title(), Some(messages::MSG_NEW_SONG_PROMPT), "{title}");
+        assert!(reader.type_in_box(&name));
+        reader.press(Key::Enter);
+        assert_eq!(reader.chosen_tab(), Some(title));
+        show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
+        assert_eq!(value(&reader, labels::MSG_NAME_LABEL), name, "typed on {title}");
+        show_tab(&mut reader, labels::MSG_WIZARD_APPLY_TAB);
+        assert_eq!(value(&reader, labels::MSG_WIZARD_SONG_LABEL), name, "typed on {title}");
+    }
+}
+
+/// A name a song of the set has is refused, the wizard's own name left as it was.
+#[test]
+fn a_name_the_set_has_is_refused() {
+    let mut reader = open_wizard();
+    let (given, taken) = (value(&reader, labels::MSG_NAME_LABEL), song_names(&reader)[0].clone());
+    reader.press(NAME_KEY);
+    assert!(reader.type_in_box(&taken));
+    reader.press(Key::Enter);
+    assert!(reader.status().is_some_and(|status| status.is_refusal));
+    assert_eq!(value(&reader, labels::MSG_NAME_LABEL), given);
+}
+
+/// Apply adds one song, current on Arrange, and says so; the set is unsaved from then on, and one undo removes the song.
+#[test]
+fn apply_adds_one_song_as_one_undo_step_and_shows_it_on_arrange() {
+    let mut reader = open_wizard();
+    raise_tempo(&mut reader);
+    let (before, songs) = (setlist(&reader), song_names(&reader));
+    let name = value(&reader, labels::MSG_NAME_LABEL);
+    assert!(!reader.window().session.document.is_dirty(), "a choice changes nothing in the set");
+    apply(&mut reader);
+    assert!(is_on_arrange(&reader));
+    assert_eq!(song_names(&reader), [songs, vec![name.clone()]].concat());
+    assert_eq!(reader.window().session.document.current_song_name(), name);
+    let said = named(messages::MSG_WIZARD_SONG_ADDED, &[(fill::NAME, name.as_str().into())]);
+    assert_eq!(reader.status().map(|status| status.text.clone()), Some(said));
+    assert!(reader.window().session.document.is_dirty());
+    reader.press(UNDO_KEY);
+    assert_eq!(setlist(&reader), before, "one undo takes the song out");
+}
+
+/// ESC closes a wizard nothing was chosen in at once, and the set is as it was.
+#[test]
+fn esc_closes_an_untouched_wizard_with_the_set_unchanged() {
+    let mut reader = open_wizard();
+    let before = setlist(&reader);
+    while reader.chosen_tab().is_some() && !reader.is_subwindow_open() {
+        reader.press(Key::Escape);
+    }
+    assert!(!reader.is_subwindow_open(), "nothing is asked");
+    assert!(is_on_arrange(&reader));
+    assert_eq!(setlist(&reader), before);
+}
+
+/// ESC on a wizard with choices asks first: NO leaves it open with its choices, YES closes it with the set unchanged.
+#[test]
+fn esc_asks_before_closing_a_wizard_with_choices() {
+    let mut reader = open_wizard();
+    raise_tempo(&mut reader);
+    let (before, chosen) = (setlist(&reader), value(&reader, labels::MSG_TEMPO_LABEL));
+    reader.press(Key::Escape);
+    assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
+    reader.press(Key::Escape);
+    assert!(!reader.is_subwindow_open());
+    assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), chosen, "NO leaves the choices");
+    reader.press(Key::Escape);
+    assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
+    reader.press(Key::Enter);
+    assert!(is_on_arrange(&reader));
+    assert_eq!(setlist(&reader), before);
+}
+
+/// A wizard with choices opened over the set's page.
+fn wizard_over_a_page() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(Command::SetSettings));
+    reader.press(SONG_WIZARD_KEY);
+    raise_tempo(&mut reader);
+    reader
+}
+
+/// The same with a pattern's page opened over the wizard.
+fn wizard_between_pages() -> UiDescriptionReader {
+    let mut reader = wizard_over_a_page();
+    assert!(reader.click_mode(PageName::PATTERNS));
+    assert!(reader.click(PATTERN, UiClickCount::Double));
+    assert_eq!(reader.caption().as_deref(), Some(PATTERN_PART));
+    reader
+}
+
+/// A way a person leaves the wizard for a page under it.
+#[derive(Clone, Copy, Debug)]
+enum UiWayOut {
+    BackToArrange,
+    /// A click on the path's part at a place, Arrange's at the first.
+    PathPart(usize),
+}
+
+impl UiWayOut {
+    /// Go that way; the place among the pages open of the page asked for.
+    fn take(self, reader: &mut UiDescriptionReader) -> usize {
+        match self {
+            UiWayOut::BackToArrange => {
+                reader.send(choose(Command::BackToArrange));
+                ARRANGE_PLACE
+            }
+            UiWayOut::PathPart(at) => {
+                let name = reader.path_parts()[at].name.clone();
+                assert!(reader.click_path_part(&name), "the path shows {name}");
+                at
+            }
+        }
+    }
+}
+
+/// Back to Arrange, and a click on each part of the path under a wizard with choices, ask before it closes, its pages
+/// all as they were while the question stands: NO leaves every page open, those over the wizard too, and YES shows the
+/// page asked for.
+#[test]
+fn leaving_a_wizard_with_choices_for_a_page_under_it_shows_that_page_only_once_answered_yes() {
+    let ways = [UiWayOut::BackToArrange, UiWayOut::PathPart(0), UiWayOut::PathPart(1)];
+    let left_from = ways
+        .into_iter()
+        .flat_map(|way| [wizard_over_a_page(), wizard_between_pages()].map(|reader| (way, reader)));
+    for (way, mut reader) in left_from {
+        let open = reader.path();
+        way.take(&mut reader);
+        assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
+        assert_eq!(reader.path(), open, "{way:?}: the pages stay while the question stands");
+        reader.press(Key::Escape);
+        assert!(!reader.is_subwindow_open());
+        assert_eq!(reader.path(), open, "{way:?}: NO leaves every page open");
+        let place = way.take(&mut reader);
+        reader.press(Key::Enter);
+        assert_eq!(reader.path(), open[..=place], "{way:?}: YES shows the page asked for");
+    }
+}
+
+/// ESC on a wizard with choices opened over another page asks, and YES shows that page.
+#[test]
+fn esc_answered_yes_shows_the_page_the_wizard_was_opened_over() {
+    let mut reader = wizard_over_a_page();
+    let open = reader.path();
+    reader.press(Key::Escape);
+    assert_eq!(reader.subwindow_title(), Some(messages::MSG_WIZARD_CLOSE_QUESTION));
+    reader.press(Key::Enter);
+    assert_eq!(reader.path(), open[..=1]);
+}
+
+/// Ctrl+W starts a new song where the page open is of another object a person fills in, such as a MIDI file's import.
+#[test]
+fn the_wizards_key_starts_a_song_over_another_kind_of_page_filled_in() {
+    let import = import_dialog(SONG_WIZARD_FOLDER);
+    let Some(OpenDialog::Settings(dialog)) = import.window().session.dialog() else {
+        panic!("the import's dialog is open");
+    };
+    let mut window = test_window();
+    assert!(window.open(PageAddress::Pending(dialog.object().clone())));
+    let mut reader = UiDescriptionReader::of(window);
+    reader.press(SONG_WIZARD_KEY);
+    assert_eq!(reader.tab_titles(), TABS);
+}
+
+/// Ctrl+W over another page opened from the wizard shows the same wizard again, its choices as they were.
+#[test]
+fn the_wizards_key_brings_back_the_wizard_already_open() {
+    let mut reader = open_wizard();
+    raise_tempo(&mut reader);
+    let chosen = value(&reader, labels::MSG_TEMPO_LABEL);
+    reader.send(choose(Command::SetSettings));
+    assert_ne!(reader.tab_titles(), TABS, "the set's page is over the wizard");
+    reader.press(SONG_WIZARD_KEY);
+    assert_eq!(reader.tab_titles(), TABS);
+    assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), chosen);
+}
+
+/// A set of so many songs, saved nowhere.
+pub(super) fn set_of_songs(count: i64) -> Setlist {
+    let mut set = Setlist::empty().expect("an empty set");
+    for number in 1..=count {
+        set.add_song(&format!("{NEW_SONG} {number}"), STARTING_TEMPO).expect("the song is added");
+    }
+    set
+}
+
+/// The song wizard open at a seed on a set: that of the next song of a set of one song fewer.
+fn wizard_at(seed: i64, set: &Setlist) -> UiDescriptionReader {
+    let mut window = UiWindow::new(SetSession::new(Document::new(set.clone(), None)));
+    let song = NewSong::new(&set_of_songs(seed - 1));
+    assert!(window.open(PageAddress::Pending(SharedPending::new(song))));
+    UiDescriptionReader::of(window)
+}
+
+/// Holds that the song Apply adds to a set is the one the wizard's writer makes from the choices given.
+fn assert_applies(mut reader: UiDescriptionReader, set: &Setlist, choices: &WizardChoices) {
+    show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
+    let name = value(&reader, labels::MSG_NAME_LABEL);
+    apply(&mut reader);
+    let written = make_song(set, choices, &name);
+    assert_eq!(setlist(&reader), written.expect("the song is written"), "{name}");
+}
+
+/// The song Apply adds is the one the wizard's writer makes from the same choices, at each seed its own tests name.
+#[test]
+fn the_song_applied_is_the_one_written_from_the_same_choices() {
+    for seed in SEEDS {
+        let set = set_of_songs(1);
+        assert_applies(wizard_at(seed, &set), &set, &WizardChoices::new(arena_rock(), seed));
+    }
+}
+
+/// The same after a person changed the genre by its picker, the key by `]`, a player by Space and the chorus's line plan
+/// by its picker, at each seed: the song applied is the one written from those choices.
+#[test]
+fn the_song_applied_after_changes_by_keys_and_clicks_is_the_one_written_from_them() {
+    let subgenre = presets_of(POP, SUNSHINE).expect("the wizard writes sunshine");
+    let left_out = 0;
+    let (player, chorus) =
+        (subgenre.players[left_out].track, labels::MSG_WIZARD_CHORUS_NODE.to_uppercase());
+    for seed in SEEDS {
+        let set = set_of_songs(1);
+        let mut choices = WizardChoices::new(subgenre, seed);
+        let mut reader = wizard_at(seed, &set);
+        open_picker(&mut reader, labels::MSG_GENRE_LABEL);
+        assert!(reader.click_subwindow_row(POP));
+
+        assert!(reader.move_to(labels::MSG_WIZARD_KEY_LABEL));
+        reader.press(STEP_UP);
+        let key = RootName::from_word(&value(&reader, labels::MSG_WIZARD_KEY_LABEL));
+        assert!(choices.set(&KEY, Some(key.expect("the field shows a key"))).is_ok());
+
+        show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
+        let plays = reader.field_place(Some(&player.to_uppercase()), synths::MSG_PLAYS_LABEL);
+        while reader.cursor().as_ref() != Some(&plays) {
+            let before = reader.cursor();
+            reader.press(Key::Down);
+            assert_ne!(reader.cursor(), before, "Down reaches Plays");
+        }
+        reader.press(Key::Space);
+        let member = choices.player_mut(left_out).expect("the band has the player");
+        assert!(member.set(&PLAYS, Some(false)).is_ok());
+
+        show_tab(&mut reader, labels::MSG_WIZARD_COMPOSITION_TAB);
+        let plan = reader.field_place(Some(&chorus), labels::MSG_WIZARD_LINE_PLAN_LABEL);
+        assert!(reader.click_place(&plan, UiClickCount::Single));
+        assert!(reader.click_subwindow_row(labels::MSG_WIZARD_PLAN_TWO_PAIRS));
+        let composition = choices.composition_mut();
+        assert!(composition.set(&CHORUS_PLAN, Some(LinePlan::TwoPairs)).is_ok());
+
+        assert_applies(reader, &set, &choices);
+    }
+}

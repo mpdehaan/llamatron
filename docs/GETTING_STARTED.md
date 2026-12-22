@@ -54,8 +54,11 @@ groove, tracks, draws and scenes.
   unsaved changes. A click on Save saves even while it is dim.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
-- The song wizard, `Ctrl+W`. (not available in the application yet, porting
-  in progress)
+- The song wizard, `Ctrl+W`, which writes a whole new song from what you
+  choose on its tabs, starting with a genre. Apply, on its last tab, adds
+  the song to the set. Once you have chosen something, anything that would
+  close the wizard before that, such as `ESC`, another song or quitting,
+  asks first.
 - The status stripe, colored for the page shown. It says what the last key or
   click did, or why it did nothing.
 - Play, Listen on a page with something of its own to hear, Stop, and
