@@ -616,6 +616,7 @@ impl Callback {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::waiting::wait_for;
 
     /// An output asked for by a name no device has is named in the reason; with no name asked for, the reason says
     /// there is no output at all. Nothing is opened.
@@ -649,11 +650,13 @@ mod tests {
             hit: None,
             words_line: None,
         });
+        let is_sounding = || stream.statistics.voices.load(Ordering::Relaxed) > 0;
+        let chunks_played = || stream.statistics.chunks.load(Ordering::Relaxed);
+        wait_for("the note to sound", || is_sounding().then_some(()));
+        let last_heard = chunks_played() + chunks_heard;
+        wait_for("the note's chunks", || (chunks_played() >= last_heard).then_some(()));
+        assert!(is_sounding());
         let pace = Duration::from_secs_f64(block as f64 / stream.rate);
-        while stream.statistics.chunks.load(Ordering::Relaxed) < chunks_heard {
-            std::thread::sleep(pace);
-        }
-        assert!(stream.statistics.voices.load(Ordering::Relaxed) > 0);
         stream.stop();
         assert!(stream.threads.is_empty());
         let stopped = stream.statistics.chunks.load(Ordering::Relaxed);

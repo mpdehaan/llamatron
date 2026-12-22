@@ -15,6 +15,8 @@ pub mod midi_input;
 pub mod mixers;
 pub mod protocol;
 pub mod sender;
+#[cfg(test)]
+mod waiting;
 
 /// In the tests, an allocator that counts every allocation made inside `assert_no_alloc`, so that a test can hold the
 /// audio callback's work to allocating nothing.

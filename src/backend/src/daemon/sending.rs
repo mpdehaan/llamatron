@@ -347,14 +347,14 @@ fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use super::*;
     use crate::daemon::BackendAnswers;
     use crate::protocol::answers::PortRecording;
+    use crate::waiting::wait_for;
 
     /// A built-in port, a MIDI port and FluidSynth's, as a test names them; FluidSynth's library and SoundFont, which a
-    /// silent sender never loads; a note's pitch and velocity; and how long the sender plays.
+    /// silent sender never loads; a note's pitch and velocity; and its seconds, before the timeline starts, so that it
+    /// is due when the sender takes it, and is sent before the sender takes the close after it, however late either is.
     const BUILT_IN: &str = "built-in";
     const MIDI_PORT: &str = "a MIDI port";
     const FLUIDSYNTH_PORT: &str = "FluidSynth";
@@ -362,7 +362,7 @@ mod tests {
     const FULL: f64 = 1.0;
     const PITCH: u8 = 60;
     const VELOCITY: u8 = 100;
-    const PLAYING: Duration = Duration::from_millis(100);
+    const DUE_ALREADY: f64 = -1.0;
 
     /// A silent sender plays its built-in port's sound on a clock of its own and only records its MIDI and FluidSynth
     /// ports, loading no FluidSynth: closing, it answers with the note each was sent and the chunks its stream played.
@@ -386,7 +386,7 @@ mod tests {
         let BackendAnswers { callback, receiver: answers } = BackendAnswers::default();
         let serving = std::thread::spawn(move || serve(&callback, &inbox));
         let note = |port| TimedEvent {
-            seconds: 0.0,
+            seconds: DUE_ALREADY,
             tag: 0,
             port,
             channel: 0,
@@ -395,21 +395,21 @@ mod tests {
             value: VELOCITY,
             words_line: None,
         };
+        requests.send(LiveRequest::Open(setup)).expect("the sender takes its ports");
+        let opened = wait_for("the sender to open", || answers.try_recv().ok());
+        assert!(matches!(opened, BackendAnswer::Ready { .. }), "{opened:?}");
         for request in [
-            LiveRequest::Open(setup),
             LiveRequest::Start,
             LiveRequest::Add((0..port_count).map(note).collect()),
+            LiveRequest::Close,
         ] {
             requests.send(request).expect("the sender takes a request");
         }
-        std::thread::sleep(PLAYING);
-        requests.send(LiveRequest::Close).expect("the sender takes its close");
+        let closed = wait_for("the sender to close", || answers.try_recv().ok());
+        let BackendAnswer::Closed(report) = closed else {
+            panic!("the sender answers its close, not {closed:?}");
+        };
         assert_eq!(serving.join().expect("the sender ends"), 0);
-        let closed = answers.iter().find_map(|answer| match answer {
-            BackendAnswer::Closed(report) => Some(report),
-            _ => None,
-        });
-        let report = closed.expect("the sender answers its close");
         let note_on = vec![NOTE_ON, PITCH, VELOCITY];
         for port in [MIDI_PORT, FLUIDSYNTH_PORT] {
             let recorded = report.recordings.iter().find(|recording| recording.port == port);
