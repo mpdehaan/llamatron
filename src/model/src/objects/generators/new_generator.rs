@@ -13,7 +13,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::objects::generators::registry::{kinds_by_label, GeneratorEntry, GENERATOR_REGISTRY};
+use crate::objects::generators::registry::{kinds_by_label, GeneratorEntry};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::setlist::{Item, Setlist};
 
@@ -47,7 +47,7 @@ fn add_chosen_kind(
     let Some(Answer::Word(chosen)) = request.answers.first() else {
         return Ok(Outcome::default());
     };
-    let Some(kind) = GENERATOR_REGISTRY.iter().find(|kind| kind.name == *chosen) else {
+    let Some(kind) = GeneratorEntry::of_kind(chosen) else {
         return Ok(Outcome::default());
     };
     let word = kind.label.trim().to_lowercase().replace(' ', "_");

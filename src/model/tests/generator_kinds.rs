@@ -5,7 +5,7 @@
 //! registers is a kind, by the word a set writes it as, and each kind is a generator the model registers.
 
 use llamatron_model::file::constants::file_format::GeneratorKind;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 
 #[test]
 fn every_registered_generator_is_a_kind_and_every_kind_is_registered() {
@@ -14,7 +14,7 @@ fn every_registered_generator_is_a_kind_and_every_kind_is_registered() {
         assert!(kind.is_some(), "no kind for the generator {}", entry.name);
     }
     for kind in GeneratorKind::ALL {
-        let registered = GENERATOR_REGISTRY.iter().any(|entry| entry.name == kind.word());
+        let registered = GeneratorEntry::of_kind(kind.word()).is_some();
         assert!(registered, "no generator for the kind {}", kind.word());
     }
 }

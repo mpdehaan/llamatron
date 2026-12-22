@@ -36,7 +36,7 @@ use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, G
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
+use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::ids::TrackId;
 use crate::objects::song::Song;
 use crate::schema::validation::{check_track_id, Blank, KnownNames};
@@ -110,13 +110,9 @@ pub struct GeneratorSettings {
     settings: Settings,
 }
 
-fn registry_entry(kind: &str) -> Option<&'static GeneratorEntry> {
-    GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind)
-}
-
 /// A generator's settings as a file writes them, every name its kind lacks passed over; None for no kind of generator.
 pub(crate) fn known_settings(kind: &str, data: &Data) -> Option<Data> {
-    let names = (registry_entry(kind)?.layout)().names();
+    let names = (GeneratorEntry::of_kind(kind)?.layout)().names();
     let is_known = |name: &Data| names.iter().any(|known| name.as_str() == Some(*known));
     Some(match data {
         Data::Map(pairs) => {
@@ -129,7 +125,10 @@ pub(crate) fn known_settings(kind: &str, data: &Data) -> Option<Data> {
 impl GeneratorSettings {
     /// A generator of a kind, every setting at its default, or None where no generator has the kind.
     pub fn of_kind(kind: &str) -> Option<GeneratorSettings> {
-        Some(GeneratorSettings::of_checked(registry_entry(kind)?.name, &Data::Map(Vec::new())))
+        Some(GeneratorSettings::of_checked(
+            GeneratorEntry::of_kind(kind)?.name,
+            &Data::Map(Vec::new()),
+        ))
     }
 
     /// A generator of a kind read from a file's data, each value its kind does not take taken at its nearest or passed
@@ -145,7 +144,7 @@ impl GeneratorSettings {
                 &[(fill::VALUE, (&data).into())],
             )));
         }
-        let Some(entry) = registry_entry(kind) else {
+        let Some(entry) = GeneratorEntry::of_kind(kind) else {
             return Ok(GeneratorSettings::of_checked("", &Data::Map(Vec::new())));
         };
         Ok(GeneratorSettings::of_checked(entry.name, &data))
@@ -166,7 +165,7 @@ impl GeneratorSettings {
 
     /// The layout of its kind; None for no kind of generator.
     pub fn layout(&self) -> Option<ObjectLayout<GeneratorSettings, GeneratorSettingsContext>> {
-        Some((registry_entry(self.kind)?.layout)())
+        Some((GeneratorEntry::of_kind(self.kind)?.layout)())
     }
 
     /// Stores a plain value in a setting by the setting's id, nothing taking it out; refused for a setting the kind

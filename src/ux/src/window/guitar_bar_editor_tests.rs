@@ -19,7 +19,7 @@ use llamatron_model::objects::generators::accompaniment::{
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::ready_bars::{DEFAULT_READY_BAR, READY_BARS};
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
@@ -77,7 +77,7 @@ fn on_bar() -> UiDescriptionReader {
 
 /// The Accompaniment's settings as the set holds them.
 fn settings(reader: &UiDescriptionReader) -> GeneratorSettings {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::ACCOMPANIMENT);
+    let entry = GeneratorEntry::of_kind(generators::ACCOMPANIMENT);
     let section = entry.expect("the Accompaniment's kind").section;
     let address = GeneratorAddress::Named { section, name: accompaniment_name() };
     address.settings(reader.window().session.document.scope()).expect("it is there")

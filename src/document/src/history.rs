@@ -12,7 +12,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::Track;
@@ -179,8 +179,7 @@ impl<T> History<T> {
 }
 
 fn changed_word(section: &str) -> String {
-    let generator = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section);
-    let word = match generator {
+    let word = match GeneratorEntry::of_section(section) {
         Some(entry) => entry.changed_word,
         None => SetSection::from_word(section).map_or(section, |value| value.shown_name()),
     };

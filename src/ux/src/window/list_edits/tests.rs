@@ -15,7 +15,7 @@ use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::groove::factory::is_factory_groove;
 use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
@@ -646,8 +646,7 @@ fn a_generators_name_field_renames_it() {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let name = format!("{} {ADDED_GENERATOR}", generators::ARP);
-    let section = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::ARP);
-    let section = section.expect("the Arp is registered").section;
+    let section = GeneratorEntry::of_kind(generators::ARP).expect("the Arp is registered").section;
     assert!(window.open(PageAddress::Item { mode: SidebarMode::Generators, name }));
     let mut reader = UiDescriptionReader::of(window);
     reader.read();

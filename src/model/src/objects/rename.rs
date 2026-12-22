@@ -10,7 +10,7 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::ValueError;
 
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::GeneratorEntry;
 
 /// An item renamed: its section, and its old and new names.
 #[derive(Clone, Copy, Debug)]
@@ -28,7 +28,7 @@ impl Rename<'_> {
 
     /// Whether the item renamed is a generator, which lists of generators name.
     pub(crate) fn is_of_generators(&self) -> bool {
-        GENERATOR_REGISTRY.iter().any(|entry| entry.section == self.section)
+        self.step_kind().is_some()
     }
 
     /// The kind the Generators page's order names the item renamed by: its generator kind's name.
@@ -86,7 +86,7 @@ impl NamesItems for Vec<String> {
 /// The kind the Generators page's order names an item of a section by: its generator kind's name; None for a section
 /// that holds no generators.
 pub(crate) fn step_kind(section: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
+    GeneratorEntry::of_section(section).map(|entry| entry.name)
 }
 
 /// Renames the key of a list of items by name, keeping its place.

@@ -19,7 +19,7 @@ use llamatron_model::objects::choices::musician::SectionForm;
 use llamatron_model::objects::choices::scene_section::SceneSection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{self, MusicianSection, PLAYED, PLAYS};
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::scene::SECTION;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
@@ -83,8 +83,7 @@ fn on_musician_page(setup: UiSectionsSetup) -> UiDescriptionReader {
 
 /// Where the Musician the tests edit is.
 fn musician_address() -> GeneratorAddress {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::MUSICIAN);
-    let section = entry.expect("a Musician kind").section;
+    let section = GeneratorEntry::of_kind(generators::MUSICIAN).expect("a Musician kind").section;
     GeneratorAddress::Named { section, name: musician_name() }
 }
 

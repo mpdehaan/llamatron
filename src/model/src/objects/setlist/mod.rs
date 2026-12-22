@@ -44,7 +44,7 @@ use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::set_section::SetSection;
 use crate::objects::fracturing::{FracturePlan, FracturedClips, PatternCopies};
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove::Groove;
 use crate::objects::ids::TrackId;
@@ -158,10 +158,6 @@ pub fn generator_sections() -> impl Iterator<Item = &'static str> {
     GENERATOR_REGISTRY.iter().map(|entry| entry.section)
 }
 
-fn kind_of_section(section: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
-}
-
 /// The set's settings read from a file's data, its Generators page's order keeping only the steps it can name.
 fn settings_read(data: &Data) -> Result<Settings, ValueError> {
     let mut set = Setlist::of(Setlist::layout().settings_of(data));
@@ -176,9 +172,7 @@ fn sensible_generator_order(value: Option<&Data>) -> Option<Data> {
     let kept: Vec<Data> = entries
         .into_iter()
         .filter(|entry| match entry.as_map() {
-            Some([(Data::Text(kind), Data::Text(_))]) => {
-                GENERATOR_REGISTRY.iter().any(|entry| entry.name == kind)
-            }
+            Some([(Data::Text(kind), Data::Text(_))]) => GeneratorEntry::of_kind(kind).is_some(),
             _ => false,
         })
         .collect();
@@ -262,7 +256,7 @@ impl Setlist {
             SetSectionWords::GROOVES => Item::Groove(Groove::from_data(data)?),
             SetSectionWords::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
-                let kind = kind_of_section(other).unwrap_or_default();
+                let kind = step_kind(other).unwrap_or_default();
                 Item::Generator(GeneratorSettings::from_data(kind, data)?)
             }
         })

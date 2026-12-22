@@ -14,7 +14,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords};
 use crate::file::constants::{file_format, yaml_words};
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 
 /// The key under which a clip, a scene or a track written by objects holds the names of the generators it runs.
 pub(crate) const OBJECT_GENERATORS: &str = SceneWords::CHAINS;
@@ -31,17 +31,9 @@ pub struct LayoutError {
     pub problem: NearestValueError,
 }
 
-fn kind_of_section(section: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
-}
-
 /// Whether a kind a file writes is one there is a generator for.
 pub(crate) fn is_known_kind(kind: &str) -> bool {
-    section_of_kind(kind).is_some()
-}
-
-fn section_of_kind(name: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY.iter().find(|entry| entry.name == name).map(|entry| entry.section)
+    GeneratorEntry::of_kind(kind).is_some()
 }
 
 fn map(pairs: Vec<(Data, Data)>) -> Data {
@@ -97,8 +89,8 @@ pub fn as_file_layout(data: &Data) -> Data {
     let mut generators: Vec<Data> = Vec::new();
     for (key, value) in data.as_map().unwrap_or(&[]) {
         let name = key.as_str().unwrap_or("");
-        if let Some(kind) = kind_of_section(name) {
-            generators.extend(generator_items(kind, value));
+        if let Some(entry) = GeneratorEntry::of_section(name) {
+            generators.extend(generator_items(entry.name, value));
         } else if LISTED_SECTIONS.contains(&name) {
             written.push((key.clone(), as_items(value, FileLayout::NAME)));
         } else if name == SetSectionWords::SONGS {
@@ -300,8 +292,8 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .cloned()
             .collect();
         // A kind this program has no generator for is set apart by its kind alone.
-        let (section, value) = match section_of_kind(kind) {
-            Some(section) => (section, map(own)),
+        let (section, value) = match GeneratorEntry::of_kind(kind) {
+            Some(entry) => (entry.section, map(own)),
             None => (GENERATORS_OF_UNKNOWN_KIND, Data::text(kind)),
         };
         match read.iter_mut().find(|(found, _)| found == section) {

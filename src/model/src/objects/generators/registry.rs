@@ -111,10 +111,21 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
     },
 ];
 
+impl GeneratorEntry {
+    /// The entry of a kind of generator, by its name; None for no kind.
+    pub fn of_kind(kind: &str) -> Option<&'static GeneratorEntry> {
+        GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind)
+    }
+
+    /// The entry of the kind of generator a section of the set holds; None for a section of another kind of item.
+    pub fn of_section(section: &str) -> Option<&'static GeneratorEntry> {
+        GENERATOR_REGISTRY.iter().find(|entry| entry.section == section)
+    }
+}
+
 /// The label of the kind of generator a section of the set holds; none for another section.
 pub fn section_label(section: &str) -> &'static str {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section);
-    entry.map_or("", |entry| entry.label)
+    GeneratorEntry::of_section(section).map_or("", |entry| entry.label)
 }
 
 /// Every generator kind, by their labels in the order of the alphabet, as a list of kinds to add offers them.

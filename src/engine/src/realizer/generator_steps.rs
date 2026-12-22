@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::{kind_of, GeneratorEntry};
 use llamatron_model::objects::generators::{GeneratorSettings, RESTART};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::{clip, scene, track};
@@ -104,29 +104,25 @@ impl<'a> SongRealizer<'a> {
 
     /// The step of a generator the set names, or None where it is switched off.
     fn named_step(&self, name: &str) -> Rendered<Option<GeneratorStep>> {
-        let Some(entry) = GENERATOR_REGISTRY
-            .iter()
-            .find(|entry| self.setlist.item(entry.section, name).is_some())
-        else {
+        let Some(entry) = kind_of(self.setlist, name) else {
             return Err(refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, &name)]));
         };
-        match self.generator_settings(entry.name, name)? {
+        match self.generator_settings(entry, name)? {
             Some(settings) => Ok(Some(generator_step(entry.name, name, settings)?)),
             None => Ok(None),
         }
     }
 
     /// A named generator's settings, or None where it is switched off.
-    fn generator_settings(&self, kind: &str, name: &str) -> Rendered<Option<GeneratorSettings>> {
-        let section = GENERATOR_REGISTRY
-            .iter()
-            .find(|entry| entry.name == kind)
-            .map(|entry| entry.section)
-            .unwrap_or("");
-        let Some(settings) = self.setlist.generator(section, name) else {
+    fn generator_settings(
+        &self,
+        kind: &GeneratorEntry,
+        name: &str,
+    ) -> Rendered<Option<GeneratorSettings>> {
+        let Some(settings) = self.setlist.generator(kind.section, name) else {
             return Err(refused(
                 errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
-                &[(fill::KIND, &kind), (fill::NAME, &name)],
+                &[(fill::KIND, &kind.name), (fill::NAME, &name)],
             ));
         };
         if settings.is_switched_off() {

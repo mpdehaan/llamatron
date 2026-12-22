@@ -19,7 +19,7 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use crate::pages::page_tab::PageTab;
 
@@ -52,8 +52,7 @@ impl GeneratorAddress {
     pub fn kind(&self) -> Option<&'static str> {
         match self {
             GeneratorAddress::Named { section, .. } => {
-                let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == *section)?;
-                Some(entry.name)
+                Some(GeneratorEntry::of_section(section)?.name)
             }
             GeneratorAddress::BuiltIn { kind, .. } => Some(kind),
         }
@@ -104,8 +103,7 @@ impl GeneratorAddress {
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let placed = self.shown_tab(scope)?;
         let is_on = Some(self.is_enabled(scope));
-        let kind = self.kind();
-        let entry = GENERATOR_REGISTRY.iter().find(|entry| Some(entry.name) == kind);
+        let entry = self.kind().and_then(GeneratorEntry::of_kind);
         let table = entry.and_then(|entry| entry.table).and_then(|table| table(scope, self));
         Some(PageTab { is_on, table, ..PageTab::from_placed(placed, &self.shared()) })
     }

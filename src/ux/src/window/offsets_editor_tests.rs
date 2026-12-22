@@ -15,7 +15,7 @@ use llamatron_drawing::step_row::GAUGE_LEVELS;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::arp::{MSG_OFFSETS_LABEL, OFFSETS};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -63,7 +63,7 @@ pub(super) fn on_offsets() -> UiDescriptionReader {
 
 /// The offsets the Arp holds, none where it holds none.
 fn offsets(reader: &UiDescriptionReader) -> Option<Vec<Option<i64>>> {
-    let section = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::ARP)?.section;
+    let section = GeneratorEntry::of_kind(generators::ARP)?.section;
     let arp = GeneratorAddress::Named { section, name: arp_name() };
     arp.settings(reader.window().session.document.scope())?.own(&OFFSETS)
 }

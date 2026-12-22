@@ -11,18 +11,13 @@ use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::value_error::ValueError;
 
 use super::{generator_sections, Setlist, GENERATOR_ORDER};
-use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::named_list::sort_named;
 use crate::objects::rename::step_kind;
 
 /// A step of the Generators page's order: a generator's kind mapped to its name.
 pub(super) fn order_step(kind: &str, name: &str) -> Data {
     Data::Map(vec![(Data::text(kind), Data::text(name))])
-}
-
-/// The section of the items a step's kind names.
-fn section_of_kind(kind: &str) -> Option<&'static str> {
-    GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind).map(|entry| entry.section)
 }
 
 impl Setlist {
@@ -48,7 +43,7 @@ impl Setlist {
         let [(Data::Text(kind), Data::Text(name))] = step.as_map()? else {
             return None;
         };
-        let section = section_of_kind(kind)?;
+        let section = GeneratorEntry::of_kind(kind)?.section;
         self.item(section, name).map(|_| (name.clone(), section))
     }
 

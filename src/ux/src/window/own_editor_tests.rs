@@ -13,7 +13,7 @@ use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::objects::generators::timing::{
     part_steps, TimingPart, MIN_STEP_ROW, MSG_RUSH_STEPS_LABEL,
 };
@@ -71,7 +71,7 @@ fn is_on_editor(reader: &UiDescriptionReader) -> bool {
 
 /// The Rush steps the Timing holds, none where it holds none.
 fn rush_steps(reader: &UiDescriptionReader) -> Option<Vec<bool>> {
-    let section = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::TIMING)?.section;
+    let section = GeneratorEntry::of_kind(generators::TIMING)?.section;
     let timing = GeneratorAddress::Named { section, name: timing_name() };
     let settings = timing.settings(reader.window().session.document.scope())?;
     part_steps(&settings, TimingPart::Rush)

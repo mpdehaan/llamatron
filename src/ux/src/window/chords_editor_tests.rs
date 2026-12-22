@@ -23,7 +23,7 @@ use llamatron_model::objects::generators::progression::{
 use llamatron_model::objects::generators::ready_progressions::{
     ProgressionGroup, MSG_GOSPEL_PROGRESSION,
 };
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GeneratorEntry;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -68,8 +68,7 @@ fn on_progression() -> UiDescriptionReader {
 
 /// The Chords' progression as it plays.
 fn progression(reader: &UiDescriptionReader) -> Vec<ProgressionChord> {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::CHORDS);
-    let section = entry.expect("the Chords' kind").section;
+    let section = GeneratorEntry::of_kind(generators::CHORDS).expect("the Chords' kind").section;
     let name = added_generator_name(generators::CHORDS);
     let address = GeneratorAddress::Named { section, name };
     let settings = address.settings(reader.window().session.document.scope()).expect("it is there");

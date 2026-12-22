@@ -24,7 +24,7 @@ use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::generators::registry::{
-    kinds_by_label, listed_generator, GENERATOR_REGISTRY,
+    kinds_by_label, listed_generator, GeneratorEntry, GENERATOR_REGISTRY,
 };
 use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
@@ -142,8 +142,7 @@ fn a_second_generator_of_a_kind_takes_the_next_free_name_and_a_new_arp_plays_up(
 #[test]
 fn a_generator_whose_name_its_kind_holds_is_refused() {
     let mut set = one_song_set().expect("a set of one song");
-    let kind = GENERATOR_REGISTRY.iter().find(|kind| kind.section == generators::ARPS);
-    let kind = kind.expect("the arp's kind");
+    let kind = GeneratorEntry::of_section(generators::ARPS).expect("the arp's kind");
     set.add_generator(kind, FIRST_ARP).expect("the first arp");
     assert!(set.add_generator(kind, FIRST_ARP).is_err());
     assert!(set.add_generator(kind, &FIRST_ARP.to_uppercase()).is_err());
