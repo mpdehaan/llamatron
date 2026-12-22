@@ -88,6 +88,11 @@ impl<T> History<T> {
         &self.current
     }
 
+    /// The thing as it now stands, for what is changed of it with no step, such as the song a person looks at.
+    pub(crate) fn current_mut(&mut self) -> &mut T {
+        &mut self.current
+    }
+
     /// Record the thing as a change left it: a step, or part of the last step where the change continues that; whether
     /// it changed anything. A change to the same, as the caller compares, makes no step, and a step continued back to
     /// where it began is no step any more.
@@ -126,11 +131,6 @@ impl<T> History<T> {
         self.steps_made += 1;
     }
 
-    /// Join the next change to the last step.
-    pub(crate) fn continue_step(&mut self) {
-        self.continues_last_step = true;
-    }
-
     /// Whether the next change joins the last step.
     pub(crate) fn is_continuing(&self) -> bool {
         self.continues_last_step
@@ -144,7 +144,7 @@ impl<T> History<T> {
     /// Join the next change to a gesture's one step, once the gesture has made one.
     pub fn continue_gesture(&mut self, start: GestureStart) {
         if self.steps_made > start.0 {
-            self.continue_step();
+            self.continues_last_step = true;
         }
     }
 

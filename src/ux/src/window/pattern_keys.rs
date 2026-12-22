@@ -228,16 +228,16 @@ impl UiWindow {
     /// Make a row's edit of a step: the digits typed so far noted, a question asked first, else the change made as one
     /// undo step (a number's later digits joining its first's), and then a refusal lit in the status.
     pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
-        let gesture = self.session.document.gesture_start();
-        if edit.continues {
-            self.session.document.continue_edit();
-        }
-        let typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::GridCell, text, gesture));
-        self.session.navigation.trail_mut().top_mut().typed = typed;
+        let now = self.session.document.gesture_start();
+        let visit = self.session.navigation.trail_mut().top_mut();
+        let before = visit.typed.take().filter(|_| edit.continues);
+        let start = before.map_or(now, |before| before.start());
+        visit.typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::GridCell, text, start));
         if let Some(question) = edit.question {
             return self.ask_on_row(at, question);
         }
         if edit.rows.changes() {
+            self.session.document.continue_gesture(start);
             let write = StepWrite { name: at.name.clone(), step: at.step, rows: edit.rows };
             self.run_on_cell(&WRITE_STEP, Target::Step(write));
         }

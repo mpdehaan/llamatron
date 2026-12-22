@@ -73,6 +73,8 @@ const TYPED: i64 = 12;
 const TYPED_DIGITS: [Key; 2] = [Key::Character('1'), Key::Character('2')];
 /// A number answered in a row's box.
 const ANSWERED: i64 = 64;
+/// The digit that puts the scale's first degree on a step.
+const FIRST_DEGREE: Key = Key::Character('1');
 
 /// The window on a melodic pattern's Grid tab, the cursor put in its steps by Down from the tab.
 pub(super) fn on_grid() -> (UiWindow, String) {
@@ -381,6 +383,57 @@ fn a_number_is_typed_digit_by_digit_or_answered_in_its_box() {
     press(&mut window, &[ENTER_KEY]);
     type_and_answer(&mut window, &ANSWERED.to_string());
     assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(ANSWERED));
+}
+
+/// A number typed over one it begins with, 100 over 10, passes through the number that was there; it is one undo step of
+/// its own, and leaves the step before it.
+#[test]
+fn a_number_typed_over_one_it_begins_with_leaves_the_undo_step_before_it() {
+    let (first_number, over_it) = (10, 100);
+    let type_number = |window: &mut UiWindow, number: i64| {
+        let digits: Vec<Key> = number.to_string().chars().map(Key::Character).collect();
+        press(window, &digits);
+    };
+    let (mut window, name) = on_grid();
+    let step = to_a_notes_velocity(&mut window);
+    let velocity = |window: &UiWindow| whole_at(window, &name, PatternRowWords::VELOCITY, step);
+    type_number(&mut window, first_number);
+    press(&mut window, &[UP_KEY, DOWN_KEY]);
+    type_number(&mut window, over_it);
+    assert_eq!(velocity(&window), Some(over_it));
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(velocity(&window), Some(first_number), "one undo takes back the last number alone");
+}
+
+/// A chord changed in the Chord dialog, changed back and changed again is one undo step of its own, and leaves the step
+/// before it.
+#[test]
+fn a_chord_changed_back_and_again_in_its_dialog_leaves_the_undo_step_before_it() {
+    let (mut window, _) = on_grid();
+    open_every_section(&mut window);
+    press(&mut window, &[FIRST_DEGREE]);
+    walk_to(&mut window, PatternRowWords::CHORD);
+    let before = set(&window);
+    press(&mut window, &[ENTER_KEY, DOWN_KEY, ENTER_KEY]);
+    let chosen = set(&window);
+    assert_ne!(chosen, before, "a chord is chosen");
+    press(&mut window, &[ENTER_KEY, DOWN_KEY, UP_KEY, DOWN_KEY]);
+    assert!(matches!(window.session.dialog(), Some(OpenDialog::Chord(_))), "the dialog is open");
+    press(&mut window, &[ENTER_KEY]);
+    assert_ne!(set(&window), chosen, "another chord is chosen");
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(&window), chosen, "one undo takes back the second chord alone");
+}
+
+/// Down pressed until the cursor is on a row of the steps.
+fn walk_to(window: &mut UiWindow, row: &'static str) {
+    for _ in 0..MOST_ROWS {
+        if cursor_row(window).0 == RowName::Row(row) {
+            return;
+        }
+        press(window, &[DOWN_KEY]);
+    }
+    panic!("the walk reaches no {row}");
 }
 
 /// A number answered in a row's box past either end of the row's range takes that end, with no refusal: a step on
@@ -779,22 +832,12 @@ fn enter_on_the_chord_row_opens_the_chord_dialog() {
 /// digit past the last inversion writes nothing (3221 A).
 #[test]
 fn a_digit_typed_on_the_inversion_row_chooses_that_inversion_and_0_none() {
-    const FIRST_DEGREE: Key = Key::Character('1');
     const SECOND: Key = Key::Character('2');
     const NONE: Key = Key::Character('0');
     const PAST_LAST: char = '9';
     let second_inversion = 2;
     let (mut window, name) = on_grid();
     open_every_section(&mut window);
-    let walk_to = |window: &mut UiWindow, row: &'static str| {
-        for _ in 0..MOST_ROWS {
-            if cursor_row(window).0 == RowName::Row(row) {
-                return;
-            }
-            press(window, &[DOWN_KEY]);
-        }
-        panic!("the walk reaches no {row}");
-    };
     assert_eq!(cursor_row(&window).0, RowName::Row(PatternRowWords::DEGREE), "Degree is first");
     press(&mut window, &[FIRST_DEGREE]);
     walk_to(&mut window, PatternRowWords::CHORD);

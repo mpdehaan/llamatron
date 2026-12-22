@@ -130,9 +130,10 @@ mod tests {
     #[test]
     fn an_edit_that_changes_nothing_ends_the_undo_step_it_continued() {
         let mut session = SetSession::new(empty_set());
+        let start = session.document.gesture_start();
         assert!(copy_every_pattern(&mut session, MADE).is_ok(), "the first edit is made");
         let steps = session.document.undo_step_count();
-        session.document.continue_edit();
+        session.document.continue_gesture(start);
         assert!(session.edit(|_, _| Ok(())).is_ok(), "the edit changing nothing is made");
         assert!(copy_every_pattern(&mut session, MADE).is_ok(), "the next edit is made");
         assert_eq!(

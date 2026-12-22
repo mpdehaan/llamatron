@@ -4,6 +4,7 @@
 //! Where the Chord dialog's chord stands, a pattern's step or a progression's chord: the dialog opened on it, a choice
 //! of it in words, and a choice written to it.
 
+use llamatron_document::history::GestureStart;
 use llamatron_document::Document;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fundamentals::chord_text::ChordInWords;
@@ -57,12 +58,10 @@ impl ChordHome {
         }
     }
 
-    /// A choice written to the chord, joining the dialog's undo step where it continues one. A choice the lists offer
-    /// is one the chord takes, so nothing is refused.
-    pub fn write(&self, session: &mut SetSession, choice: &ChordChoice, continues: bool) {
-        if continues {
-            session.document.continue_edit();
-        }
+    /// A choice written to the chord, joining the one undo step of the changes made since a gesture began. A choice the
+    /// lists offer is one the chord takes, so nothing is refused.
+    pub fn write(&self, session: &mut SetSession, choice: &ChordChoice, start: GestureStart) {
+        session.document.continue_gesture(start);
         match self {
             ChordHome::Step { pattern, step } => {
                 let write =

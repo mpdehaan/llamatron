@@ -215,9 +215,11 @@ impl Document {
         &self.current
     }
 
+    /// Turn to a song of the set, which is no edit: the next undo takes back the edit before it alone.
     pub fn select_song(&mut self, name: &str) {
         if self.setlist.song(name).is_some() {
             self.current = name.to_string();
+            self.history.current_mut().song = name.to_string();
             self.revision = next_revision();
         }
     }
@@ -339,10 +341,6 @@ impl Document {
             self.dirty = self.setlist != self.clean;
         }
         recorded
-    }
-
-    pub fn continue_edit(&mut self) {
-        self.history.continue_step();
     }
 
     /// The mark of a gesture, such as digits typed or a drag, starting now.

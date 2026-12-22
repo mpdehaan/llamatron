@@ -22,6 +22,7 @@ use llamatron_strings::importing::{
 use llamatron_strings::labels::PageName;
 use llamatron_strings::synths::MSG_PLAYS_LABEL;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{labels, messages, named};
 
 use crate::testing::constants::{
@@ -281,6 +282,45 @@ fn a_choice_made_again_as_it_stands_is_no_step() {
     reader.press(UNDO_KEY);
     assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), first);
     assert_eq!(offered(&reader), REDO_ALONE, "nothing more to undo");
+}
+
+/// An undo takes back one edit and shows the song it was made in: a tempo raised in a song opened after an edit of
+/// another is undone there, the song still open; and an edit undone comes back by a redo after another song was opened
+/// and its tempo answered as it was.
+#[test]
+fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(Command::SongSettings));
+    let first = value(&reader, labels::MSG_SONG_TAB);
+    open_picker(&mut reader, labels::MSG_SONG_TAB);
+    assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
+    assert!(reader.type_in_box(NEW_SONG));
+    reader.press(Key::Enter);
+    raise_tempo(&mut reader);
+    turn_to(&mut reader, &first);
+    let tempo = value(&reader, labels::MSG_TEMPO_LABEL);
+    raise_tempo(&mut reader);
+    reader.press(UNDO_KEY);
+    assert_eq!(value(&reader, labels::MSG_SONG_TAB), first, "the song edited stays open");
+    assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "its tempo is taken back");
+
+    turn_to(&mut reader, NEW_SONG);
+    let shown = value(&reader, labels::MSG_TEMPO_LABEL);
+    let number = shown.split_whitespace().next().expect("the tempo is a number").to_string();
+    assert!(reader.move_to(labels::MSG_TEMPO_LABEL));
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box(&number));
+    reader.press(Key::Enter);
+    reader.press(REDO_KEY);
+    turn_to(&mut reader, &first);
+    assert_ne!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "the redo is still there");
+}
+
+/// A song of the set opened from the Song tab's choice.
+fn turn_to(reader: &mut UiDescriptionReader, song: &str) {
+    open_picker(reader, labels::MSG_SONG_TAB);
+    assert!(reader.click_subwindow_row(song), "the choice lists {song}");
+    assert_eq!(value(reader, labels::MSG_SONG_TAB), song);
 }
 
 /// Digits typed after an undo start a number of their own, one step of its own, and never join the one undone: in the

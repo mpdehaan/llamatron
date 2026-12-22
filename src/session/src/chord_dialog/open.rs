@@ -7,6 +7,7 @@
 //! fly-out the arrows move, Left closes it and ENTER borrows the type under its cursor. OK keeps the chord, as one undo
 //! step, and Cancel puts it back.
 
+use llamatron_document::history::GestureStart;
 use llamatron_document::Document;
 use llamatron_model::pages::chord_lists::ChordList;
 
@@ -16,18 +17,20 @@ use crate::input::key::Key;
 use crate::open_dialog::AnswerButton;
 use crate::set_session::SetSession;
 
-/// The Chord dialog open on a step of a pattern or a chord of a progression.
+/// The Chord dialog open on a step of a pattern or a chord of a progression, with where its changes began in the set's
+/// undo history.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChordDialog {
     picker: ChordPicker,
     home: ChordHome,
+    start: GestureStart,
 }
 
 impl ChordDialog {
     /// The dialog on a chord, its cursor on a list; none where the set holds no such chord.
     pub fn of(document: &Document, home: ChordHome, opens_on: ChordList) -> Option<ChordDialog> {
         let picker = home.picker(document, opens_on)?;
-        Some(ChordDialog { picker, home })
+        Some(ChordDialog { picker, home, start: document.gesture_start() })
     }
 
     /// The dialog's lists, cursor and choice.
@@ -95,22 +98,20 @@ impl ChordDialog {
         was_open
     }
 
-    /// The chord follows a change of the choice, every change after the first continuing its undo step.
+    /// The chord follows a change of the choice, every change joining the dialog's one undo step.
     fn follow(&mut self, session: &mut SetSession) {
-        let continues = self.picker.has_shown_change();
         if let Some(now) = self.picker.shown_change() {
-            self.home.write(session, &now, continues);
+            self.home.write(session, &now, self.start);
         }
     }
 
     /// The dialog answered: YES keeps the choice, written as the one undo step of its changes; NO puts the chord back
     /// as it was, where it followed a change.
     pub fn answer(&self, session: &mut SetSession, answer: AnswerButton) {
-        let continues = self.picker.has_shown_change();
         match answer {
-            AnswerButton::Yes => self.home.write(session, &self.picker.choice(), continues),
-            AnswerButton::No if continues => {
-                self.home.write(session, self.picker.first(), continues);
+            AnswerButton::Yes => self.home.write(session, &self.picker.choice(), self.start),
+            AnswerButton::No if self.picker.has_shown_change() => {
+                self.home.write(session, self.picker.first(), self.start);
             }
             AnswerButton::No => {}
         }
