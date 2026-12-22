@@ -94,7 +94,7 @@ This section comes before every rule but the section above.
 ## The flow of work
 
 **MUST**
-- Claude MUST do code work itself, in the main conversation, one item at a time, on `main`, unless the user asked for lanes.
+- Claude MUST do code work itself, in the main conversation, one item at a time, on `main`, unless the user asked for lanes; while lanes are open, all code work MUST go to them, so that the main conversation stays free to answer the user.
 - Before anything musical, Claude MUST read its notes file in `.claude/notes/music_theory/`, and recommend the result a musician would expect, naming the convention.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST hold only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.

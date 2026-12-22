@@ -13,6 +13,8 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - Before a run, the coordinator MUST read the queue, `../llamatron_designs/QUEUE.md`, from its newest entries back.
 - The coordinator MUST treat the three lanes as one pool, none with a subject of its own, and give each lane that comes free the next item of the queue that touches none of another running lane's files.
 - An item in the queue is approved: the coordinator MUST start it without asking, and ask the user only where the queue and the designs do not say enough. A question holds up only its own item.
+- The coordinator MUST give all code work to runs: writing and changing code, testing, committing, landing, joining finished changes, and finding why a check or a landing failed. Work that comes while every lane is busy waits in the queue.
+- The coordinator MUST do only what the conversation needs: answer the user, read what an answer needs, write the queue, the ideas files and the designs, start runs and take in their hand-backs, and commit the rule changes the user agreed to.
 - The coordinator MUST make a lane's worktree the first time with `git worktree add -b {lane} scratch/worktrees/{lane} main`.
 - The coordinator MUST give each run its cores (15 for one lane, 7 each for two, 5 each for three) and send every running lane its new number when a lane starts or stops.
 - The coordinator MUST see that a lane's last run has handed back and its task finished, stop (TaskStop) an older run still waiting on background work, and never message an older run once a newer exists, since a message starts it again.
@@ -32,6 +34,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 **MUST NOT**
 - The coordinator MUST NOT run two runs in one worktree.
+- The coordinator MUST NOT build, run the check, land, or edit a file under `src/`, `development/` or `examples/`.
 - The coordinator MUST NOT commit to `main` while a landing holds the landing lock.
 
 ## A run
