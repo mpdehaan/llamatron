@@ -13,10 +13,11 @@ use std::process::{Command, ExitCode, Stdio};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_ux::window::constants::{LIGHTS_ENTRY, PICTURES_VARIABLE, RECORD_VARIABLE};
+use resvg::tiny_skia::Pixmap;
 
 use crate::constants::records::{
-    CARGO, DESCRIPTIONS, MAKE, PICTURES, TESTS_LOG, TOURS, TOURS_LOG, UNNAMED, WINDOW_TESTS,
-    WORKTREE, WORKTREES,
+    CARGO, DESCRIPTIONS, MAKE, PICTURES, ROUNDED_BY, TESTS_LOG, TOURS, TOURS_LOG, UNNAMED,
+    WINDOW_TESTS, WORKTREE, WORKTREES,
 };
 use crate::text::{
     MSG_RECORDED, MSG_RECORD_DESCRIPTIONS_DIFFER, MSG_RECORD_DESCRIPTIONS_SAME, MSG_RECORD_FAILED,
@@ -91,8 +92,8 @@ fn is_recorded(command: &mut Command, log: &Path) -> std::io::Result<bool> {
 }
 
 /// Two records held to each other: each test's descriptions and engine requests byte for byte, the lights apart,
-/// since they follow playback in real time; each stop's picture byte for byte, two records of one commit differing in
-/// a few pictures of the Roll, which are looked at where they differ. It fails only where descriptions differ.
+/// since they follow playback in real time; each look's picture by its colors, two records of one commit differing in
+/// the few pictures of something playing, which are looked at where they differ. It fails only where descriptions differ.
 pub(crate) fn compare_records(arguments: &[String]) -> ExitCode {
     let [before, after] = arguments else {
         return ExitCode::from(MISUSED);
@@ -133,7 +134,7 @@ pub(crate) fn compare_records(arguments: &[String]) -> ExitCode {
     );
     for picture in old.union(&new) {
         let read = |record: &Path| fs::read(record.join(PICTURES).join(picture)).ok();
-        if read(before) != read(after) {
+        if !is_same_picture(read(before), read(after)) {
             let shown = picture.display().to_string();
             println!(
                 "{}",
@@ -147,6 +148,23 @@ pub(crate) fn compare_records(arguments: &[String]) -> ExitCode {
     }
     println!("{MSG_RECORD_DESCRIPTIONS_SAME}");
     ExitCode::SUCCESS
+}
+
+/// Whether both records hold a picture and it shows the same in both: as large, no pixel's red, green, blue or opacity
+/// further apart than the web engine's own rounding of a color.
+fn is_same_picture(before: Option<Vec<u8>>, after: Option<Vec<u8>>) -> bool {
+    let (Some(before), Some(after)) = (before, after) else {
+        return false;
+    };
+    if before == after {
+        return true;
+    }
+    let (Ok(before), Ok(after)) = (Pixmap::decode_png(&before), Pixmap::decode_png(&after)) else {
+        return false;
+    };
+    let is_same_size = before.width() == after.width() && before.height() == after.height();
+    let mut shades = before.data().iter().zip(after.data());
+    is_same_size && shades.all(|(before, after)| before.abs_diff(*after) <= ROUNDED_BY)
 }
 
 /// A message filled with a record's counts of tests and of pictures.
@@ -199,4 +217,35 @@ fn pictures(folder: &Path) -> BTreeSet<PathBuf> {
                 .map(move |stop| Path::new(&tour).join(stop))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use resvg::tiny_skia::Color;
+
+    use super::*;
+
+    /// A glass's tint.
+    const TINT: [u8; 3] = [162, 213, 200];
+    const SIDE: u32 = 4;
+
+    /// A picture of one color, as a record holds it.
+    fn picture(side: u32, color: [u8; TINT.len()]) -> Option<Vec<u8>> {
+        let [red, green, blue] = color;
+        let mut pixels = Pixmap::new(side, side)?;
+        pixels.fill(Color::from_rgba8(red, green, blue, u8::MAX));
+        pixels.encode_png().ok()
+    }
+
+    #[test]
+    fn a_picture_whose_colors_the_web_engine_rounds_otherwise_shows_the_same_and_any_other_differs()
+    {
+        let [red, green, blue] = TINT;
+        let rounded = [red, green - ROUNDED_BY, blue - ROUNDED_BY];
+        let darker = [red, green - ROUNDED_BY - 1, blue];
+        assert!(is_same_picture(picture(SIDE, TINT), picture(SIDE, rounded)));
+        for other in [picture(SIDE, darker), picture(SIDE + 1, TINT), None] {
+            assert!(!is_same_picture(picture(SIDE, TINT), other));
+        }
+    }
 }

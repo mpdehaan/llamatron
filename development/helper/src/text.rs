@@ -38,8 +38,8 @@ pub(crate) const MSG_CHECK_LINT_LIMITS: &str =
     "No crate's clippy.toml limits raised since the last commit, or NEWER's \
 against OLDER.";
 pub(crate) const MSG_CHECK_MAIN_PATHS: &str =
-    "The window's main paths walked on every commit to the window: their test \
-never ignored or filtered, every step of the walk kept, and the commit check running it.";
+    "The window's main paths walked on every commit to the window: their tests \
+never ignored or filtered, every step of the walks kept, and the commit check running them.";
 pub(crate) const MSG_NO_ARGUMENTS: &str = "";
 pub(crate) const MSG_CHECK_NAMED_VALUES_ARGUMENTS: &str = "[--everything] [FILE ...]";
 pub(crate) const MSG_CHECK_NAMED_VALUES: &str =
@@ -136,9 +136,9 @@ a tour; never committed.";
 pub(crate) const MSG_COMPARE_RECORDS_ARGUMENTS: &str = "BEFORE AFTER";
 pub(crate) const MSG_COMPARE_RECORDS: &str =
     "Two records of record-window held to each other: each test's descriptions and \
-engine requests byte for byte, its lights apart, since they follow playback in real time; each stop's picture byte \
-for byte, listed where it differs, as two records of one commit differ in a few pictures of the Roll. It fails only \
-where descriptions differ.";
+engine requests byte for byte, its lights apart, since they follow playback in real time; each look's picture by its \
+colors, but for the web engine's own rounding of them, listed where it differs, as two records of one commit differ in \
+the few pictures of something playing. It fails only where descriptions differ.";
 pub(crate) const MSG_RECORD_FAILED: &str = "the tests failed: {file}";
 pub(crate) const MSG_RECORDED: &str = "recorded: {count} tests, {total} pictures";
 pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {name}";

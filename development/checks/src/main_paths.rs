@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that the window's main paths are walked on every commit to the window: the walk's test stands in the
-//! tour's file, a test, never ignored; the walk reads no filter (the tour's `TOUR_PAGES`, or any variable of the
-//! environment); the walk keeps every one of its steps; and the commit check runs the test by its name and fails where
-//! it did not pass. Each step's paths come from what the window offers, walked by the test itself.
+//! The check that the window's main paths are walked on every commit to the window: each walk's test stands in the
+//! tour's file, a test, never ignored; the walks read no filter (the tour's `TOUR_PAGES`, or any variable of the
+//! environment); the walks keep every one of their steps; and the commit check runs each test by its name and fails
+//! where one did not pass. Each step's paths come from what the window offers, walked by the tests themselves.
 //!
 //! It takes no arguments. It prints each thing missing, and fails where it prints any.
 
@@ -13,10 +13,10 @@ use std::process::ExitCode;
 
 use syn::{Item, ItemFn};
 
-use crate::rust_names::{IGNORE, MAIN_PATHS_STEPS, MAIN_PATHS_TEST, MAIN_PATHS_WALK, TEST};
+use crate::rust_names::{IGNORE, MAIN_PATHS_STEPS, MAIN_PATHS_TESTS, MAIN_PATHS_WALKS, TEST};
 use crate::{FAILED, REPORTED, UNPARSED, UNREADABLE};
 
-/// The tour's file holding the test, the walk's file, the commit check's script, the development targets' file, and
+/// The tour's file holding the tests, the walks' file, the commit check's script, the development targets' file, and
 /// the target that walks the main paths alone.
 const TOUR: &str = "src/ux/tauri/tests/end_to_end/tour.rs";
 const WALK: &str = "src/ux/tauri/tests/end_to_end/main_paths.rs";
@@ -33,14 +33,14 @@ const TARGET_MARK: char = ':';
 /// What each problem says, after the file it is in and before the name it is about.
 const NO_TEST: &str = "no test";
 const IGNORED: &str = "is ignored or no test:";
-const NOT_WALKED: &str = "the test does not walk";
+const NOT_WALKED: &str = "no test walks";
 const NO_WALK: &str = "no walk";
 const NOT_RUN: &str = "the commit check does not run";
 const NOT_NAMED: &str = "the target does not name";
 const STEP_GONE: &str = "the step is gone:";
 const WAY_GONE: &str = "the way in is gone:";
-const FILTERED: &str = "the walk reads";
-/// The walk's own ways in, by the place they are listed, each of which it must try.
+const FILTERED: &str = "a walk reads";
+/// The walks' own ways in, by the place they are listed, each of which they must try.
 const WAYS: [&str; 3] = ["UiWayIn::DoubleClick", "UiWayIn::Enter", "UiWayIn::Jump"];
 
 /// The function of a file named so.
@@ -71,23 +71,24 @@ struct Texts {
 fn problems(texts: &Texts) -> Result<Vec<String>, String> {
     let tree = syn::parse_file(&texts.tour).map_err(|_| format!("{TOUR} {UNPARSED}"))?;
     let walk_tree = syn::parse_file(&texts.walk).map_err(|_| format!("{WALK} {UNPARSED}"))?;
-    let test = function(&tree, MAIN_PATHS_TEST);
     let walk = texts.walk.as_str();
     let calls = |name: &str| walk.matches(&format!("{name}{CALL_MARK}")).count();
-    let is_ignored = test.is_some_and(|test| has_mark(test, IGNORE) || !has_mark(test, TEST));
-    let is_target_named = texts.targets.contains(MAIN_PATHS_TEST)
-        && texts.targets.contains(&format!("{TARGET}{TARGET_MARK}"));
-    let is_walked = texts.tour.contains(MAIN_PATHS_WALK);
-    let has_walk = function(&walk_tree, MAIN_PATHS_WALK).is_some();
+    let has_target = texts.targets.contains(&format!("{TARGET}{TARGET_MARK}"));
     let is_run = texts.script.contains(TARGET);
-    let mut wrong = vec![
-        (test.is_none(), TOUR, NO_TEST, MAIN_PATHS_TEST),
-        (is_ignored, TOUR, IGNORED, MAIN_PATHS_TEST),
-        (!is_walked, TOUR, NOT_WALKED, MAIN_PATHS_WALK),
-        (!has_walk, WALK, NO_WALK, MAIN_PATHS_WALK),
-        (!is_run, CHECK_SCRIPT, NOT_RUN, TARGET),
-        (!is_target_named, TARGETS, NOT_NAMED, MAIN_PATHS_TEST),
-    ];
+    let mut wrong = vec![(!is_run, CHECK_SCRIPT, NOT_RUN, TARGET)];
+    for name in MAIN_PATHS_TESTS {
+        let test = function(&tree, name);
+        let is_ignored = test.is_some_and(|test| has_mark(test, IGNORE) || !has_mark(test, TEST));
+        let is_target_named = has_target && texts.targets.contains(name);
+        wrong.push((test.is_none(), TOUR, NO_TEST, name));
+        wrong.push((is_ignored, TOUR, IGNORED, name));
+        wrong.push((!is_target_named, TARGETS, NOT_NAMED, name));
+    }
+    for name in MAIN_PATHS_WALKS {
+        let is_walked = texts.tour.contains(&format!("{name}{CALL_MARK}"));
+        wrong.push((!is_walked, TOUR, NOT_WALKED, name));
+        wrong.push((function(&walk_tree, name).is_none(), WALK, NO_WALK, name));
+    }
     for step in MAIN_PATHS_STEPS {
         wrong.push((calls(step) < DEFINED_AND_CALLED, WALK, STEP_GONE, step));
     }
@@ -138,11 +139,17 @@ mod tests {
             .iter()
             .map(|step| format!("fn {step}() {{}} fn x() {{ {step}(); }}\n"))
             .collect();
+        let tests = MAIN_PATHS_TESTS.iter().zip(MAIN_PATHS_WALKS);
+        let tour = tests.map(|(test, walk)| format!("#[test]\nfn {test}() {{ {walk}(); }}\n"));
+        let walks = MAIN_PATHS_WALKS.map(|walk| format!("fn {walk}() {{ {} }}\n", WAYS.join("; ")));
         Texts {
-            tour: format!("#[test]\nfn {MAIN_PATHS_TEST}() {{ {MAIN_PATHS_WALK}(); }}"),
-            walk: format!("fn {MAIN_PATHS_WALK}() {{ {} }}\n{steps}", WAYS.join("; ")),
+            tour: tour.collect(),
+            walk: walks.concat() + &steps,
             script: format!("make -f {TARGETS} {TARGET}"),
-            targets: format!("{TARGET}: x\n\tcargo test -- --exact tour::{MAIN_PATHS_TEST}"),
+            targets: format!(
+                "{TARGET}: x\n\tcargo test -- {}",
+                MAIN_PATHS_TESTS.join(" ")
+            ),
         }
     }
 
@@ -152,14 +159,20 @@ mod tests {
     }
 
     #[test]
-    fn an_ignored_test_a_step_or_way_gone_a_filter_read_or_a_check_not_running_it_fail() {
+    fn a_test_ignored_walking_nothing_or_not_run_a_step_or_way_gone_or_a_filter_read_fail() {
         let filtered = format!(
             "{} fn y() {{ std::env::var(\"TOUR_PAGES\"); }}",
             whole().walk
         );
         let changed = [
             Texts {
-                tour: whole().tour.replace("#[test]", "#[test]\n#[ignore]"),
+                tour: whole().tour.replacen("#[test]", "#[test]\n#[ignore]", 1),
+                ..whole()
+            },
+            Texts {
+                tour: whole()
+                    .tour
+                    .replace(&format!("{}();", MAIN_PATHS_WALKS[0]), ""),
                 ..whole()
             },
             Texts {
@@ -181,15 +194,17 @@ mod tests {
                 ..whole()
             },
             Texts {
-                targets: String::new(),
+                targets: whole().targets.replace(MAIN_PATHS_TESTS[0], ""),
                 ..whole()
             },
         ];
         for texts in changed {
             assert!(
                 !problems(&texts).unwrap_or_default().is_empty(),
-                "{}",
-                texts.walk
+                "{}\n{}\n{}",
+                texts.tour,
+                texts.walk,
+                texts.targets
             );
         }
     }

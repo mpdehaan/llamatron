@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{BOOTING, DOWN, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
-use crate::tour::{picture_path, UiTour};
+use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageDoor};
 
 /// A key pressed to bring the box back: any key does.
@@ -104,7 +104,7 @@ pub(crate) fn the_power_button_plays_the_shutdown_and_a_click_or_a_key_brings_th
         picture_at(tour.door(), SHUTTING_DOWN, time);
     }
     the_box_ends_off_and_stays_off(tour);
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(OFF) });
+    tour.picture_named(OFF);
     the_box_comes_back_as_before(
         tour,
         cell,
@@ -142,7 +142,7 @@ fn the_box_comes_back_as_before(tour: &mut UiTour, wake: &str, step: &UiDoorStep
 /// A picture of the boot stopped at a time, named by what the boot does and the time; what the boot then does.
 fn picture_at(door: &mut UiPageDoor, name: &str, time: u32) -> UiBootReport {
     let report: UiBootReport = door.ask(&UiDoorStep::BootAt { time });
-    let _: String =
-        door.ask(&UiDoorStep::Picture { path: picture_path(&format!("{name}_{time}")) });
+    let look = format!("{name} {time}");
+    door.picture(&look, &look);
     report
 }

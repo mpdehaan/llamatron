@@ -2,18 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; the first row of
-//! each list opens its page on ENTER, which names it; the search box stands still from mode to mode, alone in its row;
+//! each kind of page a list opens opens it on ENTER, which names it; the search box stands still from mode to mode, alone in its row;
 //! a click on a group's heading folds it; the list keeps its cursor in view as it moves down; a pattern dragged over
 //! another group's heading outlines the heading.
 
+use std::collections::BTreeSet;
+
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_ux::description::sidebar::MODES_A_ROW;
+use llamatron_ux::testing::UiDescriptionReader;
+use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, RIGHT, SINGLE_CLICK, UNDO, UP};
 use crate::menus::longest_name;
-use crate::tour::UiTour;
+use crate::tour::{kind_of, UiTour};
 use crate::{UiDoorStep, UiPageBox};
 
 /// The sidebar's heading, its rows' words, how many group headings stand above its first row, the boxes of its
@@ -45,6 +49,8 @@ const WHOLE_PIXEL: f64 = 1.0;
 /// the window's least size.
 const GROOVES: &str = "Grooves";
 const ADDED_ITEMS: usize = 24;
+/// A factory groove whose every second cell is late.
+const SWINGING_GROOVE: &str = "8th swing 58";
 
 /// The words of the glass's cursor and of the sidebar's, whether the glass's is in view inside the area it scrolls in,
 /// whether the sidebar's row is in view inside the list's area, what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
@@ -78,7 +84,7 @@ pub(crate) fn choose_mode(tour: &mut UiTour, title: &str) -> Vec<String> {
     click_mode(tour, &hint.unwrap_or_default()).rows
 }
 
-pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_first_row_opens_its_page(
+pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_rows_open_their_pages(
     tour: &mut UiTour,
 ) {
     let mut first_box = None;
@@ -97,16 +103,43 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_fi
             format!("{hint} shows {} rows", shown.rows.len()),
         );
         the_filter_box_stands_still_alone_in_its_row(tour, &shown, &mut first_box);
-        if let Some(row) = shown.rows.first() {
-            the_first_row_opens_its_page_on_enter(tour, &title, row);
+        for row in first_row_of_each_kind_of_page(&title) {
+            a_row_opens_its_page_on_enter(tour, &title, &row);
             click_mode(tour, &hint);
         }
     }
 }
 
-/// A list's first row clicked and ENTER pressed: the row's own page, walked, which names it; every other row opens the
-/// page of its kind, which the window's tests hold.
-fn the_first_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &str) {
+/// The first row of each kind of page a mode's rows open: a melodic pattern's and a kit pattern's, which show other
+/// tabs. Each by the words the list shows.
+fn first_row_of_each_kind_of_page(mode: &str) -> Vec<String> {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(mode);
+    let mut rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let mut kinds = BTreeSet::new();
+    rows.retain(|row| {
+        row.is_item() && {
+            reader.click(row.name(), UiClickCount::Single);
+            let caption = reader.caption().unwrap_or_default();
+            kinds.insert((kind_of(&caption), crate::tab_titles(&reader)))
+        }
+    });
+    rows.into_iter().filter_map(|row| row.cells.into_iter().next()).collect()
+}
+
+/// A groove that swings, its cells' amounts shown on its page, where the list's first row is no groove, all of whose
+/// amounts are 0.
+pub(crate) fn a_swinging_grooves_page_shows_its_amounts(tour: &mut UiTour) {
+    choose_mode(tour, GROOVES);
+    tour.click_row(SWINGING_GROOVE);
+    let shown = tour.stop_named("a groove's amounts");
+    tour.expect(shown.names(SWINGING_GROOVE), "the groove opens a page that does not name it");
+    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// A list's row clicked and ENTER pressed: the row's own page, walked, which names it; every other row opens a page of
+/// the same kind, which the window's tests hold.
+fn a_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &str) {
     tour.click_row(row);
     tour.press(&["Enter"]);
     let opened = tour.walk_page(&format!("{mode} {row}"));

@@ -43,7 +43,7 @@ make build-app                 # development/scripts/build_window.sh --app: the 
                                #   copied to scratch/llamatron.app (never committed), apart from make build's program
 make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (a set, --stress-table) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into
-                                     #   scratch/playwright-browsers), opening no window; a picture of each page in scratch/pictures/
+                                     #   scratch/playwright-browsers), opening no window
 make -f Makefile.dev test-boot-frames  # the boot left alone, each frame within its budget, timed alone; run by hand, never part of the check, the landing or the push
 make -f Makefile.dev test-window     # the tests that need the real window, each opening it; run only by a person, never part of the check
 make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
@@ -140,7 +140,8 @@ sh development/scripts/record_main.sh            # make -f Makefile.dev record-m
                                                  #   its check with src/target/commit-check/llamatron-helper record-window FOLDER
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
-cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
+make -f Makefile.dev test                        # every crate's tests, in the quick build, run by cargo-nextest, each test in a process
+                                                 #   of its own; test-release the same in the release build, as the push runs them
 ```
 
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
@@ -158,8 +159,8 @@ llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [-
                                                  #   the commit making a change the user asked for; the answers are one file of checksums, a
                                                  #   set's steps under its name, with each set's rendered notes whole beside it; --only TEXT
                                                  #   holds only the sets whose path holds TEXT; --print FILE prints the step's answer for one file
-llamatron-helper check-main-paths                # the window's main paths walked on every commit to the window: their test never
-                                                 #   ignored or filtered, every step of the walk present, and the commit check running it
+llamatron-helper check-main-paths                # the window's main paths walked on every commit to the window: their tests never
+                                                 #   ignored or filtered, every step of the walks present, and the commit check running them
 llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dead-code reads: by crate, the program's items nothing
                                                  #   uses and those only tests reach, from rust-analyzer's code indexes; those whose use
                                                  #   the index may miss listed apart (a trait's own item, an entry point, a Tauri command,
@@ -175,8 +176,9 @@ llamatron-helper record-window FOLDER            # the record of the window that
                                                  #   once a commit by make -f Makefile.dev record-main, and a run records its own
                                                  #   into scratch/records/ with the check's helper, never committed
 llamatron-helper compare-records BEFORE AFTER    # two records held to each other: descriptions and requests byte for byte, the
-                                                 #   lights apart; pictures byte for byte, listed where they differ (a few of the Roll
-                                                 #   differ between two records of one commit); fails only where descriptions differ
+                                                 #   lights apart; pictures by their colors, but for the web engine's own rounding of them,
+                                                 #   listed where they differ (the few of something playing differ between two records of one
+                                                 #   commit); fails only where descriptions differ
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
                                                  #   named

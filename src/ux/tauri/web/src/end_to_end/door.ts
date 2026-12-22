@@ -1421,12 +1421,13 @@ async function dropdowns(): Promise<string[]> {
     if (shownGlass() !== glass || (glass && pageText(glass)) !== before) {
       problems.push(`${label}'s dropdown changes the page`);
     }
-    // Down past the rows the dropdown shows: its cursor's row stays in view.
+    // Down past the rows the dropdown shows, each press sent without waiting for the answer to the one before, as a key
+    // held down sends them: its cursor's row stays in view. An answer applied has drawn the page and scrolled the row
+    // into view, so no frame is waited for.
     for (let row = 0; row < (shown?.rows.length ?? 0); row += 1) {
       pressKey('ArrowDown');
-      await lastAnswer;
     }
-    await painted();
+    await lastAnswer;
     const frame = document.querySelector('.dropdown')?.getBoundingClientRect();
     const cursorRow = document.querySelector('.dropdown .table-row.cursor')?.getBoundingClientRect();
     if (

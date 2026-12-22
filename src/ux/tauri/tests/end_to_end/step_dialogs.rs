@@ -9,12 +9,9 @@
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::track_half::TrackHalf;
 
-use crate::constants::{
-    CHORD_KEY, CHORD_PICTURE, DOWN, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_MAP_PICTURE,
-    KEYSWITCH_PICTURE, NOTE_PICKER_PICTURE, RENAME, UNDO,
-};
+use crate::constants::{CHORD_KEY, DOWN, KEYSWITCH_KEY, RENAME, UNDO};
 use crate::roll::drag;
-use crate::tour::{picture_path, UiTour};
+use crate::tour::UiTour;
 use crate::{UiDoorStep, UiSubwindowShown};
 
 const ENTER_KEY: &str = "Enter";
@@ -116,7 +113,7 @@ pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &
         lines.first().is_some_and(|line| line.contains(QUALITY_HEADING)),
         format!("{lines:#?}"),
     );
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(CHORD_PICTURE) });
+    tour.picture_named("the Chord dialog");
     let lines = click(tour, SECOND_QUALITY);
     let problem = format!("a click on a quality puts no cursor there: {lines:#?}");
     tour.expect(is_on_second_quality(&lines), problem);
@@ -192,7 +189,7 @@ fn a_borrow_scale_row_clicked_opens_its_flyout_which_esc_closes_alone(
         found(&lines, FLYOUT_TITLE).is_some(),
         format!("a click opens no fly-out: {lines:#?}"),
     );
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(FLYOUT_PICTURE) });
+    tour.picture_named("the Chord dialog's fly-out");
     tour.press(&[ESCAPE_KEY]);
     let is_shown = is_open(tour, CHORD_TITLE);
     tour.expect(is_shown, "ESC on the fly-out closes the Chord dialog");
@@ -209,7 +206,7 @@ fn the_keyswitch_dialog_takes_a_click_and_enter(tour: &mut UiTour) {
     let Some((slot, _)) = flipped_on_by_a_click(tour, &lines, SLOT) else {
         return;
     };
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_PICTURE) });
+    tour.picture_named("the Keyswitch dialog");
     tour.press(&[ENTER_KEY]);
     let is_shown = is_open(tour, KEYSWITCH_TITLE);
     tour.expect(!is_shown, "ENTER leaves the Keyswitch dialog open");
@@ -249,13 +246,13 @@ pub(crate) fn the_instrument_pages_keyswitch_map_opens_with_its_note_picker(tour
     let problem =
         format!("the first slot draws other than none for its name and its note: {lines:#?}");
     tour.expect(nones == NAME_AND_NOTE, problem);
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_MAP_PICTURE) });
+    tour.picture_named("the Keyswitch Map");
     the_maps_name_box_leaves_its_height_as_it_was(tour);
     tour.press(&[ENTER_KEY]);
     let lines = click(tour, CORNER);
     let has_picker = found(&lines, NOTE_PICKER_TITLE).is_some();
     tour.expect(has_picker, format!("ENTER opens no note picker: {lines:#?}"));
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(NOTE_PICKER_PICTURE) });
+    tour.picture_named("the Keyswitch Map's note picker");
     tour.press(&[ESCAPE_KEY]);
     let is_shown = is_open(tour, KEYSWITCH_MAP_TITLE);
     tour.expect(is_shown, "ESC on the note picker closes the map");

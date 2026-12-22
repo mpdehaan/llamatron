@@ -11,13 +11,8 @@ pub(crate) const BUILT_PAGE: &str = "web/dist";
 /// variable that tells it so.
 pub(crate) const BROWSERS: &str = "../../../scratch/playwright-browsers";
 pub(crate) const BROWSERS_VARIABLE: &str = "PLAYWRIGHT_BROWSERS_PATH";
-/// Where each page's picture is saved, in the scratch folder, never committed, and its kind of file.
-pub(crate) const PICTURES: &str = "../../../scratch/pictures";
+/// The kind of file a picture is saved as.
 pub(crate) const PICTURE_EXTENSION: &str = "png";
-/// The keys list's picture's name.
-pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
-/// The picture's name of a choice field's dropdown open.
-pub(crate) const DROPDOWN_PICTURE: &str = "dropdown";
 /// The names the Roll's, the Grid's and the Kit's pictures on every glass color start with.
 pub(crate) const ROLL_PICTURES: &str = "roll";
 pub(crate) const GRID_PICTURES: &str = "grid";
@@ -78,12 +73,6 @@ pub(crate) const JUMP: &str = "j";
 pub(crate) const INSERT: &str = "i";
 pub(crate) const COPY: &str = "c";
 pub(crate) const PASTE: &str = "v";
-/// The pictures of the Chord dialog, its fly-out, the Keyswitch dialog, the Keyswitch Map and the map's note picker.
-pub(crate) const CHORD_PICTURE: &str = "chord_dialog";
-pub(crate) const FLYOUT_PICTURE: &str = "chord_dialog_flyout";
-pub(crate) const KEYSWITCH_PICTURE: &str = "keyswitch_dialog";
-pub(crate) const KEYSWITCH_MAP_PICTURE: &str = "keyswitch_map";
-pub(crate) const NOTE_PICKER_PICTURE: &str = "keyswitch_map_note_picker";
 
 /// The page's call that asks what the window shows.
 pub(crate) const DESCRIBE_CALL: &str = "describe";

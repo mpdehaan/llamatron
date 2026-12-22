@@ -33,6 +33,9 @@ pub(crate) const WINDOW_TESTS: [&str; 16] = [
 /// The tours beside the main paths, as the integration tests run them.
 pub(crate) const MAKE: &str = "make";
 pub(crate) const TOURS: [&str; 4] = ["-f", "Makefile.dev", "test-main-paths", "WINDOW_FILTER="];
+/// How far apart the web engine draws one color from run to run, in steps of a pixel's red, green and blue: it rounds a
+/// tinted area's colors up in one run and down in the next.
+pub(crate) const ROUNDED_BY: u8 = 1;
 /// The file of the threads with no name, whose entries interleave from run to run.
 pub(crate) const UNNAMED: &str = "unnamed.jsonl";
 /// What a path in a description holds when the code ran in a worktree, up to the worktree's own name, and what the

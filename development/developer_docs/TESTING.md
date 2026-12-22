@@ -179,20 +179,23 @@ The application's tests press keys and make clicks as a person does, and read
 what the page then shows. The tests in `src/ux/` do this through one
 shared reader of the page's description. The end-to-end tests
 (`src/ux/tauri/tests/end_to_end/`) run the real page in a headless web engine:
-the main paths a person takes, and the tours, which stop on every page, tab
-and dialog and check the layout rules at each stop (text inside its lines,
-nothing cut, the cursor visible). Four of them walk Arrange by the arrows on
-every set and demo, each taking every fourth set found in their folders, so
-that a set added later is walked too.
+the main paths a person takes, walked by four tests side by side, and the
+tours, which stop on every page, tab and dialog and check the layout rules at
+each stop (text inside its lines, nothing cut, the cursor visible). Four of the
+tours walk Arrange by the arrows on every set and demo, each taking every
+fourth set found in their folders, so that a set added later is walked too.
 
 `llamatron-helper record-window FOLDER` records the application: each of
 those tests' lights and requests, and a picture of each look the tours
-stop at, once a tour. It builds the tests as the commit check does, so the check's build
-serves it. `make -f Makefile.dev record-main` records main's newest commit
-once, into `scratch/records/main_<commit>`, in the worktree kept at main.
-`llamatron-helper compare-records BEFORE AFTER` holds two records to each
+stop at, once a tour, named by what it shows. No other run of the tours saves
+a picture. The record builds the tests as the commit check does, so the check's
+build serves it. `make -f Makefile.dev record-main` records main's newest
+commit once, into `scratch/records/main_<commit>`, in the worktree kept at
+main. `llamatron-helper compare-records BEFORE AFTER` holds two records to each
 other, so that a change meant to leave what a person sees alone can be shown
-to do so.
+to do so. It passes over the web engine's own rounding of a color, one step of
+255 up in one run and down in the next. A picture of something playing, such as
+Arrange while a song plays, differs from one record to the next.
 
 ## Screenshots
 

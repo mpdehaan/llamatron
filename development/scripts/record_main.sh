@@ -6,9 +6,9 @@
 # What it does: makes the record of the window of main's newest commit once, into scratch/records/main_<commit> in
 # the repository's own folder, so that every work lane holds its own record to one record of main, made once for each
 # commit of main. It records in the one worktree kept at main, scratch/worktrees/before (made the first time, its
-# page's packages installed), brought to main's newest commit, with that worktree's llamatron-helper built in the check's profile (commit-check), which
-# shares its build with the record's tests. A record of the commit already made is left as it is; a record that fails
-# leaves nothing under the commit's name, so that the next run makes it again.
+# page's packages installed), brought to main's newest commit, with that worktree's llamatron-helper, built with every
+# test program of the record as the commit check builds them (commit-check). A record of the commit already made is left
+# as it is; a record that fails leaves nothing under the commit's name, so that the next run makes it again.
 #
 #     sh development/scripts/record_main.sh
 #
@@ -36,7 +36,12 @@ page="$tree/src/ux/tauri/web"
 if ! npm --prefix "$page" ls --silent >/dev/null 2>&1; then
     npm --prefix "$page" ci --no-audit --no-fund --loglevel=error
 fi
-cargo build --manifest-path "$tree/src/Cargo.toml" --profile commit-check --quiet -p llamatron-helper
+# The page first, which the window's program embeds, then every crate and every test program in one build, with the
+# features the check and the record build them with: the helper built alone has other features, so that every crate it
+# uses would be compiled a second time for the record.
+make -C "$tree" -s -f Makefile.dev page-for-tests
+cargo build --manifest-path "$tree/src/Cargo.toml" --workspace --all-targets --profile commit-check \
+    --features llamatron-ux-tauri/end-to-end --quiet
 making="$record.making"
 env -C "$tree" src/target/commit-check/llamatron-helper record-window "$making"
 mv "$making" "$record"

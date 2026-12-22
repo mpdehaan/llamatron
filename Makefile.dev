@@ -35,11 +35,15 @@ targets:  ## list the targets of both makefiles
 check-tools:  ## offer to install the commit check's own tools, each on a yes
 	sh development/scripts/install_check_tools.sh
 
+# Every crate's tests, run by cargo-nextest as the commit check runs them, each test in a process of its own: a process
+# exports one WAV at a time, so that tests that export WAV refuse each other in one.
+EVERY_TEST := $(CARGO) nextest run $(MANIFEST) --config-file development/scripts/nextest.toml --workspace
+
 test:  ## every crate's tests, in the quick build
-	$(CARGO) test $(MANIFEST) --workspace
+	$(EVERY_TEST)
 
 test-release:  ## every crate's tests, in the release build the push holds
-	$(CARGO) test $(MANIFEST) --workspace --release --quiet
+	$(EVERY_TEST) --release --cargo-quiet --status-level fail --final-status-level fail
 
 # The page's tests through its test door: those of the page, run headless in Playwright's WebKit, which opens no
 # window; and, ignored by the rest, those that open the real window, one at a time, run only when a person asks. Built
@@ -67,13 +71,17 @@ test-page: page-for-tests page-browser  ## the page's tests, headless in Playwri
 
 # The window's main paths, which the commit check walks on every change to the window, and with WINDOW_FILTER= given
 # empty, as the integration tests give it, the tours beside them, side by side; the check fails where any did not pass,
-# or where the main paths' test did not run. The boot's frames are timed alone, by test-boot-frames, never beside them.
-MAIN_PATHS := tour::every_main_path_opens_moves_between_and_leaves_pages
+# or where one of the main paths' tests did not run. The boot's frames are timed alone, by test-boot-frames, never beside
+# them.
+MAIN_PATHS := tour::every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange \
+	tour::every_region_of_the_window_is_reached_by_the_arrows_alone \
+	tour::a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size \
+	tour::a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs
 WINDOW_FILTER := $(MAIN_PATHS)
 BOOT_FRAMES := tour::the_boot_left_alone_draws_each_frame_within_its_budget
 test-main-paths: page-for-tests page-browser  ## the window's main paths, every way a person opens, moves between and leaves pages; its tours too with WINDOW_FILTER=
-	$(WINDOW_TESTS) $(WINDOW_FILTER) -- --skip $(BOOT_FRAMES) | tee scratch/main_paths.log
-	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
+	$(WINDOW_TESTS) -- $(WINDOW_FILTER) --skip $(BOOT_FRAMES) | tee scratch/main_paths.log
+	for path in $(MAIN_PATHS); do grep -q "test $$path ... ok" scratch/main_paths.log || exit 1; done
 	grep -q "test result: ok" scratch/main_paths.log
 
 # The boot left alone, each of its frames within its budget of the page's own time between frames, which anything

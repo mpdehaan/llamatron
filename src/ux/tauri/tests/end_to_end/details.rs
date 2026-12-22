@@ -22,12 +22,10 @@ use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{
-    DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, ENTER, INSTRUMENT_PAGE, LEFT, RIGHT, UNDO, UP,
-};
+use crate::constants::{DOUBLE_CLICK, DOWN, ENTER, INSTRUMENT_PAGE, LEFT, RIGHT, UNDO, UP};
 use crate::dialog_tabs::problems_of_rule;
 use crate::lists::UiSidebarShown;
-use crate::tour::{picture_path, UiTour};
+use crate::tour::UiTour;
 use crate::window::UiShown;
 use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
 
@@ -196,31 +194,42 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
     tour.at_least_size(|tour| {
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
         let mut overflowing = 0;
-        for (half, page) in tabs {
-            let tab = show_page_and_tab(tour, track, *half, page);
+        check_each_tab(tour, track, tabs, |tour, _, page| {
+            let tab = show_tab(tour, page);
             let scrolled: UiMarkScroll = tour.ask(&down);
             tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
             if scrolled.overflows {
                 overflowing += 1;
             }
-        }
+        });
         tour.expect(overflowing > 0, "no tab stands past the glass at the largest type");
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
     if let Some((half, first)) = tabs.first() {
-        show_page_and_tab(tour, track, *half, first);
+        tour.open_track_page(track, *half);
+        show_tab(tour, first);
     }
 }
 
-/// A track's page of a half of its header opened from Arrange and the tab a description of it stands on clicked, so
-/// that the page shows that tab; the tab's title.
-fn show_page_and_tab(
+/// Each tab of a track's pages checked in turn, given its page's half of the track's header and its description, the
+/// page of each half opened from Arrange before the first of its tabs.
+fn check_each_tab(
     tour: &mut UiTour,
     track: &str,
-    half: TrackHalf,
-    page: &UiDetailsDescription,
-) -> String {
-    tour.open_track_page(track, half);
+    tabs: &[(TrackHalf, UiDetailsDescription)],
+    mut check: impl FnMut(&mut UiTour, TrackHalf, &UiDetailsDescription),
+) {
+    let mut opened = None;
+    for (half, page) in tabs {
+        if opened.replace(*half) != Some(*half) {
+            tour.open_track_page(track, *half);
+        }
+        check(tour, *half, page);
+    }
+}
+
+/// The tab a description of the page shown stands on clicked, so that the page shows that tab; the tab's title.
+fn show_tab(tour: &mut UiTour, page: &UiDetailsDescription) -> String {
     let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
     tour.click(&tab);
     tab
@@ -385,10 +394,10 @@ fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     tour.expect(to_the_last.iter().all(|row| !row.more_after), format!("{to_the_last:#?}"));
     let back_again = move_columns(tour, -CHEVRON_CLICKS);
     tour.expect(back_again.iter().all(|row| !row.more_before), format!("{back_again:#?}"));
-    // A click on Restart, a choice field, opens its dropdown too, whose picture is saved; ESC closes it, the cursor
+    // A click on Restart, a choice field, opens its dropdown too, pictured; ESC closes it, the cursor
     // staying on the field.
     tour.click("Restart");
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(DROPDOWN_PICTURE) });
+    tour.picture_named("a choice field's dropdown at the least size");
     tour.press(&["Escape"]);
     tour.press(&[RIGHT; COLUMNS_BEFORE_THE_LAST]);
     let cursor: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
@@ -431,8 +440,8 @@ fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_he
     tabs: &[(TrackHalf, UiDetailsDescription)],
 ) {
     let mut heights: BTreeMap<String, Option<f64>> = BTreeMap::new();
-    for (half, page) in tabs {
-        let tab = show_page_and_tab(tour, track, *half, page);
+    check_each_tab(tour, track, tabs, |tour, half, page| {
+        let tab = show_tab(tour, page);
         let shown = tour.stop().shown;
         let shows_rows = first_words(page).is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
@@ -443,7 +452,7 @@ fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_he
             .zip(height)
             .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
         tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its page's {first:?}"));
-    }
+    });
 }
 
 /// The first words a tab shows of its own: its first field's label, its table's first heading, its list's first row

@@ -31,6 +31,8 @@ mod main_paths;
 #[cfg(test)]
 mod menus;
 #[cfg(test)]
+mod pictures;
+#[cfg(test)]
 mod roll;
 #[cfg(test)]
 mod step_dialogs;
@@ -69,6 +71,8 @@ use tauri::{App, Manager, WebviewWindow};
 use crate::constants::{
     BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE, PICTURES_WINDOW,
 };
+#[cfg(test)]
+use crate::pictures::UiPictures;
 
 /// The window program's configuration, which declares the window's least size.
 const WINDOW_CONFIG: &str = include_str!("../../tauri.conf.json");
@@ -436,6 +440,7 @@ pub struct UiPageDoor {
     answers: Lines<BufReader<ChildStdout>>,
     calls: Option<UiCallAnswerer>,
     quits: usize,
+    pictures: UiPictures,
 }
 
 #[cfg(test)]
@@ -482,7 +487,8 @@ impl UiPageDoor {
             .expect("the program starts");
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
-        UiPageDoor { program, steps, answers, calls, quits: 0 }
+        let pictures = UiPictures::from_environment();
+        UiPageDoor { program, steps, answers, calls, quits: 0, pictures }
     }
 
     /// A line written to the page.
@@ -526,6 +532,14 @@ impl UiPageDoor {
         let keys: Vec<String> = keys.iter().map(|key| (*key).to_string()).collect();
         let count = u32::try_from(keys.len()).expect("a few keys");
         self.ask(&UiDoorStep::Press { keys, count })
+    }
+
+    /// The page pictured as it stands, where a record of the window is being made and the test has not pictured the
+    /// look yet, under the name of what it shows.
+    pub fn picture(&mut self, look: &str, name: &str) {
+        if let Some(path) = self.pictures.path_of_new(look, name) {
+            let _: String = self.ask(&UiDoorStep::Picture { path });
+        }
     }
 
     /// The page's answer to one step.

@@ -2,25 +2,23 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The main paths a person takes through the window, each done as a person does it and held by what then shows,
-//! walked whole on every run: no filter narrows it, and the commit check runs it on every change to the window and
-//! fails where it did not run (`development/scripts/check_before_commit.sh`, the helper's `check-main-paths`). Its
-//! paths come from what the window offers: Arrange's first track, scene and clip, each opened by a double-click, by
-//! ENTER and by J where J applies there, a clip's pattern by J from the clip's page, a step of its Grid edited by
-//! keys and undone; a scene inserted and deleted, a
-//! clip copied, pasted and deleted, by Arrange's keys; the first row of every sidebar
-//! mode, opened the same three ways; a track's number field stepped, cleared, typed and kept at its end; every
-//! button of the top bar but those that sound or ask the system for a file;
+//! walked whole on every run by four tests side by side (tour.rs): no filter narrows them, and the commit check runs
+//! them on every change to the window and fails where one did not run (`development/scripts/check_before_commit.sh`,
+//! the helper's `check-main-paths`). Their paths come from what the window offers: Arrange's first track, scene and
+//! clip, each opened by a double-click, by ENTER and by J where J applies there, a clip's pattern by J from the clip's
+//! page, a step of its Grid edited by keys and undone; a scene inserted and deleted, a clip copied, pasted and deleted,
+//! by Arrange's keys; the first row of every sidebar mode, opened the same three ways; a track's number field stepped,
+//! cleared, typed and kept at its end; every button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
-//! button holding the web engine's focus;
-//! the keys list opened and closed, Help's two tabs whole at the least size and a large one, its keys list reached
-//! whole by its chevrons at the least size; the top bar's parts leaving in their order as the window narrows, the rest
-//! whole at the least size, and the arrows along it there reaching only the buttons it shows; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
-//! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
-//! opened.
+//! button holding the web engine's focus; the keys list opened and closed, Help's two tabs whole at the least size and
+//! a large one, its keys list reached whole by its chevrons at the least size; the top bar's parts leaving in their
+//! order as the window narrows, the rest whole at the least size, and the arrows along it there reaching only the
+//! buttons it shows; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to
+//! Arrange, in turn, back to Arrange; Arrange must open a track again after each button and dialog. Every kind of page
+//! Arrange and the sidebar lead to must have been opened.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
@@ -52,7 +50,7 @@ use crate::constants::{
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::UiCursorWords;
-use crate::tour::{UiTour, STEPS_TAB};
+use crate::tour::{kind_of, UiTour, STEPS_TAB};
 use crate::window::{UiStopReport, UiTopBarShown};
 use crate::{least_window, UiDoorStep};
 
@@ -81,8 +79,6 @@ fn help_sizes() -> Vec<(u32, u32)> {
     vec![least_window(), PICTURES_WINDOW]
 }
 
-/// Where Help's pictures are saved, in the top folder's scratch folder, for a person to look at.
-const HELP_PICTURES: &str = "../../../scratch/pattern_pictures";
 /// The tabs of a pattern's page that draw the piano roll and show its settings.
 const ROLL_TAB: &str = "Roll";
 const DETAILS_TAB: &str = "Details";
@@ -102,17 +98,13 @@ const LARGER_PATTERN_WINDOWS: [(u32, u32); 3] = [PICTURES_WINDOW, LARGE_WINDOW, 
 /// The keys that make the glass's type a size smaller and a size larger, by the web engine's names.
 const SMALLER_TYPE: &str = "Control+-";
 const LARGER_TYPE: &str = "Control+=";
-/// The pictures of a pattern's Grid tab, of its Accidental's picker open under a cell, and of F1's keys list over it.
-const GRID_PICTURE: &str = "pattern_grid.png";
-const CHOICES_PICTURE: &str = "pattern_grid_choices.png";
-const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid.png";
 /// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
 const CUT_RULE: &str = "16:";
 /// The keys that choose the second and third of the sidebar's modes, and a digit typed into a number field.
 const SECOND_MODE: &str = "Control+l";
 const THIRD_MODE: &str = "Control+m";
 const TYPED_DIGIT: &str = "3";
-/// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open and Import
+/// The top bar's buttons these walks never press: those that sound (no test plays through the speakers); Open and Import
 /// MIDI, which show the system's chooser of files, a window of its own; and Power, which switches the box off and has a
 /// walk of its own (boot.rs).
 const NEVER_PRESSED: [Command; 6] = [
@@ -140,6 +132,13 @@ struct UiMainPaths<'a> {
     tour: &'a mut UiTour,
     kinds: BTreeSet<String>,
     is_left_by_escape: bool,
+}
+
+impl<'a> UiMainPaths<'a> {
+    /// The walk on a tour just started on Arrange, no page opened yet.
+    fn new(tour: &'a mut UiTour) -> UiMainPaths<'a> {
+        UiMainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true }
+    }
 }
 
 impl UiMainPaths<'_> {
@@ -239,12 +238,6 @@ enum UiPlace {
     Glass(UiTargetId),
     Sidebar,
 }
-/// The end of a caption's kind, before the name of what the page edits.
-const KIND_END: char = ':';
-
-fn kind_of(caption: &str) -> String {
-    caption.split(KIND_END).next().unwrap_or_default().to_string()
-}
 
 fn first_track() -> String {
     UiArrangeFirsts::from_tests_set().map(|firsts| firsts.track.name).unwrap_or_default()
@@ -316,23 +309,73 @@ fn first_track_tab() -> Option<UiDetailsDescription> {
     reader.details().cloned()
 }
 
-/// Every main path walked on a tour just started on Arrange (the test is the tour's, beside its others).
-pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
-    let mut walk = UiMainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
+/// Every kind of page Arrange, the sidebar and the top bar lead to opened by each way in and left for Arrange, with the
+/// edits, the dialogs and the lists a person meets on the way.
+pub(crate) fn open_and_leave_every_kind_of_page(tour: &mut UiTour) {
+    let mut walk = UiMainPaths::new(tour);
     the_window_opens_on_no_dialog(&mut walk);
     a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(&mut walk);
     a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(&mut walk);
-    let firsts = UiArrangeFirsts::needed(&mut walk);
+    arranges_first_track_scene_and_clip_open_by_each_way_in(&mut walk);
+    a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
+    a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
+    every_sidebar_modes_first_row_opens_by_each_way_in(&mut walk);
+    every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
+    the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
+    the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
+    the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
+    a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
+    left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
+    the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
+    every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
+}
+
+/// Every region of the window reached by the arrows alone, at the pictures' size and along the top bar at the least.
+pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
+    let mut walk = UiMainPaths::new(tour);
+    the_whole_window_is_reached_by_the_arrows_alone(&mut walk);
+    the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(&mut walk);
+    the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
+}
+
+/// A pattern's drawings, the top bar, the Instrument page's tab box and Help shown whole from the window's least size
+/// to its larger ones.
+pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
+    let mut walk = UiMainPaths::new(tour);
+    a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
+    the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
+    the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
+    helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
+    helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
+}
+
+/// A pattern edited on its Grid and its Roll and in its dialogs, by keys and by clicks, and listened to; from the
+/// starting set's pattern on, in the new set opened for it.
+pub(crate) fn edit_a_pattern_by_keys_and_clicks(tour: &mut UiTour) {
+    let mut walk = UiMainPaths::new(tour);
+    a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
+    a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(&mut walk);
+    the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
+    crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
+    walk.tour.picture_listened_to_on_every_glass(ROLL_PICTURES);
+    crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
+    crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
+    crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(walk.tour);
+}
+
+/// Arrange's first track, first scene and first clip, each opened by every way in.
+fn arranges_first_track_scene_and_clip_open_by_each_way_in(walk: &mut UiMainPaths<'_>) {
+    let firsts = UiArrangeFirsts::needed(walk);
     for thing in firsts.into_iter().flat_map(UiArrangeFirsts::every) {
         for way in WAYS_IN {
             walk.open(&thing.name, way, UiPlace::Glass(thing.target));
         }
     }
-    a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
-    a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
-    a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
-    a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(&mut walk);
-    a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
+}
+
+/// Each mode of the sidebar chosen by its icon, and its first row, where it has one, opened by every way in; Arrange
+/// still opens a track after each mode.
+fn every_sidebar_modes_first_row_opens_by_each_way_in(walk: &mut UiMainPaths<'_>) {
     for (hint, row) in sidebar_rows() {
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
         for way in WAYS_IN.into_iter().filter(|_| row.is_some()) {
@@ -340,27 +383,6 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
         }
         walk.arrange_still_opens(&hint);
     }
-    every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
-    the_whole_window_is_reached_by_the_arrows_alone(&mut walk);
-    the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(&mut walk);
-    the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
-    the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
-    the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
-    the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
-    the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
-    the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
-    helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
-    helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
-    a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
-    left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
-    the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
-    the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
-    crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
-    walk.tour.picture_listened_to_on_every_glass(ROLL_PICTURES);
-    crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
-    crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
-    crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(walk.tour);
-    every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
 /// The window opens with no dialog over it.
@@ -494,7 +516,7 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
 }
 
 /// A clip's pattern's steps edited on its Grid tab: the tab chosen puts the cursor on the steps' first row, where ]
-/// steps the cursor's step's note, and undo puts it back; the tab's picture saved, and F1's keys list's over it.
+/// steps the cursor's step's note, and undo puts it back; F1's keys list is pictured over it.
 fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
         return;
@@ -511,17 +533,15 @@ fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     let undone = shown(walk);
     walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");
     a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk);
-    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
-    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_PICTURE) });
     walk.tour.press(&[KEYS_LIST]);
-    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_KEYS_PICTURE) });
+    walk.tour.picture_named("the keys list over a pattern's Grid");
     walk.tour.press(&[KEYS_LIST]);
     walk.leave();
 }
 
 /// On a pattern's Grid tab, the cursor on the first step's Degree, which `]` gives a note so that its Accidental can be
 /// chosen: one click on the Accidental row's first cell opens its choices in a dropdown standing just under the cell,
-/// lined up with it (3373 B), its picture saved; ESC closes it, and Undo takes the note away.
+/// lined up with it (3373 B), and pictured; ESC closes it, and Undo takes the note away.
 fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[STEP_UP]);
     let label = row_label(PatternRowWords::ACCIDENTAL).to_string();
@@ -532,8 +552,7 @@ fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk: &mut UiMain
     let shown = clicked.subwindow;
     let is_under = shown.as_ref().is_some_and(|shown| shown.is_in_place && !shown.rows.is_empty());
     walk.tour.expect(is_under, format!("the Accidental's picker stands under no cell: {shown:?}"));
-    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
-    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(CHOICES_PICTURE) });
+    walk.tour.picture_named("a step's choices under its cell");
     walk.tour.press(&[ESC]);
     let closed: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour
@@ -565,12 +584,9 @@ fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<Strin
 /// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size at
 /// every type size, and in larger windows at the type's first size: the roll fills the glass (layout rule 19), no scroll
 /// box or status cuts a text (rule 16), and every text stands on the drawing's lines with the cursor's outline around
-/// its cell's value (rule 30); each picture saved for a person to look at, the window left at the pictures' size and
-/// the type size it opens with.
+/// its cell's value (rule 30); each pictured, the window left at the pictures' size and the type size it opens with.
 fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
     let (hint, patterns) = pattern_rows().unwrap_or_default();
-    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
-    let _ = std::fs::create_dir_all(&pictures);
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
     for tab in [ROLL_TAB, STEPS_TAB, KIT_TAB] {
         let has_tab = patterns.iter().any(|pattern| {
@@ -583,7 +599,7 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
         let _: String = walk.tour.ask(&UiDoorStep::Size { width: least.0, height: least.1 });
         walk.tour.press(&[SMALLER_TYPE; TYPE_SIZES.len()]);
         for percent in TYPE_SIZES {
-            hold_a_patterns_drawing(walk, (tab, &pictures), least, percent);
+            hold_a_patterns_drawing(walk, tab, least, percent);
             walk.tour.press(&[LARGER_TYPE]);
         }
         let first = TYPE_SIZES.iter().position(|each| *each == UiTypeSize::default().percent());
@@ -592,7 +608,7 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
         for (width, height) in LARGER_PATTERN_WINDOWS {
             let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
             let percent = UiTypeSize::default().percent();
-            hold_a_patterns_drawing(walk, (tab, &pictures), (width, height), percent);
+            hold_a_patterns_drawing(walk, tab, (width, height), percent);
         }
         let _: String = walk
             .tour
@@ -602,10 +618,10 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
 }
 
 /// A pattern's tab, as the window shows it at a size and a type size, held to the rules a pattern's drawings keep,
-/// its picture saved into a folder.
+/// and pictured.
 fn hold_a_patterns_drawing(
     walk: &mut UiMainPaths<'_>,
-    (tab, pictures): (&str, &Path),
+    tab: &str,
     (width, height): (u32, u32),
     percent: u16,
 ) {
@@ -617,8 +633,7 @@ fn hold_a_patterns_drawing(
         .collect();
     let at = format!("a pattern's {tab} at {width} by {height}, type {percent}%: {broken:?}");
     walk.tour.expect(broken.is_empty(), at);
-    let name = format!("pattern_{}_{width}_{percent}.png", tab.to_lowercase());
-    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
+    walk.tour.picture_named(&format!("a pattern's {tab} {width} wide type {percent}"));
 }
 
 /// The time signatures chosen on a pattern's Details for its lines' pictures, each with the grouping chosen for it
@@ -681,10 +696,8 @@ fn a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(walk: &mut UiMainP
 }
 
 /// Help, opened by F1, shows every text of its two tabs whole, the keys list and About, at the window's least size and
-/// at the pictures' size, each tab's picture saved for a person to look at, the window left at the pictures' size.
+/// at the pictures' size, each tab pictured, the window left at the pictures' size.
 fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut UiMainPaths<'_>) {
-    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
-    let _ = std::fs::create_dir_all(&pictures);
     walk.tour.press(&[KEYS_LIST]);
     for (width, height) in help_sizes() {
         let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
@@ -695,8 +708,7 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
                 report.layout_problems().iter().filter(|each| each.starts_with(CUT_RULE)).collect();
             walk.tour
                 .expect(cut.is_empty(), format!("Help's {tab} at {width} by {height}: {cut:?}"));
-            let name = format!("help_{}_{width}.png", tab.to_lowercase().replace(' ', "_"));
-            let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
+            walk.tour.picture_named(&format!("Help {tab} {width} wide"));
         }
     }
     walk.tour.press(&[ESC]);
@@ -704,8 +716,8 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
 
 /// Help's keys list at the window's least size, opened by F1, behaves as a column group's row of columns: from its
 /// first end, each click on its after-chevron moves it by one whole column until its last end, every column reached
-/// whole on the way, none ever cut at either end, and no chevron ever standing over its text; the picture of each end
-/// saved for a person to look at; ESC closes it.
+/// whole on the way, none ever cut at either end, and no chevron ever standing over its text; its last end
+/// is pictured, its first being Help as it opens; ESC closes it.
 fn helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(walk: &mut UiMainPaths<'_>) {
     walk.tour.at_least_size(helps_keys_list_is_reached_whole_by_its_chevrons);
 }
@@ -715,13 +727,9 @@ const CLICKS_TO_AN_END: i32 = 20;
 
 /// Help's keys list, in the window as it stands, the least size, reached whole by its chevrons.
 fn helps_keys_list_is_reached_whole_by_its_chevrons(tour: &mut UiTour) {
-    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
-    let (width, _) = least_window();
     tour.press(&[KEYS_LIST]);
     let mut rows: Vec<UiColumnRow> = tour.ask(&UiDoorStep::Columns { chevrons: -CLICKS_TO_AN_END });
     tour.expect(rows.len() == 1, format!("Help shows {} rows of columns", rows.len()));
-    let first = format!("help_keys_first_end_{width}.png");
-    let _: String = tour.ask(&UiDoorStep::Picture { path: pictures.join(first) });
     tour.expect(
         rows.iter().all(|row| !row.more_before && row.more_after),
         format!("Help's keys list at its first end: {rows:?}"),
@@ -737,8 +745,7 @@ fn helps_keys_list_is_reached_whole_by_its_chevrons(tour: &mut UiTour) {
         }
         rows = tour.ask(&UiDoorStep::Columns { chevrons: 1 });
     }
-    let last = format!("help_keys_last_end_{width}.png");
-    let _: String = tour.ask(&UiDoorStep::Picture { path: pictures.join(last) });
+    tour.picture_named("the keys list's last end at the least size");
     let all: BTreeSet<String> =
         rows.iter().flat_map(|row| row.columns.iter().map(|column| column.name.clone())).collect();
     let unseen: Vec<&String> = all.difference(&seen).collect();
@@ -1226,8 +1233,8 @@ fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMa
 
 /// The starting set's pattern clicked in the sidebar, the keys moved into the glass and its Roll chosen: the cursor
 /// is in the roll, on the pattern's first note, never on the tab's word, so that Space takes that note away, undone
-/// after (the user, 2026-12-14, where the cursor stood on the word "Roll" and the keys seemed to do nothing). Walked
-/// last, as it starts a new set.
+/// after (the user, 2026-12-14, where the cursor stood on the word "Roll" and the keys seemed to do nothing). What is
+/// walked after it is walked in that new set.
 fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -1328,9 +1335,9 @@ fn first_field(walk: &mut UiMainPaths<'_>) -> String {
     fields.into_iter().next().map(|(label, _)| label).unwrap_or_default()
 }
 
-/// With a scale's page open and the Patterns mode then chosen, a click on the scale's first field, its Root, ESC closing the picker it
-/// opens, and Left reach a row of the patterns, nothing but a text box typed into holding the web engine's focus at
-/// each step (the user, 2026-12-14). Arrange still opens a track after.
+/// With a scale's page open and the Patterns mode then chosen, a click on the scale's first field, ESC closing the
+/// picker where it opens one, and Left reach a row of the patterns, nothing but a text box typed into holding the web
+/// engine's focus at each step (the user, 2026-12-14). Arrange still opens a track after.
 fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
     let sidebar = crate::first_sidebar();
     let hint = |id: SidebarMode| {
@@ -1346,15 +1353,19 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
     let first = first_field(walk);
     walk.tour.click(&first);
     walk.tour.stop();
-    walk.tour.press(&[ESC]);
-    walk.tour.stop();
+    let picker: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    if picker.is_some() {
+        walk.tour.press(&[ESC]);
+        walk.tour.stop();
+    }
     walk.tour.press(&[LEFT]);
     let cursor: UiCursorWords = walk.tour.ask(&UiDoorStep::Cursor);
     walk.tour.expect(
         cursor.sidebar.is_some(),
-        "Left from the scale's first field reaches no row of the patterns",
+        format!("Left from {first}, the scale's first field, reaches no pattern: {cursor:?}"),
     );
     walk.tour.stop();
+    walk.leave();
     walk.arrange_still_opens("Left from a field after a mode was chosen");
 }
 

@@ -6,20 +6,18 @@
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
 //! rule of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was
 //! found at. On every tab of the first page of each kind each choice field's dropdown is opened and closed and each
-//! arrow pressed from each field, and the page has its picture saved for a person to look at. A record of the window
-//! pictures a look once a tour: each tab of a page walked whole, by its kind, side, tab and labels, and each stop or
-//! picture named for the state it shows; every other stop holds the rules alone. While iterating,
-//! `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names hold the words.
+//! arrow pressed from each field. A record of the window (`pictures.rs`) pictures a look once a tour: each tab of a page
+//! walked whole, by its kind, side, tab and labels, and each stop or picture named for the state it shows; every other
+//! stop, and every stop of any other run, holds the rules alone. While iterating, `TOUR_PAGES=words make -f Makefile.dev
+//! test-page` walks whole only the pages whose names hold the words.
 
 use std::collections::BTreeSet;
+use std::env;
 use std::fmt::Display;
-use std::path::PathBuf;
-use std::{env, fs};
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_model::pages::PATTERN_DRAWINGS;
-use llamatron_ux::window::constants::PICTURES_VARIABLE;
 use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
@@ -27,11 +25,10 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
 use crate::arrange::UiSetShare;
-use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS, PICTURES, PICTURE_EXTENSION};
+use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, boot, components, details, from_crate, keyboard, lists, main_paths, menus, UiDoorStep,
-    UiPageDoor,
+    arrange, boot, components, details, keyboard, lists, main_paths, menus, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -73,24 +70,21 @@ const KIND_END: char = ':';
 const KEY_JOIN: &str = "|";
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
-/// page being walked, none on Arrange; the kinds of page walked whole, the tabs checked and the looks pictured; where
-/// the tour stands, by its page and tab; what was found wrong; and the pictures taken, which number a record's
-/// pictures.
+/// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
+/// its page and tab; and what was found wrong.
 pub(crate) struct UiTour {
     door: UiPageDoor,
     baseline: UiBaseline,
     page: String,
     kinds: BTreeSet<String>,
     tabs: BTreeSet<String>,
-    looks: BTreeSet<String>,
     place: String,
     problems: Vec<String>,
-    stops: usize,
 }
 
 /// A page's kind, as its caption says it.
-fn kind_of(opened: &UiStopReport) -> String {
-    opened.covering.caption.split(KIND_END).next().unwrap_or_default().to_string()
+pub(crate) fn kind_of(caption: &str) -> String {
+    caption.split(KIND_END).next().unwrap_or_default().to_string()
 }
 
 impl UiTour {
@@ -107,11 +101,9 @@ impl UiTour {
         let first: UiStopReport = door.ask(&UiDoorStep::Stop);
         let (baseline, problems) = UiBaseline::of(&first);
         let place = ARRANGE.to_string();
-        let (kinds, tabs, looks) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+        let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
         let page = String::new();
-        let mut tour =
-            UiTour { door, baseline, page, kinds, tabs, looks, place, problems, stops: 0 };
-        fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
+        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, problems };
         tour.stop();
         tour
     }
@@ -267,10 +259,10 @@ impl UiTour {
         let shown = &report.shown;
         let tab = shown.chosen.clone();
         let look = [
-            vec![state.to_string(), kind_of(&report), tab.unwrap_or_default()],
+            vec![state.to_string(), kind_of(&report.covering.caption), tab.unwrap_or_default()],
             shown.labels.clone(),
         ];
-        self.record_picture(&look.concat().join(KEY_JOIN));
+        self.door.picture(&look.concat().join(KEY_JOIN), &self.place);
         report
     }
 
@@ -286,7 +278,7 @@ impl UiTour {
     /// the window as a whole, which hold with nothing open over the page, left to the stops.
     pub(crate) fn picture_named(&mut self, name: &str) {
         self.place = name.to_string();
-        self.record_picture(name);
+        self.door.picture(name, name);
     }
 
     /// What the page shows while it is listened to, pictured under its name on the first glass color, and on each
@@ -318,7 +310,7 @@ impl UiTour {
             format!("the cursor on {name}'s page lies outside the glass"),
         );
         if self.is_first_of_kind(name, &opened) {
-            self.walk_whole(name, &opened);
+            self.walk_whole(&opened);
         }
         let home: UiCovering = self.ask(&UiDoorStep::Back);
         self.page.clear();
@@ -334,16 +326,15 @@ impl UiTour {
     /// the pages the tour walks whole: every page, or while iterating only those whose names hold `TOUR_PAGES`.
     fn is_first_of_kind(&mut self, name: &str, opened: &UiStopReport) -> bool {
         let is_walked = env::var(ONLY_PAGES).iter().all(|words| name.contains(words.as_str()));
-        let kind = [&[kind_of(opened)], &opened.tabs[..]].concat().join(KEY_JOIN);
+        let kind = [&[kind_of(&opened.covering.caption)], &opened.tabs[..]].concat().join(KEY_JOIN);
         is_walked && self.kinds.insert(kind)
     }
 
-    /// The page walked whole: its picture; every control reached by the arrows; each tab shown; a pattern's
+    /// The page walked whole: every control reached by the arrows; each tab shown; a pattern's
     /// steps' sections each opened and closed.
-    fn walk_whole(&mut self, name: &str, opened: &UiStopReport) {
-        self.save_picture(name);
+    fn walk_whole(&mut self, opened: &UiStopReport) {
         self.reach_from_settings(opened);
-        self.walk_tabs(&kind_of(opened), opened);
+        self.walk_tabs(&kind_of(&opened.covering.caption), opened);
         if opened.tabs.iter().any(|tab| tab == STEPS_TAB) {
             self.click(STEPS_TAB);
             self.open_and_close_each_section();
@@ -397,11 +388,6 @@ impl UiTour {
         }
     }
 
-    /// A picture of the window saved in the scratch folder, named after what it shows.
-    fn save_picture(&mut self, name: &str) {
-        let _: String = self.ask(&UiDoorStep::Picture { path: picture_path(name) });
-    }
-
     /// A stop named by its page (the page walked or the stop's own name; else its caption, Arrange where no page
     /// stands) and its tab.
     fn place_name(&self, report: &UiStopReport) -> String {
@@ -416,47 +402,39 @@ impl UiTour {
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
     }
 
-    /// The picture of a look the tour has not pictured yet, numbered and named by its place, saved into the record's
-    /// folder of pictures, one folder a tour, where a record of the window is being made (`llamatron-helper
-    /// record-window`).
-    fn record_picture(&mut self, look: &str) {
-        let Ok(folder) = env::var(PICTURES_VARIABLE) else {
-            return;
-        };
-        if !self.looks.insert(look.to_string()) {
-            return;
-        }
-        self.stops += 1;
-        let test = std::thread::current().name().unwrap_or_default().replace("::", ".");
-        let place: String =
-            self.place.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
-        let folder = PathBuf::from(folder).join(test);
-        fs::create_dir_all(&folder).expect("the record's folder of pictures is made");
-        let name = format!("{:04}_{place}", self.stops);
-        let path = folder.join(name).with_extension(PICTURE_EXTENSION);
-        let _: String = self.ask(&UiDoorStep::Picture { path });
-    }
-
     /// Nothing found wrong on the way.
     fn finish(self) {
         assert!(self.problems.is_empty(), "{:#?}", self.problems);
     }
 }
 
-/// Where a picture named so is saved.
-pub(crate) fn picture_path(name: &str) -> PathBuf {
-    let file_name: String = name
-        .chars()
-        .map(|letter| if letter.is_alphanumeric() { letter.to_ascii_lowercase() } else { '_' })
-        .collect();
-    from_crate(PICTURES).join(file_name).with_extension(PICTURE_EXTENSION)
+// The main paths a person takes, walked whole on every run and in the commit check, never filtered (main_paths.rs), by
+// four tests side by side, each on a headless page of its own.
+#[test]
+fn every_kind_of_page_opens_by_each_way_in_and_is_left_for_arrange() {
+    let mut tour = UiTour::start();
+    main_paths::open_and_leave_every_kind_of_page(&mut tour);
+    tour.finish();
 }
 
-/// The main paths a person takes, walked whole on every run and in the commit check, never filtered (main_paths.rs).
 #[test]
-fn every_main_path_opens_moves_between_and_leaves_pages() {
+fn every_region_of_the_window_is_reached_by_the_arrows_alone() {
     let mut tour = UiTour::start();
-    main_paths::walk_every_main_path(&mut tour);
+    main_paths::reach_every_region_by_the_arrows(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_patterns_drawings_the_top_bar_and_help_show_whole_at_every_size() {
+    let mut tour = UiTour::start();
+    main_paths::show_pages_whole_at_every_size(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs() {
+    let mut tour = UiTour::start();
+    main_paths::edit_a_pattern_by_keys_and_clicks(&mut tour);
     tour.finish();
 }
 
@@ -490,7 +468,6 @@ fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_unti
 fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     tour.stop_named(ARRANGE);
-    tour.save_picture(ARRANGE);
     tour.reach();
     arrange::the_cursor_on_either_half_of_a_tracks_header_is_pictured(&mut tour);
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
@@ -559,9 +536,10 @@ fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
 fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     lists::a_pattern_dragged_over_another_groups_heading_is_drawn_outlining_the_heading(&mut tour);
-    lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_first_row_opens_its_page(
+    lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_rows_open_their_pages(
         &mut tour,
     );
+    lists::a_swinging_grooves_page_shows_its_amounts(&mut tour);
     lists::a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(&mut tour);
     lists::the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(&mut tour);
     lists::the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
