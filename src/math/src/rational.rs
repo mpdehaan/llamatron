@@ -236,11 +236,7 @@ impl Rational {
         let (whole, fraction) =
             digits.split_once(characters::DECIMAL_POINT).unwrap_or((digits, ""));
         let joined = format!("{whole}{fraction}");
-        if joined.is_empty()
-            || !joined
-                .chars()
-                .all(|digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
-        {
+        if joined.is_empty() || !joined.chars().all(is_grouped_digit) {
             return None;
         }
         let digits = joined.replace(characters::DIGIT_GROUPING, "").parse().ok().filter(fits)?;
@@ -253,6 +249,11 @@ impl Rational {
         };
         Some(Rational::whole(sign) * value)
     }
+}
+
+/// Whether a character may stand in a written number's digits: a digit, or the mark that groups them, as in 10_000.
+pub fn is_grouped_digit(character: char) -> bool {
+    character.is_ascii_digit() || character == characters::DIGIT_GROUPING
 }
 
 impl Default for Rational {

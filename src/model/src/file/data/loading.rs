@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_math::constants::characters;
 use llamatron_math::constants::characters::{DECIMAL_RADIX, HEX_RADIX};
+use llamatron_math::rational::is_grouped_digit;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use yaml_rust2::parser::{Event, Parser};
@@ -227,11 +228,10 @@ fn whole_of(text: &str) -> Option<i128> {
         return base_sixty(body).map(|value| sign * value);
     }
     let first = body.chars().next()?;
-    ((LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&first)
-        && all(body, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING))
-    .then(|| digits(body, DECIMAL_RADIX))
-    .flatten()
-    .map(|value| sign * value)
+    ((LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&first) && all(body, is_grouped_digit))
+        .then(|| digits(body, DECIMAL_RADIX))
+        .flatten()
+        .map(|value| sign * value)
 }
 
 /// `[1-9][0-9_]*(:[0-5]?[0-9])+`, each part after the first below sixty; None where 128 bits do not hold the number.
@@ -239,7 +239,7 @@ fn base_sixty(body: &str) -> Option<i128> {
     let mut parts = body.split(SEXAGESIMAL_SEPARATOR);
     let first = parts.next()?;
     if !first.starts_with(|digit: char| (LOWEST_LEADING_DIGIT..=HIGHEST_DIGIT).contains(&digit))
-        || !all(first, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
+        || !all(first, is_grouped_digit)
     {
         return None;
     }
@@ -296,9 +296,7 @@ fn split_exponent(body: &str) -> Option<(&str, Option<&str>)> {
 /// A base 60 float with its point, such as 1:30.5, with its sign.
 fn base_sixty_float(mantissa: &str, sign: i128) -> Option<f64> {
     let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
-    if !all(fraction, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
-        && !fraction.is_empty()
-    {
+    if !all(fraction, is_grouped_digit) && !fraction.is_empty() {
         return None;
     }
     let value = base_sixty(whole)? as f64
@@ -310,13 +308,8 @@ fn base_sixty_float(mantissa: &str, sign: i128) -> Option<f64> {
 fn decimal_float(text: &str, body: &str, mantissa: &str, sign: i128) -> Option<f64> {
     let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
     let whole_ok = whole.is_empty() && !fraction.is_empty()
-        || all(whole, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
-            && whole.starts_with(|digit: char| digit.is_ascii_digit());
-    if !whole_ok
-        || !fraction
-            .chars()
-            .all(|digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
-    {
+        || all(whole, is_grouped_digit) && whole.starts_with(|digit: char| digit.is_ascii_digit());
+    if !whole_ok || !fraction.chars().all(is_grouped_digit) {
         return None;
     }
     // A float that starts with its point takes no sign in PyYAML's pattern, so -.5 is text.
