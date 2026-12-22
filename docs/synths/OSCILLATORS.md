@@ -25,8 +25,8 @@ Digital tones from patterns of bits. See
 
 ## Glitch1
 
-Six tones struck together, for kicks, toms and metal. See
-[Glitch1](oscillators/GLITCH1.md).
+Six tones struck together or one after another, for kicks, toms, rolls and
+metal. See [Glitch1](oscillators/GLITCH1.md).
 
 ## Growl
 

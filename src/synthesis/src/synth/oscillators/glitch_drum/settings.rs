@@ -1,41 +1,37 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Glitch1's settings as an object: its tone (Mode, Source, Harmonics, Spread, Morph, Fold and Grain) and its hit
-//! (Attack, Hold, Decay, Curve, and while it is bent its Bend and Bend time).
+//! Glitch1's settings as an object: its tone (Mode, Wave, Harmonics, Spread, Fold and Grain) and its hit (Attack,
+//! Decay, Body, and while it is bent its Bend and Bend time).
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::waves::WaveSource;
-use super::{
-    text, ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, MODE, MORPH, SOURCE, SPREAD,
-};
+use super::{text, ATTACK, BEND, BEND_TIME, BODY, DECAY, FOLD, HARMONICS, MODE, SPREAD, WAVE};
 use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::grain::GRAIN;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
-/// How the hit plays: its pitch bent down, its tones pushed into metal, or plain.
+/// How the hit plays: its pitch bent down, its tones pushed into metal, plain, or its tones struck one after another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum GlitchDrumMode {
     Bent,
     Metal,
     Normal,
+    Roll,
 }
 
 impl ClosedSet for GlitchDrumMode {
-    const ALL: &'static [GlitchDrumMode] =
-        &[GlitchDrumMode::Bent, GlitchDrumMode::Metal, GlitchDrumMode::Normal];
-    const WORDS: &'static [&'static str] = &[spec::BENT, spec::METAL, spec::NORMAL];
-}
-
-impl ClosedSet for WaveSource {
-    const ALL: &'static [WaveSource] =
-        &[WaveSource::Waves, WaveSource::Pulses, WaveSource::Bits, WaveSource::Folds];
-    const WORDS: &'static [&'static str] = &[spec::WAVES, spec::PULSES, spec::BITS, spec::FOLDS];
+    const ALL: &'static [GlitchDrumMode] = &[
+        GlitchDrumMode::Bent,
+        GlitchDrumMode::Metal,
+        GlitchDrumMode::Normal,
+        GlitchDrumMode::Roll,
+    ];
+    const WORDS: &'static [&'static str] = &[spec::BENT, spec::METAL, spec::NORMAL, spec::ROLL];
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -68,18 +64,16 @@ impl HasLayout for GlitchDrumOscillators {
     fn layout() -> ObjectLayout<GlitchDrumOscillators> {
         let tone = vec![
             ObjectSetting::of(&MODE),
-            ObjectSetting::of(&SOURCE),
+            ObjectSetting::of(&WAVE),
             ObjectSetting::of(&HARMONICS),
             ObjectSetting::of(&SPREAD),
-            ObjectSetting::of(&MORPH),
             ObjectSetting::of(&FOLD),
             ObjectSetting::of(&GRAIN),
         ];
         let hit = vec![
             ObjectSetting::of(&ATTACK),
-            ObjectSetting::of(&HOLD),
             ObjectSetting::of(&DECAY),
-            ObjectSetting::of(&CURVE),
+            ObjectSetting::of(&BODY),
             ObjectSetting::of(&BEND).when(GlitchDrumOscillators::is_bent),
             ObjectSetting::of(&BEND_TIME).when(GlitchDrumOscillators::is_bent),
         ];

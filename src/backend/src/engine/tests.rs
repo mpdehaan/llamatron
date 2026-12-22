@@ -12,6 +12,7 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::FULL_PERCENT;
 
 use super::*;
 use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
@@ -618,7 +619,8 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::OSC2_ON | spec::OSC3_ON => false.into(),
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
-            spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
+            spec::DECAY => Data::whole(STEADY_MILLISECONDS),
+            spec::BODY => Data::whole(FULL_PERCENT),
             drone_words::OSC1_WAVE => drone_words::TRIANGLE.into(),
             drone_words::SUB => drone_words::OFF.into(),
             drone_words::FREQ => Data::whole(drone::FREQ_HERTZ.0),

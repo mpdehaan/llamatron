@@ -254,6 +254,14 @@ impl Patch {
         }
     }
 
+    /// Whether each note strikes an envelope of its oscillator's own, whatever else closes it.
+    pub(crate) fn has_own_envelope(&self) -> bool {
+        match &self.sound {
+            CompiledSound::Modular(modular) => modular.oscillator.rings_out(),
+            CompiledSound::Drums(..) => false,
+        }
+    }
+
     /// Whether a note rings past its end, by an envelope of its oscillator's own.
     pub(crate) fn rings_out(&self) -> bool {
         match &self.sound {

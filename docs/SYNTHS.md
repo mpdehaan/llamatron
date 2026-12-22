@@ -40,7 +40,7 @@ kit on a drum kit track.
 | Kind | Synths |
 | --- | --- |
 | Classic | [MechaDrum](synths/oscillators/MECHADRUM.md), a drum machine |
-| Noise | [Glitch1](synths/oscillators/GLITCH1.md), six tones struck together |
+| Noise | [Glitch1](synths/oscillators/GLITCH1.md), six tones struck together or one after another |
 
 ## Tabs
 

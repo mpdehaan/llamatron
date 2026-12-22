@@ -121,7 +121,7 @@ llamatron's built-in synthesizers.
 | [Basic](synths/oscillators/BASIC.md) | One plain oscillator. |
 | [Drone](synths/oscillators/DRONE.md) | A held note that keeps moving by itself. |
 | [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
-| [Glitch1](synths/oscillators/GLITCH1.md) | Six tones struck together, for kicks, toms and metal. |
+| [Glitch1](synths/oscillators/GLITCH1.md) | Six tones struck together or one after another, for kicks, toms, rolls and metal. |
 | [Growl](synths/oscillators/GROWL.md) | Two raw analog oscillators that drive the filter hard. |
 | [MechaDrum](synths/oscillators/MECHADRUM.md) | A drum machine of eight drums, as one drum or a whole kit. |
 | [Oh3](synths/oscillators/OH3.md) | An acid bass. |

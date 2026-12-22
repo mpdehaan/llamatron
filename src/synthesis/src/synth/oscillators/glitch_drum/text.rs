@@ -8,33 +8,30 @@ use crate::constants::spec;
 pub(crate) const MSG_GLITCH_DRUM_NAME: &str = "Glitch1 (Voice)";
 pub(crate) const MSG_TONE_HEADING: &str = "TONE";
 pub(crate) const MSG_HIT_HEADING: &str = "HIT";
-/// The Modes and the Sources, beside the words the file writes.
+/// The Modes, beside the words the file writes.
 pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] =
-    &[(spec::BENT, "Bent"), (spec::METAL, "Metal"), (spec::NORMAL, "Normal")];
-pub(crate) const MSG_SOURCE: &str = "Source";
-pub(crate) static MSG_SOURCE_NAMES: &[(&str, &str)] = &[
-    (spec::WAVES, "Waves"),
-    (spec::PULSES, "Pulses"),
-    (spec::BITS, "Bits"),
-    (spec::FOLDS, "Folds"),
-];
+    &[(spec::BENT, "Bent"), (spec::METAL, "Metal"), (spec::NORMAL, "Normal"), (spec::ROLL, "Roll")];
+/// The Wave gauge, and what it shows in each part of its sweep.
+pub(crate) const MSG_WAVE: &str = "Wave";
+pub(crate) const MSG_WAVES: &str = "{number}% waves";
+pub(crate) const MSG_PULSES: &str = "{number}% pulses";
+pub(crate) const MSG_BITS: &str = "{number}% bits";
+pub(crate) const MSG_FOLDS: &str = "{number}% folds";
 pub(crate) const MSG_HARMONICS: &str = "Harmonics";
-pub(crate) const MSG_MORPH: &str = "Morph";
 pub(crate) const MSG_FOLD: &str = "Fold";
 pub(crate) const MSG_NOISE: &str = "{number}% noise";
 pub(crate) const MSG_POP: &str = "{number}% pop";
 pub(crate) const MSG_SLOW: &str = "{number}% slow";
-pub(crate) const MSG_CURVE: &str = "Curve";
+pub(crate) const MSG_BODY: &str = "Body";
 pub(crate) const MSG_BEND: &str = "Bend";
 pub(crate) const MSG_SEMITONES: &str = "{number} st";
 pub(crate) const MSG_BEND_TIME: &str = "Bend time";
 /// What the type offers the Mod Matrix to move, as its Moves picker names it.
+pub(crate) const MSG_WAVE_OFFER: &str = "Osc / Wave";
 pub(crate) const MSG_HARMONICS_OFFER: &str = "Osc / Harmonics";
-pub(crate) const MSG_MORPH_OFFER: &str = "Osc / Morph";
 pub(crate) const MSG_FOLD_OFFER: &str = "Osc / Fold";
 pub(crate) const MSG_ATTACK_OFFER: &str = "Osc / Attack";
-pub(crate) const MSG_HOLD_OFFER: &str = "Osc / Hold";
 pub(crate) const MSG_DECAY_OFFER: &str = "Osc / Decay";
-pub(crate) const MSG_CURVE_OFFER: &str = "Osc / Curve";
+pub(crate) const MSG_BODY_OFFER: &str = "Osc / Body";
 pub(crate) const MSG_BEND_OFFER: &str = "Osc / Bend";
 pub(crate) const MSG_BEND_TIME_OFFER: &str = "Osc / Bend time";

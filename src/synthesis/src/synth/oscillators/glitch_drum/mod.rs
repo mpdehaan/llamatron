@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Glitch1: six tones struck together, for kicks above all, with an envelope of their own.
+//! Glitch1: six tones struck together or one after another, for kicks above all, with an envelope of their own.
 
 pub(crate) mod settings;
 mod sound;
@@ -16,7 +16,6 @@ use llamatron_core::editing::setting::Setting;
 
 use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
-use self::waves::WaveSource;
 use super::{
     built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
     Suitability, Tracking,
@@ -29,19 +28,17 @@ use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 pub(crate) const MOST_BEND: i64 = 72;
-pub(crate) const LONGEST_HOLD_MS: i64 = 500;
 pub(crate) const SHORTEST_DECAY_MS: i64 = 10;
 pub(crate) const LONGEST_DECAY_MS: i64 = 8000;
 pub(crate) const SHORTEST_BEND_MS: i64 = 5;
 pub(crate) const LONGEST_BEND_MS: i64 = 1000;
 
-/// Where each setting starts: its Harmonics, Fold and Curve in percent, its Attack in percent from noise to slow, its
-/// Hold, Decay and Bend time in milliseconds, and its Bend in half steps.
+/// Where each setting starts: its Harmonics, Fold and Body in percent, its Attack in percent from noise to slow, its
+/// Decay and Bend time in milliseconds, and its Bend in half steps.
 const STARTING_HARMONICS: i64 = 10;
 const STARTING_FOLD: i64 = 10;
-const STARTING_CURVE: i64 = 60;
+const STARTING_BODY: i64 = 40;
 const STARTING_ATTACK: i64 = 50;
-const STARTING_HOLD_MS: i64 = 12;
 const STARTING_DECAY_MS: i64 = 420;
 const STARTING_BEND: i64 = 36;
 const STARTING_BEND_MS: i64 = 40;
@@ -58,30 +55,32 @@ static ATTACK_ZONES: [Zone; 3] = [
 pub(crate) static MODE: Setting<ChoiceKind<GlitchDrumMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
         .defaulting_to(GlitchDrumMode::Bent);
-pub(crate) static SOURCE: Setting<ChoiceKind<WaveSource>> =
-    Setting::new(spec::SOURCE, text::MSG_SOURCE, ChoiceKind::named(text::MSG_SOURCE_NAMES))
-        .defaulting_to(WaveSource::Waves);
+/// Where the Wave's pulses, its bits and its folds begin, in percent.
+static WAVE_ZONES: [Zone; 4] = [
+    Zone::from(0, text::MSG_WAVES),
+    Zone::from(waves::PULSES_FROM, text::MSG_PULSES),
+    Zone::from(waves::BITS_FROM, text::MSG_BITS),
+    Zone::from(waves::FOLDS_FROM, text::MSG_FOLDS),
+];
+pub(crate) static WAVE: Setting<WholeKind> =
+    declared::zoned(spec::WAVE, text::MSG_WAVE, FULL_PERCENT, &WAVE_ZONES);
 pub(crate) static HARMONICS: Setting<WholeKind> =
     declared::percent(spec::HARMONICS, text::MSG_HARMONICS, STARTING_HARMONICS);
 pub(crate) static SPREAD: Setting<WholeKind> =
     declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, 0);
-pub(crate) static MORPH: Setting<WholeKind> = declared::percent(spec::MORPH, text::MSG_MORPH, 0);
 pub(crate) static FOLD: Setting<WholeKind> =
     declared::percent(spec::FOLD, text::MSG_FOLD, STARTING_FOLD);
 pub(crate) static ATTACK: Setting<WholeKind> =
     declared::zoned(spec::ATTACK, synth_text::MSG_ATTACK, FULL_PERCENT, &ATTACK_ZONES)
         .defaulting_to(STARTING_ATTACK);
-pub(crate) static HOLD: Setting<WholeKind> =
-    declared::milliseconds(spec::HOLD, synth_text::MSG_HOLD, (0, LONGEST_HOLD_MS))
-        .defaulting_to(STARTING_HOLD_MS);
 pub(crate) static DECAY: Setting<WholeKind> = declared::milliseconds(
     spec::DECAY,
     synth_text::MSG_DECAY,
     (SHORTEST_DECAY_MS, LONGEST_DECAY_MS),
 )
 .defaulting_to(STARTING_DECAY_MS);
-pub(crate) static CURVE: Setting<WholeKind> =
-    declared::percent(spec::CURVE, text::MSG_CURVE, STARTING_CURVE);
+pub(crate) static BODY: Setting<WholeKind> =
+    declared::percent(spec::BODY, text::MSG_BODY, STARTING_BODY);
 pub(crate) static BEND: Setting<WholeKind> =
     declared::bounded(spec::BEND, text::MSG_BEND, (0, MOST_BEND), text::MSG_SEMITONES)
         .defaulting_to(STARTING_BEND);
@@ -100,16 +99,16 @@ pub(crate) static GLITCH_DRUM: Part = Part {
         destinations: &[
             offers::PITCH,
             DestinationOffer::new(
+                spec::WAVE,
+                text::MSG_WAVE_OFFER,
+                Destination::OfType(type_move::WAVE),
+            ),
+            DestinationOffer::new(
                 spec::HARMONICS,
                 text::MSG_HARMONICS_OFFER,
                 Destination::OfType(type_move::HARMONICS),
             ),
             offers::SPREAD,
-            DestinationOffer::new(
-                spec::MORPH,
-                text::MSG_MORPH_OFFER,
-                Destination::OfType(type_move::MORPH),
-            ),
             DestinationOffer::new(
                 spec::FOLD,
                 text::MSG_FOLD_OFFER,
@@ -122,19 +121,14 @@ pub(crate) static GLITCH_DRUM: Part = Part {
                 Destination::OfType(type_move::ATTACK),
             ),
             DestinationOffer::new(
-                spec::HOLD,
-                text::MSG_HOLD_OFFER,
-                Destination::OfType(type_move::HOLD),
-            ),
-            DestinationOffer::new(
                 spec::DECAY,
                 text::MSG_DECAY_OFFER,
                 Destination::OfType(type_move::DECAY),
             ),
             DestinationOffer::new(
-                spec::CURVE,
-                text::MSG_CURVE_OFFER,
-                Destination::OfType(type_move::CURVE),
+                spec::BODY,
+                text::MSG_BODY_OFFER,
+                Destination::OfType(type_move::BODY),
             ),
             DestinationOffer::new(
                 spec::BEND,

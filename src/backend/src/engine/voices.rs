@@ -139,7 +139,8 @@ impl AudioEngine {
     }
 
     /// Start a note on an instrument taken out of its place, with its voices: a one-voice instrument slides or restrikes,
-    /// a busy one restarts its oldest voice in place, a drum cuts what it chokes, and otherwise a new voice begins.
+    /// a busy one restarts its oldest voice in place, a drum cuts what it chokes, and otherwise a new voice begins, one
+    /// it steals fading out where its oscillators strike an envelope of their own.
     pub(super) fn start_note(
         &mut self,
         patch: &mut Patch,
@@ -389,7 +390,8 @@ fn steer_lines(patch: &mut Patch, playing: &mut VoiceList, event: &EngineEvent) 
 
 /// A tone restruck in a voice it takes over: a one-voice instrument's sounding voice in place, or, where every voice
 /// is busy, the oldest, which moves to the end, the newest, so that the next note takes the next oldest, as an analog
-/// polysynth reassigns a voice. The voice handed back where it takes none over: a drum's hit, or a voice to spare.
+/// polysynth reassigns a voice. The voice handed back where it takes none over: a drum's hit, a voice to spare, or a
+/// note whose oscillators strike an envelope of their own, the voice it steals fading out beside it.
 fn take_over_voice(patch: &mut Patch, playing: &mut VoiceList, mut voice: Voice) -> Option<Voice> {
     if voice.hit.is_some() {
         return Some(voice);
@@ -397,16 +399,20 @@ fn take_over_voice(patch: &mut Patch, playing: &mut VoiceList, mut voice: Voice)
     let sounding = (patch.voices == 1)
         .then(|| playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none()))
         .flatten();
-    if let Some(place) = sounding {
-        patch.restrike(&mut voice, &playing[place]);
-        playing.replace(place, voice);
-        return None;
-    }
-    let Some(place) = oldest_busy_voice(playing, patch.voices) else {
+    let Some(place) = sounding.or_else(|| oldest_busy_voice(playing, patch.voices)) else {
         return Some(voice);
     };
+    let has_sounded = playing[place].start < voice.start;
+    if has_sounded && patch.has_own_envelope() {
+        playing[place].cut_at = Some(voice.start);
+        return Some(voice);
+    }
     patch.restrike(&mut voice, &playing[place]);
-    playing.replace_as_newest(place, voice);
+    if sounding.is_some() {
+        playing.replace(place, voice);
+    } else {
+        playing.replace_as_newest(place, voice);
+    }
     None
 }
 
