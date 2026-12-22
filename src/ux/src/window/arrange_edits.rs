@@ -92,7 +92,7 @@ impl UiWindow {
         match self.arrange_place()? {
             Focus::AddTrack { is_drums, .. } => Some(Target::NewTrack { after: None, is_drums }),
             Focus::TrackHeader { track, .. } => {
-                let is_drums = self.session.document.song().track_type(track).is_drum();
+                let is_drums = self.session.document.song().is_drum_track(track);
                 Some(Target::NewTrack { after: Some(track), is_drums })
             }
             _ => None,

@@ -78,7 +78,7 @@ fn has_clip(window: &UiWindow, scene: usize, track: TrackId) -> bool {
 fn clip_and_empty_cell(window: &UiWindow) -> (TrackId, usize, usize) {
     let scenes = song(window).scenes().len();
     let tracks = shown_tracks(window);
-    let melodic = tracks.into_iter().filter(|track| !song(window).track_type(*track).is_drum());
+    let melodic = tracks.into_iter().filter(|track| !song(window).is_drum_track(*track));
     for track in melodic {
         let with_clip = (0..scenes).find(|scene| has_clip(window, *scene, track));
         let empty = (0..scenes).find(|scene| !has_clip(window, *scene, track));
@@ -96,13 +96,13 @@ fn shown_tracks(window: &UiWindow) -> Vec<TrackId> {
 
 /// The melodic tracks Arrange shows, in its order.
 fn melodic_tracks(window: &UiWindow) -> Vec<TrackId> {
-    let is_melodic = |track: &TrackId| !song(window).track_type(*track).is_drum();
+    let is_melodic = |track: &TrackId| !song(window).is_drum_track(*track);
     shown_tracks(window).into_iter().filter(is_melodic).collect()
 }
 
 /// The first drum track Arrange shows.
 fn drum_track(window: &UiWindow) -> TrackId {
-    let is_drum = |track: &TrackId| song(window).track_type(*track).is_drum();
+    let is_drum = |track: &TrackId| song(window).is_drum_track(*track);
     shown_tracks(window).into_iter().find(is_drum).expect("the song has a drum track")
 }
 

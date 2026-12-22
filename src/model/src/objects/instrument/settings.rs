@@ -177,7 +177,7 @@ fn plays_another_tracks(instrument: &Instrument) -> bool {
 
 /// Whether it plays a General MIDI sound of its own: through FluidSynth, off a drum track, whose kit plays its drums.
 fn plays_a_gm_sound(instrument: &Instrument, around: &InstrumentContext<'_>) -> bool {
-    instrument.uses_fluidsynth() && !around.song.track_type(around.track).is_drum()
+    instrument.uses_fluidsynth() && !around.song.is_drum_track(around.track)
 }
 
 /// The channel FluidSynth chooses itself: the drum channel for drums, else the next free one.
@@ -185,7 +185,7 @@ fn fluidsynth_channel(
     _instrument: &Instrument,
     around: &InstrumentContext<'_>,
 ) -> Option<&'static str> {
-    match around.song.track_type(around.track).is_drum() {
+    match around.song.is_drum_track(around.track) {
         true => Some(synths::MSG_DRUM_CHANNEL_SHOWN),
         false => Some(synths::MSG_AUTO_CHANNEL_SHOWN),
     }

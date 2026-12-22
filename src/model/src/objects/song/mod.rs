@@ -529,7 +529,7 @@ impl Song {
     /// Moves a track to the place of another of its kind in the file's order, as a track dragged onto another's header
     /// takes its place, after it where it came from before it; refused, nothing moved, for a track of the other kind.
     pub fn move_track_onto(&mut self, id: TrackId, onto: TrackId) -> Result<(), ValueError> {
-        if self.track_type(id).is_drum() != self.track_type(onto).is_drum() {
+        if self.is_drum_track(id) != self.is_drum_track(onto) {
             return Err(ValueError::new(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string()));
         }
         let to = self.track_index(onto);
@@ -851,6 +851,11 @@ impl Song {
     /// A track's own name, by its id, which another track may share; empty where the song holds no such track.
     pub fn track_own_name(&self, id: TrackId) -> String {
         self.track(id).map(Track::name).unwrap_or_default()
+    }
+
+    /// Whether a track, by its id, is a drum track, of one drum or a kit; not where the song holds no such track.
+    pub fn is_drum_track(&self, id: TrackId) -> bool {
+        self.track_type(id).is_drum()
     }
 
     /// The type of a track by its id; Normal where the song holds no such track.

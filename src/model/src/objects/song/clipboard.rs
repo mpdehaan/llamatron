@@ -357,7 +357,7 @@ impl Paste<'_> {
         copies: Option<CopiedPatterns>,
     ) -> Result<Outcome, Refused> {
         let song = &mut *self.song;
-        if track.is_drum() != song.track_type(after).is_drum() {
+        if track.is_drum() != song.is_drum_track(after) {
             return Err(Refused::said(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string()));
         }
         check_track_added(song, track)?;
