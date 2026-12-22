@@ -9,9 +9,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-#[cfg(feature = "testing")]
-use std::sync::Mutex;
-use std::sync::{mpsc, Arc, OnceLock};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use llamatron_backend::audio::player::output_names;
@@ -143,8 +141,8 @@ pub struct BackendSender {
 }
 
 /// The built-in synths' and FluidSynth's latest load report: the share of the time the audio callback was busy, as the
-/// bits of a float, how many dropouts the sound card has reported, whether the safety guard has muted the output, and
-/// whether that has still to be told; each in an atomic so that no lock is taken.
+/// bits of a float, how many dropouts the sound card has reported, whether the safety guard has muted the output,
+/// whether that has still to be told, and whether the output has gone; each in an atomic so that no lock is taken.
 #[derive(Default)]
 pub struct SynthLoad {
     busy_bits: AtomicU64,
@@ -152,6 +150,7 @@ pub struct SynthLoad {
     reported: AtomicBool,
     is_muted: AtomicBool,
     has_newly_muted: AtomicBool,
+    has_lost_output: AtomicBool,
 }
 
 impl SynthLoad {
@@ -163,6 +162,10 @@ impl SynthLoad {
         let was_muted = self.is_muted.swap(report.muted, Ordering::Relaxed);
         if report.muted && !was_muted {
             self.has_newly_muted.store(true, Ordering::Relaxed);
+        }
+        if report.has_lost_output {
+            leave_missing_output();
+            self.has_lost_output.store(true, Ordering::Release);
         }
     }
 
@@ -241,6 +244,17 @@ impl BackendSender {
     /// Whether the safety guard has muted the output since last asked, for the status that says so.
     pub(crate) fn take_newly_muted(&self) -> bool {
         self.load.has_newly_muted.swap(false, Ordering::Relaxed)
+    }
+
+    /// Whether the sound output it plays through has gone, after which nothing it is sent is heard.
+    pub(crate) fn has_lost_output(&self) -> bool {
+        self.load.has_lost_output.load(Ordering::Acquire)
+    }
+
+    /// Lose the sound output as an unplugged one is lost, for a test of what a person is told.
+    #[cfg(feature = "testing")]
+    pub(crate) fn lose_output(&self) {
+        self.load.has_lost_output.store(true, Ordering::Release);
     }
 
     /// The seconds since the timeline's zero, the clock the events' seconds are on: a test's clock where it gave one.
@@ -430,20 +444,32 @@ fn start_refusal(answer: Option<&BackendAnswer>) -> PlaybackError {
     })
 }
 
-/// Where the run's sound goes, set once by the program's own start; a run that never sets it, every test and tool among
+/// Where the run's sound goes, chosen by the program's own start; a run that never chooses, every test and tool among
 /// them, is silent.
-static SOUND_OUTPUT: OnceLock<SoundOutput> = OnceLock::new();
+static SOUND_OUTPUT: Mutex<SoundOutput> = Mutex::new(SoundOutput::Silent);
 
 /// Send the run's sound and MIDI to the computer's outputs for the rest of the run: the sound to the output named, else
-/// the default one; the first output set stands. The one place a sound output device is chosen, which only a program's
-/// own start calls, so that tests and tools play silently.
+/// the default one. The one place a sound output device is chosen, which only a program's own start calls, so that tests
+/// and tools play silently.
 pub fn choose_sound_output(name: Option<String>) {
-    let _ = SOUND_OUTPUT.set(SoundOutput::Device(name));
+    if let Ok(mut output) = SOUND_OUTPUT.lock() {
+        *output = SoundOutput::Device(name);
+    }
 }
 
 /// Where the run's sound goes: silent until the program's start chooses a device.
 pub(crate) fn sound_output() -> SoundOutput {
-    SOUND_OUTPUT.get().cloned().unwrap_or(SoundOutput::Silent)
+    SOUND_OUTPUT.lock().map_or(SoundOutput::Silent, |output| output.clone())
+}
+
+/// Send the run's sound to the computer's default output from now on where the output named at the start is among the
+/// computer's no more.
+fn leave_missing_output() {
+    if let Ok(mut output) = SOUND_OUTPUT.lock() {
+        if let SoundOutput::Device(name) = &mut *output {
+            *name = name.take().filter(|name| output_names().contains(name));
+        }
+    }
 }
 
 #[cfg(test)]

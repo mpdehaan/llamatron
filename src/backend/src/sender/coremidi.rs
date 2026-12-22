@@ -39,12 +39,25 @@ pub(crate) fn client() -> Result<Arc<Client>, PortOpenError> {
     Client::new(wire::LLAMATRON).map(Arc::new).map_err(PortOpenError::Client)
 }
 
+/// Every MIDI destination that has a name, with its shown name.
+fn destinations() -> impl Iterator<Item = (Destination, String)> {
+    (0..Destinations::count()).filter_map(Destination::from_index).filter_map(|destination| {
+        let name = destination.display_name().or_else(|| destination.name())?;
+        Some((destination, name))
+    })
+}
+
+/// The destination of a name among destinations by their shown names, one whose name only starts with it passed over.
+fn find_named<Found>(
+    mut destinations: impl Iterator<Item = (Found, String)>,
+    name: &str,
+) -> Option<Found> {
+    destinations.find(|(_, shown)| shown == name).map(|(destination, _)| destination)
+}
+
 /// Every MIDI destination's shown name, as playback lists the computer's ports.
 pub fn destination_names() -> Vec<String> {
-    (0..Destinations::count())
-        .filter_map(Destination::from_index)
-        .filter_map(|destination| destination.display_name().or_else(|| destination.name()))
-        .collect()
+    destinations().map(|(_, name)| name).collect()
 }
 
 pub struct CoreMidiOutput {
@@ -55,16 +68,9 @@ pub struct CoreMidiOutput {
 }
 
 impl CoreMidiOutput {
-    /// Open the destination a name picks as playback lists it: the first whose name or shown name is it, or starts with it.
+    /// Open the destination a name picks as playback lists it.
     pub(crate) fn open(client: Arc<Client>, name: &str) -> Result<CoreMidiOutput, PortOpenError> {
-        let destination = (0..Destinations::count())
-            .filter_map(Destination::from_index)
-            .find(|destination| {
-                [destination.name(), destination.display_name()]
-                    .into_iter()
-                    .flatten()
-                    .any(|found| found == name || found.starts_with(name))
-            })
+        let destination = find_named(destinations(), name)
             .ok_or_else(|| PortOpenError::NoDestination(name.to_string()))?;
         let port = client
             .output_port(name)
@@ -100,5 +106,20 @@ impl CoreMidiOutput {
         if let Err(status) = port.send(&self.destination, &packets) {
             log::warn!("CoreMIDI would not send to {}: status {status}", self.name);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::find_named;
+
+    /// A track set to one of two devices plays through it though one listed before it has a longer name that starts the
+    /// same.
+    #[test]
+    fn a_device_is_found_by_its_whole_name() {
+        let (longer, asked_for) = ("Bus 10", "Bus 1");
+        let listed = || [longer, asked_for].map(|name| (name, name.to_string())).into_iter();
+        assert_eq!(find_named(listed(), asked_for), Some(asked_for));
+        assert_eq!(find_named(listed(), "Bus"), None);
     }
 }

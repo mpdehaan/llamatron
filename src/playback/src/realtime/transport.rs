@@ -77,6 +77,13 @@ pub struct Transport {
     test_clock: Option<TestClock>,
 }
 
+/// Why playback ended by itself: its sender's thread stopped, which only a bug does, or its sound output went away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlaybackEnd {
+    SenderStopped,
+    OutputLost,
+}
+
 /// What a play's score was made from, which an edit made while it plays is measured against: the set's revision heard,
 /// its music, the routes, each scene's id by its place, and the revision last seen changing, with when.
 struct ScoreInputs {
@@ -252,17 +259,29 @@ impl Transport {
         self.sender.as_ref().is_some_and(BackendSender::take_newly_muted)
     }
 
-    /// Whether the sender ended by itself while something played, which only a bug does: the player and the sender are
-    /// let go, so that playing again starts them afresh. True once, for the dialog that says so.
-    pub fn take_ended(&mut self) -> bool {
-        let ended = self.player.is_some()
-            && self.sender.as_ref().is_some_and(|sender| !sender.is_running());
-        if ended {
-            self.sender = None;
-            self.player = None;
-            self.following = None;
-        }
+    /// Why playback ended by itself, once, for the dialog that says so: the player and the sender are let go, so that
+    /// playing again starts them afresh. A sound output that goes while nothing plays ends nothing a person hears.
+    pub(crate) fn take_ended(&mut self) -> Option<PlaybackEnd> {
+        let sender = self.sender.as_ref()?;
+        let ended = if sender.has_lost_output() {
+            self.is_playing().then_some(PlaybackEnd::OutputLost)
+        } else if self.player.is_some() && !sender.is_running() {
+            Some(PlaybackEnd::SenderStopped)
+        } else {
+            return None;
+        };
+        self.sender = None;
+        self.player = None;
+        self.following = None;
         ended
+    }
+
+    /// Lose the sound output as an unplugged one is lost, for a test of what a person is told.
+    #[cfg(feature = "testing")]
+    pub(crate) fn lose_output(&self) {
+        if let Some(sender) = &self.sender {
+            sender.lose_output();
+        }
     }
 
     /// Hear an edit to the document made while its song plays, and plan ahead; what the status line says of an edit that
@@ -578,7 +597,7 @@ impl Transport {
     }
 
     /// Have a sender running that is open on ports: the one there is where it is open on them all, else one started
-    /// afresh on them and on those it was open on, what played ended.
+    /// afresh on them and on those it was open on, but the devices no longer connected, what played ended.
     fn open_ports(&mut self, ports: Vec<OpenedPort>) -> Result<(), PlaybackError> {
         let is_running = self.sender.as_ref().is_some_and(BackendSender::is_running);
         if is_running && ports.iter().all(|port| self.ports.contains(port)) {
@@ -588,7 +607,11 @@ impl Transport {
             sender.close();
         }
         self.player = None;
-        let mut wanted = self.ports.clone();
+        let connected = output_port_names();
+        let is_there =
+            |port: &OpenedPort| port.kind != PortKind::Midi || connected.contains(&port.name);
+        let mut wanted: Vec<OpenedPort> =
+            self.ports.iter().filter(|port| is_there(port)).cloned().collect();
         for port in ports {
             if !wanted.contains(&port) {
                 wanted.push(port);

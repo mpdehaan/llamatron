@@ -39,8 +39,8 @@ pub enum BackendErrorKind {
 }
 
 /// The audio callback's load over the last half second: the share of the time it was busy, its longest chunk against
-/// its budget, the voices sounding, the sound card's dropouts, the notes that came late and whether the safety guard
-/// muted the output.
+/// its budget, the voices sounding, the sound card's dropouts, the notes that came late, whether the safety guard muted
+/// the output and whether the output has gone.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LoadReport {
     pub load: f64,
@@ -49,6 +49,7 @@ pub struct LoadReport {
     pub dropouts: u64,
     pub(crate) late_notes: u64,
     pub muted: bool,
+    pub has_lost_output: bool,
 }
 
 /// What the sender hands back as it closes: the moment its timeline started at, what each port was given while

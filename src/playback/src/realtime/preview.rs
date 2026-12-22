@@ -57,7 +57,9 @@ use crate::realtime::player::ClipLaunch;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::TrackOutput;
-use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
+use crate::realtime::transport::{
+    device_of, fluidsynth_port, instrument, routes, PlaybackEnd, Transport,
+};
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
@@ -342,6 +344,17 @@ impl PatternPreview {
     pub fn stop(&mut self) {
         self.transport.stop_all();
         self.playing = None;
+    }
+
+    /// Why the preview ended by itself, once.
+    pub(crate) fn take_ended(&mut self) -> Option<PlaybackEnd> {
+        self.transport.take_ended()
+    }
+
+    /// Lose the sound output as an unplugged one is lost, for a test of what a person is told.
+    #[cfg(feature = "testing")]
+    pub(crate) fn lose_output(&self) {
+        self.transport.lose_output();
     }
 
     /// Silence the preview's built-in sound; an output the safety guard has muted sounds again.

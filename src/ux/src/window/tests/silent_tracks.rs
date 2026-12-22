@@ -112,10 +112,14 @@ fn set_with_on_fluidsynth(count: usize) -> Document {
 /// The tests' set, its song's first track playing through an external MIDI device.
 pub(super) fn set_playing_through(device: &str) -> Document {
     let mut document = set_with_on_fluidsynth(0);
-    if let Some(first) = tracks(&document).first() {
-        change_instrument(&mut document, *first, |held| play_through_device(held, device));
-    }
+    play_first_track_through(&mut document, device);
     document
+}
+
+/// The current song's first track made to play through an external MIDI device.
+pub(super) fn play_first_track_through(document: &mut Document, device: &str) {
+    let first = *tracks(document).first().expect("the song has a track");
+    change_instrument(document, first, |held| play_through_device(held, device));
 }
 
 /// The tests' set, two tracks playing through FluidSynth and one through each of two devices not connected.

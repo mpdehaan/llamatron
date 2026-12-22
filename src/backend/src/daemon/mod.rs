@@ -156,14 +156,15 @@ pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
-/// what the window shows of dropouts, and whether the safety guard has muted the output; until the sender closes, which
-/// lets go of its end of the channel.
+/// what the window shows of dropouts, whether the safety guard has muted the output, and whether the output has gone;
+/// until the sender closes, which lets go of its end of the channel.
 pub(crate) fn start_reporter(
     player: &AudioStream,
     answers: OnBackendAnswer,
     closed: Receiver<()>,
 ) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
+    let output_name = player.output_name.clone();
     let budget = player.block as f64 / player.rate;
     std::thread::spawn(move || {
         let mut last_busy = statistics.busy_ns.load(Ordering::Relaxed);
@@ -186,6 +187,7 @@ pub(crate) fn start_reporter(
                 dropouts: statistics.stream_errors.load(Ordering::Relaxed),
                 late_notes: statistics.late.load(Ordering::Relaxed),
                 muted: statistics.muted.load(Ordering::Relaxed),
+                has_lost_output: statistics.has_lost_output(output_name.as_deref()),
             };
             tell(&answers, BackendAnswer::Load(report));
         }

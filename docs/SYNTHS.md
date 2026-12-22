@@ -78,6 +78,10 @@ The sound plays through the computer's default audio output, unless
 used mostly on macOS, so sound problems on Linux or Windows are most likely in
 the sound card's driver.
 
+If the output goes away while something plays, such as headphones unplugged,
+playing stops and a dialog says so. Play again to hear it from the output the
+computer uses now.
+
 Very loud sounds are limited to protect ears and speakers. A mix that stays far
 too loud silences the output, and the status line says so. `Ctrl+T` silences
 everything and brings the output back.

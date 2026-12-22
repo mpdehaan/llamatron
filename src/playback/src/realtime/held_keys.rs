@@ -32,7 +32,9 @@ use crate::realtime::preview::outside_route;
 use crate::realtime::timeline::{
     ClipTag, TimelineEvent, TrackOutput, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
 };
-use crate::realtime::transport::{built_in_route, fluid_channels, instrument, opened_port};
+use crate::realtime::transport::{
+    built_in_route, fluid_channels, instrument, opened_port, PlaybackEnd,
+};
 use crate::sound_spec::{mixers_spec, synth_spec, SetGiven};
 
 /// The scene the keys' events are tagged with, which no clip's play has.
@@ -219,6 +221,23 @@ impl HeldKeys {
         if self.route.as_ref() == Some(&found.route) {
             // A sound that cannot be readied now plays on as it was, as a key that cannot sound says nothing.
             self.ready_sound(document, &found).ok();
+        }
+    }
+
+    /// Let go of a sender whose sound output has gone, so that the next key starts another; that it has, once, where a
+    /// key sounded.
+    pub(crate) fn take_ended(&mut self) -> Option<PlaybackEnd> {
+        self.sender.take_if(|sender| sender.has_lost_output())?;
+        let was_sounding = !self.sounding.is_empty();
+        self.sounding.clear();
+        was_sounding.then_some(PlaybackEnd::OutputLost)
+    }
+
+    /// Lose the sound output as an unplugged one is lost, for a test of what a person is told.
+    #[cfg(feature = "testing")]
+    pub(crate) fn lose_output(&self) {
+        if let Some(sender) = &self.sender {
+            sender.lose_output();
         }
     }
 

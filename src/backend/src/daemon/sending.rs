@@ -150,9 +150,7 @@ fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, BackendError> {
     let found = output
         .ports()
         .into_iter()
-        .find(|port| {
-            output.port_name(port).is_ok_and(|found| found == name || found.starts_with(name))
-        })
+        .find(|port| output.port_name(port).is_ok_and(|found| found == name))
         .ok_or_else(|| {
             port_failure(&named(
                 errors::ERR_NO_SUCH_MIDI_DESTINATION,
@@ -211,9 +209,6 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
         let _ = reporter.join();
     }
     let statistics = player.as_ref().map(statistics_of);
-    if let Some(player) = player.as_mut() {
-        player.stop();
-    }
     drop(player);
     if let Some(closed) = closed {
         tell(answers, BackendAnswer::Closed(ClosingReport { statistics, ..closed }));

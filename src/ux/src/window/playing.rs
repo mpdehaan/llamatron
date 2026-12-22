@@ -8,10 +8,11 @@ use std::time::Instant;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::SceneId;
+use llamatron_playback::realtime::transport::PlaybackEnd;
 use llamatron_session::error::SessionError;
 use llamatron_session::launch::{LaunchOptions, LaunchStep};
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
+use llamatron_strings::text::errors::{ERR_OUTPUT_LOST, ERR_OUTPUT_LOST_TITLE, ERR_PLAYBACK_ENDED};
 
 use crate::description::page::UiPageDescription;
 use crate::lights::{UiLightState, UiPlayingNow};
@@ -26,14 +27,19 @@ impl UiWindow {
         self.session.playback.is_playing()
     }
 
-    /// Keep what plays ahead between inputs, hearing the edits made meanwhile, and carry the launch on; what the session
-    /// says of them, and playback that ended by itself, which only a bug does, go to the status. What the engine is
-    /// asked for: quitting, where the launch has ended.
+    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and carry the launch on; what the session
+    /// says of them, and playback a bug ended, go to the status, and a sound output that went away to a dialog. What
+    /// the engine is asked for: quitting, where the launch has ended.
     pub fn tick(&mut self) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.session.open_chosen_keyboard();
-        if self.session.playback.take_ended() {
-            self.session.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
+        if let Some(end) = self.session.playback.take_ended() {
+            self.session.show_refusal(match end {
+                PlaybackEnd::SenderStopped => Refused::said(ERR_PLAYBACK_ENDED.to_string()),
+                PlaybackEnd::OutputLost => {
+                    Refused::shown(ERR_OUTPUT_LOST_TITLE, vec![ERR_OUTPUT_LOST.to_string()])
+                }
+            });
         }
         self.session.listen_to_chosen_preset();
         if let Some(said) = self.session.playback.tick(&self.session.document) {

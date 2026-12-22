@@ -25,7 +25,7 @@ use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{InstrumentToHear, PatternPreview, PatternToHear, PreviewSource};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
-use crate::realtime::transport::Transport;
+use crate::realtime::transport::{PlaybackEnd, Transport};
 
 /// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
 /// keyboard sounding an instrument beside both.
@@ -398,9 +398,19 @@ impl Playback {
         self.transport.silence_everything(document)
     }
 
-    /// Whether playback ended by itself since last asked, which only a bug does.
-    pub fn take_ended(&mut self) -> bool {
-        self.transport.take_ended()
+    /// Why the song, the preview or a MIDI keyboard's keys ended by themselves since last asked, where one did.
+    pub fn take_ended(&mut self) -> Option<PlaybackEnd> {
+        let ended =
+            [self.transport.take_ended(), self.preview.take_ended(), self.keys.take_ended()];
+        ended.into_iter().flatten().next()
+    }
+
+    /// Lose the sound output as an unplugged one is lost, for a test of what a person is told.
+    #[cfg(feature = "testing")]
+    pub fn lose_output(&self) {
+        self.transport.lose_output();
+        self.preview.lose_output();
+        self.keys.lose_output();
     }
 
     /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, and give the MIDI keyboard's

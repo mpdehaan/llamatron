@@ -30,6 +30,7 @@ mod large_song;
 mod listening;
 mod live_edits;
 mod looping;
+mod lost_outputs;
 mod page_walk;
 mod pages;
 mod path;

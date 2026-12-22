@@ -251,6 +251,8 @@ pub const ERR_SENDER_COULD_NOT_START: &str = "real-time playback could not start
 pub const ERR_NO_OUTPUT_CALLED: &str = "no sound output device called ({name})";
 pub const ERR_NO_DEFAULT_OUTPUT: &str = "no sound output device";
 pub const ERR_PLAYBACK_ENDED: &str = "Playback ended unexpectedly, which is a bug. Playing again starts it afresh.";
+pub const ERR_OUTPUT_LOST_TITLE: &str = "The sound output has gone";
+pub const ERR_OUTPUT_LOST: &str = "Playing again opens the output the system uses now.";
 /// How many tracks a WAV export would leave silent, one and more.
 pub static ERR_TRACKS_NOT_EXPORTED: &[&str] = &[
     "{count} track cannot be exported: FluidSynth is not installed",

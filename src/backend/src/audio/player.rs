@@ -145,8 +145,12 @@ impl StreamStartError {
     }
 }
 
-/// What the callback counts, read by the reporter and at close.
+/// What the callback counts and what became of its stream, read by the reporter and at close.
 pub(crate) struct Statistics {
+    /// Whether the stream has ended by itself, its output gone or no longer as it was opened; and whether the system has
+    /// moved it to another output since last looked at.
+    has_ended: AtomicBool,
+    was_moved: AtomicBool,
     pub(crate) chunks: AtomicU64,
     pub(crate) stream_errors: AtomicU64,
     pub(crate) failures: AtomicU64,
@@ -167,6 +171,8 @@ pub(crate) struct Statistics {
 impl Statistics {
     fn new() -> Statistics {
         Statistics {
+            has_ended: AtomicBool::new(false),
+            was_moved: AtomicBool::new(false),
             chunks: AtomicU64::new(0),
             stream_errors: AtomicU64::new(0),
             failures: AtomicU64::new(0),
@@ -183,6 +189,27 @@ impl Statistics {
             latency_bits: AtomicU64::new(0),
             started: AtomicBool::new(false),
         }
+    }
+
+    /// Count an error of the stream, and note one that ends it or that says the system has moved it to another output.
+    fn take_error(&self, kind: cpal::ErrorKind) {
+        self.stream_errors.fetch_add(1, Ordering::Relaxed);
+        match kind {
+            cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => {
+                self.has_ended.store(true, Ordering::Relaxed);
+            }
+            cpal::ErrorKind::DeviceChanged => self.was_moved.store(true, Ordering::Relaxed),
+            _ => {}
+        }
+    }
+
+    /// Whether the output the stream was opened on has gone, by its name: the stream has ended, or the system has moved
+    /// it to another output since last asked and lists its own no more. A stream moved since the system's default was
+    /// changed plays on there.
+    pub(crate) fn has_lost_output(&self, name: Option<&str>) -> bool {
+        self.has_ended.load(Ordering::Relaxed)
+            || self.was_moved.swap(false, Ordering::Relaxed)
+                && name.is_some_and(|name| !output_names().iter().any(|output| output == name))
     }
 
     fn took(&self, nanoseconds: u64) {
@@ -218,6 +245,8 @@ pub(crate) struct AudioStream {
     pub(crate) commands: Commands,
     orders: rtrb::Producer<AudioCommand>,
     pub(crate) statistics: Arc<Statistics>,
+    /// The name of the output the stream was opened on; none for a silent one.
+    pub(crate) output_name: Option<String>,
     pub(crate) rate: f64,
     pub(crate) block: usize,
     pub(crate) delay: f64,
@@ -238,6 +267,7 @@ impl AudioStream {
         let (rate, channels) = device
             .as_ref()
             .map_or((SILENT_RATE, STEREO), |device| (device.rate(), device.channels()));
+        let output_name = device.as_ref().and_then(|device| output_name(&device.device));
         let (commands, inbox) = rtrb::RingBuffer::new(COMMANDS);
         let (orders, order_inbox) = rtrb::RingBuffer::new(ORDERS);
         let (bin, trash) = rtrb::RingBuffer::new(TRASH);
@@ -270,6 +300,7 @@ impl AudioStream {
             commands: Arc::new(Mutex::new(commands)),
             orders,
             statistics,
+            output_name,
             rate,
             block,
             delay: latency + block as f64 / rate,
@@ -284,11 +315,17 @@ impl AudioStream {
     }
 
     /// Stop the housekeeper and a silent stream's clock; a device's stream closes when the player is dropped.
-    pub(crate) fn stop(&mut self) {
+    fn stop(&mut self) {
         self.running.store(false, Ordering::Relaxed);
         for thread in self.threads.drain(..) {
             let _ = thread.join();
         }
+    }
+}
+
+impl Drop for AudioStream {
+    fn drop(&mut self) {
+        self.stop();
     }
 }
 
@@ -341,9 +378,9 @@ fn start_housekeeper(
     })
 }
 
-/// Whether an output device has a name, as the system names it, such as "Multi-Output Device".
-fn is_named(device: &cpal::Device, name: &str) -> bool {
-    device.description().is_ok_and(|description| description.name() == name)
+/// An output device's name, as the system names it, such as "Multi-Output Device".
+fn output_name(device: &cpal::Device) -> Option<String> {
+    device.description().ok().map(|description| description.name().to_string())
 }
 
 /// The text that says no output was found: none by the name asked for, or no default output.
@@ -362,9 +399,7 @@ pub fn output_names() -> Vec<String> {
     };
     devices
         .filter(|device| device.default_output_config().is_ok())
-        .filter_map(|device| {
-            device.description().ok().map(|description| description.name().to_string())
-        })
+        .filter_map(|device| output_name(&device))
         .collect()
 }
 
@@ -383,7 +418,7 @@ impl AudioDevice {
             Some(name) => host
                 .output_devices()
                 .map_err(|problem| StreamStartError::Settings(problem.to_string()))?
-                .find(|device| is_named(device, name)),
+                .find(|device| output_name(device).as_deref() == Some(name)),
             None => host.default_output_device(),
         }
         .ok_or_else(|| StreamStartError::NoDevice(no_device_text(name)))?;
@@ -414,7 +449,7 @@ fn open_stream(
     let AudioDevice { device, config, format } = output;
     let config = *config;
     let on_error = move |problem: cpal::Error| {
-        statistics.stream_errors.fetch_add(1, Ordering::Relaxed);
+        statistics.take_error(problem.kind());
         log::warn!("sound output stream: {problem}");
     };
     let stream = match format {
@@ -629,6 +664,38 @@ mod tests {
         assert!(missing.to_string().contains(name), "{missing}");
         let no_default = StreamStartError::NoDevice(no_device_text(None));
         assert_eq!(no_default.to_string(), errors::ERR_NO_DEFAULT_OUTPUT);
+    }
+
+    /// A stream loses its output where the output goes away or changes under it, and where the system moves the stream
+    /// since the output it was opened on is no longer there; a dropout loses nothing.
+    #[test]
+    fn a_stream_loses_its_output_where_it_goes_away_and_not_at_a_dropout() {
+        let losing = [
+            cpal::ErrorKind::DeviceNotAvailable,
+            cpal::ErrorKind::StreamInvalidated,
+            cpal::ErrorKind::DeviceChanged,
+        ];
+        for kind in losing {
+            let statistics = Statistics::new();
+            statistics.take_error(cpal::ErrorKind::Xrun);
+            assert!(!statistics.has_lost_output(Some("made-up output")));
+            statistics.take_error(kind);
+            assert!(statistics.has_lost_output(Some("made-up output")), "{kind:?}");
+        }
+    }
+
+    /// A stream dropped, as a play whose MIDI port then does not open drops it, leaves no thread running.
+    #[test]
+    fn a_stream_dropped_ends_its_threads() {
+        let (block, chunks_after) = (128, 20);
+        let stream =
+            AudioStream::start(block, &SoundOutput::Silent).expect("a silent stream starts");
+        let statistics = stream.statistics.clone();
+        let pace = Duration::from_secs_f64(block as f64 / stream.rate);
+        drop(stream);
+        let stopped = statistics.chunks.load(Ordering::Relaxed);
+        std::thread::sleep(pace * chunks_after);
+        assert_eq!(statistics.chunks.load(Ordering::Relaxed), stopped);
     }
 
     /// A silent stream plays as a device's does, an instrument set and a note sounding chunk after chunk, reaching no
