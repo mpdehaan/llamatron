@@ -12,6 +12,25 @@ pub(crate) const MSG_NO_SUCH_SUBCOMMAND: &str = "llamatron-helper: no subcommand
 
 pub(crate) const MSG_FILES_ARGUMENTS: &str = "[FILE ...]";
 
+pub(crate) const MSG_CHECK_BOOL_PARAMETERS: &str =
+    "Each parameter of type bool of the program's functions, but for a method that stores the value it is given \
+and the implementation of a trait the program does not define; the files named, or else every Rust file of src/ that \
+holds no tests. It reports, and fails nothing.";
+pub(crate) const MSG_CHECK_DUPLICATE_FUNCTIONS: &str =
+    "Each function of the program that another repeats after its names are renamed one for one and its literals \
+changed, of 40 tokens or more and no table of one match, the implementations of a trait apart; the files named, or \
+else every Rust file of src/ that holds no tests. It reports, and fails nothing.";
+pub(crate) const MSG_CHECK_REPEATED_CHAINS: &str =
+    "Each run of two or more calls in a chain written in several places: of the program's own methods in three or \
+more, of any others with the same arguments in five or more; the files named, or else every Rust file of src/ that \
+holds no tests. It reports, and fails nothing.";
+pub(crate) const MSG_CHECK_REPEATED_CLOSURES: &str =
+    "Each closure of eight tokens or more written the same in three or more places; the files named, or else every \
+Rust file of src/ that holds no tests. It reports, and fails nothing.";
+pub(crate) const MSG_CHECK_REPEATED_MATCHES: &str =
+    "Each match, matches! and let of a pattern that may fail that groups an enum's cases as others do in three or \
+more places outside the enum's own file and impl blocks; the files named, or else every Rust file of src/ that holds \
+no tests. It reports, and fails nothing.";
 pub(crate) const MSG_CHECK_CODE_FORMS: &str =
     "No macro of the code's own, no function named get_, and no unsafe outside the \
 four files that call the operating system or the sampler, test code included; the files named, or else every Rust \

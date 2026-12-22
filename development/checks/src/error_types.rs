@@ -20,7 +20,7 @@ use syn::{
     ReturnType, TraitItemFn, Type,
 };
 
-use crate::{exit_code, is_test_only, program_files, read_trees, rust_names};
+use crate::{exit_code, is_test_only, item_attributes, program_files, read_trees, rust_names};
 
 /// The texts a fallible result must not fail with.
 const TEXTS: [&str; 2] = [rust_names::STRING, rust_names::STR];
@@ -92,19 +92,6 @@ impl<'tree> Visit<'tree> for ErrorFinder<'_> {
             self.conversions.entry(written).or_default().push(place);
         }
         syn::visit::visit_expr_method_call(self, call);
-    }
-}
-
-/// An item's attributes, where it is a kind that has them and can be compiled only for the tests.
-fn item_attributes(item: &Item) -> &[Attribute] {
-    match item {
-        Item::Fn(function) => &function.attrs,
-        Item::Impl(block) => &block.attrs,
-        Item::Mod(module) => &module.attrs,
-        Item::Const(constant) => &constant.attrs,
-        Item::Static(value) => &value.attrs,
-        Item::Trait(declared) => &declared.attrs,
-        _ => &[],
     }
 }
 

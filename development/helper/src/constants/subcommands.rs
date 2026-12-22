@@ -3,15 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The helper's subcommands' names, as a person types them.
 
+pub(crate) const CHECK_BOOL_PARAMETERS: &str = "check-bool-parameters";
 pub(crate) const CHECK_CODE_FORMS: &str = "check-code-forms";
 pub(crate) const CHECK_CRATE_LINES: &str = "check-crate-lines";
 pub(crate) const CHECK_DEAD_CODE: &str = "check-dead-code";
+pub(crate) const CHECK_DUPLICATE_FUNCTIONS: &str = "check-duplicate-functions";
 pub(crate) const CHECK_ERROR_TYPES: &str = "check-error-types";
 pub(crate) const CHECK_IMPORT_GROUPS: &str = "check-import-groups";
 pub(crate) const CHECK_LINT_LIMITS: &str = "check-lint-limits";
 pub(crate) const CHECK_MAIN_PATHS: &str = "check-main-paths";
 pub(crate) const CHECK_NAMED_VALUES: &str = "check-named-values";
 pub(crate) const CHECK_OBJECT_PRIVACY: &str = "check-object-privacy";
+pub(crate) const CHECK_REPEATED_CHAINS: &str = "check-repeated-chains";
+pub(crate) const CHECK_REPEATED_CLOSURES: &str = "check-repeated-closures";
+pub(crate) const CHECK_REPEATED_MATCHES: &str = "check-repeated-matches";
 pub(crate) const CHECK_RETIRED_NAMES: &str = "check-retired-names";
 pub(crate) const CHECK_SETTING_KEYS: &str = "check-setting-keys";
 pub(crate) const CHECK_SHELL_COMMAND: &str = "check-shell-command";

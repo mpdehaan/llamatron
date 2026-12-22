@@ -16,10 +16,10 @@ use syn::punctuated::Punctuated;
 use syn::visit::Visit;
 use syn::{
     Expr, ExprMethodCall, ImplItem, ImplItemFn, ItemFn, ItemImpl, ItemMod, Macro, Stmt, Token,
-    Type, Visibility,
+    Visibility,
 };
 
-use crate::{exit_code, is_test_only, program_files, read_trees, rust_names};
+use crate::{exit_code, is_test_only, program_files, read_trees, rust_names, type_name};
 
 /// The trait of an object holding its settings in a store, and the store's field and the methods that give it.
 const HAS_SETTINGS: &str = "HasSettings";
@@ -47,17 +47,6 @@ struct SettingReach<'a> {
     with_settings: &'a BTreeSet<String>,
     is_library: bool,
     found: Vec<(usize, &'static str)>,
-}
-
-/// The name of a type as an impl block names it, its path's last part.
-fn type_name(written: &Type) -> Option<String> {
-    let Type::Path(path) = written else {
-        return None;
-    };
-    path.path
-        .segments
-        .last()
-        .map(|segment| segment.ident.to_string())
 }
 
 /// Whether an expression is the object or its store: `self`, `self.settings`, `self.settings()`.

@@ -72,6 +72,7 @@ mod named_values;
 mod object_privacy;
 mod preludes;
 mod rename_only;
+mod repeated_code;
 mod retired_names;
 mod setting_keys;
 mod sound_outputs;

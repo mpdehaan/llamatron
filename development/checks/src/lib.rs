@@ -9,24 +9,35 @@ use std::process::{Command, ExitCode};
 
 use crate::rename_only::is_rename_only;
 
+pub(crate) mod accepted_findings;
+pub mod bool_parameters;
 pub mod chains;
 pub mod code_forms;
+pub(crate) mod code_text;
 pub mod crate_lines;
 pub mod dead_code;
+pub mod duplicate_functions;
 pub mod error_types;
 pub mod import_groups;
 pub mod lint_limits;
+pub(crate) mod macro_arguments;
 pub mod main_paths;
 pub mod named_values;
 pub mod object_privacy;
 pub(crate) mod parent_imports;
 pub mod preludes;
+pub(crate) mod program_walk;
 pub mod rename_only;
+pub mod repeated_chains;
+pub mod repeated_closures;
+pub(crate) mod repeated_code;
+pub mod repeated_matches;
 pub mod retired_names;
 pub(crate) mod rust_names;
 pub(crate) mod scip;
 pub mod setting_keys;
 pub mod sound_outputs;
+pub(crate) mod test_modules;
 pub mod touched_functions;
 pub mod type_names;
 pub mod unused_items;
@@ -209,6 +220,60 @@ pub(crate) fn is_test_only(attributes: &[syn::Attribute]) -> bool {
                 .parse_args::<syn::Ident>()
                 .is_ok_and(|argument| argument == rust_names::TEST)
     })
+}
+
+/// Whether an item is a test, or built only where the tests are, by a `cfg` naming them alone or among others, as
+/// `#[cfg(any(test, feature = "testing"))]`.
+pub(crate) fn is_test_item(attributes: &[syn::Attribute]) -> bool {
+    attributes.iter().any(|attribute| {
+        attribute.path().is_ident(rust_names::TEST) || is_built_for(attribute, rust_names::TEST)
+    })
+}
+
+/// Whether an item is a test, or built only for the tests or for the feature a crate lends its tests' helpers by, as
+/// `#[cfg(feature = "testing")]`.
+pub(crate) fn is_testing_item(attributes: &[syn::Attribute]) -> bool {
+    let is_for_testing = |attribute: &syn::Attribute| is_built_for(attribute, rust_names::TESTING);
+    is_test_item(attributes) || attributes.iter().any(is_for_testing)
+}
+
+/// Whether an attribute is a `cfg` that names a condition, and not to leave out what is built for it.
+fn is_built_for(attribute: &syn::Attribute, condition: &str) -> bool {
+    let names = attribute.meta.require_list();
+    let names = names.map(|list| list.tokens.to_string());
+    let is_named = names.is_ok_and(|names| {
+        let words: Vec<&str> = names.split(|mark: char| !mark.is_alphanumeric()).collect();
+        words.contains(&condition) && !words.contains(&rust_names::NOT)
+    });
+    attribute.path().is_ident(rust_names::CFG) && is_named
+}
+
+/// The name of a type written as a path, its modules and its own types left out.
+pub(crate) fn type_name(written: &syn::Type) -> Option<String> {
+    let syn::Type::Path(path) = written else {
+        return None;
+    };
+    last_name(&path.path)
+}
+
+/// The last name of a path, a type's or a trait's own.
+pub(crate) fn last_name(path: &syn::Path) -> Option<String> {
+    let last = path.segments.last();
+    last.map(|segment| segment.ident.to_string())
+}
+
+/// An item's attributes, where it is a kind that has them and can be compiled only for the tests.
+pub(crate) fn item_attributes(item: &syn::Item) -> &[syn::Attribute] {
+    match item {
+        syn::Item::Fn(function) => &function.attrs,
+        syn::Item::Impl(block) => &block.attrs,
+        syn::Item::Mod(module) => &module.attrs,
+        syn::Item::Const(constant) => &constant.attrs,
+        syn::Item::Static(value) => &value.attrs,
+        syn::Item::Trait(declared) => &declared.attrs,
+        syn::Item::Enum(declared) => &declared.attrs,
+        _ => &[],
+    }
 }
 
 /// How a line of a table of items starts a comment, and what stands between a line's file, its item's name and what

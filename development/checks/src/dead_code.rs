@@ -17,7 +17,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
-use std::path::{Path, PathBuf, MAIN_SEPARATOR};
+use std::path::Path;
 use std::process::ExitCode;
 
 use syn::spanned::Spanned;
@@ -28,9 +28,11 @@ use syn::{
 };
 
 use crate::scip::{read_index, Index};
+use crate::test_modules::TestModules;
 use crate::unused_items::{count_program_names, LEGACY_USES};
 use crate::{
-    is_test_file, listed_items, read_tree, rust_names, FAILED, REPORTED, RUST_SUFFIX, UNREADABLE,
+    is_test_file, is_test_item, listed_items, read_tree, rust_names, FAILED, REPORTED, RUST_SUFFIX,
+    UNREADABLE,
 };
 
 /// The address an index gives its project root by; the file that makes a folder a crate; a crate's build script.
@@ -104,10 +106,7 @@ impl FileRegions {
 
     /// Whether an item is compiled only for the tests or is a test, its lines then put among the tests'.
     fn is_tests(&mut self, attributes: &[Attribute], spanned: &impl Spanned) -> bool {
-        let is_test = attributes
-            .iter()
-            .any(|attribute| attribute.path().is_ident(rust_names::TEST));
-        let is_tests = is_test || is_built_for_tests(attributes);
+        let is_tests = is_test_item(attributes);
         if is_tests {
             self.tests.push(FileRegions::lines(spanned));
         }
@@ -133,24 +132,6 @@ fn ends_in(attribute: &Attribute, name: &str) -> bool {
         .segments
         .last()
         .is_some_and(|segment| segment.ident == name)
-}
-
-/// Whether an item is built only where the tests are, by a `cfg` naming them among others, as
-/// `#[cfg(any(test, feature = "testing"))]`.
-fn is_built_for_tests(attributes: &[Attribute]) -> bool {
-    attributes
-        .iter()
-        .filter(|attribute| attribute.path().is_ident(rust_names::CFG))
-        .any(|attribute| {
-            let names = attribute
-                .meta
-                .require_list()
-                .map(|list| list.tokens.to_string());
-            names.is_ok_and(|names| {
-                let words: Vec<&str> = names.split(|mark: char| !mark.is_alphanumeric()).collect();
-                words.contains(&rust_names::TEST) && !words.contains(&rust_names::NOT)
-            })
-        })
 }
 
 /// Whether a type derives what serde reads or writes it by.
@@ -273,12 +254,12 @@ impl Symbols {
 }
 
 /// The repository's code as the list reads it: each file's regions, how often each name is written in the program's
-/// own code, and the start of each path that holds a module compiled only for the tests (its file, or its folder).
+/// own code, and the modules compiled only for the tests.
 #[derive(Default)]
 struct Code {
     regions: BTreeMap<String, FileRegions>,
     names: BTreeMap<String, usize>,
-    test_paths: Vec<String>,
+    test_modules: TestModules,
 }
 
 impl Code {
@@ -294,10 +275,8 @@ impl Code {
             if !is_test_file(path) {
                 count_program_names(&tree, &mut code.names);
             }
-            let folder = modules_folder(path);
             for name in &regions.test_modules {
-                code.test_paths
-                    .push(folder.join(name).display().to_string());
+                code.test_modules.add(path, name);
             }
             code.regions.insert(path.clone(), regions);
         }
@@ -308,10 +287,7 @@ impl Code {
     /// `#[cfg(test)]` item.
     fn is_tests(&self, (path, line): &Place) -> bool {
         is_test_file(path)
-            || self.test_paths.iter().any(|start| {
-                path.strip_prefix(start.as_str())
-                    .is_some_and(|rest| rest == RUST_SUFFIX || rest.starts_with(MAIN_SEPARATOR))
-            })
+            || self.test_modules.has_file(path)
             || self
                 .regions
                 .get(path)
@@ -329,24 +305,6 @@ impl Code {
         regions
             .unseen_at(*line)
             .or((named > 1).then_some(Unseen::NamedElsewhere))
-    }
-}
-
-/// The folder that holds the files of the modules a file declares: a crate's root's or a `mod.rs`'s own folder, else
-/// the folder of the file's name.
-fn modules_folder(path: &str) -> PathBuf {
-    let file = Path::new(path);
-    let parent = file.parent().unwrap_or(file);
-    let is_root = [
-        rust_names::MOD_FILE,
-        rust_names::LIB_FILE,
-        rust_names::MAIN_FILE,
-    ]
-    .iter()
-    .any(|root| file.ends_with(root));
-    match file.file_stem() {
-        Some(stem) if !is_root => parent.join(stem),
-        _ => parent.to_path_buf(),
     }
 }
 

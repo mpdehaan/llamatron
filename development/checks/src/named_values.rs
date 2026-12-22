@@ -27,10 +27,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 use proc_macro2::Span;
-use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
-use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro, Token};
+use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro};
 
+use crate::macro_arguments::{macro_name, parse_macro, MacroArguments};
 use crate::{
     added_lines, every_rust_file, is_test_file, is_test_only, read_tree, rust_names, BUILT, FAILED,
     REPORTED, RUST_SUFFIX,
@@ -144,30 +144,6 @@ fn has_words(format: &str) -> bool {
     false
 }
 
-/// A `matches!`'s tokens: the value, the pattern it is matched against, and the guard after `if`, if any.
-fn parse_matches(
-    input: syn::parse::ParseStream<'_>,
-) -> syn::Result<(Expr, syn::Pat, Option<Expr>)> {
-    let value: Expr = input.parse()?;
-    input.parse::<Token![,]>()?;
-    let pattern = syn::Pat::parse_multi_with_leading_vert(input)?;
-    let guard = if input.peek(Token![if]) {
-        input.parse::<Token![if]>()?;
-        Some(input.parse::<Expr>()?)
-    } else {
-        None
-    };
-    // A trailing comma may close it.
-    let _ = input.parse::<Option<Token![,]>>()?;
-    Ok((value, pattern, guard))
-}
-
-/// A macro's tokens inside square brackets, so that they parse as the array or the repeated value they hold.
-fn quote_list(tokens: &proc_macro2::TokenStream) -> proc_macro2::TokenStream {
-    let bracketed = proc_macro2::Group::new(proc_macro2::Delimiter::Bracket, tokens.clone());
-    proc_macro2::TokenStream::from(proc_macro2::TokenTree::Group(bracketed))
-}
-
 /// Whether a text is a name used as a value: lowercase words of letters and digits joined by underscores.
 fn is_name(text: &str) -> bool {
     let mut characters = text.chars();
@@ -229,7 +205,7 @@ fn is_scaling_number(expression: &Expr) -> bool {
 
 /// Whether an expression is a plain value, which a `let` gives a name: a literal, a negated one, a constant's path,
 /// or a tuple or a list of plain values.
-fn is_plain(expression: &Expr) -> bool {
+pub(crate) fn is_plain(expression: &Expr) -> bool {
     match expression {
         Expr::Lit(_) | Expr::Path(_) => true,
         Expr::Unary(unary) => matches!(*unary.expr, Expr::Lit(_)),
@@ -304,52 +280,37 @@ impl LiteralFinder {
         }
     }
 
-    /// Read a macro's tokens as the expressions they hold, passing over its format text; a macro whose tokens are no
-    /// list of expressions, such as one of statements, is read for nothing.
+    /// Read a macro's tokens as the expressions they hold; a macro whose tokens are no list of expressions, such as
+    /// one of statements, is read for nothing.
     fn read_macro(&mut self, called: &Macro) {
-        let name = called
-            .path
-            .segments
-            .last()
-            .map(|segment| segment.ident.to_string())
-            .unwrap_or_default();
-        if name == rust_names::MATCHES {
-            self.read_matches(called);
-            return;
-        }
-        // A list made by `vec!` is read as the array or the repeated value it holds, such as `vec![0.0; 128]`.
-        if name == rust_names::VEC {
-            let tokens = &called.tokens;
-            if let Ok(list) = syn::parse2::<Expr>(quote_list(tokens)) {
-                self.visit_expr(&list);
+        match parse_macro(called) {
+            Some(MacroArguments::Matches(parts)) => {
+                let (value, pattern, guard) = *parts;
+                self.visit_expr(&value);
+                self.visit_pat(&pattern);
+                if let Some(guard) = guard {
+                    self.visit_expr(&guard);
+                }
             }
-            return;
+            Some(MacroArguments::List(list)) => self.visit_expr(&list),
+            Some(MacroArguments::Expressions(arguments)) => {
+                self.read_macro_arguments(&macro_name(called), &arguments);
+            }
+            None => {}
         }
-        let Ok(arguments) = called.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated)
-        else {
-            return;
-        };
-        let format_place = format_place(&name);
+    }
+
+    /// Read a macro's arguments, passing over its format text.
+    fn read_macro_arguments(&mut self, name: &str, arguments: &[Expr]) {
+        let format_place = format_place(name);
         for (place, argument) in arguments.iter().enumerate() {
             match argument {
                 Expr::Lit(ExprLit {
                     lit: Lit::Str(format),
                     ..
-                }) if Some(place) == format_place => self.read_format(&name, format),
+                }) if Some(place) == format_place => self.read_format(name, format),
                 _ => self.visit_expr(argument),
             }
-        }
-    }
-
-    /// Read a `matches!`'s value, the pattern it is matched against and its guard, if any.
-    fn read_matches(&mut self, called: &Macro) {
-        let Ok((value, pattern, guard)) = called.parse_body_with(parse_matches) else {
-            return;
-        };
-        self.visit_expr(&value);
-        self.visit_pat(&pattern);
-        if let Some(guard) = guard {
-            self.visit_expr(&guard);
         }
     }
 

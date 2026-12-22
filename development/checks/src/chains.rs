@@ -40,13 +40,13 @@ pub(crate) fn working_steps(last: &ExprMethodCall) -> usize {
 }
 
 /// Whether a method call is given a closure.
-fn takes_closure(call: &ExprMethodCall) -> bool {
+pub(crate) fn takes_closure(call: &ExprMethodCall) -> bool {
     let is_closure = |argument: &Expr| matches!(argument, Expr::Closure(_));
     call.args.iter().any(is_closure)
 }
 
 /// The method calls of a chain, from the first called to the last.
-fn calls_in_order(last: &ExprMethodCall) -> Vec<&ExprMethodCall> {
+pub(crate) fn calls_in_order(last: &ExprMethodCall) -> Vec<&ExprMethodCall> {
     let mut calls = vec![last];
     let mut current = last;
     while let Expr::MethodCall(inner) = &*current.receiver {

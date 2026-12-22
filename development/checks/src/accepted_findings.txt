@@ -1,0 +1,4 @@
+# The findings of the checks for repeated code that are right as they stand, one a line, added only with a yes to it
+# (3868 A): the check without its "check-", as duplicate-functions; the place, a file or a folder ending in a slash;
+# what the check names there, a function, or a match's, a chain's or a closure's text, written without its spaces; and
+# the reason, in one line. Each check reports a line that accepts nothing.

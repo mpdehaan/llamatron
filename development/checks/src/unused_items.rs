@@ -31,8 +31,8 @@ use quote::ToTokens;
 use syn::{ImplItem, Item, Visibility};
 
 use crate::{
-    every_file, every_rust_file, is_test_file, is_test_only, listed_items, rust_names, FAILED,
-    REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_file, every_rust_file, is_test_file, is_test_only, listed_items, rust_names, type_name,
+    FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 
 /// What a report says of an item that nothing in use names.
@@ -56,7 +56,7 @@ const TURBOFISH: char = '<';
 type ItemKey = (String, String);
 /// The mark between a type's name and its item's in a key; the name an impl block's items call its type by.
 const OWNED: &str = "::";
-const SELF_TYPE: &str = "Self";
+pub(crate) const SELF_TYPE: &str = "Self";
 
 /// Whether an item is the one a line of the table names: of its file, and of its name, of whatever type.
 fn is_listed(key: &ItemKey, line: &ItemKey) -> bool {
@@ -290,18 +290,6 @@ fn named_item(item: &Item) -> Option<(&syn::Ident, &Visibility, bool)> {
     }
 }
 
-/// The name of the type an impl block is for, where it is a plain path.
-fn self_type_name(block: &syn::ItemImpl) -> Option<String> {
-    match block.self_ty.as_ref() {
-        syn::Type::Path(path) => path
-            .path
-            .segments
-            .last()
-            .map(|segment| segment.ident.to_string()),
-        _ => None,
-    }
-}
-
 /// An impl block's constant or function: its name, whether it is public, and whether it is a function.
 fn inherent_item(inner: &ImplItem) -> Option<(&syn::Ident, &Visibility, bool)> {
     match inner {
@@ -382,7 +370,7 @@ impl Workspace {
     /// Read an impl block: an inherent one's public constants and functions each defined and holding its own names,
     /// the rest of the block's names held by the type it is for.
     fn read_impl(&mut self, path: &str, block: &syn::ItemImpl, in_tests: bool) {
-        let type_name = self_type_name(block).unwrap_or_default();
+        let type_name = type_name(&block.self_ty).unwrap_or_default();
         let owner = (path.to_string(), type_name.clone());
         let is_inherent = block.trait_.is_none();
         for inner in &block.items {

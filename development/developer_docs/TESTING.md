@@ -117,6 +117,17 @@ out, since the page reads its error as a text. It also fails where one
 `map_err` argument is written the same in three or more places, a conversion
 of one error into another that belongs in a `From` written once.
 
+Five checks report code written more than once, and fail nothing. They are run
+by hand and are no part of the commit check. `llamatron-helper
+check-duplicate-functions` lists functions that are the same but for their
+names and literals. `check-repeated-matches` lists the places that group an
+enum's cases alike, `check-repeated-chains` the same calls in a row, and
+`check-repeated-closures` the same closure. `check-bool-parameters` lists the
+parameters of type `bool`. Each prints every place and how many there are. A
+finding accepted as right stands in
+`development/checks/src/accepted_findings.txt` with its reason, and a line
+there that accepts nothing is reported.
+
 No item stands that nothing uses. `llamatron-helper check-unused-items`
 follows names through the source on every commit. The integration tests also
 run `development/scripts/dead_code.sh`, which reads rust-analyzer's code

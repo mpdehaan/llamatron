@@ -7,9 +7,10 @@
 use std::process::ExitCode;
 
 use llamatron_checks::{
-    code_forms, crate_lines, dead_code, error_types, import_groups, lint_limits, main_paths,
-    named_values, object_privacy, retired_names, setting_keys, sound_outputs, touched_functions,
-    type_names, unused_items,
+    bool_parameters, code_forms, crate_lines, dead_code, duplicate_functions, error_types,
+    import_groups, lint_limits, main_paths, named_values, object_privacy, repeated_chains,
+    repeated_closures, repeated_matches, retired_names, setting_keys, sound_outputs,
+    touched_functions, type_names, unused_items,
 };
 use llamatron_model::objects::generators::constants::generators;
 
@@ -18,18 +19,19 @@ use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::records::{compare_records, record_window};
 use crate::text::{
-    MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES, MSG_CHECK_CRATE_LINES_ARGUMENTS,
-    MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS, MSG_CHECK_ERROR_TYPES,
-    MSG_CHECK_IMPORT_GROUPS, MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS,
-    MSG_CHECK_MAIN_PATHS, MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS,
-    MSG_CHECK_OBJECT_PRIVACY, MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS,
-    MSG_CHECK_SHELL_COMMAND, MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD,
-    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
-    MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS,
-    MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
-    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_RECORD_WINDOW,
-    MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_STEP,
-    MSG_SHOW_STEP_ARGUMENTS,
+    MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
+    MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
+    MSG_CHECK_DUPLICATE_FUNCTIONS, MSG_CHECK_ERROR_TYPES, MSG_CHECK_IMPORT_GROUPS,
+    MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS, MSG_CHECK_MAIN_PATHS,
+    MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
+    MSG_CHECK_REPEATED_CHAINS, MSG_CHECK_REPEATED_CLOSURES, MSG_CHECK_REPEATED_MATCHES,
+    MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
+    MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TOUCHED_FUNCTIONS,
+    MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS,
+    MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS, MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP,
+    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_NO_ARGUMENTS,
+    MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
+    MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
 };
 use crate::{headroom, shell_command, show_step, stale_build};
 
@@ -165,6 +167,12 @@ impl Subcommand {
 /// Every subcommand, in the order the usage lists them.
 pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
     Subcommand::reader(
+        subcommands::CHECK_BOOL_PARAMETERS,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_BOOL_PARAMETERS,
+        bool_parameters::run,
+    ),
+    Subcommand::reader(
         subcommands::CHECK_CODE_FORMS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_CODE_FORMS,
@@ -181,6 +189,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_CHECK_DEAD_CODE_ARGUMENTS,
         MSG_CHECK_DEAD_CODE,
         dead_code::run,
+    ),
+    Subcommand::reader(
+        subcommands::CHECK_DUPLICATE_FUNCTIONS,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_DUPLICATE_FUNCTIONS,
+        duplicate_functions::run,
     ),
     Subcommand::reader(
         subcommands::CHECK_ERROR_TYPES,
@@ -217,6 +231,24 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_OBJECT_PRIVACY,
         object_privacy::run,
+    ),
+    Subcommand::reader(
+        subcommands::CHECK_REPEATED_CHAINS,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_REPEATED_CHAINS,
+        repeated_chains::run,
+    ),
+    Subcommand::reader(
+        subcommands::CHECK_REPEATED_CLOSURES,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_REPEATED_CLOSURES,
+        repeated_closures::run,
+    ),
+    Subcommand::reader(
+        subcommands::CHECK_REPEATED_MATCHES,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_REPEATED_MATCHES,
+        repeated_matches::run,
     ),
     Subcommand::reader(
         subcommands::CHECK_RETIRED_NAMES,
