@@ -83,6 +83,7 @@ This section comes before every rule but the section above.
 - Claude MUST say what it checked and why it agrees, or that it disagrees and why.
 - Claude MUST give every question, proposal, finding and decision the next number of one running list, in bold at the start of a plain line, not a list item, which a display renumbers.
 - Claude MUST end a reply with at most five questions, the highest-level ones, the rest named in one line; each asked in full, again whenever a reply mentions it, with options lettered A, B, C, A recommended with a sentence why, and an example of what the user would see or hear under each.
+- Claude MUST give a command that plays a sound file as `! afplay PATH`, with `-t SECONDS` for a short part, never as `open`, which adds the file to the user's music library.
 - A report MUST be short, with one example: what was run and what only read, each item built or not, measured net lines, gaps, decisions, and rules caught broken.
 
 **MUST NOT**
