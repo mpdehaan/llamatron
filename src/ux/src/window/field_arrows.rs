@@ -1,21 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the glass (the user,
-//! 2026-12-12): Up and Down first to the next field of the field's own column, and only where the column ends there,
+//! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the
+//! glass: Up and Down first to the next field of the field's own column, and only where the column ends there,
 //! across to the band above or below: to the column at the same place in its row where one stands there, a box and its
 //! further columns counting as one place and arriving in the box's first column (Drone's OSCILLATORS and TONE,
 //! whatever their widths), a box's further columns crossing only up, so that Down and then Up come back; else to its
 //! nearest field that overlaps the field across, else
 //! to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
-//! band; Left
+//! band. A group's list, such as a clip's patterns, is its first column, crossed to as any column is: Down arrives on
+//! its first row, as from a clip's Name, and Up on its last. Left
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
 //! it in the column beside it in its band, so that a column shorter than its neighbour is still reached. In a table of
 //! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
 //! column; Down from the foot of the columns reaches the table's first field, and Up from its first row the lowest field
-//! of the columns. A group's list, such as a clip's patterns, is its first column, its rows reached only along it, by
-//! Up and Down, and from the column beside it, row by row, by Left and Right (its first row and Pattern order), never
-//! by an arrow crossing from another band, which goes on to the fields.
+//! of the columns. Left and Right go between a list and the column beside it row by row (a clip's first pattern and
+//! Pattern order), never along a line of the glass.
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -71,7 +71,7 @@ impl UiFieldBox {
         }
     }
 
-    /// Whether it is a field rather than a row of a list, which only its own column and the column beside it reach.
+    /// Whether it is a field rather than a row of a list, which Left and Right reach only from the column beside it.
     fn is_field(&self) -> bool {
         self.field().is_some()
     }
@@ -224,27 +224,7 @@ fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Optio
             let in_column = boxes.iter().find(|each| {
                 each.band == from.band && each.column == from.column && Some(each.row) == row
             });
-            let is_that_way = |each: &&UiFieldBox| {
-                if is_down {
-                    each.band > from.band
-                } else {
-                    each.band < from.band
-                }
-            };
-            let nearest = || {
-                if is_down && from.is_joined {
-                    return None;
-                }
-                let that_way = boxes.iter().filter(is_that_way).filter(|each| each.is_field());
-                that_way.min_by_key(|each| {
-                    let is_beside = !each.overlaps_across(from);
-                    let line = each.line.abs_diff(from.line);
-                    let is_past_its_first = from.place.is_some() && each.is_joined;
-                    let place = (each.is_at_another_place(from), is_past_its_first);
-                    (place, is_beside, line, each.distance_across(from))
-                })
-            };
-            in_column.or_else(nearest)
+            in_column.or_else(|| across_bands(&boxes, from, is_down))
         }
         Key::Left | Key::Right => {
             let is_right = key == Key::Right;
@@ -260,6 +240,28 @@ fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Optio
         _ => None,
     };
     reached.map(|each| each.id.clone())
+}
+
+/// The field or list row Down or Up crosses to in the bands below or above: its column's first row going down, and its
+/// last going up; none from a box's further column going down.
+fn across_bands<'a>(
+    boxes: &'a [UiFieldBox],
+    from: &UiFieldBox,
+    is_down: bool,
+) -> Option<&'a UiFieldBox> {
+    if is_down && from.is_joined {
+        return None;
+    }
+    let is_that_way =
+        |each: &&UiFieldBox| if is_down { each.band > from.band } else { each.band < from.band };
+    boxes.iter().filter(is_that_way).min_by_key(|each| {
+        let is_beside = !each.overlaps_across(from);
+        let lines_down = i64::from(each.line) - i64::from(from.line);
+        let lines = if is_down { lines_down } else { -lines_down };
+        let is_past_its_first = from.place.is_some() && each.is_joined;
+        let place = (each.is_at_another_place(from), is_past_its_first);
+        (place, is_beside, lines, each.distance_across(from))
+    })
 }
 
 /// The field or list row in the column beside a place's in its band, on the row nearest its own.

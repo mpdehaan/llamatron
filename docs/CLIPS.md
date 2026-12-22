@@ -14,8 +14,9 @@ page names the clip by its track and its scene after the llama, such as
 **Settings tab**
 
 Under the clip's Name, the PATTERNS list stands first, with the ORDER and
-PLAYING settings beside it. Left and Right move between the list and the
-settings. Up and Down move along the list.
+PLAYING settings beside it. Down from Name goes to the first pattern, and Up
+from there back to Name. Up and Down move along the list. Left and Right move
+between the list and the settings.
 
 | Key | What it does |
 | --- | --- |

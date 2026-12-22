@@ -565,8 +565,9 @@ fn field_label(reader: &UiDescriptionReader) -> Option<String> {
 }
 
 /// A clip's page opens on its Settings, which list its patterns as their first column under its Name: Down from the
-/// tab reaches the Name and then Pattern order, Left the first pattern, Down and Up go along the list, Right goes back
-/// to Pattern order, ENTER opens the pattern, and ESC from the pattern comes back to the clip on that pattern's row.
+/// tab reaches the Name and then the first pattern, Down and Up go along the list, Right reaches Pattern order, from
+/// where Up reaches the Name and Left the first pattern, Up from which reaches the Name; ENTER opens the pattern, and ESC
+/// from the pattern comes back to the clip on that pattern's row.
 #[test]
 fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     let mut reader = UiDescriptionReader::new();
@@ -583,18 +584,24 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
     reader.press(Key::Down);
     assert_eq!(field_label(&reader).as_deref(), Some(MSG_NAME_LABEL), "Down reaches the Name");
     reader.press(Key::Down);
-    let first_of_order = field_label(&reader);
-    assert_eq!(first_of_order.as_deref(), Some(MSG_PATTERN_ORDER_LABEL), "then Pattern order");
-    reader.press(Key::Left);
     let stabs = "stabs";
     let first_pattern = Focus::Row(ListRowId::new(stabs));
-    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "Left reaches the first pattern");
+    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "then the first pattern");
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(Focus::NewItem), "Down goes along the list");
     reader.press(Key::Up);
     reader.press(Key::Right);
-    assert_eq!(field_label(&reader), first_of_order, "Right goes back to the fields beside");
+    let beside = field_label(&reader);
+    assert_eq!(beside.as_deref(), Some(MSG_PATTERN_ORDER_LABEL), "Right reaches Pattern order");
+    reader.press(Key::Up);
+    assert_eq!(field_label(&reader).as_deref(), Some(MSG_NAME_LABEL), "Up from it the Name");
+    reader.press(Key::Down);
+    reader.press(Key::Right);
     reader.press(Key::Left);
+    assert_eq!(reader.cursor(), Some(first_pattern.clone()), "Left the first pattern again");
+    reader.press(Key::Up);
+    assert_eq!(field_label(&reader).as_deref(), Some(MSG_NAME_LABEL), "Up from it the Name");
+    reader.press(Key::Down);
     reader.press(Key::Enter);
     assert_eq!(reader.caption().as_deref(), Some("PATTERN: stabs"));
     reader.press(Key::Escape);
@@ -680,10 +687,9 @@ fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let clip = reader.window().page_address().clone();
-    // Down from the Settings tab reaches the clip's Name, Down again Pattern order, and Left its first pattern.
+    // Down from the Settings tab reaches the clip's Name, and Down again its first pattern.
     reader.press(Key::Down);
     reader.press(Key::Down);
-    reader.press(Key::Left);
     let on_row = reader.cursor();
     let pattern = listed_patterns(&reader).first().cloned().expect("the clip plays a pattern");
     assert_eq!(on_row, Some(Focus::Row(ListRowId::new(&pattern))));

@@ -73,10 +73,9 @@ fn a_click_on_a_clips_track_and_scene_in_the_path_shows_the_clips_page_from_its_
     reader.press(Key::Enter);
     let clip_part = reader.caption().unwrap_or_default();
     assert!(clip_part.ends_with(CLIP_NAME), "the clip's page opens: {clip_part}");
-    // Down from the Settings tab reaches the clip's Name, Down again Pattern order, and Left its first pattern.
+    // Down from the Settings tab reaches the clip's Name, and Down again its first pattern.
     reader.press(Key::Down);
     reader.press(Key::Down);
-    reader.press(Key::Left);
     reader.press(Key::Enter);
     assert_eq!(
         reader.path().len(),
