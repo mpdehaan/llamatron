@@ -18,6 +18,7 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE};
@@ -371,8 +372,7 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
 
 /// The buttons under the Instrument page, by their actions.
 fn buttons(reader: &UiDescriptionReader) -> Vec<Command> {
-    let page = reader.details();
-    page.map(|page| page.buttons.iter().map(|button| button.action).collect()).unwrap_or_default()
+    reader.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
 }
 
 /// A track whose Engine plays another track's instrument has no sound of its own: its Instrument page offers no

@@ -45,6 +45,7 @@ pub enum Fact {
     CanCopy,
     CanPaste,
     CanDelete,
+    CopyKeyReaches,
     DeleteKeyReaches,
     OnToggle,
     Listens,

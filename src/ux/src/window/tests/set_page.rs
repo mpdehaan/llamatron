@@ -17,6 +17,7 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
     MSG_DESCRIPTION_LABEL, MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB,
 };
@@ -39,7 +40,7 @@ use crate::window::UiWindow;
 
 /// The actions of the buttons under the page shown.
 fn page_buttons(reader: &UiDescriptionReader) -> Vec<Command> {
-    reader.details().iter().flat_map(|page| &page.buttons).map(|button| button.action).collect()
+    reader.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
 }
 
 /// The reader on the set's page's Song tab, as Arrange's gear opens it.

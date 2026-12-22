@@ -87,11 +87,6 @@ impl CommandDispatcher {
         command.availability(&self.context)
     }
 
-    /// Whether a command's keys reach it where the person is, wherever it can be used.
-    pub fn is_keyed(&self, command: Command) -> bool {
-        command.is_keyed(&self.context)
-    }
-
     /// Where the keys go.
     pub fn keys_in(&self) -> KeyScope {
         self.keys_in
@@ -112,17 +107,32 @@ impl CommandDispatcher {
         }
     }
 
+    /// The keys that reach a command from where the keys go, which its button names; none where pressing them there does
+    /// something else or nothing.
+    pub fn reaching_keys(&self, command: Command) -> &'static [Key] {
+        if self.is_keyed(command) {
+            self.keys(command)
+        } else {
+            &[]
+        }
+    }
+
     /// Whether a key types where the cursor is, so that it presses no command: a note's letter on a drum's notes.
     fn is_typed(&self, key: Key) -> bool {
         self.keys_in == KeyScope::Page && self.context.has(Fact::TypesNotes) && key.is_note_letter()
     }
 
-    /// Whether the keys reach a command from here: its part of the program is shown and its keys reach it.
-    fn is_reached(&self, command: Command) -> bool {
-        !command.is_behind_dialog(&self.context)
-            && command.scope().is_some_and(|scope| self.reaches(scope))
-            && self.is_keyed(command)
+    /// Whether a command's keys reach it from here, whether or not it waits for a dialog to close: its part of the
+    /// program is shown, and there they press it and type nothing.
+    fn is_keyed(&self, command: Command) -> bool {
+        command.scope().is_some_and(|scope| self.reaches(scope))
+            && command.is_keyed(&self.context)
             && !self.keys(command).iter().any(|key| self.is_typed(*key))
+    }
+
+    /// Whether the keys reach a command from here, and it waits for no dialog to close.
+    fn is_reached(&self, command: Command) -> bool {
+        !command.is_behind_dialog(&self.context) && self.is_keyed(command)
     }
 
     /// Whether the keys reach a command from here and it takes them (enabled, or on).

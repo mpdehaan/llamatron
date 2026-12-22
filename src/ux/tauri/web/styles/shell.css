@@ -162,35 +162,14 @@ body {
   height: var(--top-bar-icon-size);
 }
 
-/* Back to Arrange's icon, its arrow with an A beside it, and a face's icon, as Back's arrow, each as wide as its
-   drawing at the bar's icons' height, so that Back's arrow is Back to Arrange's at the same size (3395 A). */
-.top-bar .bar-button[data-action='BackToArrange'] .icon,
-.top-bar .button-face .icon {
+/* Back to Arrange's icon, its arrow with an A beside it, as wide as its drawing at the bar's icons' height, so that
+   Back's arrow is its arrow at the same size (3395 A). */
+.top-bar .bar-button[data-action='BackToArrange'] .icon {
   width: auto;
 }
 
 .top-bar .button-word {
   display: none;
-}
-
-/* A button's face, "← Esc" on Back (3314 A), stands in place of its icon on the top bar alone; anywhere else, as on
-   Help's close button, the icon shows. */
-.button-face,
-.top-bar .bar-button:has(.button-face) > .icon {
-  display: none;
-}
-
-/* A face's text after its icon, as far from it as a button's word from its icon, its capitals as tall as Back to
-   Arrange's A (3395 A). */
-.top-bar .button-face {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--gap) / 2);
-  font-family: var(--font-labels);
-  font-size: var(--top-bar-letter-height);
-  font-size-adjust: cap-height 1;
-  font-weight: var(--label-weight);
-  white-space: pre;
 }
 
 .song-name:hover,
@@ -812,10 +791,10 @@ body {
   gap: calc(var(--glass-cell) / 2);
 }
 
-/* A face's text that changes, as the MIDI mark's word, takes the room of the widest text it can show, so that its
-   button keeps its width; a face whose text never changes sets no room and takes its text's. */
+/* A face's text, as the MIDI mark's word, takes the room of the widest text it can show, so that its button keeps its
+   width. */
 .button-face .face-text {
-  min-width: calc(var(--face-cells, 0) * 1ch);
+  min-width: calc(var(--face-cells) * 1ch);
 }
 
 .page-marks .button-face .icon {

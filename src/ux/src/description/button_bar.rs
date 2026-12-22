@@ -6,15 +6,16 @@
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
-use llamatron_model::commands::command::{ButtonFace, Command};
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::global::midi_marks::ButtonFace;
 use llamatron_session::commands::dispatcher::CommandDispatcher;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::{hint, hint_with_keys, title};
 
-/// One button: the command it gives, its icon where it has one, the face the top bar shows in place of its icon where
-/// it has one, its title, what it says under the pointer, whether it
+/// One button: the command it gives, its icon where it has one, the face a pattern editor's mark shows in place of its
+/// icon, its title, what it says under the pointer, whether it
 /// is enabled, active or disabled, and whether it begins a group set apart from the buttons before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -36,20 +37,15 @@ pub struct UiBarButton {
 pub struct UiButtonFace {
     pub icon: Icon,
     pub text: String,
-    /// The cells of the widest text a face whose text changes can show, whose room its text takes whatever it shows, so
-    /// that its button keeps its width; none for a face whose text never changes.
-    pub widest_cells: Option<u32>,
+    /// The cells of the widest text the face can show, whose room its text takes whatever it shows, so that its button
+    /// keeps its width.
+    pub widest_cells: u32,
 }
 
 impl UiButtonFace {
-    pub(crate) fn from_face(face: ButtonFace) -> Box<UiButtonFace> {
-        Box::new(UiButtonFace { icon: face.icon, text: face.text.to_string(), widest_cells: None })
-    }
-
-    /// The face, its text taking the room of the widest of the texts it can show.
-    pub(crate) fn with_room_of(mut self: Box<Self>, widest_cells: u32) -> Box<UiButtonFace> {
-        self.widest_cells = Some(widest_cells);
-        self
+    /// A mark's face, its text taking the room of the widest of the texts it can show.
+    pub(crate) fn from_face(face: ButtonFace, widest_cells: u32) -> UiButtonFace {
+        UiButtonFace { icon: face.icon, text: face.text.to_string(), widest_cells }
     }
 }
 
@@ -69,25 +65,19 @@ pub fn bar_buttons(dispatcher: &CommandDispatcher, bars: &[Bar]) -> Vec<UiBarBut
     buttons
 }
 
-/// The buttons of one of the top bar's bars where the person is, each hint without its keys where they do not reach its
-/// command from the page shown.
-pub fn top_bar_buttons(dispatcher: &CommandDispatcher, bar: Bar) -> Vec<UiBarButton> {
-    let mut buttons = bar_buttons(dispatcher, &[bar]);
-    for button in buttons.iter_mut().filter(|button| !dispatcher.is_keyed(button.action)) {
-        button.hint = hint_with_keys(button.action, &[]);
-    }
-    buttons
-}
-
 /// A dialog's bar's buttons, each enabled, beginning no group.
 pub fn enabled_buttons(bar: Bar) -> Vec<UiBarButton> {
     bar.commands().map(|command| UiBarButton::of(command, Availability::Enabled)).collect()
 }
 
-/// A command's button where the person is, beginning no group; none where the command is hidden.
+/// A command's button where the person is, beginning no group, its hint naming the keys that reach the command there;
+/// none where the command is hidden.
 pub fn action_button(dispatcher: &CommandDispatcher, id: Command) -> Option<UiBarButton> {
     let availability = dispatcher.availability(id);
-    (availability != Availability::Hidden).then(|| UiBarButton::of(id, availability))
+    (availability != Availability::Hidden).then(|| UiBarButton {
+        hint: hint_with_keys(id, dispatcher.reaching_keys(id)),
+        ..UiBarButton::of(id, availability)
+    })
 }
 
 impl UiBarButton {
@@ -97,7 +87,7 @@ impl UiBarButton {
         UiBarButton {
             action: id,
             icon: definition.and_then(|definition| definition.icon),
-            face: definition.and_then(|definition| definition.face).map(UiButtonFace::from_face),
+            face: None,
             title: title(id).to_string(),
             hint: hint(id),
             availability,

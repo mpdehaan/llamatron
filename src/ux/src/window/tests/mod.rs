@@ -6,6 +6,7 @@ mod adding;
 mod adding_groups;
 mod arrange_deleting;
 mod artwork;
+mod button_keys;
 mod closing_question;
 mod deleting;
 mod dialog_keys;
@@ -557,11 +558,9 @@ fn space_on_a_tracks_page_leaves_the_song_playing() {
     assert!(!window.is_playing(), "Space on Arrange stops it");
 }
 
-/// Back to Arrange is the top bar's first button on every page, greyed on Arrange and lit on every other page; Listen
-/// stands beside Play on a clip's.
+/// Back to Arrange is the top bar's first button on every page, greyed on Arrange and lit on every other page.
 #[test]
-fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_a_clips_page_has_listen(
-) {
+fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_lit_elsewhere() {
     let mut window = test_window();
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
     let back = |window: &mut UiWindow| top_button(window, Command::BackToArrange);
@@ -571,8 +570,6 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_a_c
     assert_eq!(back(&mut window), Some(Availability::Active));
     window.session.navigation.open(PageAddress::Clip { track, scene });
     assert_eq!(back(&mut window), Some(Availability::Active));
-    assert_eq!(top_button(&mut window, Command::Listen), Some(Availability::Enabled));
-    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
 }
 
 #[test]
@@ -1451,8 +1448,8 @@ fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box
 }
 
 /// The top bar's buttons that sound, or ask the system for a file or switch the box off, which have walks of their own.
-const NOT_PRESSED_BY_ENTER: [Command; 5] =
-    [Command::PreviewPattern, Command::Play, Command::Listen, Command::Open, Command::Power];
+const NOT_PRESSED_BY_ENTER: [Command; 4] =
+    [Command::PreviewPattern, Command::Play, Command::Open, Command::Power];
 
 /// What a subwindow is, by its title: a dialog's, or a dropdown's anchor; none where none is open. Help's keys list
 /// lists the keys where the keys are, the top bar's by keys and the page's by a click, so only its title is compared.

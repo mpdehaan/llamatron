@@ -20,7 +20,6 @@ use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_session::open_dialog::OpenDialog;
 
 use crate::description::button_bar::{bar_buttons, UiBarButton};
@@ -37,11 +36,12 @@ struct UiItemEdits<'a> {
     offers: &'a dyn Fn(ListActionKind) -> bool,
 }
 
-/// What the sidebar's foot's buttons are worked out from besides the set: the facts of where the person is, the item
-/// under the list's cursor and the mode shown.
+/// What the sidebar's foot's buttons are worked out from besides the set: the facts of where the person is and where
+/// the keys go, any dialog open aside, the item under the list's cursor and the mode shown.
 #[derive(Clone, PartialEq)]
 pub(super) struct UiFootShown {
     context: CommandContext,
+    keys_in: KeyScope,
     row: Option<ListedItem>,
     mode: SidebarMode,
 }
@@ -64,6 +64,14 @@ fn region_buttons(
     bar_buttons(&dispatcher, bars).into_iter().filter(is_offered).collect()
 }
 
+/// The facts for a region's buttons: as they are where the keys edit the region's items; elsewhere, where they edit
+/// another region's, their keys reaching no button that adds, copies or deletes one.
+fn region_context(context: CommandContext, edits_items: bool) -> CommandContext {
+    let keys = [Fact::AddKeyReaches, Fact::CopyKeyReaches, Fact::DeleteKeyReaches];
+    keys.into_iter()
+        .fold(context, |context, key| context.with(key, edits_items && context.has(key)))
+}
+
 impl UiWindow {
     /// The dispatcher where the person is.
     pub fn dispatcher(&self) -> CommandDispatcher {
@@ -72,22 +80,30 @@ impl UiWindow {
 
     /// The dispatcher of the region the keys are in as if no dialog were open: what the page under a dialog offers.
     pub(crate) fn page_dispatcher(&self) -> CommandDispatcher {
-        let scope = self.page_key_scope();
-        let context = self
-            .adding_facts(scope)
-            .into_iter()
-            .chain([(Fact::KeysTaken, self.session.is_carrying_row())])
-            .fold(self.context(), |context, (fact, holds)| context.with(fact, holds));
-        CommandDispatcher::new(context, scope)
+        CommandDispatcher::new(self.page_context(), self.page_key_scope())
     }
 
-    /// The facts of adding where the keys go: whether a new one is made there, and whether the key that makes one
-    /// reaches there, as it does on every place of Arrange.
-    fn adding_facts(&self, keys_in: KeyScope) -> Vec<(Fact, bool)> {
+    /// The facts of where the person is as if no dialog were open.
+    fn page_context(&self) -> CommandContext {
+        self.item_facts(self.page_key_scope())
+            .into_iter()
+            .chain([(Fact::KeysTaken, self.session.is_carrying_row())])
+            .fold(self.context(), |context, (fact, holds)| context.with(fact, holds))
+    }
+
+    /// The facts of adding, copying and deleting an item where the keys go: whether a new one is made there; whether
+    /// the key that makes one reaches there, as it does on every place of Arrange; that the key that copies one does;
+    /// and whether the key that deletes one does, on a page only what Arrange's cursor is on.
+    fn item_facts(&self, keys_in: KeyScope) -> Vec<(Fact, bool)> {
         let can_add = self.adding(keys_in).is_some();
-        let is_on_arrange =
-            keys_in == KeyScope::Page && *self.page_address() == PageAddress::Arrange;
-        vec![(Fact::CanAdd, can_add), (Fact::AddKeyReaches, can_add || is_on_arrange)]
+        let is_on_page = keys_in == KeyScope::Page;
+        let is_on_arrange = is_on_page && *self.page_address() == PageAddress::Arrange;
+        vec![
+            (Fact::CanAdd, can_add),
+            (Fact::AddKeyReaches, can_add || is_on_arrange),
+            (Fact::CopyKeyReaches, true),
+            (Fact::DeleteKeyReaches, !is_on_page || self.edit_acts_on_page(UiEdit::Delete)),
+        ]
     }
 
     /// The sidebar's foot's buttons, which belong to its list: each that edits the row under the list's cursor is shown
@@ -95,8 +111,10 @@ impl UiWindow {
     /// rest as where the person is.
     /// They are worked out once for the set's revision and what they are worked out from, as the regions' descriptions are.
     pub fn foot_buttons(&self) -> Vec<UiBarButton> {
+        let region = self.session.navigation.region();
         let shown = UiFootShown {
-            context: self.context(),
+            context: region_context(self.page_context(), region.edits_list_item()),
+            keys_in: self.page_key_scope(),
             row: self.list_row_item(),
             mode: self.shown_mode(),
         };
@@ -106,8 +124,7 @@ impl UiWindow {
             let list = shown.mode.list();
             let edits = UiItemEdits { takes: &takes, offers: &|kind| list.offers(kind) };
             let context = shown.context.with(Fact::CanAdd, list.is_added_to);
-            let scope = KeyScope::of_region(KeyRegion::Foot);
-            region_buttons(&[SIDEBAR_FOOT], (context, scope), &edits)
+            region_buttons(&[SIDEBAR_FOOT], (context, shown.keys_in), &edits)
         });
         Vec::clone(&buttons)
     }
@@ -118,7 +135,9 @@ impl UiWindow {
     pub(crate) fn page_buttons(&self) -> Vec<UiBarButton> {
         let takes = |kind| self.page_offers(kind);
         let edits = UiItemEdits { takes: &takes, offers: &takes };
-        region_buttons(&self.page_bars(), (self.context(), self.key_scope()), &edits)
+        let region = self.session.navigation.region();
+        let context = region_context(self.page_context(), region.edits_page_item());
+        region_buttons(&self.page_bars(), (context, self.page_key_scope()), &edits)
     }
 
     /// Whether a command can be used where the person is.
@@ -189,10 +208,6 @@ impl UiWindow {
                 (Fact::CanCopy, self.can_copy() || self.can_edit_on_page(UiEdit::Copy)),
                 (Fact::CanPaste, self.can_edit_on_page(UiEdit::Paste)),
                 (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
-                (
-                    Fact::DeleteKeyReaches,
-                    self.key_scope() != KeyScope::Page || self.can_edit_on_page(UiEdit::Delete),
-                ),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
                 (Fact::Listens, self.session.is_listened_to()),
                 (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
@@ -212,7 +227,7 @@ impl UiWindow {
                 (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
-            .chain(self.adding_facts(self.key_scope()))
+            .chain(self.item_facts(self.key_scope()))
             .chain(self.arrange_facts())
             .chain(self.steps_facts())
             .chain(self.values_facts())

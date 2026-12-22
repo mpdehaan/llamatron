@@ -34,6 +34,7 @@ use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::arrange::UiClipSummary;
+use crate::description::button_bar::UiBarButton;
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
@@ -393,6 +394,23 @@ impl UiDescriptionReader {
         self.read();
     }
 
+    /// The buttons of a region's bars: the top bar's, the sidebar's foot's or the page's own; none in any other region.
+    pub fn buttons(&self, region: KeyRegion) -> Vec<&UiBarButton> {
+        match region {
+            KeyRegion::TopBar => self.top_bar().into_iter().flat_map(|bar| &bar.buttons).collect(),
+            KeyRegion::Foot => self.sidebar().into_iter().flat_map(|bar| &bar.buttons).collect(),
+            KeyRegion::PageButtons => {
+                self.details().into_iter().flat_map(|page| &page.buttons).collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// A region's button of a command; none where the region shows no such button.
+    pub fn button(&self, region: KeyRegion, command: Command) -> Option<&UiBarButton> {
+        self.buttons(region).into_iter().find(|button| button.action == command)
+    }
+
     /// Click an entry of the page's legend by its title; false where the legend shows no such entry.
     pub fn click_legend(&mut self, title: &str) -> bool {
         let legend = self.legend.iter().flat_map(|legend| &legend.keys);
@@ -414,11 +432,11 @@ impl UiDescriptionReader {
     }
 
     /// The cells of room a mark of a command keeps for its word, the widest it can show; none where the page shows no
-    /// such mark or its word never changes.
+    /// such mark.
     pub fn mark_room(&self, command: Command) -> Option<u32> {
         let marks = self.details().into_iter().flat_map(|details| &details.marks);
         let mut marks = marks.filter(|mark| mark.action == command);
-        marks.find_map(|mark| mark.face.as_ref()?.widest_cells)
+        marks.find_map(|mark| mark.face.as_ref().map(|face| face.widest_cells))
     }
 
     /// Whether the page shows a mark of a command dim, as what it shows is off.

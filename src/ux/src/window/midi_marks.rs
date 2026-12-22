@@ -34,8 +34,8 @@ impl UiWindow {
         let marks = PATTERN_MARKS.iter().filter_map(|mark| {
             let button = action_button(&dispatcher, mark.command)?;
             let widest = (mark.texts)().into_iter().map(cells).max().unwrap_or_default();
-            let face = UiButtonFace::from_face((mark.face)(global)).with_room_of(widest);
-            Some(UiBarButton { face: Some(face), ..button })
+            let face = UiButtonFace::from_face((mark.face)(global), widest);
+            Some(UiBarButton { face: Some(Box::new(face)), ..button })
         });
         marks.collect()
     }

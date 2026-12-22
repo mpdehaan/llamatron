@@ -55,8 +55,7 @@ fn reader_on_heading() -> UiDescriptionReader {
 
 /// The foot's Copy button as shown.
 fn foots_copy(reader: &UiDescriptionReader) -> Option<Availability> {
-    let buttons = &reader.sidebar()?.buttons;
-    buttons.iter().find(|button| button.action == Command::Copy).map(|button| button.availability)
+    reader.button(KeyRegion::Foot, Command::Copy).map(|button| button.availability)
 }
 
 /// The foot's Copy is lit on a pattern's row and dimmed on a group's heading, which cannot be copied; Ctrl+C there copies
@@ -77,9 +76,7 @@ fn the_foots_copy_is_lit_on_a_patterns_row_and_dimmed_on_a_groups_heading() {
 
 /// Whether the foot shows a button.
 fn foot_shows(reader: &UiDescriptionReader, command: Command) -> bool {
-    reader
-        .sidebar()
-        .is_some_and(|sidebar| sidebar.buttons.iter().any(|button| button.action == command))
+    reader.button(KeyRegion::Foot, command).is_some()
 }
 
 /// The foot's buttons belong to the sidebar's list: with the keys given to the page of the pattern last shown, which

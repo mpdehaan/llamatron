@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The path over every page (3381 A): a part for each page open from Arrange, a click on a part's name showing its page
 //! and closing every page over it, its circle and the sidebar heading's in their colors (3394); and the top bar's Back
-//! right after Back to Arrange, doing what ESC does, greyed where ESC does nothing (3314 A).
+//! right after Back to Arrange, its arrow alone, naming ESC under the pointer and doing what ESC does, greyed where ESC
+//! does nothing.
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::availability::Availability;
@@ -11,10 +12,13 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::PageName;
-use llamatron_strings::text::window::{MSG_WINDOW_ARRANGE_CAPTION, MSG_WINDOW_BACK_FACE};
+use llamatron_strings::text::legends::KeyName;
+use llamatron_strings::text::window::{
+    ActionTitle, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ARRANGE_CAPTION,
+};
+use llamatron_strings::{fill, named};
 
 use super::choose;
-use crate::description::button_bar::UiButtonFace;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -131,22 +135,18 @@ fn the_top_bars_back_stands_after_back_to_arrange_greyed_where_esc_does_nothing_
             "Back after Back to Arrange"
         );
         let button = buttons.into_iter().find(|button| button.action == Command::Back);
-        let face = button.as_ref().and_then(|button| button.face.as_deref().cloned());
-        let expected_face = UiButtonFace {
-            icon: Icon::ArrowLeft,
-            text: MSG_WINDOW_BACK_FACE.into(),
-            widest_cells: None,
-        };
-        assert_eq!(face, Some(expected_face), "the arrow, then its text");
-        button.map(|button| button.availability)
+        let button = button.expect("Back stands in the top bar");
+        assert_eq!((button.icon, button.face), (Some(Icon::ArrowLeft), None), "the arrow alone");
+        let hint = named(
+            MSG_WINDOW_ACTION_HINT,
+            &[(fill::ACTION, ActionTitle::BACK.into()), (fill::KEY, KeyName::ESCAPE.into())],
+        );
+        assert_eq!(button.hint, hint, "its key under the pointer");
+        button.availability
     };
-    assert_eq!(
-        back(&UiDescriptionReader::new()),
-        Some(Availability::Disabled),
-        "greyed on Arrange"
-    );
+    assert_eq!(back(&UiDescriptionReader::new()), Availability::Disabled, "greyed on Arrange");
     let mut reader = on_pattern_over_track();
-    assert_eq!(back(&reader), Some(Availability::Enabled));
+    assert_eq!(back(&reader), Availability::Enabled);
     reader.send(choose(Command::Back));
     assert_eq!(reader.caption().as_deref(), Some(TRACK_PART), "Back does what ESC does");
 }

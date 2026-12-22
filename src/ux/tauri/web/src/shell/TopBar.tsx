@@ -8,7 +8,7 @@
 // cut at its right with "…", the whole name under the pointer, opening the song's settings, and its ▾ dropping down the
 // set's songs; the Song wizard, these middle controls in yellow; the stripe, in the color of the page shown, holding
 // the status (what the last input told, a refusal lit, cut at its right with "…", the whole under the pointer), taking the room between them and the buttons that play, which
-// fill from the bar's right (Preview pattern, where a pattern can be previewed, Play or Listen, Stop and Silence), then
+// fill from the bar's right (Preview pattern, where a pattern can be previewed, Play, Stop and Silence), then
 // Keys and the box's small power key (Boot.tsx); and last, farthest right, the clock on a pane of glass, which the
 // lights' loop moves. Each button is its icon alone, its words under the pointer
 // (the style sheet's). A button that is not shown moves nothing at its right. While

@@ -28,13 +28,16 @@ is fixed.
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+G` Generators · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
-- The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `ESC` Back (`← Esc`) ·
+- The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `ESC` Back (`←`) ·
   `Ctrl+F` File settings (the gear) ·
   `Ctrl+X` Export · `Ctrl+W` Song wizard; and `Ctrl+K` the next glass color (the paint roller) everywhere;
-  a button's tooltip names its key, such as "Patterns (Ctrl+P)"
+  a button's tooltip names its key where pressing the key does what the button does, such as "Patterns (Ctrl+P)";
+  under a pattern's page Delete says "Delete" alone, since `Bksp` clears a note there, and under the sidebar's list
+  "Delete (Bksp)" while the keys are on the list
 - `Space` Play (Arrange, a scene's page), or Stop while something plays; the Play button on every page, from the first
   scene on any other · `L` Listen (a clip's, a pattern's, a scale's page, a track's Instrument page) in place of the
-  song where it plays, or Stop while a Listen plays; a click on the Play or Listen button while it is lit also stops it
+  song where it plays, or Stop while a Listen plays; the Listen button stands under those pages, and Play alone in the
+  top bar; a click on the Play or Listen button while it is lit also stops it
 - Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power
 
 ## Regions

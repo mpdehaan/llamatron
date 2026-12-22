@@ -15,12 +15,19 @@ use llamatron_strings::text::labels;
 use super::midi_input::{MidiRecording, AUDITION_NOTES, MIDI_RECORDING};
 use super::GlobalSettings;
 use crate::addresses::scope::EditScope;
-use crate::commands::command::{ButtonFace, Command};
+use crate::commands::command::Command;
 use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::Outcome;
 
 /// How far a click steps Recording along its ways, after the last back to the first.
 const NEXT_WAY: i64 = 1;
+
+/// What a mark's button shows: an icon and a text after it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ButtonFace {
+    pub icon: Icon,
+    pub text: &'static str,
+}
 
 /// A mark the pattern editor shows of a global setting: the command a click on it gives, what it shows as the global
 /// settings stand, and every text it can show, whose widest it takes the room of whatever it shows.

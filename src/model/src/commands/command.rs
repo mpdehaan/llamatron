@@ -11,7 +11,7 @@ use llamatron_strings::text::labels::{
     MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::LegendWord;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_BACK_FACE, MSG_WINDOW_KEYS_EDIT};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_KEYS_EDIT};
 
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
@@ -166,13 +166,6 @@ pub enum Command {
     AuditionNotes,
 }
 
-/// What a command's button shows on the top bar in place of its icon, where it has a face: an icon and a text after it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ButtonFace {
-    pub icon: Icon,
-    pub text: &'static str,
-}
-
 /// What a command is: its text and its button's icon; the part of the program it belongs to; where it can be used
 /// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
 /// can be used, as a pattern tab's own keys on that tab alone; the fact that lets it act while a dialog is open over
@@ -183,7 +176,6 @@ pub struct ButtonFace {
 pub struct CommandDefinition {
     pub text: &'static str,
     pub icon: Option<Icon>,
-    pub face: Option<ButtonFace>,
     pub scope: CommandScope,
     availability: AvailabilityRule,
     keys_reach: Option<Fact>,
@@ -203,7 +195,6 @@ impl CommandDefinition {
         CommandDefinition {
             text,
             icon,
-            face: None,
             scope,
             availability: AvailabilityRule::Always,
             keys_reach: None,
@@ -211,11 +202,6 @@ impl CommandDefinition {
             action,
             second_click: None,
         }
-    }
-
-    /// The command, its button on the top bar showing a face of its own in place of its icon.
-    const fn with_face(self, icon: Icon, text: &'static str) -> CommandDefinition {
-        CommandDefinition { face: Some(ButtonFace { icon, text }), ..self }
     }
 
     /// The command, available as a rule says.
@@ -383,12 +369,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 101] = [
         everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS)))
             .in_dialog_when(Fact::KeysTaken),
     ),
-    // On the top bar, "← Esc", its arrow Back to Arrange's, dim where ESC does nothing (3314 A, 3395 A); Help's close
-    // button keeps its cross.
+    // Its arrow is Back to Arrange's, dim where ESC does nothing (3395 A).
     (
         Command::Back,
-        everywhere(ActionTitle::BACK, Some(Icon::Cross), &Navigate(Back))
-            .with_face(Icon::ArrowLeft, MSG_WINDOW_BACK_FACE)
+        everywhere(ActionTitle::BACK, Some(Icon::ArrowLeft), &Navigate(Back))
             .when(EnabledWhen(Fact::CanGoBack))
             .in_dialog_when(Fact::KeysTaken),
     ),
@@ -413,6 +397,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 101] = [
         Command::Copy,
         everywhere(ActionTitle::COPY, None, &Edit(EditRequest::Copy))
             .when(EnabledWhen(Fact::CanCopy))
+            .keyed_when(Fact::CopyKeyReaches)
             .in_dialog_when(Fact::SongsOpen),
     ),
     (

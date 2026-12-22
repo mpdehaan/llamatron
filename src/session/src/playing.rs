@@ -79,14 +79,15 @@ impl SetSession {
         track.is_some_and(|track| track.own_instrument().other_track().is_none())
     }
 
-    /// Whether the page shown has something of its own to listen to, so that Listen stands beside Play and Listen and
-    /// Stop stand under it: a clip's, a pattern's, a scale's, or a track's Instrument page with a sound of its own.
+    /// Whether the page shown has something of its own to listen to, so that Listen and Stop stand under it: a clip's,
+    /// a pattern's, a scale's, or a track's Instrument page with a sound of its own.
     pub fn is_listened_to(&self) -> bool {
         self.navigation.trail().top().address.is_listened_to() || self.has_own_sound()
     }
 
     /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
-    /// Listen plays; Play beside a Listen while the song plays, and anywhere else, as Loop, while anything does.
+    /// Listen plays; Play where the page has a Listen while the song plays, and anywhere else, as Loop, while anything
+    /// does.
     pub fn is_on(&self, request: PlaybackRequest) -> bool {
         match request {
             PlaybackRequest::Listen => self.playback.is_listening(),

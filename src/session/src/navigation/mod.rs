@@ -37,6 +37,17 @@ impl KeyRegion {
     pub fn is_in_sidebar(self) -> bool {
         !matches!(self, KeyRegion::Page | KeyRegion::TopBar | KeyRegion::PageButtons)
     }
+
+    /// Whether the keys in the region copy and delete the item the page shows: on the page and on its own buttons.
+    pub fn edits_page_item(self) -> bool {
+        matches!(self, KeyRegion::Page | KeyRegion::PageButtons)
+    }
+
+    /// Whether the keys in the region copy and delete the item of the sidebar's list's row under its cursor: on the
+    /// list and on the buttons at its foot.
+    pub fn edits_list_item(self) -> bool {
+        matches!(self, KeyRegion::List | KeyRegion::Foot)
+    }
 }
 
 /// Where the person is: the pages open, the sidebar, the region the keys go to, which of the top bar's buttons and of

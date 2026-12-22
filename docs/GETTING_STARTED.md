@@ -46,7 +46,7 @@ groove, tracks, draws and scenes.
   `Ctrl+G` and `Ctrl+R`.
 - `←A`, which goes back to Arrange from any page, also with `Ctrl+A`. It is
   lit while another page is shown.
-- `← Esc`, which goes back one page, as `ESC` does. It is dim where there is
+- `←`, which goes back one page, as `ESC` does. It is dim where there is
   nothing to go back to.
 - The set's file name. A set with no file yet shows `(unsaved set)`.
 - Open, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
@@ -61,9 +61,9 @@ groove, tracks, draws and scenes.
   asks first.
 - The status stripe, colored for the page shown. It says what the last key or
   click did, or why it did nothing.
-- Play, Listen on a page with something of its own to hear, Stop, and
-  Silence, the red cross, which stops every sound at once. Play starts the
-  song from any page. A click on Play or Listen while it is lit stops it.
+- Play, Stop, and Silence, the red cross, which stops every sound at once.
+  Play starts the song from any page. A click on Play while it is lit stops
+  it.
 - The paint roller, which changes the color of the display between green and
   blue, also with `Ctrl+K`.
 - Help, the `?`, which lists the keys of the page shown and shows About.
@@ -76,7 +76,7 @@ groove, tracks, draws and scenes.
 
 In a narrow window, parts of the top bar leave it until the rest fits. The
 status stripe leaves first, then the power button, the paint roller, `←A`,
-`← Esc`, File settings, the song's button, the song wizard and Import MIDI.
+`←`, File settings, the song's button, the song wizard and Import MIDI.
 The keys of the buttons that leave still work.
 
 **The sidebar.** The list of the mode chosen, such as the set's patterns, with
@@ -159,7 +159,7 @@ give its command, as its key does.
 A click puts the cursor on what it lands on. A double click opens it. A click
 on a field of choices opens its picker. A right click on a field clears it,
 as `Bksp` does. A click outside a dialog closes it, as `ESC` does. Hovering
-over a button shows its name and its key.
+over a button shows its name, and its key where pressing the key does the same.
 
 The menu bar has File (Open, Import MIDI, Save), Edit (Undo, Redo, Cut, Copy,
 Paste and Delete), Window and Help. On a Mac, `Cmd+N` starts a new set and `Cmd+Q`

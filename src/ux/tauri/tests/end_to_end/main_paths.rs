@@ -107,14 +107,8 @@ const TYPED_DIGIT: &str = "3";
 /// The top bar's buttons these walks never press: those that sound (no test plays through the speakers); Open and Import
 /// MIDI, which show the system's chooser of files, a window of its own; and Power, which switches the box off and has a
 /// walk of its own (boot.rs).
-const NEVER_PRESSED: [Command; 6] = [
-    Command::PreviewPattern,
-    Command::Play,
-    Command::Listen,
-    Command::Open,
-    Command::ImportMidi,
-    Command::Power,
-];
+const NEVER_PRESSED: [Command; 5] =
+    [Command::PreviewPattern, Command::Play, Command::Open, Command::ImportMidi, Command::Power];
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]
@@ -850,7 +844,7 @@ fn places_left(tour: &mut UiTour, offered: &[String]) -> Vec<bool> {
     places.filter(|parts| !parts.is_empty()).map(|parts| !parts.into_iter().any(is_shown)).collect()
 }
 
-/// On a track's Instrument page, where the top bar shows the most buttons (Preview pattern beside Listen), the window
+/// On a track's Instrument page, where the top bar shows the most buttons (Preview pattern beside Play), the window
 /// narrowed step by step from the pictures' width to its least: every part shows at the pictures' width, and as the
 /// window narrows the parts leave in the model's order (`TOP_BAR_LEAVING`), none coming back. At the least width every
 /// other button shows whole, nothing of the bar running past it or over another, its first part over the glass's left
@@ -1378,7 +1372,10 @@ fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<
     let mode_hint = scales.map(|mode| mode.hint).unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: mode_hint });
     let before = sidebar_rows_shown(walk);
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Add) });
+    let foot = walk.tour.door_window(|window| window.foot_buttons());
+    let add = foot.into_iter().find(|button| button.action == Command::Add);
+    let add_hint = add.map(|button| button.hint).unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: add_hint });
     let caption = walk.caption();
     walk.tour.expect(!caption.is_empty(), "the foot's Add on the Scales list opens no page");
     walk.leave();

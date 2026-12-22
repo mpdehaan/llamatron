@@ -21,10 +21,11 @@ plays the song from the first scene. A click on Play while the song plays
 stops it, and so does Stop. `Space` plays and stops the song only on Arrange
 and a scene's page.
 
-On the page of a clip, a pattern, a scale or an instrument, Listen is next to
-Play, and `L` does the same as Listen. Listen plays what is on the page, and
-stops while it is lit. Play and Listen take each other's place: a click on
-Listen while the song plays stops the song and plays what is on the page.
+On the page of a clip, a pattern, a scale or an instrument, the Listen button
+at the foot of the page, or `L`, plays what is on the page. A click on Listen
+while it is lit stops it, and so does Stop. Play and Listen take each other's
+place: a click on Listen while the song plays stops the song and plays what is
+on the page.
 [Arrange](ARRANGE.md#keys) lists every key. `Ctrl+T` silences everything from
 any page.
 
