@@ -225,44 +225,40 @@ fn every_event_takes_effect_at_its_own_sample() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// What a test finds wrong with each patch it walks, the patches shared among threads: every failure, by the patch's
-/// name.
-fn failures_of(
-    patches: &[WalkedPatch],
-    wrong: impl Fn(&WalkedPatch) -> Option<String> + Sync,
-) -> Vec<String> {
-    let found = |patch: &WalkedPatch| wrong(patch).map(|why| format!("{}: {why}", patch.name));
-    map_on_threads(patches, found).into_iter().flatten().collect()
+/// How far a patch's keys sound apart in chunks from one sample at a time, where that is further than SAME_WITHIN. An
+/// engine whose keys share one tone source is never compared, since its sound depends on the chunk's size from a fresh
+/// note's start on, whatever the keys do.
+fn difference_in_chunks(patch: &WalkedPatch, chunked: &[f32], exact: &[f32]) -> Option<String> {
+    let difference = largest_difference(chunked, exact);
+    (!patch.shares_source && difference > SAME_WITHIN)
+        .then(|| format!("not the same in chunks: apart by {difference}"))
 }
 
-/// Keys played in chunks sound exactly as the same keys played one sample at a time, a note that restrikes a voice or
-/// takes one over included: the old voice sounds up to the note's sample, and the new one goes on from it there. An
-/// engine whose keys share one tone source is held by the next test alone, since its sound depends on the chunk's size
-/// from a fresh note's start on, whatever the keys do.
-#[test]
-fn random_keys_play_the_same_in_chunks_as_one_sample_at_a_time() {
-    let patches: Vec<WalkedPatch> =
-        every_patch().into_iter().filter(|patch| !patch.shares_source).collect();
-    let failures = failures_of(&patches, |patch| {
-        let (chunked, exact) = chunked_and_exact(&patch.sound);
-        let difference = largest_difference(&chunked, &exact);
-        (difference > SAME_WITHIN).then(|| format!("apart by {difference}"))
-    });
-    assert!(failures.is_empty(), "{failures:#?}");
+/// A patch's largest jump from one sample to the next in chunks, where it is a click: larger than the same keys make
+/// played one sample at a time, by more than CLICK_ABOVE. An engine whose keys share one tone source plays a different
+/// waveform in chunks, so that an absolute margin cannot tell a click from it: its chunked jump may also stand a share
+/// over the one sample at a time's (7862 A).
+fn click_in_chunks(patch: &WalkedPatch, chunked: &[f32], exact: &[f32]) -> Option<String> {
+    let (jump, most) = (largest_jump(chunked), largest_jump(exact));
+    let waveform_apart = if patch.shares_source { SHARED_SOURCE_APART * most } else { 0.0 };
+    (jump > most + waveform_apart + CLICK_ABOVE)
+        .then(|| format!("a click: a jump of {jump} where one sample at a time {most}"))
 }
 
-/// Keys played at random in chunks never click on any oscillator, filter and amp type, with any envelope: no jump from
-/// one sample to the next is larger than the same keys make played one sample at a time, by more than CLICK_ABOVE. An
-/// engine whose keys share one tone source plays a different waveform in chunks, so that an absolute margin cannot tell
-/// a click from it: its chunked jump may also stand a share over the one sample at a time's (7862 A).
+/// Keys played at random in chunks sound exactly as the same keys played one sample at a time, a note that restrikes a
+/// voice or takes one over included (the old voice sounds up to the note's sample, and the new one goes on from it
+/// there), and never click, on any oscillator, filter and amp type, with any envelope; an engine whose keys share one
+/// tone source is held to the clicks alone. Each patch is played once for both, and a failure names which of the two it
+/// is.
 #[test]
-fn random_keys_never_click() {
-    let failures = failures_of(&every_patch(), |patch| {
+fn random_keys_play_the_same_in_chunks_as_one_sample_at_a_time_and_never_click() {
+    let failures_of = |patch: &WalkedPatch| {
         let (chunked, exact) = chunked_and_exact(&patch.sound);
-        let (jump, most) = (largest_jump(&chunked), largest_jump(&exact));
-        let waveform_apart = if patch.shares_source { SHARED_SOURCE_APART * most } else { 0.0 };
-        (jump > most + waveform_apart + CLICK_ABOVE)
-            .then(|| format!("a jump of {jump} where one sample at a time {most}"))
-    });
+        let difference = difference_in_chunks(patch, &chunked, &exact);
+        let click = click_in_chunks(patch, &chunked, &exact);
+        let found = [difference, click].into_iter().flatten();
+        found.map(|failure| format!("{}: {failure}", patch.name)).collect::<Vec<_>>()
+    };
+    let failures = map_on_threads(&every_patch(), failures_of).concat();
     assert!(failures.is_empty(), "{failures:#?}");
 }
