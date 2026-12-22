@@ -19,7 +19,7 @@ use llamatron_music_theory::constants::units::{
 };
 
 use self::figures::{figure_of, BarFigure, ChordTone, FigureTone, StyleFigure, EIGHTH};
-use crate::chord_source::{nearest, ChordSource, HeardChord};
+use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::chords::to_followed_chord;
@@ -397,15 +397,6 @@ fn carry_chords_on(stretches: &mut [ChordSpan]) {
             stretch.chord_start = previous.chord_start;
         }
     }
-}
-
-/// The pitch classes of notes, sorted, each once.
-fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
-    let mut classes: Vec<i64> =
-        notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
-    classes.sort();
-    classes.dedup();
-    classes
 }
 
 /// A note as loud as the loudest note of its part.

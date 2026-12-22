@@ -27,7 +27,7 @@ use llamatron_music_theory::constants::units::{
 };
 use llamatron_strings::errors;
 
-use crate::chord_source::{ChordSource, HeardChord};
+use crate::chord_source::{pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::auto_chord::AutoChord;
@@ -392,11 +392,10 @@ fn carried(
 
 /// A chord's notes with its tensions added above its lowest note, each left out where the chord has its pitch already.
 fn with_tensions(notes: Vec<NoteSound>, tensions: &[i64]) -> Vec<NoteSound> {
-    let Some(lowest) = notes.iter().min_by_key(|note| note.midi).copied() else {
+    let Some(lowest) = notes.iter().copied().min_by_key(|note| note.midi) else {
         return notes;
     };
-    let held: Vec<i64> =
-        notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+    let held = pitch_classes(&notes);
     let mut result = notes;
     for tension in tensions {
         if held.contains(&(lowest.midi + tension).rem_euclid(HALF_STEPS_PER_OCTAVE)) {

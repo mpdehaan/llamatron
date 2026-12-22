@@ -30,7 +30,7 @@ use llamatron_music_theory::constants::units::{
 use llamatron_strings::errors;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 
-use crate::chord_source::{nearest, ChordSource, HeardChord};
+use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::Technique;
@@ -328,12 +328,8 @@ impl Guitar {
         let mut sorted = notes.clone();
         sorted.sort_by_key(|note| note.midi);
         let notes = self.colored(sorted)?;
-        let mut classes: Vec<i64> =
-            notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
-        classes.sort();
-        classes.dedup();
         let root = notes[0].midi.rem_euclid(HALF_STEPS_PER_OCTAVE);
-        let pitches = best_voicing(&self.open, self.position, &classes, root);
+        let pitches = best_voicing(&self.open, self.position, &pitch_classes(&notes), root);
         if pitches.is_empty() {
             return Ok(chord.clone());
         }

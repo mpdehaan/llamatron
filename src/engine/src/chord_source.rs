@@ -29,6 +29,15 @@ pub(crate) fn nearest(pitch_class: i64, near: i64) -> i64 {
     }
 }
 
+/// The pitch classes of notes, sorted, each once.
+pub(crate) fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
+    let mut classes: Vec<i64> =
+        notes.iter().map(|note| note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
+    classes.sort();
+    classes.dedup();
+    classes
+}
+
 pub(crate) struct ChordSource {
     chords: Vec<(Rational, HeardChord)>,
     /// The first note the followed clip strikes, the lowest of its first chord: what a follower with no notes of its
@@ -84,10 +93,6 @@ fn lowest_note(sound: &Playable) -> Option<NoteSound> {
 }
 
 fn chord_of(sound: &Playable) -> HeardChord {
-    let numbers: Vec<i64> = notes_of(sound).iter().map(|note| note.midi).collect();
-    let mut within: Vec<i64> =
-        numbers.iter().map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
-    within.sort();
-    within.dedup();
-    (numbers.first().copied().unwrap_or(0), within)
+    let notes = notes_of(sound);
+    (notes.first().map_or(0, |note| note.midi), pitch_classes(&notes))
 }
