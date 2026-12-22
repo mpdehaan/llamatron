@@ -15,6 +15,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_playback::realtime::preview::PreviewSource;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
@@ -22,7 +23,7 @@ use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
 use super::pattern_edits_tests::press;
 use super::roll_keys_tests::{is_heard, on_roll, on_roll_auditioning, AUDITION_OFF, AUDITION_ON};
-use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
+use super::tests::{choose, settle, WAIT_STEP, WAIT_STEPS};
 use super::*;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -282,6 +283,8 @@ fn a_double_click_on_a_tension_flips_it_once() {
 #[test]
 fn a_chord_chosen_while_listening_leaves_the_listening_playing() {
     let mut window = on_roll();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
     let (name, _) = {
         press(&mut window, &[CHORD_KEY]);
         press(&mut window, &[ESCAPE_KEY]);
@@ -301,10 +304,10 @@ fn a_chord_chosen_while_listening_leaves_the_listening_playing() {
     assert!(listening(&window), "changing the chord leaves the listening playing");
     press(&mut window, &[ENTER_KEY]);
     assert!(dialog_drawing(&mut window).is_none(), "ENTER chooses the chord");
-    let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+    settle(&mut window);
     for _ in 0..WAIT_STEPS {
+        clock.advance(WAIT_STEP);
         window.tick();
-        std::thread::sleep(wait);
     }
     assert!(listening(&window), "the listening goes on with the chord chosen");
     window.perform(choose(Command::Stop));

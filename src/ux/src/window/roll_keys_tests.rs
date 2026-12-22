@@ -117,10 +117,11 @@ pub(super) fn listened_notes(window: &mut UiWindow) -> Vec<UiSentNote> {
 pub(super) type UiStepValue = (usize, &'static str, Data);
 
 /// The window on a melodic pattern's Roll tab, the cursor put in the piano roll by Down from the tab, on a step with
-/// no note.
+/// no note; what plays runs on a test's clock that stands still, so that a note heard once sounds until Stop.
 pub(super) fn on_roll() -> UiWindow {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
+    window.session.playback.use_test_clock(&TestClock::default());
     down_into_drawing(&mut window, tabs::ROLL);
     window
 }

@@ -37,6 +37,7 @@ use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::{
     MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESETS_TAB,
@@ -96,10 +97,12 @@ fn set_global<K: ValueKind>(window: &mut UiWindow, setting: &'static Setting<K>,
     edited.expect("a value it takes");
 }
 
-/// The window on a melodic pattern's rows view, with the global Recording given.
+/// The window on a melodic pattern's rows view, with the global Recording given; what plays runs on a test's clock
+/// that stands still, so that a note heard once sounds until Stop.
 fn on_rows(recording: MidiRecording) -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
+    window.session.playback.use_test_clock(&TestClock::default());
     down_into_drawing(&mut window, tabs::GRID);
     set_global(&mut window, &MIDI_RECORDING, recording);
     (window, name)

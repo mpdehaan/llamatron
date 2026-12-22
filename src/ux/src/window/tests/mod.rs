@@ -62,6 +62,8 @@ mod typed_texts_exported;
 mod undoing_choices;
 mod wizard_words;
 
+use core::time::Duration;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
@@ -80,6 +82,8 @@ use llamatron_model::objects::track;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_playback::realtime::test_clock::TestClock;
+use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
@@ -977,22 +981,32 @@ fn light_state(window: &UiWindow, light: UiLightId) -> Option<UiLightState> {
     report.lights.iter().find(|reading| reading.light == light).map(|reading| reading.state)
 }
 
-/// How long a test of playing waits for a light, step by step: a second in all.
-pub(super) const WAIT_STEP_MILLISECONDS: u64 = 10;
+/// How long a test of playing waits for a light, step by step on its clock: a second in all.
+pub(super) const WAIT_STEP: Duration = Duration::from_millis(10);
 pub(super) const WAIT_STEPS: usize = 100;
 
-/// Tick the window, as its thread does between inputs, until a light comes to a state; whether it came within a
-/// second, the player's clock being the sender's own.
-fn wait_for_light(window: &mut UiWindow, light: UiLightId, state: UiLightState) -> bool {
-    let step = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+/// Tick the window, as its thread does between inputs, the clock it plays on moved on before each, until a light comes
+/// to a state; whether it came within a second.
+fn wait_for_light(
+    (window, clock): (&mut UiWindow, &TestClock),
+    light: UiLightId,
+    state: UiLightState,
+) -> bool {
     for _ in 0..WAIT_STEPS {
         if light_state(window, light) == Some(state) {
             return true;
         }
+        clock.advance(WAIT_STEP);
         window.tick();
-        std::thread::sleep(step);
     }
     false
+}
+
+/// The window's ticks after the set has stayed unchanged for the settle, the clock it plays on standing still.
+pub(super) fn settle(window: &mut UiWindow) {
+    window.tick();
+    std::thread::sleep(LIVE_SETTLE);
+    window.tick();
 }
 
 /// The lights of a row of Arrange: its scene's, then each clip's.
@@ -1007,6 +1021,8 @@ fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
 #[test]
 fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
     let (mut window, arrange) = wizard_window();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
     let row = &arrange.scenes[1];
     let stopped = window.lights();
     let lit = row_lights(row);
@@ -1022,7 +1038,7 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     assert!(window.is_playing());
     let starting = [UiLightState::QueuedToStart, UiLightState::Playing].map(Some);
     assert!(starting.contains(&light_state(&window, row.header.light)));
-    assert!(wait_for_light(&mut window, row.header.light, UiLightState::Playing));
+    assert!(wait_for_light((&mut window, &clock), row.header.light, UiLightState::Playing));
     let playing =
         lit.iter().filter(|light| light_state(&window, **light) == Some(UiLightState::Playing));
     assert!(playing.count() > 1, "the scene's clips play with it");
@@ -1051,12 +1067,14 @@ fn light_play_head(window: &UiWindow, light: UiLightId) -> Option<f64> {
 #[test]
 fn a_playing_scene_and_its_playing_clips_carry_a_play_head_across_their_boxes() {
     let (mut window, arrange) = wizard_window();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
     let row = &arrange.scenes[1];
     let lit = row_lights(row);
     window.session.navigation.trail_mut().top_mut().cursor =
         Some(Focus::SceneHeader(row.header.id));
     window.perform(key(Key::Space));
-    assert!(wait_for_light(&mut window, row.header.light, UiLightState::Playing));
+    assert!(wait_for_light((&mut window, &clock), row.header.light, UiLightState::Playing));
     let across = 0.0..=1.0;
     let playing: Vec<UiLightId> = lit
         .iter()
@@ -1082,6 +1100,8 @@ fn a_playing_scene_and_its_playing_clips_carry_a_play_head_across_their_boxes() 
 #[test]
 fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
     let (mut window, arrange) = wizard_window();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
     let row = &arrange.scenes[0];
     let (header, clip) = arrange
         .tracks()
@@ -1092,7 +1112,7 @@ fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
     window.session.navigation.trail_mut().top_mut().cursor = Some(place);
     window.perform(choose(Command::Play));
     assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
-    assert!(wait_for_light(&mut window, clip.light, UiLightState::Playing));
+    assert!(wait_for_light((&mut window, &clock), clip.light, UiLightState::Playing));
     let mut others = row_lights(row).into_iter().skip(1).filter(|light| *light != clip.light);
     assert!(others.all(|light| light_state(&window, light) == Some(UiLightState::Stopped)));
     window.perform(choose(Command::Silence));
@@ -1530,6 +1550,7 @@ pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
 #[test]
 fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let mut window = test_window();
+    window.session.playback.use_test_clock(&TestClock::default());
     let song = window.session.document.song();
     let tracks = song.track_ids();
     let mut clips = Vec::new();
@@ -1660,6 +1681,7 @@ fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrow
 #[test]
 fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
     let mut window = test_window();
+    window.session.playback.use_test_clock(&TestClock::default());
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
@@ -1750,6 +1772,7 @@ fn move_from_the_first_button_to_listen(window: &mut UiWindow, address: &PageAdd
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
+    window.session.playback.use_test_clock(&TestClock::default());
     let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
     let scale = PageAddress::Item { mode: SidebarMode::Scales, name: scale };
     let track = track_id(&window, TEST_TRACK);

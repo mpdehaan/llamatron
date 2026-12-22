@@ -1053,6 +1053,7 @@ mod tests {
             events.iter().filter(|event| event.kind == NOTE_ON).map(|event| event.number).collect();
         assert_eq!(notes, G_MAJOR_RUN, "G A B C D E F# G");
         let mut playback = Playback::default();
+        playback.use_test_clock(&TestClock::default());
         playback.listen_to_scale(&document, scale).expect("the scale plays");
         assert!(playback.preview().is_playing(), "Listen plays the scale");
         playback.stop();

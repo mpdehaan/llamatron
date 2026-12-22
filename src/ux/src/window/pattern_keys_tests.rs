@@ -22,6 +22,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowInput};
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
@@ -35,7 +36,7 @@ use llamatron_strings::marks;
 use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
 };
-use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
+use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
 use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSection};
 use crate::description::subwindow::UiSubwindowDescription;
@@ -574,18 +575,19 @@ fn l_starts_and_stops_listening_and_space_puts_a_note_meanwhile() {
 #[test]
 fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
     let (mut window, _) = on_grid();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
     let silent = [tabs::GRID, tabs::ROLL].map(|tab| {
         window.session.navigation.trail_mut().top_mut().show_tab(Some(tab));
         window.live_page().and_then(|page| page.grid)
     });
     window.perform(choose(Command::Listen));
-    let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     for _ in 0..WAIT_STEPS {
         if window.lights().play_head.is_some() {
             break;
         }
+        clock.advance(WAIT_STEP);
         window.tick();
-        std::thread::sleep(wait);
     }
     for (tab, silent) in [tabs::GRID, tabs::ROLL].into_iter().zip(silent) {
         window.session.navigation.trail_mut().top_mut().show_tab(Some(tab));
@@ -605,8 +607,6 @@ fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
 
 /// How many times the jumping play head is read, a frame's time apart, about eight steps of the pattern's Listen.
 const FRAMES_READ: usize = 100;
-/// How far through a step it has only just started, a share of the step.
-const JUST_STARTED: f64 = 0.25;
 /// Two readings one after the other.
 const READINGS_SIDE_BY_SIDE: usize = 2;
 
@@ -615,13 +615,14 @@ const READINGS_SIDE_BY_SIDE: usize = 2;
 #[test]
 fn the_play_head_follows_a_jumping_direction_step_by_step() {
     let (mut window, name) = on_grid();
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
     window.session.playback.seed_plays(TEST_SEED);
     window.session.document.change_set(|setlist| {
         let pattern = setlist.pattern_mut(&name).expect("the pattern");
         pattern.set(&DIRECTION, Some(StepDirection::Brownian)).expect("a direction it takes");
     });
     window.perform(choose(Command::Listen));
-    let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     let mut read = Vec::new();
     for _ in 0..FRAMES_READ {
         window.tick();
@@ -632,15 +633,10 @@ fn the_play_head_follows_a_jumping_direction_step_by_step() {
         if let Some((span, place)) = span.zip(place) {
             let on_screen =
                 u32::try_from(place.step).ok().and_then(|step| span.dot(step, place.across()));
-            // The two readings are a moment apart: the step may have changed between them only as it starts.
-            if let Some(dot) = on_screen.filter(|_| place.through > JUST_STARTED) {
-                let shown = shown.expect("the play head on the step playing");
-                let near = f64::from(span.step_width) * JUST_STARTED;
-                assert!((shown - dot).abs() < near, "the play head on the step playing");
-            }
+            assert_eq!(shown, on_screen, "the play head on the step playing");
             read.push(place);
         }
-        std::thread::sleep(wait);
+        clock.advance(WAIT_STEP);
     }
     window.perform(choose(Command::Stop));
     assert!(!read.is_empty(), "a play head while the pattern plays in Brownian");

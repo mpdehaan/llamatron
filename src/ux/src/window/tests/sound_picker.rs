@@ -8,20 +8,24 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_playback::offline::fluidsynth_installed;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_FLUIDSYNTH_ENGINE;
 use llamatron_strings::synths::{MSG_GM_SOUND_LABEL, MSG_INSTRUMENT_SETTINGS_TAB, MSG_VOICE_TAB};
 
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
-use crate::testing::UiDescriptionReader;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 
 /// The key of Listen.
 const LISTEN_KEY: Key = Key::Character('l');
 
-/// A track's instrument made a FluidSynth one, by its Engine picker, and its GM sound's picker opened, by clicks.
+/// A track's instrument made a FluidSynth one, by its Engine picker, and its GM sound's picker opened, by clicks; what
+/// plays runs on a test's clock that stands still, so that a sound tried sounds until it is stopped.
 fn open_sound_picker() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
+    let mut window = test_window();
+    window.session.playback.use_test_clock(&TestClock::default());
+    let mut reader = UiDescriptionReader::of(window);
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");

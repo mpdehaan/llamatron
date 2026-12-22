@@ -27,6 +27,7 @@ fn button_and_key_regions() -> impl Iterator<Item = (KeyRegion, KeyRegion)> {
 /// The tests' set with a page open, a listed item's from its row in the sidebar's list, and the keys given to a region.
 fn on_page_with_keys(address: &PageAddress, region: KeyRegion) -> UiDescriptionReader {
     let mut window = test_window();
+    window.session.playback.use_test_clock(&TestClock::default());
     if let PageAddress::Item { mode, name } = address {
         assert!(window.open(PageAddress::Item { mode: *mode, name: name.clone() }));
         window.perform(choose(mode.command().expect("each mode is chosen by a command")));

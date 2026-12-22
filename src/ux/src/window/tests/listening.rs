@@ -46,9 +46,11 @@ struct UiPlayedPattern {
     scene: SceneId,
 }
 
-/// The tests' set, a pattern of a kind that only one track plays.
+/// The tests' set, a pattern of a kind that only one track plays; what plays runs on a test's clock that stands still,
+/// so that what is heard once sounds until Stop.
 fn played_by_one_track(kind: TrackType) -> UiPlayedPattern {
-    let window = test_window();
+    let mut window = test_window();
+    window.session.playback.use_test_clock(&TestClock::default());
     let song = window.session.document.song();
     let tracks_playing = |pattern: &str| -> Vec<(TrackId, SceneId)> {
         let scene_of = |track: TrackId| {

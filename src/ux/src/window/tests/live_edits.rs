@@ -31,7 +31,7 @@ use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
 use crate::window::tests::on_a_clock::{
     edit, play_on, playing_on_clock, FIRST, FIRST_SCENE, SECOND,
 };
-use crate::window::tests::{choose, without_its_scales};
+use crate::window::tests::{choose, settle, without_its_scales};
 use crate::window::UiWindow;
 
 /// The window on the tests' set, its song playing from Arrange.
@@ -60,13 +60,6 @@ const SLOWER: &str = "100";
 const NEW_SCENE: &str = "new scene";
 /// The two controllers a value is told in, its coarse and its fine part.
 const PARTS: usize = 2;
-
-/// The window's ticks after the set has stayed unchanged for the settle, the clock standing still.
-fn settle(window: &mut UiWindow) {
-    window.tick();
-    std::thread::sleep(LIVE_SETTLE);
-    window.tick();
-}
 
 /// The value the tests' track's sound was last told of each controller, by the clock now.
 fn told(
