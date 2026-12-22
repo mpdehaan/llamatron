@@ -7,6 +7,7 @@
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
 use llamatron_model::objects::pattern::notes::NoteMove;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 
 use crate::pattern_page::PatternPage;
@@ -28,8 +29,9 @@ impl PatternPage<'_> {
         let roll = Roll::of(self.document.scope(), self.name);
         let rows = roll.rows();
         let pitch = roll.cursor_pitch(self.view.pitch(), &rows);
-        let covering = roll.covering.get(&step).copied();
-        let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
+        let drawn = roll.note_on(pitch, step).map(RollNote::first_step);
+        let covering = drawn.or_else(|| roll.covering.get(&step).copied());
+        let note_under_cursor = drawn.filter(|start| roll.pitch_of(*start) == Some(pitch));
         NotePlace {
             name: self.name.to_string(),
             step,

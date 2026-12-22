@@ -29,6 +29,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::prompts::Reply;
+use llamatron_strings::text::errors::ERR_NOTHING_TO_SPLIT;
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -40,13 +41,16 @@ use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
 use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section};
-use crate::window::roll_keys_tests::{is_heard, on_empty_roll, roll_name};
+use crate::window::roll_keys_tests::{
+    is_heard, listened_notes, on_empty_roll, on_roll_of, roll_name, UiSentNote, UiStepValue,
+};
 use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
 const LISTEN_KEY: Key = Key::Character('l');
 /// Opens the Chord dialog on the note under the cursor, whose chords Down goes through and ENTER chooses.
 const CHORD_KEY: Key = Key::Character('h');
+const SPLIT_KEY: Key = Key::Character('x');
 const DOWN_KEY: Key = Key::Down;
 const ENTER_KEY: Key = Key::Enter;
 /// How many steps the tests drag a note along or stretch it by.
@@ -574,6 +578,161 @@ fn a_note_dragged_by_its_right_edge_is_held_to_its_limits_as_one_undo_step() {
     window.session.step_history(HistoryDirection::Undo);
     window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "each drag is one undo step");
+}
+
+/// The step a note starts on inside the four steps of the first step's note, and the step between the two.
+const LATER_STEP: usize = 2;
+const STEP_BETWEEN: usize = 1;
+/// The last step of the first step's note where nothing ends it sooner, and a step after it.
+const FIRST_LAST: usize = QUARTER_STEPS - 1;
+const STEP_PAST: usize = QUARTER_STEPS + 1;
+/// The later note's degree, on the row of the first or on another.
+const SAME_ROW: i64 = 1;
+const ANOTHER_ROW: i64 = 2;
+
+/// The window on the Roll of a note of four steps on the first step, or of a chord, with a note of a degree starting
+/// inside it, where the first note's is 1, that lasts one step or its Gate.
+fn on_overlapping_notes(chord: Option<&str>, later: i64, later_gate: Option<&str>) -> UiWindow {
+    let mut values: Vec<UiStepValue> = vec![
+        (0, PatternRowWords::DEGREE, Data::whole(1)),
+        (LATER_STEP, PatternRowWords::DEGREE, Data::whole(later)),
+        (0, PatternRowWords::GATE, Data::text(QUARTER)),
+    ];
+    values.extend(chord.map(|chord| (0, PatternRowWords::CHORD, Data::text(chord))));
+    values.extend(later_gate.map(|gate| (LATER_STEP, PatternRowWords::GATE, Data::text(gate))));
+    on_roll_of(&values)
+}
+
+/// The pitches of the notes on the first step, its chord's too.
+fn first_pitches(window: &UiWindow) -> Vec<i64> {
+    let name = roll_name(window);
+    let roll = Roll::of(window.session.document.scope(), &name);
+    let mut pitches = roll.ghost_pitches(0);
+    pitches.extend(roll.pitch_of(0));
+    pitches.into_iter().collect()
+}
+
+/// A note's drawn right edge, on a row and its last step drawn there, dragged to another step: the first step's note
+/// stays on it, ends on the step let go on, and one undo takes the drag back; a click on the edge changes nothing.
+fn assert_stretched(mut window: UiWindow, (pitch, last): (i64, usize), to: usize) {
+    let what = (pitch, last, to);
+    let (before, first) = (set(&window), pitch_at(&window, 0));
+    let edge = spot_cell(&mut window, pitch, last, RollGrip::RightEdge);
+    click(&mut window, edge);
+    assert_eq!(set(&window), before, "{what:?}: a click on the edge changes nothing");
+    let along = cell_where(&mut window, |spot| spot.pitch == pitch && spot.step == to);
+    drag(&mut window, edge, &[along]);
+    assert_eq!(pitch_at(&window, 0), first, "{what:?}: the note on its step");
+    assert_eq!(span_at(&window, 0), to + 1, "{what:?}: ends on the step let go on");
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(&window), before, "{what:?}: one undo step");
+}
+
+/// The right edge of a note that overlaps another is dragged where it is drawn, a chord's from any of its notes.
+#[test]
+fn a_note_that_overlaps_another_is_stretched_from_its_drawn_right_edge() {
+    let cases = [None, Some(TRIAD)].map(|chord| [(chord, SAME_ROW), (chord, ANOTHER_ROW)]);
+    for (chord, later) in cases.concat() {
+        let window = on_overlapping_notes(chord, later, None);
+        let later_pitch = pitch_at(&window, LATER_STEP);
+        for pitch in first_pitches(&window) {
+            let is_ended = later_pitch == Some(pitch);
+            let last = if is_ended { STEP_BETWEEN } else { FIRST_LAST };
+            for to in [0, STEP_BETWEEN, STEP_PAST].into_iter().filter(|to| *to != last) {
+                assert_stretched(on_overlapping_notes(chord, later, None), (pitch, last), to);
+            }
+        }
+    }
+}
+
+/// A click on a note where it sounds on under a later one takes hold of the note and puts none; the Chord dialog and
+/// Split are then the note's under the cursor. Where the later note starts, the note is not split.
+#[test]
+fn a_note_is_taken_hold_of_where_it_sounds_on_under_a_later_one() {
+    let mut window = on_overlapping_notes(None, ANOTHER_ROW, Some(QUARTER));
+    let name = roll_name(&window);
+    let first = pitch_at(&window, 0).expect("the first note");
+    let before = set(&window);
+    let cell = spot_cell(&mut window, first, FIRST_LAST, RollGrip::Body);
+    click(&mut window, cell);
+    assert_eq!(set(&window), before, "a click puts no note");
+    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top());
+    let place = shown.expect("a pattern").page(&window.session.document).note_place();
+    assert_eq!(place.note_under_cursor, Some(0), "the click takes hold of the first note");
+    press(&mut window, &[CHORD_KEY, DOWN_KEY, ENTER_KEY]);
+    assert!(held(&window, &name, PatternRowWords::CHORD, 0).is_some(), "its Chord dialog");
+    assert_eq!(held(&window, &name, PatternRowWords::CHORD, LATER_STEP), None);
+    window.session.step_history(HistoryDirection::Undo);
+    let start = spot_cell(&mut window, first, LATER_STEP, RollGrip::Body);
+    click(&mut window, start);
+    press(&mut window, &[SPLIT_KEY]);
+    assert_eq!(set(&window), before, "not split where the later note starts");
+    assert_eq!(window.session.status().text, ERR_NOTHING_TO_SPLIT);
+    click(&mut window, cell);
+    press(&mut window, &[SPLIT_KEY]);
+    assert_eq!(pitch_at(&window, FIRST_LAST), Some(first), "split under the cursor");
+    assert_eq!(span_at(&window, 0), FIRST_LAST, "the first part ends there");
+    assert_eq!(span_at(&window, FIRST_LAST), 1, "the second lasts what is left");
+    assert_eq!(span_at(&window, LATER_STEP), QUARTER_STEPS, "the later note is as it was");
+}
+
+/// The hollow bar of a chord whose root plays an octave higher ends the bar before it on its row, and a click there
+/// takes hold of the chord, though the earlier note sounds on.
+#[test]
+fn a_chords_hollow_bar_is_taken_hold_of_where_an_earlier_note_sounds_on() {
+    let mut window = on_roll_of(&[
+        (0, PatternRowWords::DEGREE, Data::whole(1)),
+        (LATER_STEP, PatternRowWords::DEGREE, Data::whole(1)),
+        (LATER_STEP, PatternRowWords::CHORD, Data::text(TRIAD)),
+        (LATER_STEP, PatternRowWords::INVERSION, Data::whole(1)),
+        (0, PatternRowWords::GATE, Data::text(QUARTER)),
+    ]);
+    let root = pitch_at(&window, LATER_STEP).expect("the chord's root");
+    let _ = spot_cell(&mut window, root, STEP_BETWEEN, RollGrip::RightEdge);
+    let hollow = spot_cell(&mut window, root, LATER_STEP, RollGrip::Body);
+    let before = set(&window);
+    click(&mut window, hollow);
+    assert_eq!(set(&window), before, "a click puts no note");
+    press(&mut window, &[Key::Backspace]);
+    assert_eq!(pitch_at(&window, LATER_STEP), None, "Bksp takes the chord away");
+    assert_eq!(pitch_at(&window, 0), Some(root), "and leaves the earlier note");
+}
+
+/// Notes of a line that glide into one another go on doing so, with no gap between them, whatever is dragged or put
+/// beside them: a note's right edge dragged over the next note, a note pressed, one dragged to the step after the line,
+/// and one put there.
+#[test]
+fn a_glided_line_goes_on_gliding_whatever_is_dragged_beside_it() {
+    let line = 0..=LATER_STEP;
+    let degrees = line.clone().zip([1, ANOTHER_ROW, 1]);
+    let mut values: Vec<UiStepValue> = degrees
+        .map(|(step, degree)| (step, PatternRowWords::DEGREE, Data::whole(degree)))
+        .collect();
+    values.extend([0, STEP_BETWEEN].map(|step| (step, PatternRowWords::GLIDE, Data::Bool(true))));
+    values.push((STEP_PAST, PatternRowWords::DEGREE, Data::whole(1)));
+    let mut window = on_roll_of(&values);
+    let sent = |window: &mut UiWindow| listened_notes(window)[line.clone()].to_vec();
+    let before = sent(&mut window);
+    let runs_on = |(note, next): (&UiSentNote, &UiSentNote)| note.end > next.start;
+    assert!(before.iter().zip(&before[1..]).all(runs_on), "each runs on into the next: {before:?}");
+    let pitch = pitch_at(&window, 0).expect("the line's first note");
+    let other = pitch_at(&window, STEP_BETWEEN).expect("the line's second note");
+    let edge = spot_cell(&mut window, pitch, 0, RollGrip::RightEdge);
+    let past = spot_cell(&mut window, pitch, STEP_PAST, RollGrip::Body);
+    drag(&mut window, edge, &[past]);
+    assert_eq!(sent(&mut window), before, "the first note dragged longer stops at the next");
+    let second = spot_cell(&mut window, other, STEP_BETWEEN, RollGrip::Body);
+    click(&mut window, second);
+    assert_eq!(sent(&mut window), before, "the second note pressed");
+    let after_line = spot_cell(&mut window, pitch, FIRST_LAST, RollGrip::Body);
+    drag(&mut window, past, &[after_line]);
+    assert_eq!(pitch_at(&window, FIRST_LAST), Some(pitch), "a note dragged beside the line");
+    assert_eq!(sent(&mut window), before, "beside a note dragged there");
+    press(&mut window, &[Key::Backspace]);
+    let put = spot_cell(&mut window, other, FIRST_LAST, RollGrip::Body);
+    click(&mut window, put);
+    assert_eq!(pitch_at(&window, FIRST_LAST), Some(other), "a note put beside the line");
+    assert_eq!(sent(&mut window), before, "beside a note put there");
 }
 
 #[test]

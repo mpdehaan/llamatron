@@ -8,6 +8,7 @@ use llamatron_math::constants::units::HALVES;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_strings::marks;
 
@@ -187,9 +188,9 @@ impl<'a> PatternDrawing<'a> {
 }
 
 /// How many dots across a note's cell on a step fills: its last cell only as much of a step as the note lasts there.
-fn note_dots(roll: &Roll<'_>, start: usize, step: usize) -> u32 {
-    if step == start + roll.note_span(start) - 1 {
-        roll.partial_cell(start).map_or(CELL_DOTS, filled_dots)
+fn note_dots(note: &RollNote, step: usize) -> u32 {
+    if step == note.last_step() {
+        note.part_of_last_step().map_or(CELL_DOTS, filled_dots)
     } else {
         CELL_DOTS
     }
@@ -208,36 +209,29 @@ fn note_mark(roll: &Roll<'_>, start: usize) -> Option<String> {
 
 /// A cell of the roll on a step and the edge before it, the first step on screen being `first`.
 fn step_cell(roll: &Roll<'_>, at: &RollStep, first: usize) -> (CellEdge, RollCell) {
-    let RollStep { step, cursor_step, in_range, .. } = *at;
-    let selected = cursor_step == Some(step);
-    let start = roll.covering.get(&step).copied();
-    let covered = start.and_then(|start| covered_cell(roll, at, start));
-    let Some(cell) = covered else {
+    let RollStep { pitch, step, cursor_step, in_range } = *at;
+    let Some(note) = roll.note_on(pitch, step) else {
+        let selected = cursor_step == Some(step);
         let kind = if selected || in_range { CellKind::Empty } else { CellKind::OutOfRange };
         return (CellEdge::Divider, RollCell::of(kind, selected));
     };
-    let is_inside = start.is_some_and(|start| start < step) && step > first;
-    (if is_inside { CellEdge::Covered } else { CellEdge::Divider }, cell)
+    let is_inside = note.first_step() < step && step > first;
+    (if is_inside { CellEdge::Covered } else { CellEdge::Divider }, covered_cell(roll, at, note))
 }
 
-/// A cell a note starting on a step covers, where its pitch is the note's or one of its chord's other notes; none on
-/// any other pitch.
-fn covered_cell(roll: &Roll<'_>, at: &RollStep, start: usize) -> Option<RollCell> {
+/// A cell a note covers, drawn as its step's own note or as one of its chord's other notes.
+fn covered_cell(roll: &Roll<'_>, at: &RollStep, note: &RollNote) -> RollCell {
     let RollStep { pitch, step, cursor_step, .. } = *at;
-    let selected = cursor_step == Some(step);
-    let dots = note_dots(roll, start, step);
-    let kind = if roll.pitch_of(start) == Some(pitch) {
-        if roll.is_root_moved_or_omitted(start) {
-            CellKind::Hollow
-        } else {
-            CellKind::Note
-        }
-    } else if roll.ghost_pitches(start).contains(&pitch) {
+    let start = note.first_step();
+    let kind = if roll.pitch_of(start) != Some(pitch) {
         CellKind::Ghost
+    } else if roll.is_root_moved_or_omitted(start) {
+        CellKind::Hollow
     } else {
-        return None;
+        CellKind::Note
     };
     let is_marked = start == step && kind != CellKind::Ghost;
     let mark = if is_marked { note_mark(roll, start) } else { None };
-    Some(RollCell { kind, mark, start: Some(start), dots, selected })
+    let selected = cursor_step == Some(step);
+    RollCell { kind, mark, start: Some(start), dots: note_dots(note, step), selected }
 }

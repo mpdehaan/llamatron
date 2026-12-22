@@ -15,6 +15,7 @@ use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
@@ -101,6 +102,10 @@ impl UiWindow {
         let Some((at, level)) = self.cursor_under(&shown, press.target, cell) else {
             return false;
         };
+        let spot = (shown.tab == tabs::ROLL).then(|| self.roll_spot(&shown, cell)).flatten();
+        let is_secondary = pointer_press(press) == PointerPress::SecondaryClick;
+        let stretched =
+            spot.filter(|_| !is_secondary).and_then(|spot| self.note_edge(&shown, spot));
         let page = shown.page(&self.session.document);
         let gesture = self.session.document.gesture_start();
         let pressed = page.press(at, pointer_press(press), level);
@@ -110,20 +115,33 @@ impl UiWindow {
         visit.cursor = Some(place);
         visit.typed = None;
         let shown = UiShownPattern { view: pressed.view, ..shown };
+        // The edge of a chord's other note, whose row the chord's own note is not on, takes hold of the chord.
         let is_empty = self.pressed_note(&shown).is_none();
-        let before_put = is_empty.then(|| self.drag_start(&shown.name)).flatten();
-        if let Some(act) = pressed.act {
+        let is_put = is_empty && stretched.is_none();
+        let before_put = is_put.then(|| self.drag_start(&shown.name)).flatten();
+        if let Some(act) = pressed.act.filter(|_| !is_empty || is_put) {
             self.perform_cell_act(&shown, act);
         }
         let is_click = pointer_press(press) == PointerPress::Click;
         if is_click && level.is_some() {
             self.begin_press(UiPressOrigin::GaugeStep(gesture));
         }
-        let spot = (shown.tab == tabs::ROLL).then(|| self.roll_spot(&shown, cell)).flatten();
         if let (true, Some(spot)) = (is_click, spot) {
-            self.begin_roll_press(&shown.name, spot, before_put);
+            match stretched {
+                Some(start) => self.begin_stretch(&shown.name, start),
+                None => self.begin_roll_press(&shown.name, spot, before_put),
+            }
         }
         true
+    }
+
+    /// The step the note starts on whose drawn right edge is at a spot of the roll, a chord's from any of its notes;
+    /// none off a note's last cell's right edge, or where the roll offers no lengths.
+    fn note_edge(&self, shown: &UiShownPattern, spot: RollSpot) -> Option<usize> {
+        let roll = Roll::of(self.session.document.scope(), &shown.name);
+        let note = roll.note_on(spot.pitch, spot.step).filter(|_| roll.plays_lengths())?;
+        let is_edge = spot.grip == RollGrip::RightEdge && spot.step == note.last_step();
+        is_edge.then(|| note.first_step())
     }
 
     /// A step of a drag begun on the Degree gauge: the cursor's step's note put at the degree the pointer stands at,
@@ -224,7 +242,7 @@ impl UiWindow {
     }
 
     /// The cell of the shown roll drawn at a character of its drawing, as the window lays it out.
-    fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
+    pub(super) fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
         let room = drawing_room(self.room);
         let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
         drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.x())
@@ -242,22 +260,25 @@ impl UiWindow {
         Some(UiDragStart { before, gesture: document.gesture_start() })
     }
 
-    /// A press on the note under the roll's cursor begins, by where on its cell it was pressed, or, where the press put
-    /// the note, from the pattern as it stood before; nothing where no note is there.
+    /// A press on the right edge of the note that starts on a step begins: a drag of it ends the note on another step.
+    fn begin_stretch(&mut self, name: &str, start: usize) {
+        let Some(from) = self.drag_start(name) else { return };
+        let kind = UiNoteDragKind::Stretch;
+        let press = UiRollPress { name: name.to_string(), from, start, kind, offset: 0 };
+        self.begin_press(UiPressOrigin::RollNote(Box::new(press)));
+    }
+
+    /// A press on the body of the note under the roll's cursor begins, a drag of it moving the note, or, where the press
+    /// put the note, a drag drawing it from the pattern as it stood before; nothing where no note is there.
     fn begin_roll_press(&mut self, name: &str, spot: RollSpot, before_put: Option<UiDragStart>) {
         let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = self.pressed_note(&shown) else { return };
         let Some(now) = self.drag_start(name) else { return };
         let roll = Roll::of(self.session.document.scope(), name);
-        // Only the note's last cell's right edge stretches it, and only a note just put is drawn, where the roll offers
-        // its length; any other cell's moves it.
-        let last = start + roll.note_span(start) - 1;
-        let is_edge = spot.grip == RollGrip::RightEdge && spot.step == last;
         let (kind, from) = match before_put {
             Some(before) if roll.plays_lengths() => {
                 (UiNoteDragKind::Draw { pitch: spot.pitch }, before)
             }
-            None if roll.plays_lengths() && is_edge => (UiNoteDragKind::Stretch, now),
             _ => (UiNoteDragKind::Move, now),
         };
         let offset = spot.step - start;
@@ -284,7 +305,7 @@ impl UiWindow {
         let (step, pitch) = match drag {
             RollDrag::Move { to, pitch, .. } => (to + press.offset, Some(pitch)),
             RollDrag::Stretch { start, .. } | RollDrag::Draw { start, .. } => {
-                (spot.step.clamp(start, self.note_last_step(&press.name, start)), None)
+                (spot.step.clamp(start, self.note_last_step(&shown, start)), None)
             }
         };
         let visit = self.session.navigation.trail_mut().top_mut();
@@ -294,13 +315,14 @@ impl UiWindow {
         }
     }
 
-    /// The last step of the note a pattern starts on a step, as it now stands.
-    fn note_last_step(&self, name: &str, start: usize) -> usize {
-        if self.session.document.setlist().pattern(name).is_none() {
+    /// The last step of the note a pattern starts on a step, as it is now drawn on the cursor's row.
+    fn note_last_step(&self, shown: &UiShownPattern, start: usize) -> usize {
+        if self.session.document.setlist().pattern(&shown.name).is_none() {
             return start;
         }
-        let roll = Roll::of(self.session.document.scope(), name);
-        start + roll.note_span(start).saturating_sub(1)
+        let roll = Roll::of(self.session.document.scope(), &shown.name);
+        let pitch = roll.cursor_pitch(shown.view.pitch(), &roll.rows());
+        roll.note_on(pitch, start).map_or(start, RollNote::last_step)
     }
 
     /// The cell of the shown roll a drag of a note stands on at a character of its drawing, as the window lays it out,

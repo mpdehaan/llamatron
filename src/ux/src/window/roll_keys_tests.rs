@@ -5,10 +5,14 @@
 //! session's own act there does, as one undo step, the period's sharp or flat heard once with Audition notes on, and E
 //! asks the entry size.
 
+use core::time::Duration;
+
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role, DOTS_DOWN};
+use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
@@ -20,6 +24,7 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
@@ -64,6 +69,50 @@ const ROLL_KEYS: [(Key, &Operation); 7] = [
     (BACKSPACE_KEY, &ERASE_NOTE),
 ];
 
+/// The clock's steps while a pattern is heard, enough for its first bar, and how far apart they are.
+const CLOCK_STEPS: usize = 30;
+const CLOCK_STEP: Duration = Duration::from_millis(100);
+
+/// A note that the Roll's Listen sends: its MIDI note, and where it starts and ends in steps from the pattern's start.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct UiSentNote {
+    pub(super) number: i64,
+    pub(super) start: f64,
+    pub(super) end: f64,
+}
+
+/// The notes of the Roll's pattern as its Listen sends them the first time through, on a clock moved on by hand.
+pub(super) fn listened_notes(window: &mut UiWindow) -> Vec<UiSentNote> {
+    let clock = TestClock::default();
+    window.session.playback.use_test_clock(&clock);
+    window.perform(choose(Command::Listen));
+    for _ in 0..CLOCK_STEPS {
+        clock.advance(CLOCK_STEP);
+        window.tick();
+    }
+    let sent = window.session.playback.preview().sent_events().to_vec();
+    window.perform(choose(Command::Stop));
+    let name = roll_name(window);
+    let step_size = Roll::of(window.session.document.scope(), &name).step_size;
+    let first = sent.first().expect("the pattern is heard").tag.clone();
+    let is_kind = |kind: i64, wanted: u8| kind == i64::from(wanted);
+    let mut notes = Vec::new();
+    for start in sent.iter().filter(|event| event.tag == first && is_kind(event.kind, NOTE_ON)) {
+        let end = sent.iter().find(|event| {
+            is_kind(event.kind, NOTE_OFF)
+                && event.number == start.number
+                && event.whole > start.whole
+        });
+        let end = end.expect("the note ends").whole / step_size;
+        let first = (start.whole / step_size).to_float();
+        notes.push(UiSentNote { number: start.number, start: first, end: end.to_float() });
+    }
+    notes
+}
+
+/// What a test writes on a step of the Roll's pattern: the step, the row and the value.
+pub(super) type UiStepValue = (usize, &'static str, Data);
+
 /// The window on a melodic pattern's Roll tab, the cursor put in the piano roll by Down from the tab, on a step with
 /// no note.
 pub(super) fn on_roll() -> UiWindow {
@@ -91,6 +140,25 @@ pub(super) fn on_empty_roll() -> UiWindow {
     });
     assert!(cleared.is_ok(), "the pattern's notes are taken away");
     assert!(window.session.document.record_edit(), "as an undo step of its own");
+    window
+}
+
+/// The window on the Roll of a pattern that holds only values written on its steps in turn, the cursor on its first
+/// step and on the row of its first note.
+pub(super) fn on_roll_of(values: &[UiStepValue]) -> UiWindow {
+    let mut window = on_empty_roll();
+    let name = roll_name(&window);
+    let written = window.session.document.change_pattern(&name, |pattern| {
+        let written = values
+            .iter()
+            .try_for_each(|(step, row, value)| pattern.set_value(row, *step, Some(value.clone())));
+        written.map_err(Refused::from)
+    });
+    written.expect("the pattern takes the values");
+    assert!(window.session.document.record_edit(), "as an undo step of its own");
+    let cursor = &mut window.session.navigation.trail_mut().top_mut().pattern;
+    cursor.go_to_step(0);
+    cursor.go_to_pitch(None);
     window
 }
 

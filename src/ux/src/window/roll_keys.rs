@@ -31,12 +31,12 @@ impl UiWindow {
     /// there is none.
     pub(crate) fn pick_chord_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
-        let place = shown.page(&self.session.document).note_place();
-        if place.covering.is_none() {
+        let covering =
+            |window: &UiWindow| shown.page(&window.session.document).note_place().covering;
+        if covering(self).is_none() {
             self.act_on_roll(&PLACE_NOTE);
         }
-        let roll = Roll::of(self.session.document.scope(), &shown.name);
-        if let Some(start) = roll.covering.get(&place.step).copied() {
+        if let Some(start) = covering(self) {
             let home = ChordHome::Step { pattern: shown.name.clone(), step: start };
             self.session.pick_chord(home, ChordList::Quality);
         }

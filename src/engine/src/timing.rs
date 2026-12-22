@@ -4,11 +4,10 @@
 //! A clip's notes as they play: when each starts and ends,
 //! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut where its pitch starts again and at the clip's end.
 
-use std::collections::HashMap;
-
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::objects::choices::guitar::StrumDirection;
+use llamatron_model::objects::pattern::note_ends::{end_at_next_starts, EndedNote};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clip::{Clip, FinishedClip, Glides};
@@ -132,6 +131,20 @@ pub struct NoteEvent {
     /// What it carries to a built-in synth: its marks, or for a note that says a line of Words (`said_lines::line_notes`),
     /// the line; nothing for a keyswitch.
     pub details: NoteDetails,
+}
+
+impl EndedNote for NoteEvent {
+    fn pitch(&self) -> i64 {
+        self.midi_number
+    }
+
+    fn start(&self) -> Rational {
+        self.start
+    }
+
+    fn end_mut(&mut self) -> &mut Rational {
+        &mut self.end
+    }
 }
 
 /// A clip's notes as NoteEvents, its own and those a Hocket hands it, in time order, each ending by the time its pitch
@@ -326,12 +339,7 @@ pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteE
 fn without_overlaps(mut events: Vec<NoteEvent>) -> Vec<NoteEvent> {
     events.sort_by_key(|event| event.start);
     let mut sounding = longest_starting_together(&events);
-    let mut next_starts: HashMap<i64, Rational> = HashMap::new();
-    for event in sounding.iter_mut().rev() {
-        if let Some(next_start) = next_starts.insert(event.midi_number, event.start) {
-            event.end = event.end.min(next_start);
-        }
-    }
+    end_at_next_starts(&mut sounding);
     sounding
 }
 

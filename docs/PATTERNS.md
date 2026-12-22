@@ -169,12 +169,20 @@ as `Step 1: G1 in G Major, gate 1/8`.
 | Double click on a note | Opens the Chord dialog for the note |
 | Right click | Erases the note |
 | Drag a note | Moves it to another step or pitch |
-| Drag a note's right edge | Makes it longer or shorter a step at a time, as `[` and `]` do |
+| Drag a note's right edge | Makes it, or its whole chord, longer or shorter a step at a time, as `[` and `]` do |
 
 ### Drawing
 
 A held note is one unbroken bar. A note shorter than a step fills part of the
-cell. Over a note's right edge, the pointer turns into a left-and-right arrow, and
+cell. A note goes on for as long as it sounds, also where a later note starts
+on another row before it ends. A later note on the same row ends it. Each note
+of a chord ends on its own in the same way. A chord's hollow bar also ends the
+bar before it on its row, though the earlier note sounds on.
+
+Where notes overlap, `H`, `K` and a double click work on the note under the
+cursor. `[`, `]` and `X` work on a chord from the row of its written note.
+
+Over a note's right edge, the pointer turns into a left-and-right arrow, and
 dragging there makes the note longer or shorter. A drag past the steps on
 screen goes on a step at a time as the pointer moves, and the roll scrolls
 along with it, as far as the pattern's last step.

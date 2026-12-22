@@ -70,7 +70,7 @@ fn length_of_steps(steps: usize, step_size: Rational) -> Rational {
 
 /// How long the note of a step sounds: as long as its ties hold it, else as its gate and its dot say, never past the
 /// pattern's end.
-fn note_length(pattern: &Pattern, step: usize, step_size: Rational) -> Rational {
+pub(super) fn note_length(pattern: &Pattern, step: usize, step_size: Rational) -> Rational {
     if is_tied(pattern, step) {
         return length_of_steps(tied_end(pattern, step) - step, step_size);
     }
@@ -108,6 +108,7 @@ pub fn note_span(pattern: &Pattern, step: usize, step_size: Rational) -> usize {
     round_up_to_steps(note_length(pattern, step, step_size), step_size).max(1)
 }
 
+/// The step on which the note of each step that sounds starts, by the step alone: of notes that overlap, the last to start.
 pub fn covering_notes(pattern: &Pattern, step_size: Rational) -> BTreeMap<usize, usize> {
     let steps = pattern.step_count() as usize;
     let mut covering = BTreeMap::new();
@@ -120,13 +121,6 @@ pub fn covering_notes(pattern: &Pattern, step_size: Rational) -> BTreeMap<usize,
         }
     }
     covering
-}
-
-/// How much of its last step the note of a step sounds for, where it ends inside it.
-pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Option<Rational> {
-    let steps = note_length(pattern, step, step_size) / step_size;
-    let part = steps - Rational::whole(steps.floor());
-    (part != Rational::ZERO).then_some(part)
 }
 
 fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
@@ -308,20 +302,21 @@ pub(crate) fn round_down_to_steps(length: Rational, step_size: Rational) -> usiz
     (steps.numerator().div_euclid(steps.denominator()) as usize).max(1)
 }
 
-/// Split the note sounding on a step in two there, whether ties or its Gate make it long: the second starts on the
-/// step with every value of the first but its length, and lasts what is left of it. Whether there was one to split,
-/// which there is not where a note starts on the step or none sounds.
+/// Split the note that starts on a step in two at a later one it sounds in, whether ties or its Gate make it long: the
+/// second starts there with every value of the first but its length, and lasts what is left of it. Whether it was split,
+/// which it is not where another note starts on the later step.
 pub fn split_note(
     pattern: &mut Pattern,
+    start: usize,
     step: usize,
     step_size: Rational,
 ) -> Result<bool, Refused> {
-    let Some(start) = start_before(pattern, step, step_size) else {
+    if has_sound(pattern, step) {
         return Ok(false);
-    };
+    }
     let left = note_length(pattern, start, step_size) - length_of_steps(step - start, step_size);
     let is_tied = is_tied(pattern, start);
-    cut_note_before(pattern, step, step_size)?;
+    end_note_before(pattern, start, step, step_size)?;
     pattern.copy_note_without_length(start, step);
     if !is_tied {
         set_note_length(pattern, step, left, step_size)?;
@@ -374,7 +369,9 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
     let steps = pattern.step_count() as usize;
     let end = step + step_count;
     if end < steps && value(pattern, PatternRowWords::TIE, end).is_some_and(|tie| tie.is_true()) {
-        split_note(pattern, end, step_size)?;
+        if let Some(start) = start_before(pattern, end, step_size) {
+            split_note(pattern, start, end, step_size)?;
+        }
     }
     pattern.clear_sound(step)?;
     set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
@@ -388,12 +385,22 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
     Ok(())
 }
 
-/// Make the note sounding on a step end there, for another to start on the step in place of the tie it may hold; ties
-/// left before the step set the note's length still.
+/// Make the note sounding on a step end there, where one that starts before it does.
 fn cut_note_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> EditResult {
-    let Some(start) = start_before(pattern, step, step_size) else {
-        return Ok(());
-    };
+    match start_before(pattern, step, step_size) {
+        Some(start) => end_note_before(pattern, start, step, step_size),
+        None => Ok(()),
+    }
+}
+
+/// Make the note that starts on a step end before a later one, for another to start there in place of the tie it may
+/// hold; ties left before the later step set the note's length still.
+fn end_note_before(
+    pattern: &mut Pattern,
+    start: usize,
+    step: usize,
+    step_size: Rational,
+) -> EditResult {
     if tied_end(pattern, start).min(step) > start + 1 {
         return Ok(());
     }

@@ -4,25 +4,23 @@
 //! The piano roll beside what is heard: each note drawn over the steps it sounds for, on the rows of the notes that its
 //! step plays, and named as it plays, as the pattern's Listen sends them on a clock moved on by hand.
 
-use core::time::Duration;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refused::Refused;
-use llamatron_midi::{NOTE_OFF, NOTE_ON};
-use llamatron_model::commands::command::Command;
+use llamatron_drawing::drawn::{Role, DOTS_ACROSS, DOTS_DOWN};
+use llamatron_drawing::pattern_grid::CELL_DOTS;
 use llamatron_model::file::constants::file_format::{Accidental, GateModifier, PatternRowWords};
-use llamatron_model::objects::pattern::notes::{note_steps, scale_run};
+use llamatron_model::objects::pattern::notes::scale_run;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_model::values::note::semitones_above_c;
-use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 
+use crate::testing::box_areas;
 use crate::testing::constants::BORROWED_SCALES;
+use crate::window::input::{UiGlassRoom, UiGridCell, UiUserInput};
 use crate::window::pattern_edits_tests::press;
-use crate::window::roll_keys_tests::{on_empty_roll, roll_name};
-use crate::window::tests::choose;
+use crate::window::roll_keys_tests::{listened_notes, on_roll_of, roll_name, UiStepValue};
 use crate::window::UiWindow;
 
 const LONGER_KEY: Key = Key::Character(']');
@@ -31,16 +29,10 @@ const SHORTER_KEY: Key = Key::Character('[');
 const NOTE_STEP: usize = 0;
 const STEP_AFTER: usize = 1;
 const STEP_AFTER_A_REST: usize = 2;
-/// The clock's steps while a pattern is heard, enough for its first bar, and how far apart they are.
-const CLOCK_STEPS: usize = 30;
-const CLOCK_STEP: Duration = Duration::from_millis(100);
 const OCTAVE_HALF_STEPS: i64 = 12;
 
-/// What a test writes on a step beside its note: the step, the row and the value.
-type UiStepValue = (usize, &'static str, Data);
-
-/// A note seen or heard: the step it starts on, how many steps it covers, and its MIDI notes.
-type UiCoveringNote = (usize, usize, BTreeSet<i64>);
+/// The notes seen or heard: the MIDI notes that start on a step and cover so many steps, by the step and how many.
+type UiCoveringNotes = BTreeMap<(usize, usize), BTreeSet<i64>>;
 
 /// A note's Gate, of four of the pattern's steps of 1/16, its Dot and the step tied to it, the key pressed on it, and
 /// how many steps it then sounds for.
@@ -52,7 +44,9 @@ struct UiLengthCase {
     steps: usize,
 }
 
-const FOUR_STEPS: Option<&str> = Some("1/4");
+/// A Gate of four of the pattern's steps of 1/16.
+const QUARTER: &str = "1/4";
+const FOUR_STEPS: Option<&str> = Some(QUARTER);
 const DOTTED: Option<&str> = Some(GateModifier::DOTTED);
 const LONGER: Option<Key> = Some(LONGER_KEY);
 const SHORTER: Option<Key> = Some(SHORTER_KEY);
@@ -97,36 +91,37 @@ static VOICINGS: [&[(&str, &str)]; 5] = [
     ],
 ];
 
-/// The window on the Roll of a pattern of one note, a degree on the first step, with values written on its steps.
+/// A glass tall enough for three octaves of the Roll's rows.
+const TALL_ROOM: UiGlassRoom = UiGlassRoom { lines: 48, columns: 120 };
+
+/// The window on the Roll of a pattern of one note, a degree on the first step, with values written on its steps, every
+/// row of its notes on screen.
 fn on_note(degree: i64, values: &[UiStepValue]) -> UiWindow {
-    let mut window = on_empty_roll();
-    let name = roll_name(&window);
     let note = (NOTE_STEP, PatternRowWords::DEGREE, Data::whole(degree));
-    let written = window.session.document.change_pattern(&name, |pattern| {
-        let mut values = std::iter::once(&note).chain(values);
-        let written = values
-            .try_for_each(|(step, row, value)| pattern.set_value(row, *step, Some(value.clone())));
-        written.map_err(Refused::from)
-    });
-    written.expect("the pattern takes the values");
-    let cursor = &mut window.session.navigation.trail_mut().top_mut().pattern;
-    cursor.go_to_step(NOTE_STEP);
-    cursor.go_to_pitch(None);
+    let mut window = on_roll_of(&[&[note], values].concat());
+    window.perform(UiUserInput::Room(TALL_ROOM));
     window
 }
 
-/// The pattern's notes as the Roll draws them, a chord's root left out where another note is drawn for it.
-fn drawn(window: &UiWindow) -> Vec<UiCoveringNote> {
-    let name = roll_name(window);
-    let roll = Roll::of(window.session.document.scope(), &name);
+/// The notes drawn on the Roll as boxes, a chord's root left out where another note is drawn for it.
+fn drawn(window: &UiWindow) -> UiCoveringNotes {
+    let grid = window.live_page().and_then(|page| page.grid).expect("the Roll's drawing");
+    let shown = window.shown_pattern().expect("a pattern");
+    let roll = Roll::of(window.session.document.scope(), &shown.name);
     let scale = roll.scale().expect("the pattern plays in one scale");
     let root = scale_run(roll.setlist, scale)[0].rem_euclid(OCTAVE_HALF_STEPS);
-    let note = |step: usize| {
-        let own = roll.pitch_of(step).filter(|_| !roll.is_root_moved_or_omitted(step));
-        let pitches = roll.ghost_pitches(step).into_iter().chain(own);
-        (step, roll.note_span(step), pitches.map(|pitch| pitch + root).collect())
-    };
-    note_steps(roll.pattern).into_iter().map(note).collect()
+    let mut notes = UiCoveringNotes::new();
+    for area in [Role::Note, Role::ChordNote].map(|role| box_areas(&grid.drawing, role)).concat() {
+        let spot_at = |x: u32| {
+            let (column, dot) = (x / DOTS_ACROSS, x % DOTS_ACROSS);
+            let cell = UiGridCell { line: area.top / DOTS_DOWN, column, dot };
+            window.roll_spot(&shown, cell).expect("a cell under the note's box")
+        };
+        let (first, last) = (spot_at(area.left + CELL_DOTS / 2), spot_at(area.left + area.width));
+        let steps = last.step + 1 - first.step;
+        notes.entry((first.step, steps)).or_default().insert(first.pitch + root);
+    }
+    notes
 }
 
 /// The half steps above C of the note the sentence under the Roll names.
@@ -145,36 +140,11 @@ fn named(window: &UiWindow) -> Option<i64> {
 const NOTE_WORD: usize = 2;
 
 /// The pattern's notes as its Listen sends them the first time through.
-fn heard(window: &mut UiWindow) -> Vec<UiCoveringNote> {
-    let clock = TestClock::default();
-    window.session.playback.use_test_clock(&clock);
-    window.perform(choose(Command::Listen));
-    for _ in 0..CLOCK_STEPS {
-        clock.advance(CLOCK_STEP);
-        window.tick();
-    }
-    let sent = window.session.playback.preview().sent_events().to_vec();
-    window.perform(choose(Command::Stop));
-    let name = roll_name(window);
-    let step_size = Roll::of(window.session.document.scope(), &name).step_size;
-    let first = sent.first().expect("the pattern is heard").tag.clone();
-    let mut notes: Vec<UiCoveringNote> = Vec::new();
-    let is_kind = |kind: i64, wanted: u8| kind == i64::from(wanted);
-    for start in sent.iter().filter(|event| event.tag == first && is_kind(event.kind, NOTE_ON)) {
-        let end = sent.iter().find(|event| {
-            is_kind(event.kind, NOTE_OFF)
-                && event.number == start.number
-                && event.whole > start.whole
-        });
-        let length = (end.expect("the note ends").whole - start.whole) / step_size;
-        let step = (start.whole / step_size).floor() as usize;
-        match notes.iter_mut().find(|(other, ..)| *other == step) {
-            Some((_, _, pitches)) => _ = pitches.insert(start.number),
-            None => {
-                let steps = length.to_float().ceil() as usize;
-                notes.push((step, steps, BTreeSet::from([start.number])));
-            }
-        }
+fn heard(window: &mut UiWindow) -> UiCoveringNotes {
+    let mut notes = UiCoveringNotes::new();
+    for note in listened_notes(window) {
+        let steps = (note.end - note.start).ceil() as usize;
+        notes.entry((note.start.floor() as usize, steps)).or_default().insert(note.number);
     }
     notes
 }
@@ -187,9 +157,8 @@ fn a_note_of_the_roll_is_drawn_as_long_as_it_is_heard() {
         let values = case.values();
         let mut window = on_note(1, &values);
         press(&mut window, case.key.as_slice());
-        let spans = |notes: &[UiCoveringNote]| -> Vec<(usize, usize)> {
-            notes.iter().map(|(step, span, _)| (*step, *span)).collect()
-        };
+        let spans =
+            |notes: &UiCoveringNotes| -> Vec<(usize, usize)> { notes.keys().copied().collect() };
         let what = format!("{values:?} and {:?}", case.key);
         assert_eq!(spans(&heard(&mut window)), [(NOTE_STEP, case.steps)], "{what}, heard");
         assert_eq!(spans(&drawn(&window)), [(NOTE_STEP, case.steps)], "{what}, drawn");
@@ -213,10 +182,59 @@ fn a_step_that_borrows_a_scale_is_drawn_and_named_as_it_plays() {
                 let what = format!("{voicing:?} on {degree} of {kind}");
                 assert_eq!(drawn(&window), heard, "{what}");
                 let named = named(&window).expect("the sentence names a note");
-                let (_, _, pitches) = heard.first().expect("a note");
+                let (_, pitches) = heard.first_key_value().expect("a note");
                 let is_named = |pitch: &i64| pitch.rem_euclid(OCTAVE_HALF_STEPS) == named;
                 assert!(pitches.iter().any(is_named), "{what} is named {named}");
             }
         }
     }
+}
+
+/// The step the later note of the overlapping ones starts on, inside the first.
+const LATER_STEP: usize = 2;
+/// A note of four steps with a note of one step starting inside it: the first step's Chord, the later note's degree
+/// where the first's is 1, and the notes then drawn and heard, each as the step it starts on, its steps and how many
+/// notes of the first step's chord or of the later step last so long.
+type UiOverlapCase = (Option<&'static str>, i64, &'static [((usize, usize), usize)]);
+const TRIAD: Option<&str> = Some("3");
+static OVERLAP_CASES: [UiOverlapCase; 4] = [
+    (None, 2, &[((NOTE_STEP, 4), 1), ((LATER_STEP, 1), 1)]),
+    (None, 1, &[((NOTE_STEP, 2), 1), ((LATER_STEP, 1), 1)]),
+    (TRIAD, 2, &[((NOTE_STEP, 4), 3), ((LATER_STEP, 1), 1)]),
+    (TRIAD, 1, &[((NOTE_STEP, 2), 1), ((NOTE_STEP, 4), 2), ((LATER_STEP, 1), 1)]),
+];
+
+/// A note goes on being drawn, as it is heard, under a later note of another pitch, and ends where its own pitch
+/// starts again, each note of a chord on its own.
+#[test]
+fn notes_that_overlap_are_drawn_as_long_as_each_is_heard() {
+    for (chord, later, expected) in OVERLAP_CASES {
+        let chord = chord.map(|chord| (NOTE_STEP, PatternRowWords::CHORD, Data::text(chord)));
+        let later_note = (LATER_STEP, PatternRowWords::DEGREE, Data::whole(later));
+        let gate = (NOTE_STEP, PatternRowWords::GATE, Data::text(QUARTER));
+        let values: Vec<UiStepValue> = chord.into_iter().chain([later_note, gate]).collect();
+        let mut window = on_note(1, &values);
+        let counts = |notes: &UiCoveringNotes| -> Vec<((usize, usize), usize)> {
+            notes.iter().map(|(span, pitches)| (*span, pitches.len())).collect()
+        };
+        let heard = heard(&mut window);
+        assert_eq!(counts(&heard), expected, "{values:?}, heard");
+        assert_eq!(drawn(&window), heard, "{values:?}, drawn");
+    }
+}
+
+/// How many of the pattern's steps of 1/16 a gliding note runs on into the next: a 128th note.
+const GLIDE_RUN_ON: f64 = 0.125;
+
+/// A note that glides runs on into the next as it is heard, so that a synth slides between the two, and is drawn to
+/// where the next note starts, never over it.
+#[test]
+fn a_gliding_note_is_drawn_to_the_start_of_the_next() {
+    let next = (STEP_AFTER, PatternRowWords::DEGREE, Data::whole(DEGREES[0]));
+    let mut window = on_note(1, &[next, (NOTE_STEP, PatternRowWords::GLIDE, Data::Bool(true))]);
+    let heard = listened_notes(&mut window);
+    let run_on = heard[0].end - heard[1].start;
+    assert!((run_on - GLIDE_RUN_ON).abs() < f64::EPSILON, "heard running on by {run_on}");
+    let spans: Vec<(usize, usize)> = drawn(&window).into_keys().collect();
+    assert_eq!(spans, [(NOTE_STEP, 1), (STEP_AFTER, 1)], "drawn side by side");
 }

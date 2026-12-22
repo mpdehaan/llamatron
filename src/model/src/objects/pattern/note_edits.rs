@@ -19,8 +19,9 @@ use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
 use crate::objects::pattern::{entry_size_above, roll, Pattern, ENTRY_SIZE};
 
-/// Where the piano roll's cursor is on a pattern: its step, the start of the note it is on and of the note sounding on
-/// its step, and the note a note put there would be.
+/// Where the piano roll's cursor is on a pattern: its step, the start of the note whose row it is on, the start of the
+/// note or chord drawn under it, else of the note sounding on its step on another row, and the note a note put there
+/// would be.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NotePlace {
     pub name: String,
@@ -90,15 +91,17 @@ pub static SHORTEN_NOTE: Operation = Operation::immediate(
     }),
 );
 
-/// Split: the note the cursor is inside split at the cursor's step; refused on a note's first step or off a note.
+/// Split: the note the cursor is inside split at the cursor's step; refused where a note starts on the step or off a
+/// note.
 pub static SPLIT_NOTE: Operation = Operation::immediate(
     ActionTitle::SPLIT,
     Change::Edit(|scope, request, _| {
         on_note(scope, request, |pattern, place, sizes| {
-            if !place.note_under_cursor.is_some_and(|start| start != place.step) {
+            let started_before = place.note_under_cursor.filter(|start| *start != place.step);
+            let Some(start) = started_before else {
                 return Err(Refused::said(errors::ERR_NOTHING_TO_SPLIT.to_string()));
-            }
-            let split = notes::split_note(pattern, place.step, sizes.step);
+            };
+            let split = notes::split_note(pattern, start, place.step, sizes.step);
             reshape(split, errors::ERR_NOTHING_TO_SPLIT)
         })
     }),

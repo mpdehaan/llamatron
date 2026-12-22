@@ -25,6 +25,7 @@ use crate::objects::pattern::notes::{
     self, covering_notes, letter_name, pattern_octave_range, pattern_scale, scale_half_steps,
     scale_root, value, StepNote,
 };
+use crate::objects::pattern::roll_notes::{RollNote, RollNotes};
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
@@ -49,8 +50,8 @@ enum RollPitches {
     HalfSteps,
 }
 
-/// A pattern as the piano roll shows it: its rows in every octave, the step each note covers from, and whether its
-/// notes sound for as long as they last.
+/// A pattern as the piano roll shows it: its rows in every octave, the notes drawn on them, the step whose note is the
+/// last to start by each step, and whether its notes sound for as long as they last.
 pub struct Roll<'a> {
     pub setlist: &'a Setlist,
     pub pattern: &'a Pattern,
@@ -60,6 +61,7 @@ pub struct Roll<'a> {
     scale_steps: Vec<i64>,
     pub step_size: Rational,
     pub covering: BTreeMap<usize, usize>,
+    drawn_notes: RollNotes,
     pub default_octave: i64,
     octaves: Option<(i64, i64)>,
     plays_lengths: bool,
@@ -102,7 +104,7 @@ impl<'a> Roll<'a> {
             true => covering_notes(pattern, step_size),
             false => notes::note_steps(pattern).into_iter().map(|start| (start, start)).collect(),
         };
-        Roll {
+        let mut roll = Roll {
             setlist,
             pattern,
             pitches,
@@ -111,10 +113,13 @@ impl<'a> Roll<'a> {
             scale_steps,
             step_size,
             covering,
+            drawn_notes: RollNotes::default(),
             default_octave: setlist.pattern_default_octave(pattern),
             octaves: pattern_octave_range(setlist, name),
             plays_lengths,
-        }
+        };
+        roll.drawn_notes = roll.notes_on_rows();
+        roll
     }
 
     /// The scale the pattern plays in, where its rows are a scale's.
@@ -143,19 +148,24 @@ impl<'a> Roll<'a> {
         self.pitches == RollPitches::Degrees
     }
 
-    /// How many steps a note starting on a step is drawn over.
-    pub fn note_span(&self, start: usize) -> usize {
-        match self.plays_lengths {
-            true => notes::note_span(self.pattern, start, self.step_size),
-            false => 1,
-        }
+    /// The note drawn on a row in a step, a chord's other notes too: the one of the row's pitch that sounds then.
+    pub fn note_on(&self, pitch: i64, step: usize) -> Option<&RollNote> {
+        self.drawn_notes.on(pitch, step)
     }
 
-    /// How much of its last step a note starting on a step lasts, where it ends inside it.
-    pub fn partial_cell(&self, start: usize) -> Option<Rational> {
-        self.plays_lengths
-            .then(|| notes::partial_cell(self.pattern, start, self.step_size))
-            .flatten()
+    /// The pattern's notes on their rows, each note of a chord as long as its step says.
+    fn notes_on_rows(&self) -> RollNotes {
+        let mut drawn = Vec::new();
+        for start in notes::note_steps(self.pattern) {
+            let steps = match self.plays_lengths {
+                true => notes::note_length(self.pattern, start, self.step_size) / self.step_size,
+                false => Rational::whole(1),
+            };
+            let mut pitches = self.ghost_pitches(start);
+            pitches.extend(self.pitch_of(start));
+            drawn.extend(pitches.into_iter().map(|pitch| RollNote::new(pitch, start, steps)));
+        }
+        RollNotes::new(drawn)
     }
 
     /// The other notes of a step's chord.
