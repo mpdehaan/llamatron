@@ -255,10 +255,14 @@ impl Instrument {
 
 /// What the instrument's settings come to for whoever plays it.
 impl Instrument {
+    /// Whether it plays into one of the song's submixers: through FluidSynth or the built-in synth.
+    fn plays_into_a_submixer(&self) -> bool {
+        matches!(self.get(&SOUND_ENGINE), SoundEngine::Fluidsynth | SoundEngine::Synth)
+    }
+
     /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
     pub(crate) fn plays_into(&self, submixer: i64) -> bool {
-        let mixed = matches!(self.get(&SOUND_ENGINE), SoundEngine::Synth | SoundEngine::Fluidsynth);
-        mixed && self.get(&MIXER) == submixer
+        self.plays_into_a_submixer() && self.get(&MIXER) == submixer
     }
 
     /// Whether the glides of its track's steps play: a built-in synth's Glide, or a MIDI instrument's own, each off

@@ -171,11 +171,6 @@ fn plays_midi(instrument: &Instrument) -> bool {
     instrument.get(&SOUND_ENGINE) == SoundEngine::Midi
 }
 
-/// Whether it plays into one of the song's submixers: through FluidSynth or the built-in synth.
-fn plays_into_a_submixer(instrument: &Instrument) -> bool {
-    matches!(instrument.get(&SOUND_ENGINE), SoundEngine::Fluidsynth | SoundEngine::Synth)
-}
-
 fn plays_another_tracks(instrument: &Instrument) -> bool {
     instrument.get(&SOUND_ENGINE) == SoundEngine::OtherTrack
 }
@@ -256,8 +251,8 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
             .titled(messages::MSG_GM_SOUND_TITLE.to_string())
             .grouped(gm_families)
             .none_labeled(marks::MSG_NONE_SHOWN),
-        ObjectSetting::of(&PAN).when(plays_into_a_submixer),
-        ObjectSetting::of(&MIXER).when(plays_into_a_submixer),
+        ObjectSetting::of(&PAN).when(Instrument::plays_into_a_submixer),
+        ObjectSetting::of(&MIXER).when(Instrument::plays_into_a_submixer),
         ObjectSetting::of(&GLIDES).when(plays_midi),
         ObjectSetting::of(&KEYSWITCHES),
         ObjectSetting::of(&KEYSWITCH_LEAD).titled(lead).when(plays_midi),
