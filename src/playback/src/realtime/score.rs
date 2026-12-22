@@ -16,7 +16,7 @@ use llamatron_engine::error::Rendered;
 use llamatron_engine::pattern_plays::{PatternPlays, PlayingPlace};
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_engine::row_clock::{seconds_per_whole, RowClock};
+use llamatron_engine::row_clock::RowClock;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::FollowActionWords;
 use llamatron_model::objects::clip;
@@ -388,18 +388,24 @@ impl PlayableSong {
         0.0
     }
 
-    /// How long a bar of the song's time signature lasts in seconds at a moment of a scene, at that moment's tempo.
-    pub(crate) fn bar_seconds(&self, scene: usize, elapsed: f64) -> f64 {
-        self.bar * self.seconds_per_whole(scene, elapsed)
+    /// When the bar of the song's time signature after a moment of a scene starts, both in seconds from the scene's
+    /// start, through its tempos.
+    pub(crate) fn next_bar_start(&self, scene: usize, elapsed: f64) -> f64 {
+        let bars = (self.whole_at(scene, elapsed) / self.bar).floor() + 1.0;
+        self.seconds_at(scene, bars * self.bar)
     }
 
-    /// How long a whole note lasts at a moment of a scene, in seconds.
-    pub(crate) fn seconds_per_whole(&self, scene: usize, elapsed: f64) -> f64 {
-        if self.rows[scene].is_empty() {
-            return seconds_per_whole(song::TEMPO.default_value().to_float());
-        }
-        let (_, row) = self.row_at(scene, elapsed);
-        row.clock.seconds_per_whole_at(elapsed - row.start)
+    /// How many seconds before its moment a track's route sends an event.
+    pub(crate) fn early(&self, track: TrackId) -> f64 {
+        self.routes
+            .iter()
+            .find(|(routed, _)| *routed == track)
+            .map_or(0.0, |(_, route)| route.early)
+    }
+
+    /// The most seconds before its moment any track's route sends an event.
+    pub(crate) fn earliest(&self) -> f64 {
+        self.routes.iter().map(|(_, route)| route.early).fold(0.0, f64::max)
     }
 
     /// How far into a clip's play a moment counted from the scene's start is, in seconds: a looping clip starting over
@@ -501,7 +507,7 @@ mod tests {
         });
         edited.expect("the clip takes the edits");
         let score = score_of(&document);
-        let bar = score.bar_seconds(SCENE, 0.0);
+        let bar = score.next_bar_start(SCENE, 0.0);
         assert!(score.loops(SCENE, track), "the clip loops");
         assert!(score.scene_seconds(SCENE) > bar, "the scene lasts longer than a pass");
         assert_eq!(score.next_pass_start(SCENE, track, HALF_A_BAR), Some(bar));
@@ -520,8 +526,8 @@ mod tests {
         });
         edited.expect("the scene takes the ramp");
         let score = score_of(&document);
-        let bar_at_the_start = score.bar_seconds(SCENE, 0.0);
-        assert!(score.scene_seconds(SCENE) < bar_at_the_start, "the ramp quickens the bar");
+        let without_ramp = score_of(&empty_set()).scene_seconds(SCENE);
+        assert!(score.scene_seconds(SCENE) < without_ramp, "the ramp quickens the bar");
         let step_size = document.setlist().get(&setlist::STEP_SIZE).to_float();
         let starts = score.clip_events(SCENE, track).iter().filter(|event| event.kind == NOTE_ON);
         let mut heard = 0;

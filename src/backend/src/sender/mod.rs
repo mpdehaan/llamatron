@@ -131,39 +131,40 @@ mod tests {
     use outputs::PortOutput;
 
     use super::*;
+    use crate::protocol::live::SendTiming;
 
     /// The made-up note the tests send: its pitch and velocity.
     const PITCH: u8 = 60;
     const VELOCITY: u8 = 100;
 
+    /// The made-up note's start or end at a moment.
+    fn note_event(kind: u8, value: u8, seconds: f64) -> TimedEvent {
+        let details = NoteDetails::default();
+        TimedEvent { seconds, tag: 1, port: 0, channel: 0, kind, number: PITCH, value, details }
+    }
+
+    /// An engine with one port, which records, on an output that works its sound out a delay ahead.
+    fn engine(timing: SendTiming, delay: f64) -> SenderLoop {
+        let scheduled = timing != SendTiming::Immediate;
+        SenderLoop::new(vec![PortOutput::Recording { sent: Vec::new(), scheduled }], timing, delay)
+    }
+
+    /// An output that works its sound out long before it is heard is handed each event before that, so that no note is
+    /// late.
+    #[test]
+    fn a_slow_outputs_events_are_handed_over_before_their_sound_is_worked_out() {
+        let (delay, moment) = (0.25, 10.0);
+        let mut engine = engine(SendTiming::Timestamped, delay);
+        engine.add(vec![note_event(NOTE_ON, VELOCITY, moment)]);
+        assert!(engine.next_action().is_some_and(|handed| handed < moment - delay));
+    }
+
     #[test]
     fn a_stop_silences_a_sounding_note_and_forgets_what_is_still_to_come() {
-        let mut engine = SenderLoop::new(
-            vec![PortOutput::Recording { sent: Vec::new(), scheduled: false }],
-            crate::protocol::live::SendTiming::Immediate,
-        );
+        let mut engine = engine(SendTiming::Immediate, 0.0);
         engine.start(clock::now() - 1.0);
-        engine.add(vec![TimedEvent {
-            seconds: 0.0,
-            tag: 1,
-            port: 0,
-            channel: 0,
-            kind: NOTE_ON,
-            number: PITCH,
-            value: VELOCITY,
-            details: NoteDetails::default(),
-        }]);
         let long_after = 50.0;
-        engine.add(vec![TimedEvent {
-            seconds: long_after,
-            tag: 1,
-            port: 0,
-            channel: 0,
-            kind: NOTE_OFF,
-            number: PITCH,
-            value: 0,
-            details: NoteDetails::default(),
-        }]);
+        engine.add(vec![note_event(NOTE_ON, VELOCITY, 0.0), note_event(NOTE_OFF, 0, long_after)]);
         engine.send_due();
         engine.stop_tag(1);
         let sent: Vec<Vec<u8>> = engine.recordings()[0].iter().map(|item| item.1.clone()).collect();

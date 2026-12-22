@@ -151,8 +151,9 @@ impl Transport {
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
-        let at = player.play_scene(sender, now, index);
-        Ok(at > now + LAUNCH_LEAD_SECONDS)
+        let waits = player.next_bar(now).is_some();
+        player.play_scene(sender, now, index);
+        Ok(waits)
     }
 
     /// Play the song from its first scene, and again each time it ends, as a loop that Space ends by playing as usual;
@@ -166,8 +167,9 @@ impl Transport {
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
-        let at = player.loop_song(sender, now);
-        Ok(at > now + LAUNCH_LEAD_SECONDS)
+        let waits = player.next_bar(now).is_some();
+        player.loop_song(sender, now);
+        Ok(waits)
     }
 
     /// Play clips of a scene on their own, through their tracks' instruments, once as their scene would or again and again
@@ -209,8 +211,9 @@ impl Transport {
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
         };
-        let at = player.play_clips(sender, now, launch);
-        Ok(at > now + LAUNCH_LEAD_SECONDS)
+        let waits = player.next_bar(now).is_some();
+        player.play_clips(sender, now, launch);
+        Ok(waits)
     }
 
     /// Stop everything playing, silencing what sounded.

@@ -5,12 +5,13 @@
 //! that stopping anything silences it.
 //!
 //! Two drivers, as before. Scheduled, where every port takes a moment with each event (CoreMIDI, the built-in synths,
-//! FluidSynth): each event is handed to its port HORIZON_SECONDS ahead, stamped with its moment, so that it lands on time
-//! however late this thread wakes. What is handed can be taken back: a stop or an edit flushes the ports holding dropped
-//! events, hands back what they keep, and undoes, latest first, what handing the dropped ones did to the notes counted as
-//! sounding. One instant is uncertain, an event due within GUARD_SECONDS of a flush: a note off is sent there kept or
-//! forgotten, since a second one is harmless and a lost one leaves a note stuck. Immediate, elsewhere: each event is sent
-//! as its moment comes, the loop sleeping and then spinning up to it.
+//! FluidSynth): each event is handed to its port HANDING_MARGIN_SECONDS before the sound card's output works its moment
+//! out, stamped with that moment, so that it lands on time however late this thread wakes. What is handed can be taken
+//! back: a stop or an edit flushes the ports holding dropped events, hands back what they keep, and undoes, latest first,
+//! what handing the dropped ones did to the notes counted as sounding. One instant is uncertain, an event due within
+//! GUARD_SECONDS of a flush: a note off is sent there kept or forgotten, since a second one is harmless and a lost one
+//! leaves a note stuck. Immediate, elsewhere: each event is sent as its moment comes, the loop sleeping and then spinning
+//! up to it.
 //!
 //! Every event carries its play's tag, its scene and track, so that one clip's events can be dropped from a time on.
 
@@ -29,7 +30,8 @@ use crate::protocol::live::SendTiming;
 use crate::sender::outputs::PortOutput;
 
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
-pub(crate) const HORIZON_SECONDS: f64 = 0.1;
+/// How long before the sound of a moment is worked out its events are handed to their ports.
+const HANDING_MARGIN_SECONDS: f64 = 0.1;
 const GUARD_SECONDS: f64 = 0.001;
 /// Note offs and program changes go before note ons at one instant, so that a repeated pitch is never cut by the off of the
 /// note before it.
@@ -132,6 +134,8 @@ struct DeliveredEvent {
 pub struct SenderLoop {
     outputs: Vec<PortOutput>,
     scheduled: bool,
+    /// How many seconds ahead of its moment a scheduled event is handed to its port.
+    horizon: f64,
     pending: BinaryHeap<QueuedEvent>,
     count: u64,
     started: Option<f64>,
@@ -142,11 +146,13 @@ pub struct SenderLoop {
 }
 
 impl SenderLoop {
-    /// An engine sending through its outputs, each event stamped ahead of its time or sent at its moment.
-    pub(crate) fn new(outputs: Vec<PortOutput>, timing: SendTiming) -> SenderLoop {
+    /// An engine sending through its outputs, each event stamped ahead of its time or sent at its moment; delay is how
+    /// many seconds before a moment is heard the sound card's output works its sound out.
+    pub(crate) fn new(outputs: Vec<PortOutput>, timing: SendTiming, delay: f64) -> SenderLoop {
         SenderLoop {
             outputs,
             scheduled: timing != SendTiming::Immediate,
+            horizon: delay + HANDING_MARGIN_SECONDS,
             pending: BinaryHeap::new(),
             count: 0,
             started: None,
@@ -187,7 +193,7 @@ impl SenderLoop {
     pub(crate) fn next_action(&self) -> Option<f64> {
         let due = self.next_due()?;
         if self.scheduled {
-            return Some(due - HORIZON_SECONDS);
+            return Some(due - self.horizon);
         }
         Some(due)
     }
@@ -207,7 +213,7 @@ impl SenderLoop {
         if self.handed.first().is_some_and(|handed| handed.event.seconds < now - GUARD_SECONDS) {
             self.let_go_before(now);
         }
-        self.send_until(now + HORIZON_SECONDS);
+        self.send_until(now + self.horizon);
     }
 
     fn send_until(&mut self, seconds: f64) {

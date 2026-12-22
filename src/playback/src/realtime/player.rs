@@ -65,6 +65,13 @@ enum MomentKind {
     ClipByHand,
 }
 
+impl MomentKind {
+    /// Whether a person launched it.
+    fn is_by_hand(self) -> bool {
+        matches!(self, MomentKind::SceneByHand | MomentKind::ClipByHand)
+    }
+}
+
 /// Something to do at a time, in order by time, then kind, then the order it was planned in.
 #[derive(Clone, Debug)]
 struct Moment {
@@ -171,14 +178,15 @@ enum Due {
     Before,
 }
 
-/// One launch of one clip on its track: when it starts and ends on the sender's clock, its tag, how it was launched and
-/// ended, and its events, each at offset plus its seconds, with how many are queued already.
+/// One launch of one clip on its track: when it starts and ends on the sender's clock, how early its events are sent, its
+/// tag, how it was launched and ended, and its events, each at offset plus its seconds, with how many are queued already.
 #[derive(Clone, Debug)]
 struct ClipRun {
     scene: usize,
     track: TrackId,
     start: f64,
     end: f64,
+    early: f64,
     tag: ClipTag,
     alone: bool,
     loops: bool,
@@ -201,7 +209,7 @@ impl ClipRun {
     /// The events not yet queued that are due by a moment, placed on the sender's clock and tagged, marked queued; with
     /// Due::Before, only those due before it. A play cut short sends nothing from its end on.
     fn events_due(&mut self, end: f64, due_by: Due) -> Vec<TimelineEvent> {
-        let limit = self.cut.then_some(self.end);
+        let limit = self.cut.then_some(self.end - self.early);
         let mut due = Vec::new();
         let mut place = self.fed;
         while place < self.events.len() {
@@ -318,10 +326,18 @@ impl Player {
         at
     }
 
-    /// Launch every clip of a scene in place of everything playing; when it starts: now, or the next bar of what plays.
+    /// When what is launched now starts: at the next bar of what plays, or from silence once the slowest device can be
+    /// sent its first events early.
+    fn launch_time(&self, now: f64) -> f64 {
+        self.next_bar(now).unwrap_or_else(|| now + self.lead + self.score.earliest())
+    }
+
+    /// Launch every clip of a scene in place of everything playing and of every launch by hand still waiting; when it
+    /// starts: now, or the next bar of what plays.
     pub fn play_scene(&mut self, sender: &mut dyn Sender, now: f64, scene: usize) -> f64 {
         self.loops_song = false;
-        let at = self.next_bar(now).unwrap_or(now + self.lead);
+        let at = self.launch_time(now);
+        self.moments.retain(|moment| !moment.kind.is_by_hand());
         self.plan(Moment::of(at, MomentKind::SceneByHand, scene));
         self.tick(sender, now);
         at
@@ -330,7 +346,7 @@ impl Player {
     /// Launch clips of one scene on their own; when they start.
     pub fn play_clips(&mut self, sender: &mut dyn Sender, now: f64, launch: ClipLaunch) -> f64 {
         self.loops_song = false;
-        let at = self.next_bar(now).unwrap_or(now + self.lead);
+        let at = self.launch_time(now);
         let mut moment =
             Moment::of(at, MomentKind::ClipByHand, launch.scene).on_tracks(launch.tracks);
         moment.forever = launch.forever;
@@ -375,11 +391,8 @@ impl Player {
             .iter()
             .filter(|play| play.is_running(now))
             .min_by(|a, b| a.start.total_cmp(&b.start))?;
-        let elapsed = now - first.start;
-        let bar = self.score.bar_seconds(first.scene, elapsed);
-        let at =
-            if bar > 0.0 { first.start + ((elapsed / bar).floor() + 1.0) * bar } else { first.end };
-        Some(at.min(first.end))
+        let bar = self.score.next_bar_start(first.scene, now - first.start);
+        Some((first.start + bar).min(first.end))
     }
 
     /// Turn every moment due within the lookahead into queued events and further moments, in time order, and forget the
@@ -496,10 +509,12 @@ impl Player {
             let events = self.score.events_from(new_scene, new_track, replay);
             let scene_seconds = self.score.scene_seconds(new_scene);
             let loops = self.score.loops(new_scene, new_track);
+            let early = self.score.early(new_track);
             let play = &mut self.plays[place];
             play.scene = new_scene;
             play.track = new_track;
             play.start = start;
+            play.early = early;
             play.loops = play.preview || loops;
             if !play.cut {
                 play.end = start + scene_seconds;
@@ -824,6 +839,7 @@ impl Player {
             track,
             start: at,
             end,
+            early: self.score.early(track),
             tag: ClipTag { scene, track, play: self.play_count },
             alone,
             loops,
@@ -967,22 +983,23 @@ impl Player {
         self.moments.clear();
     }
 
-    /// End a play at a moment: now, by stopping its tag, or later, by dropping its events from then and ending the notes
-    /// sounding across it, by the score it was queued from.
+    /// End a play at a moment, its events as early as its route sends them: now, by stopping its tag, or later, by dropping
+    /// its events from then and ending the notes sounding across it, by the score it was queued from.
     fn cut(&mut self, out: &mut TurnOutput<'_>, end: PlayEnd, score: Option<&PlayableSong>) {
         let PlayEnd { place, at } = end;
         let sender = &mut *out.sender;
         let play = &self.plays[place];
-        if at <= out.now {
+        let sent_until = at - play.early;
+        if sent_until <= out.now {
             sender.stop_tag(&play.tag);
         } else {
-            sender.forget(&play.tag, at);
+            sender.forget(&play.tag, sent_until);
             let score = score.unwrap_or(&self.score);
             let notes = clip_notes::sounding_across(
                 score.clip_events(play.scene, play.track),
-                at - play.start,
+                sent_until - play.start,
             );
-            Self::send_note_offs(sender, notes, at, &play.tag);
+            Self::send_note_offs(sender, notes, sent_until, &play.tag);
         }
         let play = &mut self.plays[place];
         play.end = play.end.min(at);

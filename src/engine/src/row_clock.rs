@@ -12,7 +12,7 @@ use crate::song_events::tempos_in;
 use crate::units::WHOLE_NOTE_SECONDS_AT_ONE;
 
 /// How long a whole note lasts in seconds at a tempo in quarter notes a minute.
-pub fn seconds_per_whole(tempo: f64) -> f64 {
+fn seconds_per_whole(tempo: f64) -> f64 {
     WHOLE_NOTE_SECONDS_AT_ONE as f64 / tempo
 }
 
@@ -80,11 +80,5 @@ impl RowClock {
         }
         let place = self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0);
         self.starts[place] + (seconds - self.seconds[place]) / self.wholes[place]
-    }
-
-    /// How long a whole note lasts at a moment of the row, in seconds.
-    pub fn seconds_per_whole_at(&self, seconds: f64) -> f64 {
-        let place = self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0);
-        self.wholes[place]
     }
 }

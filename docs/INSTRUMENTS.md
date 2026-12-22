@@ -60,6 +60,10 @@ device and channel.
 | Latency | How many milliseconds early notes are sent, from 0 to 500, for a device that is slow to sound. The default is 0. |
 | Glide | Plays the track's glide steps, running each glided note on into the next so that a synthesizer with portamento slides. It is off by default, and the glide steps are then ignored. |
 
+When you play while nothing plays, the music starts after the largest Latency
+of the song's instruments, so that the first notes on the slowest device are
+in time with the rest.
+
 If the port is not connected, a dialog says how many tracks need it when the
 set opens. The set remembers the port and uses it when it is connected again.
 

@@ -79,7 +79,7 @@ fn use_computer_with(fluidsynth: UiFluidsynthPresence) {
 }
 
 /// A track's instrument of the current song changed.
-fn change_instrument(
+pub(super) fn change_instrument(
     document: &mut Document,
     track: TrackId,
     change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
@@ -96,7 +96,7 @@ fn give_engine(document: &mut Document, track: TrackId, engine: SoundEngine) {
 }
 
 /// The current song's tracks.
-fn tracks(document: &Document) -> Vec<TrackId> {
+pub(super) fn tracks(document: &Document) -> Vec<TrackId> {
     document.song().tracks().iter().map(Track::id).collect()
 }
 
