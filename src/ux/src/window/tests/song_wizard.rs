@@ -14,7 +14,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::constants::genres::{BLUES, POP, PUNK, SHUFFLE, SUNSHINE};
+use llamatron_model::objects::song::constants::genres::{BLUES, POP, PUNK, SLOW_BLUES, SUNSHINE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -200,7 +200,7 @@ fn another_genre_shows_its_first_subgenre_and_gives_every_choice_back() {
     open_picker(&mut reader, labels::MSG_GENRE_LABEL);
     assert!(reader.click_subwindow_row(BLUES));
     assert_eq!(value(&reader, labels::MSG_GENRE_LABEL), BLUES);
-    assert_eq!(value(&reader, labels::MSG_SUBGENRE_LABEL), SHUFFLE);
+    assert_eq!(value(&reader, labels::MSG_SUBGENRE_LABEL), SLOW_BLUES);
     let tempo = source(&reader, labels::MSG_TEMPO_LABEL);
     assert_eq!(tempo, Some(InheritedFrom::Subgenre.source_text()));
 }

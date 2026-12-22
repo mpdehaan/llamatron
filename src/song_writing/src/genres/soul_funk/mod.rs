@@ -10,7 +10,6 @@ pub(crate) mod funk;
 pub(crate) mod new_orleans;
 pub(crate) mod sixties_soul;
 pub(crate) mod soul_ballad;
-pub(crate) mod southern_soul;
 
 use llamatron_music_theory::numeral::{I, II, III, IV, V, VI};
 

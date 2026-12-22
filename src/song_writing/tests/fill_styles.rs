@@ -9,7 +9,7 @@
 
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::song::constants::genres::{
-    ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, ROCK_BALLAD, SHUFFLE,
+    ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, JUMP_BLUES, ROCK, ROCK_BALLAD,
 };
 use llamatron_song_writing::chart::{Section, SectionKind};
 use llamatron_song_writing::genres::presets_of;
@@ -166,13 +166,13 @@ fn assert_turns_around(song: &MadeSong, place: usize, seed: i64) {
 fn a_twelve_bar_chorus_turns_around_into_the_next_on_its_last_beat() {
     let mut turned = 0;
     for seed in SEEDS {
-        let song = MadeSong::of(subgenre(BLUES, SHUFFLE), seed);
+        let song = MadeSong::of(subgenre(BLUES, JUMP_BLUES), seed);
         for place in turnarounds(&song.chart.sections) {
             assert_turns_around(&song, place, seed);
             turned += 1;
         }
     }
-    assert!(turned > 0, "some shuffle chorus turns around into the next");
+    assert!(turned > 0, "some jump blues chorus turns around into the next");
 }
 
 /// Whether a section's last beat is silent on a track whose last bar strikes before it.

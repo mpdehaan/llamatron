@@ -247,20 +247,6 @@ pub(crate) static BOOGIE_WALK: Way = Way {
     ],
 };
 
-/// The boogie's walk with each note struck twice, in eighths.
-pub(crate) static BOOGIE_EIGHTHS: Way = Way {
-    hits: &[
-        hit(ONE, EIGHTH, HitTone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, HitTone::Root, Touch::Soft),
-        hit(TWO, EIGHTH, HitTone::Third, Touch::Plain),
-        hit(TWO_AND, EIGHTH, HitTone::Third, Touch::Soft),
-        hit(THREE, EIGHTH, HitTone::Fifth, Touch::Accent),
-        hit(THREE_AND, EIGHTH, HitTone::Fifth, Touch::Soft),
-        hit(FOUR, EIGHTH, HitTone::Sixth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, HitTone::Sixth, Touch::Soft),
-    ],
-};
-
 /// The boogie up to the octave and back down in eighths: the retired templates' "walking boogie" in one bar.
 pub(crate) static BOOGIE_UP_AND_BACK: Way = Way {
     hits: &[

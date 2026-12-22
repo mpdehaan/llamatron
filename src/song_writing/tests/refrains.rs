@@ -2,10 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A verse with a refrain: its form keeps no chorus or pre-chorus, has at least three verses and a bridge before the
-//! last; and in a song of a style whose songs are all verses with a refrain, every verse states the refrain, the
-//! song's main idea, wherever its plan puts it, and ends home.
+//! last; and in a song that is a verse with a refrain, as most of the British Invasion's are, every verse states the
+//! refrain, the song's main idea, wherever its plan puts it, and ends home.
 
-use llamatron_model::objects::song::constants::genres::{BAROQUE, POP};
+use llamatron_model::objects::song::constants::genres::{BRITISH_INVASION, ROCK};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
@@ -13,10 +13,13 @@ use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::form::{refrain_form, section, FormSection};
 use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::song_kind::SongKind;
 
 use crate::lines::hook_lines;
 
-const SEEDS: [i64; 4] = [1, 2, 3, 5];
+const SEEDS: std::ops::Range<i64> = 1..13;
+/// The fewest of the seeds' songs that are a verse with a refrain.
+const LEAST_REFRAIN_SONGS: usize = 4;
 const HOME_DEGREE: i64 = 1;
 const LEAST_VERSES: usize = 3;
 const VERSE_BARS: usize = 8;
@@ -48,9 +51,15 @@ fn a_refrain_form_keeps_no_chorus_and_has_three_verses_and_a_bridge_before_the_l
     assert!(bridge.is_some() && bridge < last_verse, "{parts:?}");
 }
 
-fn baroque_chart(seed: i64) -> Option<Chart> {
-    let subgenre = presets_of(POP, BAROQUE)?;
-    Some(Chart::write(&WizardChoices::new(subgenre, seed)))
+/// The seeds' songs that are a verse with a refrain, each with its seed.
+fn refrain_charts() -> Vec<(i64, Chart)> {
+    let Some(british_invasion) = presets_of(ROCK, BRITISH_INVASION) else {
+        return Vec::new();
+    };
+    SEEDS
+        .map(|seed| (seed, Chart::write(&WizardChoices::new(british_invasion, seed))))
+        .filter(|(_, chart)| chart.kind == SongKind::VerseWithRefrain)
+        .collect()
 }
 
 /// The rhythm of a line of a tune, placed from the line's start.
@@ -63,8 +72,9 @@ fn rhythm_of_line(tune: &[TuneNote], line: usize) -> Vec<(usize, usize)> {
 
 #[test]
 fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
-    for seed in SEEDS {
-        let chart = baroque_chart(seed).expect("the wizard writes baroque pop");
+    let charts = refrain_charts();
+    assert!(charts.len() >= LEAST_REFRAIN_SONGS, "{} songs", charts.len());
+    for (seed, chart) in charts {
         let tune = chart.chorus.as_ref().expect("a refrain song has a main tune");
         assert_eq!(tune.part, SectionKind::Verse, "seed {seed}");
         assert!(chart.sections.iter().all(|each| each.part != SectionKind::Chorus), "seed {seed}");

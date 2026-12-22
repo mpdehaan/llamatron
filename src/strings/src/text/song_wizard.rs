@@ -22,7 +22,6 @@ pub const MSG_WIZARD_LEAD_TRACK: &str = "lead";
 pub const MSG_WIZARD_VOICES_TRACK: &str = "voices";
 pub const MSG_WIZARD_PIANO_TRACK: &str = "piano";
 pub const MSG_WIZARD_KEYS_TRACK: &str = "keys";
-pub const MSG_WIZARD_HARPSICHORD_TRACK: &str = "harpsichord";
 pub const MSG_WIZARD_STRINGS_TRACK: &str = "strings";
 pub const MSG_WIZARD_HORNS_TRACK: &str = "horns";
 pub const MSG_WIZARD_STATE_PATTERN: &str = "{name} {state}";

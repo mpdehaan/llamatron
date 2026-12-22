@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, BLUES, JUMP_BLUES, ROCK};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;
@@ -56,9 +56,9 @@ fn a_song_that_changes_key_does_so_from_its_last_chorus_on() {
 
 #[test]
 fn a_style_that_never_changes_key_keeps_its_scale() {
-    let shuffle = presets_of(BLUES, SHUFFLE).expect("the wizard writes the shuffle");
+    let jump_blues = presets_of(BLUES, JUMP_BLUES).expect("the wizard writes jump blues");
     for seed in SEEDS {
-        let made = MadeSong::of(shuffle, seed);
+        let made = MadeSong::of(jump_blues, seed);
         assert_eq!(made.chart.frame.raised_key, None, "seed {seed}");
         assert!(scene_scales(&made).iter().all(Option::is_none), "seed {seed}");
     }

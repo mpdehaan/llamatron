@@ -2,20 +2,20 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The drum grooves the drumming research corrected (WIZ-26.18), held where a style's identity rests on them: punk's
-//! strong and full states play the two-beat, the kick on every beat and the snare on every and; the shuffles' kick
+//! strong and full states play the two-beat, the kick on every beat and the snare on every and; the blues styles' kick
 //! never drives every eighth; New Orleans's kick falls on one and three; and sixties soul's medium state keeps the
 //! plain backbeat on two and four; and disco's open hat plays on every offbeat in every state. On the finer grid, funk
 //! plays sixteenths, its kick on the "a" of one and of two, ghost notes on the "e" and the "a", and the hat opening
 //! just before the backbeat; the slow blues's riding cymbal plays three to a beat; and New Orleans's second bar adds
 //! the heavy fourth beat. From the drumming styles: disco's fullest state ghosts the odd sixteenths between two-handed
 //! hats; punk's medium state is garage four on the floor; a ballad's kick stays the same from verse to chorus; big
-//! studio doubles its one backbeat with the clap and the tambourine; and soul pop's four on the snare rings the
+//! studio doubles its one backbeat with the clap and the tambourine; and sixties soul's four on the snare rings the
 //! tambourine on every beat.
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::song::constants::genres::{
-    BIG_STUDIO, BLUES, DISCO, FUNK, FUNK_GENRE, NEW_ORLEANS, POP, PUNK, ROCK, ROCK_BALLAD, SHUFFLE,
-    SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD, SOUL_POP, TEXAS_SHUFFLE,
+    BIG_STUDIO, BLUES, DISCO, FUNK, FUNK_GENRE, JUMP_BLUES, MINOR_BLUES, NEW_ORLEANS, POP, PUNK,
+    ROCK, ROCK_BALLAD, SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD,
 };
 use llamatron_song_writing::band::Intensity;
 use llamatron_song_writing::drums::{DrumBar, DrumStyle, KitPieceKind};
@@ -64,8 +64,8 @@ fn punks_strong_and_full_states_play_the_two_beat() {
 }
 
 #[test]
-fn a_shuffles_kick_never_drives_every_eighth() {
-    for subgenre in [SHUFFLE, TEXAS_SHUFFLE] {
+fn a_blues_kick_never_drives_every_eighth() {
+    for subgenre in [JUMP_BLUES, MINOR_BLUES, SLOW_BLUES] {
         for bar in &drums_of(BLUES, subgenre).expect(WRITES_THE_STYLE).bars {
             assert!(struck(bar.kick).len() < EIGHTHS_IN_A_BAR, "{subgenre}");
         }
@@ -185,8 +185,9 @@ fn big_studio_doubles_its_one_backbeat_and_four_on_the_snare_rings_the_tambourin
     let strong = &big_studio.bars[Intensity::Strong.index()];
     assert_eq!(struck_on(strong, KitPieceKind::Clap), vec![BEAT_FOUR]);
     assert_eq!(struck_on(strong, KitPieceKind::Tambourine), vec![BEAT_FOUR]);
-    let soul_pop = drums_of(POP, SOUL_POP).expect(WRITES_THE_STYLE);
+    let sixties_soul = drums_of(FUNK_GENRE, SIXTIES_SOUL).expect(WRITES_THE_STYLE);
     let every_beat: Vec<usize> = (0..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
-    let tambourine = struck_on(&soul_pop.bars[Intensity::Strong.index()], KitPieceKind::Tambourine);
-    assert_eq!(tambourine, every_beat);
+    let strong = &sixties_soul.bars[Intensity::Strong.index()];
+    assert_eq!(struck_on(strong, KitPieceKind::Snare), every_beat);
+    assert_eq!(struck_on(strong, KitPieceKind::Tambourine), every_beat);
 }

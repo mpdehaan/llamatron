@@ -5,7 +5,6 @@
 
 pub(crate) mod arena_rock;
 pub(crate) mod british_invasion;
-pub(crate) mod folk_rock;
 pub(crate) mod hard_rock;
 pub(crate) mod new_wave;
 pub(crate) mod punk;

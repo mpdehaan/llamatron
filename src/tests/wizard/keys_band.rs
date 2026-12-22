@@ -24,7 +24,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_song_writing::band::{BarRouting, Intensity, Job};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
-use llamatron_song_writing::choices::WizardChoices;
+use llamatron_song_writing::choices::{WizardChoices, CONTRAST};
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -34,6 +34,8 @@ use llamatron_tests::{built_ins_of, exported_track_id, track_id, ClipPlace};
 
 const SONG: &str = "made with keys and band styles";
 const SEEDS: [i64; 2] = [1, 17];
+/// A contrast that takes a song from its quietest state to its loudest.
+const HIGH_CONTRAST: i64 = 9;
 /// The beats of a bar of four, counted and as a length of a list.
 const BEATS_IN_A_BAR: i128 = 4;
 const BEATS: usize = BEATS_IN_A_BAR as usize;
@@ -44,7 +46,6 @@ const HALF_STEP: i64 = 1;
 const SHORT_BEAT_CHORD_NOTES: [usize; BEATS] = [4, 4, 4, 4];
 const QUARTER_NOTE_CHORD_NOTES: [usize; BEATS] = [4, 3, 4, 3];
 
-/// A song of a subgenre made under a seed: its chart and the set holding it.
 /// The sum of a count taken of every subgenre's songs, each subgenre counted on a thread of its own.
 fn summed_over_subgenres(count: fn(&'static Subgenre, i64) -> usize) -> usize {
     let mut handles = Vec::new();
@@ -63,11 +64,16 @@ fn joined_count(handle: JoinHandle<usize>) -> usize {
     handle.join().expect("a subgenre's songs are held")
 }
 
+/// A song of a subgenre made under a seed: its chart and the set holding it.
 fn made(subgenre: &'static Subgenre, seed: i64) -> (Chart, Setlist) {
-    let choices = WizardChoices::new(subgenre, seed);
+    made_from(&WizardChoices::new(subgenre, seed))
+}
+
+/// A song made from choices: its chart and the set holding it.
+fn made_from(choices: &WizardChoices) -> (Chart, Setlist) {
     let empty = Setlist::empty().expect("an empty set");
-    let set = make_song(&empty, &choices, SONG).expect("the made song");
-    (Chart::write(&choices), set)
+    let set = make_song(&empty, choices, SONG).expect("the made song");
+    (Chart::write(choices), set)
 }
 
 /// The keys/band style a member plays in a section, where the member plays one of its states there with a style.
@@ -272,14 +278,17 @@ fn every_walking_bass_steps_quarter_by_quarter_into_each_next_chords_root() {
     assert!(stepped > 0, "no walking bass steps into a new root");
 }
 
-/// Holds the walking bass of a subgenre's song from a seed; the steps into a new root held.
+/// Holds the walking bass of a subgenre's song from a seed, its Energy stretched wide so that its sections
+/// reach the states whose bass walks; the steps into a new root held.
 fn walking_steps_held(subgenre: &'static Subgenre, seed: i64) -> usize {
-    let chart = Chart::write(&WizardChoices::new(subgenre, seed));
+    let mut choices = WizardChoices::new(subgenre, seed);
+    choices.set(&CONTRAST, Some(HIGH_CONTRAST)).expect("the contrast is within its limits");
+    let chart = Chart::write(&choices);
     let scenes = scenes_playing(&chart, &[AccompanimentStyle::WalkingBass]);
     if scenes.is_empty() {
         return 0;
     }
-    let (chart, set) = made(subgenre, seed);
+    let (chart, set) = made_from(&choices);
     let grid = rendered(&set);
     scenes.iter().map(|played| assert_walks(&grid, played, &chart)).sum()
 }

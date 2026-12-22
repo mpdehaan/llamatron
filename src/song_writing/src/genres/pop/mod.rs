@@ -4,11 +4,7 @@
 //! The pop subgenres the song wizard writes, read from the retired sixties pop template, a file each, and the chord
 //! loops several of them share, each named for the template's progression and the kind of section it serves.
 
-pub(crate) mod baroque;
 pub(crate) mod big_studio;
-pub(crate) mod bubblegum;
-pub(crate) mod folk_pop;
-pub(crate) mod soul_pop;
 pub(crate) mod sunshine;
 
 use llamatron_music_theory::numeral::{FLAT_VII, I, II, III, IV, V, VI};
@@ -36,10 +32,6 @@ pub(crate) const FALLING_BASS_BRIDGE: ChordLoop = &[VI, II, V, I];
 pub(crate) const FLAT_SEVEN_VERSE: ChordLoop = &[I, FLAT_VII, IV, I];
 pub(crate) const FLAT_SEVEN_CHORUS: ChordLoop = &[I, IV, FLAT_VII, V];
 pub(crate) const FLAT_SEVEN_BRIDGE: ChordLoop = &[VI, VI, II, V];
-/// The retired template's "one and four".
-pub(crate) const ONE_AND_FOUR_VERSE: ChordLoop = &[I, IV, I, IV];
-pub(crate) const ONE_AND_FOUR_CHORUS: ChordLoop = &[IV, V, I, I];
-pub(crate) const ONE_AND_FOUR_BRIDGE: ChordLoop = &[VI, VI, II, V];
 /// The retired template's "stepping up".
 pub(crate) const STEPPING_UP_VERSE: ChordLoop = &[I, III, IV, V];
 pub(crate) const STEPPING_UP_CHORUS: ChordLoop = &[IV, V, I, VI];

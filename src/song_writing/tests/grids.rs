@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The grid a made song's band and drums play on (WIZ-26.19): a shuffle's patterns step in eighth triplets, the "and"
+//! The grid a made song's band and drums play on (WIZ-26.19): jump blues's patterns step in eighth triplets, the "and"
 //! of each beat its third triplet so that the pair swings long and short, and funk's step in sixteenths; the guide
 //! tracks keep their own steps. Funk swings its sixteenths through the factory's swing 54 and the second line its
 //! eighths through 8th swing 58; early rock and roll swings its eighths at 56 through a groove of the set made for it,
@@ -14,12 +14,12 @@ use llamatron_model::objects::groove::CELLS;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::song;
 use llamatron_model::objects::song::constants::genres::{
-    ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
+    ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, JUMP_BLUES, NEW_ORLEANS, ROCK, ROCK_AND_ROLL,
 };
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_HATS_TRACK, MSG_WIZARD_TUNE_TRACK,
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_RIDE_TRACK, MSG_WIZARD_TUNE_TRACK,
 };
 
 use super::made_song::MadeSong;
@@ -29,7 +29,7 @@ const SEED: i64 = 3;
 const TRIPLETS_IN_A_BAR: i128 = 12;
 const SIXTEENTHS_IN_A_BAR: i128 = 16;
 const TRIPLETS_IN_A_BEAT: usize = 3;
-/// The middle triplet of a beat, counted from 0, which a pair of shuffled eighths never strikes.
+/// The middle triplet of a beat, counted from 0, which a pair of swung eighths never strikes.
 const MIDDLE_TRIPLET: usize = 1;
 /// The swings: funk's and the second line's factory grooves, and rock and roll's cells, the second 12% of an eighth late.
 const FUNK_SWING: &str = "swing 54";
@@ -67,24 +67,24 @@ fn assert_band_steps(subgenre: &'static Subgenre, steps_in_a_bar: i128) {
 }
 
 #[test]
-fn a_shuffle_plays_on_triplets_and_funk_on_sixteenths() {
-    let shuffle = presets_of(BLUES, SHUFFLE).expect("the wizard writes the shuffle");
-    assert_band_steps(shuffle, TRIPLETS_IN_A_BAR);
+fn jump_blues_plays_on_triplets_and_funk_on_sixteenths() {
+    let jump_blues = presets_of(BLUES, JUMP_BLUES).expect("the wizard writes jump blues");
+    assert_band_steps(jump_blues, TRIPLETS_IN_A_BAR);
     let funk = presets_of(FUNK_GENRE, FUNK).expect("the wizard writes funk");
     assert_band_steps(funk, SIXTEENTHS_IN_A_BAR);
 }
 
 #[test]
-fn a_shuffles_hats_strike_each_beat_long_and_short() {
-    let shuffle = presets_of(BLUES, SHUFFLE).expect("the wizard writes the shuffle");
-    let hats = patterns_by_track(&made(shuffle))
+fn jump_blues_ride_strikes_each_beat_long_and_short() {
+    let jump_blues = presets_of(BLUES, JUMP_BLUES).expect("the wizard writes jump blues");
+    let ride = patterns_by_track(&made(jump_blues))
         .into_iter()
-        .filter(|(track, _)| track == MSG_WIZARD_HATS_TRACK)
+        .filter(|(track, _)| track == MSG_WIZARD_RIDE_TRACK)
         .map(|(_, pattern)| pattern)
         .next()
-        .expect("the shuffle's hats play");
+        .expect("the ride of jump blues plays");
     let first_bar = TRIPLETS_IN_A_BAR as usize;
-    let struck: Vec<usize> = (0..first_bar).filter(|step| hats.has_sound(*step)).collect();
+    let struck: Vec<usize> = (0..first_bar).filter(|step| ride.has_sound(*step)).collect();
     assert!(!struck.is_empty());
     assert!(struck.iter().all(|step| step % TRIPLETS_IN_A_BEAT != MIDDLE_TRIPLET), "{struck:?}");
 }
