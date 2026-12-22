@@ -1,6 +1,6 @@
 ---
 name: lane
-description: Start the next run of llamatron's work lane, or take in a run's hand-back. Use only when the user asks for a lane (or types /lane), and after a run hands back. Otherwise code work is done in the main conversation itself (WORKFLOW.md "Foreground work", 3519 A).
+description: Start the next run of llamatron's work lane, or take in a run's hand-back. Use only when the user asks for a lane (or types /lane), and after a run hands back. Otherwise code work is done in the main conversation itself.
 ---
 
 # Work lanes
@@ -11,11 +11,12 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 **MUST**
 - Before a run, the coordinator MUST read the queue, `../llamatron_designs/QUEUE.md`, from its newest entries back.
-- The coordinator MUST give each lane work that touches none of another running lane's files.
+- The coordinator MUST treat the three lanes as one pool, none with a subject of its own, and give each lane that comes free the next item of the queue that touches none of another running lane's files.
+- An item in the queue is approved: the coordinator MUST start it without asking, and ask the user only where the queue and the designs do not say enough. A question holds up only its own item.
 - The coordinator MUST make a lane's worktree the first time with `git worktree add -b {lane} scratch/worktrees/{lane} main`.
 - The coordinator MUST give each run its cores (15 for one lane, 7 each for two, 5 each for three) and send every running lane its new number when a lane starts or stops.
 - The coordinator MUST see that a lane's last run has handed back and its task finished, stop (TaskStop) an older run still waiting on background work, and never message an older run once a newer exists, since a message starts it again.
-- The coordinator MUST give each run one small item; larger work is split into such items, one run each.
+- The coordinator MUST give each run one small item, so that a run whose context runs out loses little; the lane's next run goes on from `scratch/reviews/{lane}_left.md`. Larger work is split into such items, one run each.
 - The coordinator MUST give each run a free range of numbers for its decisions, ten above the highest used in the conversation and the queue.
 - The coordinator MUST start a run with the Agent tool, in the background, with the brief below, every item, decision and gap written out in full.
 - The coordinator MUST pass each request in the user's own words.

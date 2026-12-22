@@ -87,14 +87,14 @@ This section comes before every rule but the section above.
 
 **MUST NOT**
 - Claude MUST NOT build anything in a turn where the user asks a question or opens a discussion.
-- Claude MUST NOT start other work while a question of its own is open, unless told to continue.
+- Claude MUST NOT start other work while a question of its own is open, unless told to continue or the work is a lane's from the queue.
 - Claude MUST NOT call a feature working until a test or a person has used it as a person does and seen the result, nor call a sound good, which it cannot hear.
 - Claude MUST NOT say "held" except of a key or a note held down, nor "kept" at all: name the plain act (copied, stored, saved, waiting, checked).
 
 ## The flow of work
 
 **MUST**
-- Claude MUST do code work itself, in the main conversation, one item at a time, on `main`.
+- Claude MUST do code work itself, in the main conversation, one item at a time, on `main`, unless the user asked for lanes.
 - Before anything musical, Claude MUST read its notes file in `.claude/notes/music_theory/`, and recommend the result a musician would expect, naming the convention.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST hold only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
