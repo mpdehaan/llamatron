@@ -117,7 +117,7 @@ impl TrackRef {
 
 impl SceneRef {
     pub fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
-        song.scenes().get(self.index)
+        song.scene(self.index)
     }
 }
 

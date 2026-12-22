@@ -218,7 +218,7 @@ impl<'a> SongRealizer<'a> {
 
     /// The places among the written-out scenes of a scene of the song, one for each repeat, in order.
     pub fn rows_of_scene(&self, index: usize) -> Vec<usize> {
-        let Some(scene) = self.song.scenes().get(index) else {
+        let Some(scene) = self.song.scene(index) else {
             return Vec::new();
         };
         self.scenes

@@ -32,7 +32,7 @@ pub fn built_ins_of(set: &Setlist, clip: &ClipPlace<'_>) -> Vec<(&'static str, G
     let Some(track) = track_named(song, clip.track) else {
         return Vec::new();
     };
-    let slot = song.scenes().get(clip.scene).and_then(|scene| scene.clip_slot(track));
+    let slot = song.scene(clip.scene).and_then(|scene| scene.clip_slot(track));
     match (slot, song.track(track)) {
         (Some(slot), Some(track)) => slot.built_ins_played(track),
         _ => Vec::new(),

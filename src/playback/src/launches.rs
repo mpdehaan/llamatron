@@ -435,7 +435,7 @@ impl Playback {
 
 /// The name a scene's clip on a track shows; empty where the cell holds none.
 fn clip_name(document: &Document, index: usize, track: TrackId) -> String {
-    let scene = document.song().scenes().get(index);
+    let scene = document.song().scene(index);
     let clip = scene.and_then(|scene| scene.clip_slot(track));
     clip.map(|clip| clip.display_name()).unwrap_or_default()
 }

@@ -106,7 +106,7 @@ impl ArrangeItem {
         match place {
             ArrangePlace::Scene(id) => {
                 let index = song.scene_index(id)?;
-                let scene = song.scenes().get(index)?.clone();
+                let scene = song.scene(index)?.clone();
                 Some(ArrangeItem::Scene { scene, name: song.scene_own_name(index) })
             }
             ArrangePlace::Track(id) => {
@@ -117,7 +117,7 @@ impl ArrangeItem {
                 Some(ArrangeItem::Track { track: Box::new(track), clips })
             }
             ArrangePlace::Cell { scene, track } => {
-                let found = song.scenes().get(song.scene_index(scene)?)?;
+                let found = song.scene(song.scene_index(scene)?)?;
                 found.clip_slot(track).cloned().map(ArrangeItem::Clip)
             }
         }
@@ -131,7 +131,7 @@ impl Song {
         match item {
             ListedItem::Scene(_) if self.scenes().len() <= 1 => Some(errors::ERR_LAST_SCENE_SHOWN),
             ListedItem::Scene(id) => {
-                let scene = self.scene_index(*id).and_then(|index| self.scenes().get(index));
+                let scene = self.scene_index(*id).and_then(|index| self.scene(index));
                 let has_clips = scene.is_some_and(|scene| !scene.clip_slots().is_empty());
                 (has_clips && is_playing).then_some(errors::ERR_SCENE_PLAYING_SHOWN)
             }
@@ -158,7 +158,7 @@ impl Song {
     /// Where the focus goes once a scene at a place has gone: the scene now there, or the last.
     pub fn scene_near(&self, index: usize) -> Option<FocusAfter> {
         let last = self.scenes().len().saturating_sub(1);
-        self.scenes().get(index.min(last)).map(|scene| FocusAfter::Scene(scene.id()))
+        self.scene(index.min(last)).map(|scene| FocusAfter::Scene(scene.id()))
     }
 
     /// Where the focus goes once a track at a place in Arrange's order has gone: the track now there, or the last; the
@@ -423,6 +423,6 @@ impl Paste<'_> {
 
     /// The clip of a cell, by its scene's place and its track.
     fn clip_at(&self, index: usize, track: TrackId) -> Option<ClipSlot> {
-        self.song.scenes().get(index)?.clip_slot(track).cloned()
+        self.song.scene(index)?.clip_slot(track).cloned()
     }
 }

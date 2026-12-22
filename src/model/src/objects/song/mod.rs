@@ -350,7 +350,7 @@ impl Song {
     /// Puts a copy of a scene, its clips with it, right after it under a new name and the lowest id no scene has.
     pub fn copy_scene(&mut self, index: usize, name: &str) {
         let id = self.free_scene_id();
-        let Some(mut copy) = self.scenes.get(index).map(|scene| scene.with_new_id(id)) else {
+        let Some(mut copy) = self.scene(index).map(|scene| scene.with_new_id(id)) else {
             return;
         };
         copy.put(&scene::NAME, Some(name.to_string()));
@@ -397,6 +397,11 @@ impl Song {
     /// A track, by its id, to change through its own setters.
     pub fn track_mut(&mut self, id: TrackId) -> Option<&mut Track> {
         self.tracks.iter_mut().find(|track| track.id() == id)
+    }
+
+    /// The scene at a place among the scenes; none past the last.
+    pub fn scene(&self, index: usize) -> Option<&Scene> {
+        self.scenes.get(index)
     }
 
     /// The scene at a place, to change through its own setters.
@@ -581,7 +586,7 @@ impl Song {
 
     /// A scene's own name, by its index, else the name a new scene there takes, such as scene-3.
     pub fn scene_own_name(&self, index: usize) -> String {
-        let own = self.scenes().get(index).and_then(|scene| scene.own(&scene::NAME));
+        let own = self.scene(index).and_then(|scene| scene.own(&scene::NAME));
         own.unwrap_or_else(|| {
             named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
         })

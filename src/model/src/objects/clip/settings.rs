@@ -298,7 +298,7 @@ fn scene_ramp_over<const RAMP: usize>(_clip: &ClipSlot, around: &ClipContext<'_>
 
 /// The clip's scene's own value of a setting; nothing where it has none.
 fn scene_own<K: ValueKind>(around: &ClipContext<'_>, setting: &'static Setting<K>) -> PlainValue {
-    let scene = around.song.scenes().get(around.scene);
+    let scene = around.song.scene(around.scene);
     let own = scene.and_then(|scene| scene.own(setting));
     own.map_or(PlainValue::Nothing, |value| setting.kind().to_plain(&value))
 }
@@ -353,7 +353,7 @@ fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
 
 /// The scene's scale, else the song's, else no scale.
 fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
-    let scene = around.song.scenes().get(around.scene);
+    let scene = around.song.scene(around.scene);
     let scale = scene.and_then(|scene| scene.scale_in(around.song));
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

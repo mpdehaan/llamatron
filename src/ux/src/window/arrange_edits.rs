@@ -54,7 +54,7 @@ impl UiWindow {
     /// Whether the cell under Arrange's cursor holds a clip; none off a cell.
     pub(crate) fn is_on_clip(&self) -> Option<bool> {
         let (scene, track) = self.cursor_cell()?;
-        Some(self.session.document.song().scenes().get(scene)?.clip_slot(track).is_some())
+        Some(self.session.document.song().scene(scene)?.clip_slot(track).is_some())
     }
 
     /// The clips Arrange's cursor points at: a clip's cell, the clips of a scene or a track by its header, or on the

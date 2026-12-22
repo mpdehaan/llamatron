@@ -377,7 +377,7 @@ fn arranged_question(
             let index = song.scene_index(*id).unwrap_or_default();
             let name = song.scene_name(index);
             let question = named(messages::MSG_DELETE_SCENE_QUESTION, &[(fill::NAME, name.into())]);
-            let count = song.scenes().get(index).map_or(0, |scene| scene.clip_slots().len());
+            let count = song.scene(index).map_or(0, |scene| scene.clip_slots().len());
             (question, also_deleted(count))
         }
         ListedItem::Track(id) => {

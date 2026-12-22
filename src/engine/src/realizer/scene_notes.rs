@@ -131,7 +131,7 @@ fn remove_processing(set: &Data) -> Data {
 }
 
 fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<TrackId> {
-    let Some(scene) = song.scenes().get(index) else {
+    let Some(scene) = song.scene(index) else {
         return Vec::new();
     };
     song.track_ids()
@@ -244,7 +244,7 @@ pub struct SceneInEffect {
 }
 
 pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
-    let scene = song.scenes().get(index)?;
+    let scene = song.scene(index)?;
     let mut tempo = exact_text(tempo_in(scene, song));
     let mut tempo_source = if scene.own(&scene::TEMPO).is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE

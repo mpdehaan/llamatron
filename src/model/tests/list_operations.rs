@@ -129,7 +129,7 @@ fn soloed(set: &Setlist) -> Vec<TrackId> {
 /// The patterns the clip of a cell plays; none where the cell is empty.
 fn clip_patterns(set: &Setlist, scene: SceneId, track: TrackId) -> Vec<String> {
     let song = set.song(SONG);
-    let found = song.and_then(|song| song.scenes().get(song.scene_index(scene)?));
+    let found = song.and_then(|song| song.scene(song.scene_index(scene)?));
     let clip = found.and_then(|scene| scene.clip_slot(track));
     clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
 }

@@ -11,8 +11,7 @@ use crate::objects::ids::TrackId;
 
 impl Song {
     fn grabbed_track(&self, index: usize, track: TrackId) -> Option<TrackId> {
-        let scene = self.scenes().get(index)?;
-        scene.clip_slot(track)?.own(&clip::GRAB_TRACK)
+        self.scene(index)?.clip_slot(track)?.own(&clip::GRAB_TRACK)
     }
 
     /// The circle of grabs a clip of a scene would close by grabbing another track's notes, from its track round to it
