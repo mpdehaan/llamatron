@@ -10,7 +10,7 @@ use crate::description::legend::UiLegendKey;
 use crate::window::UiWindow;
 
 /// The scopes of the commands every page answers to, which the legend leaves to the keys list: the program's own and
-/// the sidebar's (the user, 2026-12-19: "Legend shows page-specific [keys], not globals").
+/// the sidebar's.
 const GLOBAL_SCOPES: [CommandScope; 3] =
     [CommandScope::Everywhere, CommandScope::SidebarList, CommandScope::SidebarModes];
 

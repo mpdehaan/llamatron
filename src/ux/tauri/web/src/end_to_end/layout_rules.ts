@@ -806,7 +806,7 @@ function marksShowOnlyForWhatIsHeld(): string[] {
 const SCROLLING = ['auto', 'scroll'];
 
 /** Rule 34: everything that scrolls is an area that scrolls beside its scroll mark, the one way the window scrolls
- * (3387 A, the user: "make this consistent everywhere"), so that no other way comes back: no box scrolls on its own,
+ * (3387 A), so that no other way comes back: no box scrolls on its own,
  * with the engine's bars or with none. A box to type into scrolls its own text. */
 function everyScrollingBoxHasItsMark(): string[] {
   const boxes = [...document.querySelectorAll<HTMLElement>('body *:not(input, textarea)')].filter((box) => {

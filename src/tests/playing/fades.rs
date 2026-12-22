@@ -238,8 +238,8 @@ fn assert_drum_hits_follow_a_fade_from_silence(what: &str, drums: String) {
     assert_levels(what, &moments[1..], &measured[1..], &[forty_five_down]);
 }
 
-/// A built-in drum's first hit at a fade from silence is heard at the fade's level from its attack (the user: "parts
-/// of samples should not be able to "cheat" by it like the start of that first drum attack").
+/// A built-in drum's first hit at a fade from silence is heard at the fade's level from its attack: no part of
+/// its sample, its start included, sounds louder than the fade.
 #[test]
 fn a_built_in_drum_hit_at_a_fades_start_is_heard_at_the_fades_level_from_its_attack() {
     assert_drum_hits_follow_a_fade_from_silence("a built-in drum", set_text(DRUM_SCENARIO));
@@ -286,7 +286,7 @@ fn an_external_midi_tracks_events_and_the_midi_export_are_unchanged_by_fades() {
 }
 
 /// A scene fading in from silence sends a built-in track its silent gain before the first note at the scene's start,
-/// so that the first hit is silent and not at full gain (the user: "the very first hit still occurs at full volume").
+/// so that the first hit is silent and not at full gain.
 #[test]
 fn a_fade_in_from_silence_sends_its_gain_before_the_first_note() {
     let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 4,";

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check of the forms of Rust the code never writes: a macro of its own, a function named as a getter with `get_`,
-//! and `unsafe` outside the four files that call the system (.claude/core/CODE.md, "Names" and "Files, speed, Rust").
+//! and `unsafe` outside the four files that call the system (.claude/core/CODE.md, "The code").
 //!
 //! Run with no arguments, it reads every Rust file of `src/` and `development/`, tests included; with files named, each
 //! of them. It prints each place that writes such a form, and fails where it prints any.

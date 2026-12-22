@@ -2,8 +2,8 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The tests that read a set or use several crates (.claude/core/TESTING.md, "Writing a test"), a test program a subject,
-# each in a folder of its own. No part of it is built into llamatron.
+# The tests that read a set or use several crates (.claude/rules/TESTING.md, "The kinds of test"), a test program a
+# subject, each in a folder of its own. No part of it is built into llamatron.
 [package]
 name = "llamatron-tests"
 version = "0.1.0"

@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which track's instrument a pattern is heard through, as a person hears it: by Listen, by a note put on its roll and
 //! by H on a kit's voice; a pattern only one track plays, opened from the sidebar, through that track's, and a pattern
-//! opened through a track's clip through that track's, though other tracks play it too (the user: "you should always
-//! use the track instrument if a pattern is only in one track or is opened through that track"); and, through the same
-//! track, which instrument's Instrument page I opens from a kit's grid and whose keyswitch slots K offers on a note.
+//! opened through a track's clip through that track's, though other tracks play it too; and, through the same track,
+//! which instrument's Instrument page I opens from a kit's grid and whose keyswitch slots K offers on a note.
 //!
 //! Each scenario leaves one track that can sound, a built-in synth's, and makes every other track's instrument an
 //! external MIDI device's that this computer does not list, which refuses to play: what is heard was heard through the

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Neither the window's crate nor the session names a part's type (.claude/core/CODE.md, "Structure and objects"), so
+//! Neither the window's crate nor the session names a part's type (.claude/core/CODE.md, "Objects and settings"), so
 //! that no page decides by a part's name.
 //! Parts may name each other. A type is named by the constant its description names it with, or by any constant of the
 //! synthesis crate's word files holding its name that is no setting's key, as Drive is both a setting and an effect.

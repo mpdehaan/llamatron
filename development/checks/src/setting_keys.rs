@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that every declared setting is listed by an object (.claude/core/CODE.md, "Structure and objects"): each
+//! The check that every declared setting is listed by an object (.claude/core/CODE.md, "Objects and settings"): each
 //! static declaring a setting, a ramp's settings or a shape's is named by code of its own crate that builds an object's
 //! entries or layout, directly or through a constant or static that code names, since a setting no object lists is one
 //! nothing reads or writes. An optional setting, which plays nothing of its own when left out, names no default.

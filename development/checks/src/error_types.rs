@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that a function that can fail returns its crate's error type, never a text, and that no conversion of an
-//! error is written by hand in three or more places (.claude/core/CODE.md, "Names").
+//! error is written by hand in three or more places (.claude/core/CODE.md, "The code").
 //!
 //! Run with no arguments, it reads every Rust file of `src/` that holds no tests; with files named, each of them. It
 //! prints each function, method or alias whose result fails with a `String` or a `&str`, a window command's left out,

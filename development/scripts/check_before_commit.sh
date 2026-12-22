@@ -205,27 +205,27 @@ if [ -n "$changed" ]; then
         # (.claude/core/CODE.md, "The code").
         timed check_unused_items "$helper" check-unused-items || true
         # No object offers a getter or setter of its own for one setting, and nothing outside the settings library
-        # reaches a setting by its word (.claude/core/CODE.md, "Structure and objects").
+        # reaches a setting by its word (.claude/core/CODE.md, "Objects and settings").
         timed check_object_privacy "$helper" check-object-privacy || true
         # The window's main paths are walked on every commit to the window, never ignored or filtered (above).
         timed check_main_paths "$helper" check-main-paths || true
         # Every declared setting is listed by an object of its crate, and no optional one names a default
-        # (.claude/core/CODE.md, "Structure and objects").
+        # (.claude/core/CODE.md, "Objects and settings").
         timed check_setting_keys "$helper" check-setting-keys || true
         # No two structs, enums or traits of the workspace share a name, test code included, and every type of the
-        # window's crates under src/ux starts with Ui (.claude/core/CODE.md, "Names").
+        # window's crates under src/ux starts with Ui (.claude/core/CODE.md, "The code").
         timed check_type_names "$helper" check-type-names || true
         # Nothing but the program's own start chooses a sound output device, and only the backend's files that open
         # the sound card and MIDI ports name their libraries, so that every test and tool plays silently.
         timed check_sound_outputs "$helper" check-sound-outputs || true
         # No macro of the code's own, no getter named get_, and unsafe only in the four files that call the operating
-        # system or the sampler (.claude/core/CODE.md, "Names" and "Files, speed, Rust").
+        # system or the sampler (.claude/core/CODE.md, "The code").
         timed check_code_forms "$helper" check-code-forms || true
         # Each crate uses only the crates its line in .claude/core/CODE.md names, and the checks' table of crates and
         # those lines agree (.claude/core/CODE.md, "Crates").
         timed check_crate_lines "$helper" check-crate-lines || true
         # A function of the program that can fail returns its crate's error type, never a text, and no conversion of
-        # an error is written the same in three or more places (.claude/core/CODE.md, "Names").
+        # an error is written the same in three or more places (.claude/core/CODE.md, "The code").
         timed check_error_types "$helper" check-error-types || true
         for step in $steps; do
             timed "$step" "$helper" "compare-$(echo "$step" | tr _ -)" || true

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of named values' reader of Rust (.claude/core/CODE.md, "Values and texts"): each file named on the command
+//! The check of named values' reader of Rust (.claude/core/CODE.md, "The code"): each file named on the command
 //! line is parsed into its syntax tree, and every literal typed in place is printed, one a line, as `path:line:
 //! literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by underscores, such as
 //! `osc2_pitch`), and a single character that is no punctuation, are typed in place unless they are a 2 or a half that
@@ -79,8 +79,8 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-/// A folder of constants, a crate's or an owner's, and an owner's own file of constants (.claude/core/CODE.md, "Values
-/// and texts").
+/// A folder of constants, a crate's or an owner's, and an owner's own file of constants (.claude/core/CODE.md, "Shape
+/// and names").
 const CONSTANTS_FOLDER: &str = "/constants/";
 const CONSTANTS_FILE: &str = "/constants.rs";
 const DEFINING_PLACES: [&str; 12] = [

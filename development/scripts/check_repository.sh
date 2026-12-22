@@ -68,8 +68,8 @@ done
         done
 done >> "$problems"
 # Every folder a rule, note or developer document names in backticks is named from the top folder, not in a short form
-# that is a folder somewhere below it (CLAUDE.md, "Hard limits"). A crate's tests/ folder and a tables/ folder are meant
-# for every such folder, and stand alone.
+# that is a folder somewhere below it (CLAUDE.md, "Hard limits: paths and source control"). A crate's tests/ folder and
+# a tables/ folder are meant for every such folder, and stand alone.
 generic_folders='tests tables'
 folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
 {
@@ -86,7 +86,7 @@ folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
         fi
     done
 done >> "$problems"
-# CLAUDE.md stays under 3,000 words (CLAUDE.md, "How rules work"), counted as wc counts them.
+# CLAUDE.md stays under 3,000 words, counted as wc counts them.
 most_rule_words=2999
 rule_words=$(wc -w < CLAUDE.md)
 if [ "$rule_words" -gt "$most_rule_words" ]; then
