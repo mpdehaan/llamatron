@@ -81,7 +81,7 @@ pub fn scale_instrument(scope: ReadScope<'_>) -> ListenInstrument {
 fn default_preview_track(scope: ReadScope<'_>, pattern: &str) -> Option<TrackId> {
     let song = scope.song();
     let id = song.own(&song::PREVIEW_INSTRUMENT)?;
-    let kind = scope.setlist().pattern(pattern)?.get(&TRACK_TYPE);
+    let kind = scope.setlist().pattern_type(pattern)?;
     (song.track(id)?.get(&TRACK_TYPE) == kind).then_some(id)
 }
 
@@ -102,6 +102,5 @@ pub fn listened_instrument(
     if let Some(key) = key {
         return ListenInstrument::Held(key);
     }
-    let held = scope.setlist().pattern(pattern);
-    ListenInstrument::New(held.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE)))
+    ListenInstrument::New(scope.setlist().pattern_type(pattern).unwrap_or(TrackType::Normal))
 }

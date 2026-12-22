@@ -4,7 +4,6 @@
 //! A pattern's page's whole-pattern edits by keys on the wizard's song: every munge, compared with the session's own, and
 //! Size and Load over, each read back from the set and undone as one step.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
@@ -15,7 +14,6 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
-use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
 use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
@@ -328,8 +326,7 @@ fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
         press(&mut window, &[Key::Enter]);
     }
     let setlist = window.session.document.setlist();
-    let kind = |pattern: &str| setlist.pattern(pattern).map(|found| found.get(&TRACK_TYPE));
-    assert_eq!(kind(&name), kind(&other));
+    assert_eq!(setlist.pattern_type(&name), setlist.pattern_type(&other));
     assert_eq!(
         setlist.pattern(&name).map(|held| held.step_count()),
         setlist.pattern(&other).map(|held| held.step_count())

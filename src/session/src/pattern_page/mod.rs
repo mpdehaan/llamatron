@@ -13,12 +13,11 @@ mod rows_tests;
 
 use std::collections::BTreeSet;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
 use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
@@ -154,8 +153,7 @@ impl PatternView {
 
     /// The view a pattern's page shows: a kit's grid on a kit's pattern, else the piano roll or the steps, as chosen.
     pub fn shown(&self, document: &Document, name: &str) -> PatternShown {
-        let pattern = document.setlist().pattern(name);
-        match pattern.map(|pattern| pattern.get(&TRACK_TYPE)) {
+        match document.setlist().pattern_type(name) {
             Some(TrackType::Kit) => PatternShown::KitGrid,
             Some(TrackType::Normal | TrackType::Drum) if self.melodic == MelodicView::PianoRoll => {
                 PatternShown::PianoRoll

@@ -48,7 +48,7 @@ pub use crate::objects::scene::{
 };
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
-use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::objects::track_type::TrackType;
 use crate::schema::validation::{
     as_value_of, check_settings_map, check_track_id, refused, refused_unless, Blank, KnownNames,
     Lookup,
@@ -307,13 +307,11 @@ fn scene_own<K: ValueKind>(around: &ClipContext<'_>, setting: &'static Setting<K
 /// order.
 fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
     let own = clip.get(&PATTERNS);
-    let first = own.first().and_then(|name| around.set.pattern(name));
-    let kind = first.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE));
+    let kind = own.first().and_then(|name| around.set.pattern_type(name));
+    let kind = kind.unwrap_or(TrackType::Normal);
     let mut names = Vec::new();
     for (name, _) in around.set.items(SetSectionWords::PATTERNS) {
-        let is_kind =
-            around.set.pattern(name).is_some_and(|pattern| pattern.get(&TRACK_TYPE) == kind);
-        if is_kind && !own.contains(name) {
+        if around.set.pattern_type(name) == Some(kind) && !own.contains(name) {
             names.push(name.clone());
         }
     }

@@ -27,7 +27,7 @@ use crate::objects::scene::{self, Scene};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track::{self, Track};
-use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::objects::track_type::TrackType;
 
 /// Cut: the scene, track or clip taken out at once, refused for a scene or a track as its deletion is.
 pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, Change::Edit(apply_cut));
@@ -182,8 +182,7 @@ impl Song {
         clip: &ClipSlot,
         track: TrackId,
     ) -> Result<(), Refused> {
-        let kind =
-            setlist.pattern(&clip.first_pattern_name()).map(|pattern| pattern.get(&TRACK_TYPE));
+        let kind = setlist.pattern_type(&clip.first_pattern_name());
         let track_kind = self.track_type(track);
         match kind {
             Some(kind) if kind != track_kind => {

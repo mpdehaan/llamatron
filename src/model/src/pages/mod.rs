@@ -24,7 +24,6 @@ pub mod sidebar_modes;
 pub mod sound_tabs;
 pub mod track_half;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::labels::PageName;
@@ -324,7 +323,7 @@ fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField
 /// The kind of track a pattern plays on; none for another object or a pattern the set does not hold.
 fn pattern_kind(object: &PageObject, scope: ReadScope<'_>) -> Option<TrackType> {
     let PageObject::Pattern(pattern) = object else { return None };
-    Some(scope.setlist().pattern(&pattern.name)?.get(&TRACK_TYPE))
+    scope.setlist().pattern_type(&pattern.name)
 }
 
 /// The patterns a clip plays, in its list's order; none for another object.

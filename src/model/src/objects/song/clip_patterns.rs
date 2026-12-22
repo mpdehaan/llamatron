@@ -222,7 +222,7 @@ fn drop_pattern(
         return Ok(Outcome::default());
     };
     let clip = ClipSlot::playing(pattern)?;
-    let kind = scope.setlist.pattern(pattern).map(|pattern| pattern.get(&TRACK_TYPE));
+    let kind = scope.setlist.pattern_type(pattern);
     let Some(song) = scope.song() else { return Ok(Outcome::default()) };
     let scene = place.scene.unwrap_or_else(|| add_named_scene(song, None));
     let track = match (place.track, kind) {

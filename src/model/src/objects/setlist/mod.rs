@@ -290,6 +290,12 @@ impl Setlist {
         }
     }
 
+    /// The type of track a pattern plays on, by its name, or an instrument's preview pattern by its key; None where the
+    /// set holds no such pattern.
+    pub fn pattern_type(&self, name: &str) -> Option<TrackType> {
+        Some(self.pattern(name)?.get(&TRACK_TYPE))
+    }
+
     /// A generator of its kind's section, by its name.
     pub fn generator(&self, section: &str, name: &str) -> Option<&GeneratorSettings> {
         match self.item(section, name)? {
