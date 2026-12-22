@@ -5,6 +5,22 @@
 // door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
+import {
+  CHARACTER_GRID,
+  CLOCK,
+  CURSOR,
+  DROPDOWN,
+  GAUGE,
+  GLASS_STACK,
+  LEAVING,
+  PAGE_CAPTION,
+  SIDEBAR_HEADING,
+  SIDEBAR_LIST,
+  SONG_BUTTON,
+  STRIPE,
+  SUBWINDOW,
+  TOP_BAR,
+} from '../classNames';
 import { RoleValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { characters } from '../widgets/characters';
@@ -13,12 +29,13 @@ import { TEXT_LINES } from '../widgets/FieldRow';
 import {
   COLUMN_ROW,
   ENDS_ANYWHERE,
-  holdsMoreAcross,
-  holdsMoreDown,
   OVERFLOWS,
   SCROLL_AREA,
   SCROLL_FRAME,
   SCROLL_MARK,
+  TAB_ROW,
+  holdsMoreAcross,
+  holdsMoreDown,
   lineOf,
 } from '../widgets/scrolling';
 
@@ -99,7 +116,7 @@ function lookedAt<Thing>(rule: Rule, things: Thing[]): Thing[] {
 
 /** The glass the person sees: the one on top, never one sliding away. */
 export function shownGlass(): HTMLElement | null {
-  const glasses = document.querySelectorAll<HTMLElement>('.glass:not(.leaving)');
+  const glasses = document.querySelectorAll<HTMLElement>(`.glass:not(.${LEAVING})`);
   return glasses[glasses.length - 1] ?? null;
 }
 
@@ -192,7 +209,9 @@ function pickerMarksAlign(glass: HTMLElement): string[] {
 /** Rule 33: every button of the top bar shown, the sidebar's mode keys, the song's button and every other, stands on
  * one top and one bottom, so that all are one height on one line. */
 function topBarButtonsLevel(bar: HTMLElement): string[] {
-  const buttons = all(bar, '.mode, .bar-button, .song-button').filter((button) => button.getClientRects().length > 0);
+  const buttons = all(bar, `.mode, .bar-button, .${SONG_BUTTON}`).filter(
+    (button) => button.getClientRects().length > 0,
+  );
   const first = buttons.at(0)?.getBoundingClientRect();
   if (!first) {
     return [];
@@ -308,7 +327,7 @@ function nothingPlacedOverlapsOrRunsPast(region: HTMLElement): string[] {
 /** Rule 3, for a drawing: drawn for the room the glass gives it, its every line of text stands inside its box across,
  * none running past the right edge to be reached only by scrolling sideways. */
 function drawingsFitAcross(region: HTMLElement): string[] {
-  return all(region, '.character-grid')
+  return all(region, `.${CHARACTER_GRID}`)
     .filter((drawing) => drawing.scrollWidth > drawing.clientWidth + SAME_EDGE)
     .map((drawing) => {
       const lines = drawing.textContent.split('\n');
@@ -380,7 +399,7 @@ function oneCursor(region: HTMLElement, fewest: number): string[] {
   if (region.querySelector('[data-target]') === null) {
     return [];
   }
-  const count = lookedAt(RULE.OneCursor, [...region.querySelectorAll('.cursor')]).length;
+  const count = lookedAt(RULE.OneCursor, [...region.querySelectorAll(`.${CURSOR}`)]).length;
   return count >= fewest && count <= MOST_CURSORS ? [] : [`8: ${count} cursors show`];
 }
 
@@ -388,7 +407,7 @@ function oneCursor(region: HTMLElement, fewest: number): string[] {
  * width each, and the tallest box and block characters it draws reach the lines above and below, so that its lines
  * meet; a drawing that draws none, such as the piano roll's taller rows, joins no characters across its lines. */
 function drawingsSitInOneGrid(glass: HTMLElement): string[] {
-  return all(glass, '.character-grid').flatMap((drawing) => {
+  return all(glass, `.${CHARACTER_GRID}`).flatMap((drawing) => {
     const style = getComputedStyle(drawing);
     const type = document.createElement('canvas').getContext('2d');
     const text = drawing.firstChild;
@@ -431,7 +450,7 @@ function drumsPartedOnce(glass: HTMLElement): string[] {
 /** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
 function bottomsMeet(sidebar: HTMLElement): string[] {
   const foot = sidebar.lastElementChild?.getBoundingClientRect();
-  const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  const page = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
   if (!foot || !page) {
     return [];
   }
@@ -444,7 +463,7 @@ function bottomsMeet(sidebar: HTMLElement): string[] {
  * on. */
 function topsMeet(sidebar: HTMLElement): string[] {
   const first = sidebar.querySelector('.sidebar-glass')?.getBoundingClientRect();
-  const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  const page = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
   if (!first || !page) {
     return [];
   }
@@ -456,9 +475,9 @@ function topsMeet(sidebar: HTMLElement): string[] {
 /** Rule 13: the top bar's first part after the sidebar's mode keys, Back to Arrange where the window has room for it,
  * stands in line with the page's glass, its left edge the glass's. */
 function firstButtonOverGlass(): string[] {
-  const parts = all(document.body, '.top-bar > :not(.modes, .button-bar), .top-bar > .button-bar > *');
+  const parts = all(document.body, `.${TOP_BAR} > :not(.modes, .button-bar), .${TOP_BAR} > .button-bar > *`);
   const first = parts.find((part) => part.getClientRects().length > 0)?.getBoundingClientRect();
-  const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
   if (!first || !stack || isOneEdge(lookedAt(RULE.FirstButtonOverGlass, [first.left, stack.left]))) {
     return [];
   }
@@ -467,8 +486,8 @@ function firstButtonOverGlass(): string[] {
 
 /** Rule 14: the top bar's clock ends on the right where the page's glass does. */
 function clockOverGlass(): string[] {
-  const clock = document.querySelector('.clock')?.getBoundingClientRect();
-  const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  const clock = document.querySelector(`.${CLOCK}`)?.getBoundingClientRect();
+  const stack = document.querySelector(`.${GLASS_STACK}`)?.getBoundingClientRect();
   if (!clock || !stack || isOneEdge(lookedAt(RULE.ClockOverGlass, [clock.right, stack.right]))) {
     return [];
   }
@@ -479,10 +498,10 @@ function clockOverGlass(): string[] {
  * wide as the glass under it: the heading the sidebar's glass's, the caption the page's. */
 function stripsLineUp(sidebar: HTMLElement): string[] {
   const box = (element: Element | null | undefined) => element?.getBoundingClientRect();
-  const heading = box(sidebar.querySelector('.sidebar-heading'));
-  const caption = box(document.querySelector('.page-caption'));
+  const heading = box(sidebar.querySelector(`.${SIDEBAR_HEADING}`));
+  const caption = box(document.querySelector(`.${PAGE_CAPTION}`));
   const glass = box(sidebar.querySelector('.sidebar-glass'));
-  const page = box(document.querySelector('.glass-stack'));
+  const page = box(document.querySelector(`.${GLASS_STACK}`));
   if (!heading || !caption || !glass || !page) {
     return ['15: a strip or the glass under it is not shown'];
   }
@@ -509,12 +528,12 @@ function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
   const circles: [string, string | null, string | null][] = [
     [
       "the path's circle and the stripe",
-      color('.page-caption .color-dot', 'backgroundColor'),
-      color('.stripe', 'backgroundColor'),
+      color(`.${PAGE_CAPTION} .color-dot`, 'backgroundColor'),
+      color(`.${STRIPE}`, 'backgroundColor'),
     ],
     [
       "the heading's circle and the chosen mode's icon",
-      color('.sidebar-heading .color-dot', 'backgroundColor', sidebar),
+      color(`.${SIDEBAR_HEADING} .color-dot`, 'backgroundColor', sidebar),
       color('.modes .mode.chosen .icon', 'color'),
     ],
   ];
@@ -528,8 +547,8 @@ function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
  * own box nor any box round it, up to the dialog or dropdown itself, that clips what runs past it; a box that scrolls
  * cuts nothing; a text hidden whole, as a column a row of columns hides, is not drawn and cuts nothing. */
 export function dialogTabsWhole(): string[] {
-  return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look, .dropdown')].flatMap((look) => {
-    const dialog = look.closest<HTMLElement>('.subwindow, .dropdown');
+  return [...document.querySelectorAll<HTMLElement>(`.${SUBWINDOW} .tab-look, .${DROPDOWN}`)].flatMap((look) => {
+    const dialog = look.closest<HTMLElement>(`.${SUBWINDOW}, .${DROPDOWN}`);
     const texts = [...look.querySelectorAll<HTMLElement>('*')].filter(
       (element) =>
         element.childElementCount === 0 && element.textContent.trim() !== '' && element.getClientRects().length > 0,
@@ -576,7 +595,7 @@ function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
 /** Rule 17: a page's fields stand at the top of its tab box, its drawing below them, at least a line between, as on
  * every edit panel: a scale's, a draw's; a header's fields, as over a pattern's drawing, directly above it. */
 function fieldsAboveDrawing(glass: HTMLElement): string[] {
-  const drawing = glass.querySelector('.tab-box > .character-grid');
+  const drawing = glass.querySelector(`.tab-box > .${CHARACTER_GRID}`);
   const fields = [...glass.querySelectorAll('.tab-box .field')].map((field) => field.getBoundingClientRect());
   const [first] = fields;
   if (!drawing || !first) {
@@ -596,7 +615,7 @@ const ROLL_TAB = 'Roll';
  * inside its padding, a taller glass drawing more pitches (the user, 2026-12-14). */
 function drawingFillsItsBox(glass: HTMLElement): string[] {
   const chosen = glass.querySelector('.tabs .tab.chosen .tab-title')?.textContent;
-  const drawing = glass.querySelector<HTMLElement>('.tab-box.drawing > .character-grid');
+  const drawing = glass.querySelector<HTMLElement>(`.tab-box.drawing > .${CHARACTER_GRID}`);
   if (chosen !== ROLL_TAB) {
     return [];
   }
@@ -666,7 +685,7 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
   }
   lookedAt(RULE.StepsBoxCloses, [sections]);
   const after = sections.nextElementSibling;
-  const last = after?.classList.contains('character-grid') ? after : sections.lastElementChild;
+  const last = after?.classList.contains(CHARACTER_GRID) ? after : sections.lastElementChild;
   return endsOnFrameRule(last) ? [] : ["21: the steps' box is not closed under its last section"];
 }
 
@@ -739,7 +758,7 @@ function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
   if (box.width === 0 || top === null || !mark.contains(top)) {
     return 'something is drawn over it';
   }
-  const around = row.closest<HTMLElement>('.subwindow') ?? row.parentElement;
+  const around = row.closest<HTMLElement>(`.${SUBWINDOW}`) ?? row.parentElement;
   const others = around ? all(around, '[data-target], .table-row') : [];
   const covering = others
     .filter((other) => !row.contains(other) && other.getClientRects().length > 0)
@@ -754,9 +773,9 @@ function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
  * seen over whatever stands under the row, and draws each tab whole or not at all, none cut at either end; while a
  * dialog is open, its own row alone, the page's standing under it. */
 function tabRowsShowTheirEnds(): string[] {
-  const top = document.querySelector('.subwindow') ?? document;
-  const rows = [...top.querySelectorAll<HTMLElement>(`.tab-row`)].filter(
-    (row) => row.getClientRects().length > 0 && !row.closest('.leaving'),
+  const top = document.querySelector(`.${SUBWINDOW}`) ?? document;
+  const rows = [...top.querySelectorAll<HTMLElement>(`.${TAB_ROW}`)].filter(
+    (row) => row.getClientRects().length > 0 && !row.closest(`.${LEAVING}`),
   );
   return rows.flatMap((row) => {
     const strip = row.querySelector<HTMLElement>('nav')?.getBoundingClientRect();
@@ -789,7 +808,9 @@ function tabRowsShowTheirEnds(): string[] {
 /** Rule 25: every chevron shown at an end of a row of columns, as a page's column group's or Help's keys list's, stands
  * clear of the row's text, in the margin beside it. */
 function columnChevronsClearOfText(): string[] {
-  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter((row) => !row.closest('.leaving'));
+  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter(
+    (row) => !row.closest(`.${LEAVING}`),
+  );
   return rows
     .flatMap(textsUnderChevrons)
     .map((text) => `25: a chevron of a row of columns stands over its text ${text}`);
@@ -814,7 +835,9 @@ export function textsUnderChevrons(row: HTMLElement): string[] {
 /** Rule 26: every chevron shown at an end of a row of columns stands level with the columns shown: from their top to
  * the bottom of the tallest. */
 function columnChevronsLevelWithColumns(): string[] {
-  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter((row) => !row.closest('.leaving'));
+  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter(
+    (row) => !row.closest(`.${LEAVING}`),
+  );
   return rows.flatMap((row) => {
     const shown = [...row.querySelectorAll<HTMLElement>(':scope > .columns > :not([hidden])')];
     const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')].filter(
@@ -838,7 +861,7 @@ function columnChevronsLevelWithColumns(): string[] {
 /** Rule 27: a table drawn in parts, as Help's keys list, stands each shown part's rows on the same lines as the first
  * shown part's, its heading row included. */
 function tablePartsRowsLevel(): string[] {
-  const tables = all(document.body, '.table.in-parts').filter((table) => !table.closest('.leaving'));
+  const tables = all(document.body, '.table.in-parts').filter((table) => !table.closest(`.${LEAVING}`));
   return tables.flatMap((table) => {
     const tops = (part: HTMLElement) => all(part, '.table-row').map((row) => row.getBoundingClientRect().top);
     const [first = [], ...later] = all(table, '.table-part').map(tops);
@@ -853,13 +876,13 @@ function tablePartsRowsLevel(): string[] {
 
 /** What an area that scrolls holds that a person reads or clicks, as against its blank room: a text area's lines among
  * them. */
-const HELD_THINGS = `[data-target], .table-row, .field, .character-grid, .${TEXT_LINES}`;
+const HELD_THINGS = `[data-target], .table-row, .field, .${CHARACTER_GRID}, .${TEXT_LINES}`;
 
 /** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
  * where something it holds stands past its room, never for blank lines alone. */
 function marksShowOnlyForWhatIsHeld(): string[] {
   const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLL_FRAME}[${OVERFLOWS}]`)].filter(
-    (frame) => frame.getClientRects().length > 0 && !frame.closest('.leaving'),
+    (frame) => frame.getClientRects().length > 0 && !frame.closest(`.${LEAVING}`),
   );
   return lookedAt(RULE.MarksOnlyForWhatIsHeld, frames).flatMap((frame) => {
     const area = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
@@ -888,7 +911,7 @@ function everyScrollingBoxHasItsMark(): string[] {
     const style = getComputedStyle(box);
     const isDown = SCROLLING.includes(style.overflowY) && holdsMoreDown(box);
     const isAcross = SCROLLING.includes(style.overflowX) && holdsMoreAcross(box);
-    return (isDown || isAcross) && box.getClientRects().length > 0 && !box.closest('.leaving');
+    return (isDown || isAcross) && box.getClientRects().length > 0 && !box.closest(`.${LEAVING}`);
   });
   return lookedAt(RULE.EveryScrollingBoxHasItsMark, boxes)
     .filter((box) => !box.classList.contains(SCROLL_AREA) || !box.parentElement?.classList.contains(SCROLL_FRAME))
@@ -1016,7 +1039,7 @@ function lineHeightProblems(drawing: HTMLElement, { down }: LayerCells): string[
  * line on the glass is a whole number of pixels tall and a drawing's as tall as its shapes' lines, so that no web
  * engine's rounding moves its text off its shapes; and the cursor's outline encloses the text of its cell. */
 function textOnItsShapes(glass: HTMLElement): string[] {
-  return [...fractionalLineProblems(glass), ...all(glass, '.character-grid').flatMap(textOnDrawingsShapes)];
+  return [...fractionalLineProblems(glass), ...all(glass, `.${CHARACTER_GRID}`).flatMap(textOnDrawingsShapes)];
 }
 
 /** Rule 30 on one drawing. */
@@ -1100,7 +1123,7 @@ function contrast(color: string, background: string): number {
 /** Rule 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
  * segment of its gauge, the lit filled and the others outlined, stand out from the row (the user, 2026-12-14). */
 export function cursorValueReads(glass: HTMLElement): string[] {
-  const row = glass.querySelector<HTMLElement>('.field.cursor');
+  const row = glass.querySelector<HTMLElement>(`.field.${CURSOR}`);
   const value = row?.querySelector<HTMLElement>('.value');
   if (!row || !value) {
     return [];
@@ -1112,7 +1135,7 @@ export function cursorValueReads(glass: HTMLElement): string[] {
   if (value.textContent.trim() && contrast(getComputedStyle(value).color, background) < LEAST_CONTRAST) {
     problems.push(`18: ${label}'s value does not read under the cursor`);
   }
-  for (const segment of value.querySelectorAll<HTMLElement>('.gauge .segment')) {
+  for (const segment of value.querySelectorAll<HTMLElement>(`.${GAUGE} .segment`)) {
     const style = getComputedStyle(segment);
     const isLit = segment.classList.contains('lit');
     const ink = isLit ? style.backgroundColor : style.borderTopColor;
@@ -1139,7 +1162,7 @@ export function brokenRules(): string[] {
     return ['the glass or the sidebar is not shown'];
   }
   // The sidebar's cursor stands in its list, which an empty mode leaves with nothing to stand on.
-  const list = sidebar.querySelector<HTMLElement>('.sidebar-list') ?? sidebar;
+  const list = sidebar.querySelector<HTMLElement>(`.${SIDEBAR_LIST}`) ?? sidebar;
   const everywhere = (region: HTMLElement, cursorRegion: HTMLElement, fewestCursors: number) => [
     ...nothingOverlapsOrRunsPast(region),
     ...tablesTouch(region),
@@ -1147,7 +1170,7 @@ export function brokenRules(): string[] {
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
-  const topBar = document.querySelector<HTMLElement>('.top-bar');
+  const topBar = document.querySelector<HTMLElement>(`.${TOP_BAR}`);
   const onTopBar = topBar
     ? [...nothingOverlapsOrRunsPast(topBar), ...cutNamesCarryTheirWhole(topBar), ...topBarButtonsLevel(topBar)].map(
         (problem) => `top bar: ${problem}`,
@@ -1162,7 +1185,7 @@ export function brokenRules(): string[] {
     ...topsMeet(sidebar),
   ];
   // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
-  const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
+  const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector(`.${TOP_BAR} .${CURSOR}`);
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [
     ...firstButtonOverGlass(),
