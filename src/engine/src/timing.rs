@@ -11,6 +11,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clip::{Clip, FinishedClip, Glides};
 use crate::error::Rendered;
+use crate::positions::total_length;
 use crate::sound::{visit_played, NoteGlide, NoteSound, Playable};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
@@ -134,10 +135,7 @@ pub struct NoteEvent {
 /// A clip's notes as NoteEvents, and the clip's total length.
 pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)> {
     let positions = clip.resolved_sounds()?;
-    let clip_length = match clip.length {
-        Some(length) => length,
-        None => positions.iter().fold(Rational::ZERO, |total, position| total + position.place()),
-    };
+    let clip_length = clip.length.unwrap_or_else(|| total_length(&positions));
     let slots = slots_of(&positions);
     let mut timed = timed_slots(clip, &slots, clip_length);
     if !clip.timing.handed.is_empty() {

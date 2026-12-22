@@ -9,6 +9,7 @@ use llamatron_math::Rational;
 use crate::error::Rendered;
 use crate::keyswitch::SwitchedSlots;
 use crate::pattern_player::Pass;
+use crate::positions::total_length;
 use crate::sound::Playable;
 
 /// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages,
@@ -41,10 +42,6 @@ pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pas
             .collect(),
         steps: played.steps.into_iter().filter(|step| step.start < end).collect(),
     })
-}
-
-fn total_length(pieces: &[Playable]) -> Rational {
-    pieces.iter().fold(Rational::ZERO, |total, piece| total + piece.place())
 }
 
 /// What a step sounds, lasting exactly until end, for a tie on the step that ends there: the last piece lengthened, or

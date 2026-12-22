@@ -124,6 +124,11 @@ pub fn sound_from(held: &Playable, offset: Rational) -> Option<Playable> {
     }
 }
 
+/// How long positions last, one after another.
+pub(crate) fn total_length(positions: &[Playable]) -> Rational {
+    positions.iter().fold(Rational::ZERO, |total, position| total + position.place())
+}
+
 /// The notes of a note or chord.
 pub(crate) fn notes_of(sound: &Playable) -> Vec<NoteSound> {
     match sound {

@@ -20,6 +20,7 @@ use super::figures::{
     TWO, TWO_AND, WHOLE,
 };
 use super::*;
+use crate::positions::total_length;
 use crate::sound::NoteGlide;
 
 /// The octave the chords are written in, and the bass notes' octave, two lower; the loudness the written chords are
@@ -479,8 +480,7 @@ fn every_figure_fills_each_written_chord_exactly() {
     for &style in AccompanimentStyle::ALL {
         let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
         let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
-        let total = clip.sounds.iter().fold(Rational::ZERO, |sum, sound| sum + sound.place());
-        assert_eq!(total, bar() + bar(), "{style:?}");
+        assert_eq!(total_length(&clip.sounds), bar() + bar(), "{style:?}");
     }
 }
 

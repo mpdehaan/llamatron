@@ -22,7 +22,7 @@ use llamatron_strings::errors;
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::{GeneratorContext, GeneratorState};
-use crate::positions::fit_to_length;
+use crate::positions::{fit_to_length, total_length};
 use crate::sound::{along_scale, NoteSound, Playable};
 
 /// The fewest notes a turn plays, its ends once each and a note between.
@@ -84,11 +84,10 @@ impl Arp {
         let mut pass = ArpPass { random, scale: clip.scale.as_ref() };
         let mut positions = self.arpeggiate(&original, &mut pass)?;
         if let Some(wanted) = clip.length {
-            let mut total =
-                positions.iter().fold(Rational::ZERO, |total, position| total + position.place());
+            let mut total = total_length(&positions);
             while !positions.is_empty() && total < wanted {
                 let more = self.arpeggiate(&original, &mut pass)?;
-                total = more.iter().fold(total, |total, position| total + position.place());
+                total = total + total_length(&more);
                 positions.extend(more);
             }
             positions = fit_to_length(&positions, wanted);
