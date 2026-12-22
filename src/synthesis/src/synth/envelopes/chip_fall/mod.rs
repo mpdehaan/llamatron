@@ -16,7 +16,7 @@ pub(crate) use self::settings::ChipFallEnvelope;
 pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// How slowly the Chip fall falls, from 0, fastest, to its slowest, where it starts.
 const SLOWEST_PACE: i64 = 15;
@@ -33,6 +33,6 @@ pub(crate) static LOOP: Setting<FlagKind> = Setting::new(spec::LOOP, text::MSG_L
 pub(crate) static CHIP_FALL: Part = Part {
     name: spec::CHIP_FALL,
     shown_name: text::MSG_CHIP_FALL_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

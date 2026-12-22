@@ -23,6 +23,5 @@ pub(crate) static MSG_RESTART_NAMES: &[(&str, &str)] = &[
     (spec::ON_PLAY, "On play"),
     (spec::NEVER, "Never"),
 ];
-/// What the LFO offers the Mod Matrix, after its slot's name: itself, named by its slot, and its rate.
-pub(crate) const MSG_SLOT_ITSELF: &str = "";
+/// What the LFO offers the Mod Matrix to move, after its slot's name: its rate.
 pub(crate) const MSG_RATE_OFFER: &str = "Rate";

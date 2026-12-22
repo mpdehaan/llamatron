@@ -166,6 +166,54 @@ pub(crate) fn sine(place: f64) -> f64 {
     (std::f64::consts::TAU * place).sin()
 }
 
+/// The narrow pulse's width, as a share of a cycle.
+pub(crate) const NARROW_WIDTH: f64 = 0.16;
+/// A continuous Shape's span is three equal parts: triangle to saw, saw to square, square to narrow pulse.
+const SHAPE_PARTS: f64 = 3.0;
+
+/// How much of each wave a continuous Shape from 0 to 1 mixes, and its pulse's width: a triangle at 0, a saw at a
+/// third, a square at two thirds and a narrow pulse at 1, each faded into the next, the square into the narrow pulse by
+/// its width.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct WaveMix {
+    triangle: f64,
+    saw: f64,
+    pub(crate) pulse: f64,
+    pub(crate) width: f64,
+}
+
+impl WaveMix {
+    /// The mix at a Shape.
+    #[inline]
+    pub(crate) fn at(shape: f64) -> WaveMix {
+        let part = 1.0 / SHAPE_PARTS;
+        if shape < part {
+            let along = shape / part;
+            WaveMix { triangle: 1.0 - along, saw: along, pulse: 0.0, width: HALF_CYCLE }
+        } else if shape < 2.0 * part {
+            let along = (shape - part) / part;
+            WaveMix { triangle: 0.0, saw: 1.0 - along, pulse: along, width: HALF_CYCLE }
+        } else {
+            let along = (shape - 2.0 * part) / part;
+            let width = HALF_CYCLE + (NARROW_WIDTH - HALF_CYCLE) * along;
+            WaveMix { triangle: 0.0, saw: 0.0, pulse: 1.0, width }
+        }
+    }
+
+    /// Its triangle and its saw at a place and a step, without its pulse.
+    #[inline]
+    pub(crate) fn triangle_and_saw(&self, place: f64, step: f64) -> f64 {
+        let part = |level: f64, wave: fn(f64, f64) -> f64| {
+            if level > 0.0 {
+                wave(place, step) * level
+            } else {
+                0.0
+            }
+        };
+        part(self.triangle, triangle) + part(self.saw, saw)
+    }
+}
+
 /// The one-sample-delayed BLEP's share of a jump falling a fraction of a sample before this sample's end, in this sample.
 // After stmlib's ThisBlepSample (stmlib/dsp/polyblep.h, Emilie Gillet, MIT).
 #[inline]

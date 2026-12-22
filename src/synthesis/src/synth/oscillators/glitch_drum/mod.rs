@@ -17,8 +17,8 @@ use llamatron_core::editing::setting::Setting;
 use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -95,9 +95,8 @@ pub(crate) static GLITCH_DRUM: Part = Part {
     name: spec::GLITCH_DRUM,
     shown_name: text::MSG_GLITCH_DRUM_NAME,
     offers: MatrixOffers {
-        sources: &[offers::OSC],
+        sources: &[],
         destinations: &[
-            offers::PITCH,
             DestinationOffer::new(
                 spec::WAVE,
                 text::MSG_WAVE_OFFER,
@@ -152,6 +151,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::GlitchDrumOscillators>,
     editor: SavedObjectAccess::of::<settings::GlitchDrumOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
+    count: OscillatorCount::Several,
     range: Suitability::Drum,
     suggested_range: None,
     aliasing: Aliasing::Avoided,

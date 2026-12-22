@@ -9,13 +9,14 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{fill, messages, synths};
 
-use super::offered::{destination_names, OfferPlace};
+use super::offered::{destination_names, OfferPlace, OfferTable};
 use super::route_context::{destinations, sources, vias, RouteContext};
 use super::source_kind::RouteSourceKind;
 use super::text::{MSG_CC_SHOWN, MSG_POLARITY_MARKS, MSG_POLARITY_NAMES};
@@ -54,6 +55,24 @@ impl MatrixRoute {
     /// Whether its Via reads a MIDI CC.
     fn scales_by_control(&self) -> bool {
         control_named(&self.get(&VIA)).is_some()
+    }
+
+    /// The word its data writes for what it reads, what scales it or what it moves, one that no component of the program
+    /// has any longer included; none where it writes no word.
+    fn written_word<K: ValueKind>(&self, end: &Setting<K>) -> &str {
+        self.settings.written(end).and_then(Data::as_str).unwrap_or(spec::NONE)
+    }
+
+    /// Whether some offers hold all it names: what it reads, what scales it and what it moves, each of them a MIDI CC,
+    /// which every sound hears, nothing, or one of the offers.
+    pub(crate) fn is_offered_by(&self, offers: &OfferTable) -> bool {
+        let is_read = |word: &str| {
+            word == spec::NONE || control_named(word).is_some() || offers.has_source(word)
+        };
+        let moves = self.written_word(&DESTINATION);
+        is_read(self.written_word(&SOURCE))
+            && is_read(self.written_word(&VIA))
+            && (moves == spec::NONE || offers.has_destination(moves))
     }
 }
 
@@ -150,9 +169,9 @@ impl HasLayout<RouteContext> for MatrixRoute {
 
     fn layout() -> ObjectLayout<MatrixRoute, RouteContext> {
         let entries = vec![
-            ObjectSetting::of(&SOURCE).offering(sources),
-            ObjectSetting::of(&VIA).offering(vias),
-            ObjectSetting::of(&DESTINATION).offering(destinations),
+            ObjectSetting::of(&SOURCE).offering(sources).in_offered_order(),
+            ObjectSetting::of(&VIA).offering(vias).in_offered_order(),
+            ObjectSetting::of(&DESTINATION).offering(destinations).in_offered_order(),
             ObjectSetting::of(&POLARITY).offering(polarities),
             ObjectSetting::of(&AMOUNT),
             control_entry(&SOURCE, synths::MSG_SLOT_SOURCE_CC_LABEL)

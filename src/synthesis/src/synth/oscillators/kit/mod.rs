@@ -20,8 +20,8 @@ use llamatron_strings::{labels, marks};
 
 pub use self::settings::{Kit, KitVoiceSettings};
 use super::{
-    untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony, Suitability,
-    Tracking,
+    untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
@@ -204,6 +204,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: untuned,
     editor: settings::EDITOR,
     plays: Polyphony::Kit,
+    count: OscillatorCount::None,
     range: Suitability::Kit,
     suggested_range: None,
     aliasing: Aliasing::Avoided,

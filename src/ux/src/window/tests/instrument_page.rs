@@ -80,7 +80,7 @@ fn headings(reader: &UiDescriptionReader) -> Vec<String> {
 }
 
 /// A track's Instrument page opened on a tab, by clicks.
-fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
+pub(super) fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
     open_instrument_tab_of(UiDescriptionReader::new(), track, tab)
 }
 
@@ -196,12 +196,12 @@ fn reset_part_on_a_kits_voice_gives_it_back_as_its_slot_starts() {
 }
 
 /// The table the page shows.
-fn table(reader: &UiDescriptionReader) -> UiFieldTable {
+pub(super) fn table(reader: &UiDescriptionReader) -> UiFieldTable {
     reader.details().and_then(|page| page.table.clone()).expect("the page shows a table")
 }
 
 /// The label of the field of a table's row under a column, by its place from 0 in each.
-fn cell_label(table: &UiFieldTable, row: usize, column: usize) -> String {
+pub(super) fn cell_label(table: &UiFieldTable, row: usize, column: usize) -> String {
     let cell = table.rows.get(row).and_then(|row| row.cells.get(column)?.clone());
     cell.map(|field| field.label).unwrap_or_default()
 }
@@ -439,7 +439,7 @@ const VOICES_FIELD: &str = "Voices";
 
 /// Drone's column headings on its first row of columns and on its second.
 const DRONE_FIRST_ROW: [&str; 3] = ["OSCILLATORS", "SWARM", "DIRT"];
-const DRONE_SECOND_ROW: [&str; 2] = ["TONE", "MOTION"];
+const DRONE_SECOND_ROW: [&str; 3] = ["TONE", "SWEEP", "PULSES"];
 
 /// The tests' track's Oscillators tab with the Drone chosen.
 fn on_drone() -> UiDescriptionReader {
@@ -469,9 +469,9 @@ fn put_cursor(reader: &mut UiDescriptionReader, place: &Focus) {
     }
 }
 
-/// Drone's tab stands OSCILLATORS, SWARM and DIRT on a row and TONE and MOTION on the row under it; Down from the last
-/// field of each column of the first row with a column at the same place in the second reaches that column's first
-/// field, and Up from there comes back.
+/// Drone's tab stands OSCILLATORS, SWARM and DIRT on a row and TONE, SWEEP and PULSES on the row under it; Down from
+/// the last field of each column of the first row reaches the first field of the column at the same place in the second,
+/// and Up from there comes back.
 #[test]
 fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
     let mut reader = on_drone();
@@ -480,7 +480,7 @@ fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
         row.iter().filter_map(|(heading, ..)| heading.clone()).collect()
     };
     let second = rows.iter().position(|row| headings(row) == DRONE_SECOND_ROW);
-    let second = second.expect("TONE and MOTION stand on a row of their own");
+    let second = second.expect("TONE, SWEEP and PULSES stand on a row of their own");
     let first = &rows[second - 1];
     assert_eq!(headings(first), DRONE_FIRST_ROW, "the row above");
     for ((_, _, last), (heading, below, _)) in first.iter().zip(&rows[second]) {
@@ -492,12 +492,12 @@ fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
     }
 }
 
-/// Drone's top fields, which stand on a line of their own above its columns.
-const DRONE_TOP: [&str; 3] = ["Mode", "Glide", "DroneGate"];
+/// Drone's top field, which stands on a line of its own above its columns.
+const DRONE_TOP: [&str; 1] = ["Glide"];
 
-/// Drone's Mode, Glide and DroneGate stand on their own line above OSCILLATORS, SWARM and DIRT, never beside them (3718 A).
+/// Drone's Glide stands on its own line above OSCILLATORS, SWARM and DIRT, never beside them (3718 A).
 #[test]
-fn drones_top_fields_stand_on_their_own_line_above_its_columns() {
+fn drones_glide_stands_on_its_own_line_above_its_columns() {
     let reader = on_drone();
     let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
     let labels = |group: &UiColumnGroupDescription| -> Vec<String> {
@@ -506,13 +506,13 @@ fn drones_top_fields_stand_on_their_own_line_above_its_columns() {
     };
     let top =
         groups.iter().position(|group| labels(group).iter().any(|label| label == DRONE_TOP[0]));
-    let top = top.expect("the Drone shows its Mode");
-    assert_eq!(labels(&groups[top]), DRONE_TOP, "the top fields stand alone on their line");
+    let top = top.expect("the Drone shows its Glide");
+    assert_eq!(labels(&groups[top]), DRONE_TOP, "Glide stands alone on its line");
     let below = groups
         .get(top + 1)
         .map(|group| group.columns.iter().filter_map(|column| column.heading.clone()));
     let below: Vec<String> = below.map(Iterator::collect).unwrap_or_default();
-    assert_eq!(below, DRONE_FIRST_ROW, "the first row of columns stands under them");
+    assert_eq!(below, DRONE_FIRST_ROW, "the first row of columns stands under it");
 }
 
 /// A key pressed on a field until its value stops changing: the value it stops at.

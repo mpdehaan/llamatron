@@ -30,8 +30,16 @@ use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
 use crate::dsp::smoother::{GlidingValue, SETTLED};
 use crate::dsp::HALF;
 use crate::registry::{self, Registered};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::synth::sound::PartType;
-use crate::Part;
+use crate::{MatrixOffers, Part};
+
+/// What every type of Amp gives the Mod Matrix: its level to move.
+pub(crate) const OFFERS: MatrixOffers = MatrixOffers {
+    sources: &[],
+    destinations: &[DestinationOffer::new(spec::AMP, text::MSG_LEVEL_OFFER, Destination::Amp)],
+};
 
 /// The kinds of Amp, each a circuit.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

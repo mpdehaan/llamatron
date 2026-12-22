@@ -18,7 +18,7 @@ use llamatron_strings::text::fill;
 pub(crate) use self::settings::{ChipStepDirection, ChipStepsEnvelope};
 pub(crate) use self::sound::*;
 use crate::constants::spec;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// The Chip steps' loudest level, where it starts, and its slowest pace, at whose zero it holds its level.
 const LOUDEST_LEVEL: i64 = 15;
@@ -47,6 +47,6 @@ pub(crate) static LEVEL_DIRECTION: Setting<ChoiceKind<ChipStepDirection>> = Sett
 pub(crate) static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,
     shown_name: text::MSG_CHIP_STEPS_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

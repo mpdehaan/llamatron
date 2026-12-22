@@ -65,7 +65,7 @@ use crate::registry::{self, Registered};
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::sound::PartType;
 use crate::synth::text::MSG_PART_HEADINGS;
-use crate::{Part, PartConfig};
+use crate::{MatrixOffers, Part, PartConfig};
 
 /// Concert A, the pitch every tuning is equal tempered from, as a MIDI number and in hertz.
 pub(crate) const MIDDLE_A: f64 = 69.0;
@@ -139,8 +139,8 @@ pub struct OscillatorState {
     /// Oh3's coupling into its filter, a one-pole high-pass, made as its note begins, or the first time the voice plays
     /// Oh3, where a note began on another oscillator type and its sound changed to Oh3 while it sounded.
     pub(crate) coupling: Option<OnePoleHighpass>,
-    /// Asheville: each oscillator's last value, which the Mod Matrix's Osc 1 to Osc 3 sources read; its noise's state;
-    /// the mixer's last output, which Feedback loops back; and when the note began after the instrument started, with
+    /// Each oscillator's last value, which the Mod Matrix's Osc 1 to Osc 3 sources read, where the type plays its
+    /// oscillators one by one. Asheville: its noise's state; the mixer's last output, which Feedback loops back; and when the note began after the instrument started, with
     /// the voice's own random number, from which each oscillator's drift is its own.
     pub sides: [f64; OWN_OSCILLATORS],
     pub(crate) noise_state: u64,
@@ -331,6 +331,16 @@ impl Polyphony {
     }
 }
 
+/// How many oscillators a voice of a type has, as its page shows them: one, which the Mod Matrix reads and moves as Osc 1
+/// and as all there are; or several, of which the type itself offers those it plays one by one. A drum's and a kit's
+/// hits have none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OscillatorCount {
+    None,
+    One,
+    Several,
+}
+
 /// Where a type sounds best: Speech's says words, its notes each a line. Only an instrument of one drum offers those
 /// for drums, only a kit offers kits, and neither offers any other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -351,7 +361,7 @@ impl Suitability {
 }
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, the notes it is made for, whether its aliasing and whether its tracking is its own sound,
+/// how many oscillators its voice has, where it sounds best, the notes it is made for, whether its aliasing and whether its tracking is its own sound,
 /// whether it offers Glide, its part config: the whole sound an instrument starts with when it plays the type, for the
 /// first type of a family, and for any other what it starts on over its family's, such as its own Voices; and its gain
 /// in decibels, which brings it at its defaults to the loudness of the General MIDI piano playing the same notes (the
@@ -363,6 +373,7 @@ pub struct OscillatorEntry {
     pub(crate) tuning: fn(&Data) -> f64,
     pub(crate) editor: SavedObjectAccess,
     pub plays: Polyphony,
+    pub count: OscillatorCount,
     pub range: Suitability,
     /// The notes the type is made for, by MIDI number, which its guide page gives as its suggested range; notes
     /// outside it play as well. None for a drum's or a kit's, which play hits, and for Speech's, whose notes sound only
@@ -422,6 +433,16 @@ impl Registered for OscillatorEntry {
 
     fn shown_name(&self) -> &'static str {
         self.part.shown_name
+    }
+
+    /// What every voice offers, its one oscillator beside it where it has one, and what the type offers of its own.
+    fn offers(&self) -> Vec<MatrixOffers> {
+        let of_voice: &[MatrixOffers] = match self.count {
+            OscillatorCount::None => &[],
+            OscillatorCount::One => &[offers::EVERY_VOICE, offers::ONE_OSCILLATOR],
+            OscillatorCount::Several => &[offers::EVERY_VOICE],
+        };
+        of_voice.iter().copied().chain([self.part.offers]).collect()
     }
 
     fn editor(&self) -> Option<SavedObjectAccess> {
@@ -550,7 +571,7 @@ pub struct OscillatorModulation {
     pub pitch: f64,
     pub width: f64,
     pub interval: f64,
-    /// What the Mod Matrix moves each of Asheville's oscillators alone by: its pitch in semitones, its Detune and Fine
+    /// What the Mod Matrix moves one oscillator alone by, where the type plays them one by one: its pitch in semitones, its Detune and Fine
     /// with it, and its pulse width.
     pub osc_pitch: [f64; OWN_OSCILLATORS],
     pub osc_width: [f64; OWN_OSCILLATORS],
@@ -603,20 +624,6 @@ pub(crate) mod type_move {
     pub(crate) const BREATH: usize = 4;
     pub(crate) const CLOCK: usize = 5;
     pub(crate) const WIDTH: usize = 6;
-    /// Drone's gauges.
-    pub(crate) const DRONE_DETUNE: usize = 0;
-    pub(crate) const DRONE_BALANCE: usize = 1;
-    pub(crate) const DRONE_PULL: usize = 2;
-    pub(crate) const DRONE_DIRT: usize = 3;
-    pub(crate) const DRONE_FREQ: usize = 4;
-    pub(crate) const DRONE_RESO: usize = 5;
-    pub(crate) const DRONE_HOWL: usize = 6;
-    pub(crate) const DRONE_ENV_AMOUNT: usize = 7;
-    pub(crate) const DRONE_SUB_LEVEL: usize = 8;
-    pub(crate) const DRONE_SWEEP: usize = 9;
-    pub(crate) const DRONE_PULSE_AMOUNT: usize = 10;
-    pub(crate) const DRONE_SLIDE: usize = 11;
-    pub(crate) const DRONE_WANDER: usize = 12;
     /// Growl's gauges.
     pub(crate) const GROWL_DETUNE: usize = 0;
     pub(crate) const GROWL_FM: usize = 1;
@@ -625,7 +632,8 @@ pub(crate) mod type_move {
     pub(crate) const GROWL_NOISE: usize = 4;
     pub(crate) const GROWL_UNEVEN: usize = 5;
     pub(crate) const GROWL_DRIFT: usize = 6;
-    pub(crate) const COUNT: usize = 13;
+    /// As many as Drone's gauges, the most a type moves, each at its place in `drone::gauges::DroneGauge`.
+    pub(crate) const COUNT: usize = super::drone::MATRIX_GAUGES;
     /// The Organ's drawbars, 16' to 1'.
     pub(crate) const DRAWBARS: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 }
@@ -675,17 +683,22 @@ impl CompiledOscillators {
         self.retune(state, pitch, Sweep::Restarts);
     }
 
-    /// Glide each setting that moves from where the oscillators an edit replaces had it, with as much of that edit's
-    /// move left: each of Basic's oscillators' Level, where both are Basic.
+    /// Glide what moves from where the oscillators an edit replaces had it, with as much of that edit's move left: each
+    /// of Basic's oscillators' Level, where both are Basic, and Drone's whole sound, where both are Drone.
     pub fn glide_from(&mut self, old: &CompiledOscillators, left: f64) {
-        if let (
-            CompiledOscillators::Basic { partials },
-            CompiledOscillators::Basic { partials: old_partials },
-        ) = (self, old)
-        {
-            for (partial, was) in partials.iter_mut().zip(old_partials) {
-                partial.level.glide_from(was.level, left);
+        match (self, old) {
+            (
+                CompiledOscillators::Basic { partials },
+                CompiledOscillators::Basic { partials: old_partials },
+            ) => {
+                for (partial, was) in partials.iter_mut().zip(old_partials) {
+                    partial.level.glide_from(was.level, left);
+                }
             }
+            (CompiledOscillators::Drone(drone), CompiledOscillators::Drone(old)) => {
+                drone.glide_from(old, left);
+            }
+            _ => {}
         }
     }
 
@@ -695,8 +708,10 @@ impl CompiledOscillators {
     pub fn carry(&self, state: &mut OscillatorState, from: &CompiledOscillators, pitch: f64) {
         state.speeds_for = f64::NAN;
         self.carry_register(state, from, pitch);
-        if let CompiledOscillators::Growl(growl) = self {
-            growl.carry(state);
+        match self {
+            CompiledOscillators::Growl(growl) => growl.carry(state),
+            CompiledOscillators::Drone(drone) => drone.carry(state),
+            _ => {}
         }
     }
 
@@ -790,9 +805,9 @@ impl CompiledOscillators {
     }
 
     /// Whether notes that touch, one starting within a short time of the last's end, are one held note, the pitch moving
-    /// to the new note's (Drone's DroneGate).
+    /// to the new note's (Drone).
     pub fn joins_notes(&self) -> bool {
-        matches!(self, CompiledOscillators::Drone(drone) if drone.joins_notes())
+        matches!(self, CompiledOscillators::Drone(_))
     }
 
     /// Whether a voice plays the keys the instrument holds down (`OscillatorModulation::keys`), going on while any is

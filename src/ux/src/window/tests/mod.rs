@@ -8,6 +8,7 @@ mod arrange_deleting;
 mod artwork;
 mod deleting;
 mod dialog_keys;
+mod dropped_routes;
 mod effect_slots;
 mod export_questions;
 mod exporting;

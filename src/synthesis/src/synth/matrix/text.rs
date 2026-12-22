@@ -30,12 +30,6 @@ pub(crate) const MSG_SHORT_AMOUNT: &str = "Amount";
 pub(crate) const MSG_NONE: &str = "(none)";
 /// What a Modulators slot's type offers, after the slot's name, such as Mod 1 / Rate.
 pub(crate) const MSG_SLOT_OFFER: &str = "Mod {number} / {name}";
-/// What every instrument offers to read and to move.
-pub(crate) const MSG_ENV1: &str = "Env 1";
-pub(crate) const MSG_ENV2: &str = "Env 2";
-pub(crate) const MSG_ENV3: &str = "Env 3";
+/// What every note offers to read, whatever the instrument's parts.
 pub(crate) const MSG_VELOCITY: &str = "Velocity";
 pub(crate) const MSG_RANDOM: &str = "Per Note S&H";
-pub(crate) const MSG_CUTOFF: &str = "Filter / Cutoff";
-pub(crate) const MSG_RESONANCE: &str = "Filter / Resonance";
-pub(crate) const MSG_AMP: &str = "Amp / Level";

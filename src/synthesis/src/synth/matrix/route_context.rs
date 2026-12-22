@@ -10,49 +10,19 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, named, synths};
 
-use super::offered::{destination_names, source_names, OfferPlace, OfferTable};
+use super::offered::{destination_names, source_names, OfferTable};
 use super::settings::MatrixRoute;
 use super::{control_named, control_word, DEFAULT_CONTROL, DESTINATION, SOURCE, SOURCES_ONLY, VIA};
 use crate::constants::spec;
-use crate::effects::{self, EFFECT_BLOCKS};
 use crate::registry;
-use crate::synth::sound::block::{EffectBlock, EFFECT};
 use crate::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
 use crate::synth::sound::{order_by_name, SynthSound, ENVELOPE_PARTS};
-use crate::synth::{envelopes, modulators, oscillators};
-
-/// The names that every type of a part gives the Mod Matrix, and those that the sound's current types give.
-#[derive(Default)]
-struct PartNames {
-    of_all_types: Vec<String>,
-    of_current_types: Vec<String>,
-}
-
-impl PartNames {
-    /// Adds the names a type gives, the sound's current type's or another's.
-    fn add(&mut self, names: Vec<String>, is_current: bool) {
-        let offered = if is_current { names.clone() } else { Vec::new() };
-        self.add_offered(names, offered);
-    }
-
-    /// Adds every name a type gives, and those of them the sound offers as its part stands, none for a type it does
-    /// not hold.
-    fn add_offered(&mut self, names: Vec<String>, offered: Vec<String>) {
-        self.of_current_types.extend(offered);
-        self.of_all_types.extend(names);
-    }
-
-    /// Whether a name is one no type gives, or one the sound's current types give.
-    fn allows(&self, name: &str) -> bool {
-        let named = |names: &[String]| names.iter().any(|given| given == name);
-        !named(&self.of_all_types) || named(&self.of_current_types)
-    }
-}
+use crate::synth::{envelopes, modulators};
 
 /// Where a route stands in its sound.
 pub struct RouteContext {
-    oscillators: PartNames,
-    slots: PartNames,
+    /// What the sound's parts offer a route, as their settings stand.
+    offers: OfferTable,
     /// Each Modulators slot's type, by its name.
     slot_types: Vec<String>,
     /// Each envelope's type, by its name, where it has one.
@@ -68,58 +38,26 @@ struct SlotType<'a> {
 impl RouteContext {
     /// Where a route of a sound stands.
     pub(crate) fn of(sound: &SynthSound) -> RouteContext {
-        let mut around = RouteContext {
-            oscillators: PartNames::default(),
-            slots: PartNames::default(),
-            slot_types: Vec::new(),
-            envelope_types: ENVELOPE_PARTS
-                .iter()
-                .map(|part| (*part, envelope_type(sound, part)))
-                .collect(),
-        };
-        let held_oscillators = sound.part_type(spec::OSCILLATORS);
-        let held_part = sound.part(spec::OSCILLATORS);
-        for entry in oscillators::REGISTRY {
-            let offers = &entry.part.offers;
-            let names = OfferTable::spelled(offers, OfferPlace::Whole).words();
-            let offered = if entry.name == held_oscillators {
-                OfferTable::spelled_for(offers, OfferPlace::Whole, &held_part).words()
-            } else {
-                Vec::new()
-            };
-            around.oscillators.add_offered(names, offered);
-        }
-        for number in 1..=modulators::LFO_COUNT {
+        let slot_type = |number| {
             let held = sound.list_item::<ModulatorSlot>(number).get(&MODULATOR);
-            for entry in modulators::REGISTRY {
-                let part = entry.part;
-                let names = OfferTable::spelled(&part.offers, OfferPlace::Slot(number)).words();
-                around.slots.add(names, part.name == held);
-            }
-            let shown = registry::part(modulators::REGISTRY, &held)
-                .map_or(held.clone(), |part| part.shown_name.to_string());
-            around.slot_types.push(shown);
+            let shown = registry::part(modulators::REGISTRY, &held).map(|part| part.shown_name);
+            shown.map_or(held, str::to_string)
+        };
+        let envelope_type = |part: &'static str| (part, envelope_type(sound, part));
+        RouteContext {
+            offers: sound.offers_as_set(),
+            slot_types: (1..=modulators::LFO_COUNT).map(slot_type).collect(),
+            envelope_types: ENVELOPE_PARTS.into_iter().map(envelope_type).collect(),
         }
-        for number in 1..=EFFECT_BLOCKS {
-            let held = sound.list_item::<EffectBlock>(number).get(&EFFECT);
-            for entry in effects::REGISTRY {
-                let names = OfferTable::spelled(&entry.offers, OfferPlace::Block(number)).words();
-                around.slots.add(names, entry.name == held);
-            }
-        }
-        around
     }
 
-    /// Whether a route offers a name: the one it holds, or one the sound's parts give.
-    fn offers(&self, name: &str, current: &str) -> bool {
-        name == current || (self.slots.allows(name) && self.oscillators.allows(name))
-    }
-
-    /// The sources a route offers where it holds one, but those it may not read there, and a MIDI CC (the one it
-    /// reads, else the CC it starts on), by name.
+    /// The sources a route offers where it holds one (none, the one it holds and those the sound's parts offer), but
+    /// those it may not read there, and a MIDI CC (the one it reads, else the CC it starts on), by name.
     fn sources(&self, current: &str, unread: &[&str]) -> Vec<LabeledChoice> {
-        let offered =
-            |(word, _): &&(&str, &str)| self.offers(word, current) && !unread.contains(word);
+        let offered = |(word, _): &&(&str, &str)| {
+            let is_offered = [spec::NONE, current].contains(word) || self.offers.has_source(word);
+            is_offered && !unread.contains(word)
+        };
         let listed = source_names().iter().filter(offered);
         let mut choices: Vec<LabeledChoice> =
             listed.map(|(word, name)| self.choice(word, name)).collect();
@@ -171,10 +109,15 @@ pub(super) fn vias(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledCho
     around.sources(&route.get(&VIA), &SOURCES_ONLY)
 }
 
-/// The destinations a route offers, by name.
+/// The destinations a route offers, by name: none, the one it holds and those the sound's parts offer, but any
+/// named as the one it holds is, so that no name stands twice.
 pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledChoice> {
     let current = route.get(&DESTINATION);
-    let offered = |(word, _): &&(&str, &str)| around.offers(word, current);
+    let held = lookup(destination_names(), &current);
+    let offered = |(word, name): &&(&str, &str)| {
+        let is_listed = around.offers.has_destination(word) && Some(name) != held;
+        [spec::NONE, current].contains(word) || is_listed
+    };
     let listed = destination_names().iter().filter(offered);
     by_name(listed.map(|(word, name)| around.choice(word, name)).collect())
 }
@@ -211,15 +154,14 @@ mod tests {
     /// each Mode's own gauges; Size, offered by both, stands in both.
     #[test]
     fn speech_offers_each_modes_own_gauges_only_in_that_mode() {
-        let nothing_held = "";
-        let (toy, computer) =
-            (RouteContext::of(&speech_in(spec::TOY)), RouteContext::of(&speech_in(spec::COMPUTER)));
+        let offered_in = |mode| RouteContext::of(&speech_in(mode)).offers;
+        let (toy, computer) = (offered_in(spec::TOY), offered_in(spec::COMPUTER));
         for toys_own in [spec::BUZZ, spec::CLOCK] {
-            assert!(toy.offers(toys_own, nothing_held), "Toy offers {toys_own}");
-            assert!(!computer.offers(toys_own, nothing_held), "the Computer offers no {toys_own}");
+            assert!(toy.has_destination(toys_own), "Toy offers {toys_own}");
+            assert!(!computer.has_destination(toys_own), "the Computer offers no {toys_own}");
         }
-        assert!(computer.offers(spec::WIDTH, nothing_held), "the Computer offers Width");
-        assert!(!toy.offers(spec::WIDTH, nothing_held), "Toy offers no Width");
-        assert!(toy.offers(spec::SIZE, nothing_held) && computer.offers(spec::SIZE, nothing_held));
+        assert!(computer.has_destination(spec::WIDTH), "the Computer offers Width");
+        assert!(!toy.has_destination(spec::WIDTH), "Toy offers no Width");
+        assert!(toy.has_destination(spec::SIZE) && computer.has_destination(spec::SIZE));
     }
 }

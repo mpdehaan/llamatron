@@ -19,8 +19,8 @@ use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
 use super::{
-    built, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, Suitability,
-    Tracking, FOOTAGES,
+    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking, FOOTAGES,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
@@ -115,7 +115,7 @@ pub(crate) static FEEDBACK: Setting<WholeKind> =
 pub static ASHEVILLE: Part = Part {
     name: spec::ASHEVILLE,
     shown_name: text::MSG_ASHEVILLE_NAME,
-    // Each of the three oscillators, to read and to move, in place of one oscillator's.
+    // The pulse width of all three oscillators, and each of the three to read and to move alone.
     offers: MatrixOffers {
         sources: &[
             SourceOffer::new(spec::OSC1, shared::MSG_OSC1_OFFER, Source::Osc(0)),
@@ -123,46 +123,23 @@ pub static ASHEVILLE: Part = Part {
             SourceOffer::new(spec::OSC3, text::MSG_OSC3_OFFER, Source::Osc(2)),
         ],
         destinations: &[
-            DestinationOffer::new(
-                spec::OSC1_PITCH,
-                shared::MSG_OSC1_PITCH_OFFER,
-                Destination::OscPitch(0),
-            ),
+            offers::PULSE_WIDTH,
+            offers::OSC1_PITCH,
             DestinationOffer::new(
                 spec::OSC1_PULSE_WIDTH,
-                text::MSG_OSC1_PULSE_WIDTH_OFFER,
+                shared::MSG_OSC1_PULSE_WIDTH_OFFER,
                 Destination::OscWidth(0),
             ),
-            DestinationOffer::new(
-                spec::OSC1_DETUNE,
-                text::MSG_OSC1_DETUNE_OFFER,
-                Destination::OscDetune(0),
-            ),
-            DestinationOffer::new(
-                spec::OSC1_FINE,
-                text::MSG_OSC1_FINE_OFFER,
-                Destination::OscFine(0),
-            ),
-            DestinationOffer::new(
-                spec::OSC2_PITCH,
-                shared::MSG_OSC2_PITCH_OFFER,
-                Destination::OscPitch(1),
-            ),
+            offers::OSC1_DETUNE,
+            offers::OSC1_FINE,
+            offers::OSC2_PITCH,
             DestinationOffer::new(
                 spec::OSC2_PULSE_WIDTH,
                 text::MSG_OSC2_PULSE_WIDTH_OFFER,
                 Destination::OscWidth(1),
             ),
-            DestinationOffer::new(
-                spec::OSC2_DETUNE,
-                text::MSG_OSC2_DETUNE_OFFER,
-                Destination::OscDetune(1),
-            ),
-            DestinationOffer::new(
-                spec::OSC2_FINE,
-                text::MSG_OSC2_FINE_OFFER,
-                Destination::OscFine(1),
-            ),
+            offers::OSC2_DETUNE,
+            offers::OSC2_FINE,
             DestinationOffer::new(
                 spec::OSC3_PITCH,
                 text::MSG_OSC3_PITCH_OFFER,
@@ -198,6 +175,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::AshevilleOscillators>,
     editor: SavedObjectAccess::of::<settings::AshevilleOscillators>(),
     plays: Polyphony::OneVoice,
+    count: OscillatorCount::Several,
     range: Suitability::Any,
     suggested_range: Some(0..=127),
     aliasing: Aliasing::Avoided,

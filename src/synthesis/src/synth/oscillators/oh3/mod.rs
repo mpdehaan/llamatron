@@ -16,10 +16,11 @@ use llamatron_strings::marks;
 use self::settings::AcidWave;
 pub(crate) use self::sound::*;
 use super::{
-    built, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, Suitability, Tracking,
+    built, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony, Suitability,
+    Tracking,
 };
 use crate::constants::spec;
-use crate::{declared, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// How far the Tuning reaches either way, in half steps: an octave.
 const MOST_TUNING: i64 = 12;
@@ -40,7 +41,7 @@ pub(crate) static TUNING: Setting<WholeKind> = declared::bounded(
 pub(crate) static ACID: Part = Part {
     name: spec::OH3,
     shown_name: text::MSG_ACID_NAME,
-    offers: super::offers::ONE_OSCILLATOR,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -51,6 +52,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::Oh3Oscillators>,
     editor: SavedObjectAccess::of::<settings::Oh3Oscillators>(),
     plays: Polyphony::OneVoice,
+    count: OscillatorCount::One,
     range: Suitability::Bass,
     suggested_range: Some(0..=127),
     aliasing: Aliasing::Avoided,

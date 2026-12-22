@@ -24,7 +24,6 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::synth::matrix::Source;
-use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
@@ -130,8 +129,8 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
     out
 }
 
-/// The settings tried apart from the rest: a list of steps and how fast it goes, what one note leaves the next, Drone's joining of notes
-/// that touch (`synths/drone.rs`), Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`),
+/// The settings tried apart from the rest: a list of steps and how fast it goes, what one note leaves the next,
+/// Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`),
 /// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), and the drum's knobs,
 /// which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
@@ -139,7 +138,6 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
         (part_type, setting),
         (spec::SID, spec::ARPEGGIO | spec::ARPEGGIO_SPEED | spec::FRAME_RATE)
             | (spec::VACTROL, spec::MEMORY)
-            | (drone::NAME, drone::GATE)
             | (growl::NAME, growl::DUO)
             | (spec::SPEECH, spec::NOTE_TRIGGER)
             | (spec::DRUM, _)
@@ -456,8 +454,8 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
 /// On every engine but the drums whose type offers Glide, a one-voice instrument with Glide on slides into an
 /// overlapping note on the voice it was playing, its pitch moved and nothing struck again: a glided step never restarts
 /// the amp envelope or the filter's. The first note's voice is the one still sounding, at the second note's pitch. A
-/// type that offers no Glide strikes the second note afresh, unless its notes that touch are one held note (Drone's
-/// DroneGate), which takes the voice on too.
+/// type that offers no Glide strikes the second note afresh, unless its notes that touch are one held note (Drone's),
+/// which takes the voice on too.
 #[test]
 fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let (first, second) = (PITCH, PITCH + FIFTH);

@@ -11,7 +11,7 @@ it also play.
 | Setting | What it does |
 | --- | --- |
 | Wave | Triangle, Saw, Pulse or Noise. Noise follows the note. |
-| Pulse width | The Pulse's width. Move `Osc / Pulse Width` in the [Mod Matrix](../MOD_MATRIX.md) to sweep it. |
+| Pulse width | The Pulse's width. Move `Osc (All) / Pulse Width` in the [Mod Matrix](../MOD_MATRIX.md) to sweep it. |
 | Ring | Adds a bell-like clang from a second oscillator. It is off by default. The chip rings the Triangle alone, and SID rings every wave. |
 | Sync | Makes a tearing lead. The note keeps its pitch, and Interval moves the bright peak. It is off by default. |
 | Interval | How far the second oscillator is from the note. Move `Osc / Interval` in the Mod Matrix to sweep it. |

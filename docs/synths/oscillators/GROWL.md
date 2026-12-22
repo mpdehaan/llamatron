@@ -51,6 +51,7 @@ its parts afresh. None of these has a setting.
 Glide acts on Osc 1 alone. Osc 2 moves to each new note at once. Glide is
 described in [Voice Settings](../OSCILLATORS.md#voice-settings).
 
-The [Mod Matrix](../MOD_MATRIX.md) can move Osc / Detune, Osc / FM,
-Osc / Level 1, Osc / Level 2, Osc / Noise, Osc / Uneven and Osc / Drift, and
-each oscillator's pitch.
+The [Mod Matrix](../MOD_MATRIX.md) can move the pitch and tuning of both
+oscillators together or of either alone, `Osc 1 / Level`, `Osc 2 / Level`,
+`Osc / FM`, `Osc / Noise`, `Osc / Uneven` and `Osc / Drift`. `Osc 2 / Detune`
+moves the Detune setting.

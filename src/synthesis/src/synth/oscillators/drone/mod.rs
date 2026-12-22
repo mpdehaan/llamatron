@@ -1,13 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone: one held voice that keeps moving by itself, a ring of two to six oscillators, roughened each cycle and Osc 2
-//! bending Osc 1, pulling on each other through an overdriven band-pass that a slow saw and a pulse sweep, a howl at the band's frequency, a clean low-pass a
-//! free-running envelope opens and closes, a sub, and a slow wander (`../llamatron_designs/notes/synthesis/DRONE.md`).
+//! Drone: one held voice that keeps moving by itself, a ring of two to six oscillators, roughened each cycle, bending
+//! each other's pitches and pulling on each other, through an overdriven band-pass of one peak or two that a slow sweep,
+//! pulses and Evolve move, a howl at the band's frequency, a clean low-pass a free-running envelope opens and closes, a
+//! sub, and a slow drift of everything (`../llamatron_designs/notes/synthesis/DRONE.md`).
 
+mod band;
 pub mod constants;
 mod dirt;
 mod drift;
+mod edit_fade;
+mod gauges;
 mod motion;
 pub(crate) mod settings;
 mod sound;
@@ -16,22 +20,21 @@ pub(crate) mod text;
 
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
-use self::settings::{
-    DroneBand, DroneDirt, DroneMode, DroneTuning, DroneWave, PulseMultiple, SubOctaves,
-};
-pub(crate) use self::sound::*;
+pub(crate) use self::edit_fade::{Drone, DroneState};
+use self::gauges::DroneGauge;
+pub(crate) use self::gauges::MATRIX_GAUGES;
+use self::settings::{DroneAccent, DroneBand, DroneDirt, DroneTuning, SubOctaves};
 use super::{
-    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
-use crate::synth::matrix::offered::DestinationOffer;
-use crate::synth::matrix::Destination;
+use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
+use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part, PartConfig, Unit};
 
 /// The longest Glide, in milliseconds, and where it starts.
@@ -48,50 +51,47 @@ const STARTING_SPREAD: i64 = 20;
 /// Freq's ends and start, in hertz.
 pub const FREQ_HERTZ: (i64, i64) = (40, 6_000);
 const STARTING_FREQ: i64 = 350;
-/// Env time's and Speed's ends and starts, in tenths of a second; a Speed of 0 pauses the motion.
+/// Env time's and Speed's ends and starts, in tenths of a second: Speed's longest cycle is ten minutes, and at 0 it
+/// pauses the motion.
 pub(crate) const ENV_TENTHS: (i64, i64) = (3, 450);
 const STARTING_ENV_TENTHS: i64 = 40;
-pub(crate) const SPEED_TENTHS: (i64, i64) = (0, 600);
+pub(crate) const SPEED_TENTHS: (i64, i64) = (0, 6_000);
 const STARTING_SPEED_TENTHS: i64 = 40;
-/// Where each share starts, in percent.
+/// How many pulses fall in a cycle of the sweep at the fewest, the most and the start.
+const PULSE_COUNTS: (i64, i64) = (1, 16);
+const STARTING_PULSES: i64 = 4;
+/// Where each share starts, in percent: Osc 1 a square and Osc 2 a triangle; what bends, bites, talks, evolves and adds
+/// a second peak at none.
+const STARTING_SHAPE1: i64 = 67;
+const STARTING_SHAPE2: i64 = 0;
 const STARTING_BALANCE: i64 = 50;
+const STARTING_TANGLE: i64 = 0;
+const STARTING_LEAN: i64 = 0;
 const STARTING_PULL: i64 = 35;
 const STARTING_RASP: i64 = 20;
-const STARTING_CROSS_MOD: i64 = 0;
 const STARTING_DIRT: i64 = 60;
 const STARTING_RESO: i64 = 55;
 const STARTING_HOWL: i64 = 20;
+const STARTING_SPACING: i64 = 0;
 const STARTING_ENV_AMOUNT: i64 = 50;
-const STARTING_SUB_LEVEL: i64 = 40;
+const STARTING_ENV_LEAN: i64 = 50;
+const STARTING_SUB: i64 = 40;
 const STARTING_SWEEP: i64 = -40;
+const STARTING_SWEEP_SHAPE: i64 = 0;
+const STARTING_EVOLVE: i64 = 0;
+const STARTING_DRIFT: i64 = 35;
 const STARTING_PULSE_AMOUNT: i64 = 50;
-const STARTING_SLIDE: i64 = 25;
-const STARTING_WANDER: i64 = 35;
-const STARTING_PARAMETER_DRIFT: i64 = 35;
+const STARTING_SWELL: i64 = 50;
+const STARTING_BITE: i64 = 0;
+const STARTING_TALK: i64 = 0;
 
-pub(crate) static MODE: Setting<ChoiceKind<DroneMode>> = Setting::new(
-    constants::MODE,
-    crate::synth::text::MSG_MODE,
-    ChoiceKind::named(text::MSG_MODE_NAMES),
-)
-.defaulting_to(DroneMode::Drone);
 pub(crate) static GLIDE: Setting<WholeKind> =
     declared::milliseconds(constants::GLIDE, text::MSG_GLIDE, (0, LONGEST_GLIDE_MS))
         .defaulting_to(STARTING_GLIDE_MS);
-pub(crate) static GATE: Setting<FlagKind> =
-    Setting::new(constants::GATE, text::MSG_GATE, FlagKind).defaulting_to(true);
-pub(crate) static OSC1_WAVE: Setting<ChoiceKind<DroneWave>> = Setting::new(
-    constants::OSC1_WAVE,
-    text::MSG_OSC1_WAVE,
-    ChoiceKind::named(text::MSG_WAVE_NAMES),
-)
-.defaulting_to(DroneWave::Square);
-pub(crate) static OSC2_WAVE: Setting<ChoiceKind<DroneWave>> = Setting::new(
-    constants::OSC2_WAVE,
-    text::MSG_OSC2_WAVE,
-    ChoiceKind::named(text::MSG_WAVE_NAMES),
-)
-.defaulting_to(DroneWave::Triangle);
+pub(crate) static SHAPE1: Setting<WholeKind> =
+    declared::percent(constants::SHAPE1, text::MSG_SHAPE1, STARTING_SHAPE1);
+pub(crate) static SHAPE2: Setting<WholeKind> =
+    declared::percent(constants::SHAPE2, text::MSG_SHAPE2, STARTING_SHAPE2);
 pub(crate) static INTERVAL: Setting<WholeKind> = declared::bounded(
     constants::INTERVAL,
     text::MSG_INTERVAL,
@@ -108,8 +108,12 @@ pub(crate) static DETUNE: Setting<WholeKind> = declared::bounded(
 .defaulting_to(STARTING_DETUNE);
 pub(crate) static BALANCE: Setting<WholeKind> =
     declared::percent(constants::BALANCE, text::MSG_BALANCE, STARTING_BALANCE);
-pub(crate) static PULL: Setting<WholeKind> =
-    declared::percent(constants::PULL, text::MSG_PULL, STARTING_PULL);
+pub(crate) static TANGLE: Setting<WholeKind> =
+    declared::percent(constants::TANGLE, text::MSG_TANGLE, STARTING_TANGLE);
+pub(crate) static LEAN: Setting<WholeKind> =
+    declared::signed_percent(constants::LEAN, text::MSG_LEAN).defaulting_to(STARTING_LEAN);
+pub(crate) static RASP: Setting<WholeKind> =
+    declared::percent(constants::RASP, text::MSG_RASP, STARTING_RASP);
 pub(crate) static VOICES: Setting<WholeKind> = Setting::new(
     constants::VOICES,
     text::MSG_VOICES,
@@ -126,10 +130,8 @@ pub(crate) static SPREAD: Setting<WholeKind> = declared::bounded(
     text::MSG_SPREAD_CENTS,
 )
 .defaulting_to(STARTING_SPREAD);
-pub(crate) static CROSS_MOD: Setting<WholeKind> =
-    declared::percent(constants::CROSS_MOD, text::MSG_CROSS_MOD, STARTING_CROSS_MOD);
-pub(crate) static RASP: Setting<WholeKind> =
-    declared::percent(constants::RASP, text::MSG_RASP, STARTING_RASP);
+pub(crate) static PULL: Setting<WholeKind> =
+    declared::percent(constants::PULL, text::MSG_PULL, STARTING_PULL);
 pub(crate) static DIRT_TYPE: Setting<ChoiceKind<DroneDirt>> = Setting::new(
     constants::DIRT_TYPE,
     text::MSG_DIRT_TYPE,
@@ -148,39 +150,55 @@ pub(crate) static RESO: Setting<WholeKind> =
     declared::percent(constants::RESO, text::MSG_RESO, STARTING_RESO);
 pub(crate) static HOWL: Setting<WholeKind> =
     declared::percent(constants::HOWL, text::MSG_HOWL, STARTING_HOWL);
+pub(crate) static SPACING: Setting<WholeKind> =
+    declared::percent(constants::SPACING, text::MSG_SPACING, STARTING_SPACING);
 pub(crate) static ENV_TIME: Setting<WholeKind> =
     declared::gauge(constants::ENV_TIME, text::MSG_ENV_TIME, ENV_TENTHS, Unit::TenthSeconds)
         .defaulting_to(STARTING_ENV_TENTHS);
 pub(crate) static ENV_AMOUNT: Setting<WholeKind> =
     declared::percent(constants::ENV_AMOUNT, text::MSG_ENV_AMOUNT, STARTING_ENV_AMOUNT);
-pub(crate) static SUB: Setting<ChoiceKind<SubOctaves>> =
-    Setting::new(constants::SUB, text::MSG_SUB, ChoiceKind::named(text::MSG_SUB_NAMES))
-        .defaulting_to(SubOctaves::One);
-pub(crate) static SUB_LEVEL: Setting<WholeKind> =
-    declared::percent(constants::SUB_LEVEL, text::MSG_SUB_LEVEL, STARTING_SUB_LEVEL);
+pub(crate) static ENV_LEAN: Setting<WholeKind> =
+    declared::percent(constants::ENV_LEAN, text::MSG_ENV_LEAN, STARTING_ENV_LEAN);
+pub(crate) static SUB: Setting<WholeKind> =
+    declared::percent(constants::SUB, text::MSG_SUB, STARTING_SUB);
+pub(crate) static SUB_OCTAVE: Setting<ChoiceKind<SubOctaves>> = Setting::new(
+    constants::SUB_OCTAVE,
+    text::MSG_SUB_OCTAVE,
+    ChoiceKind::named(text::MSG_SUB_OCTAVE_NAMES),
+)
+.defaulting_to(SubOctaves::One);
 pub(crate) static SPEED: Setting<WholeKind> =
     declared::gauge(constants::SPEED, text::MSG_SPEED, SPEED_TENTHS, Unit::TenthSeconds)
         .defaulting_to(STARTING_SPEED_TENTHS);
-pub(crate) static PULSE: Setting<ChoiceKind<PulseMultiple>> =
-    Setting::new(constants::PULSE, text::MSG_PULSE, ChoiceKind::named(text::MSG_PULSE_NAMES))
-        .defaulting_to(PulseMultiple::Four);
 pub(crate) static SWEEP: Setting<WholeKind> =
     declared::signed_percent(constants::SWEEP, text::MSG_SWEEP).defaulting_to(STARTING_SWEEP);
+pub(crate) static SWEEP_SHAPE: Setting<WholeKind> =
+    declared::percent(constants::SWEEP_SHAPE, text::MSG_SWEEP_SHAPE, STARTING_SWEEP_SHAPE);
+pub(crate) static EVOLVE: Setting<WholeKind> =
+    declared::percent(constants::EVOLVE, text::MSG_EVOLVE, STARTING_EVOLVE);
+pub(crate) static DRIFT: Setting<WholeKind> =
+    declared::percent(constants::DRIFT, text::MSG_DRIFT, STARTING_DRIFT);
+pub(crate) static PULSES: Setting<WholeKind> = Setting::new(
+    constants::PULSES,
+    text::MSG_PULSES,
+    WholeKind::between(PULSE_COUNTS.0, PULSE_COUNTS.1),
+)
+.defaulting_to(STARTING_PULSES);
 pub(crate) static PULSE_AMOUNT: Setting<WholeKind> =
     declared::percent(constants::PULSE_AMOUNT, text::MSG_PULSE_AMOUNT, STARTING_PULSE_AMOUNT);
-pub(crate) static SLIDE: Setting<WholeKind> =
-    declared::percent(constants::SLIDE, text::MSG_SLIDE, STARTING_SLIDE);
-pub(crate) static WANDER: Setting<WholeKind> =
-    declared::percent(constants::WANDER, text::MSG_WANDER, STARTING_WANDER);
-pub(crate) static PARAMETER_DRIFT: Setting<WholeKind> = declared::percent(
-    constants::PARAMETER_DRIFT,
-    text::MSG_PARAMETER_DRIFT,
-    STARTING_PARAMETER_DRIFT,
-);
+pub(crate) static SWELL: Setting<WholeKind> =
+    declared::percent(constants::SWELL, text::MSG_SWELL, STARTING_SWELL);
+pub(crate) static BITE: Setting<WholeKind> =
+    declared::percent(constants::BITE, text::MSG_BITE, STARTING_BITE);
+pub(crate) static TALK: Setting<WholeKind> =
+    declared::percent(constants::TALK, text::MSG_TALK, STARTING_TALK);
+pub(crate) static ACCENT: Setting<ChoiceKind<DroneAccent>> =
+    Setting::new(constants::ACCENT, text::MSG_ACCENT, ChoiceKind::named(text::MSG_ACCENT_NAMES))
+        .defaulting_to(DroneAccent::None);
 
-/// What each gauge the Mod Matrix moves is called and where in `OscillatorModulation::of_type` its move lands.
-const fn offer(name: &'static str, label: &'static str, index: usize) -> DestinationOffer {
-    DestinationOffer::new(name, label, Destination::OfType(index))
+/// What each gauge the Mod Matrix moves is called.
+const fn offer(name: &'static str, label: &'static str, gauge: DroneGauge) -> DestinationOffer {
+    DestinationOffer::new(name, label, Destination::OfType(gauge as usize))
 }
 
 /// A new Drone has no filter of the Filter tab's: its own band-pass and low-pass are its filters (SYN-31.12).
@@ -193,26 +211,40 @@ pub static DRONE: Part = Part {
     name: constants::NAME,
     shown_name: text::MSG_DRONE_NAME,
     offers: MatrixOffers {
-        sources: &[offers::OSC],
+        sources: &[SourceOffer::new(spec::OSC1, shared::MSG_OSC1_OFFER, Source::Osc(0))],
         destinations: &[
-            offers::PITCH,
-            offer(constants::DETUNE, text::MSG_DETUNE_OFFER, type_move::DRONE_DETUNE),
-            offer(constants::BALANCE, text::MSG_BALANCE_OFFER, type_move::DRONE_BALANCE),
-            offer(constants::PULL, text::MSG_PULL_OFFER, type_move::DRONE_PULL),
-            offer(constants::DIRT, text::MSG_DIRT_OFFER, type_move::DRONE_DIRT),
-            offer(constants::FREQ, text::MSG_FREQ_OFFER, type_move::DRONE_FREQ),
-            offer(constants::RESO, text::MSG_RESO_OFFER, type_move::DRONE_RESO),
-            offer(constants::HOWL, text::MSG_HOWL_OFFER, type_move::DRONE_HOWL),
-            offer(constants::ENV_AMOUNT, text::MSG_ENV_AMOUNT_OFFER, type_move::DRONE_ENV_AMOUNT),
-            offer(constants::SUB_LEVEL, text::MSG_SUB_LEVEL_OFFER, type_move::DRONE_SUB_LEVEL),
-            offer(constants::SWEEP, text::MSG_SWEEP_OFFER, type_move::DRONE_SWEEP),
-            offer(
-                constants::PULSE_AMOUNT,
-                text::MSG_PULSE_AMOUNT_OFFER,
-                type_move::DRONE_PULSE_AMOUNT,
-            ),
-            offer(constants::SLIDE, text::MSG_SLIDE_OFFER, type_move::DRONE_SLIDE),
-            offer(constants::WANDER, text::MSG_WANDER_OFFER, type_move::DRONE_WANDER),
+            offers::OSC1_PITCH,
+            offers::OSC1_DETUNE,
+            offers::OSC1_FINE,
+            offers::OSC2_PITCH,
+            // The Detune gauge tunes the same oscillator and stands in the pickers for both.
+            offers::OSC2_DETUNE.unlisted(),
+            offers::OSC2_FINE,
+            offer(constants::SHAPE1, text::MSG_SHAPE1_OFFER, DroneGauge::Shape1),
+            offer(constants::SHAPE2, text::MSG_SHAPE2_OFFER, DroneGauge::Shape2),
+            offer(constants::DETUNE, shared::MSG_OSC2_DETUNE_OFFER, DroneGauge::Detune),
+            offer(constants::BALANCE, text::MSG_BALANCE_OFFER, DroneGauge::Balance),
+            offer(constants::TANGLE, text::MSG_TANGLE_OFFER, DroneGauge::Tangle),
+            offer(constants::LEAN, text::MSG_LEAN_OFFER, DroneGauge::Lean),
+            offer(constants::RASP, text::MSG_RASP_OFFER, DroneGauge::Rasp),
+            offer(constants::SPREAD, text::MSG_SPREAD_OFFER, DroneGauge::Spread),
+            offer(constants::PULL, text::MSG_PULL_OFFER, DroneGauge::Pull),
+            offer(constants::DIRT, text::MSG_DIRT_OFFER, DroneGauge::Dirt),
+            offer(constants::FREQ, text::MSG_FREQ_OFFER, DroneGauge::Freq),
+            offer(constants::RESO, text::MSG_RESO_OFFER, DroneGauge::Reso),
+            offer(constants::HOWL, text::MSG_HOWL_OFFER, DroneGauge::Howl),
+            offer(constants::SPACING, text::MSG_SPACING_OFFER, DroneGauge::Spacing),
+            offer(constants::ENV_AMOUNT, text::MSG_ENV_AMOUNT_OFFER, DroneGauge::EnvAmount),
+            offer(constants::ENV_LEAN, text::MSG_ENV_LEAN_OFFER, DroneGauge::EnvLean),
+            offer(constants::SUB, text::MSG_SUB_OFFER, DroneGauge::Sub),
+            offer(constants::SWEEP, text::MSG_SWEEP_OFFER, DroneGauge::Sweep),
+            offer(constants::SWEEP_SHAPE, text::MSG_SWEEP_SHAPE_OFFER, DroneGauge::SweepShape),
+            offer(constants::EVOLVE, text::MSG_EVOLVE_OFFER, DroneGauge::Evolve),
+            offer(constants::DRIFT, text::MSG_DRIFT_OFFER, DroneGauge::Drift),
+            offer(constants::PULSE_AMOUNT, text::MSG_PULSE_AMOUNT_OFFER, DroneGauge::PulseAmount),
+            offer(constants::SWELL, text::MSG_SWELL_OFFER, DroneGauge::Swell),
+            offer(constants::BITE, text::MSG_BITE_OFFER, DroneGauge::Bite),
+            offer(constants::TALK, text::MSG_TALK_OFFER, DroneGauge::Talk),
         ],
     },
     unhooks: &[],
@@ -225,6 +257,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::DroneOscillators>,
     editor: SavedObjectAccess::of::<settings::DroneOscillators>(),
     plays: Polyphony::OneVoice,
+    count: OscillatorCount::Several,
     range: Suitability::Any,
     suggested_range: Some(29..=107),
     // The energy its notes carry under them is the instrument's own sound (8010 A).
@@ -232,5 +265,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
-    gain_decibels: 2.3,
+    gain_decibels: 3.7,
 };

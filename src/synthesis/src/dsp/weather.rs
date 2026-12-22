@@ -29,6 +29,8 @@ const CUBIC_TWO: f64 = 2.0;
 const CUBIC_THREE: f64 = 3.0;
 const CUBIC_FOUR: f64 = 4.0;
 const CUBIC_FIVE: f64 = 5.0;
+/// The furthest the cubic swings past points from -1 to 1: midway between two alike with their neighbors opposite.
+const CUBIC_PEAK: f64 = 1.25;
 
 /// One seed's weather.
 #[derive(Clone, Copy, Debug, Default)]
@@ -49,6 +51,12 @@ impl Weather {
             .map(|(layer, spacing)| self.layer(layer, seconds / spacing))
             .sum();
         sum * SPREAD_SCALE / (LAYER_SECONDS.len() as f64).sqrt() * CUBIC_THREE.sqrt()
+    }
+
+    /// One path alone, from -1 to 1, at a place counted in the points it runs through, each a new draw, so that it heads
+    /// a new way about once a point and never repeats.
+    pub(crate) fn path(self, place: f64) -> f64 {
+        self.layer(0, place) / CUBIC_PEAK
     }
 
     /// One layer at a place counted in its lattice's points, along the cubic through the four points about it.

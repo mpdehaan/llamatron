@@ -47,10 +47,16 @@ use self::vactrol::VactrolEnvelope;
 use crate::constants::{spec, tabs};
 use crate::dsp::smoother::SETTLED;
 use crate::registry::{self, Registered};
+use crate::synth::matrix::offered::SourceOffer;
+use crate::synth::matrix::Source;
 use crate::synth::photocell::{Photocell, Strike};
 use crate::synth::sound::PartType;
 use crate::synth::text as synth_text;
-use crate::{declared, Part};
+use crate::{declared, MatrixOffers, Part};
+
+/// What every type of envelope gives the Mod Matrix: its level to read.
+pub(crate) const OFFERS: MatrixOffers =
+    MatrixOffers { sources: &[SourceOffer::of_part(Source::Envelope(0))], destinations: &[] };
 
 /// A level too quiet to hear, below which an envelope is done.
 pub(crate) const SILENT: f64 = 1e-4;
@@ -191,7 +197,7 @@ pub(crate) fn chip_release(level: f64, state: &mut EnvelopeState, note: NoteTime
 pub const OFF: &str = spec::NONE;
 
 /// An envelope's type, the ADSR where its data names none.
-static ENVELOPE_TYPE: PartType = PartType::playing(spec::ADSR);
+pub(crate) static ENVELOPE_TYPE: PartType = PartType::playing(spec::ADSR);
 
 /// An envelope part from its spec, built by its registry's entry. A type no entry holds is no envelope.
 pub fn compiled(spec: &Data) -> CompiledEnvelope {

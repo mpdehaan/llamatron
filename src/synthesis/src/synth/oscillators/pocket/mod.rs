@@ -20,12 +20,12 @@ use self::settings::WaveShape;
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
 use super::{
-    built, text as shared, tuned, Aliasing, ChipChannel, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, text as shared, tuned, Aliasing, ChipChannel, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::sound::settings::MAX_VOICES;
-use crate::{declared, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
 const SLOWEST_SWEEP_PACE: i64 = 7;
@@ -68,7 +68,7 @@ pub(crate) static SWEEP_STEP: Setting<WholeKind> = declared::bounded(
 pub(crate) static POCKET: Part = Part {
     name: spec::POCKET,
     shown_name: text::MSG_POCKET_NAME,
-    offers: super::offers::ONE_OSCILLATOR,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -79,6 +79,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::PocketOscillators>,
     editor: SavedObjectAccess::of::<settings::PocketOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
+    count: OscillatorCount::One,
     range: Suitability::Any,
     suggested_range: Some(0..=119),
     aliasing: Aliasing::Avoided,

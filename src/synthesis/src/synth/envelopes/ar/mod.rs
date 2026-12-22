@@ -12,7 +12,7 @@ use super::adsr::EnvelopeStages;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
 use super::RELEASE;
 use crate::constants::spec;
-use crate::{MatrixOffers, Part};
+use crate::Part;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Ar;
@@ -25,9 +25,5 @@ impl TwoStageKind for Ar {
 
 pub(crate) type ArEnvelope = TwoStageEnvelope<Ar>;
 
-pub(crate) static AR: Part = Part {
-    name: spec::AR,
-    shown_name: text::MSG_AR_NAME,
-    offers: MatrixOffers::NOTHING,
-    unhooks: &[],
-};
+pub(crate) static AR: Part =
+    Part { name: spec::AR, shown_name: text::MSG_AR_NAME, offers: super::OFFERS, unhooks: &[] };

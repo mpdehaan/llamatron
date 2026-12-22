@@ -20,8 +20,8 @@ use self::settings::{CartChannel, Channel};
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
 use super::{
-    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -67,10 +67,7 @@ pub(crate) static CONSOLE_TONE: Setting<FlagKind> =
 pub(crate) static POWER_CART: Part = Part {
     name: spec::POWER_CART,
     shown_name: text::MSG_POWER_CART_NAME,
-    offers: MatrixOffers {
-        sources: &[offers::OSC],
-        destinations: &[offers::PITCH, offers::DETUNE, offers::FINE],
-    },
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -81,6 +78,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::PowerCartOscillators>,
     editor: SavedObjectAccess::of::<settings::PowerCartOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
+    count: OscillatorCount::One,
     range: Suitability::Any,
     suggested_range: Some(0..=118),
     aliasing: Aliasing::Avoided,

@@ -4,7 +4,7 @@
 //! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the glass (the user,
 //! 2026-12-12): Up and Down first to the next field of the field's own column, and only where the column ends there,
 //! across to the band above or below: to the column at the same place in its row where one stands there, a box and its
-//! further columns counting as one place and arriving in the box's first column (Drone's OSCILLATORS and MOTION,
+//! further columns counting as one place and arriving in the box's first column (Drone's OSCILLATORS and TONE,
 //! whatever their widths), a box's further columns crossing only up, so that Down and then Up come back; else to its
 //! nearest field that overlaps the field across, else
 //! to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
@@ -56,7 +56,7 @@ struct UiFieldBox {
     right: u32,
     line: u32,
     /// The place of its column among its band's columns, a box and its further columns counting as one, as Drone's
-    /// MOTION stands second in its row; none for a field of a header's lines.
+    /// SWEEP stands second in its row; none for a field of a header's lines.
     place: Option<usize>,
     /// Whether it stands in a box's further column, joined to the box's first, where the box's own rows stand.
     is_joined: bool,

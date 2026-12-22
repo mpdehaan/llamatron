@@ -7,17 +7,20 @@
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, named, synths};
 
 use super::text::{MSG_NONE, MSG_SLOT_OFFER};
-use super::{Destination, Source, INSTRUMENT_OFFERS};
+use super::{Destination, Source, NOTE_OFFERS};
 use crate::constants::spec;
 use crate::effects::text::MSG_BLOCK_KNOB;
-use crate::effects::{self, EFFECT_BLOCKS};
-use crate::synth::{modulators, oscillators};
+use crate::registry::Registered;
+use crate::synth::sound::offers::places;
+use crate::synth::sound::{components, ENVELOPE_PARTS};
+use crate::synth::text::MSG_PART_NAMES;
 
-/// A source a part offers: its word, its name, and what it reads. A Modulators slot's word and name follow its
-/// slot's, and what it reads stands in slot 0 until the slot places it.
+/// A source a part offers: its word, its name, and what it reads. An envelope's and a Modulators slot's word and name
+/// follow its place's, and what it reads stands in place 0 until its place is known.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SourceOffer {
     word: &'static str,
@@ -28,6 +31,11 @@ pub(crate) struct SourceOffer {
 impl SourceOffer {
     pub(crate) const fn new(word: &'static str, name: &'static str, reads: Source) -> SourceOffer {
         SourceOffer { word, name, reads }
+    }
+
+    /// The part itself to read, as an envelope or an LFO is, named by its place alone.
+    pub(crate) const fn of_part(reads: Source) -> SourceOffer {
+        SourceOffer::new("", "", reads)
     }
 }
 
@@ -55,12 +63,18 @@ impl DestinationOffer {
         DestinationOffer { offered_by: Some(offered_by), ..self }
     }
 
+    /// The offer, played by a route that names it, as one made under another type does, and left out of the pickers,
+    /// where the type lists another offer of its name.
+    pub(crate) const fn unlisted(self) -> DestinationOffer {
+        self.offered_when(|_| false)
+    }
+
     fn is_offered_by(&self, part: &Data) -> bool {
         self.offered_by.is_none_or(|offered_by| offered_by(part))
     }
 }
 
-/// What a part gives the Mod Matrix to read and to move, beyond what every instrument has.
+/// What a part gives the Mod Matrix to read and to move.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MatrixOffers {
     pub(crate) sources: &'static [SourceOffer],
@@ -68,15 +82,16 @@ pub(crate) struct MatrixOffers {
 }
 
 impl MatrixOffers {
-    /// Nothing beyond what every instrument has.
+    /// Nothing, as an empty filter slot gives.
     pub(crate) const NOTHING: MatrixOffers = MatrixOffers { sources: &[], destinations: &[] };
 }
 
-/// How a kind of part spells what it offers in its place: whole, as an oscillator type does; after a Modulators slot's
-/// word and name; or after an effect block's.
+/// How a kind of part spells what it offers in its place, by its number from 1: whole, as an oscillator type does;
+/// after an envelope's word; after a Modulators slot's word and name; or after an effect block's.
 #[derive(Clone, Copy)]
 pub(crate) enum OfferPlace {
     Whole,
+    Envelope(usize),
     Slot(usize),
     Block(usize),
 }
@@ -86,18 +101,23 @@ impl OfferPlace {
     pub(crate) fn word(self, word: &str) -> String {
         match self {
             OfferPlace::Whole => word.to_string(),
+            OfferPlace::Envelope(number) => format!("{}{word}", ENVELOPE_PARTS[number - 1]),
             OfferPlace::Slot(number) => format!("{}{number}{word}", spec::LFO),
             OfferPlace::Block(number) => format!("{}{number}{word}", spec::FX),
         }
     }
 
-    /// An offer's name in its place, such as Mod 1 / Rate; a slot's own offer is named by the slot.
+    /// An offer's name in its place, such as Mod 1 / Rate; an envelope's and a slot's own offer are named by the place.
     fn name(self, name: &str) -> String {
         let filled = |template: &str, number: usize| {
             named(template, &[(fill::NUMBER, number.into()), (fill::NAME, name.into())])
         };
         match self {
             OfferPlace::Whole => name.to_string(),
+            OfferPlace::Envelope(number) => {
+                let shown = lookup(MSG_PART_NAMES, &ENVELOPE_PARTS[number - 1]);
+                shown.copied().unwrap_or(name).to_string()
+            }
             OfferPlace::Slot(number) if name.is_empty() => filled(synths::MSG_LFO_LABEL, number),
             OfferPlace::Slot(number) => filled(MSG_SLOT_OFFER, number),
             OfferPlace::Block(number) => filled(MSG_BLOCK_KNOB, number),
@@ -118,11 +138,13 @@ impl OfferPlace {
         word.to_string()
     }
 
-    /// The place a slot's or block's offer reads or moves, from 0.
+    /// The place an envelope's, a slot's or a block's offer reads or moves, from 0.
     fn index(self) -> usize {
         match self {
             OfferPlace::Whole => 0,
-            OfferPlace::Slot(number) | OfferPlace::Block(number) => number - 1,
+            OfferPlace::Envelope(number) | OfferPlace::Slot(number) | OfferPlace::Block(number) => {
+                number - 1
+            }
         }
     }
 }
@@ -166,17 +188,34 @@ impl OfferTable {
         table
     }
 
-    /// Every word the table holds, sources and destinations.
-    pub(crate) fn words(self) -> Vec<String> {
-        let sources = self.sources.into_iter().map(|offer| offer.word);
-        sources.chain(self.destinations.into_iter().map(|offer| offer.word)).collect()
+    /// One table of several, what more than one offers, such as every oscillator type's Pitch, standing in it once.
+    pub(crate) fn joined(tables: impl Iterator<Item = OfferTable>) -> OfferTable {
+        let mut joined = OfferTable { sources: Vec::new(), destinations: Vec::new() };
+        for table in tables {
+            add_new(&mut joined.sources, table.sources);
+            add_new(&mut joined.destinations, table.destinations);
+        }
+        joined
     }
 
-    /// Another table's offers whose words this one has not: parts that offer the same, such as every oscillator type's
-    /// Pitch, stand in it once.
-    fn add(&mut self, other: OfferTable) {
-        add_new(&mut self.sources, other.sources);
-        add_new(&mut self.destinations, other.destinations);
+    /// What a source of a word reads, where it holds one.
+    pub(crate) fn source(&self, word: &str) -> Option<Source> {
+        self.sources.iter().find(|offer| offer.word == word).map(|offer| offer.what)
+    }
+
+    /// What a destination of a word moves, where it holds one.
+    pub(crate) fn destination(&self, word: &str) -> Option<Destination> {
+        self.destinations.iter().find(|offer| offer.word == word).map(|offer| offer.what)
+    }
+
+    /// Whether a word names a source it holds.
+    pub(crate) fn has_source(&self, word: &str) -> bool {
+        self.source(word).is_some()
+    }
+
+    /// Whether a word names a destination it holds.
+    pub(crate) fn has_destination(&self, word: &str) -> bool {
+        self.destination(word).is_some()
     }
 }
 
@@ -188,32 +227,24 @@ fn add_new<What>(table: &mut Vec<Offered<What>>, others: Vec<Offered<What>>) {
     }
 }
 
-/// What every instrument has and what every registry's parts offer, each in every place it stands: every oscillator
-/// type, every Modulators slot's types and every effect block's.
-pub(crate) fn offers_in_place() -> Vec<(&'static MatrixOffers, OfferPlace)> {
-    let mut placed = vec![(&INSTRUMENT_OFFERS, OfferPlace::Whole)];
-    placed
-        .extend(oscillators::REGISTRY.iter().map(|entry| (&entry.part.offers, OfferPlace::Whole)));
-    for number in 1..=modulators::LFO_COUNT {
-        let slot = OfferPlace::Slot(number);
-        placed.extend(modulators::REGISTRY.iter().map(|entry| (&entry.part.offers, slot)));
-    }
-    for number in 1..=EFFECT_BLOCKS {
-        let block = OfferPlace::Block(number);
-        placed.extend(effects::REGISTRY.iter().map(|entry| (&entry.offers, block)));
-    }
-    placed
+/// What a note offers and what every component of every registry does, each in every place of a sound it may stand in.
+pub(crate) fn offers_in_place() -> Vec<(MatrixOffers, OfferPlace)> {
+    let of_place = |(slot, at)| {
+        let offers = components(slot).flat_map(Registered::offers);
+        offers.map(move |each| (each, at))
+    };
+    let placed = places().into_iter().flat_map(of_place);
+    [(NOTE_OFFERS, OfferPlace::Whole)].into_iter().chain(placed).collect()
 }
 
-/// The table, walked once.
+/// The table, walked once: a word that two types of oscillators offer for different things, as Osc 1's pitch is one
+/// type's whole pitch and another's one oscillator's, stands for the first type's, so that a voice's routes are compiled
+/// from its own sound's offers.
 pub fn offered() -> &'static OfferTable {
     static OFFERED: OnceLock<OfferTable> = OnceLock::new();
     OFFERED.get_or_init(|| {
-        let mut table = OfferTable { sources: Vec::new(), destinations: Vec::new() };
-        for (offers, at) in offers_in_place() {
-            table.add(OfferTable::spelled(offers, at));
-        }
-        table
+        let placed = offers_in_place();
+        OfferTable::joined(placed.iter().map(|(offers, at)| OfferTable::spelled(offers, *at)))
     })
 }
 
@@ -234,12 +265,12 @@ fn names_of<What>(table: &'static [Offered<What>]) -> Vec<(&'static str, &'stati
     [(spec::NONE, MSG_NONE)].into_iter().chain(offers).collect()
 }
 
-/// What a source of a word reads, where a part offers it.
+/// What a source of a word reads, where a part offers it, for the sources every sound reads alike.
 pub(crate) fn source_named(word: &str) -> Option<Source> {
-    offered().sources.iter().find(|offer| offer.word == word).map(|offer| offer.what)
+    offered().source(word)
 }
 
-/// What a destination of a word moves, where a part offers it.
+/// What a destination of a word moves, where a part offers it, for the destinations every sound moves alike.
 pub(crate) fn destination_named(word: &str) -> Option<Destination> {
-    offered().destinations.iter().find(|offer| offer.word == word).map(|offer| offer.what)
+    offered().destination(word)
 }

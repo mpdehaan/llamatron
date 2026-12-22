@@ -79,7 +79,7 @@ pub(crate) static LFO: Part = Part {
     shown_name: text::MSG_LFO_NAME,
     // The LFO's value to read, and its rate to move.
     offers: MatrixOffers {
-        sources: &[SourceOffer::new(constants::SLOT_ITSELF, text::MSG_SLOT_ITSELF, Source::Lfo(0))],
+        sources: &[SourceOffer::of_part(Source::Lfo(0))],
         destinations: &[DestinationOffer::new(
             constants::RATE,
             text::MSG_RATE_OFFER,

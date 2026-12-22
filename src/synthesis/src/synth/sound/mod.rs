@@ -9,6 +9,7 @@ pub mod block;
 mod kind;
 pub mod list_item;
 pub mod modulator_slot;
+pub(crate) mod offers;
 mod part_types;
 mod played;
 pub mod settings;
@@ -25,6 +26,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 
+use self::block::EFFECT;
 pub use self::kind::{SoundPartKind, SynthSoundKind};
 use self::list_item::SoundListItem;
 use self::part_types::{is_offered, offered_in, part_type_entries};
@@ -35,7 +37,7 @@ use self::settings::{
 };
 use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
-use crate::registry::{self, Registered};
+use crate::registry::Registered;
 use crate::synth::matrix::settings::MatrixRoute;
 use crate::synth::oscillators::kit::Kit;
 use crate::synth::oscillators::{OscillatorEntry, Polyphony, Suitability};
@@ -69,7 +71,7 @@ pub struct SynthSound {
 
 impl SynthSound {
     /// The sound some data holds, a kit listing fewer voices than its slots filled with each missing slot's starting
-    /// voice.
+    /// voice, and a Mod Matrix route that names what no part of the sound has left out.
     pub fn from_data(data: &Data) -> SynthSound {
         let names = <SynthSound as HasLayout<SoundContext>>::names();
         let mut sound = SynthSound { settings: Settings::read(data, names.into_iter()) };
@@ -80,6 +82,7 @@ impl SynthSound {
             oscillators.set(KIT_VOICES, voices);
             sound.put(&OSCILLATORS, Some(oscillators));
         }
+        sound.drop_unoffered_routes();
         sound
     }
 
@@ -240,7 +243,8 @@ impl SynthSound {
 
     /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices, a connection switched on
     /// by hand that the new type switches off is taken out, so that the type switches it off, and a part whose type the
-    /// new one takes off its picker, as a synth's oscillators take Env 1's off, starts again on its own starting type.
+    /// new one takes off its picker, as a synth's oscillators take Env 1's off, starts again on its own starting type;
+    /// and the Mod Matrix routes that name what the sound no longer has leave it.
     pub fn set_part_type(&mut self, part: &str, kind: &str) {
         let offered = self.parts_offered();
         self.set_part(part, self.starting_part(part, kind));
@@ -257,6 +261,7 @@ impl SynthSound {
                 self.set_part_type(other, &self.starting_type(other));
             }
         }
+        self.drop_unoffered_routes();
     }
 
     /// Whether it plays one note at a time: a one-voice type of oscillators, or a type of voices set to one.
@@ -339,6 +344,14 @@ impl SynthSound {
         held.unwrap_or_else(|| Data::Map(Vec::new()))
     }
 
+    /// Replaces the items of one of its lists, those after the last that holds anything left out.
+    fn set_items(&mut self, list: &str, mut items: Vec<Data>) {
+        while items.last().is_some_and(|item| item.as_map().is_none_or(<[_]>::is_empty)) {
+            items.pop();
+        }
+        self.set_part(list, Data::List(items));
+    }
+
     /// The object of an item of one of its lists, such as its second effect block, by its number from 1: an empty one
     /// where it holds none.
     pub fn list_item<I: SoundListItem>(&self, number: usize) -> I {
@@ -351,10 +364,7 @@ impl SynthSound {
         let mut blocks = self.items(spec::EFFECTS);
         blocks.resize(blocks.len().max(one).max(other), Data::Map(Vec::new()));
         blocks.swap(one - 1, other - 1);
-        while blocks.last().is_some_and(|block| block.as_map().is_none_or(<[_]>::is_empty)) {
-            blocks.pop();
-        }
-        self.set_part(spec::EFFECTS, Data::List(blocks));
+        self.set_items(spec::EFFECTS, blocks);
         let routes = self.items(spec::MATRIX);
         if routes.is_empty() {
             return;
@@ -391,24 +401,41 @@ impl HasLayout<SoundContext> for SynthSound {
     }
 }
 
-/// The component of a type a slot of the sound holds, from the slot's kind's registry; None for a type no registry of
-/// the slot holds.
-pub(crate) fn component(slot: &str, kind: &str) -> Option<&'static dyn Registered> {
+/// Every component a slot of the sound may hold, from the slot's kind's registry; none for a word that names no slot.
+pub(crate) fn components(slot: &str) -> Box<dyn Iterator<Item = &'static dyn Registered>> {
     fn of<Kind: Registered>(
         entries: &'static [Kind],
-        kind: &str,
-    ) -> Option<&'static dyn Registered> {
-        Some(registry::entry(entries, kind)?)
+    ) -> Box<dyn Iterator<Item = &'static dyn Registered>> {
+        Box::new(entries.iter().map(|entry| -> &'static dyn Registered { entry }))
     }
     match slot {
-        spec::OSCILLATORS => of(oscillators::REGISTRY, kind),
-        SoundWords::FILTER => of(filters::REGISTRY, kind),
-        spec::AMP => of(amp::REGISTRY, kind),
-        LFOS => of(modulators::REGISTRY, kind),
-        spec::EFFECTS => of(effects::REGISTRY, kind),
-        spec::ENV1 | spec::ENV2 | spec::ENV3 => of(envelopes::REGISTRY, kind),
-        _ => None,
+        spec::OSCILLATORS => of(oscillators::REGISTRY),
+        SoundWords::FILTER => of(filters::REGISTRY),
+        spec::AMP => of(amp::REGISTRY),
+        LFOS => of(modulators::REGISTRY),
+        spec::EFFECTS => of(effects::REGISTRY),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => of(envelopes::REGISTRY),
+        _ => Box::new(std::iter::empty()),
     }
+}
+
+/// The component of a type a slot of the sound holds; None for a type the slot's registry does not hold.
+pub(crate) fn component(slot: &str, kind: &str) -> Option<&'static dyn Registered> {
+    components(slot).find(|component| component.name() == kind)
+}
+
+/// The component a slot of the sound holds, by its part's data: of the type the data names, else the one its kind plays
+/// where it names none.
+fn component_in(slot: &str, part: &Data) -> Option<&'static dyn Registered> {
+    let kind = match slot {
+        spec::OSCILLATORS => oscillators::OSCILLATORS_TYPE.value_in(part),
+        SoundWords::FILTER => filters::FILTER_TYPE.value_in(part),
+        spec::AMP => amp::AMP_TYPE.value_in(part),
+        LFOS => modulators::MODULATOR_TYPE.value_in(part),
+        spec::EFFECTS => EFFECT.value_in(part),
+        _ => envelopes::ENVELOPE_TYPE.value_in(part),
+    };
+    component(slot, &kind)
 }
 
 /// The editor of the object of a type a slot of the sound holds, for the page and for how the sound plays it; None

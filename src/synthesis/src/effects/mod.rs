@@ -148,6 +148,10 @@ impl Registered for EffectEntry {
         self.shown_name
     }
 
+    fn offers(&self) -> Vec<MatrixOffers> {
+        vec![self.offers]
+    }
+
     fn editor(&self) -> Option<SavedObjectAccess> {
         Some(self.editor)
     }

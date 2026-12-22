@@ -16,8 +16,8 @@ use llamatron_core::editing::setting::Setting;
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
 use super::{
-    detuning, offers, text as shared, untuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    detuning, offers, text as shared, untuned, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -49,15 +49,18 @@ pub(crate) static LEVEL: Setting<WholeKind> =
 pub static BASIC: Part = Part {
     name: spec::BASIC,
     shown_name: text::MSG_BASIC_NAME,
-    // One oscillator's sources and destinations, and its Level.
+    // Its pulse's width and its Level, each of all it has and of its one oscillator.
     offers: MatrixOffers {
-        sources: &[offers::OSC],
+        sources: &[],
         destinations: &[
-            offers::PITCH,
             offers::PULSE_WIDTH,
-            offers::DETUNE,
-            offers::FINE,
+            offers::ONE_OSCILLATOR_PULSE_WIDTH,
             DestinationOffer::new(spec::LEVEL, text::MSG_LEVEL_OFFER, Destination::Level),
+            DestinationOffer::new(
+                spec::OSC1_LEVEL,
+                shared::MSG_OSC1_LEVEL_OFFER,
+                Destination::Level,
+            ),
         ],
     },
     unhooks: &[],
@@ -70,6 +73,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: untuned,
     editor: settings::EDITOR,
     plays: Polyphony::Voices(MAX_VOICES),
+    count: OscillatorCount::One,
     range: Suitability::Any,
     suggested_range: Some(0..=120),
     aliasing: Aliasing::Avoided,

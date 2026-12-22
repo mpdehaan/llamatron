@@ -19,10 +19,10 @@ use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FRO
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
-    self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENVELOPE_COUNT,
+    self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use llamatron_synthesis::synth::filters::CompiledFilter;
-use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
+use llamatron_synthesis::synth::matrix::{self, Source};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
@@ -79,8 +79,8 @@ pub(super) fn modular(
         oscillators::tuning_cents(&oscillators) + percussion_cents(tuned_from, &oscillator);
     let envelope = |part: &str| envelopes::compiled(&sound.part(part));
     let filter = CompiledFilter::compiled(&sound.part(SoundWords::FILTER), rate);
-    let matrix = ModMatrix::compiled(&sound.items(MATRIX));
-    let matrix_reads_env2 = matrix.uses(Source::Env2);
+    let matrix = sound.mod_matrix();
+    let matrix_reads_env2 = matrix.uses(Source::Envelope(ENV2_PLACE));
     let snail_reads = matrix.snail_outputs_read();
     let env2_to_filter = !sound.get(&DISCONNECT_FILTER);
     // Env2 sweeps the cutoff only through an Env amount; without one, nothing hears it, and its level is never worked
@@ -102,7 +102,7 @@ pub(super) fn modular(
         snail_reads,
         noted_weights: [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
         noted_knobs: UNMOVED,
-        reads_env3: matrix.uses(Source::Env3),
+        reads_env3: matrix.uses(Source::Envelope(ENV3_PLACE)),
         tuning_cents,
         filter,
         amp: amp::compiled(&sound.part(AMP)),

@@ -20,7 +20,7 @@ use self::settings::{Percussion, PercussionDecay, PercussionHarmonic, Percussion
 pub use self::sound::KeysDown;
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
+    built, tuned, type_move, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony,
     Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
@@ -110,7 +110,6 @@ pub static ORGAN: Part = Part {
     offers: MatrixOffers {
         sources: &[],
         destinations: &[
-            offers::PITCH,
             drawbar_offer(0),
             drawbar_offer(1),
             drawbar_offer(2),
@@ -132,6 +131,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::OrganOscillators>,
     editor: SavedObjectAccess::of::<settings::OrganOscillators>(),
     plays: Polyphony::Keys,
+    count: OscillatorCount::Several,
     range: Suitability::Chords,
     suggested_range: Some(0..=119),
     aliasing: Aliasing::Avoided,

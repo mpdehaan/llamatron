@@ -40,7 +40,8 @@ Each oscillator has these settings:
 | Drift | 0% to 100% | How much the oscillators wander from their tuning |
 | Feedback | on or off, 0% to 100% | Feeds the mixer back into itself, for growl |
 
-For vibrato, set Osc 3's Range to LO, turn it off, and route it to pitch in
-the Mod Matrix. For FM, route Osc 2 to Osc 1's pitch or to the cutoff.
+For vibrato, set Osc 3's Range to LO, turn it off, and route it to
+`Osc (All) / Pitch` in the Mod Matrix. For FM, route Osc 2 to `Osc 1 / Pitch` or
+to the cutoff.
 
 Glide is described in [Voice Settings](../OSCILLATORS.md#voice-settings).

@@ -4,6 +4,8 @@
 //! What a set file opens as where it holds a value that cannot be used: each small set in `data/opening/` named here
 //! holds one, and opens with the nearest value its setting allows, or with the setting's default.
 
+use std::path::Path;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
@@ -23,7 +25,10 @@ use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
 use llamatron_strings::messages;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
-use llamatron_synthesis::constants::spec::{GRAIN, KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{
+    CUTOFF, DESTINATION, GRAIN, KIT_VOICES, MATRIX, OSCILLATORS, RESONANCE,
+};
+use llamatron_synthesis::synth::oscillators::organ::constants::DRAWBARS;
 use llamatron_synthesis::synth::oscillators::{grain, kit};
 use llamatron_tests::{set_path, set_text, test_names, track_id};
 
@@ -355,4 +360,45 @@ fn a_set_saved_with_a_finer_grain_opens_at_the_finest() {
     };
     assert_eq!(grain_of(finer), Some(grain::FINEST));
     assert_eq!(grain_of(finest), Some(grain::FINEST));
+}
+
+/// Where the test of a set opened and saved writes it, in the top folder's scratch folder, which git ignores.
+const WORKING_FOLDER: &str = "../../scratch/opening_tests";
+
+/// The settings the Mod Matrix of a set's bass moves, by its lanes, none for an empty one.
+fn moved_by_bass(setlist: &Setlist) -> Vec<Option<String>> {
+    let song = song_of(setlist);
+    let track = song.track(track_id(song, test_names::BASS)).expect("the track");
+    let sound = song.instrument_of(track).and_then(|it| it.own(&SOUND)).expect("the sound");
+    let routes = sound.to_data().get(MATRIX).and_then(Data::as_list).map(<[Data]>::to_vec);
+    let moved = |route: &Data| route.get(DESTINATION).and_then(Data::as_str).map(str::to_string);
+    routes.unwrap_or_default().iter().map(moved).collect()
+}
+
+/// A set whose Mod Matrix names parts its instrument has not, an Organ's drawbar and an envelope that is off as a Via,
+/// or what nothing in the program has, opens without those routes, the one between them staying in its lane; its file is
+/// as it was and nothing counts as changed until the set is saved, which writes it without them.
+#[test]
+fn a_set_with_routes_to_absent_parts_opens_without_them_and_its_file_changes_only_when_saved() {
+    let file = "opening/routes_to_absent_parts.yml";
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
+    std::fs::create_dir_all(&folder).expect("the tests' folder is made");
+    let path = folder.join("routes_to_absent_parts.yml");
+    let written = set_text(file);
+    std::fs::write(&path, &written).expect("the set is written");
+    let on_disk = || std::fs::read_to_string(&path).expect("the set is there");
+    let present = [None, Some(CUTOFF.to_string())];
+
+    let mut opened = Document::open(&path).expect("the set opens");
+    assert_eq!(moved_by_bass(opened.setlist()), present);
+    assert!(!opened.is_dirty(), "opening it changes nothing to save");
+    assert_eq!(on_disk(), written);
+    opened.save(&path).expect("the set saves");
+    let saved = on_disk();
+    // What no component of the program has, as where a later version took a setting away.
+    let (no_such_setting, no_such_source) = ("no_such_setting", "no_such_source");
+    for gone in [DRAWBARS[0], RESONANCE, no_such_setting, no_such_source] {
+        assert!(written.contains(gone) && !saved.contains(gone), "{gone} in {saved}");
+    }
+    assert_eq!(moved_by_bass(&Setlist::read_text(&saved).expect("the set opens again")), present);
 }

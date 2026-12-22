@@ -1,0 +1,26 @@
+# llamatron: a set whose bass writes five Mod Matrix routes where its instrument has the parts of the second alone:
+# it opens without the first, which moves an Organ's drawbar, the third, which Env 2, set off, scales, and the last two,
+# which move and read what no part of the program has.
+version: 1.1.24
+step_size: 1/16
+
+songs:
+  - name: song
+    tracks:
+      - id: 1
+        name: bass
+        instrument:
+          sound_engine: built_in
+          sound:
+            oscillators: { type: drone }
+            envelopes: [{ type: adsr }, { type: none }]
+            filter: { type: ladder }
+            lfos: [{ "on": true }]
+            matrix:
+              - { source: lfo1, via: none, destination: organ_drawbar_16, amount: 30 }
+              - { source: lfo1, via: none, destination: cutoff, amount: 20 }
+              - { source: lfo1, via: env2, destination: resonance, amount: 10 }
+              - { source: lfo1, via: none, destination: no_such_setting, amount: 10 }
+              - { source: no_such_source, via: none, destination: pitch, amount: 10 }
+
+    scenes: []

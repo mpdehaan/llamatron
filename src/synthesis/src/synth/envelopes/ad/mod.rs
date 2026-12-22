@@ -13,7 +13,7 @@ use super::two_stage::{TwoStageEnvelope, TwoStageKind};
 use super::{LONGEST_STAGE, STARTING_FALL};
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Ad;
@@ -30,9 +30,5 @@ pub(crate) static DECAY: Setting<WholeKind> =
     declared::milliseconds(spec::DECAY, synth_text::MSG_DECAY, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_FALL);
 
-pub(crate) static AD: Part = Part {
-    name: spec::AD,
-    shown_name: text::MSG_AD_NAME,
-    offers: MatrixOffers::NOTHING,
-    unhooks: &[],
-};
+pub(crate) static AD: Part =
+    Part { name: spec::AD, shown_name: text::MSG_AD_NAME, offers: super::OFFERS, unhooks: &[] };

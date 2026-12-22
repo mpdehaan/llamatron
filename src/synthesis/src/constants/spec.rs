@@ -180,6 +180,7 @@ pub(crate) const ORGAN: &str = "organ";
 pub const OSC1: &str = "osc1";
 pub(crate) const OSC1_DETUNE: &str = "osc1_detune";
 pub(crate) const OSC1_FINE: &str = "osc1_fine";
+pub(crate) const OSC1_LEVEL: &str = "osc1_level";
 pub const OSC1_MIX: &str = "osc1_mix";
 pub const OSC1_ON: &str = "osc1_on";
 pub const OSC1_PITCH: &str = "osc1_pitch";

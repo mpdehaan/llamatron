@@ -15,8 +15,8 @@ use llamatron_core::editing::setting::Setting;
 use self::settings::{Driver, GlitchTone};
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -38,9 +38,8 @@ pub(crate) static GLITCH_COMPUTER: Part = Part {
     name: spec::GLITCH_COMPUTER,
     shown_name: text::MSG_GLITCH_COMPUTER_NAME,
     offers: MatrixOffers {
-        sources: &[offers::OSC],
+        sources: &[],
         destinations: &[
-            offers::PITCH,
             DestinationOffer::new(
                 spec::TONE,
                 text::MSG_TONE_OFFER,
@@ -64,6 +63,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::GlitchComputerOscillators>,
     editor: SavedObjectAccess::of::<settings::GlitchComputerOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
+    count: OscillatorCount::One,
     range: Suitability::Any,
     suggested_range: Some(0..=127),
     // Its aliasing is the instrument's own sound (3863 A).

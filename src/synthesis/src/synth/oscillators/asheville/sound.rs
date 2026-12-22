@@ -26,7 +26,7 @@ use super::settings::AshevilleOscillators;
 use super::{
     CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, LOW_RANGE, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
 };
-use crate::dsp::blep::{pulse, saw, sine, triangle};
+use crate::dsp::blep::{pulse, saw, sine, triangle, WaveMix, NARROW_WIDTH};
 use crate::dsp::{
     signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT,
     TWICE, UNIFORM_VARIANCE_DIVISOR,
@@ -39,8 +39,6 @@ const WANDERINGS: usize = 2;
 /// The smooth step's curve, three times the square less twice the cube.
 const SMOOTH_SQUARE: f64 = 3.0;
 const SMOOTH_CUBE: f64 = 2.0;
-/// The thirds of the continuous Shape: triangle to saw, saw to square, square to narrow pulse.
-const SHAPE_THIRDS: f64 = 3.0;
 /// The slower wandering's share of Drift, and the faster's.
 const SLOWER_WANDERING: f64 = 0.6;
 const FASTER_WANDERING: f64 = 0.4;
@@ -61,9 +59,8 @@ pub(crate) enum Wave {
     NarrowPulse,
 }
 
-/// The wide and narrow pulses' widths, as shares of a cycle.
+/// The wide pulse's width, as a share of a cycle.
 const WIDE_WIDTH: f64 = 0.32;
-const NARROW_WIDTH: f64 = 0.16;
 /// How far a pulse's width may be moved, never to nothing.
 const NARROWEST: f64 = 0.02;
 const WIDEST: f64 = 0.98;
@@ -245,23 +242,16 @@ fn classic(wave: Wave, place: f64, step: f64, width_moved: f64) -> f64 {
     }
 }
 
-/// The continuous Shape at a place: triangle at 0, saw at a third, square at two thirds and a narrow pulse at its top,
-/// faded between each and the next.
+/// The continuous Shape at a place, its pulse's width moved by the Mod Matrix's Pulse width.
 #[inline]
 fn continuous(shape: f64, place: f64, step: f64, width_moved: f64) -> f64 {
-    let third = 1.0 / SHAPE_THIRDS;
-    if shape < third {
-        let along = shape / third;
-        triangle(place, step) * (1.0 - along) + saw(place, step) * along
-    } else if shape < 2.0 * third {
-        let along = (shape - third) / third;
-        saw(place, step) * (1.0 - along)
-            + pulse(place, step, (HALF + width_moved).clamp(NARROWEST, WIDEST)) * along
-    } else {
-        let along = (shape - 2.0 * third) / third;
-        let width = HALF + (NARROW_WIDTH - HALF) * along + width_moved;
-        pulse(place, step, width.clamp(NARROWEST, WIDEST))
+    let mix = WaveMix::at(shape);
+    let mixed = mix.triangle_and_saw(place, step);
+    if mix.pulse == 0.0 {
+        return mixed;
     }
+    let width = (mix.width + width_moved).clamp(NARROWEST, WIDEST);
+    mixed + pulse(place, step, width) * mix.pulse
 }
 
 impl Asheville {

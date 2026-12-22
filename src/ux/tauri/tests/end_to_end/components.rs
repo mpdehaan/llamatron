@@ -45,8 +45,8 @@ const PLAYING_STOP: &str = "Arrange playing";
 /// of its first row's first column and of its second row's; more presses of Down than its tab has fields; and the end
 /// of its stop's name at that size.
 const TWO_ROWS_PART: &str = "Drone";
-const FIRST_ROWS_FOOT: &str = "DroneGate";
-const SECOND_ROWS_FOOT: &str = "Sub level";
+const FIRST_ROWS_FOOT: &str = "Rasp";
+const SECOND_ROWS_FOOT: &str = "Sub octave";
 const MOST_DOWNS: usize = 30;
 const LEAST_SIZE_STOP: &str = "least size";
 

@@ -16,7 +16,7 @@ pub(crate) use self::sound::*;
 use super::text as shared;
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
 const RATE_STEPS: usize = 16;
@@ -65,6 +65,6 @@ pub(crate) static RELEASE: Setting<WholeKind> =
 pub(crate) static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,
     shown_name: text::MSG_SID_ADSR_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

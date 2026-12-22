@@ -635,7 +635,7 @@ impl Patch {
                 bend += slid;
                 voice.gliding_pitch += slid;
             }
-            // Each of Asheville's oscillators alone, its Detune and Fine in cents with its pitch.
+            // One oscillator alone, of a type that plays them one by one, its Detune and Fine in cents with its pitch.
             let osc_pitch: [f64; OWN_OSCILLATORS] = std::array::from_fn(|place| {
                 moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE
             });

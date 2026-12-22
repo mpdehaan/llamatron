@@ -43,9 +43,20 @@ use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::synth::sound::PartType;
 use crate::synth::text as synth_text;
-use crate::{declared, Part, Unit};
+use crate::{declared, MatrixOffers, Part, Unit};
+
+/// What every type of filter gives the Mod Matrix: its cutoff and its resonance to move.
+pub(crate) const OFFERS: MatrixOffers = MatrixOffers {
+    sources: &[],
+    destinations: &[
+        DestinationOffer::new(spec::CUTOFF, text::MSG_CUTOFF_OFFER, Destination::Cutoff),
+        DestinationOffer::new(spec::RESONANCE, text::MSG_RESONANCE_OFFER, Destination::Resonance),
+    ],
+};
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
 const MOST_DRIVE: f64 = 10.0;

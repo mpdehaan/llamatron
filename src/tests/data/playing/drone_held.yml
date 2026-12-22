@@ -1,4 +1,4 @@
-# llamatron: a set for the tests of Drone's DroneGate. Each pattern holds one note its whole pass, at 120 quarter notes
+# llamatron: a set for the tests of Drone's held notes. Each pattern holds one note its whole pass, at 120 quarter notes
 # a minute: root and fifth eight steps of a quarter note, four seconds a pass, and long_root sixteen, eight seconds. The
 # first scene plays root twice, the second fifth once; the tests play long_root in the first scene's place, one note
 # held across what root's two passes hold.

@@ -24,13 +24,13 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::units::share;
 use llamatron_strings::{errors, fill, synths};
 
-use self::offered::{destination_named, source_named, DestinationOffer, MatrixOffers, SourceOffer};
+use self::offered::{destination_named, source_named, MatrixOffers, OfferTable, SourceOffer};
 use self::settings::{MatrixRoute, Polarity};
 use self::source_kind::RouteSourceKind;
 use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::effects::knobs::{Knob, KnobModulation};
-use crate::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
+use crate::synth::envelopes::ENVELOPE_COUNT;
 use crate::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::synth::modulators::LFO_COUNT;
 use crate::synth::oscillators::{type_move, OWN_OSCILLATORS};
@@ -82,9 +82,8 @@ const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 /// What a matrix slot reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
-    Env1,
-    Env2,
-    Env3,
+    /// An envelope, by its place among the voice's three.
+    Envelope(usize),
     Lfo(usize),
     /// One of a Snail's nine outputs, by its slot's place and the output's.
     Snail(usize, usize),
@@ -92,8 +91,8 @@ pub enum Source {
     Random,
     /// The voice's own oscillator, as it sounded a sample before: an audio-rate source, for FM and AM from the voice itself.
     Oscillator,
-    /// One of Asheville's oscillators by its place, sounding or not, from -1 to 1: an LFO at a low Range, or an
-    /// audio-rate modulator of another.
+    /// One oscillator by its place, sounding or not, from -1 to 1, of a type that plays them one by one: an LFO at
+    /// a low Range of Asheville's, or an audio-rate modulator of another.
     Osc(usize),
     /// A MIDI CC, by its place among the CCs the matrix reads, its number kept in the matrix's list of them.
     Control(usize),
@@ -112,9 +111,10 @@ impl Source {
         )
     }
 
-    /// The source in a Modulators slot, by its place: a slot's offers name slot 0 (offered::SourceOffer).
+    /// The source in an envelope's or a Modulators slot, by its place: their offers name place 0 (offered::SourceOffer).
     fn in_slot(self, place: usize) -> Source {
         match self {
+            Source::Envelope(_) => Source::Envelope(place),
             Source::Lfo(_) => Source::Lfo(place),
             Source::Snail(_, output) => Source::Snail(place, output),
             other => other,
@@ -139,7 +139,7 @@ pub enum Destination {
     Weight(usize, usize),
     /// A knob of an effect block's effect, by the block's place, moved through the newest note.
     Knob(usize, Knob),
-    /// One of Asheville's oscillators alone, by its place: its pitch, its pulse width, its Detune and its Fine.
+    /// One oscillator alone, by its place, of a type that plays them one by one: its pitch, its pulse width, its Detune and its Fine.
     OscPitch(usize),
     OscWidth(usize),
     /// One of Asheville's oscillators' Mix, its level in the mixer, by its place.
@@ -196,21 +196,13 @@ const RATE_OCTAVES: f64 = 2.0;
 /// How far everything else moves at a full Amount: across the whole of its range.
 const FULL_RANGE: f64 = 1.0;
 
-/// What every instrument offers the matrix, whatever its parts: its envelopes, the note's velocity and a random value
-/// to read; its filter's cutoff and resonance and its amp's level to move.
-pub(crate) static INSTRUMENT_OFFERS: MatrixOffers = MatrixOffers {
+/// What every note offers the matrix, whatever the instrument's parts: its velocity and a random value to read.
+pub(crate) const NOTE_OFFERS: MatrixOffers = MatrixOffers {
     sources: &[
-        SourceOffer::new(spec::ENV1, text::MSG_ENV1, Source::Env1),
-        SourceOffer::new(spec::ENV2, text::MSG_ENV2, Source::Env2),
-        SourceOffer::new(spec::ENV3, text::MSG_ENV3, Source::Env3),
         SourceOffer::new(spec::VELOCITY, text::MSG_VELOCITY, Source::Velocity),
         SourceOffer::new(spec::RANDOM, text::MSG_RANDOM, Source::Random),
     ],
-    destinations: &[
-        DestinationOffer::new(spec::CUTOFF, text::MSG_CUTOFF, Destination::Cutoff),
-        DestinationOffer::new(spec::RESONANCE, text::MSG_RESONANCE, Destination::Resonance),
-        DestinationOffer::new(spec::AMP, text::MSG_AMP, Destination::Amp),
-    ],
+    destinations: &[],
 };
 
 /// A source of the whole instrument rather than of a note, which the modulators read themselves: an LFO by its place,
@@ -452,7 +444,7 @@ pub struct SourceValues {
     pub random: f64,
     /// The voice's oscillator a sample before, from -1 to 1.
     pub oscillator: f64,
-    /// Asheville's three oscillators a sample before.
+    /// Each oscillator a sample before, of a type that plays them one by one.
     pub oscs: [f64; OWN_OSCILLATORS],
     /// The value of each CC the matrix reads, from 0 to 1, in the order of the matrix's list of them.
     pub controls: [f64; MOST_CONTROLS],
@@ -462,9 +454,7 @@ impl SourceValues {
     #[inline]
     fn read(&self, source: Source) -> f64 {
         match source {
-            Source::Env1 => self.envelopes[0],
-            Source::Env2 => self.envelopes[1],
-            Source::Env3 => self.envelopes[ENV3_PLACE],
+            Source::Envelope(place) => self.envelopes[place],
             Source::Lfo(place) => self.lfos[place],
             Source::Snail(slot, output) => self.snails[slot][output],
             Source::Velocity => self.velocity,
@@ -484,8 +474,8 @@ pub struct DestinationSums {
     pub detune: f64,
     pub fine: f64,
     pub interval: f64,
-    /// What each of Asheville's oscillators alone is moved by: its pitch in semitones, its Detune and Fine in cents,
-    /// and its pulse width.
+    /// What one oscillator alone is moved by, of a type that plays them one by one: its pitch in semitones, its
+    /// Detune and Fine in cents, and its pulse width.
     pub osc_pitch: [f64; OWN_OSCILLATORS],
     pub osc_cents: [f64; OWN_OSCILLATORS],
     pub osc_width: [f64; OWN_OSCILLATORS],
@@ -508,13 +498,14 @@ pub struct ModMatrix {
 }
 
 impl ModMatrix {
-    pub fn compiled(slots: &[Data]) -> ModMatrix {
+    /// The routes of a matrix's slots, each reading and moving what the sound's parts offer under its words.
+    pub(crate) fn compiled(slots: &[Data], offers: &OfferTable) -> ModMatrix {
         let mut routes = Vec::new();
         let mut controls: Vec<u8> = Vec::new();
         // A CC source takes the place of its number among the CCs read, added the first time a route reads it.
         let mut named = |name: &str| -> Option<Source> {
             let Some(number) = control_named(name) else {
-                return source_named(name);
+                return offers.source(name);
             };
             let place = match controls.iter().position(|each| *each == number) {
                 Some(place) => place,
@@ -534,7 +525,7 @@ impl ModMatrix {
             let Some(source) = named(&route.get(&SOURCE)) else {
                 continue;
             };
-            let Some(destination) = destination_named(route.get(&DESTINATION)) else {
+            let Some(destination) = offers.destination(route.get(&DESTINATION)) else {
                 continue;
             };
             // A Snail's weighting or an effect's knob read from a note's source is moved by the newest note; from the

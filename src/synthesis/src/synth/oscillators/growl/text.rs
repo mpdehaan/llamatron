@@ -31,10 +31,8 @@ pub(crate) static MSG_WAVE_NAMES: &[(&str, &str)] = &[
     (constants::NARROW, "Narrow"),
 ];
 /// What the Mod Matrix's pickers call each gauge it moves.
-pub(crate) const MSG_DETUNE_OFFER: &str = "Osc / Detune";
 pub(crate) const MSG_FM_OFFER: &str = "Osc / FM";
-pub(crate) const MSG_LEVEL1_OFFER: &str = "Osc / Level 1";
-pub(crate) const MSG_LEVEL2_OFFER: &str = "Osc / Level 2";
+pub(crate) const MSG_LEVEL2_OFFER: &str = "Osc 2 / Level";
 pub(crate) const MSG_NOISE_OFFER: &str = "Osc / Noise";
 pub(crate) const MSG_UNEVEN_OFFER: &str = "Osc / Uneven";
 pub(crate) const MSG_DRIFT_OFFER: &str = "Osc / Drift";

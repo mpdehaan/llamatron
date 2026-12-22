@@ -15,18 +15,26 @@ as patch cables do on a modular synth. There are six slots.
 
 Move with the arrows. `ENTER` opens a list or types the Amount, and `[` and
 `]` step it. The bottom edge of the box describes the slot, such as `Mod 1 to
-Osc / Pitch: -30% to +30%`.
+Osc (All) / Pitch: -30% to +30%`.
+
+The lists offer what the instrument has now. When you change or remove an
+envelope, a filter, the oscillators, the Amp, a modulator or an effect, a slot
+stays as long as the instrument still has everything the slot names. Change a
+Ladder filter to a Growl and a slot that moves `Filter / Cutoff` stays. Change
+Basic to Asheville and vibrato on `Osc (All) / Pitch` goes on. Change an Organ
+to a Drone and a slot that moves a drawbar is emptied. `Ctrl+Z` brings back the
+old part and its slots together.
 
 | To make | Set |
 | --- | --- |
-| Vibrato | Mod 1 with an LFO to `Osc / Pitch`, at a small Amount |
+| Vibrato | Mod 1 with an LFO to `Osc (All) / Pitch`, at a small Amount |
 | A chip trill | The same with a Square shape and a large Amount |
 | Brighter hard notes | Velocity to `Filter / Cutoff` |
-| Slightly different notes | Per Note S&H to `Osc / Detune` |
-| Vibrato only on loud notes | Mod 1 to `Osc / Pitch`, with Velocity as Via |
-| Oscillator FM | Osc 1 to `Osc / Pitch`, or an LFO at Very High speed |
-| Filter FM | Osc 1 to `Filter / Cutoff` |
-| A pitch envelope | Env 3 to `Osc / Pitch` |
+| Slightly different notes | Per Note S&H to `Osc (All) / Detune` |
+| Vibrato only on loud notes | Mod 1 to `Osc (All) / Pitch`, with Velocity as Via |
+| Oscillator FM | Osc (All) to `Osc (All) / Pitch`, or an LFO at Very High speed |
+| Filter FM | Osc (All) to `Filter / Cutoff` |
+| A pitch envelope | Env 3 to `Osc (All) / Pitch` |
 
 ## Sources
 
@@ -36,7 +44,8 @@ Osc / Pitch: -30% to +30%`.
 | Mod 1 to Mod 4 | The LFOs, or the outputs of a [Snail](modulators/SNAIL.md) |
 | Velocity | How hard the note is played |
 | Per Note S&H | A random value for each note. It cannot be a Via. |
-| Osc 1 | The note's own oscillator. Asheville has Osc 1 to Osc 3. |
+| Osc (All) | The sound of all the note's own oscillators together. Drums and kits have none. |
+| Osc 1 to Osc 3 | The sound of one oscillator. See [One Oscillator](#one-oscillator). |
 | MIDI CC | A controller. See [MIDI CC Sources](#midi-cc-sources). |
 
 Sources that only rise, such as an envelope or Velocity, move from nothing to
@@ -46,8 +55,11 @@ the Amount.
 
 | Choice | What it is |
 | --- | --- |
-| `Osc / Pitch`, `Osc / Detune`, `Osc / Fine` | Pitch. Detune moves up to a half step and Fine up to a tenth of one. |
-| `Osc / Pulse Width`, `Osc / Interval` | The pulse's width, and the SID's second oscillator |
+| `Osc (All) / Pitch`, `Osc (All) / Detune`, `Osc (All) / Fine` | The pitch of every oscillator, except on drums and kits. Detune moves up to a half step and Fine up to a tenth of one. |
+| `Osc (All) / Pulse Width` | The pulse's width, on Basic, SID and Asheville |
+| `Osc 1 / Pitch`, `Osc 2 / Detune` and so on | One oscillator. See [One Oscillator](#one-oscillator). |
+| `Osc / Freq`, `Osc / Drift` and so on | A setting of the Oscillators tab. Each synth has its own. |
+| `Osc / Interval` | The SID's second oscillator |
 | `Filter / Cutoff`, `Filter / Resonance` | The filter |
 | `Amp / Level` | Loudness |
 | `Mod 1 / Rate` to `Mod 4 / Rate` | An LFO's speed |
@@ -58,8 +70,23 @@ the Amount.
 | `FX 1 / Low Gain`, `FX 1 / High Gain` | The Shelf EQ's gains |
 | `FX 1 / Tilt`, `FX 1 / Pivot` | The Tilt EQ's tilt and pivot |
 
-Asheville's oscillators have their own, such as `Osc 2 / Pitch`. Two slots
-that move the same setting add together.
+Two slots that move the same setting add together.
+
+## One Oscillator
+
+`Osc (All)` moves every oscillator of the synth. `Osc 1`, `Osc 2` and `Osc 3`
+each move that oscillator and leave the others where they are.
+
+| Synth | What it lists |
+| --- | --- |
+| Asheville | Osc (All), and Osc 1 to Osc 3. Each is also a source. |
+| Growl, Drone | Osc (All), Osc 1 and Osc 2. Osc 1 is also a source. |
+| Basic, SID, Pocket, Oh3, PowerCart, Glitch Computer, Speech | Osc (All) and Osc 1. They have one oscillator, so both do the same. |
+| Glitch1, Organ, Stringy, Ultrasawrus | Osc (All) |
+
+To change synths and go on with the same vibrato, use `Osc (All) / Pitch`. A
+slot that moves `Osc 1 / Pitch` goes on from SID to Asheville, where it moves
+the first of the three oscillators, and is emptied on Ultrasawrus.
 
 ## LFO Rates
 

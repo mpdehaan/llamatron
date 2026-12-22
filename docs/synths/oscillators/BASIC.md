@@ -16,5 +16,5 @@ outside it also play.
 | Fine | Tunes it in tenths of a cent, from -10.0 to +10.0 |
 | Level | How loud it is |
 
-Move Pulse Width in the [Mod Matrix](../MOD_MATRIX.md) to change the Pulse
-wave's width.
+Move `Osc (All) / Pulse Width` in the [Mod Matrix](../MOD_MATRIX.md) to change
+the Pulse wave's width.

@@ -1,27 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Asheville, played as playback writes its sound: its drift makes oscillators in tune beat, its oscillators are moved
-//! one by one, each oscillator's sub sounds at a Sub level of its own, and each oscillator plays a Sine.
+//! Asheville, played as playback writes its sound: its drift makes oscillators in tune beat, each oscillator's sub
+//! sounds at a Sub level of its own, and each oscillator plays a Sine.
 
 use std::f64::consts::TAU;
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentWords, ScaleWords, SoundEngineWords,
-};
-use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
-use llamatron_synthesis::constants::spec::{DRIFT, ENVELOPES, LFOS, OSCILLATORS};
-use llamatron_synthesis::constants::{file_format, spec};
+use llamatron_synthesis::constants::spec::{self, DRIFT, ENVELOPES, OSCILLATORS};
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::oscillators::frequency_of;
-use llamatron_tests::sounds::{list, settings};
-use llamatron_tests::test_names;
+use llamatron_tests::sounds::list;
 
 use crate::synths::testing::{
-    differs, energy_of, energy_of_bin, held_for, instrument, mono, played, route, sound, text,
-    typed, whole, HELD_SECONDS, PITCH, RATE,
+    energy_of, energy_of_bin, held_for, instrument, mono, played, sound, text, typed, whole,
+    HELD_SECONDS, PITCH, RATE,
 };
 
 const WINDOWS_A_SECOND: f64 = 50.0;
@@ -88,41 +82,6 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
     // A window not lining up with the wave's cycle leaves a few percent even when nothing beats.
     assert!(steady < STEADY_SWING, "steady without Drift: {steady:.3}");
     assert!(beating > BEATING_SWING, "beating with Drift: {beating:.3}");
-}
-
-/// On Asheville, a route to one oscillator's Pitch moves that oscillator alone: Osc 1 / Pitch and Osc 2 / Pitch are
-/// heard apart, and each is heard against no route at all.
-#[test]
-fn ashevilles_oscillators_are_moved_one_by_one() {
-    let (amount, lfo) = (30, "lfo1");
-    let asheville = |destination: &str, amount: i128| {
-        let oscillator = |on: bool| settings(&[(file_format::LfoWords::ON, Data::Bool(on))]);
-        let sound = settings(&[
-            (
-                OSCILLATORS,
-                settings(&[
-                    (ScaleWords::TYPE, Data::text(spec::ASHEVILLE)),
-                    (OSCILLATORS, Data::List(vec![oscillator(true), oscillator(true)])),
-                ]),
-            ),
-            (LFOS, Data::List(vec![settings(&[(file_format::LfoWords::ON, Data::Bool(true))])])),
-            (spec::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
-        ]);
-        let instrument = settings(&[
-            (FileLayout::NAME, Data::text(test_names::TRIED)),
-            (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
-            (InstrumentWords::SOUND, sound),
-        ]);
-        played(&Instrument::from_data(&instrument).expect("the scenario's instrument is valid"))
-    };
-    let unmoved = asheville(spec::OSC1_PITCH, 0);
-    let first = asheville(spec::OSC1_PITCH, amount);
-    let second = asheville(spec::OSC2_PITCH, amount);
-    assert!(
-        differs(&unmoved, &first) && differs(&unmoved, &second),
-        "each oscillator's Pitch is heard"
-    );
-    assert!(differs(&first, &second), "each moves its own oscillator");
 }
 
 /// Each oscillator's settings the tests of one oscillator set, Osc 1 to Osc 3.

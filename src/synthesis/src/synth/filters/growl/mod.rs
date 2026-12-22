@@ -19,7 +19,7 @@ pub(crate) use self::sound::*;
 use super::{FilterMode, StartedSettings};
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// How uneven a Growl starts: the circuit's own spread of offsets and mismatch, as two chips and two resistors give it.
 const STARTING_UNEVEN: i64 = 50;
@@ -57,6 +57,6 @@ pub(crate) static UNEVEN: Setting<WholeKind> =
 pub(crate) static GROWL: Part = Part {
     name: constants::NAME,
     shown_name: text::MSG_GROWL_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

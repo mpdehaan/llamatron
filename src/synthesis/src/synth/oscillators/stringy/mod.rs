@@ -16,8 +16,8 @@ use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -88,7 +88,7 @@ static PART_CONFIG: PartConfig = PartConfig::Map(&[
 pub(crate) static STRINGY: Part = Part {
     name: constants::NAME,
     shown_name: text::MSG_STRINGY_NAME,
-    offers: MatrixOffers { sources: &[], destinations: &[offers::PITCH] },
+    offers: MatrixOffers::NOTHING,
     unhooks: &[DISCONNECT_AMP.id()],
 };
 
@@ -99,6 +99,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::StringyOscillators>,
     editor: SavedObjectAccess::of::<settings::StringyOscillators>(),
     plays: Polyphony::Keys,
+    count: OscillatorCount::Several,
     range: Suitability::Chords,
     suggested_range: Some(0..=115),
     aliasing: Aliasing::Avoided,

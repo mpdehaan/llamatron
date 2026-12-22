@@ -15,7 +15,7 @@ use llamatron_strings::shown;
 pub(crate) use self::settings::LadderFilter;
 pub(crate) use self::sound::*;
 use crate::constants::spec;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// The slopes a Ladder may take, in decibels an octave, and the one it starts on.
 const SLOPES: [i64; 4] = [6, 12, 18, 24];
@@ -37,6 +37,6 @@ pub(crate) static BASS_COMPENSATION: Setting<WholeKind> = declared::percent(
 pub static LADDER: Part = Part {
     name: spec::LADDER,
     shown_name: text::MSG_LADDER_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

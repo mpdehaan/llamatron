@@ -11,16 +11,16 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 
 pub use self::settings::DrumOscillators;
 use super::{
-    untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony, Suitability,
-    Tracking,
+    untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
-use crate::Part;
+use crate::{MatrixOffers, Part};
 
 pub(crate) static DRUM: Part = Part {
     name: spec::DRUM,
     shown_name: text::MSG_DRUM_NAME,
-    offers: super::offers::ONE_OSCILLATOR,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -31,6 +31,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: untuned,
     editor: SavedObjectAccess::of::<DrumOscillators>(),
     plays: Polyphony::Hits,
+    count: OscillatorCount::None,
     range: Suitability::Drum,
     suggested_range: None,
     aliasing: Aliasing::Avoided,

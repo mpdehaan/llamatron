@@ -22,8 +22,8 @@ use llamatron_strings::{errors, marks, shown, synths};
 
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability,
-    Tracking,
+    built, offers, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony,
+    SidWave, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -88,12 +88,10 @@ pub(crate) static SID: Part = Part {
     name: spec::SID,
     shown_name: text::MSG_SID_NAME,
     offers: MatrixOffers {
-        sources: &[offers::OSC],
+        sources: &[],
         destinations: &[
-            offers::PITCH,
             offers::PULSE_WIDTH,
-            offers::DETUNE,
-            offers::FINE,
+            offers::ONE_OSCILLATOR_PULSE_WIDTH,
             DestinationOffer::new(spec::INTERVAL, text::MSG_INTERVAL_OFFER, Destination::Interval),
         ],
     },
@@ -107,6 +105,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::SidOscillators>,
     editor: SavedObjectAccess::of::<settings::SidOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
+    count: OscillatorCount::One,
     range: Suitability::Any,
     suggested_range: Some(0..=120),
     aliasing: Aliasing::Avoided,

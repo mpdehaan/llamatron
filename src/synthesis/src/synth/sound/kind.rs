@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The kinds of a sound's values that no page shows as one value: a part of the sound kept as its data, for its type's
-//! object to read, and a whole sound, which an instrument holds, its kit's voices listed for every slot.
+//! object to read, and a whole sound, which an instrument holds, its kit's voices listed for every slot and its routes
+//! naming only what its parts offer.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::KindValues;
@@ -60,12 +61,14 @@ impl ValueKind for SoundPartKind {
     }
 }
 
-/// A built-in synth's whole sound: settings by name, whose kit, where it has one, lists a voice for every slot. A
-/// shorter list is refused, with the sound its kit fills as its nearest.
+/// A built-in synth's whole sound: settings by name, whose kit, where it has one, lists a voice for every slot, and
+/// whose Mod Matrix names only what its parts offer. A shorter list, or a route that names something else, is refused,
+/// with the sound its kit fills and without the route as its nearest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SynthSoundKind;
 
-/// A sound is always whole: reading one fills a short kit out to its slots, and its kit is only ever stored whole.
+/// A sound is always whole: reading one fills a short kit out to its slots and drops a route its parts do not offer,
+/// and it is only ever stored so.
 impl TakesEveryValue for SynthSoundKind {}
 
 impl ValueKind for SynthSoundKind {
@@ -86,14 +89,16 @@ impl ValueKind for SynthSoundKind {
             return Err(NearestValueError::new(message));
         }
         let sound = SynthSound::from_data(data);
-        let Some(listed) = SynthSound::short_kit(data) else {
+        let short_kit = SynthSound::short_kit(data).map(|listed| {
+            let slots = MECHADRUM_SOUNDS.len();
+            let words = [(fill::COUNT, slots.into()), (fill::VALUE, listed.into())];
+            named(errors::ERR_KIT_VOICES_SHORT, &words)
+        });
+        let absent_part =
+            || sound.has_dropped_routes_of(data).then(|| errors::ERR_ROUTE_TO_ABSENT_PART.into());
+        let Some(message) = short_kit.or_else(absent_part) else {
             return Ok(sound);
         };
-        let slots = MECHADRUM_SOUNDS.len();
-        let message = named(
-            errors::ERR_KIT_VOICES_SHORT,
-            &[(fill::COUNT, slots.into()), (fill::VALUE, listed.into())],
-        );
         Err(NearestValueError { nearest: Some(sound.to_data()), error: ValueError::new(message) })
     }
 

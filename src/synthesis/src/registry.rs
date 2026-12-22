@@ -9,7 +9,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObjectAccess;
 
 use crate::constants::spec;
-use crate::Part;
+use crate::{MatrixOffers, Part};
 
 /// What a part's data starts with, before its settings: its type's word.
 pub(crate) fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
@@ -62,12 +62,16 @@ pub(crate) fn named<Value: Copy>(
 }
 
 /// What every kind's registry entry answers: the name a spec gives it; its description beside its sound, none for a
-/// choice that is no part of its own, such as the empty filter slot or an envelope that is Off; and its name as a
-/// picker shows it.
+/// choice that is no part of its own, such as the empty filter slot or an envelope that is Off; its name as a picker
+/// shows it; and what it gives the Mod Matrix, nothing for a choice that is no part.
 pub(crate) trait Registered {
     fn name(&self) -> &'static str;
     fn part(&self) -> Option<&'static Part>;
     fn shown_name(&self) -> &'static str;
+
+    fn offers(&self) -> Vec<MatrixOffers> {
+        self.part().map(|part| part.offers).into_iter().collect()
+    }
 
     /// How the page edits the component and the sound plays it, where it is an object of its own: none for a choice or
     /// a component held as a file.

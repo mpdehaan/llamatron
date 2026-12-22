@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone's analog drift: each instrument's oscillators and band set a little off by its own parts, Wander's weather that
+//! Drone's analog drift: each instrument's oscillators and band set a little off by its own parts, Drift's weather that
 //! never repeats moving the pitches (a part shared by every oscillator and a part each its own, which Spread makes larger
-//! for the swarm's further oscillators) and the band, and each
-//! oscillator's cycle a hair longer or shorter than the last, its height with it, and rougher by Rasp
+//! for the swarm's further oscillators) and every gauge, and each oscillator's cycle a hair longer or shorter than the
+//! last, its height with it, and rougher by Rasp
 //! (`../llamatron_designs/notes/research/virtual_analog.md`, sections 2.1 and P1; `../llamatron_designs/notes/synthesis/DRONE.md`, section 5).
 
+use super::gauges::{freq_range_octaves, DroneGauge, GAUGES};
 use super::swarm::{slot, Swarm, COMPANION_SLOT, MOST_VOICES};
 use crate::dsp::four_stages::draw;
 use crate::dsp::weather::Weather;
@@ -18,56 +19,28 @@ const DRIFTING: usize = MOST_VOICES;
 /// How far each instrument's oscillators sit off their tuning for good at most, in cents, and its band, in octaves.
 const MOST_SPREAD_CENTS: f64 = 3.0;
 const MOST_BAND_SPREAD: f64 = 0.1;
-/// Wander at full: the pitches' weather's spread in cents; Parameter drift at full, the band's in octaves; and Wander
-/// at full, how far a cycle's length strays, as a share of it.
-const WANDER_CENTS: f64 = 12.0;
+/// Drift at full: the pitches' weather's spread in cents, the band's Freq's in octaves, how far every other gauge's
+/// weather moves it, as a share of its whole range, about 1% at the starting 35%; and how far a cycle's length strays, as
+/// a share of it.
+const DRIFT_CENTS: f64 = 12.0;
 const BAND_DRIFT_OCTAVES: f64 = 0.6;
+const GAUGE_DRIFT: f64 = 0.03;
 const MOST_JITTER: f64 = 0.001;
 /// Rasp at full: how far a cycle's length strays, as a share of it, about 50 cents either way, and its height, as a
 /// share of it; a rough voice's jitter and shimmer, at the starting 20% 0.6% and 6%.
 const RASP_JITTER: f64 = 0.03;
 const RASP_SHIMMER: f64 = 0.3;
-/// What sets the draws of Rasp's roughness apart from Wander's strays, so that the two never draw alike.
+/// What sets the draws of Rasp's roughness apart from Drift's strays, so that the two never draw alike.
 const ROUGH_SEED: u64 = 0x5241_5350;
-/// The share of each oscillator's wander that both share, as one supply moves them together.
+/// The share of each oscillator's drift that both share, as one supply moves them together.
 const SHARED: f64 = 1.0 / 3.0;
-/// The weathers a note reads: the shared one, then one for each draw of the swarm's, the oscillators' own and, in the
-/// companion's slot, the band's.
+/// The weathers the pitches read: the shared one, then one for each draw of the swarm's, the oscillators' own, the
+/// companion's slot unread; the gauges' weathers are seeded after them.
 const WEATHERS: usize = DRIFTING + 2;
 const SHARED_WEATHER: usize = 0;
-const BAND_WEATHER: usize = 1 + COMPANION_SLOT;
-
-/// How far Parameter drift at full moves a gauge, as a share of its whole range: the spread of its weather, about 1%
-/// at the starting 35%.
-const GAUGE_DRIFT: f64 = 0.03;
-
-/// The gauges Parameter drift moves, each by a weather of its own; the band's Freq drifts by the band's weather.
-#[derive(Clone, Copy, Debug)]
-pub(super) enum DroneGauge {
-    Glide,
-    Detune,
-    Balance,
-    CrossMod,
-    Rasp,
-    Spread,
-    Pull,
-    Dirt,
-    Reso,
-    Howl,
-    EnvTime,
-    EnvAmount,
-    SubLevel,
-    Speed,
-    Sweep,
-    PulseAmount,
-    Slide,
-}
-
-/// How many gauges drift.
-const GAUGES: usize = DroneGauge::Slide as usize + 1;
 
 /// What sets one instrument's Drone apart from another's: each oscillator's tuning in cents, and its band's in octaves.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct DriftUnit {
     spread_cents: [f64; DRIFTING],
     band_spread: f64,
@@ -86,14 +59,24 @@ impl DriftUnit {
             seed,
         }
     }
+
+    /// The seed of everything a note of the instrument draws, from the note's own random number, so that every export is
+    /// alike.
+    pub(super) fn note_seed(&self, random: f64) -> u64 {
+        random.to_bits() ^ self.seed
+    }
+
+    /// How far the instrument's band sits off its Freq for good, in octaves.
+    pub(super) fn band_spread(&self) -> f64 {
+        self.band_spread
+    }
 }
 
-/// Where the drift moves the pitches, the band and the gauges at a moment: each oscillator in half steps, the band in
-/// octaves, and each gauge by a share of its whole range.
+/// Where the drift moves the pitches and the gauges at a moment: each oscillator in half steps, and each gauge by a
+/// share of its whole range.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Drifted {
     pub(super) semitones: [f64; DRIFTING],
-    pub(super) octaves: f64,
     gauges: [f64; GAUGES],
 }
 
@@ -105,38 +88,43 @@ impl Drifted {
     }
 }
 
-/// How far each of the drifts reaches, from 0 to 1: Wander's (Pitch drift's) over the pitches and Parameter drift's over
-/// the band and the gauges; and over which of the ring's oscillators, each moved by its own weather some times, as the
-/// swarm's Voices and Spread set them now, so that an edit of either is heard on a sounding note.
+/// How far Drift reaches, from 0 to 1, and over which of the ring's oscillators, each moved by its own weather some
+/// times, as the swarm's Voices and Spread set them now, so that an edit of either is heard on a sounding note.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct DriftAmounts {
-    wander: f64,
-    parameters: f64,
+pub(super) struct DriftReach {
+    drift: f64,
     voices: usize,
     own_scales: [f64; DRIFTING],
 }
 
-impl DriftAmounts {
-    /// The drifts' reach at a Wander and a Parameter drift, over the oscillators of a swarm.
-    pub(super) fn new(wander: f64, parameters: f64, swarm: &Swarm) -> DriftAmounts {
-        DriftAmounts {
-            wander,
-            parameters,
-            voices: swarm.voices(),
-            own_scales: *swarm.drift_scales(),
-        }
+impl DriftReach {
+    /// A Drift's reach over the oscillators of a swarm.
+    pub(super) fn new(drift: f64, swarm: &Swarm) -> DriftReach {
+        DriftReach { drift, voices: swarm.voices(), own_scales: *swarm.drift_scales() }
     }
 }
 
-/// How rough each cycle of the ring is, from Wander's slight jitter and from Rasp.
+/// How far a gauge's weather moves it at full Drift, as a share of its whole range: Freq the furthest, by its octaves;
+/// Drift itself not at all.
+fn gauge_reach(gauge: usize) -> f64 {
+    if gauge == DroneGauge::Freq as usize {
+        return BAND_DRIFT_OCTAVES / freq_range_octaves();
+    }
+    if gauge == DroneGauge::Drift as usize {
+        return 0.0;
+    }
+    GAUGE_DRIFT
+}
+
+/// How rough each cycle of the ring is, from Drift's slight jitter and from Rasp.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Roughness {
-    pub(super) wander: f64,
+    pub(super) drift: f64,
     pub(super) rasp: f64,
 }
 
-/// What a voice's drift keeps: the note's weathers, the draws of its cycles' strays and of Rasp's roughness, and each oscillator's stray for the
-/// cycle it is in, as a share of its step, and Rasp's share of its height.
+/// A voice's drift from sample to sample: the note's weathers, the draws of its cycles' strays and of Rasp's roughness,
+/// and each oscillator's stray for the cycle it is in, as a share of its step, and Rasp's share of its height.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct DriftState {
     weathers: [Weather; WEATHERS],
@@ -148,9 +136,8 @@ pub(super) struct DriftState {
 }
 
 impl DriftState {
-    /// A note's drift for a ring, its weathers seeded by the note and the instrument, so that every export is alike.
-    pub(super) fn begin(&mut self, random: f64, unit: &DriftUnit) {
-        let note = random.to_bits() ^ unit.seed;
+    /// A note's drift for a ring, its weathers seeded by the note's own seed.
+    pub(super) fn begin(&mut self, note: u64) {
         let weather = |place: usize| {
             Weather::new(note.wrapping_add((place as u64 + 1).wrapping_mul(GOLDEN_GAMMA)))
         };
@@ -162,34 +149,30 @@ impl DriftState {
         self.shimmers = [0.0; DRIFTING];
     }
 
-    /// Where the drifts move the ring's pitches, the band and the gauges, seconds into the note: Wander the pitches, each
-    /// oscillator's own weather some times its own, the instrument's spread added; Parameter drift the band and each
-    /// gauge by its own weather.
-    pub(super) fn drifted(&self, seconds: f64, amounts: DriftAmounts, unit: &DriftUnit) -> Drifted {
-        let wander = amounts.wander;
+    /// Where Drift moves the ring's pitches and the gauges, seconds into the note: each oscillator by its own weather
+    /// some times its own, the instrument's spread added, and each gauge by its own weather.
+    pub(super) fn drifted(&self, seconds: f64, reach: DriftReach, unit: &DriftUnit) -> Drifted {
         let shared = self.weathers[SHARED_WEATHER].at(seconds);
         let semitones = std::array::from_fn(|place| {
-            if place >= amounts.voices {
+            if place >= reach.voices {
                 return 0.0;
             }
-            let own = amounts.own_scales[place] * self.weathers[1 + slot(place)].at(seconds);
+            let own = reach.own_scales[place] * self.weathers[1 + slot(place)].at(seconds);
             let weather = SHARED.sqrt() * shared + (1.0 - SHARED).sqrt() * own;
-            (unit.spread_cents[place] + wander * WANDER_CENTS * weather) / CENTS_A_SEMITONE
+            (unit.spread_cents[place] + reach.drift * DRIFT_CENTS * weather) / CENTS_A_SEMITONE
         });
-        let parameters = amounts.parameters;
-        let octaves = unit.band_spread
-            + parameters * BAND_DRIFT_OCTAVES * self.weathers[BAND_WEATHER].at(seconds);
-        let gauges =
-            self.gauge_weathers.map(|weather| parameters * GAUGE_DRIFT * weather.at(seconds));
-        Drifted { semitones, octaves, gauges }
+        let gauges = std::array::from_fn(|gauge| {
+            reach.drift * gauge_reach(gauge) * self.gauge_weathers[gauge].at(seconds)
+        });
+        Drifted { semitones, gauges }
     }
 
-    /// An oscillator's cycle begun: its length strays anew, by a share of full Wander's stray and of full Rasp's, and
+    /// An oscillator's cycle begun: its length strays anew, by a share of full Drift's stray and of full Rasp's, and
     /// its height by Rasp's.
     #[inline]
     pub(super) fn begin_cycle(&mut self, place: usize, roughness: Roughness) {
         let jitter = roughness.rasp * RASP_JITTER * draw(&mut self.rough);
-        self.strays[place] = roughness.wander * MOST_JITTER * draw(&mut self.noise) + jitter;
+        self.strays[place] = roughness.drift * MOST_JITTER * draw(&mut self.noise) + jitter;
         self.shimmers[place] = roughness.rasp * RASP_SHIMMER * draw(&mut self.rough);
     }
 
@@ -213,27 +196,27 @@ mod tests {
     use super::*;
 
     /// The instruments and the note's draw the drift is read for, how long and how often it is read, in seconds, and
-    /// Parameter drift's start as a share.
+    /// Drift's start as a share.
     const INSTRUMENT: u64 = 1;
     const OTHER_INSTRUMENT: u64 = 2;
     const NOTE_DRAW: f64 = 0.37;
     const READ_SECONDS: usize = 30;
     const READS_A_SECOND: usize = 10;
-    const STARTING_PARAMETERS: f64 = 0.35;
-    /// The least a gauge strays over the reading at the starting Parameter drift, from its lowest to its highest, as a
-    /// share of its range, and the least two gauges' strays lie apart at some moment.
+    const STARTING_DRIFT: f64 = 0.35;
+    /// The least a gauge strays over the reading at the starting Drift, from its lowest to its highest, as a share of
+    /// its range, and the least two gauges' strays lie apart at some moment.
     const LEAST_STRAY: f64 = 0.01;
     const LEAST_APART: f64 = 0.005;
 
-    /// Each gauge's stray read over thirty seconds, for an instrument at a Parameter drift.
-    fn strays(instrument: u64, parameters: f64) -> Vec<[f64; GAUGES]> {
+    /// Each gauge's stray read over thirty seconds, for an instrument at a Drift.
+    fn strays(instrument: u64, drift: f64) -> Vec<[f64; GAUGES]> {
         let unit = DriftUnit::seeded(instrument);
         let swarm = Swarm::new(MOST_VOICES, DroneTuning::Unison, 0.0);
-        let mut drift = DriftState::default();
-        drift.begin(NOTE_DRAW, &unit);
-        let amounts = DriftAmounts::new(0.0, parameters, &swarm);
+        let mut state = DriftState::default();
+        state.begin(unit.note_seed(NOTE_DRAW));
+        let reach = DriftReach::new(drift, &swarm);
         (0..READ_SECONDS * READS_A_SECOND)
-            .map(|read| drift.drifted(read as f64 / READS_A_SECOND as f64, amounts, &unit).gauges)
+            .map(|read| state.drifted(read as f64 / READS_A_SECOND as f64, reach, &unit).gauges)
             .collect()
     }
 
@@ -242,36 +225,30 @@ mod tests {
         first.iter().zip(second).map(|(first, second)| (first - second).abs()).fold(0.0, f64::max)
     }
 
-    /// At Parameter drift 0 no gauge strays, nor the band past the instrument's own spread.
+    /// At Drift 0 no gauge strays.
     #[test]
-    fn at_no_parameter_drift_no_gauge_strays() {
+    fn at_no_drift_no_gauge_strays() {
         assert!(strays(INSTRUMENT, 0.0).iter().flatten().all(|stray| *stray == 0.0));
-        let unit = DriftUnit::seeded(INSTRUMENT);
-        let mut drift = DriftState::default();
-        drift.begin(NOTE_DRAW, &unit);
-        let swarm = Swarm::new(MOST_VOICES, DroneTuning::Unison, 0.0);
-        let still = DriftAmounts::new(0.0, 0.0, &swarm);
-        for read in 0..READ_SECONDS {
-            assert_eq!(drift.drifted(read as f64, still, &unit).octaves, unit.band_spread);
-        }
     }
 
-    /// At the starting Parameter drift each gauge strays by at least a hundredth of its range over thirty seconds,
-    /// every gauge its own way, and another instrument's gauges another way.
+    /// At the starting Drift each gauge but Drift itself strays by at least a hundredth of its range over thirty
+    /// seconds, every gauge its own way, and another instrument's gauges another way.
     #[test]
-    fn at_the_starting_parameter_drift_each_gauge_strays_its_own_way() {
-        let read = strays(INSTRUMENT, STARTING_PARAMETERS);
-        let other = strays(OTHER_INSTRUMENT, STARTING_PARAMETERS);
+    fn at_the_starting_drift_each_gauge_strays_its_own_way() {
+        let read = strays(INSTRUMENT, STARTING_DRIFT);
+        let other = strays(OTHER_INSTRUMENT, STARTING_DRIFT);
         let gauge = |reads: &[[f64; GAUGES]], place: usize| -> Vec<f64> {
             reads.iter().map(|strays| strays[place]).collect()
         };
-        for place in 0..GAUGES {
+        let straying: Vec<usize> =
+            (0..GAUGES).filter(|place| *place != DroneGauge::Drift as usize).collect();
+        for (at, place) in straying.iter().copied().enumerate() {
             let own = gauge(&read, place);
             let lowest = own.iter().copied().fold(f64::MAX, f64::min);
             let highest = own.iter().copied().fold(f64::MIN, f64::max);
             assert!(highest - lowest > LEAST_STRAY, "{place}: {lowest} to {highest}");
             assert!(most_apart(&own, &gauge(&other, place)) > LEAST_APART, "{place}");
-            for second in place + 1..GAUGES {
+            for second in straying[at + 1..].iter().copied() {
                 assert!(most_apart(&own, &gauge(&read, second)) > LEAST_APART, "{place}, {second}");
             }
         }

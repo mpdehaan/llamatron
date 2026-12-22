@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone's settings as an object: Mode, Glide and DroneGate above three columns, the oscillators, the swarm, and the
-//! dirt and the band-pass with Howl, over two more, the low-pass and the sub, and the motion.
+//! Drone's settings as an object: Glide above two rows of three columns, the oscillators, the swarm, and the dirt and
+//! the band-pass with Howl on the first, the low-pass and the sub, the sweep, and the pulses on the second.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{
@@ -12,38 +12,14 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::{
-    constants, text, BALANCE, BAND, CROSS_MOD, DETUNE, DIRT, DIRT_TYPE, ENV_AMOUNT, ENV_TIME, FREQ,
-    GATE, GLIDE, HOWL, INTERVAL, MODE, OSC1_WAVE, OSC2_WAVE, PARAMETER_DRIFT, PULL, PULSE,
-    PULSE_AMOUNT, RASP, RESO, SLIDE, SPEED, SPREAD, SUB, SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
+    constants, text, ACCENT, BALANCE, BAND, BITE, DETUNE, DIRT, DIRT_TYPE, DRIFT, ENV_AMOUNT,
+    ENV_LEAN, ENV_TIME, EVOLVE, FREQ, GLIDE, HOWL, INTERVAL, LEAN, PULL, PULSES, PULSE_AMOUNT,
+    RASP, RESO, SHAPE1, SHAPE2, SPACING, SPEED, SPREAD, SUB, SUB_OCTAVE, SWEEP, SWEEP_SHAPE, SWELL,
+    TALK, TANGLE, TUNING, VOICES,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
-
-/// Which of Drone's modes plays; only the Drone mode is built.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DroneMode {
-    Drone,
-}
-
-impl ClosedSet for DroneMode {
-    const ALL: &'static [DroneMode] = &[DroneMode::Drone];
-    const WORDS: &'static [&'static str] = &[constants::DRONE];
-}
-
-/// One of Drone's oscillators' waves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DroneWave {
-    Square,
-    Triangle,
-    Saw,
-}
-
-impl ClosedSet for DroneWave {
-    const ALL: &'static [DroneWave] = &[DroneWave::Square, DroneWave::Triangle, DroneWave::Saw];
-    const WORDS: &'static [&'static str] =
-        &[constants::SQUARE, constants::TRIANGLE, constants::SAW];
-}
 
 /// Where the swarm's further pairs of oscillators sit against the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,65 +63,63 @@ impl ClosedSet for DroneBand {
     const WORDS: &'static [&'static str] = &[constants::GROWL, constants::CLEAN];
 }
 
-/// How many of Osc 1's cycles one of the sub's lasts, an octave and two octaves under, and none where there is no sub.
-const NO_DIVISION: u32 = 1;
+/// How many of Osc 1's cycles one of the sub's lasts, an octave and two octaves under.
 const OCTAVE_DIVISION: u32 = 2;
 const TWO_OCTAVES_DIVISION: u32 = 4;
-/// How many pulses each choice of Pulse plays in a saw cycle.
-const PULSES_TWO: f64 = 2.0;
-const PULSES_FOUR: f64 = 4.0;
-const PULSES_EIGHT: f64 = 8.0;
-const PULSES_SIXTEEN: f64 = 16.0;
 
-/// How far under Osc 1 the sub sounds: not at all, an octave, or two.
+/// How far under Osc 1 the sub sounds: an octave, or two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SubOctaves {
-    Off,
     One,
     Two,
 }
 
 impl ClosedSet for SubOctaves {
-    const ALL: &'static [SubOctaves] = &[SubOctaves::Off, SubOctaves::One, SubOctaves::Two];
-    const WORDS: &'static [&'static str] =
-        &[constants::OFF, constants::OCTAVE_DOWN, constants::TWO_OCTAVES_DOWN];
+    const ALL: &'static [SubOctaves] = &[SubOctaves::One, SubOctaves::Two];
+    const WORDS: &'static [&'static str] = &[constants::OCTAVE_DOWN, constants::TWO_OCTAVES_DOWN];
 }
 
 impl SubOctaves {
-    /// How many of Osc 1's cycles one of the sub's lasts: 1 where there is no sub.
+    /// How many of Osc 1's cycles one of the sub's lasts.
     pub(super) fn division(self) -> u32 {
         match self {
-            SubOctaves::Off => NO_DIVISION,
             SubOctaves::One => OCTAVE_DIVISION,
             SubOctaves::Two => TWO_OCTAVES_DIVISION,
         }
     }
 }
 
-/// How many of the pulse's cycles one of the saw's holds.
+/// How many pulses lie between two that Accent makes stronger.
+const EVERY_SECOND: usize = 2;
+const EVERY_THIRD: usize = 3;
+const EVERY_FOURTH: usize = 4;
+
+/// Which pulses come stronger: none, or every second, third or fourth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PulseMultiple {
-    Two,
-    Four,
-    Eight,
-    Sixteen,
+pub(crate) enum DroneAccent {
+    None,
+    Second,
+    Third,
+    Fourth,
 }
 
-impl ClosedSet for PulseMultiple {
-    const ALL: &'static [PulseMultiple] =
-        &[PulseMultiple::Two, PulseMultiple::Four, PulseMultiple::Eight, PulseMultiple::Sixteen];
+impl ClosedSet for DroneAccent {
+    const ALL: &'static [DroneAccent] =
+        &[DroneAccent::None, DroneAccent::Second, DroneAccent::Third, DroneAccent::Fourth];
     const WORDS: &'static [&'static str] =
-        &[constants::TIMES_2, constants::TIMES_4, constants::TIMES_8, constants::TIMES_16];
+        &[constants::NO_ACCENT, constants::SECOND, constants::THIRD, constants::FOURTH];
 }
 
-impl PulseMultiple {
-    pub(super) fn count(self) -> f64 {
-        match self {
-            PulseMultiple::Two => PULSES_TWO,
-            PulseMultiple::Four => PULSES_FOUR,
-            PulseMultiple::Eight => PULSES_EIGHT,
-            PulseMultiple::Sixteen => PULSES_SIXTEEN,
-        }
+impl DroneAccent {
+    /// Whether it falls on a pulse, counted from a note's first, which it always falls on.
+    pub(super) fn falls_on(self, pulse: usize) -> bool {
+        let every = match self {
+            DroneAccent::None => return false,
+            DroneAccent::Second => EVERY_SECOND,
+            DroneAccent::Third => EVERY_THIRD,
+            DroneAccent::Fourth => EVERY_FOURTH,
+        };
+        pulse.is_multiple_of(every)
     }
 }
 
@@ -164,74 +138,95 @@ impl HasSettings for DroneOscillators {
     }
 }
 
+/// A headed column of Drone's tab: its heading and its settings, top to bottom.
+type DroneColumn = (&'static str, Vec<ObjectSetting<DroneOscillators>>);
+
+/// The first row's columns, in the order the sound flows: the oscillators; the swarm; the dirt and the band-pass with
+/// Howl.
+fn sound_columns() -> Vec<DroneColumn> {
+    let oscillators = vec![
+        ObjectSetting::of(&SHAPE1),
+        ObjectSetting::of(&SHAPE2),
+        ObjectSetting::of(&INTERVAL),
+        ObjectSetting::of(&DETUNE),
+        ObjectSetting::of(&BALANCE),
+        ObjectSetting::of(&TANGLE),
+        ObjectSetting::of(&LEAN),
+        ObjectSetting::of(&RASP),
+    ];
+    let swarm = vec![
+        ObjectSetting::of(&VOICES),
+        ObjectSetting::of(&TUNING),
+        ObjectSetting::of(&SPREAD),
+        ObjectSetting::of(&PULL),
+    ];
+    let dirt = vec![
+        ObjectSetting::of(&DIRT_TYPE),
+        ObjectSetting::of(&DIRT),
+        ObjectSetting::of(&BAND),
+        ObjectSetting::of(&FREQ),
+        ObjectSetting::of(&RESO),
+        ObjectSetting::of(&HOWL),
+        ObjectSetting::of(&SPACING),
+    ];
+    vec![
+        (text::MSG_OSCILLATORS_HEADING, oscillators),
+        (text::MSG_SWARM_HEADING, swarm),
+        (text::MSG_DIRT_HEADING, dirt),
+    ]
+}
+
+/// The second row's columns: the envelope's low-pass and the sub; the sweep, with Evolve and Drift; the pulses.
+fn motion_columns() -> Vec<DroneColumn> {
+    let tone = vec![
+        ObjectSetting::of(&ENV_TIME),
+        ObjectSetting::of(&ENV_AMOUNT),
+        ObjectSetting::of(&ENV_LEAN),
+        ObjectSetting::of(&SUB),
+        ObjectSetting::of(&SUB_OCTAVE),
+    ];
+    let sweep = vec![
+        ObjectSetting::of(&SPEED),
+        ObjectSetting::of(&SWEEP),
+        ObjectSetting::of(&SWEEP_SHAPE),
+        ObjectSetting::of(&EVOLVE),
+        ObjectSetting::of(&DRIFT),
+    ];
+    let pulses = vec![
+        ObjectSetting::of(&PULSES),
+        ObjectSetting::of(&PULSE_AMOUNT),
+        ObjectSetting::of(&SWELL),
+        ObjectSetting::of(&BITE),
+        ObjectSetting::of(&TALK),
+        ObjectSetting::of(&ACCENT),
+    ];
+    vec![
+        (text::MSG_TONE_HEADING, tone),
+        (text::MSG_SWEEP_HEADING, sweep),
+        (text::MSG_PULSES_HEADING, pulses),
+    ]
+}
+
 impl HasLayout for DroneOscillators {
     fn of(settings: Settings) -> DroneOscillators {
         DroneOscillators { settings }
     }
 
-    /// Mode, Glide and DroneGate above five columns in the order the sound flows: the oscillators; the swarm; the dirt
-    /// and the band-pass with Howl; the envelope's low-pass and the sub; the motion.
+    /// Glide above two rows of three columns.
     fn layout() -> ObjectLayout<DroneOscillators> {
-        let top =
-            vec![ObjectSetting::of(&MODE), ObjectSetting::of(&GLIDE), ObjectSetting::of(&GATE)];
-        let oscillators = vec![
-            ObjectSetting::of(&OSC1_WAVE),
-            ObjectSetting::of(&OSC2_WAVE),
-            ObjectSetting::of(&INTERVAL),
-            ObjectSetting::of(&DETUNE),
-            ObjectSetting::of(&BALANCE),
-            ObjectSetting::of(&CROSS_MOD),
-            ObjectSetting::of(&RASP),
-        ];
-        let swarm = vec![
-            ObjectSetting::of(&VOICES),
-            ObjectSetting::of(&TUNING),
-            ObjectSetting::of(&SPREAD),
-            ObjectSetting::of(&PULL),
-        ];
-        let dirt = vec![
-            ObjectSetting::of(&DIRT_TYPE),
-            ObjectSetting::of(&DIRT),
-            ObjectSetting::of(&BAND),
-            ObjectSetting::of(&FREQ),
-            ObjectSetting::of(&RESO),
-            ObjectSetting::of(&HOWL),
-        ];
-        let tone = vec![
-            ObjectSetting::of(&ENV_TIME),
-            ObjectSetting::of(&ENV_AMOUNT),
-            ObjectSetting::of(&SUB),
-            ObjectSetting::of(&SUB_LEVEL),
-        ];
-        let motion = vec![
-            ObjectSetting::of(&SPEED),
-            ObjectSetting::of(&PULSE),
-            ObjectSetting::of(&SWEEP),
-            ObjectSetting::of(&PULSE_AMOUNT),
-            ObjectSetting::of(&SLIDE),
-            ObjectSetting::of(&WANDER),
-            ObjectSetting::of(&PARAMETER_DRIFT),
-        ];
-        let ids = |entries: &[ObjectSetting<DroneOscillators>]| {
-            entries.iter().map(ObjectSetting::id).collect::<Vec<_>>()
-        };
-        let tab = SettingsTab {
-            name: tabs::OSCILLATORS,
-            top: ids(&top),
-            column_groups: vec![
-                vec![
-                    (Some(text::MSG_OSCILLATORS_HEADING), ids(&oscillators)),
-                    (Some(text::MSG_SWARM_HEADING), ids(&swarm)),
-                    (Some(text::MSG_DIRT_HEADING), ids(&dirt)),
-                ],
-                vec![
-                    (Some(text::MSG_TONE_HEADING), ids(&tone)),
-                    (Some(text::MSG_MOTION_HEADING), ids(&motion)),
-                ],
-            ],
-            remarks: &[],
-        };
-        let filed = [top, oscillators, swarm, dirt, tone, motion].into_iter().flatten().collect();
+        let glide = ObjectSetting::of(&GLIDE);
+        let top = vec![glide.id()];
+        let mut filed = vec![glide];
+        let mut column_groups = Vec::new();
+        for row in [sound_columns(), motion_columns()] {
+            let mut placed = Vec::new();
+            for (heading, entries) in row {
+                placed.push((Some(heading), entries.iter().map(ObjectSetting::id).collect()));
+                filed.extend(entries);
+            }
+            column_groups.push(placed);
+        }
+        let tab = SettingsTab { name: tabs::OSCILLATORS, top, column_groups, remarks: &[] };
         ObjectLayout::filed(filed).with_tab(tab)
     }
 

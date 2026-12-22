@@ -14,7 +14,7 @@ use llamatron_core::editing::setting::Setting;
 pub(crate) use self::settings::CleanAmp;
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// How Env 1 opens a Clean amp, from linear to exponential, and how hard its Character pushes it into its soft limit.
 pub(crate) static RESPONSE: Setting<WholeKind> =
@@ -25,7 +25,7 @@ pub(crate) static AMP_CHARACTER: Setting<WholeKind> =
 pub static CLEAN: Part = Part {
     name: spec::CLEAN,
     shown_name: text::MSG_CLEAN_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };
 

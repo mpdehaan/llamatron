@@ -11,7 +11,7 @@ use llamatron_core::editing::setting::Setting;
 
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// Where this circuit's Response, from linear to exponential, and its Drive start, in percent.
 const STARTING_RESPONSE: i64 = 30;
@@ -25,7 +25,7 @@ pub(crate) static DRIVE: Setting<WholeKind> =
 pub(crate) static TRANSISTOR: Part = Part {
     name: spec::TRANSISTOR,
     shown_name: text::MSG_TRANSISTOR_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };
 

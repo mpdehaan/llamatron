@@ -23,12 +23,12 @@ use llamatron_strings::shown;
 pub(crate) use self::sound::*;
 use self::wave::GrowlWave;
 use super::{
-    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry,
-    Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
+    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
 };
 use crate::constants::spec;
-use crate::synth::matrix::offered::DestinationOffer;
-use crate::synth::matrix::Destination;
+use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
+use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part};
 
 /// Detune's end either way, in hundredths of a half step, and where it starts; and the hundredths in a half step.
@@ -83,22 +83,21 @@ pub static GROWL: Part = Part {
     name: constants::NAME,
     shown_name: text::MSG_GROWL_NAME,
     offers: MatrixOffers {
-        sources: &[offers::OSC],
+        sources: &[SourceOffer::new(spec::OSC1, shared::MSG_OSC1_OFFER, Source::Osc(0))],
         destinations: &[
-            offers::PITCH,
-            DestinationOffer::new(
-                spec::OSC1_PITCH,
-                shared::MSG_OSC1_PITCH_OFFER,
-                Destination::OscPitch(0),
-            ),
-            DestinationOffer::new(
-                spec::OSC2_PITCH,
-                shared::MSG_OSC2_PITCH_OFFER,
-                Destination::OscPitch(1),
-            ),
-            offer(constants::DETUNE, text::MSG_DETUNE_OFFER, type_move::GROWL_DETUNE),
+            offers::OSC1_PITCH,
+            offers::OSC1_DETUNE,
+            offers::OSC1_FINE,
+            offers::OSC2_PITCH,
+            // The Detune gauge tunes the same oscillator and stands in the pickers for both.
+            offers::OSC2_DETUNE.unlisted(),
+            offers::OSC2_FINE,
+            offer(constants::DETUNE, shared::MSG_OSC2_DETUNE_OFFER, type_move::GROWL_DETUNE),
             offer(constants::FM, text::MSG_FM_OFFER, type_move::GROWL_FM),
-            offer(constants::LEVEL1, text::MSG_LEVEL1_OFFER, type_move::GROWL_LEVEL1),
+            offer(constants::LEVEL1, shared::MSG_OSC1_LEVEL_OFFER, type_move::GROWL_LEVEL1),
+            // Basic's Osc 1 / Level, which the Level 1 gauge stands in the pickers for.
+            offer(spec::OSC1_LEVEL, shared::MSG_OSC1_LEVEL_OFFER, type_move::GROWL_LEVEL1)
+                .unlisted(),
             offer(constants::LEVEL2, text::MSG_LEVEL2_OFFER, type_move::GROWL_LEVEL2),
             offer(constants::NOISE, text::MSG_NOISE_OFFER, type_move::GROWL_NOISE),
             offer(constants::UNEVEN, text::MSG_UNEVEN_OFFER, type_move::GROWL_UNEVEN),
@@ -115,6 +114,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::GrowlOscillators>,
     editor: SavedObjectAccess::of::<settings::GrowlOscillators>(),
     plays: Polyphony::OneVoice,
+    count: OscillatorCount::Several,
     range: Suitability::Any,
     suggested_range: Some(0..=119),
     aliasing: Aliasing::Avoided,

@@ -15,7 +15,7 @@ pub(crate) use self::sound::*;
 use super::FilterMode;
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{MatrixOffers, Part};
+use crate::Part;
 
 pub(crate) static MODE: Setting<ChoiceKind<FilterMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MULTIMODE_MODES))
@@ -24,6 +24,6 @@ pub(crate) static MODE: Setting<ChoiceKind<FilterMode>> =
 pub(crate) static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,
     shown_name: text::MSG_MULTIMODE_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

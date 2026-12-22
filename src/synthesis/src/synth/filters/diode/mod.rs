@@ -17,7 +17,7 @@ use crate::constants::spec;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// How much harder Drive pushes the Diode than the other filters.
 const DIODE_PUSH: f64 = 1.5;
@@ -38,6 +38,6 @@ pub(crate) static FILTER_FM: Setting<WholeKind> =
 pub(crate) static DIODE: Part = Part {
     name: spec::DIODE,
     shown_name: text::MSG_DIODE_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };

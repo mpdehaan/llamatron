@@ -1,15 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone, played as playback writes its sound: DroneGate joins notes that touch into one held note, across a pattern's
-//! passes and into the next pattern, in the engine and in the WAV export alike; its Glide moves the pitch with no glide
-//! steps; it is stereo; its swarm's Pull slows the beating, its Tuning places the further pairs, and more voices spread
-//! its pitches, beat faster and widen it at its level and loudness.
+//! Drone's note and its oscillators, played as playback writes its sound: notes that touch are one held note, across a
+//! pattern's passes and into the next pattern, in the engine and in the WAV export alike; its Glide moves the pitch with
+//! no glide steps; it is stereo; its swarm's Pull slows the beating, its Tuning places the further pairs, and more voices
+//! spread its pitches, beat faster and widen it at its level and loudness; and each of the oscillators' Shape, Tangle and
+//! Lean, Dirt, Band, Spacing, Rasp and Sub changes its harmonics as it says.
 
 use llamatron_backend::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::yaml_words;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
@@ -77,17 +77,6 @@ fn a_note_held_through_a_patterns_passes_plays_as_one_long_note() {
     assert!(most_apart < f64::EPSILON, "{most_apart}");
 }
 
-/// With DroneGate off, each pass strikes its note again, its motion starting over.
-#[test]
-fn without_drone_gate_each_pass_strikes_its_note_again() {
-    let off = written(&[(drone::GATE, yaml_words::FALSE)]);
-    let single =
-        |samples: Vec<f64>| samples.iter().map(|sample| *sample as f32).collect::<Vec<_>>();
-    let passes = single(exported(&off, TWO_PASSES).1);
-    let long = single(exported(&off, ONE_LONG_NOTE).1);
-    assert!(differs(&passes, &long));
-}
-
 /// Into the next pattern's note, the drone does not dip: with its motion still, every hundredth of a second around the
 /// change is as loud as the quietest hundredth of the drone before it, within a quarter, while its pitch glides to the
 /// new note.
@@ -96,7 +85,7 @@ fn a_held_drone_moves_into_the_next_patterns_note_without_a_dip() {
     let still = written(&[
         (drone::SWEEP, "0"),
         (drone::PULSE_AMOUNT, "0"),
-        (drone::WANDER, "0"),
+        (drone::DRIFT, "0"),
         (drone::ENV_AMOUNT, "0"),
     ]);
     let (rate, samples) = exported(&still, TWO_PASSES);
@@ -120,7 +109,7 @@ fn a_held_drone_moves_into_the_next_patterns_note_without_a_dip() {
 }
 
 /// A Drone instrument with its own settings as given.
-fn a_drone(own: &[(&str, Data)]) -> Instrument {
+pub(super) fn a_drone(own: &[(&str, Data)]) -> Instrument {
     let mut oscillators = vec![(spec::TYPE, Data::text(drone::NAME))];
     oscillators.extend(own.iter().cloned());
     instrument(sound(&[(OSCILLATORS, settings(&oscillators))]))
@@ -156,7 +145,7 @@ fn engine_played(instrument: &Instrument, rest: f64, between: Between) -> Engine
     EnginePlaying { left, right, sounding: engine.sounding() }
 }
 
-/// A note starting within DroneGate's time of the last's end takes the held voice on at its own pitch.
+/// A note starting within a short time of the last's end takes the held voice on at its own pitch.
 #[test]
 fn notes_that_touch_are_one_held_note() {
     let playing = engine_played(&a_drone(&[]), TOUCHING_REST, Between::Rest);
@@ -185,18 +174,6 @@ fn a_stop_ends_the_held_note_at_once() {
     );
 }
 
-/// With DroneGate off, notes that touch are each struck.
-#[test]
-fn without_drone_gate_notes_that_touch_are_each_struck() {
-    let off = a_drone(&[(drone::GATE, Data::Bool(false))]);
-    let playing = engine_played(&off, TOUCHING_REST, Between::Rest);
-    assert!(
-        playing.sounding.iter().all(|(voice, _)| *voice != FIRST_VOICE),
-        "{:?}",
-        playing.sounding
-    );
-}
-
 /// Glide moves the pitch to a joined note over its time, with no glide steps: a long Glide and none play the second
 /// note differently.
 #[test]
@@ -216,18 +193,16 @@ fn a_drone_spreads_left_and_right() {
     assert!(differs(&playing.left, &playing.right));
 }
 
-/// Drone's settings that keep it still: the motion, both drifts, the howl and Rasp at none, the sub off, the low-pass
-/// open.
+/// Drone's settings that keep it still: the motion, the drift, the howl, Rasp and the sub at none, the low-pass open.
 fn still() -> Vec<(&'static str, Data)> {
     vec![
         (drone::SWEEP, whole(0)),
         (drone::PULSE_AMOUNT, whole(0)),
-        (drone::WANDER, whole(0)),
-        (drone::PARAMETER_DRIFT, whole(0)),
+        (drone::DRIFT, whole(0)),
         (drone::ENV_AMOUNT, whole(0)),
         (drone::HOWL, whole(0)),
         (drone::RASP, whole(0)),
-        (drone::SUB, text(drone::OFF)),
+        (drone::SUB, whole(0)),
     ]
 }
 
@@ -443,13 +418,13 @@ fn line_at(samples: &[f64], hertz: f64) -> Line {
 }
 
 /// What a swarm at its defaults but for its voices and Tuning plays of the test note held, with what widens and beats
-/// every line alike however many voices play left out: Rasp and Parameter drift at none, and the band clean, since
-/// Growl's own mixing of the oscillators' harmonics beats on every line. Its left and right.
+/// every line alike however many voices play left out: Rasp and the pulses at none, and the band clean, since Growl's own
+/// mixing of the oscillators' harmonics beats on every line. Its left and right.
 fn swarm_at_its_defaults(voices: i128, tuning: &str) -> (Vec<f32>, Vec<f32>) {
     let mut own = swarm(voices, tuning);
     own.extend([
         (drone::RASP, whole(0)),
-        (drone::PARAMETER_DRIFT, whole(0)),
+        (drone::PULSE_AMOUNT, whole(0)),
         (drone::BAND, text(drone::CLEAN)),
     ]);
     held_for(&a_drone(&own), PITCH, SWARM_SECONDS)
@@ -531,12 +506,23 @@ const HIGHEST_HARMONIC: usize = 16;
 const EVERY_OTHER: usize = 2;
 const HARMONICS_BAND_HERTZ: i128 = 1_000;
 
-/// What Drone plays of a note held as given, still but for its own settings: left and right summed.
-fn held_still(own: &[(&str, Data)], pitch: f64, seconds: f64) -> Vec<f64> {
+/// Where the continuous Shape stands at each of its four waves, in percent.
+const TRIANGLE: i128 = 0;
+pub(super) const SAW: i128 = 33;
+const SQUARE: i128 = 67;
+const NARROW_PULSE: i128 = 100;
+
+/// A Drone still but for its own settings.
+pub(super) fn a_still_drone(own: &[(&str, Data)]) -> Instrument {
     let mut settings = still();
     settings.retain(|(word, _)| own.iter().all(|(own_word, _)| own_word != word));
     settings.extend(own.iter().cloned());
-    let (left, right) = held_for(&a_drone(&settings), pitch, seconds);
+    a_drone(&settings)
+}
+
+/// What Drone plays of a note held as given, still but for its own settings: left and right summed.
+pub(super) fn held_still(own: &[(&str, Data)], pitch: f64, seconds: f64) -> Vec<f64> {
+    let (left, right) = held_for(&a_still_drone(own), pitch, seconds);
     mono(&left, &right)
 }
 
@@ -563,7 +549,7 @@ fn hard_and_rasp_dirt_add_more_harmonics_than_smooth_and_rasp_the_most_even() {
     let all_osc1 = 0;
     let through = |curve: &str| {
         let own = [
-            (drone::OSC1_WAVE, text(drone::TRIANGLE)),
+            (drone::SHAPE1, whole(TRIANGLE)),
             (drone::BALANCE, whole(all_osc1)),
             (drone::DIRT_TYPE, text(curve)),
             (drone::BAND, text(drone::CLEAN)),
@@ -605,7 +591,7 @@ const TORN_DECIBELS: f64 = 3.0;
 fn ringing_lines(band: &str, dirt: i128) -> Vec<f64> {
     let all_osc1 = 0;
     let own = [
-        (drone::OSC1_WAVE, text(drone::SAW)),
+        (drone::SHAPE1, whole(SAW)),
         (drone::BALANCE, whole(all_osc1)),
         (drone::BAND, text(band)),
         (drone::FREQ, whole(RINGING_BAND_HERTZ)),
@@ -687,7 +673,7 @@ fn rasp_varies_each_cycles_length() {
     let (all_osc1, unpulled) = (0, 0);
     let at = |rasp: i128| {
         let own = [
-            (drone::OSC1_WAVE, text(drone::TRIANGLE)),
+            (drone::SHAPE1, whole(TRIANGLE)),
             (drone::BALANCE, whole(all_osc1)),
             (drone::PULL, whole(unpulled)),
             (drone::DIRT_TYPE, text(drone::SMOOTH)),
@@ -705,41 +691,172 @@ fn rasp_varies_each_cycles_length() {
     assert!(rough > LEAST_ROUGHNESS, "{rough}");
 }
 
-/// Where the clean band stands for Cross mod's sidebands, in hertz, and the Cross mod heard at half and at full.
-const SIDEBANDS_BAND_HERTZ: i128 = 250;
-const HALF_CROSS: i128 = 50;
-const FULL_CROSS: i128 = 100;
-
-/// The energy of Osc 1's sidebands from Osc 2 a fifth above, at their difference and their sum, which are no
-/// harmonics of the note, against the note's.
-fn sidebands(samples: &[f64], pitch: f64) -> f64 {
-    let (first, second) = (frequency_of(pitch), frequency_of(pitch + FIFTH));
-    let note = line_at(samples, first).energy;
-    (line_at(samples, second - first).energy + line_at(samples, second + first).energy) / note
+/// Osc 1 alone, plainly through the clean band about the note.
+fn osc1_plainly(own: &[(&'static str, Data)]) -> Vec<(&'static str, Data)> {
+    let mut plain = vec![
+        (drone::BALANCE, whole(0)),
+        (drone::PULL, whole(0)),
+        (drone::DIRT_TYPE, text(drone::SMOOTH)),
+        (drone::DIRT, whole(0)),
+        (drone::BAND, text(drone::CLEAN)),
+        (drone::FREQ, whole(SIDEBANDS_BAND_HERTZ)),
+        (drone::RESO, whole(0)),
+    ];
+    plain.retain(|(word, _)| own.iter().all(|(own_word, _)| own_word != word));
+    plain.extend(own.iter().cloned());
+    plain
 }
 
-/// Osc 1's triangle alone heard, Osc 2 a fifth above it: Cross mod gives Osc 1 sidebands at their difference and their
-/// sum, growing from none to half to full.
+/// Where the clean band stands for the waves' harmonics and Tangle's sidebands, in hertz.
+const SIDEBANDS_BAND_HERTZ: i128 = 250;
+/// The second and third harmonics.
+const SECOND_HARMONIC: f64 = 2.0;
+const THIRD_HARMONIC: f64 = 3.0;
+/// How many times more one Shape sounds a harmonic than another that lacks it, at the least; and the least of the
+/// loudest Shape's first harmonic any Shape sounds.
+const FAR_MORE: f64 = 20.0;
+const LEAST_FIRST: f64 = 0.1;
+/// The Shapes the note's own line is read at, every tenth of the way, in percent.
+const SHAPE_STEP: usize = 10;
+/// The two oscillators.
+const OSCILLATORS_HEARD: usize = 2;
+
+/// Osc 1's Shape alone heard: the triangle has next to no second harmonic and the least of the third, the saw the
+/// second as well, the square the third alone, and the narrow pulse the second again; and the note's own line never
+/// goes, all the way along.
 #[test]
-fn cross_mod_adds_inharmonic_sidebands_growing_with_it() {
-    let (all_osc1, no_detune) = (0, 0);
-    let at = |cross: i128| {
-        let own = [
-            (drone::OSC1_WAVE, text(drone::TRIANGLE)),
-            (drone::BALANCE, whole(all_osc1)),
-            (drone::INTERVAL, whole(FIFTH as i128)),
-            (drone::DETUNE, whole(no_detune)),
-            (drone::DIRT_TYPE, text(drone::SMOOTH)),
-            (drone::DIRT, whole(0)),
-            (drone::BAND, text(drone::CLEAN)),
-            (drone::FREQ, whole(SIDEBANDS_BAND_HERTZ)),
-            (drone::RESO, whole(0)),
-            (drone::CROSS_MOD, whole(cross)),
-        ];
-        sidebands(&held_still(&own, RASP_PITCH, GRIT_SECONDS), RASP_PITCH)
+fn shape_morphs_from_a_triangle_through_a_saw_and_a_square_to_a_narrow_pulse() {
+    let first = frequency_of(RASP_PITCH);
+    let at = |shape: i128| {
+        let own = osc1_plainly(&[(drone::SHAPE1, whole(shape))]);
+        let heard = held_still(&own, RASP_PITCH, GRIT_SECONDS);
+        [1.0, SECOND_HARMONIC, THIRD_HARMONIC]
+            .map(|harmonic| line_at(&heard, first * harmonic).energy)
     };
-    let (none, half, full) = (at(0), at(HALF_CROSS), at(FULL_CROSS));
-    eprintln!("cross: {none:.6} {half:.6} {full:.6}");
-    assert!(half > none);
-    assert!(full > half);
+    let share = |lines: &[f64], harmonic: f64| lines[harmonic as usize - 1] / lines[0];
+    let (triangle, saw, square, narrow) = (at(TRIANGLE), at(SAW), at(SQUARE), at(NARROW_PULSE));
+    let second = |lines: &[f64]| share(lines, SECOND_HARMONIC);
+    let third = |lines: &[f64]| share(lines, THIRD_HARMONIC);
+    assert!(second(&saw) > FAR_MORE * second(&triangle), "{saw:?} against {triangle:?}");
+    assert!(second(&saw) > FAR_MORE * second(&square), "{saw:?} against {square:?}");
+    assert!(second(&narrow) > FAR_MORE * second(&square), "{narrow:?} against {square:?}");
+    assert!(third(&square) > TWICE * third(&triangle), "{square:?} against {triangle:?}");
+    let shapes = (TRIANGLE..=NARROW_PULSE).step_by(SHAPE_STEP);
+    let firsts: Vec<f64> = shapes.map(|shape| at(shape)[0]).collect();
+    let loudest = firsts.iter().copied().fold(0.0, f64::max);
+    assert!(firsts.iter().all(|first| *first > LEAST_FIRST * loudest), "{firsts:?}");
+}
+
+/// The energy of an oscillator's sidebands from the other a fifth away, at their difference and their sum, which are
+/// no harmonics of either, against the oscillator's own line.
+fn sidebands(samples: &[f64], own: f64, other: f64) -> f64 {
+    let sides = [(own - other).abs(), own + other].map(|side| line_at(samples, side).energy);
+    sides.iter().sum::<f64>() / line_at(samples, own).energy
+}
+
+/// Tangle's settings heard: none, half and full.
+const HALF_TANGLE: i128 = 50;
+const FULL_TANGLE: i128 = 100;
+/// Lean at full either way: Osc 1 alone bent, and Osc 2 alone.
+const OSC1_BENT: i128 = -100;
+const OSC2_BENT: i128 = 100;
+
+/// How strong the sidebands on Osc 1 and on Osc 2 are, each heard alone, triangles a fifth apart at a Tangle and a Lean.
+fn tangled(tangle: i128, lean: i128) -> [f64; OSCILLATORS_HEARD] {
+    let (first, second) = (frequency_of(RASP_PITCH), frequency_of(RASP_PITCH + FIFTH));
+    let heard = |balance: i128| {
+        let own = osc1_plainly(&[
+            (drone::BALANCE, whole(balance)),
+            (drone::SHAPE1, whole(TRIANGLE)),
+            (drone::SHAPE2, whole(TRIANGLE)),
+            (drone::INTERVAL, whole(FIFTH as i128)),
+            (drone::DETUNE, whole(0)),
+            (drone::TANGLE, whole(tangle)),
+            (drone::LEAN, whole(lean)),
+        ]);
+        held_still(&own, RASP_PITCH, GRIT_SECONDS)
+    };
+    let (all_osc1, all_osc2) = (0, 100);
+    [sidebands(&heard(all_osc1), first, second), sidebands(&heard(all_osc2), second, first)]
+}
+
+/// Tangle gives each oscillator sidebands at their difference and their sum, growing from none to half to full.
+#[test]
+fn tangle_bends_each_oscillator_by_the_other_growing_with_it() {
+    let (none, half, full) = (tangled(0, 0), tangled(HALF_TANGLE, 0), tangled(FULL_TANGLE, 0));
+    for oscillator in 0..none.len() {
+        let [none, half, full] = [none, half, full].map(|sides| sides[oscillator]);
+        assert!(half > FAR_MORE * none, "{half} against {none}");
+        assert!(full > half, "{full} against {half}");
+    }
+}
+
+/// Lean sets which oscillator is bent harder: at full one way Osc 1 alone, at full the other Osc 2 alone.
+#[test]
+fn lean_sets_which_oscillator_is_bent_harder() {
+    let none = tangled(0, 0);
+    let (first, second) = (tangled(HALF_TANGLE, OSC1_BENT), tangled(HALF_TANGLE, OSC2_BENT));
+    assert!(first[0] > FAR_MORE * none[0] && first[1] < TWICE * none[1], "{first:?} {none:?}");
+    assert!(second[1] > FAR_MORE * none[1] && second[0] < TWICE * none[0], "{second:?} {none:?}");
+}
+
+/// Where the lower peak stands for Spacing, in hertz, the Reso it is heard at, and the Spacing that puts the second an
+/// octave and a half above it.
+const LOWER_PEAK_HERTZ: i128 = 400;
+const PEAKS_RESO: i128 = 70;
+const HALF_SPACING: i128 = 50;
+const HALF_SPACING_OCTAVES: f64 = 1.5;
+/// How many decibels louder the second peak's place sounds with Spacing up than at 0, at the least.
+const PEAK_DECIBELS: f64 = 10.0;
+
+/// The energy about a frequency, over the harmonics of a note within a third of an octave of it.
+fn energy_about(samples: &[f64], pitch: f64, hertz: f64) -> f64 {
+    let (first, third_octave) = (frequency_of(pitch), 1.0 / THIRD_HARMONIC);
+    (1..=RINGING_HARMONICS)
+        .map(|number| first * number as f64)
+        .filter(|line| (line / hertz).log2().abs() < third_octave)
+        .map(|line| line_at(samples, line).energy)
+        .sum()
+}
+
+/// Osc 1's saw through each band: with Spacing up a second peak sounds above Freq, at least 10 dB over what sounds
+/// there at 0.
+#[test]
+fn spacing_sounds_a_second_peak_above_the_first() {
+    for band in [drone::CLEAN, drone::GROWL] {
+        let above = |spacing: i128| {
+            let own = osc1_plainly(&[
+                (drone::SHAPE1, whole(SAW)),
+                (drone::BAND, text(band)),
+                (drone::FREQ, whole(LOWER_PEAK_HERTZ)),
+                (drone::RESO, whole(PEAKS_RESO)),
+                (drone::SPACING, whole(spacing)),
+            ]);
+            let heard = held_still(&own, RINGING_PITCH, GRIT_SECONDS);
+            let lower = LOWER_PEAK_HERTZ as f64;
+            let second = lower * HALF_SPACING_OCTAVES.exp2();
+            energy_about(&heard, RINGING_PITCH, second) / energy_about(&heard, RINGING_PITCH, lower)
+        };
+        let louder = DECIBELS_A_DECADE / TWICE * (above(HALF_SPACING) / above(0)).log10();
+        assert!(louder > PEAK_DECIBELS, "{band}: {louder:.1} dB");
+    }
+}
+
+/// The Sub it is heard at.
+const SUB_HEARD: i128 = 60;
+
+/// The sub sounds an octave or two under Osc 1, as its octave says, and at 0 not at all.
+#[test]
+fn the_sub_sounds_one_or_two_octaves_down_and_is_off_at_none() {
+    let first = frequency_of(RASP_PITCH);
+    let (half, quarter) = (first / TWICE, first / TWICE / TWICE);
+    let at = |level: i128, octave: &str| {
+        let own = osc1_plainly(&[(drone::SUB, whole(level)), (drone::SUB_OCTAVE, text(octave))]);
+        let heard = held_still(&own, RASP_PITCH, GRIT_SECONDS);
+        [half, quarter].map(|line| line_at(&heard, line).energy)
+    };
+    let off = at(0, drone::OCTAVE_DOWN);
+    let (one, two) = (at(SUB_HEARD, drone::OCTAVE_DOWN), at(SUB_HEARD, drone::TWO_OCTAVES_DOWN));
+    assert!(one[0] > FAR_MORE * off[0] && one[0] > FAR_MORE * one[1], "{one:?} against {off:?}");
+    assert!(two[1] > FAR_MORE * off[1] && two[1] > FAR_MORE * two[0], "{two:?} against {off:?}");
 }

@@ -17,12 +17,13 @@ use crate::synth::testing::source_word;
 fn a_unipolar_route_moves_from_nothing_to_its_amount() {
     let half_amount = 50;
     let route = |polarity: &str| {
-        ModMatrix::compiled(&[Data::Map(vec![
+        let slot = Data::Map(vec![
             (spec::SOURCE.into(), source_word(Source::Lfo(0)).into()),
             (spec::DESTINATION.into(), spec::PITCH.into()),
             (spec::AMOUNT.into(), Data::whole(half_amount)),
             (spec::POLARITY.into(), polarity.into()),
-        ])])
+        ]);
+        ModMatrix::compiled(&[slot], offered::offered())
     };
     let mut sources = SourceValues::default();
     sources.lfos[0] = -1.0;
@@ -58,23 +59,23 @@ fn every_route_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_i
     assert!(amount.value().store(&mut route, &PlainValue::Whole(MOST_AMOUNT + 1)).is_err());
 }
 
-/// Every offer under a word names the same thing by the same name as every other under it.
-fn same<What: PartialEq + std::fmt::Debug>(offers: &[offered::Offered<What>]) {
+/// Every offer under a word has the same name as every other under it.
+fn same<What>(offers: &[offered::Offered<What>]) {
     for offer in offers {
         for other in offers.iter().filter(|other| other.word == offer.word) {
-            assert_eq!((&other.name, &other.what), (&offer.name, &offer.what), "{}", offer.word);
+            assert_eq!(other.name, offer.name, "{}", offer.word);
         }
     }
 }
 
-/// Wherever parts offer the matrix the same word, in every slot and block, they offer it by the same name for the same
-/// thing, and no source shares a destination's word.
+/// Wherever parts offer the matrix the same word, in every slot and block, they offer it by the same name, so that a
+/// route reads the same after a part's type is changed, and no source shares a destination's word.
 #[test]
-fn every_offered_word_names_one_thing_wherever_it_is_offered() {
+fn every_offered_word_has_one_name_wherever_it_is_offered() {
     let mut sources: Vec<offered::Offered<Source>> = Vec::new();
     let mut destinations: Vec<offered::Offered<Destination>> = Vec::new();
     for (offers, at) in offered::offers_in_place() {
-        let spelled = offered::OfferTable::spelled(offers, at);
+        let spelled = OfferTable::spelled(&offers, at);
         sources.extend(spelled.sources);
         destinations.extend(spelled.destinations);
     }
@@ -88,11 +89,12 @@ fn every_offered_word_names_one_thing_wherever_it_is_offered() {
 #[test]
 fn a_route_reads_and_moves_what_is_offered_under_each_word() {
     let compiled = |source: &str, destination: &str| {
-        ModMatrix::compiled(&[Data::Map(vec![
+        let slot = Data::Map(vec![
             (spec::SOURCE.into(), source.into()),
             (spec::DESTINATION.into(), destination.into()),
             (spec::AMOUNT.into(), Data::whole(MOST_AMOUNT)),
-        ])])
+        ]);
+        ModMatrix::compiled(&[slot], offered::offered())
     };
     let table = offered::offered();
     for offer in &table.sources {

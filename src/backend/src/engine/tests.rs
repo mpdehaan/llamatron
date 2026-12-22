@@ -656,19 +656,19 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::MODE => spec::NORMAL.into(),
             spec::DECAY => Data::whole(STEADY_MILLISECONDS),
             spec::BODY => Data::whole(FULL_PERCENT),
-            drone_words::OSC1_WAVE => drone_words::TRIANGLE.into(),
-            drone_words::SUB => drone_words::OFF.into(),
             drone_words::FREQ => Data::whole(drone::FREQ_HERTZ.0),
             drone_words::GLIDE
+            | drone_words::SHAPE1
             | drone_words::BALANCE
             | drone_words::PULL
             | drone_words::DIRT
             | drone_words::RESO
             | drone_words::HOWL
             | drone_words::ENV_AMOUNT
+            | drone_words::SUB
             | drone_words::SWEEP
             | drone_words::PULSE_AMOUNT
-            | drone_words::WANDER
+            | drone_words::DRIFT
             | growl_words::LEVEL2
             | growl_words::DRIFT => Data::whole(0),
             _ => continue,
@@ -759,7 +759,7 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
 }
 
 /// A Mod Matrix route to an oscillator's level moves it by exactly its amount, never rounded to a knob's steps: velocity
-/// at full lowering Asheville's Osc 1 / Mix or Basic's Osc / Level by 30% plays quieter than by 0%, and by 31% quieter
+/// at full lowering Asheville's Osc 1 / Mix or Basic's Osc (All) / Level by 30% plays quieter than by 0%, and by 31% quieter
 /// still.
 #[test]
 fn a_route_to_an_oscillators_level_moves_it_unrounded() {

@@ -207,6 +207,7 @@ impl Growl {
             let played =
                 PlayedOscillator { place, kind: self.waves[place], pitch, rate: self.rate };
             let coupled = growl.play(played, &self.units[place].tracking, &moved.shapes[place]);
+            state.sides[place] = coupled.clamp(-1.0, 1.0);
             if place == OSC2 {
                 growl.last_osc2 = coupled;
             }

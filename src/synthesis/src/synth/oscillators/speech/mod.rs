@@ -37,8 +37,8 @@ use self::settings::{
     PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, SpeechVoice, VoiceSource,
 };
 use super::{
-    offers, tuned, type_move, Aliasing, CompiledOscillators, GlideSupport, OscillatorEntry,
-    Polyphony, Suitability, Tracking, OSCILLATORS_TYPE,
+    tuned, type_move, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking, OSCILLATORS_TYPE,
 };
 use crate::constants::spec;
 use crate::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
@@ -207,7 +207,6 @@ pub(crate) static SPEECH: Part = Part {
     offers: MatrixOffers {
         sources: &[],
         destinations: &[
-            offers::PITCH,
             moved(spec::SIZE, text::MSG_SIZE_OFFER, type_move::SIZE),
             moved(spec::PACE, text::MSG_PACE_OFFER, type_move::PACE),
             moved(spec::CONSONANTS, text::MSG_CONSONANTS_OFFER, type_move::CONSONANTS),
@@ -246,6 +245,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<SpeechOscillators>,
     editor: SavedObjectAccess::of::<SpeechOscillators>(),
     plays: Polyphony::OneVoice,
+    count: OscillatorCount::One,
     range: Suitability::Speech,
     suggested_range: None,
     aliasing: Aliasing::Avoided,

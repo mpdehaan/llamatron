@@ -24,8 +24,8 @@ use llamatron_tests::sounds::{list, modded_only, moved, shown_rows};
 
 use crate::synths::testing::{instrument, route, sound, text, typed, whole, with_sound};
 
-/// Drone's Speed fast enough, in tenths of a second, for its saw to turn over within a tried note, where Slide acts.
-const DRONE_FAST_SPEED: &str = "1";
+/// Drone's Tangle, up so that its oscillators bend each other, where Lean sets which is bent harder.
+const DRONE_TANGLE: &str = "80";
 /// Drone's Voices past its first pair, where Tuning places the further pairs and Spread sets them about their pitches.
 const DRONE_SWARM_VOICES: &str = "4";
 
@@ -154,8 +154,8 @@ fn a_resonant_ladder() -> Data {
 /// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
 /// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
-/// Organ's percussion switched on, Asheville's sub for its Sub level, Drone's fast Speed for its Slide and its further voices for its Tuning and Spread,
-/// Growl's triangle, the one wave Uneven bends, and Speech's Toy chosen for its own settings.
+/// Organ's percussion switched on, Asheville's sub for its Sub level, Drone's Tangle for its Lean
+/// and its further voices for its Tuning and Spread, Growl's triangle, the one wave Uneven bends, and Speech's Toy chosen for its own settings.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
@@ -196,7 +196,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
             &[(organ::PERCUSSION, organ::ON)]
         }
-        (drone::NAME, drone::SLIDE) => &[(drone::SPEED, DRONE_FAST_SPEED)],
+        (drone::NAME, drone::LEAN) => &[(drone::TANGLE, DRONE_TANGLE)],
         (drone::NAME, drone::TUNING | drone::SPREAD) => &[(drone::VOICES, DRONE_SWARM_VOICES)],
         (growl::NAME, growl::UNEVEN) => &[(growl::OSC1_WAVE, growl::TRIANGLE)],
         (spec::SPEECH, spec::BUZZ | spec::SPEECH_GRAIN | spec::CLOCK) => &[(spec::MODE, spec::TOY)],

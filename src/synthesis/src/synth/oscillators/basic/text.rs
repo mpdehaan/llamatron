@@ -22,4 +22,4 @@ pub(crate) static MSG_WAVEFORM_NAMES: &[(&str, &str)] = &[
     (spec::TRIANGLE, "Triangle"),
     (spec::PULSE, "Pulse"),
 ];
-pub(crate) const MSG_LEVEL_OFFER: &str = "Osc / Level";
+pub(crate) const MSG_LEVEL_OFFER: &str = "Osc (All) / Level";

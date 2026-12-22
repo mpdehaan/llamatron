@@ -48,14 +48,14 @@ const SPREAD_OFFSETS: [usize; MOST_VOICES - FEWEST_VOICES] =
 const SPREAD_CENTS_A_DRIFT: f64 = 10.0;
 
 /// Each oscillator's level on the left and on the right.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct StereoLevels {
     pub(super) left: [f64; MOST_VOICES],
     pub(super) right: [f64; MOST_VOICES],
 }
 
 /// The ring as a patch compiles it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Swarm {
     voices: usize,
     /// Each pair's distance from the first, in half steps, and the share of Detune added to it.

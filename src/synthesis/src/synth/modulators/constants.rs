@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names a Modulators slot's types give the Mod Matrix, each after the slot's own name, such as `lfo1`: the slot
-//! itself, its rate, and a Snail's outputs and weightings.
+//! The names a Modulators slot's types give the Mod Matrix, each after the slot's own name, such as `lfo1`: an LFO's
+//! rate, and a Snail's outputs and weightings.
 
-pub(crate) const SLOT_ITSELF: &str = "";
 pub(crate) const RATE: &str = "_rate";
 pub(crate) const SLOW_X: &str = "_slow_x";
 pub(crate) const SLOW_Y: &str = "_slow_y";

@@ -11,7 +11,7 @@ use llamatron_core::editing::setting::Setting;
 
 use crate::constants::spec;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, Part};
 
 /// Where this circuit's Response, from linear to exponential, and its Drive start, in percent.
 const STARTING_RESPONSE: i64 = 60;
@@ -25,6 +25,6 @@ pub(crate) static DRIVE: Setting<WholeKind> =
 pub(crate) static OTA: Part = Part {
     name: spec::OTA_VCA,
     shown_name: text::MSG_OTA_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: super::OFFERS,
     unhooks: &[],
 };
