@@ -47,7 +47,10 @@ for the first to end, for two hours at most. It rebases the branch onto
 walk, every tour and main path, and every comparison. It then moves `main`
 forward to the branch and builds the release. If `main` moved while the tests
 ran, it stops without landing and says so, and the landing is run again. On
-`main` itself the check runs the integration tests too. The check's build is
+`main` itself the check runs the integration tests too. One test is run only
+by hand, with `make -f Makefile.dev test-boot-frames`: it times the frames of
+the window's boot, which any other work of the computer lengthens. No check,
+landing or push runs it. The check's build is
 as optimized as the release but quick to rebuild; `make build` always makes
 the full release, and `make -f Makefile.dev push` tests it. The check prints
 each step's time, slowest first, and its exit code says whether everything

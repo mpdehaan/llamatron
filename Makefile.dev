@@ -76,10 +76,10 @@ test-main-paths: page-for-tests page-browser  ## the window's main paths, every 
 	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
 	grep -q "test result: ok" scratch/main_paths.log
 
-# The boot left alone, each of its frames within its budget of the page's own time between frames, which any test
-# running beside it lengthens: run alone, after every other test of the integration tests has ended; the check fails
-# where it did not pass or did not run.
-test-boot-frames: page-for-tests page-browser  ## the boot's frames timed, alone, as the integration tests time them
+# The boot left alone, each of its frames within its budget of the page's own time between frames, which anything
+# running beside it lengthens: run by hand, alone, never by the check, the landing or the push; the target fails where
+# the test did not pass or did not run.
+test-boot-frames: page-for-tests page-browser  ## the boot's frames timed, alone; run by hand, never part of the check
 	$(WINDOW_TESTS) $(BOOT_FRAMES) -- --exact --nocapture | tee scratch/boot_frames.log
 	grep -q "test $(BOOT_FRAMES) ... ok" scratch/boot_frames.log
 

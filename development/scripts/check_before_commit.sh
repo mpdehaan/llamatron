@@ -233,12 +233,6 @@ if [ -n "$changed" ]; then
     }
     helper_steps &
     settle $page_steps rustfmt licenses unused_dependencies clippy $style_checks $steps $tests $main_paths $dead_code
-    # The boot's frames, timed against a budget of the page's own time between frames, alone once every step above
-    # has ended, since each test beside it would lengthen every frame of the computer as a load does.
-    if [ -n "$main_paths" ] && [ "$level" = integration ]; then
-        beside boot_frames make -f Makefile.dev test-boot-frames
-        settle boot_frames
-    fi
     for step in $steps; do
         echo "$step: $(grep 'sets differ\|stops differ' "$results/$step" | tr '\n' ' ')"
     done

@@ -462,8 +462,8 @@ fn every_main_path_opens_moves_between_and_leaves_pages() {
 
 /// The boot the window starts with, left alone, draws each frame within its budget and ends in the window. Its budget
 /// is the page's own time between frames, which every other test running beside it lengthens, as a loaded computer
-/// does every program's: the integration tests run it alone, once every other test of theirs has ended
-/// (`make -f Makefile.dev test-boot-frames`), and the tours beside the main paths leave it out.
+/// does every program's: a person runs it by hand, alone (`make -f Makefile.dev test-boot-frames`), and the tours
+/// beside the main paths leave it out.
 #[test]
 fn the_boot_left_alone_draws_each_frame_within_its_budget() {
     let timed = UiTour::start_after(boot::the_boot_left_alone_plays_smoothly_into_the_window);
