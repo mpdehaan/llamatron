@@ -14,6 +14,7 @@
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -30,8 +31,9 @@ use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::{
     ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
 };
+use crate::objects::instrument::settings::PREVIEW_WORDS;
 use crate::objects::instrument::sound::Sound;
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{Pattern, MAX_STEPS, WORDS};
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
@@ -140,6 +142,11 @@ pub fn preview_kind(setlist: &Setlist, key: &str) -> Option<PreviewKind> {
 pub static OPEN_PREVIEW: Operation =
     Operation::immediate(ActionTitle::PREVIEW_PATTERN, Change::Edit(open_preview));
 
+/// The Instrument page's Preview words, on an instrument that says Words, in place of its preview pattern: what it says
+/// as it is tried, typed as a pattern's Words are.
+pub static ASK_PREVIEW_WORDS: Operation =
+    Operation::asks_field(ActionTitle::PREVIEW_WORDS, PREVIEW_WORDS.id());
+
 /// The preview pattern of the instrument a request names, made where it has none, its page opened; nothing where the
 /// set holds no such instrument.
 fn open_preview(
@@ -171,17 +178,32 @@ pub fn starting_preview(kind: PreviewKind) -> Data {
     }
 }
 
-/// A preview pattern that says a line of Words on one pitch, the C of a melody's preview: a half note for each word, so
-/// that the line is said at its own speed over the pattern, and under Note trigger a word on each note.
-pub(crate) fn spoken_preview(line: &str) -> Result<Pattern, NearestValueError> {
-    let words = SpeechCue::EachNote.pieces(&[line]).len();
+/// How many half notes a preview gives some lines of Words: one for each word a pass says, those of the longest line, or
+/// under Note trigger those of every line; at least one, and at most the steps a pattern takes.
+fn spoken_steps(lines: &[String], cue: SpeechCue) -> usize {
+    let words = |said: &[String]| SpeechCue::EachNote.pieces(said).len();
+    let steps = match cue {
+        SpeechCue::EachPass => lines.chunks(1).map(words).max().unwrap_or_default(),
+        SpeechCue::EachNote => words(lines),
+    };
+    steps.clamp(1, MAX_STEPS as usize)
+}
+
+/// A preview pattern that says some lines of Words on one pitch, the C of a melody's preview: a half note for each word,
+/// so that a line is said at its own speed over the pattern, and under Note trigger a word on each note.
+pub(crate) fn spoken_preview(
+    lines: &[String],
+    cue: SpeechCue,
+) -> Result<Pattern, NearestValueError> {
+    let steps = spoken_steps(lines, cue);
     let mut data = Data::Map(Vec::new());
-    data.set(PatternWords::STEPS, Data::Whole(words as i128));
+    data.set(PatternWords::STEPS, Data::Whole(steps as i128));
     data.set(PatternWords::STEP_SIZE, Data::text(SPOKEN_STEP_SIZE));
-    data.set(PatternRowWords::DEGREE, Data::List(vec![Data::Whole(MAJOR_STEPS[0]); words]));
-    data.set(PatternRowWords::OCTAVE, Data::List(vec![Data::Whole(PREVIEW_OCTAVE); words]));
-    data.set(PatternWords::WORDS, Data::List(vec![Data::text(line)]));
-    Pattern::from_data(&data)
+    data.set(PatternRowWords::DEGREE, Data::List(vec![Data::Whole(MAJOR_STEPS[0]); steps]));
+    data.set(PatternRowWords::OCTAVE, Data::List(vec![Data::Whole(PREVIEW_OCTAVE); steps]));
+    let mut pattern = Pattern::from_data(&data)?;
+    pattern.put(&WORDS, Some(lines.to_vec()));
+    Ok(pattern)
 }
 
 fn sixteenths() -> Data {
@@ -272,8 +294,6 @@ fn run_preview(octave: i128) -> Data {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_strings::synths::MSG_PREVIEW_WORDS;
-
     use super::*;
 
     #[test]
@@ -302,6 +322,29 @@ mod tests {
         {
             assert!(Pattern::from_data(&starting_preview(kind)).is_ok());
         }
-        assert!(spoken_preview(MSG_PREVIEW_WORDS).is_ok());
+    }
+
+    /// Two lines a preview says, of three words and of two.
+    const LONG_LINE: &str = "one two three";
+    const SHORT_LINE: &str = "four five";
+
+    /// A spoken preview is as long as what one pass of it says: the longest line's words, or under Note trigger every
+    /// line's; one step where it says nothing.
+    #[test]
+    fn a_spoken_preview_has_a_step_for_each_word_a_pass_says() {
+        let (long, short) = (LONG_LINE.to_string(), SHORT_LINE.to_string());
+        let (long_words, every_word) = (3, 5);
+        for (lines, each_pass, each_note) in [
+            (vec![], 1, 1),
+            (vec![long.clone()], long_words, long_words),
+            (vec![short, long], long_words, every_word),
+        ] {
+            for (cue, steps) in [(SpeechCue::EachPass, each_pass), (SpeechCue::EachNote, each_note)]
+            {
+                let preview = spoken_preview(&lines, cue).expect("it reads");
+                assert_eq!(preview.step_count(), steps, "{lines:?} {cue:?}");
+                assert_eq!(preview.get(&WORDS), lines);
+            }
+        }
     }
 }

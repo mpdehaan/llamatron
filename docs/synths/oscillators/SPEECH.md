@@ -29,7 +29,9 @@ the next time round the pattern says the line written after it.
 - No note cuts a word or starts a line again, however busy the pattern,
   unless Note trigger is on.
 - A blank line says nothing, so the pattern is silent that time round.
-- A pattern with no lines is silent on Speech.
+- A new pattern says "test 1 2 3 4" until other words are typed. `Bksp` on
+  Words gives that line back.
+- A pattern whose Words are cleared in their box is silent on Speech.
 
 ### Note Trigger
 
@@ -51,19 +53,19 @@ its notes and ignores them.
 
 ### Words From a MIDI Keyboard
 
-To say words from a MIDI keyboard, type them into Words in the instrument's
-[preview pattern](../../INSTRUMENTS.md#preview-pattern). Each key then says
-the preview's first line from its beginning, at the key's pitch, wherever the
-keys [play the instrument](../../MIDI_INPUT.md#trying-instruments).
+Each key of a MIDI keyboard says the first line of the instrument's
+[preview words](../../INSTRUMENTS.md#preview-words) from its beginning, at the
+key's pitch, wherever the keys
+[play the instrument](../../MIDI_INPUT.md#trying-instruments). By default the
+line is "danger danger will robinson". Press `P` on the Instrument page, or
+click Preview words, to type others.
 
 - The line is said whole, at its own speed set by Pace, however soon the key
   is let go.
 - With Note trigger on, each key says the next word, and after the last word
   the first again. The keys start from the first word once Stop is pressed,
   the words change or Note trigger is changed.
-- With no words in the preview pattern, the keys say "danger danger will
-  robinson", so that the voice can be heard before any words are written.
-  `L` says the same words on C3, over and over.
+- `L` on the Instrument page says the preview words on C3, over and over.
 
 ## Spelling
 

@@ -80,14 +80,16 @@ pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
 /// The lines a speech synth says, one each pass of the pattern, under the remark that only a speech synth says them;
-/// none where it is left out.
+/// a line that counts where it is left out, and nothing once it is cleared.
 pub static WORDS: Setting<TextLinesKind> =
     Setting::new(PatternWords::WORDS, labels::MSG_WORDS_LABEL, TextLinesKind)
+        .defaulting_to(&[labels::MSG_DEFAULT_WORDS])
         .drawn(ControlKind::TextArea(WORDS_AREA))
         .with_remark(labels::MSG_WORDS_REMARK);
-/// Why typed Words cannot be stored: the first line Speech cannot read, such as one with an unknown sound between
-/// slashes, with its line and its character's place; None where every line reads.
-fn words_refusal(_: &Pattern, _: &PatternContext<'_>, words: &PlainValue) -> Option<Refused> {
+/// Why typed Words, a pattern's or an instrument's Preview words, cannot be stored: the first line Speech cannot read,
+/// such as one with an unknown sound between slashes, with its line and its character's place; None where every line
+/// reads.
+pub(crate) fn words_refusal<O, C>(_: &O, _: &C, words: &PlainValue) -> Option<Refused> {
     let lines = WORDS.kind().value_of(words)?;
     lines.iter().enumerate().find_map(|(at, line)| {
         let error = Phrase::from_line(line).err()?;
@@ -97,7 +99,7 @@ fn words_refusal(_: &Pattern, _: &PatternContext<'_>, words: &PlainValue) -> Opt
 }
 
 /// The area the words are typed in, in characters: a line a word or a phrase.
-const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
+pub(crate) const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
 /// The pattern's fade in, over the first time it plays in a clip or each time.
 pub static FADE_IN: RampSettings<WholeKind> = RampSettings {
     start: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)

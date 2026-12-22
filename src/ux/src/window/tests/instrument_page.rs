@@ -4,7 +4,7 @@
 //! A track's Instrument page: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
 //! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; Preview pattern opening
-//! the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message, and its
+//! the instrument's own preview pattern, or Preview words asking those a Speech instrument is tried with; Drone's Voices staying at either end of its range with no message, and its
 //! columns in two rows, Up and Down crossing between them; Growl's Oscillators tab at its defaults; and the Growl and
 //! Ladder filters each starting at its own values.
 
@@ -18,13 +18,14 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_FX_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
-    MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB,
+    MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS_LABEL,
 };
 use llamatron_strings::{fill, named};
 
@@ -38,6 +39,7 @@ use crate::testing::constants::{
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
+use crate::window::keyboard_keys_tests::{on_speech, type_preview_words, TYPED_WORDS};
 use crate::window::tests::choose;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 use crate::window::UiWindow;
@@ -45,7 +47,7 @@ use crate::window::UiWindow;
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
 const RESET_PART_KEY: Key = Key::Character('r');
-/// The keys of Preview pattern and of Listen.
+/// The keys of Preview pattern, or Preview words in its place, and of Listen.
 const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
 const LISTEN_KEY: Key = Key::Character('l');
 const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
@@ -354,6 +356,58 @@ fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
     reader.press(UNDO_KEY);
     assert!(!has_preview(&reader, &preview), "one undo takes away the preview pattern made");
 }
+
+/// On a Speech instrument's page Preview words stands where another instrument has Preview pattern, under the page and
+/// in the top bar, and opens a box that holds the words said now, in an area of several lines as a pattern's Words have.
+#[test]
+fn preview_words_stand_in_place_of_preview_pattern_on_a_speech_instrument() {
+    let reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
+    let offers = |reader: &UiDescriptionReader| {
+        let top = reader.buttons(KeyRegion::TopBar).iter().map(|button| button.action).collect();
+        [reader.page_buttons(), top].map(|bar: Vec<Command>| {
+            [Command::PreviewPattern, Command::PreviewWords].map(|command| bar.contains(&command))
+        })
+    };
+    assert_eq!(offers(&reader), [[true, false]; BARS], "another synth's");
+    let mut reader = on_speech();
+    assert_eq!(offers(&reader), [[false, true]; BARS], "Speech's");
+
+    reader.click_button(KeyRegion::PageButtons, Command::PreviewWords);
+    assert_eq!(reader.subwindow_title(), Some(MSG_PREVIEW_WORDS_LABEL));
+    assert_eq!(reader.box_text(), Some(MSG_PREVIEW_WORDS), "the words said now");
+    assert!(reader.is_box_area(), "several lines may be typed");
+}
+
+/// The lines typed into the box P opens are stored as one undo step; a line Speech cannot read is refused, the lines
+/// before it staying; and words cleared stay cleared.
+#[test]
+fn preview_words_typed_are_stored_as_one_undo_step_and_refused_where_speech_cannot_read_them() {
+    let mut reader = on_speech();
+    let steps = |reader: &UiDescriptionReader| reader.window().session.document.undo_step_count();
+    let before = steps(&reader);
+    type_preview_words(&mut reader, TYPED_WORDS);
+    assert_eq!(steps(&reader), before + 1, "one undo step");
+    assert_eq!(preview_words(&mut reader).as_deref(), Some(TYPED_WORDS));
+    type_preview_words(&mut reader, UNREADABLE_LINE);
+    assert!(reader.status().is_some_and(|status| status.is_refusal), "it is refused");
+    assert_eq!(preview_words(&mut reader).as_deref(), Some(TYPED_WORDS), "the lines stay");
+    reader.press(UNDO_KEY);
+    assert_eq!(preview_words(&mut reader).as_deref(), Some(MSG_PREVIEW_WORDS), "undone");
+    type_preview_words(&mut reader, "");
+    assert_eq!(preview_words(&mut reader).as_deref(), Some(""), "cleared");
+}
+
+/// The words the box P opens holds, OK leaving them as they are.
+fn preview_words(reader: &mut UiDescriptionReader) -> Option<String> {
+    reader.press(PREVIEW_PATTERN_KEY);
+    let text = reader.box_text().map(str::to_string);
+    reader.press(Key::Enter);
+    text
+}
+
+/// The bars Preview words stand in, the page's and the top one; and a line typed into them that names no speech sound.
+const BARS: usize = 2;
+const UNREADABLE_LINE: &str = "say /hEHQQ/";
 
 /// FluidSynth chosen in a track's Engine picker while FluidSynth plays as many melodic tracks as it has channels opens
 /// the limit's dialog, and the Engine stays as it was.

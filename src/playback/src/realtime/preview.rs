@@ -780,8 +780,8 @@ mod tests {
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::{preview_key, PreviewKind};
     use llamatron_model::objects::instrument::sound::Sound;
-    use llamatron_model::objects::instrument::{DEVICE, SOUND, SOUND_ENGINE};
-    use llamatron_model::objects::pattern::{load_pattern_over, FADE_IN, WORDS};
+    use llamatron_model::objects::instrument::{DEVICE, PREVIEW_WORDS, SOUND, SOUND_ENGINE};
+    use llamatron_model::objects::pattern::{load_pattern_over, FADE_IN};
     use llamatron_model::objects::setlist::Item;
     use llamatron_model::objects::song;
     use llamatron_strings::synths::MSG_PREVIEW_WORDS;
@@ -913,7 +913,7 @@ mod tests {
     }
 
     /// The tests' set with a Speech instrument on the lead, by its key: saying a line a pass or a word a note, its
-    /// preview's Words those given, none where it has no preview.
+    /// Preview words those given, else those it starts with.
     fn with_speech(cue: SpeechCue, words: Option<&str>) -> (Document, String) {
         let mut document = Document::new(read_set("pages/listening.yml"), None);
         let lead = track_named(document.song(), LEAD).expect("the lead");
@@ -927,13 +927,7 @@ mod tests {
         document.change_set(|setlist| {
             let changed = setlist.change_instrument(&key, |held| {
                 held.set(&SOUND, Some(sound))?;
-                if let Some(words) = words {
-                    held.make_preview(PreviewKind::Melody);
-                    let mut preview = held.preview().expect("the preview made").clone();
-                    preview.set(&WORDS, Some(vec![words.to_string()]))?;
-                    held.set_preview(preview, None);
-                }
-                Ok(())
+                held.set(&PREVIEW_WORDS, words.map(|words| vec![words.to_string()]))
             });
             changed.expect("the lead takes Speech");
         });
@@ -963,11 +957,10 @@ mod tests {
         (said.collect(), pitches.map(|event| event.number).collect())
     }
 
-    /// A Speech instrument without words of its own is listened to on one pitch, C3, saying the words every one is tried
-    /// with, all of them at once or, under Note trigger, one after another; one with words of its own says those over
-    /// its own preview's notes.
+    /// A Speech instrument is listened to on one pitch, C3, saying the Preview words it starts with, all of them at once
+    /// or, under Note trigger, one after another; and those typed in their place.
     #[test]
-    fn listen_says_the_words_speech_is_tried_with_on_one_pitch_where_it_has_none() {
+    fn listen_says_a_speech_instruments_preview_words_on_one_pitch() {
         let c3 = MIDDLE_C;
         for (cue, expected) in [
             (SpeechCue::EachPass, vec![MSG_PREVIEW_WORDS]),
@@ -986,7 +979,7 @@ mod tests {
         let (document, key) = with_speech(SpeechCue::EachPass, Some(own));
         let (said, pitches) = said_by_listen(&document, &to_hear(key));
         assert_eq!(said, [(c3, own.to_string())]);
-        assert!(pitches.iter().any(|pitch| *pitch != c3), "its preview's run: {pitches:?}");
+        assert_eq!(pitches, [c3]);
     }
 
     /// A preset tried on an instrument is what its Listen plays, the set's own instrument left as it is; a Speech preset

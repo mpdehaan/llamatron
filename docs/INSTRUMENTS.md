@@ -16,7 +16,7 @@ the page names the track after the llama, such as `INSTRUMENT: chords`.
 | Key | What it does |
 | --- | --- |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
-| `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor |
+| `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor, or on Speech the [preview words](#preview-words) |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
 | `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
 
@@ -129,10 +129,18 @@ top bar, opens the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument page.
 
-The buttons under the Instrument page are Preview pattern, Keyswitch map,
-Listen and Stop. On the [Presets](#presets) tab Apply stands in their place. A
-track set to Use from other track has no sound of its own, so it offers none of
-them.
+The buttons under the Instrument page are Preview pattern, or Preview words on
+Speech, Keyswitch map, Listen and Stop. On the [Presets](#presets) tab Apply
+stands in their place. A track set to Use from other track has no sound of its
+own, so it offers none of them.
+
+### Preview Words
+
+A [Speech](synths/oscillators/SPEECH.md) instrument has preview words in place
+of a preview pattern. `P`, or the Preview words button, asks for them in a box,
+a line to each row, written as a pattern's Words are. `L` and the keys of a
+MIDI keyboard say them, on the [Presets](#presets) tab too. By default they are
+"danger danger will robinson". Cleared, they say nothing.
 
 ## Keyswitches
 

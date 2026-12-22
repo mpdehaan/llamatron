@@ -479,6 +479,22 @@ impl UiDescriptionReader {
         true
     }
 
+    /// Whether the box of the dialog open is an area of several lines.
+    pub fn is_box_area(&self) -> bool {
+        matches!(
+            self.subwindow(),
+            Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) if text_box.area.is_some()
+        )
+    }
+
+    /// The text the box of the dialog open holds; none where no dialog with a box is open.
+    pub fn box_text(&self) -> Option<&str> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Open { text_box: Some(text_box), .. } => Some(&text_box.text),
+            _ => None,
+        }
+    }
+
     /// The sidebar's filter box's text replaced by a text, as a person types it whole or clears it; false where no
     /// sidebar is shown.
     pub fn type_in_filter(&mut self, text: &str) -> bool {

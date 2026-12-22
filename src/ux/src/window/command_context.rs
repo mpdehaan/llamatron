@@ -216,6 +216,7 @@ impl UiWindow {
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
+                (Fact::SaysWords, self.session.has_preview_words()),
                 (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),

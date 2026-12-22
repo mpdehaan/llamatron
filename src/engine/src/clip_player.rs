@@ -180,11 +180,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The pieces of Words each pass of the clip says, as the track's sound cues them, the count going on from those
-    /// the track said in the scene's plays before this one since the scene was launched.
+    /// the track said in the scene's plays before this one since the scene was launched; none where the track's sound
+    /// says no Words.
     fn line_cues(&self, clip: &Clip, clip_end: Rational) -> Rendered<Vec<LineCue>> {
+        let Some(speech) = self.instrument()?.filter(|found| found.says_words()) else {
+            return Ok(Vec::new());
+        };
         let setlist = self.realizer.setlist();
-        let cue =
-            self.instrument()?.map_or(SpeechCue::EachPass, |found| Sound::of(found).speech_cue());
+        let cue = Sound::of(speech).speech_cue();
         let note_starts = match cue {
             SpeechCue::EachPass => Vec::new(),
             SpeechCue::EachNote => note_starts(clip)?,

@@ -164,12 +164,20 @@ fn switched(row: &ResolvedRow, name: &str) -> Edited {
     Edited::Stores((!after.is_empty()).then_some(Data::List(after)))
 }
 
-/// A typed text as the row reads it, a number typed in the numbering its field shows; an empty text leaves the setting
-/// out, and a text the row does not take is refused.
+/// What an empty text typed stores: no text, where the setting takes that and would play one of its own left out; else
+/// none, the setting left out.
+fn emptied(row: &ResolvedRow) -> Option<Data> {
+    row.default.as_ref()?;
+    let no_text = row.typed("").ok()?.into_data()?;
+    unless_left_out(row, no_text)
+}
+
+/// A typed text as the row reads it, a number typed in the numbering its field shows; a text the row does not take is
+/// refused.
 fn typed(row: &ResolvedRow, text: &str, setlist: &Setlist) -> Edited {
     let text = text.trim();
     if text.is_empty() {
-        return Edited::Stores(None);
+        return Edited::Stores(emptied(row));
     }
     match row.typed(&held_text(&row.format, text, setlist)) {
         Ok(value) => {

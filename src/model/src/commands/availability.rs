@@ -68,6 +68,7 @@ pub enum Fact {
     OnTrack,
     OnInstrumentPage,
     HasOwnSound,
+    SaysWords,
     OnReset,
     OnPattern,
     OnGrid,

@@ -10,6 +10,7 @@ use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::protocol::answers::BackendAnswer;
 use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote};
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::found::track_named;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::LEAD;
@@ -17,6 +18,7 @@ use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::PREVIEW_WORDS;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
 use llamatron_model::objects::song::NewTrack;
@@ -26,7 +28,6 @@ use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
 use llamatron_playback::realtime::transport::fluid_channels;
 use llamatron_playback::sound_spec::mixers_spec;
-use llamatron_strings::synths::MSG_PREVIEW_WORDS;
 use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::frequency_of;
@@ -141,14 +142,15 @@ fn a_key_struck_harder_sounds_louder() {
 /// A bar of steps that play nothing.
 const REST_BAR: [Option<i64>; 4] = [None; 4];
 
-/// A set whose lead is a Speech instrument, its preview holding the Words given, beside a pattern that holds others.
+/// A set whose lead is a Speech instrument, its Preview words those given, beside a pattern that holds others.
 fn speech_saying(preview: &[&str], others: &[&str]) -> Document {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
     let others = Item::Pattern(pattern_of(&REST_BAR, others));
     set.add_item(SetSectionWords::PATTERNS, TUNE, others).expect("the pattern");
     let mut instrument = speech(SpeechCue::EachPass);
-    instrument.set_preview(pattern_of(&REST_BAR, preview), None);
+    let lines = preview.iter().map(|line| line.to_string()).collect();
+    instrument.set(&PREVIEW_WORDS, Some(lines)).expect("every text is taken");
     let lead = NewTrack { name: LEAD, place: None, kind: TrackType::Normal };
     set.song_mut(spec::SONG).expect("the song").add_track(&lead, instrument);
     Document::new(set, None)
@@ -162,8 +164,8 @@ fn strength_at_pitch(samples: &[f32], note: u8) -> f64 {
     power(f64::from(note)) / power(f64::from(note) - SEMITONES_AN_OCTAVE)
 }
 
-/// A key held on a Speech instrument says its preview's first line at the key's pitch, whatever Words the set's
-/// patterns hold before it (3892 A), and the words every one is tried with where the preview holds none.
+/// A key held on a Speech instrument says its Preview words' first line at the key's pitch, whatever Words the set's
+/// patterns hold before it (3892 A), and nothing where they are cleared.
 #[test]
 fn a_key_on_speech_says_its_previews_words_at_the_keys_pitch() {
     let (words, others) = (["hello", "goodbye"], ["danger will robinson"]);
@@ -172,9 +174,9 @@ fn a_key_on_speech_says_its_previews_words_at_the_keys_pitch() {
     };
     let said = played(&speech_saying(&words, &others), NOTE);
     assert!(energy_of(&said) > 0.0, "the words are heard");
-    assert_eq!(said, played(&speech_saying(&words[..1], &[]), NOTE), "the preview's first line");
-    let tried = played(&speech_saying(&[MSG_PREVIEW_WORDS], &others), NOTE);
-    assert_eq!(played(&speech_saying(&[], &others), NOTE), tried, "the words it is tried with");
+    assert_eq!(said, played(&speech_saying(&words[..1], &[]), NOTE), "the first line");
+    let cleared = played(&speech_saying(&[], &others), NOTE);
+    assert!(energy_of(&cleared) == 0.0, "cleared, they say nothing");
     let plainly_at_pitch = 10.0;
     for note in [NOTE, HIGHER_NOTE] {
         let strength = strength_at_pitch(&played(&speech_saying(&words, &others), note), note);

@@ -76,6 +76,8 @@ pub const MSG_LOOP_LABEL: &str = "Loop";
 pub const MSG_DIRECTION_LABEL: &str = "Step direction";
 pub const MSG_WORDS_LABEL: &str = "Words";
 pub const MSG_WORDS_REMARK: &str = "* Speech synth only";
+/// The line a new pattern's Words say.
+pub const MSG_DEFAULT_WORDS: &str = "test 1 2 3 4";
 pub const MSG_MORPH_TO_LABEL: &str = "Morph to";
 pub const MSG_MORPH_DIRECTION_LABEL: &str = "Morph direction";
 pub const MSG_GRAB_TRACK_LABEL: &str = "Grab track";

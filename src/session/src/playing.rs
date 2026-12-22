@@ -15,6 +15,7 @@ use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_model::objects::instrument::pending_preset::SoundPreset;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::launches::Playback;
@@ -74,12 +75,22 @@ impl SetSession {
         self.instrument_page_track().is_some()
     }
 
-    /// Whether the page shown is a track's Instrument page whose track plays an instrument of its own, not another
-    /// track's, so that it has a sound of its own to preview, map and listen to, as the text UI had it.
+    /// The instrument of its own the track of the Instrument page shown plays; none on any other page, or where the
+    /// track plays another's.
+    fn page_instrument(&self) -> Option<&Instrument> {
+        let track = self.document.song().track(self.instrument_page_track()?)?;
+        Some(track.own_instrument()).filter(|instrument| instrument.other_track().is_none())
+    }
+
+    /// Whether the page shown has a sound of its own to preview, map and listen to: a track's Instrument page whose
+    /// track plays an instrument of its own.
     pub fn has_own_sound(&self) -> bool {
-        let track =
-            self.instrument_page_track().and_then(|track| self.document.song().track(track));
-        track.is_some_and(|track| track.own_instrument().other_track().is_none())
+        self.page_instrument().is_some()
+    }
+
+    /// Whether the page shown is that of an instrument that says Words, as Speech does.
+    pub fn has_preview_words(&self) -> bool {
+        self.page_instrument().is_some_and(Instrument::says_words)
     }
 
     /// Whether the page shown has something of its own to listen to, so that Listen and Stop stand under it: a clip's,

@@ -76,6 +76,7 @@ impl ActionTitle {
     pub const JUMP: &'static str = "Jump";
     pub const HOME: &'static str = "Home";
     pub const PREVIEW_PATTERN: &'static str = "Preview pattern";
+    pub const PREVIEW_WORDS: &'static str = "Preview words";
     pub const PLAY: &'static str = "Play";
     pub const LISTEN: &'static str = "Listen";
     pub const LOOP: &'static str = "Loop";

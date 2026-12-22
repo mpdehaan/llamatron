@@ -16,6 +16,8 @@ impl InstrumentWords {
     pub const KEYSWITCH_LEAD: &'static str = "keyswitch_lead";
     pub const LATENCY: &'static str = "latency";
     pub const SOUND: &'static str = "sound";
+    /// The lines a speech synth says as its instrument is tried.
+    pub(crate) const PREVIEW_WORDS: &'static str = "preview_words";
     pub(crate) const PREVIEW: &'static str = "preview";
     pub(crate) const PREVIEW_SCALE: &'static str = "preview_scale";
     pub const TRACK: &'static str = "track";

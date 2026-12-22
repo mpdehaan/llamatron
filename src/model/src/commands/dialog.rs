@@ -233,11 +233,15 @@ impl Dialog {
 }
 
 /// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
-/// value, in the numbering its field shows.
+/// value, in the numbering its field shows, or the text that plays where the object leaves a text out.
 fn field_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, String) {
     let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
     let text = match &row.own {
         PlainValue::Whole(held) => numbered(&row.format, *held, setlist).to_string(),
+        PlainValue::Nothing => match &row.default {
+            Some(PlainValue::Text(text)) => text.clone(),
+            _ => String::new(),
+        },
         own => own.choice_text().unwrap_or_default(),
     };
     (title, text)

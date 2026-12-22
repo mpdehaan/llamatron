@@ -649,8 +649,9 @@ fn split_pattern(
         let mut copy = pattern.clone();
         let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
         copy.take_steps(&order)?;
-        if *start > 0 {
-            copy.unset(&WORDS);
+        // The first part says the Words written, once; Words left out stay so in every part.
+        if *start > 0 && copy.own(&WORDS).is_some() {
+            copy.put(&WORDS, Some(Vec::new()));
         }
         (scope.setlist).add_item(SetSectionWords::PATTERNS, part, Item::Pattern(copy))?;
     }

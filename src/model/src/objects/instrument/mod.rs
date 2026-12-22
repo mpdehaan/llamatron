@@ -25,7 +25,7 @@ use llamatron_midi::drums::GmDrum;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named, synths};
+use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
@@ -44,10 +44,10 @@ use crate::objects::instrument::previews::{spoken_preview, starting_preview, Pre
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
     InstrumentContext, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD, LATENCY,
-    SOUND, SOUND_ENGINE, TRACK,
+    PREVIEW_WORDS, SOUND, SOUND_ENGINE, TRACK,
 };
 use crate::objects::instrument::sound::Sound;
-use crate::objects::pattern::{Pattern, WORDS};
+use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
 use crate::objects::setlist::shown::drum_key;
 use crate::objects::setlist::Setlist;
@@ -226,16 +226,16 @@ impl Instrument {
     }
 
     /// Makes a copy of an instrument ready to be tried, by a MIDI keyboard's keys or by Listen: with a preset in place
-    /// of its own sound where one is tried on it, and, where its sound says Words and its preview pattern has none, with
-    /// a preview that says some, so that it is heard.
+    /// of its own sound where one is tried on it, and, where its sound says Words, with a preview that says its Preview
+    /// words.
     pub fn prepare_to_try(&mut self, preset: Option<&SoundPreset>) {
         if let Some(preset) = preset {
             self.load_preset(preset);
         }
-        let has_words = self.preview().is_some_and(|preview| !preview.get(&WORDS).is_empty());
-        if self.is_built_in() && Sound::of(self).says_words() && !has_words {
+        if self.says_words() {
+            let cue = Sound::of(self).speech_cue();
             // A test holds that the spoken preview reads.
-            self.preview = spoken_preview(synths::MSG_PREVIEW_WORDS).ok();
+            self.preview = spoken_preview(&self.get(&PREVIEW_WORDS), cue).ok();
             self.preview_scale = None;
         }
     }
@@ -357,6 +357,11 @@ impl Instrument {
     /// Whether it plays a built-in synth's sound.
     pub fn is_built_in(&self) -> bool {
         self.get(&SOUND_ENGINE) == SoundEngine::Synth
+    }
+
+    /// Whether it says Words, as a built-in synth playing Speech does.
+    pub fn says_words(&self) -> bool {
+        self.is_built_in() && Sound::of(self).says_words()
     }
 
     /// Whether a note it plays sounds for as long as the note lasts: a built-in synth's as its engine plays (a drum's

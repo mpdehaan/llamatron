@@ -26,7 +26,8 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_PROTECTED_LABEL,
+    MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
@@ -809,18 +810,21 @@ fn pattern_words(reader: &UiDescriptionReader, name: &str) -> Option<Vec<String>
     setlist.pattern(name).map(|pattern| pattern.get(&pattern::WORDS))
 }
 
-/// Words on a pattern's Details, the remark that only a speech synth says them directly under its box, shows (none)
-/// until lines are typed into
-/// the box its ENTER opens; OK stores each line as one line of the pattern's words and shows them all, one undo step,
-/// and undo takes them back.
+/// Words on a pattern's Details, the remark that only a speech synth says them directly under its box, shows the line
+/// that counts until lines are typed into the box its ENTER opens, which holds that line; OK stores each line as one
+/// line of the pattern's words and shows them all, one undo step, and undo takes them back.
 #[test]
 fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
     let (mut reader, name) = on_patterns_details();
     let remark = reader.field(MSG_WORDS_LABEL).and_then(|field| field.remark.as_deref());
     assert_eq!(remark, Some(MSG_WORDS_REMARK), "the remark stands under the Words box");
-    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_DEFAULT_WORDS));
     let steps = reader.window().session.document.undo_step_count();
     assert!(reader.move_to(MSG_WORDS_LABEL));
+    reader.press(ENTER);
+    assert_eq!(reader.box_text(), Some(MSG_DEFAULT_WORDS), "the box holds the line that counts");
+    reader.press(ENTER);
+    assert_eq!(reader.window().session.document.undo_step_count(), steps, "nothing is changed");
     reader.press(ENTER);
     assert!(reader.type_in_box(TYPED_WORDS), "ENTER opens the box of Words");
     reader.press(ENTER);
@@ -829,5 +833,18 @@ fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
     assert_eq!(reader.value(MSG_WORDS_LABEL), Some(TYPED_WORDS), "every line is shown");
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
     reader.press(UNDO_KEY);
-    assert_eq!(pattern_words(&reader, &name), Some(Vec::new()), "undo takes the words back");
+    let counting = Some(vec![MSG_DEFAULT_WORDS.to_string()]);
+    assert_eq!(pattern_words(&reader, &name), counting, "undo takes the words back");
+}
+
+/// Words cleared in their box leave the pattern silent, shown as (none), and Bksp on the field gives back the line that
+/// counts.
+#[test]
+fn a_patterns_words_cleared_in_their_box_are_none_until_bksp_gives_the_line_back() {
+    let (mut reader, name) = words_typed("");
+    reader.press(ENTER);
+    assert_eq!(pattern_words(&reader, &name), Some(Vec::new()), "cleared");
+    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_NONE_SHOWN));
+    reader.press(Key::Backspace);
+    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_DEFAULT_WORDS));
 }

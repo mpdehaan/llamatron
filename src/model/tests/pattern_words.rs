@@ -1,9 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's Words: typed as lines, stored one line each, written only when there are some, given to the first new
-//! pattern of a split alone, and kept by a pattern another is spliced into.
+//! A pattern's Words: a line that counts until some are typed, typed as lines, stored one line each, written only once
+//! they are typed or cleared, given to the first new pattern of a split alone, and kept by a pattern another is spliced
+//! into.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
@@ -21,7 +23,7 @@ use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::labels::MungeLabel;
+use llamatron_strings::labels::{MungeLabel, MSG_DEFAULT_WORDS};
 
 const SONG: &str = "a song";
 const PATTERN: &str = "a count";
@@ -50,12 +52,23 @@ fn two_patterns() -> Option<Setlist> {
     Some(set)
 }
 
-/// The text typed into a pattern's Words, as its Details tab types it.
-fn type_words(set: &mut Setlist, pattern: &str, typed: &str) -> Result<(), Refused> {
+/// An edit of a pattern's Words, as its Details tab makes it.
+fn edit_words(set: &mut Setlist, pattern: &str, edit: FieldEdit<'_>) -> Result<(), Refused> {
     let rows = PatternRef { name: pattern.to_string() };
     let mut global = GlobalSettings::new();
     let mut scope = EditScope::new(set, &mut global, SONG.to_string());
-    rows.edit(&mut scope, WORDS.id(), FieldEdit::Type(typed))
+    rows.edit(&mut scope, WORDS.id(), edit)
+}
+
+/// The text typed into a pattern's Words.
+fn type_words(set: &mut Setlist, pattern: &str, typed: &str) -> Result<(), Refused> {
+    edit_words(set, pattern, FieldEdit::Type(typed))
+}
+
+/// What the pattern's data writes for its Words; none where it leaves them out.
+fn written_words(set: &Setlist) -> Option<Data> {
+    let data = set.pattern(PATTERN).map(|pattern| pattern.to_data())?;
+    data.get(PatternWords::WORDS).cloned()
 }
 
 /// A pattern's lines.
@@ -84,12 +97,14 @@ fn pattern_names(set: &Setlist) -> Vec<String> {
     set.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect()
 }
 
+/// A new pattern says the line that counts, which its data leaves out, also once the very line is typed.
 #[test]
-fn a_pattern_holds_no_words_until_some_are_typed_and_its_data_writes_none() {
-    let set = two_patterns().expect(SET);
-    assert_eq!(words(&set, PATTERN), Some(Vec::new()));
-    let data = set.pattern(PATTERN).map(|pattern| pattern.to_data());
-    assert_eq!(data.as_ref().and_then(|data| data.get(PatternWords::WORDS)), None);
+fn a_new_pattern_says_a_line_that_counts_and_its_data_leaves_it_out() {
+    let mut set = two_patterns().expect(SET);
+    assert_eq!(words(&set, PATTERN), Some(lines(MSG_DEFAULT_WORDS)));
+    assert_eq!(written_words(&set), None);
+    type_words(&mut set, PATTERN, MSG_DEFAULT_WORDS).expect(PUT);
+    assert_eq!(written_words(&set), None);
 }
 
 #[test]
@@ -107,18 +122,23 @@ fn a_line_with_an_unknown_sound_between_slashes_is_refused_with_its_place_and_no
     let said =
         "line 2, character 9: a sound between slashes must be a speech sound's name, got (QQ)";
     assert_eq!(refused.lines, [said]);
-    assert_eq!(words(&set, PATTERN), Some(Vec::new()));
+    assert_eq!(words(&set, PATTERN), Some(lines(MSG_DEFAULT_WORDS)));
     type_words(&mut set, PATTERN, "say /hEHlOW/").expect("every sound between slashes is known");
 }
 
+/// Words typed away are cleared, which the pattern's data writes and reads back; the field cleared, as `Bksp` clears it,
+/// says the line that counts again.
 #[test]
-fn words_typed_away_leave_the_pattern_none_and_its_data_writes_none() {
+fn words_typed_away_leave_the_pattern_none_until_the_field_is_cleared() {
     let mut set = two_patterns().expect(SET);
-    type_words(&mut set, PATTERN, TYPED).expect(PUT);
     type_words(&mut set, PATTERN, "").expect(PUT);
     assert_eq!(words(&set, PATTERN), Some(Vec::new()));
-    let data = set.pattern(PATTERN).map(|pattern| pattern.to_data());
-    assert_eq!(data.as_ref().and_then(|data| data.get(PatternWords::WORDS)), None);
+    assert_eq!(written_words(&set), Some(Data::Bool(false)));
+    let read = Setlist::from_data(&set.to_data()).expect("the set's data reads");
+    assert_eq!(words(&read, PATTERN), Some(Vec::new()), "still cleared once read");
+    edit_words(&mut set, PATTERN, FieldEdit::Clear).expect(PUT);
+    assert_eq!(words(&set, PATTERN), Some(lines(MSG_DEFAULT_WORDS)));
+    assert_eq!(written_words(&set), None);
 }
 
 #[test]
@@ -132,6 +152,15 @@ fn a_split_gives_the_words_to_the_first_new_pattern_alone() {
     let made_words: Vec<Option<Vec<String>>> = made.iter().map(|name| words(&set, name)).collect();
     assert_eq!(made_words, [Some(lines(TYPED)), Some(Vec::new())]);
     assert_eq!(words(&set, PATTERN), Some(lines(TYPED)), "the split pattern is left as it was");
+}
+
+/// A split of a pattern whose Words nobody typed writes none in the patterns it makes.
+#[test]
+fn a_split_of_a_pattern_without_words_of_its_own_writes_none() {
+    let mut set = two_patterns().expect(SET);
+    munge(&mut set, MungeLabel::SPLIT, &Answer::Number(SPLIT_STEPS)).expect(PUT);
+    let own = |name: &String| set.pattern(name).and_then(|pattern| pattern.own(&WORDS));
+    assert!(pattern_names(&set).iter().all(|name| own(name).is_none()));
 }
 
 #[test]

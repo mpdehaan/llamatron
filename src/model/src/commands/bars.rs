@@ -58,7 +58,13 @@ pub static TOP_BAR_WIZARD: Bar = Bar::new(&[&[Command::SongWizard]]);
 /// The top bar's buttons filling from its right, before the clock, on every page: those that play, then the glass's
 /// paint roller, the keys list and the box's power key, the bar's last.
 pub static TOP_BAR: Bar = Bar::new(&[
-    &[Command::PreviewPattern, Command::Play, Command::Stop, Command::Silence],
+    &[
+        Command::PreviewPattern,
+        Command::PreviewWords,
+        Command::Play,
+        Command::Stop,
+        Command::Silence,
+    ],
     &[Command::GlassColor, Command::KeysList, Command::Power],
 ]);
 
@@ -134,11 +140,16 @@ pub static SET_PAGE_BUTTONS: Bar =
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
 /// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
-/// instrument's: on a track's Instrument page first Preview pattern and Keyswitch map, as the text UI's instrument page
-/// had them; then Listen, which stands on no other bar, and the top bar's Stop, repeated on the glass so that a person
+/// instrument's: on a track's Instrument page first Preview pattern, or Preview words in its place, and Keyswitch map;
+/// then Listen, which stands on no other bar, and the top bar's Stop, repeated on the glass so that a person
 /// finds it there (the user, 2026-12-13).
-pub static LISTEN_BUTTONS: Bar =
-    Bar::new(&[&[Command::PreviewPattern, Command::KeyswitchMap, Command::Listen, Command::Stop]]);
+pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[
+    Command::PreviewPattern,
+    Command::PreviewWords,
+    Command::KeyswitchMap,
+    Command::Listen,
+    Command::Stop,
+]]);
 
 /// The button under the tab that answers a pending object, such as the song wizard's Apply tab and an instrument's
 /// Presets tab.

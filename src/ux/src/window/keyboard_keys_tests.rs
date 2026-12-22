@@ -37,7 +37,6 @@ use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
-use llamatron_strings::labels::{MSG_DETAILS_TAB, MSG_WORDS_LABEL};
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::{
     MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESETS_TAB,
@@ -574,12 +573,12 @@ fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
     assert_eq!(sounding(reader.window()), [struck(G)], "the key is still held");
 }
 
-/// The key that opens an instrument's preview pattern; the type of oscillators that says words, and its field that has
-/// each note say a word; and the lines typed into the preview's Words.
-const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
+/// The key that asks a Speech instrument's Preview words; the type of oscillators that says words, and its field that
+/// has each note say a word; and the lines typed into the Preview words.
+const PREVIEW_WORDS_KEY: Key = Key::Character('p');
 const SPEECH: &str = "Speech";
 const NOTE_TRIGGER_FIELD: &str = "Note trigger";
-const TYPED_WORDS: &str = "hello there\ngoodbye";
+pub(super) const TYPED_WORDS: &str = "hello there\ngoodbye";
 const OTHER_WORDS: &str = "one two";
 
 /// The pieces of Words the keys held say on the instrument the page shown plays them on, a line or a word each.
@@ -599,7 +598,7 @@ fn words_said(window: &UiWindow) -> Vec<String> {
 }
 
 /// A track's Instrument page on its Oscillators tab, its Type set to Speech.
-fn on_speech() -> UiDescriptionReader {
+pub(super) fn on_speech() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
@@ -613,15 +612,11 @@ fn choose_speech(reader: &mut UiDescriptionReader) {
     assert!(reader.click_subwindow_row(SPEECH), "Speech is offered");
 }
 
-/// Words typed into the instrument's preview pattern, its page open again after.
-fn type_preview_words(reader: &mut UiDescriptionReader, words: &str) {
-    reader.press(PREVIEW_PATTERN_KEY);
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single), "the preview shows Details");
-    assert!(reader.move_to(MSG_WORDS_LABEL));
+/// Words typed into the instrument's Preview words.
+pub(super) fn type_preview_words(reader: &mut UiDescriptionReader, words: &str) {
+    reader.press(PREVIEW_WORDS_KEY);
+    assert!(reader.type_in_box(words), "P opens the box of the Preview words");
     reader.press(Key::Enter);
-    assert!(reader.type_in_box(words), "ENTER opens the box of Words");
-    reader.press(Key::Enter);
-    reader.press(Key::Escape);
 }
 
 /// What each of some keys says, pressed and let go one after another, each sounding at its own pitch.
@@ -636,7 +631,7 @@ fn said_by_keys(reader: &mut UiDescriptionReader, keys: &[u8]) -> Vec<String> {
     said
 }
 
-/// A key on a Speech instrument whose preview pattern holds words says the first line from the beginning at the key's
+/// A key on a Speech instrument whose Preview words are typed says the first line from the beginning at the key's
 /// pitch, the next key saying it from the beginning again (3892 A).
 #[test]
 fn each_key_on_a_speech_instrument_says_its_preview_words_from_the_beginning() {

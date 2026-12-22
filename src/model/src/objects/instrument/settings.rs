@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings of an instrument, each declared once, in the file's order: what makes its sound, the MIDI device and
 //! channel it plays, its General MIDI sound, where it stands and the submixer it plays into, its glides, its
-//! keyswitches and how early they are sent, the track it borrows, how early its notes are sent and its built-in synth's
-//! sound.
+//! keyswitches and how early they are sent, the track it borrows, how early its notes are sent, its built-in synth's
+//! sound, and the words a speech synth says as it is tried.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -19,6 +19,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::object::ObjectKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::kinds::text_lines::TextLinesKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
@@ -39,6 +40,7 @@ use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
+use crate::objects::pattern::settings::{words_refusal, WORDS_AREA};
 use crate::objects::song::Song;
 use crate::schema::validation::{check_track_id, Blank, KnownNames};
 
@@ -138,6 +140,12 @@ pub static LATENCY: Setting<WholeKind> = Setting::new(
 /// The built-in synth's sound; a kit listing fewer voices than its slots is read filled.
 pub static SOUND: Setting<SynthSoundKind> =
     Setting::optional(InstrumentWords::SOUND, labels::MSG_INSTRUMENT_SOUND_LABEL, SynthSoundKind);
+/// The lines a speech synth says as its instrument is tried, by a MIDI keyboard's keys or by Listen; nothing once they
+/// are cleared.
+pub static PREVIEW_WORDS: Setting<TextLinesKind> =
+    Setting::new(InstrumentWords::PREVIEW_WORDS, synths::MSG_PREVIEW_WORDS_LABEL, TextLinesKind)
+        .defaulting_to(&[synths::MSG_PREVIEW_WORDS])
+        .drawn(ControlKind::TextArea(WORDS_AREA));
 
 /// Where an instrument stands: its song, which holds the tracks it may play through and FluidSynth's channels, and its
 /// track.
@@ -259,6 +267,7 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
             .when(plays_another_tracks),
         ObjectSetting::of(&LATENCY).titled(latency).when(plays_midi),
         ObjectSetting::of(&SOUND),
+        ObjectSetting::of(&PREVIEW_WORDS).refusing(words_refusal).when(Instrument::says_words),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
     .with_tab(SettingsTab {

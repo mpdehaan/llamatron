@@ -223,12 +223,21 @@ impl SetSession {
         let result = match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Err(refused),
             Ok(Some(dialog)) => {
-                self.ask(Asking::Operation { operation, request }, dialog, None);
+                let area = self.asked_area(&request, &dialog);
+                self.ask(Asking::Operation { operation, request }, dialog, area);
                 return None;
             }
             Ok(None) => self.apply(operation, &request),
         };
         self.apply_result(result, &was_live)
+    }
+
+    /// The area a dialog's field of a request's target is typed in, as the field's own box is; none where its text has
+    /// one line.
+    fn asked_area(&self, request: &Request, dialog: &Dialog) -> Option<TextArea> {
+        let DialogInput::Field { setting, .. } = dialog.input()? else { return None };
+        let row = request.target.rows()?.row(self.document.scope(), *setting)?;
+        row.control.typing_area()
     }
 
     /// An operation's result applied once, its undo step made: a refusal shown; else every page open following what

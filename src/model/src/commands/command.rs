@@ -51,7 +51,7 @@ use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITR
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::global::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
-use crate::objects::instrument::previews::OPEN_PREVIEW;
+use crate::objects::instrument::previews::{ASK_PREVIEW_WORDS, OPEN_PREVIEW};
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::ADD_CLIP;
@@ -89,6 +89,7 @@ pub enum Command {
     Paste,
     Delete,
     PreviewPattern,
+    PreviewWords,
     Play,
     Listen,
     Loop,
@@ -260,7 +261,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 101] = [
+static DEFINITIONS: [(Command, CommandDefinition); 102] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -431,7 +432,16 @@ static DEFINITIONS: [(Command, CommandDefinition); 101] = [
             Some(Icon::PlayCircle),
             &Operation(&OPEN_PREVIEW, ShownInstrument),
         )
-        .when(ShownWhen(Fact::HasOwnSound)),
+        .when(Decided(preview_pattern)),
+    ),
+    (
+        Command::PreviewWords,
+        everywhere(
+            ActionTitle::PREVIEW_WORDS,
+            Some(Icon::PlayCircle),
+            &Operation(&ASK_PREVIEW_WORDS, ShownInstrument),
+        )
+        .when(ShownWhen(Fact::SaysWords)),
     ),
     // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
     (
@@ -865,6 +875,16 @@ fn play(context: &CommandContext) -> Availability {
 fn listen(context: &CommandContext) -> Availability {
     if context.has(Fact::Listens) {
         Availability::active_if(context.has(Fact::Listening))
+    } else {
+        Availability::Hidden
+    }
+}
+
+/// Preview pattern's availability: shown where the page has a sound of its own, but for one that says words, which has
+/// its Preview words in its place.
+fn preview_pattern(context: &CommandContext) -> Availability {
+    if context.has(Fact::HasOwnSound) && !context.has(Fact::SaysWords) {
+        Availability::Enabled
     } else {
         Availability::Hidden
     }

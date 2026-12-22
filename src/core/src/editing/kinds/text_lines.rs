@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Lines of text, such as a pattern's words: a list of texts in the file, typed as one text of lines, each line one
-//! place of the list.
+//! Lines of text, such as a pattern's words: a list of texts in the file, `false` for none, typed as one text of lines,
+//! each line one place of the list.
 
 use llamatron_strings::errors;
 
@@ -17,6 +17,8 @@ use crate::editing::value_error::{NearestValueError, ValueError};
 
 /// What stands between two lines when they are typed as one text.
 const LINE_BREAK: &str = "\n";
+/// What the file writes for a text cleared to no lines, which tells it from one left out.
+const NO_LINES: Data = Data::Bool(false);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TextLinesKind;
@@ -32,10 +34,10 @@ impl TakesEveryValue for TextLinesKind {}
 
 impl ValueKind for TextLinesKind {
     type Value = Vec<String>;
-    type Default = ();
+    type Default = &'static [&'static str];
 
-    fn default_value(&self, _default: ()) -> Vec<String> {
-        self.kind_default()
+    fn default_value(&self, default: &'static [&'static str]) -> Vec<String> {
+        default.iter().map(|line| line.to_string()).collect()
     }
 
     fn kind_default(&self) -> Vec<String> {
@@ -43,12 +45,18 @@ impl ValueKind for TextLinesKind {
     }
 
     fn taken(&self, wording: &Wording, data: &Data) -> Result<Vec<String>, NearestValueError> {
+        if *data == NO_LINES {
+            return Ok(Vec::new());
+        }
         let line = |item: &Data| item.as_str().map(str::to_string);
         let lines = data.as_list().and_then(|items| items.iter().map(line).collect());
         lines.ok_or_else(|| kind_error(wording, errors::ERR_NOT_LINES_OF_TEXT, data, &[]))
     }
 
     fn written(&self, value: &Vec<String>) -> Data {
+        if value.is_empty() {
+            return NO_LINES;
+        }
         Data::List(value.iter().map(|line| Data::text(line)).collect())
     }
 
@@ -104,6 +112,8 @@ mod tests {
         let lines = typed_lines();
         let written = TextLinesKind.written(&lines);
         assert_eq!(TextLinesKind.taken(&wording, &written).ok(), Some(lines));
+        assert_eq!(TextLinesKind.written(&Vec::new()), Data::Bool(false), "no lines");
+        assert_eq!(TextLinesKind.taken(&wording, &Data::Bool(false)).ok(), Some(Vec::new()));
         assert!(TextLinesKind.taken(&wording, &Data::text(NAME)).is_err(), "one text");
         assert!(TextLinesKind.taken(&wording, &Data::List(vec![Data::whole(1)])).is_err());
     }

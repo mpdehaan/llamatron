@@ -27,8 +27,11 @@ impl Setlist {
     }
 
     /// Every line an instrument's sound can be sent: each pattern's Words in the set's order, then its preview
-    /// pattern's.
+    /// pattern's; none where its sound says none.
     pub fn words_lines(&self, instrument: &Instrument) -> Vec<String> {
+        if !instrument.says_words() {
+            return Vec::new();
+        }
         let mut lines: Vec<String> =
             self.patterns_in_order().flat_map(|(_, pattern)| pattern.get(&WORDS)).collect();
         if let Some(preview) = instrument.preview() {
@@ -58,10 +61,9 @@ impl Setlist {
     /// Where the pieces an instrument's own preview pattern says stand among the pieces its sound's cue makes of
     /// `words_lines`; no place where the preview holds no Words, or the sound says none.
     pub fn preview_words_lines(&self, instrument: &Instrument) -> Range<usize> {
-        let sound = Sound::of(instrument);
-        let cue = sound.speech_cue();
+        let cue = Sound::of(instrument).speech_cue();
         let first = self.count_pieces(cue, |_| true);
-        let preview = instrument.preview().filter(|_| sound.says_words());
+        let preview = instrument.preview().filter(|_| instrument.says_words());
         first..first + preview.map_or(0, |preview| pieces_of(preview, cue))
     }
 }

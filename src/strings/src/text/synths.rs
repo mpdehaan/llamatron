@@ -24,7 +24,8 @@ pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";
 pub const MSG_PART_SETTING_LABEL: &str = "{part} {setting}";
 pub const MSG_PART_TYPE_LABEL: &str = "Type";
 pub const MSG_PRESET_LABEL: &str = "Preset";
-/// What a synth that says Words says as an instrument is tried, where its preview pattern has none.
+pub const MSG_PREVIEW_WORDS_LABEL: &str = "Preview words";
+/// The line a new instrument's Preview words say.
 pub const MSG_PREVIEW_WORDS: &str = "danger danger will robinson";
 /// The Source picker's last entry, a MIDI CC, whose number stands on a row under its slot.
 pub const MSG_MIDI_CC_CHOICE: &str = "MIDI CC";

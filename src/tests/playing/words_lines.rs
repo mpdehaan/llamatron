@@ -19,11 +19,13 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{scene, song};
 use llamatron_playback::constants::spec;
 use llamatron_playback::offline::render_song;
+use llamatron_strings::labels::MSG_DEFAULT_WORDS;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SpeechCue};
 use llamatron_tests::scenarios::{first_clip, pattern_of, rendered, song_of_pattern, STEP_SIZE};
 use llamatron_tests::sounds::speech;
@@ -57,9 +59,9 @@ struct Played<'a> {
 }
 
 impl<'a> Played<'a> {
-    /// A pattern played once, by one scene played once, through a General MIDI instrument.
+    /// A pattern played once, by one scene played once, through Speech, each pass saying a line.
     fn once(degrees: &'a [Option<i64>], words: &'a [&'a str]) -> Played<'a> {
-        let instrument = Instrument::general_midi(None).expect("an instrument");
+        let instrument = speech(SpeechCue::EachPass);
         Played { degrees, words, clip_repeat: ONCE, scene_repeat: ONCE, scenes: 1, instrument }
     }
 
@@ -219,6 +221,15 @@ fn a_pattern_with_no_words_says_no_line() {
     assert!(lines_said(&Played::once(&degrees, &[]).set()).is_empty());
 }
 
+/// Only Speech says Words: the same pattern through a General MIDI instrument says none.
+#[test]
+fn an_instrument_other_than_speech_says_no_line() {
+    let degrees = first_beats(&[Some(ROOT); TWO_BARS]);
+    let instrument = Instrument::general_midi(None).expect("an instrument");
+    let set = Played { instrument, ..Played::once(&degrees, &COUNTDOWN) }.set();
+    assert!(lines_said(&set).is_empty());
+}
+
 /// How many words the countdown's three lines hold: "Count from three", "Then two", "Then one".
 const COUNTDOWN_WORDS: usize = 7;
 
@@ -359,4 +370,24 @@ fn a_wav_export_says_a_patterns_words_through_speech() {
     assert!(countdown.iter().any(|sample| *sample != 0.0), "the countdown is heard");
     assert!(said(&[]).iter().all(|sample| *sample == 0.0), "no Words says nothing");
     assert_ne!(countdown, said(&OTHER_LINES), "other lines are heard otherwise");
+}
+
+/// A new pattern on a Speech track is heard before any Words are typed: it says the line that counts, all of it over
+/// the pass, or under Note trigger a word on each note and over again after the last.
+#[test]
+fn a_new_pattern_through_speech_says_a_line_that_counts() {
+    let degrees = [Some(ROOT); BAR_STEPS * TWO_BARS];
+    let new_pattern = |cue: SpeechCue| {
+        let mut pattern = pattern_of(&degrees, &[]);
+        pattern.unset(&WORDS);
+        song_of_pattern(pattern, TrackType::Normal, speech(cue))
+    };
+    let counting = Played::spoken(&degrees, &[MSG_DEFAULT_WORDS], SpeechCue::EachPass).set();
+    let heard = exported(new_pattern(SpeechCue::EachPass));
+    assert!(heard.iter().any(|sample| *sample != 0.0), "it is heard");
+    assert_eq!(heard, exported(counting), "saying the line that counts");
+    let words = MSG_DEFAULT_WORDS.split_whitespace().count();
+    let expected: Vec<(Rational, u16)> =
+        (0..degrees.len()).map(|note| (step(note), (note % words) as u16)).collect();
+    assert_eq!(starts_and_pieces(&new_pattern(SpeechCue::EachNote)), expected);
 }
