@@ -12,6 +12,8 @@ use crate::editing::plain::PlainValue;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InheritedFrom {
     Pattern,
+    /// A clip's first pattern, which gives the clip its name.
+    FirstPattern,
     Scene,
     Song,
     Set,
@@ -39,8 +41,8 @@ impl InheritedFrom {
         Some(named(self.template()?, &slots))
     }
 
-    /// The template a value from here is shown by; None for the subgenre's, which every choice of a new song starts
-    /// with, so that its value is shown alone.
+    /// The template a value from here is shown by; None for a value shown alone: the subgenre's, which every choice of a
+    /// new song starts with, and the name of a clip's first pattern.
     fn template(self) -> Option<&'static str> {
         match self {
             InheritedFrom::EnergyCurve => Some(marks::MSG_FROM_ENERGY_CURVE_SHOWN),
@@ -51,7 +53,7 @@ impl InheritedFrom {
             InheritedFrom::Song => Some(marks::MSG_FROM_SONG_VALUE_SHOWN),
             InheritedFrom::Set => Some(marks::MSG_FROM_SET_SHOWN),
             InheritedFrom::Row(_) => Some(marks::MSG_FROM_ROW_SHOWN),
-            InheritedFrom::Subgenre => None,
+            InheritedFrom::Subgenre | InheritedFrom::FirstPattern => None,
         }
     }
 }

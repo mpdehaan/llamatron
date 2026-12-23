@@ -177,7 +177,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
     fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
-                .inherited_from(InheritedFrom::Pattern, first_pattern)
+                .inherited_from(InheritedFrom::FirstPattern, first_pattern)
                 .titled(messages::MSG_RENAME_CLIP_PROMPT.to_string())
                 .resetting(ResetChoice::labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),

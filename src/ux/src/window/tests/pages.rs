@@ -26,7 +26,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
+    MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
     MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_PATTERN_ORDER_LABEL,
     MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
@@ -875,6 +875,42 @@ fn every_settings_field_of_every_page_shows_a_value() {
         }
     }
     assert!(blank.is_empty(), "shown blank: {blank:#?}");
+}
+
+/// A clip with no name of its own shows its first pattern's name alone, also once the pattern is renamed; a name typed
+/// replaces it, and Bksp gives the pattern's back. A step direction left out still says where it comes from.
+#[test]
+fn a_clip_with_no_name_of_its_own_shows_only_its_patterns_name() {
+    let (pattern, renamed, typed) = ("stabs", "stabs again", "hits");
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    let shown = |reader: &UiDescriptionReader, label: &str| {
+        let field = reader.field(label).expect("the clip's Settings show it");
+        (field.value_text.clone(), field.source_text.clone())
+    };
+    let alone = |name: &str| (name.to_string(), None);
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
+    let (_, source) = shown(&reader, MSG_DIRECTION_LABEL);
+    assert_eq!(source, InheritedFrom::Pattern.source_text());
+
+    let type_name = |reader: &mut UiDescriptionReader, name: &str| {
+        assert!(reader.move_to(MSG_NAME_LABEL));
+        reader.press(Key::Enter);
+        assert!(reader.type_in_box(name), "ENTER opens the name's box");
+        reader.press(Key::Enter);
+    };
+    type_name(&mut reader, typed);
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(typed));
+    assert!(reader.move_to(MSG_NAME_LABEL));
+    reader.press(Key::Backspace);
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(pattern));
+
+    reader.press(Key::Down);
+    reader.press(Key::Enter);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    type_name(&mut reader, renamed);
+    reader.press(Key::Escape);
+    assert_eq!(shown(&reader, MSG_NAME_LABEL), alone(renamed));
 }
 
 /// A pattern's Details tab shows the Step size, Time signature and Entry size it leaves out as the set's and the
