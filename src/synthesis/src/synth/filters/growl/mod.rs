@@ -11,6 +11,7 @@ pub(crate) mod text;
 
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -42,6 +43,7 @@ pub(crate) enum GrowlPeak {
 impl ClosedSet for GrowlPeak {
     const ALL: &'static [GrowlPeak] = &[GrowlPeak::Hard, GrowlPeak::Soft];
     const WORDS: &'static [&'static str] = &[constants::HARD, constants::SOFT];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Its Mode, by the Multimode's file key and words, offering the circuit's two outputs.

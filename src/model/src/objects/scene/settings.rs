@@ -102,7 +102,7 @@ pub static LAUNCH_TOGETHER: Setting<FlagKind> =
         .error_text(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
 pub static SCALE: Setting<CheckedKind<String>> =
     Setting::optional(SceneWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
-        .drawn(ControlKind::Picked);
+        .drawn(ControlKind::Chosen);
 
 /// A scene's scale: blank, or a scale the song has.
 fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
@@ -326,6 +326,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(
             ObjectSetting::of(&SCALE)
                 .offering(scales)
+                .in_name_order()
                 .naming(SetSectionWords::SCALES)
                 .inherited_from(InheritedFrom::Song, song_scale)
                 .titled(messages::MSG_SCENE_SCALE_TITLE.to_string())

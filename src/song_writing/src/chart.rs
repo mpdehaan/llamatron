@@ -7,6 +7,7 @@
 //! chords, a chord to a bar, and its tune, and last the band and the tempo.
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::objects::choices::root_name::RootName;
@@ -79,6 +80,7 @@ impl ClosedSet for Fade {
     const ALL: &'static [Fade] = &[Fade::Not, Fade::In, Fade::Out];
     const WORDS: &'static [&'static str] =
         &[labels::MSG_WIZARD_FADE_NONE, labels::MSG_WIZARD_FADE_IN, labels::MSG_WIZARD_FADE_OUT];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(labels::MSG_WIZARD_FADE_NONE);
 }
 
 /// The kinds of section a person may give a section, in the order a song meets them, each by the kind of section a
@@ -102,6 +104,7 @@ impl ClosedSet for SectionKind {
         SectionKindWords::SOLO,
         SectionKindWords::ENDING,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl SectionKind {

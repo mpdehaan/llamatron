@@ -62,7 +62,7 @@ pub(crate) const fn followed_track(
     key: &'static str,
     label: &'static str,
 ) -> Setting<CheckedKind<TrackId>> {
-    Setting::optional(key, label, CheckedKind::by(check_followed_track)).drawn(ControlKind::Picked)
+    Setting::optional(key, label, CheckedKind::by(check_followed_track)).drawn(ControlKind::Chosen)
 }
 
 /// A track a generator follows: a track's id, of the song the generator plays in.
@@ -79,7 +79,6 @@ pub(crate) fn followed_track_entry(
 ) -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(setting)
         .offering(|_, context: &GeneratorSettingsContext| context.tracks.clone())
-        .in_offered_order()
         .none_labeled(marks::MSG_NONE_SHOWN)
 }
 

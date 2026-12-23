@@ -88,7 +88,8 @@ pub static ACCENTS: Setting<ChoiceKind<AccentedBeats>> =
     Setting::new(AccompanimentWords::ACCENTS, MSG_ACCENTS_LABEL, ChoiceKind::as_written());
 /// How it joins its notes; as written where left out.
 pub static NOTES: Setting<ChoiceKind<NoteLength>> =
-    Setting::new(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written());
+    Setting::new(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written())
+        .defaulting_to(NoteLength::AsWritten);
 /// The range it plays in; as written where left out.
 pub static RANGE: Setting<ChoiceKind<PlayingRange>> =
     Setting::new(generators::RANGE, MSG_RANGE_LABEL, ChoiceKind::as_written())

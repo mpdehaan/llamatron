@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::share;
@@ -36,6 +37,7 @@ impl ClosedSet for GrowlWave {
         constants::PULSE,
         constants::NARROW,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]

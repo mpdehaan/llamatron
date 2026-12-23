@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sections of a set that hold named items, each knowing the word for one of its items.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -37,6 +38,7 @@ impl ClosedSet for SetSection {
         SetSectionWords::TRACKS,
         SetSectionWords::DRAWS,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl SetSection {

@@ -4,6 +4,7 @@
 //! How a Musician plays: how busy, how it gives way to the tune, the beats it accents, how it joins its notes, the
 //! range it plays in, and how it plays in a kind of section.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::ReadyBarWords;
@@ -34,6 +35,7 @@ impl ClosedSet for Activity {
         generators::BUSY,
         generators::VERY_BUSY,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How a Musician gives way to the tune.
@@ -50,6 +52,7 @@ impl ClosedSet for GivingWay {
         &[GivingWay::None, GivingWay::Some, GivingWay::Often, GivingWay::PlaysInTheGaps];
     const WORDS: &'static [&'static str] =
         &[generators::NONE, generators::SOME, generators::OFTEN, generators::PLAYS_IN_THE_GAPS];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The beats a Musician accents.
@@ -70,21 +73,23 @@ impl ClosedSet for AccentedBeats {
     ];
     const WORDS: &'static [&'static str] =
         &[generators::NONE, generators::DOWNBEAT, ReadyBarWords::BACKBEAT, generators::OFFBEATS];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(generators::NONE);
 }
 
 /// How a Musician joins its notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NoteLength {
+    Short,
     AsWritten,
     Held,
-    Short,
 }
 
 impl ClosedSet for NoteLength {
     const ALL: &'static [NoteLength] =
-        &[NoteLength::AsWritten, NoteLength::Held, NoteLength::Short];
+        &[NoteLength::Short, NoteLength::AsWritten, NoteLength::Held];
     const WORDS: &'static [&'static str] =
-        &[generators::AS_WRITTEN, generators::HELD, generators::SHORT];
+        &[generators::SHORT, generators::AS_WRITTEN, generators::HELD];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The range a Musician plays in.
@@ -100,6 +105,7 @@ impl ClosedSet for PlayingRange {
         &[PlayingRange::Low, PlayingRange::AsWritten, PlayingRange::High];
     const WORDS: &'static [&'static str] =
         &[generators::LOW, generators::AS_WRITTEN, generators::HIGH];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How a Musician plays in a kind of section.
@@ -130,4 +136,5 @@ impl ClosedSet for SectionForm {
         generators::MUTED,
         generators::HITS,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }

@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -19,6 +20,7 @@ impl ClosedSet for DrumSpeed {
     const ALL: &'static [DrumSpeed] = &[DrumSpeed::WithHorn, DrumSpeed::Slow, DrumSpeed::Stopped];
     const WORDS: &'static [&'static str] =
         &[constants::WITH_HORN, constants::DRUM_SLOW, constants::DRUM_STOPPED];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

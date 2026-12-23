@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chords a step writes by symbol, each with what it is called and the suffix its name takes.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
@@ -141,6 +142,7 @@ impl ClosedSet for StoredChord {
         ChordSymbol::MINOR_SIXTH,
         ChordSymbol::MAJOR_SIXTH,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl StoredChord {

@@ -8,6 +8,7 @@
 //! need a frame of their own.
 
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
@@ -175,6 +176,7 @@ impl ClosedSet for PhraseStructure {
         PhraseStructureWord::VERSE_AABB,
         PhraseStructureWord::VERSE_AAAA_VARIED_ENDING,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each structure's word and the name a person sees it by.

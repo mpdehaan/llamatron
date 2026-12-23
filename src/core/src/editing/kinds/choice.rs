@@ -13,6 +13,7 @@ use crate::editing::allowed::{KindValues, LabeledChoice as Offering};
 use crate::editing::control::ControlKind;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::not_a_choice;
+use crate::editing::picker::PickerOrder;
 use crate::editing::plain::PlainValue;
 use crate::editing::setting::Wording;
 use crate::editing::value_error::NearestValueError;
@@ -124,6 +125,10 @@ impl<W: ClosedSet, S: OfferedSubset> ValueKind for ChoiceKind<W, S> {
         let offered =
             self.words().into_iter().map(|word| Offering::word(word, self.shown(word).to_string()));
         KindValues::Listed(offered.collect())
+    }
+
+    fn order(&self) -> PickerOrder {
+        W::ORDER
     }
 
     fn control(&self) -> ControlKind {

@@ -11,6 +11,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
@@ -66,6 +67,7 @@ impl ClosedSet for DrawDirection {
         DrawDirectionWords::SERIAL,
         DrawDirectionWords::ANY,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The order the draw takes its slots in, forward where it is left out.

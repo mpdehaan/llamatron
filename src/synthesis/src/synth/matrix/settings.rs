@@ -10,6 +10,7 @@ use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
@@ -39,6 +40,7 @@ pub enum Polarity {
 impl ClosedSet for Polarity {
     const ALL: &'static [Polarity] = &[Polarity::Bipolar, Polarity::Unipolar];
     const WORDS: &'static [&'static str] = &[spec::BIPOLAR, spec::UNIPOLAR];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -169,9 +171,9 @@ impl HasLayout<RouteContext> for MatrixRoute {
 
     fn layout() -> ObjectLayout<MatrixRoute, RouteContext> {
         let entries = vec![
-            ObjectSetting::of(&SOURCE).offering(sources).in_offered_order(),
-            ObjectSetting::of(&VIA).offering(vias).in_offered_order(),
-            ObjectSetting::of(&DESTINATION).offering(destinations).in_offered_order(),
+            ObjectSetting::of(&SOURCE).offering(sources),
+            ObjectSetting::of(&VIA).offering(vias),
+            ObjectSetting::of(&DESTINATION).offering(destinations),
             ObjectSetting::of(&POLARITY).offering(polarities),
             ObjectSetting::of(&AMOUNT),
             control_entry(&SOURCE, synths::MSG_SLOT_SOURCE_CC_LABEL)

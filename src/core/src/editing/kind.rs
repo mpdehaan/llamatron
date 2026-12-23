@@ -8,6 +8,7 @@
 use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
+use crate::editing::picker::PickerOrder;
 use crate::editing::plain::PlainValue;
 use crate::editing::setting::Wording;
 use crate::editing::value_error::{NearestValueError, ValueError};
@@ -34,6 +35,11 @@ pub trait ValueKind: Copy + 'static {
     fn value_of(&self, plain: &PlainValue) -> Option<Self::Value>;
 
     fn offered(&self) -> KindValues;
+
+    /// The order a picker lists what the kind offers in.
+    fn order(&self) -> PickerOrder {
+        PickerOrder::AsOffered
+    }
 
     /// The control that suits the kind where its setting names none.
     fn control(&self) -> ControlKind;

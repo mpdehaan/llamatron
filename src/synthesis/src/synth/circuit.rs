@@ -4,6 +4,7 @@
 //! A part's circuit, as the Diode filter and the Acid gate offer it: Stock, or Modded, which adds settings of its
 //! own.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::spec;
@@ -18,4 +19,5 @@ pub(crate) enum CircuitRevision {
 impl ClosedSet for CircuitRevision {
     const ALL: &'static [CircuitRevision] = &[CircuitRevision::Stock, CircuitRevision::Modded];
     const WORDS: &'static [&'static str] = &[spec::STOCK, part_values::MODDED];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }

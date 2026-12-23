@@ -11,7 +11,6 @@ use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::groove::choice::{groove_label, groove_place, GrooveChoice};
-use crate::objects::naming::name_order;
 use crate::objects::setlist::Setlist;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
@@ -39,12 +38,6 @@ pub(crate) fn choice_of(word: &str, names: ChoiceNaming) -> LabeledChoice {
 /// Choices of names shown as they are written.
 pub(crate) fn plain_choices<N: AsRef<str>>(names: &[N]) -> Vec<LabeledChoice> {
     names.iter().map(|name| choice_of(name.as_ref(), ChoiceNaming::AsWritten)).collect()
-}
-
-/// Choices sorted by their names, as a picker lists them.
-pub(crate) fn in_name_order(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
-    choices.sort_by_key(|choice| name_order(&choice.label));
-    choices
 }
 
 /// The set's scales, by name, in the set's order.

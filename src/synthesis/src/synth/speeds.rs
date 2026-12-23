@@ -28,6 +28,7 @@ impl ClosedSet for LfoSpeed {
         &[LfoSpeed::Low, LfoSpeed::Medium, LfoSpeed::High, LfoSpeed::VeryHigh];
     const WORDS: &'static [&'static str] =
         &[spec::LOW, spec::MEDIUM, spec::HIGH, part_values::VERY_HIGH];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The Speed a new LFO has.
@@ -94,6 +95,7 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
     low * (high / low).powf(percent.clamp(0.0, MOST_PERCENT) / MOST_PERCENT)
 }
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;

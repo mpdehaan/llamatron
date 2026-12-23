@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators: their kinds, their shared settings, and each kind's own settings and the values they take.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::objects::generators::constants::generators;
@@ -246,6 +247,7 @@ impl ClosedSet for AccompanimentStyle {
         AccompanimentStyleWords::TWO_FEEL,
         AccompanimentStyleWords::WALKING_BASS,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 pub(crate) struct AccompanimentStyleWords;

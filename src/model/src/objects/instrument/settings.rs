@@ -256,10 +256,7 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&GLIDES).when(plays_midi),
         ObjectSetting::of(&KEYSWITCHES),
         ObjectSetting::of(&KEYSWITCH_LEAD).titled(lead).when(plays_midi),
-        ObjectSetting::of(&TRACK)
-            .offering(tracks_to_use)
-            .in_offered_order()
-            .when(plays_another_tracks),
+        ObjectSetting::of(&TRACK).offering(tracks_to_use).when(plays_another_tracks),
         ObjectSetting::of(&LATENCY).titled(latency).when(plays_midi),
         ObjectSetting::of(&SOUND),
         ObjectSetting::of(&PREVIEW_WORDS).refusing(words_refusal).when(Instrument::says_words),

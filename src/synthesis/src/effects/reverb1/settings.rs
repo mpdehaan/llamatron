@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -53,6 +54,7 @@ impl ClosedSet for Reverb1Program {
         constants::CONSTANT_PLATE,
         constants::CHORUS,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]

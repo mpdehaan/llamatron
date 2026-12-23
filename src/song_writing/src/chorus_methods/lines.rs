@@ -5,6 +5,7 @@
 //! the chorus or the scale, strong notes settled on their chords, and a line's ending made unresolved, partly resolved
 //! or resolved.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, eighths, held_to_next, step_of, TuneNote};
@@ -79,6 +80,7 @@ impl ClosedSet for Ending {
         labels::MSG_WIZARD_ENDING_PARTLY_RESOLVED,
         labels::MSG_WIZARD_ENDING_RESOLVED,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl Ending {

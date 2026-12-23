@@ -1,13 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A closed set of values a choice is one of, each written in a file as its word.
+//! A closed set of values a choice is one of, each written in a file as its word, and the order a picker lists them in.
+
+use crate::editing::picker::PickerOrder;
 
 /// A closed set of values, each written in the file as its word, in the order of its table.
 pub trait ClosedSet: Copy + PartialEq + 'static {
     const ALL: &'static [Self];
     /// Each value's word, at the value's place in ALL.
     const WORDS: &'static [&'static str];
+    /// The order every picker lists the values in, and `[` and `]` step through them in.
+    const ORDER: PickerOrder;
 
     /// The value's place in the table, counted from 0.
     fn index(self) -> usize {

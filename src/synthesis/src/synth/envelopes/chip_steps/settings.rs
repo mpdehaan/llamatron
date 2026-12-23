@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -24,6 +25,7 @@ pub(crate) enum ChipStepDirection {
 impl ClosedSet for ChipStepDirection {
     const ALL: &'static [ChipStepDirection] = &[ChipStepDirection::Down, ChipStepDirection::Up];
     const WORDS: &'static [&'static str] = &[ChipDirection::DOWN, ChipDirection::UP];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]

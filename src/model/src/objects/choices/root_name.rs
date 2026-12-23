@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A key's root, by its name: each of the twelve, sharp and flat spellings both where the root is black.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::values::tables::note::ROOT_NAMES;
@@ -50,4 +51,5 @@ impl ClosedSet for RootName {
         RootName::B,
     ];
     const WORDS: &'static [&'static str] = ROOT_NAMES;
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }

@@ -11,6 +11,7 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, marks};
@@ -64,6 +65,7 @@ impl ClosedSet for ArpOrder {
         StrumDirectionWords::DOWN_UP,
         StepDirectionWords::RANDOM,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// When an Arp climbs to its next octave: after the whole chord, or after each note.
@@ -76,6 +78,7 @@ pub enum OctaveJump {
 impl ClosedSet for OctaveJump {
     const ALL: &'static [OctaveJump] = &[OctaveJump::AfterChord, OctaveJump::AfterEachNote];
     const WORDS: &'static [&'static str] = &[generators::AFTER_CHORD, generators::AFTER_EACH_NOTE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each octave jump's word and the name a page shows it by.

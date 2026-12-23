@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The kind of section of a song a scene is.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::SectionKindWords;
@@ -65,4 +66,5 @@ impl ClosedSet for SceneSection {
         SectionKindWords::DEVELOPMENT,
         SectionKindWords::ENDING,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }

@@ -4,6 +4,7 @@
 //! What a step's Dot cell does to its gate, what it multiplies the gate by, and the words a note's description adds for
 //! it.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_strings::labels;
@@ -25,6 +26,7 @@ pub enum StepDot {
 impl ClosedSet for StepDot {
     const ALL: &'static [StepDot] = &[StepDot::Dotted, StepDot::Triplet];
     const WORDS: &'static [&'static str] = &[GateModifier::DOTTED, GateModifier::TRIPLET];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl StepDot {

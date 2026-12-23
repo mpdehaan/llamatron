@@ -9,6 +9,7 @@
 //! holding its last note or cutting it short, so that the hook's start is heard alone. Five structures lay out its
 //! units, and the verse's note density picks among them: a busy verse gets rising long notes that pull back.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -122,6 +123,7 @@ impl ClosedSet for PreChorusStructure {
         labels::MSG_WIZARD_STRUCTURE_REPEATED_NOTE,
         labels::MSG_WIZARD_STRUCTURE_RISING_PHRASE,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 impl PreChorusStructure {

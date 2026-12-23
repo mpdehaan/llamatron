@@ -7,6 +7,7 @@
 //! a pair of eighths plays long and short, as a shuffle swings. A bar written on another grid is placed by time, a
 //! stroke between this grid's steps left out.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::tune::TICKS_IN_AN_EIGHTH;
@@ -32,6 +33,7 @@ impl ClosedSet for RhythmGrid {
         labels::MSG_WIZARD_GRID_SIXTEENTHS,
         labels::MSG_WIZARD_GRID_TRIPLETS,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The steps a beat holds on each grid.

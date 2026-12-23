@@ -6,6 +6,7 @@
 //! never one figure played louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band
 //! never changes all at once (WIZ-21.3), and is out below the first.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::generators::musician::{GIVES_WAY, NOTES};
@@ -81,6 +82,7 @@ impl ClosedSet for PlayerRole {
         labels::MSG_WIZARD_PLAYER_ROLE_BACKING_HARMONY,
         labels::MSG_WIZARD_PLAYER_ROLE_BASS,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// What a hit sounds over the chord a Musician moves it onto: the root, its third, fifth, sixth, seventh or octave
@@ -157,6 +159,7 @@ impl ClosedSet for MemberType {
         labels::MSG_WIZARD_TYPE_LEAVES_MOST_OUT,
         labels::MSG_WIZARD_TYPE_SHOWS_OFF,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// One melodic player of a subgenre's band.

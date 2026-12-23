@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -34,6 +35,7 @@ impl ClosedSet for Reverb2Program {
     ];
     const WORDS: &'static [&'static str] =
         &[constants::STEREO_ROOM, constants::ROOM, constants::PLATE, constants::DENSE_PLATE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// How much a hall's input diffusers smear its echoes.
@@ -48,6 +50,7 @@ impl ClosedSet for HallDiffusion {
     const ALL: &'static [HallDiffusion] =
         &[HallDiffusion::Low, HallDiffusion::Medium, HallDiffusion::High];
     const WORDS: &'static [&'static str] = &[constants::LOW, constants::MEDIUM, constants::HIGH];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -20,25 +21,26 @@ use crate::registry::part_heading;
 /// What the shimmer moves each pass of the tail by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ShimmerInterval {
+    OctaveDown,
+    FifthUp,
     OctaveUp,
     TwoOctavesUp,
-    FifthUp,
-    OctaveDown,
 }
 
 impl ClosedSet for ShimmerInterval {
     const ALL: &'static [ShimmerInterval] = &[
+        ShimmerInterval::OctaveDown,
+        ShimmerInterval::FifthUp,
         ShimmerInterval::OctaveUp,
         ShimmerInterval::TwoOctavesUp,
-        ShimmerInterval::FifthUp,
-        ShimmerInterval::OctaveDown,
     ];
     const WORDS: &'static [&'static str] = &[
+        constants::OCTAVE_DOWN,
+        constants::FIFTH_UP,
         constants::OCTAVE_UP,
         constants::TWO_OCTAVES_UP,
-        constants::FIFTH_UP,
-        constants::OCTAVE_DOWN,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

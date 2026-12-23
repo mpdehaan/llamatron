@@ -5,6 +5,7 @@
 //! which way the sweep moves the pitch; and the Duty and the Noise both chips' voices hold.
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -35,6 +36,7 @@ impl ClosedSet for Duty {
         file_format::DutyWords::HALF,
         file_format::DutyWords::THREE_QUARTERS,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The share of each cycle the pulse is high at each duty, in the duties' order.
@@ -68,6 +70,7 @@ pub(crate) enum NoiseLength {
 impl ClosedSet for NoiseLength {
     const ALL: &'static [NoiseLength] = &[NoiseLength::Long, NoiseLength::Short];
     const WORDS: &'static [&'static str] = &[spec::LONG, spec::SHORT];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Which way a sweep moves the pitch.
@@ -81,4 +84,5 @@ impl ClosedSet for SweepDirection {
     const ALL: &'static [SweepDirection] = &[SweepDirection::Down, SweepDirection::Up];
     const WORDS: &'static [&'static str] =
         &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }

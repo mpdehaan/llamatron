@@ -6,6 +6,7 @@
 //! at 54 in sixteenths, the second line at 58 and early rock and roll at 56 in eighths. A song swings through a groove
 //! of the set, named as the factory grooves are, the factory's own used where one has the name.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
@@ -45,6 +46,7 @@ impl ClosedSet for Swing {
         song_wizard::MSG_WIZARD_SIXTEENTH_SWING_58,
         song_wizard::MSG_WIZARD_SIXTEENTH_SWING_62,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The percentage of a pair a straight second note starts at, and how far a groove's cell moves per point of swing:

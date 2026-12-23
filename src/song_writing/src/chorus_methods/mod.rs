@@ -16,6 +16,7 @@ pub mod phrase_structures;
 pub mod twelve_bar;
 pub mod writer;
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::KeyScale;
@@ -44,6 +45,7 @@ impl ClosedSet for MelodyMethod {
         labels::MSG_WIZARD_MELODY_METHOD_NOTE_BY_NOTE,
         labels::MSG_WIZARD_MELODY_METHOD_MIXED,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 impl MelodyMethod {

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The order a pattern plays its steps in.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -42,6 +43,7 @@ impl ClosedSet for StepDirection {
         StepDirectionWords::BROWNIAN,
         StepDirectionWords::EITHERWAY,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each direction's word and the name a page shows it by.

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What makes an instrument's sound, as the Instrument page's Engine field offers it.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -33,6 +34,7 @@ impl ClosedSet for SoundEngine {
         SoundEngineWords::BUILT_IN,
         SoundEngineWords::OTHER_TRACK,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(SoundEngineWords::OFF);
 }
 
 /// Each engine's word and the name a page shows it by.

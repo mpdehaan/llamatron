@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a guitar plays on one step of an Accompaniment's bar.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
@@ -57,6 +58,7 @@ impl ClosedSet for GuitarStroke {
         file_format::StrokeWords::STRING_3,
         file_format::StrokeWords::STRING_4,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl GuitarStroke {

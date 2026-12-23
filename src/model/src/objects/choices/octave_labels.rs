@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the set numbers its octaves.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -18,6 +19,7 @@ pub enum OctaveLabels {
 impl ClosedSet for OctaveLabels {
     const ALL: &'static [OctaveLabels] = &[OctaveLabels::Live, OctaveLabels::Llamatron];
     const WORDS: &'static [&'static str] = &[OctaveLabelsWords::LIVE, OctaveLabelsWords::LLAMATRON];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each numbering's word and the name a page shows it by.

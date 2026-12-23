@@ -10,6 +10,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -36,6 +37,7 @@ pub(crate) enum TimeChange {
 impl ClosedSet for TimeChange {
     const ALL: &'static [TimeChange] = &[TimeChange::Fade, TimeChange::Glide];
     const WORDS: &'static [&'static str] = &[constants::FADE, spec::GLIDE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// A clean digital delay, or a bucket-brigade device's darker echoes on one clock.
@@ -48,6 +50,7 @@ pub(crate) enum DelayMode {
 impl ClosedSet for DelayMode {
     const ALL: &'static [DelayMode] = &[DelayMode::Analog, DelayMode::Digital];
     const WORDS: &'static [&'static str] = &[spec::ANALOG, spec::DIGITAL];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The tap the echoes feed back from, written as its number.
@@ -63,6 +66,7 @@ impl ClosedSet for FeedbackTap {
     const ALL: &'static [FeedbackTap] =
         &[FeedbackTap::First, FeedbackTap::Second, FeedbackTap::Third, FeedbackTap::Fourth];
     const WORDS: &'static [&'static str] = constants::TAP_NUMBERS;
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,

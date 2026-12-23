@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which notes of a chord a step plays again an octave away.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, messages};
 
@@ -26,6 +27,7 @@ impl ClosedSet for NoteDoubling {
         DoublingWords::ALL_DOWN,
         DoublingWords::TOP_DOWN,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// What a doubling is: the name a page shows it by; what it plays, as a sentence about the chord says it; and which

@@ -8,6 +8,7 @@
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -44,6 +45,7 @@ pub enum Breath {
 impl ClosedSet for Breath {
     const ALL: &'static [Breath] = &[Breath::NoBreath, Breath::Quick, Breath::Deep];
     const WORDS: &'static [&'static str] = &[generators::NONE, generators::QUICK, generators::DEEP];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How far a line's loudness rises toward its main note and falls away.
@@ -59,6 +61,7 @@ impl ClosedSet for RiseAndFall {
         &[RiseAndFall::Flat, RiseAndFall::ALittle, RiseAndFall::ALot];
     const WORDS: &'static [&'static str] =
         &[generators::NONE, generators::A_LITTLE, generators::A_LOT];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Whether a line's notes run apart, as written, or together.
@@ -73,6 +76,7 @@ impl ClosedSet for NoteJoin {
     const ALL: &'static [NoteJoin] = &[NoteJoin::Choppy, NoteJoin::AsWritten, NoteJoin::Flowing];
     const WORDS: &'static [&'static str] =
         &[generators::CHOPPY, generators::AS_WRITTEN, generators::FLOWING];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The name a page shows a line's length by.

@@ -100,10 +100,7 @@ impl HasLayout<PresetContext> for PresetChoice {
                 ObjectSetting::with_access(&TYPE, type_access)
                     .offering(synths_offered)
                     .defaulting_by(|_, around| PlainValue::Text(around.synth.clone())),
-                ObjectSetting::of(&PRESET)
-                    .offering(presets_offered)
-                    .defaulting_by(first_preset)
-                    .in_offered_order(),
+                ObjectSetting::of(&PRESET).offering(presets_offered).defaulting_by(first_preset),
             ],
         )
     }

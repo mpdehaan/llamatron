@@ -5,6 +5,7 @@
 //! Butler, *Unlocking the Groove*): what a song's sections are and where its hook lives. A subgenre names the types
 //! its songs are, with shares, and the writers ask for the type, never the genre (WIZ-59.51).
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -51,6 +52,7 @@ impl ClosedSet for SongType {
         labels::MSG_WIZARD_SONG_TYPE_STEADY_LAYERS,
         labels::MSG_WIZARD_SONG_TYPE_EVOLVING_LOOPS,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// A group of a style's presets that only some types of song read.

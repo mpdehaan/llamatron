@@ -10,6 +10,7 @@
 //! ride from the climb; and every other section lifts the end of each four-bar phrase but its last, the closed hat
 //! opening on the phrase's last eighth. A person may give any section another of these shapes.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -39,6 +40,7 @@ impl ClosedSet for DrumShape {
         labels::MSG_WIZARD_DRUMS_STAGGERED_ENTRY,
         labels::MSG_WIZARD_DRUMS_SOLO_STAGES,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The bars of a drummer's figure, the second adding its pieces.

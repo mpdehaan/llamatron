@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -35,6 +36,7 @@ impl ClosedSet for DroneTuning {
         &[DroneTuning::Unison, DroneTuning::Octaves, DroneTuning::Fifths, DroneTuning::Just];
     const WORDS: &'static [&'static str] =
         &[constants::UNISON, constants::OCTAVES, constants::FIFTHS, constants::JUST];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The curve Dirt drives the oscillators' mix through: today's rounded tanh, a harder transistor-like knee, or a
@@ -49,6 +51,7 @@ pub(crate) enum DroneDirt {
 impl ClosedSet for DroneDirt {
     const ALL: &'static [DroneDirt] = &[DroneDirt::Smooth, DroneDirt::Hard, DroneDirt::Rasp];
     const WORDS: &'static [&'static str] = &[constants::SMOOTH, constants::HARD, constants::RASPY];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Which band-pass the driven mix runs through: the Growl filter's circuit, or a clean state-variable filter.
@@ -61,6 +64,7 @@ pub(crate) enum DroneBand {
 impl ClosedSet for DroneBand {
     const ALL: &'static [DroneBand] = &[DroneBand::Growl, DroneBand::Clean];
     const WORDS: &'static [&'static str] = &[constants::GROWL, constants::CLEAN];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// How many of Osc 1's cycles one of the sub's lasts, an octave and two octaves under.
@@ -77,6 +81,7 @@ pub(crate) enum SubOctaves {
 impl ClosedSet for SubOctaves {
     const ALL: &'static [SubOctaves] = &[SubOctaves::One, SubOctaves::Two];
     const WORDS: &'static [&'static str] = &[constants::OCTAVE_DOWN, constants::TWO_OCTAVES_DOWN];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl SubOctaves {
@@ -108,6 +113,7 @@ impl ClosedSet for DroneAccent {
         &[DroneAccent::None, DroneAccent::Second, DroneAccent::Third, DroneAccent::Fourth];
     const WORDS: &'static [&'static str] =
         &[constants::NO_ACCENT, constants::SECOND, constants::THIRD, constants::FOURTH];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl DroneAccent {

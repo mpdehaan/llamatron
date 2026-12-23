@@ -5,7 +5,6 @@
 //! with the key it stores, the one it opens on, and the choice a step of `[` or `]` moves to.
 
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
@@ -40,6 +39,20 @@ pub struct FieldPicker {
     pub keys: Vec<Option<String>>,
 }
 
+/// A choice as a picker lists it: the key it stores, none for no value, and whether it leaves the setting out.
+struct ListedChoice {
+    key: Option<String>,
+    leaves_out: bool,
+    choice: PickerChoice,
+}
+
+impl ListedChoice {
+    /// A choice that leaves the setting out.
+    fn leaving_out(choice: PickerChoice) -> ListedChoice {
+        ListedChoice { key: None, leaves_out: true, choice }
+    }
+}
+
 /// A row's facts read as its picker lists them.
 struct PickedFrom<'r>(&'r ResolvedRow);
 
@@ -62,32 +75,27 @@ impl PickedFrom<'_> {
         }
     }
 
-    /// The key of the value from above; None where nothing above gives one of the row's choices.
+    /// The value from above; None where nothing above gives one, and where the picker has a choice that gives the
+    /// setting back.
     fn key_above(&self) -> Option<String> {
-        self.0.inherited.as_ref()?.1.choice_key()
+        self.0.inherited.as_ref().filter(|_| self.0.picker.reset.is_none())?.1.choice_key()
     }
 
-    /// The value from above marked with where it comes from, after the text the object gives beside it where it gives
-    /// one.
-    fn choice_above(&self) -> Option<PickerChoice> {
-        let (source, key) = (self.0.inherited.as_ref()?.0, self.key_above()?);
-        let choices = self.0.choices.as_deref().unwrap_or_default();
-        let is_above = |choice: &LabeledChoice| choice.value.choice_key().as_ref() == Some(&key);
-        let Some(place) = choices.iter().position(is_above) else {
-            return Some(PickerChoice::from_name(source.marked(&key)));
-        };
-        let listed = self.offered_choice(place, &choices[place]);
+    /// One of the row's choices as the value from above: marked with where it comes from, after the text the object gives
+    /// beside it where it gives one.
+    fn marked_as_above(&self, listed: PickerChoice) -> PickerChoice {
+        let Some((source, _)) = &self.0.inherited else { return listed };
         let detail = listed.description.filter(|_| self.0.choice_details.is_some());
         let (name, description) = match detail {
             Some(detail) => (listed.name, Some(source.marked(&detail))),
             None => (source.marked(&listed.name), None),
         };
-        Some(PickerChoice { name, description, heading: None, ..listed })
+        PickerChoice { name, description, ..listed }
     }
 
-    /// The choices that leave the setting out: the one that gives it back to the level above; else its word for none,
-    /// where it has one, and the value from above, where there is one.
-    fn unset_choices(&self) -> Vec<PickerChoice> {
+    /// The choices listed before those the row offers, each leaving the setting out: the one that gives it back to the
+    /// level above; else its word for none, where it has one, and the value from above, where it is none of the row's.
+    fn first_choices(&self) -> Vec<PickerChoice> {
         let text = self.0.picker;
         if let Some(reset) = text.reset {
             let described = Some(reset.description).filter(|text| !text.is_empty());
@@ -98,44 +106,65 @@ impl PickedFrom<'_> {
             }];
         }
         let none = text.none_label.map(|none| PickerChoice::from_name(none.to_string()));
-        none.into_iter().chain(self.choice_above()).collect()
+        let offered = self.0.choices.as_deref().unwrap_or_default();
+        let is_offered = |key: &String| {
+            offered.iter().any(|choice| choice.value.choice_key().as_ref() == Some(key))
+        };
+        let above = self.key_above().filter(|key| !is_offered(key));
+        let above = above.map(|key| self.marked_as_above(PickerChoice::from_name(key)));
+        none.into_iter().chain(above).collect()
     }
 
-    /// Each choice the row offers with the key it stores, names in name order unless they have an order of their own,
-    /// the value from above not listed twice unless the object holds it.
-    fn offered_choices(&self) -> Vec<(Option<String>, PickerChoice)> {
-        let row = self.0;
-        let above = self.key_above().filter(|_| row.picker.reset.is_none());
-        let own = row.own.choice_key();
-        let is_listed = |key: &Option<String>| *key == own || key.is_none() || *key != above;
-        let mut offered: Vec<_> = row.choices.iter().flatten().enumerate().collect();
-        if row.control == ControlKind::Picked && row.picker.order == PickerOrder::ByName {
-            offered.sort_by_key(|(_, choice)| name_order(&choice.label));
-        }
-        let listed = offered
-            .into_iter()
-            .map(|(place, choice)| (choice.value.choice_key(), self.offered_choice(place, choice)));
-        listed.filter(|(key, _)| is_listed(key)).collect()
+    /// The choices the row offers, each with its place among them, in the order the row's picker lists them.
+    fn ordered_choices(&self) -> Vec<(usize, &LabeledChoice)> {
+        let mut offered: Vec<_> = self.0.choices.iter().flatten().enumerate().collect();
+        let first = match self.0.picker.order {
+            PickerOrder::AsOffered => return offered,
+            PickerOrder::ByName => None,
+            PickerOrder::ByNameAfter(first) => Some(first.to_string()),
+        };
+        offered.sort_by_key(|(_, choice)| {
+            let is_first = first.is_some() && choice.value.choice_key() == first;
+            (!is_first, name_order(&choice.label))
+        });
+        offered
+    }
+
+    /// Each choice the row offers, in its picker's order. The value from above is at its own place, marked, and
+    /// leaves the setting out, the choice that stores the same value after it where the object has that value of its own.
+    fn offered_choices(&self) -> Vec<ListedChoice> {
+        let (above, own) = (self.key_above(), self.0.own.choice_key());
+        let listed = |(place, offered): (usize, &LabeledChoice)| {
+            let (key, choice) = (offered.value.choice_key(), self.offered_choice(place, offered));
+            let is_above = key.is_some() && key == above;
+            let marked = is_above.then(|| self.marked_as_above(choice.clone()));
+            let stored = ListedChoice { key, leaves_out: false, choice };
+            let stored = Some(stored).filter(|stored| !is_above || stored.key == own);
+            marked.map(ListedChoice::leaving_out).into_iter().chain(stored)
+        };
+        self.ordered_choices().into_iter().flat_map(listed).collect()
     }
 }
 
 impl FieldPicker {
-    /// A row's picker: first the choices that leave the setting out, then each choice the row offers. It opens on the
-    /// object's own choice, else on its first, or on what the object then plays where no choice leaves the setting out.
+    /// A row's picker: a word for none or one that gives the setting back first, then each choice the row offers, the
+    /// value from above among them. It opens on the object's own choice, else on the first that leaves the setting out,
+    /// or on what the object then plays where none does.
     pub fn of(row: &ResolvedRow) -> FieldPicker {
-        let unset = PickedFrom(row).unset_choices();
-        let offered = PickedFrom(row).offered_choices();
-        let plays = row.default.as_ref().unwrap_or(&row.effective).choice_key();
-        let opens_on = row.own.choice_key().or(plays.filter(|_| unset.is_empty()));
-        let listed_keys = offered.iter().map(|(key, _)| key.clone());
-        let keys: Vec<_> = unset.iter().map(|_| None).chain(listed_keys).collect();
-        let current = keys.iter().position(|key| opens_on.is_some() && *key == opens_on);
-        let choices = unset.into_iter().chain(offered.into_iter().map(|(_, choice)| choice));
+        let first = PickedFrom(row).first_choices().into_iter().map(ListedChoice::leaving_out);
+        let listed: Vec<ListedChoice> = first.chain(PickedFrom(row).offered_choices()).collect();
+        let place_of = |key: Option<String>| {
+            let is_it = |each: &ListedChoice| each.key == key;
+            listed.iter().position(is_it).filter(|_| key.is_some())
+        };
+        let unset = || listed.iter().position(|each| each.leaves_out);
+        let plays = || place_of(row.default.as_ref().unwrap_or(&row.effective).choice_key());
+        let current = place_of(row.own.choice_key()).or_else(unset).or_else(plays);
         FieldPicker {
             title: row.list_title.clone(),
-            choices: choices.collect(),
             current: current.unwrap_or_default(),
-            keys,
+            keys: listed.iter().map(|each| each.key.clone()).collect(),
+            choices: listed.into_iter().map(|each| each.choice).collect(),
         }
     }
 

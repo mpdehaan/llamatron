@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! When a pattern's fade plays in a clip: once, or each time the pattern plays.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -19,6 +20,7 @@ pub enum FadeApply {
 impl ClosedSet for FadeApply {
     const ALL: &'static [FadeApply] = &[FadeApply::Once, FadeApply::EachTime];
     const WORDS: &'static [&'static str] = &[FadeWords::ONCE, FadeWords::EACH_TIME];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Each choice's word and the name a page shows it by.

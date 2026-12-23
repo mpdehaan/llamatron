@@ -9,6 +9,7 @@ use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::shown;
@@ -37,20 +38,21 @@ const STARTING_SHAPE: i64 = 33;
 /// Every oscillator starts switched on.
 const STARTS_ON: bool = true;
 
-/// How fast an oscillator runs: at the note, or at one of an LFO's speeds whatever the note.
+/// How fast an oscillator runs: at one of an LFO's speeds whatever the note, or at the note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AshevilleSpeed {
-    Audio,
     Low,
     Medium,
     High,
+    Audio,
 }
 
 impl ClosedSet for AshevilleSpeed {
     const ALL: &'static [AshevilleSpeed] =
-        &[AshevilleSpeed::Audio, AshevilleSpeed::Low, AshevilleSpeed::Medium, AshevilleSpeed::High];
+        &[AshevilleSpeed::Low, AshevilleSpeed::Medium, AshevilleSpeed::High, AshevilleSpeed::Audio];
     const WORDS: &'static [&'static str] =
-        &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH];
+        &[spec::LOW, spec::MEDIUM, spec::HIGH, part_values::AUDIO];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl ClosedSet for Wave {
@@ -74,6 +76,7 @@ impl ClosedSet for Wave {
         spec::WIDE,
         spec::NARROW,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The declared settings of one oscillator.
@@ -107,6 +110,7 @@ impl AshevilleOscillatorSettings {
                 speed.1,
                 ChoiceKind::named(text::MSG_ASHEVILLE_SPEED_NAMES),
             )
+            .defaulting_to(AshevilleSpeed::Audio)
             .short(synth_text::MSG_SHORT_SPEED),
             rate: declared::lfo_rate(rate.0, rate.1).short(synth_text::MSG_SHORT_RATE),
             range: declared::steps(range.0, range.1, footages, shown::footage)

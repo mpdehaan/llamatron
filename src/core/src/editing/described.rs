@@ -227,7 +227,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             choice_details: None,
             shown_by: None,
             refusal: None,
-            picker: PickerText::default(),
+            picker: PickerText { order: setting.kind().order(), ..PickerText::default() },
             offering: None,
             offering_around: None,
             range: None,
@@ -392,12 +392,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { picker: PickerText { empty: Some(empty), ..self.picker }, ..self }
     }
 
-    /// The entry, its picker listing its choices in the order offered rather than by name.
-    pub fn in_offered_order(self) -> ObjectSetting<O, C> {
-        ObjectSetting {
-            picker: PickerText { order: PickerOrder::AsOffered, ..self.picker },
-            ..self
-        }
+    /// The entry, its picker listing its choices by name, such as the set's scales.
+    pub fn in_name_order(self) -> ObjectSetting<O, C> {
+        ObjectSetting { picker: PickerText { order: PickerOrder::ByName, ..self.picker }, ..self }
     }
 
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.

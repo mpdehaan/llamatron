@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -27,6 +28,7 @@ impl ClosedSet for TapeSpeed {
     const ALL: &'static [TapeSpeed] = &[TapeSpeed::Slow, TapeSpeed::Middle, TapeSpeed::Fast];
     const WORDS: &'static [&'static str] =
         &[constants::IPS_7, constants::IPS_15, constants::IPS_30];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

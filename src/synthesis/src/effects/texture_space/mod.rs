@@ -172,6 +172,7 @@ pub(crate) static INTERVAL: Setting<ChoiceKind<ShimmerInterval>> = Setting::new(
     text::MSG_INTERVAL_LABEL,
     ChoiceKind::named(text::MSG_INTERVAL_NAMES),
 )
+.defaulting_to(ShimmerInterval::OctaveUp)
 .short(text::MSG_INTERVAL_SHOWN);
 pub(crate) static HOLD: Setting<FlagKind> =
     Setting::new(constants::HOLD, text::MSG_HOLD_LABEL, FlagKind).short(text::MSG_HOLD_SHOWN);

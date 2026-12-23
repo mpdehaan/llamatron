@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::seconds;
@@ -22,6 +23,7 @@ impl ClosedSet for LfoRestart {
         &[LfoRestart::EachNote, LfoRestart::EachScene, LfoRestart::OnPlay, LfoRestart::Never];
     const WORDS: &'static [&'static str] =
         &[spec::EACH_NOTE, spec::EACH_SCENE, spec::ON_PLAY, spec::NEVER];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

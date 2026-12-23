@@ -10,6 +10,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
@@ -64,6 +65,7 @@ impl ClosedSet for BarChord {
         ChordWord::FLAT_VI,
         ChordWord::FLAT_VII,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The chords a person chose for every section of a kind, bar by bar; blank where the style's stands.

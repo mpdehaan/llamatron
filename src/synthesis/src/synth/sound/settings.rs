@@ -11,6 +11,7 @@ use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectS
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
@@ -51,6 +52,7 @@ impl ClosedSet for GlideShape {
         &[GlideShape::FixedLog, GlideShape::FixedLinear, GlideShape::Linear];
     const WORDS: &'static [&'static str] =
         &[GlideShapeWords::FIXED_LOG, GlideShapeWords::FIXED_LINEAR, GlideShapeWords::LINEAR];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Whether a sound's notes share one filter or each have a filter of their own.
@@ -64,6 +66,7 @@ impl ClosedSet for FilterSharing {
     const ALL: &'static [FilterSharing] = &[FilterSharing::Shared, FilterSharing::PerNote];
     const WORDS: &'static [&'static str] =
         &[FilterSharingWords::SHARED, FilterSharingWords::PER_NOTE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// How loud it plays, stepped a percent at a time.

@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
@@ -26,6 +27,7 @@ pub(crate) enum ChorusCircuit {
 impl ClosedSet for ChorusCircuit {
     const ALL: &'static [ChorusCircuit] = &[ChorusCircuit::Ensemble1, ChorusCircuit::Slow];
     const WORDS: &'static [&'static str] = constants::CIRCUITS;
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// How far Speed moves the circuit's rates either way from its middle, in octaves: from half to double.

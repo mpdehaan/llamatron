@@ -33,7 +33,7 @@ use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESP
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
-use crate::objects::row_choices::{groove_choices, in_name_order, plain_choices, scale_choices};
+use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 pub use crate::objects::setlist::DESCRIPTION;
 use crate::objects::song::genres::{GENRES, SUBGENRES};
@@ -149,6 +149,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&ENTRY_SIZE).none_labeled(marks::MSG_ONE_STEP_SHOWN),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
+                .in_name_order()
                 .naming(SetSectionWords::SCALES)
                 .titled(messages::MSG_SONG_SCALE_TITLE.to_string())
                 .none_labeled(marks::MSG_NONE_SHOWN),
@@ -173,7 +174,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
             ObjectSetting::of(&PREVIEW_INSTRUMENT)
                 .offering(tracks)
-                .in_offered_order()
                 .titled(messages::MSG_PREVIEW_INSTRUMENT_TITLE.to_string())
                 .none_labeled(labels::MSG_PREVIEW_INSTRUMENT_UNSET),
             ObjectSetting::of(&WIZARD),
@@ -207,9 +207,9 @@ fn usual_grouping(song: &Song, _around: &SongContext<'_>) -> PlainValue {
     Grouping::usual(song.get(&TIME_SIGNATURE)).to_plain()
 }
 
-/// The set's scales, in name order.
+/// The set's scales.
 fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    in_name_order(scale_choices(around.set))
+    scale_choices(around.set)
 }
 
 /// Every groove, in its place among the grooves.

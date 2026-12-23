@@ -12,6 +12,7 @@
 //! a fill of silence: the crash and the kick on the bar's first beat, then nothing until two snare strokes pick up the
 //! next section. Two fills take turns, so that the same fill never comes twice running.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -117,6 +118,7 @@ impl ClosedSet for SectionTransition {
         labels::MSG_WIZARD_TRANSITION_STOP,
         labels::MSG_WIZARD_TRANSITION_BUILD,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl SectionTransition {

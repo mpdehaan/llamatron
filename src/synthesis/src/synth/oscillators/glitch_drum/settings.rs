@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -32,6 +33,7 @@ impl ClosedSet for GlitchDrumMode {
         GlitchDrumMode::Roll,
     ];
     const WORDS: &'static [&'static str] = &[spec::BENT, spec::METAL, spec::NORMAL, spec::ROLL];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]

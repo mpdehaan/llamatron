@@ -6,6 +6,7 @@
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
@@ -32,6 +33,7 @@ impl ClosedSet for Shape {
         file_format::ShapeWords::SWELL,
         file_format::ShapeWords::ARTICULATE,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 impl Shape {
@@ -60,6 +62,7 @@ impl ClosedSet for ShapeThen {
     const ALL: &'static [ShapeThen] = &[ShapeThen::Hold, ShapeThen::Repeat, ShapeThen::Bounce];
     const WORDS: &'static [&'static str] =
         &[ShapeThenWords::HOLD, ShapeThenWords::REPEAT, ShapeThenWords::BOUNCE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.

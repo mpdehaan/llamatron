@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
@@ -30,6 +31,7 @@ pub(crate) enum Percussion {
 impl ClosedSet for Percussion {
     const ALL: &'static [Percussion] = &[Percussion::Off, Percussion::On];
     const WORDS: &'static [&'static str] = &[constants::OFF, constants::ON];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The harmonic the percussion strikes: the key's octave or its twelfth.
@@ -43,6 +45,7 @@ impl ClosedSet for PercussionHarmonic {
     const ALL: &'static [PercussionHarmonic] =
         &[PercussionHarmonic::Second, PercussionHarmonic::Third];
     const WORDS: &'static [&'static str] = &[constants::SECOND, constants::THIRD];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How fast the percussion dies away.
@@ -55,6 +58,7 @@ pub(crate) enum PercussionDecay {
 impl ClosedSet for PercussionDecay {
     const ALL: &'static [PercussionDecay] = &[PercussionDecay::Fast, PercussionDecay::Slow];
     const WORDS: &'static [&'static str] = &[constants::FAST, constants::SLOW];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How loud the percussion strikes.
@@ -67,6 +71,7 @@ pub(crate) enum PercussionVolume {
 impl ClosedSet for PercussionVolume {
     const ALL: &'static [PercussionVolume] = &[PercussionVolume::Normal, PercussionVolume::Soft];
     const WORDS: &'static [&'static str] = &[constants::NORMAL, constants::SOFT];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The vibrato scanner: off, three depths of vibrato, or each of them mixed with the sound unmoved, a chorus.
@@ -100,6 +105,7 @@ impl ClosedSet for Scanner {
         constants::C2,
         constants::C3,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

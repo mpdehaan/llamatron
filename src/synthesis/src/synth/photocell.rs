@@ -16,6 +16,7 @@
 
 use std::f64::consts::{LN_2, TAU};
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::spec;
@@ -95,6 +96,7 @@ pub(crate) enum CellLighting {
 impl ClosedSet for CellLighting {
     const ALL: &'static [CellLighting] = &[CellLighting::ByFlash, CellLighting::WhileHeld];
     const WORDS: &'static [&'static str] = &[spec::TRIGGER, spec::GATE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// What a cell is set to: its rise and fall in seconds as a rested, new cell's, its age and stability from 0 to 1, its

@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::utils::pairs::lookup;
@@ -29,6 +30,7 @@ impl ClosedSet for TrackType {
     const ALL: &'static [TrackType] = &[TrackType::Normal, TrackType::Drum, TrackType::Kit];
     const WORDS: &'static [&'static str] =
         &[TrackTypeWords::NORMAL, TrackTypeWords::DRUM, TrackTypeWords::KIT];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each type's word and the name a page shows it by.

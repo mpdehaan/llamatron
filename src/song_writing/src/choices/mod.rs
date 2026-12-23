@@ -25,6 +25,7 @@ use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -68,6 +69,7 @@ impl ClosedSet for ChosenLift {
     const ALL: &'static [ChosenLift] = &[ChosenLift::Rises, ChosenLift::Kept];
     const WORDS: &'static [&'static str] =
         &[labels::MSG_WIZARD_KEY_RISES, labels::MSG_WIZARD_KEY_KEPT];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(labels::MSG_WIZARD_KEY_KEPT);
 }
 
 /// A number the wizard draws as a gauge, stepped one at a time.

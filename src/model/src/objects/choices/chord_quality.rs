@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The quality of a triad, and the mark a numeral shows it by.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::marks;
 
@@ -30,6 +31,7 @@ impl ClosedSet for ChordQuality {
         ChordQualityWords::DIMINISHED,
         ChordQualityWords::AUGMENTED,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl ChordQuality {

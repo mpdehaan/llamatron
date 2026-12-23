@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -30,11 +31,13 @@ pub(crate) enum AshevilleModel {
 impl ClosedSet for AshevilleModel {
     const ALL: &'static [AshevilleModel] = &[AshevilleModel::Classic, AshevilleModel::Continuous];
     const WORDS: &'static [&'static str] = &[spec::CLASSIC, spec::CONTINUOUS];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 impl ClosedSet for Character {
     const ALL: &'static [Character] = &[Character::Warm, Character::ColdStart, Character::Worn];
     const WORDS: &'static [&'static str] = &[spec::WARM, spec::COLD_START, spec::WORN];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The headings of the oscillators' columns, Osc 1 to Osc 3.

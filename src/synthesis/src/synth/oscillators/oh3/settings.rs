@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -25,6 +26,7 @@ pub(crate) enum AcidWave {
 impl ClosedSet for AcidWave {
     const ALL: &'static [AcidWave] = &[AcidWave::Saw, AcidWave::Square];
     const WORDS: &'static [&'static str] = &[spec::SAW, spec::SQUARE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]

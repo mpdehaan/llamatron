@@ -3,18 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The control a front end draws a row with: a hint, which nothing but the drawing depends on.
 
-/// The control that suits a row: text typed in, a value chosen from a list in its order, a name picked from the set's
-/// items listed by name, a number stepped or typed, a number only stepped, a switch turned on and off, a number drawn
-/// as a gauge, text typed in a prompt that ENTER opens, such as an arpeggio's steps, or several of a list's names, a
-/// switch for each name it offers, such as the draws a scene starts again, its left-out text standing below them, or a
-/// value edited on a page of its own that ENTER opens, such as the generators a scene lists, or a sound picked among
-/// its families, each tried by playing it, such as an instrument's General MIDI sound; text of several lines typed in
-/// an area of its own size, such as the set's description.
+/// The control that suits a row: text typed in, a value chosen from a list, a number stepped or typed, a number only
+/// stepped, a switch turned on and off, a number drawn as a gauge, text typed in a prompt that ENTER opens, such as an
+/// arpeggio's steps, or several of a list's names, a switch for each name it offers, such as the draws a scene starts
+/// again, its left-out text below them, or a value edited on a page of its own that ENTER opens, such as the
+/// generators a scene lists, or a sound picked among its families, each tried by playing it, such as an instrument's
+/// General MIDI sound; text of several lines typed in an area of its own size, such as the set's description.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlKind {
     Typed,
     Chosen,
-    Picked,
     Stepped,
     StepOnly,
     Toggle,

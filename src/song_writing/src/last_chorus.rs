@@ -9,6 +9,7 @@
 
 use std::ops::RangeInclusive;
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::instrument::sound_ranges::sound_range;
@@ -142,6 +143,7 @@ impl ClosedSet for LeadDouble {
         labels::MSG_WIZARD_DOUBLE_ABOVE,
         labels::MSG_WIZARD_DOUBLE_OFF,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 impl LeadDouble {

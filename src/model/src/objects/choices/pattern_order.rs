@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The order a clip plays its patterns in.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -39,6 +40,7 @@ impl ClosedSet for PatternOrder {
         PatternOrderWords::RANDOM,
         PatternOrderWords::FIRST_THEN_RANDOM,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each order's word and the name a page shows it by.

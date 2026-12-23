@@ -7,6 +7,7 @@
 //! note density, a funk song all of it in instrumentation. And how often a subgenre's songs with a chorus have a
 //! pre-chorus. Every strength is judgment, from the research's tables, to be tuned by ear.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::tune::{eighths, TuneNote};
 use llamatron_strings::labels;
@@ -30,6 +31,7 @@ impl ClosedSet for Strength {
         labels::MSG_WIZARD_STRENGTH_MEDIUM,
         labels::MSG_WIZARD_STRENGTH_HIGH,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl Strength {

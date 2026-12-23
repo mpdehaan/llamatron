@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -29,6 +30,7 @@ impl ClosedSet for Saws {
         &[Saws::Seven, Saws::Nine, Saws::Sixteen, Saws::ThirtyTwo, Saws::SixtyFour];
     const WORDS: &'static [&'static str] =
         &[spec::SEVEN, spec::NINE, spec::SIXTEEN, spec::THIRTY_TWO, spec::SIXTY_FOUR];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How far the saws spread between the speakers.
@@ -42,6 +44,7 @@ pub(crate) enum Width {
 impl ClosedSet for Width {
     const ALL: &'static [Width] = &[Width::Mono, Width::Half, Width::Wide];
     const WORDS: &'static [&'static str] = &[spec::MONO, spec::HALF, spec::WIDE];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// How deep a chorus the notes go through together, or none.
@@ -56,6 +59,7 @@ impl ClosedSet for ChorusAmount {
     const ALL: &'static [ChorusAmount] =
         &[ChorusAmount::Off, ChorusAmount::Light, ChorusAmount::Deep];
     const WORDS: &'static [&'static str] = &[spec::OFF, spec::LIGHT, spec::DEEP];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

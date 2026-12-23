@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a clip does when it ends.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -21,6 +22,7 @@ impl ClosedSet for FollowAction {
         &[FollowAction::WithScene, FollowAction::Next, FollowAction::Off];
     const WORDS: &'static [&'static str] =
         &[FollowActionWords::WITH_SCENE, FollowActionWords::NEXT, FollowActionWords::OFF];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(FollowActionWords::OFF);
 }
 
 /// Each action's word and the name a page shows it by.

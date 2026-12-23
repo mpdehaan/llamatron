@@ -113,7 +113,7 @@ pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
     while let Some(subwindow) = picker_shown(window) {
         let rows = subwindow_rows(&subwindow);
         if rows.iter().any(|row| row == text) {
-            go_down_to(window, text, rows.len());
+            go_to_row(window, text, rows.len());
             press(window, &[Key::Enter]);
             return true;
         }
@@ -130,9 +130,12 @@ fn picker_shown(window: &UiWindow) -> Option<UiSubwindowDescription> {
     window.session.picker().map(|_| window.subwindow())
 }
 
-/// Down the open picker, at most so many rows, until its cursor is on the row whose first cell is a text.
-fn go_down_to(window: &mut UiWindow, text: &str, most: usize) {
-    for _ in 0..most {
+/// To the top of the open picker of so many rows, then down it until its cursor is on the row whose first cell is a text.
+fn go_to_row(window: &mut UiWindow, text: &str, rows: usize) {
+    for _ in 0..rows {
+        press(window, &[Key::Up]);
+    }
+    for _ in 0..rows {
         let cursor = picker_shown(window).and_then(|open| subwindow_marks(&open).0);
         if cursor.as_deref() == Some(text) {
             return;

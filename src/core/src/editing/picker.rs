@@ -28,13 +28,15 @@ pub struct EmptyPicker {
     pub line: &'static str,
 }
 
-/// The order a picker lists its choices in: by name, as every picker of names does, or in the order offered, where the
-/// things have an order of their own, as a song's tracks in Arrange's columns.
+/// The order a picker lists its choices in: as offered, where the things have an order of their own, as from low to high
+/// or a song's tracks in Arrange's columns; by name; or by name after one that comes first, by the key it stores, such as
+/// off.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PickerOrder {
     #[default]
-    ByName,
     AsOffered,
+    ByName,
+    ByNameAfter(&'static str),
 }
 
 /// A group of a picker's choices under a heading, by their keys, such as the scales of Asia; a group with no heading

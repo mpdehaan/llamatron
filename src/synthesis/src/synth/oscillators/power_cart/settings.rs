@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -29,6 +30,7 @@ impl ClosedSet for CartChannel {
     const ALL: &'static [CartChannel] =
         &[CartChannel::Pulse, CartChannel::Triangle, CartChannel::Noise];
     const WORDS: &'static [&'static str] = &[spec::PULSE, spec::TRIANGLE, spec::NOISE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Which of the chip's two pulse channels the sweep is: the first sweeps up a period further than the second.
@@ -41,6 +43,7 @@ pub(crate) enum Channel {
 impl ClosedSet for Channel {
     const ALL: &'static [Channel] = &[Channel::First, Channel::Second];
     const WORDS: &'static [&'static str] = &[spec::FIRST, spec::SECOND];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

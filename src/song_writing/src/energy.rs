@@ -6,6 +6,7 @@
 //! with a valley at least three steps under it just before, and the first chorus kept two or more steps under the peak
 //! (WIZ-47.13). No player reads Energy directly: each player turns it into a state of its own.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -99,6 +100,7 @@ impl ClosedSet for EnergyCurve {
         labels::MSG_WIZARD_ENERGY_CURVE_SWELL_AND_FADE,
         labels::MSG_WIZARD_ENERGY_CURVE_STEADY,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// What an Energy plan is made from: the form, the subgenre's levels, the energy curve and the Contrast.

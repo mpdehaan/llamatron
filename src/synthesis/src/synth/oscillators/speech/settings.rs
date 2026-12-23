@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
@@ -37,6 +38,7 @@ pub(crate) enum SpeechMode {
 impl ClosedSet for SpeechMode {
     const ALL: &'static [SpeechMode] = &[SpeechMode::Computer, SpeechMode::Toy];
     const WORDS: &'static [&'static str] = &[spec::COMPUTER, spec::TOY];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Where the voice's pitch comes from: the note played, or the line's own spoken intonation.
@@ -49,6 +51,7 @@ pub(crate) enum PitchSource {
 impl ClosedSet for PitchSource {
     const ALL: &'static [PitchSource] = &[PitchSource::Note, PitchSource::Spoken];
     const WORDS: &'static [&'static str] = &[spec::NOTE, spec::SPOKEN];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// How finely the toy's lattice holds its numbers: in its own few bits, or in full.
@@ -61,6 +64,7 @@ pub(crate) enum SpeechGrain {
 impl ClosedSet for SpeechGrain {
     const ALL: &'static [SpeechGrain] = &[SpeechGrain::FourBit, SpeechGrain::Fine];
     const WORDS: &'static [&'static str] = &[spec::FOUR_BIT, spec::FINE];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The Computer's buzz: a glottal pulse, a saw, or a pulse.
@@ -75,6 +79,7 @@ impl ClosedSet for VoiceSource {
     const ALL: &'static [VoiceSource] =
         &[VoiceSource::Glottal, VoiceSource::Saw, VoiceSource::Pulse];
     const WORDS: &'static [&'static str] = &[spec::GLOTTAL, spec::SAW, spec::PULSE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The character the Computer says its lines in, before its knobs move it (SYN-37.19).
@@ -87,6 +92,7 @@ pub(crate) enum SpeechVoice {
 impl ClosedSet for SpeechVoice {
     const ALL: &'static [SpeechVoice] = &[SpeechVoice::Plain, SpeechVoice::Robot1];
     const WORDS: &'static [&'static str] = &[spec::PLAIN, spec::ROBOT_1];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl SpeechVoice {

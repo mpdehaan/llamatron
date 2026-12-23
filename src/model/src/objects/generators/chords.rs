@@ -15,6 +15,7 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -105,6 +106,7 @@ impl ClosedSet for ChordsMode {
         generators::FOLLOW_PROGRESSION,
         generators::AUTO_CHORD,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each mode's word and the name a page shows it by, in the order a page lists them, by name.
@@ -143,6 +145,7 @@ impl ClosedSet for AutoChordKind {
         ChordQualityWords::DIMINISHED,
         generators::POWER,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Each Auto chord's word and the name a page shows it by.

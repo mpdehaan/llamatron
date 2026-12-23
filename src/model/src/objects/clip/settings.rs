@@ -108,7 +108,7 @@ pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
     labels::MSG_MORPH_TO_LABEL,
     CheckedKind::by(check_morph_to),
 )
-.drawn(ControlKind::Picked);
+.drawn(ControlKind::Chosen);
 /// Where its morph sweeps in from; from the left where it is left out, and set only while it morphs.
 pub static MORPH_STYLE: Setting<ChoiceKind<MorphStyle>> = Setting::new(
     ClipSlotWords::MORPH_STYLE,
@@ -122,7 +122,7 @@ pub static GRAB_TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
     labels::MSG_GRAB_TRACK_LABEL,
     CheckedKind::by(check_grab_track),
 )
-.drawn(ControlKind::Picked);
+.drawn(ControlKind::Chosen);
 /// What it does when it ends; the set's where it is left out.
 pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::optional(
     ClipSlotWords::FOLLOW_ACTION,
@@ -133,7 +133,7 @@ pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::optional(
 /// The scale it plays in; its scene's, else its song's, where it is left out.
 pub static SCALE: Setting<CheckedKind<String>> =
     Setting::optional(ClipSlotWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
-        .drawn(ControlKind::Picked);
+        .drawn(ControlKind::Chosen);
 /// The settings of the generators built into it, by kind, kept as their data.
 pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     ClipSlotWords::BUILT_IN,
@@ -193,6 +193,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .resetting(PATTERNS_DIRECTION),
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to)
                 .offering(morph_targets)
+                .in_name_order()
                 .resetting(TO_NONE)
                 .when_empty(NO_OTHER_PATTERNS)
                 .when_in(can_morph),
@@ -202,7 +203,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .when_in(plays_pitches)
                 .refusing(circle_refusal)
                 .offering(other_tracks)
-                .in_offered_order()
                 .resetting(TO_NONE)
                 .when_empty(NO_OTHER_TRACKS),
             ObjectSetting::of(&FOLLOW_ACTION).inherited_from(InheritedFrom::Set, set_follow_action),
@@ -211,6 +211,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .titled(messages::MSG_CLIP_SCALE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(labels::MSG_SCENE_OPTION))
                 .offering(scales)
+                .in_name_order()
                 .naming(SetSectionWords::SCALES)
                 .inherited_from(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),

@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -21,6 +22,7 @@ impl ClosedSet for ChipChannel {
     const ALL: &'static [ChipChannel] =
         &[ChipChannel::Pulse, ChipChannel::Wave, ChipChannel::Noise];
     const WORDS: &'static [&'static str] = &[spec::PULSE, spec::WAVE, spec::NOISE];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The shapes the wave channel's table is drawn in.
@@ -43,6 +45,7 @@ impl ClosedSet for WaveShape {
     ];
     const WORDS: &'static [&'static str] =
         &[spec::TRIANGLE, spec::SAW, spec::SQUARE, spec::SINE, spec::ORGAN];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 #[derive(Clone, Debug, PartialEq)]

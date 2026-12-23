@@ -6,6 +6,7 @@
 //! say otherwise, since rhythm is what a listener recognizes first, and no single note is moved onto a chord tone:
 //! a line meets a new chord by moving whole, or by staying put where its notes are all pentatonic.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
@@ -79,6 +80,7 @@ impl ClosedSet for LineOperation {
         labels::MSG_WIZARD_OPERATION_LONGER_LAST_NOTE,
         labels::MSG_WIZARD_OPERATION_OCTAVE_HIGHER,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// What an operation works on: the hook, the line's chords, and the writer for the operations that need new notes.

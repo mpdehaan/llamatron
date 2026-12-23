@@ -10,6 +10,7 @@
 //! ends a step from the chorus's first strong note, under it where it can, or on degree 5 beneath it, and never home;
 //! where a pre-chorus comes between, the pre-chorus leads into the chorus and the verse ends partly resolved.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE};
@@ -63,6 +64,7 @@ impl ClosedSet for VerseLink {
         labels::MSG_WIZARD_VERSE_LINK_INVERTED_CONTOUR,
         labels::MSG_WIZARD_VERSE_LINK_SIMPLIFIED_HOOK,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(labels::MSG_WIZARD_VERSE_LINK_NONE);
 }
 
 /// What the verse tune is written from: the chorus's writer, the verse's chords for eight bars, its structure, its link

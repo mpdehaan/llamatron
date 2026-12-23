@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
@@ -37,6 +38,7 @@ impl ClosedSet for TapeMachine {
     ];
     const WORDS: &'static [&'static str] =
         &[constants::STUDIO_REEL, constants::HOME_REEL, constants::CASSETTE, constants::PORTABLE];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 impl TapeMachine {

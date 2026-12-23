@@ -128,7 +128,6 @@ impl HasLayout<Dialog> for DialogValues {
                     .detailed_by(second_cell)
                     .footnoted_by(footnote)
                     .unavailable(rows_not_taken)
-                    .in_offered_order()
                     .titled_by(title)
                     .list_titled_by(list_title)
                     .defaulting_by(cursor_row),

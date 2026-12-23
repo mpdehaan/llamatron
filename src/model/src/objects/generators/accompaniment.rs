@@ -15,6 +15,7 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -152,6 +153,7 @@ impl ClosedSet for AccompanimentMode {
         &[AccompanimentMode::Guitar, AccompanimentMode::Strum, AccompanimentMode::KeysBand];
     const WORDS: &'static [&'static str] =
         &[generators::GUITAR, generators::STRUM, generators::KEYS_BAND];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// Each mode's word and the name a page shows it by, in the order a page lists them, by name.

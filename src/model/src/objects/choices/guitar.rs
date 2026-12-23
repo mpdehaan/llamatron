@@ -4,6 +4,7 @@
 //! How an Accompaniment's guitar plays its chords: the order a strum runs across the strings, the tuning of its open
 //! strings, what it plays for a single note written alone, the color it gives each chord and how it approaches one.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::{
@@ -36,6 +37,7 @@ impl ClosedSet for StrumDirection {
         StrumDirectionWords::UP,
         StrumDirectionWords::DOWN_UP,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// The tuning of a guitar's open strings.
@@ -63,6 +65,7 @@ impl ClosedSet for GuitarTuning {
         TuningWords::OPEN_D,
         TuningWords::DADGAD,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// What a guitar plays for a single note written alone.
@@ -97,6 +100,7 @@ impl ClosedSet for SingleNotes {
         SingleNotesWords::THIRD_ABOVE,
         SingleNotesWords::DOUBLE_STOP,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(SingleNotesWords::LEAVE);
 }
 
 /// The color a guitar gives each chord: a ninth added, or its third moved or left out.
@@ -124,6 +128,7 @@ impl ClosedSet for ChordColor {
         ChordColorWords::SUS_4,
         ChordColorWords::NO_THIRD,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(ChordColorWords::AS_WRITTEN);
 }
 
 /// How a guitar approaches each chord: not at all, or from a fret below or above.
@@ -138,4 +143,5 @@ impl ClosedSet for Approach {
     const ALL: &'static [Approach] = &[Approach::Off, Approach::FromBelow, Approach::FromAbove];
     const WORDS: &'static [&'static str] =
         &[ApproachWords::OFF, ApproachWords::FROM_BELOW, ApproachWords::FROM_ABOVE];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(ApproachWords::OFF);
 }

@@ -41,6 +41,8 @@ const GUITAR_PLACE: usize = 0;
 pub(super) const GUITAR: &str = "GUITAR";
 const VOICES: &str = "VOICES";
 const DRUMS: &str = "DRUMS";
+/// What is between a value from above and the name of what gives it.
+const FROM_ABOVE: &str = "(from ";
 /// The end of a line that plays the subgenre's own.
 const FROM_SUBGENRE: &str = "(from subgenre)";
 
@@ -206,7 +208,7 @@ fn a_trait_chosen_for_the_guitar_is_what_it_plays_in_every_verse() {
     go_to(&mut reader, GUITAR, labels::MSG_WIZARD_PART_LABEL);
     reader.press(Key::Enter);
     let marked = format!("{} {FROM_SUBGENRE}", traits::MSG_TRAIT_PALM_MUTES);
-    assert_eq!(reader.subwindow_rows().first(), Some(&marked), "the subgenre's own stands first");
+    assert_eq!(reader.list_cursor(), Some(marked), "the list opens on the subgenre's own");
     assert!(reader.click_subwindow_row(traits::MSG_TRAIT_BACKBEAT_CHOPS));
     let part = line(&reader, labels::MSG_WIZARD_PART_LABEL);
     assert_eq!(part, "backbeat chops  backbeat", "a person's choice names no source");
@@ -250,8 +252,8 @@ fn a_drums_rhythms_are_listed_by_their_beats_and_their_loudness_and_the_one_chos
     let label = labels::MSG_WIZARD_KICK_LABEL;
     open_rhythms(&mut reader, DRUMS, label);
     let listed = reader.subwindow_cells();
-    let first = format!("all loud but 3& {FROM_SUBGENRE}");
-    assert_eq!(listed.first(), Some(&vec!["1, 3, 3&".to_string(), first]));
+    let own = vec!["1, 3, 3&".to_string(), format!("all loud but 3& {FROM_SUBGENRE}")];
+    assert!(listed.contains(&own), "the subgenre's own is among them: {listed:?}");
     assert_eq!(listed.len(), kick::PUSHED.rhythms().count(), "the rhythms of pushed alone");
     let alike = listed.iter().filter(|cells| cells[0] == "1, 2&, 3").count();
     assert!(alike > 1, "the loudness alone tells some apart: {listed:?}");
@@ -314,8 +316,11 @@ fn a_guitars_rhythms_are_listed_by_name_with_the_strokes_of_the_one_under_the_cu
     let mut reader = band_tab();
     open_rhythms(&mut reader, GUITAR, labels::MSG_WIZARD_STRONG_PART_LABEL);
     let names =
-        ["four to the bar (from subgenre)", "all down", "alternating eighths", "folk strum"];
+        ["all down", "alternating eighths", "folk strum", "four to the bar (from subgenre)"];
     assert_eq!(reader.subwindow_rows(), names);
+    for _ in &names {
+        reader.press(Key::Up);
+    }
     let mut strokes = vec![reader.list_foot().map(str::to_string)];
     for _ in 1..names.len() {
         reader.press(Key::Down);
@@ -325,9 +330,9 @@ fn a_guitars_rhythms_are_listed_by_name_with_the_strokes_of_the_one_under_the_cu
         let mut rhythms = guitar::STRUMMED_CHORDS.rhythms();
         rhythms.find(|each| each.text() == name).map(Rhythm::stroke_marks)
     };
-    let expected = ["four to the bar", "all down", "alternating eighths", "folk strum"].map(named);
+    let expected = ["all down", "alternating eighths", "folk strum", "four to the bar"].map(named);
     assert_eq!(strokes, expected);
-    assert_eq!(strokes[0].as_deref(), Some("↓—↓—↓—↓—"));
+    assert_eq!(strokes[0].as_deref(), Some("↓↓↓↓↓↓↓↓"));
 }
 
 #[test]
@@ -570,9 +575,12 @@ fn set_by_hand(reader: &mut UiDescriptionReader, label: &str, rhythm: &Rhythm) {
     if reader.second_field(label).is_some() {
         open_rhythms(reader, DRUMS, label);
         let cells = reader.subwindow_cells();
+        let own_words = |cell: &String| {
+            cell.split(FROM_ABOVE).next().unwrap_or_default().trim_end().to_string()
+        };
         let is_it = |cells: &&Vec<String>| {
-            cells[0].starts_with(&rhythm.text())
-                && cells.get(1).is_none_or(|words| words.starts_with(&rhythm.loudness()))
+            own_words(&cells[0]) == rhythm.text()
+                && cells.get(1).map(own_words).unwrap_or_default() == rhythm.loudness()
         };
         let row: Vec<String> = cells.iter().find(is_it).expect("the rhythm is listed").clone();
         let row: Vec<&str> = row.iter().map(String::as_str).collect();

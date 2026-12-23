@@ -8,6 +8,7 @@
 //! rhythm never changes. A person may pick a returning verse's first variation and its second, or no second.
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -55,6 +56,7 @@ impl ClosedSet for VerseVariation {
         labels::MSG_WIZARD_VARIATION_LEAD_FILLS,
         labels::MSG_WIZARD_VARIATION_HALF_LENGTH,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
 /// A person's second variation for a returning verse: another variation, or none.
@@ -80,6 +82,7 @@ impl ClosedSet for SecondVariation {
         labels::MSG_WIZARD_VARIATION_JOINED_NOTES,
         labels::MSG_WIZARD_VARIATION_LEAD_FILLS,
     ];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(labels::MSG_WIZARD_VARIATION_NONE);
 }
 
 /// How often each variation is drawn (judgment).

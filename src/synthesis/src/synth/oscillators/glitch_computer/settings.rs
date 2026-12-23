@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -44,6 +45,7 @@ impl ClosedSet for GlitchTone {
         GlitchTone::J,
     ];
     const WORDS: &'static [&'static str] = &LETTERS;
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// The tone that drives the register, by its letter, or none.
@@ -77,6 +79,7 @@ impl ClosedSet for Driver {
         Driver::J,
     ];
     const WORDS: &'static [&'static str] = &DRIVERS;
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 #[derive(Clone, Debug, PartialEq)]

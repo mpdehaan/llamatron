@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! When a generator starts its run over, a closed set, and the name a page shows each by.
 
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
@@ -15,6 +16,7 @@ impl ClosedSet for GeneratorRestart {
         GeneratorRestart::OnNewScene.word(),
         GeneratorRestart::WholeSong.word(),
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Each Restart's word and the name a page shows it by.

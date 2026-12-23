@@ -13,6 +13,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
@@ -45,6 +46,7 @@ impl ClosedSet for MidiRecording {
         MidiRecordingWords::STEP_CONTINUOUS,
         MidiRecordingWords::CURSOR,
     ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
 }
 
 /// Each way's word and the name a page shows it by.

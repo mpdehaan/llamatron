@@ -5,6 +5,7 @@
 //! its Detune and Fine, and its Level, each labeled by the number of the oscillator the page shows.
 
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -34,6 +35,7 @@ impl ClosedSet for OscillatorWave {
     ];
     const WORDS: &'static [&'static str] =
         &[spec::OFF, spec::SQUARE, spec::SAW, spec::SINE, spec::TRIANGLE, spec::PULSE];
+    const ORDER: PickerOrder = PickerOrder::ByNameAfter(spec::OFF);
 }
 
 impl OscillatorWave {
