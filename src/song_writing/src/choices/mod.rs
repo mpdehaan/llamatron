@@ -50,6 +50,7 @@ use crate::choices::trait_choice::TraitChoices;
 use crate::constants::tabs::{FORM_TAB, GENRE_TAB};
 use crate::constants::wizard::ChoiceWord;
 use crate::contrast::{ContrastStrengths, Strength};
+use crate::draws::SongSeeds;
 use crate::energy::{EnergyCurve, LEAST_CONTRAST, MOST_CONTRAST};
 use crate::genres::{presets_of, SUBGENRES};
 use crate::own_chords::{BarChord, ChosenChords};
@@ -166,12 +167,12 @@ pub struct TraitsRow<'a> {
     pub(crate) played: &'a PlayedRow,
 }
 
-/// What a person chose, or left to the subgenre: the subgenre, the seed, the song's own choices, and the choices of
+/// What a person chose, or left to the subgenre: the subgenre, the seeds, the song's own choices, and the choices of
 /// its form, its players, its drummer, its composition and its chords.
 #[derive(Clone)]
 pub struct WizardChoices {
     subgenre: &'static Subgenre,
-    seed: i64,
+    seeds: SongSeeds,
     settings: Settings,
     form: Option<Vec<ChosenSection>>,
     players: Vec<MemberChoices>,
@@ -361,11 +362,16 @@ fn tempo_range(choices: &WizardChoices) -> String {
 }
 
 impl WizardChoices {
-    /// Choices that leave everything to the subgenre.
+    /// Choices that leave everything to the subgenre, the song's settings and its tunes drawn from one seed.
     pub fn new(subgenre: &'static Subgenre, seed: i64) -> WizardChoices {
+        WizardChoices::from_seeds(subgenre, SongSeeds::from_one(seed))
+    }
+
+    /// Choices that leave everything to the subgenre.
+    pub(crate) fn from_seeds(subgenre: &'static Subgenre, seeds: SongSeeds) -> WizardChoices {
         WizardChoices {
             subgenre,
-            seed,
+            seeds,
             settings: Settings::default(),
             form: None,
             players: vec![MemberChoices::default(); subgenre.players.len()],
@@ -379,8 +385,8 @@ impl WizardChoices {
         self.subgenre
     }
 
-    pub(crate) fn seed(&self) -> i64 {
-        self.seed
+    pub(crate) fn seeds(&self) -> SongSeeds {
+        self.seeds
     }
 
     /// Starts every choice again from the first subgenre of a genre, the first genre's for None; nothing changes where
@@ -410,9 +416,9 @@ impl WizardChoices {
         Ok(())
     }
 
-    /// Leaves everything to a subgenre, under the same take's seed.
+    /// Leaves everything to another subgenre, which has other tunes and chords than the one before it.
     fn start_again(&mut self, subgenre: &'static Subgenre) {
-        *self = WizardChoices::new(subgenre, self.seed);
+        *self = WizardChoices::from_seeds(subgenre, self.seeds.for_subgenre(subgenre.name));
     }
 
     /// The scale a person chose, as its type.

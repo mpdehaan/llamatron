@@ -17,6 +17,7 @@ use std::path::Path;
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role};
 use llamatron_model::commands::availability::Availability;
@@ -79,11 +80,11 @@ pub fn recording_window() -> UiWindow {
     window
 }
 
-/// The window as it starts on a set file of the repository, on Arrange.
+/// The window as it starts on a set file of the repository, on Arrange, what it draws at random the same in every run.
 #[expect(clippy::panic, reason = "the tests open only the repository's sets")]
 pub fn window_of(set: &Path) -> UiWindow {
     let document = Document::open(set).unwrap_or_else(|error| panic!("{}: {error}", set.display()));
-    UiWindow::new(SetSession::new(document))
+    UiWindow::new(SetSession::new(with_fixed_random(document)))
 }
 
 /// A window, and what it shows: the last description of each region.

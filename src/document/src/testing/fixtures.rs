@@ -4,6 +4,7 @@
 //! The sets tests start from, built through the program's own objects: the set the program opens, and a song the
 //! wizard writes.
 
+use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::choices::WizardChoices;
@@ -26,12 +27,18 @@ pub const FIXTURES: [Fixture; 2] = [
     Fixture { name: WIZARD_SONG, build: || wizard_song(arena_rock(), WIZARD_SEED) },
 ];
 
-/// The seed of the wizard song the walk of every fixture makes.
+/// The seed of the wizard song the walk of every fixture makes, and of a document's fixed random source.
 const WIZARD_SEED: i64 = 1;
 
 /// A set as the program opens one: a song of a main track playing a pattern of the root on each beat, in C major.
 pub fn empty_set() -> Document {
     Document::new_set().expect("a new set")
+}
+
+/// A document whose random edits, and the tunes of a new song of the wizard, are the same in every run.
+pub fn with_fixed_random(mut document: Document) -> Document {
+    *document.random() = MersenneTwister::new(Seed::Whole(WIZARD_SEED.into()));
+    document
 }
 
 /// A document holding only the song the wizard writes for a subgenre, left wholly to it, from a seed, and turned to it.

@@ -303,12 +303,13 @@ impl Chart {
 
     /// The chart of a song, written from the choices: the same choices give the same chart.
     pub fn write(choices: &WizardChoices) -> Chart {
-        let draws = SeededPicks::new(choices.seed());
+        let draws = SeededPicks::new(choices.seeds());
         let SongOutline { scale, song_type, loops, form } = SongOutline::new(choices, &draws);
         let song = TuneInputs::new(choices, &form.sections, scale, song_type);
         let tunes = song_tunes(&song, &loops, &draws);
         let written = hook_of(tunes.chorus.as_ref(), &loops, &draws);
-        let placement = placement_of(choices, scale, &written, &draws);
+        let hook_for_key = hook_for_key(choices, &draws);
+        let placement = placement_of(&song, (&hook_for_key, &written), &draws);
         let context = SectionTuneInputs::new(&written, &draws, &tunes, &form.plan);
         Chart {
             subgenre: choices.subgenre(),
@@ -584,18 +585,31 @@ fn energies_of(choices: &WizardChoices, form: &[ChosenSection]) -> Vec<i64> {
         .collect()
 }
 
-/// The key, and the octaves the tune moves by, that put the hook's peak in the singer's high window, in the
-/// scale a person chose, else the one drawn.
+/// The hook the song's key is chosen for: the one drawn from the settings' seed.
+fn hook_for_key(choices: &WizardChoices, draws: &SeededPicks) -> Hook {
+    let draws = draws.of_the_settings();
+    let SongOutline { scale, song_type, loops, form } = SongOutline::new(choices, &draws);
+    let song = TuneInputs::new(choices, &form.sections, scale, song_type);
+    let tunes = song_tunes(&song, &loops, &draws);
+    hook_of(tunes.chorus.as_ref(), &loops, &draws)
+}
+
+/// The key that puts the peak of one hook in the singer's high window, and the octaves the song's own hook moves by in
+/// that key, in the scale a person chose, else the one drawn.
 fn placement_of(
-    choices: &WizardChoices,
-    drawn_scale: KeyScale,
-    written: &Hook,
+    song: &TuneInputs<'_>,
+    (hook_for_key, written): (&Hook, &Hook),
     draws: &SeededPicks,
 ) -> KeyPlacement {
-    let shape = choices.scale().map_or(drawn_scale.shape(), |chosen| chosen.shape());
-    let peak = written.notes.iter().map(|note| note.step).max().unwrap_or(0);
-    let chosen = choices.own(&KEY).map(RootName::word);
-    let search = KeyChoiceInputs { subgenre: choices.subgenre(), chosen, peak, shape };
+    let choices = song.choices;
+    let peak_of = |hook: &Hook| hook.notes.iter().map(|note| note.step).max().unwrap_or(0);
+    let search = KeyChoiceInputs {
+        subgenre: choices.subgenre(),
+        chosen: choices.own(&KEY).map(RootName::word),
+        peak_for_key: peak_of(hook_for_key),
+        peak: peak_of(written),
+        shape: choices.scale().map_or(song.scale.shape(), |chosen| chosen.shape()),
+    };
     place_peak(&search, &mut draws.from(DrawSource::Key))
 }
 

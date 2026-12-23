@@ -3,7 +3,6 @@
 # through its generator; RhythmPlayed: a rhythm the style marks at a level its songs reach, that none of them plays there;
 # TraitPlayed: a trait the style marks that none of its songs plays, or one that no style marks), the style, the fault,
 # and after the bar what cures it. A line goes when its fault is cured.
-PartHeard arena rock: chorus phrase structures, aaba | 10504, job 5
 PartHeard arena rock: drums, state 1 | 9805b, job 3
 PartHeard arena rock: energy curves, gradual build | S6, job 3
 PartHeard arena rock: energy curves, high-energy choruses | S6, job 3

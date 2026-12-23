@@ -18,7 +18,7 @@ use std::sync::{Mutex, PoisonError};
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::History;
-use llamatron_document::testing::fixtures::FIXTURES;
+use llamatron_document::testing::fixtures::{arena_rock, FIXTURES};
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::command::Command;
@@ -37,11 +37,12 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::set_session::SetSession;
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_synthesis::dsp::threads::{map_on_threads, thread_count};
 
 use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
-use crate::testing::constants::TEST_SET;
+use crate::testing::constants::{TEST_SET, WIZARD_SEED};
 use crate::testing::live_pages::{live_addresses, new_song_address, with_every_generator};
 use crate::testing::{click_inputs, gauge_drag_inputs, held_stroke, key_stroke};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiUserInput};
@@ -345,7 +346,7 @@ fn unmet_tabs(kind: UiWalkedKind) -> (Vec<UiUnmetTab>, Vec<String>, usize) {
         let document = &walk.window.session.document;
         let addresses: Vec<PageAddress> = std::iter::once(PageAddress::Arrange)
             .chain(live_addresses(document))
-            .chain([new_song_address(document)])
+            .chain([new_song_address(WizardChoices::new(arena_rock(), WIZARD_SEED))])
             .filter(|address| UiWalkedKind::of(address, document.song()) == Some(kind))
             .collect();
         let name = walk.at.clone();

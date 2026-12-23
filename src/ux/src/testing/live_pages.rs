@@ -21,6 +21,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::labels::PageName;
 
@@ -70,9 +71,9 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     addresses
 }
 
-/// The song wizard's page on a new song of the set, nothing chosen yet.
-pub fn new_song_address(document: &Document) -> PageAddress {
-    PageAddress::Pending(History::new(SharedPending::new(NewSong::new(document.setlist()))))
+/// The song wizard's page on a new song of some choices.
+pub fn new_song_address(choices: WizardChoices) -> PageAddress {
+    PageAddress::Pending(History::new(SharedPending::new(NewSong::new(choices))))
 }
 
 /// The first page of each kind a set holds: a track's two apart, and each of the sidebar's modes' items'.

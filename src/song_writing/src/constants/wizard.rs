@@ -30,6 +30,9 @@ impl SourceWord {
     pub(crate) const HOOK_RHYTHM: &'static str = "hook rhythm";
     pub(crate) const HOOK_PITCHES: &'static str = "hook pitches";
     pub(crate) const HOOK_PICK: &'static str = "hook pick";
+    pub(crate) const MAIN_STRUCTURE: &'static str = "main structure";
+    pub(crate) const VERSE_STRUCTURE: &'static str = "verse structure";
+    pub(crate) const PRE_CHORUS_STRUCTURE: &'static str = "pre-chorus structure";
     pub(crate) const CHORUS_TUNE: &'static str = "chorus tune";
     pub(crate) const CHORUS_LINES: &'static str = "chorus lines";
     pub(crate) const VERSE_TUNE: &'static str = "verse tune";

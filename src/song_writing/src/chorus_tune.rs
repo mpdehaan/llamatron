@@ -112,7 +112,7 @@ pub(crate) fn written_chorus_tune(
     if frame.song_type == SongType::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
-    let structure = structure_of(frame, part, &mut generator)?;
+    let structure = structure_of(frame, part, &mut draws.from(DrawSource::MainStructure))?;
     let request = ChorusInputs::new(frame.chords, writer.as_ref(), structure)
         .with_sustained_notes(frame.sustained_notes);
     let hook = match composition.by_hand(TuneNode::Hook) {

@@ -7,7 +7,6 @@
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::constants::units::PAIR;
-use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::KeyScale;
 
 use crate::chart::SectionKind;
@@ -61,7 +60,7 @@ impl TuneInputs<'_> {
         &self,
         presets: &ChorusPresets,
         arrival: ChorusLeadIn,
-        generator: &mut MersenneTwister,
+        draws: &SeededPicks,
     ) -> PhraseStructure {
         if let Some(structure) = self.choices.composition().own(&VERSE_STRUCTURE) {
             return structure;
@@ -69,6 +68,7 @@ impl TuneInputs<'_> {
         let may_follow = |structure: &PhraseStructure| {
             arrival == ChorusLeadIn::FromTheVerse || *structure != PhraseStructure::VerseAabb
         };
+        let generator = &mut draws.from(DrawSource::VerseStructure);
         let drawn = presets.verse_structures.draw_among(may_follow, generator);
         drawn.copied().unwrap_or(PhraseStructure::VerseAbab)
     }
@@ -148,7 +148,7 @@ fn song_verse_tune(
     let frame = VerseInputs {
         writer: writer.as_ref(),
         chords: &chords,
-        structure: song.verse_structure(presets, arrival, &mut generator),
+        structure: song.verse_structure(presets, arrival, draws),
         verse_link: composition.own(&VERSE_LINK).unwrap_or(presets.verse_link),
         arrival,
         contrast: song.choices.contrast_strengths(),
@@ -185,7 +185,8 @@ fn song_pre_chorus_tune(
         chorus,
         riff: tunes.riff.as_ref(),
     };
-    let mut choices = frame.drawn_choices(style, song.song_type, &mut generator);
+    let structure_draws = &mut draws.from(DrawSource::PreChorusStructure);
+    let mut choices = frame.drawn_choices(style, song.song_type, structure_draws);
     choices.structure = composition.own(&PRE_CHORUS_STRUCTURE).unwrap_or(choices.structure);
     let written = written_pre_chorus_tune(&frame, choices, &mut generator);
     Some(written.with_notes_by_hand(composition.by_hand(TuneNode::PreChorus)))

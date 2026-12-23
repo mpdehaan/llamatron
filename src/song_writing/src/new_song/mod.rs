@@ -29,6 +29,7 @@ use llamatron_strings::{labels, messages, named};
 
 use crate::choices::WizardChoices;
 use crate::constants::tabs::APPLY_TAB;
+use crate::draws::SongSeeds;
 use crate::genres::SUBGENRES;
 use crate::make_song;
 use crate::new_song::name::{SongName, SongNameContext, NAME};
@@ -36,7 +37,7 @@ use crate::new_song::parts::SongPart;
 use crate::new_song::song_charts::SongCharts;
 use crate::new_song::tabs::song_tabs;
 
-/// The seed of a set's first song; each song the set has already gives the next.
+/// The seed of the settings of a set's first song; each song the set has already gives the next.
 const FIRST_SEED: i64 = 1;
 
 /// The song as filled in so far: its choices, its name, the charts written from the choices, and whether a person has
@@ -50,12 +51,18 @@ pub struct NewSong {
 }
 
 impl NewSong {
-    /// A new song for a set: of the first subgenre, everything else left to it.
-    pub fn new(setlist: &Setlist) -> NewSong {
-        let songs = i64::try_from(setlist.song_names().len()).unwrap_or_default();
-        let choices = WizardChoices::new(SUBGENRES[0], FIRST_SEED + songs);
+    /// A new song of some choices, which a person has not changed.
+    pub fn new(choices: WizardChoices) -> NewSong {
         let charts = SongCharts::new(&choices);
         NewSong { choices, name: SongName::default(), charts, is_changed: false }
+    }
+
+    /// A new song for a set: of the first subgenre, everything else left to it, its tunes and chords drawn from a seed
+    /// of their own.
+    pub fn from_set(setlist: &Setlist, tunes_seed: i64) -> NewSong {
+        let songs = i64::try_from(setlist.song_names().len()).unwrap_or_default();
+        let seeds = SongSeeds { settings: FIRST_SEED + songs, tunes: tunes_seed };
+        NewSong::new(WizardChoices::from_seeds(SUBGENRES[0], seeds))
     }
 
     /// The names the song's own is chosen among in a set.
