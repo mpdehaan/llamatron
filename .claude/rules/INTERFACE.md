@@ -80,6 +80,7 @@ The conventions every page, dialog and message follows. What one page does is in
 | Over a limit | Maximum X exceeded: count (maximum N) | Maximum pattern length exceeded: 5000 steps (maximum 4096) |
 | Already taken | X already in use: name | Name already in use: bass |
 
+- A message that lists things MUST give their count first, as in "8 track(s) have a circular grab reference:", then the names on the lines below, separated by commas, on at most 3 lines of 60 characters, ending in "... (4 more)" where names are left out.
 - A message MUST start with a capital letter and use "All" or a plural, not "every" or "each".
 - A message MUST NOT address the person, give an order, start with "a", "an" or "the", end a sentence with a preposition, or use a contraction, a possessive apostrophe or an idiom.
 - A message MUST NOT repeat its dialog's title or add a remark that does not help explain the problem.
