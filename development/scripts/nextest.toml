@@ -4,9 +4,59 @@
 
 # What it does: how cargo-nextest runs the workspace's tests, in the commit check
 # (development/scripts/check_before_commit.sh) and in Makefile.dev's test and test-release: each test's time recorded on
-# every run (3938 A).
+# every run (3938 A), and the tests that fill several cores by themselves run alone.
 
 # Every run's tests, each with its time, in src/target/nextest/default/junit.xml, so that the slowest can be read after
 # any check.
 [profile.default.junit]
 path = "junit.xml"
+
+# The tests that share their work among threads by themselves (src/synthesis/src/dsp/threads.rs), each of which used
+# from 1.5 to 5 cores where cargo builds with 5: each runs alone, taking the place of every test that could run beside
+# it, so that a run stays within the cores it was given. They run before the rest, one after another, so that the cores
+# wait once for them and not between two of them. The list is edited by hand: a new test that shares its work among
+# threads goes into it.
+[[profile.default.overrides]]
+filter = '''
+(package(llamatron-synthesis) & (
+    test(=synth::filters::ladder::sound::tests::a_ladder_solved_closely_sounds_the_same)
+    | test(=synth::filters::tests::every_filter_with_the_quick_curves_sounds_the_same)
+))
+| (package(llamatron-tests) & (
+    test(=playing::every_set::every_set_opens_and_plays)
+    | test(=playing::loudness::every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level)
+    | test(=synths::controls::every_control_tried_apart_changes_the_sound)
+    | test(=synths::controls::every_synth_control_changes_the_sound)
+    | test(=synths::drone_edits::every_setting_of_drone_edited_under_a_held_note_makes_no_step)
+    | test(=synths::drone_edits::pulses_and_accent_changed_in_the_middle_of_a_pulse_move_the_band_in_no_step)
+    | test(=synths::every_note::every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune)
+    | test(=synths::live_edits::a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes)
+    | test(=synths::live_edits::every_effect_setting_edited_while_it_sounds_glides_without_a_click)
+    | test(=synths::mark_sources::accent_to_cutoff_opens_the_filter_on_the_accented_note_alone)
+    | test(=synths::matrix_offers::every_route_a_part_offers_is_heard)
+    | test(=synths::presets::every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first)
+    | test(=synths::random_keys::random_keys_play_the_same_in_chunks_as_one_sample_at_a_time_and_never_click)
+    | test(=synths::smoothing::every_setting_edited_on_a_held_note_glides_without_a_click)
+    | test(=synths::speaker_limits::every_part_at_its_extremes_keeps_to_a_speakers_limits)
+    | test(=synths::struck_notes::a_note_struck_over_another_makes_no_click_on_any_oscillators)
+    | test(=synths::struck_notes::a_note_struck_over_another_makes_no_click_through_any_envelope_or_filter)
+    | test(=synths::struck_notes::what_a_struck_note_changes_in_the_mod_matrix_makes_no_click)
+    | test(=synths::sweeps::every_destination_swept_fast_moves_without_steps_or_clicks)
+    | test(=wizard::players_generators::every_part_of_every_made_song_plays_through_its_generators)
+    | test(=wizard::style_parts::every_part_of_every_style_changes_a_song)
+))
+| (package(llamatron-ux) & (
+    test(=window::tests::page_walk::every_kind_of_drum_clips_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_drum_tracks_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_generator_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_kit_clips_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_kit_tracks_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_melodic_clips_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_melodic_tracks_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_mixers_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_scene_page_is_walked)
+    | test(=window::tests::page_walk::every_kind_of_set_page_is_walked)
+))
+'''
+threads-required = "num-test-threads"
+priority = 100

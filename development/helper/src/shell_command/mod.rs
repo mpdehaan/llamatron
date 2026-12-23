@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The hook Claude Code runs before every shell command Claude issues (`.claude/settings.json`), handed the command as
 //! JSON on standard input: it refuses what the shell rule of `CLAUDE.md` forbids, answering as Claude Code reads a hook's denial, and lets every
-//! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, as does a write into
-//! the scratch folder, which git ignores.
+//! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, but for one that
+//! builds or tests from a lane that is not open (`lane_work.rs`), as does a write into the scratch folder, which git
+//! ignores.
 
 pub(crate) mod lane_work;
+mod scripts;
 
 use std::collections::VecDeque;
 use std::io::Read;
@@ -511,10 +513,17 @@ fn is_part_of_redirect(bare: &str, at: usize) -> bool {
 
 /// Whether a word is an editor's option that edits in place: `-i`, or a group of letters holding it, such as `-Ei`.
 fn is_in_place_option(word: &str) -> bool {
-    let Some(letters) = word.strip_prefix('-') else {
-        return false;
-    };
-    letters.chars().next().is_some_and(char::is_alphabetic) && letters.contains(IN_PLACE_OPTION)
+    letters_of(word).contains(IN_PLACE_OPTION)
+}
+
+/// The letters of a word that is an option of one letter or a group of them, such as `-i` or `-Ei`; none of another.
+fn letters_of(word: &str) -> &str {
+    let letters = word.strip_prefix(OPTION_START).unwrap_or_default();
+    if letters.starts_with(char::is_alphabetic) {
+        letters
+    } else {
+        ""
+    }
 }
 
 /// Whether a word names a file that is there, as an edit in place edits only such files: never an option, an editor's
@@ -562,10 +571,13 @@ fn words_of(line: &str) -> Vec<String> {
 /// Whether a path, from the folder a command runs in, lies inside a copy of the repository, outside that copy's scratch
 /// folder: the repository itself, or a worktree standing in its scratch folder's worktrees.
 fn is_in_repository(target: &str, folder: &Path) -> bool {
-    let path = resolved(target, folder);
-    let top = repository();
+    is_in_copy(&resolved(target, folder), &repository())
+}
+
+/// Whether a path lies inside a copy of the repository whose top folder is given, outside that copy's scratch folder.
+pub(crate) fn is_in_copy(path: &Path, top: &Path) -> bool {
     let Ok(in_scratch) = path.strip_prefix(top.join(SCRATCH)) else {
-        return path.starts_with(&top);
+        return path.starts_with(top);
     };
     let mut parts = in_scratch.components().map(|part| part.as_os_str());
     parts.next() == Some(WORKTREES.as_ref())

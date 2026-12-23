@@ -40,11 +40,19 @@ pub(crate) const LANE_WORK: [LaneWork; 9] = [
     LaneWork::new("dead_code.sh", DoneWhen::Always),
     LaneWork::new("llamatron-helper", DoneWhen::RunsProgram),
 ];
-/// The words that start the command after them: a shell handed a script, what times or outlasts one, and the words of
-/// a shell's loops and conditions.
-pub(crate) const LEADING_WORDS: [&str; 14] = [
-    "sh", "bash", "zsh", "env", "time", "nohup", "exec", "if", "while", "until", "then", "else",
-    "do", "!",
+/// The shells, which run the script or, by an option, the command line handed to them; and the letters of that option
+/// and of the one that takes a value, such as `-o pipefail`, each alone or last in a group.
+pub(crate) const SHELLS: [&str; 3] = ["sh", "bash", "zsh"];
+pub(crate) const COMMAND_OPTION: char = 'c';
+pub(crate) const VALUE_OPTION: char = 'o';
+/// The words that start the command after them: what times or outlasts one, and the words of a shell's loops and
+/// conditions.
+pub(crate) const LEADING_WORDS: [&str; 11] = [
+    "env", "time", "nohup", "exec", "if", "while", "until", "then", "else", "do", "!",
 ];
+/// The end of a Python script's name; every other script is read as a shell's.
+pub(crate) const PYTHON_ENDING: &str = ".py";
+/// What joins a line of a command to the next.
+pub(crate) const LINE_JOIN: &str = "\\\n";
 /// What ends a group of commands, read with the last word before it.
 pub(crate) const ENDS_GROUP: char = ')';

@@ -13,6 +13,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{OPEN_LANES, SCRATCH, WORKTREES};
+use crate::shell_command::is_in_copy;
 use crate::text::{
     MSG_LANE_CLOSED, MSG_LANE_HAS_NO_WORKTREE, MSG_LANE_OPEN, MSG_NO_LANES, MSG_TOO_MANY_LANES,
 };
@@ -114,6 +115,11 @@ impl WorkLanes {
         let inside = folder.strip_prefix(self.worktrees()).ok()?;
         let lane = inside.components().next()?;
         Some(lane.as_os_str().to_string_lossy().to_string())
+    }
+
+    /// Whether a path lies in the scratch folder of the main checkout or of a worktree, which git ignores.
+    pub(crate) fn is_in_scratch(&self, path: &Path) -> bool {
+        path.starts_with(&self.main) && !is_in_copy(path, &self.main)
     }
 
     pub(crate) fn is_open(&self, lane: &str) -> bool {

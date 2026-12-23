@@ -22,11 +22,15 @@ licenses, the unused dependencies and the page's checks while the build
 runs, then the style checks and the comparisons of the exports the changed
 crates can affect. The tests, the window's walks and the code index run side
 by side meanwhile. Every run records each test's time in
-`src/target/nextest/default/junit.xml` (`development/scripts/nextest.toml`). On a
-branch other than `main` it runs the functional tests: the
-tests of every crate changed since the branch left `main` and of every crate
-that depends on one, chosen by nextest's `rdeps()` from the workspace's own
-dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
+`src/target/nextest/default/junit.xml` (`development/scripts/nextest.toml`). The
+same file lists, by hand, the tests that share their work among threads by
+themselves: each runs alone, before the rest, so that a run with
+`CARGO_BUILD_JOBS` and `NEXTEST_TEST_THREADS` set to one number stays within
+that many cores. A new test of that kind goes into the list. On a branch other
+than `main` it runs the functional tests: the tests of every crate changed
+since the branch left `main` and of every crate that depends on one, chosen by
+nextest's `rdeps()` from the workspace's own dependencies. The tests crate runs
+by its folders: `src/tests/folder_crates.txt`
 names the crates each folder uses, and a folder runs where one of them, or a
 crate it depends on, changed. The walk of every oscillator, filter and effect
 at its settings' extremes, held to a speaker's limits, runs only in the
@@ -66,7 +70,9 @@ opens one and `llamatron-helper close-lane LANE` closes it. The open lanes are
 recorded in the main checkout's `scratch/open_lanes/`. The hook that reads
 each of Claude's shell commands before it runs
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
-comparison or a landing started from the worktree of a lane that is not open.
+comparison or a landing started from the worktree of a lane that is not open,
+typed as a command, handed to a shell with `sh -c`, or started by a script in
+`scratch/`, a shell's or Python's, that the command runs.
 
 ## The Rust's Own Tests
 
