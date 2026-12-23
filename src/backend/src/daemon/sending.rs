@@ -23,6 +23,7 @@ use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
     tell, DrumHitRequest, HitStore, OnBackendAnswer,
 };
+use crate::engine::span::SPAN;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
     LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
@@ -31,9 +32,6 @@ use crate::protocol::FluidSetup;
 use crate::sender::engine::{SenderLoop, TimedEvent};
 use crate::sender::outputs::{PortOutput, Shared};
 use crate::sender::{self, SenderCommand};
-
-/// The sound card's chunk, in frames, that the sender's stream asks for.
-const BLOCK: usize = 128;
 
 /// What opening made: the player, where a port needs sound, and the sender's engine.
 struct OpenResult {
@@ -56,7 +54,7 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     let wants_sound = setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = if wants_sound {
-        let started = AudioStream::start(BLOCK, &setup.output).map_err(|problem| BackendError {
+        let started = AudioStream::start(SPAN, &setup.output).map_err(|problem| BackendError {
             kind: problem.failure_kind(),
             reason: problem.to_string(),
         })?;

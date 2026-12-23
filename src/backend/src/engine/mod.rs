@@ -1,13 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The engine: notes scheduled at exact samples, played by the instruments' voices, mixed a chunk at a time and made safe.
+//! The engine: notes scheduled at exact samples, played by the instruments' voices, mixed a span at a time and made safe.
 //!
 //! Everything here counts samples from the start of the stream, so that a note's place is a whole number and never
-//! drifts; a note begins on its exact sample within its chunk, so a song's timing is as exact as the clock it was
-//! scheduled by, whatever the chunk size. The engine is owned by the audio callback (or by the offline render, which plays
-//! it the same way into a file) and allocates nothing while it plays: everything it holds is made ahead, and what it lets
-//! go of is handed to the housekeeper to free, never freed in the callback.
+//! drifts; a note begins on its exact sample within its span, so a song's timing is as exact as the clock it was
+//! scheduled by. Every span is as long as the last and starts on a whole multiple of its length (span.rs), so that the
+//! sound is the same, sample for sample, whatever the length of the chunks it is asked for in. The engine is owned by the
+//! audio callback (or by the offline render, which plays it the same way into a file) and allocates nothing while it
+//! plays: everything it holds is made ahead, and what it lets go of is handed to the housekeeper to free, never freed in
+//! the callback.
 
 mod events;
 mod fading;
@@ -15,6 +17,7 @@ mod limiter;
 mod mixing;
 pub(crate) mod safety;
 mod schedule;
+pub(crate) mod span;
 #[cfg(test)]
 mod tests;
 mod voices;
@@ -27,6 +30,7 @@ use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::synth::oscillators::speech::dictionary::read_pronouncing_dictionary;
 use safety::OutputGuard;
+use span::{WorkedSpan, SPAN};
 
 pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
 use crate::constants::wire;
@@ -86,6 +90,8 @@ pub struct AudioEngine {
     play_seed: PlaySeed,
     /// The chunk being worked out, which a note taking a voice over plays its instrument up to.
     chunk: Chunk,
+    /// The span worked out last, which every chunk asked for is written from.
+    worked: WorkedSpan,
 }
 
 /// How a block's instruments are shared among the helper threads: by how heavy the work is, as playing must to keep
@@ -129,7 +135,15 @@ impl AudioEngine {
             sharing: Sharing::ByLoad,
             play_seed: PlaySeed::default(),
             chunk: Chunk::default(),
+            worked: WorkedSpan::new(SPAN),
         }
+    }
+
+    /// Work sound out in spans of another length from now on, for a test of what a span's edge changes, one sample long
+    /// having no edge to hear, or for a tool timing one.
+    #[cfg(feature = "testing")]
+    pub fn set_span(&mut self, frames: usize) {
+        self.worked = WorkedSpan::new(frames);
     }
 
     /// An engine for a render to a file: its instruments always shared among the helper threads, since a render runs

@@ -190,11 +190,11 @@ pub(crate) fn rendered_while(
     (lefts, rights)
 }
 
-/// An instrument's Volume, in percent, low enough that the output's limiter, which looks a chunk ahead and so plays a
-/// chunk's peaks as the chunk's size has them, never acts.
+/// An instrument's Volume, in percent, low enough that the output's limiter, which looks a span ahead and so plays a
+/// span's peaks as the span's length has them, never acts.
 pub(crate) const UNDER_THE_LIMITER: i128 = 25;
 
-/// How far apart a sound played in chunks and one sample at a time may be, sample by sample: the rounding of the float
+/// How far apart a sound worked out in spans and one sample at a time may be, sample by sample: the rounding of the float
 /// arithmetic, a millionth of full scale.
 pub(crate) const SAME_WITHIN: f32 = 1e-6;
 
@@ -202,32 +202,27 @@ pub(crate) const SAME_WITHIN: f32 = 1e-6;
 /// sound makes played one sample at a time.
 pub(crate) const CLICK_ABOVE: f32 = 1e-3;
 
-/// One chunk a sample long: a sound played one sample at a time.
+/// One span a sample long: a sound worked out one sample at a time.
 pub(crate) const ONE_SAMPLE: usize = 1;
 
-/// The left channel of events played on a sound by the engine for a number of samples, in chunks of a size.
-pub(crate) fn played_in_chunks(
+/// The left channel of events played on a sound by the engine for a number of samples, worked out in spans of a length.
+pub(crate) fn played_in_spans(
     sound: &Data,
     events: Vec<EngineEvent>,
-    size: usize,
+    span: usize,
     samples: usize,
 ) -> Vec<f32> {
-    let mut engine = AudioEngine::new(RATE, None);
-    let spec = sent_spec(&instrument(sound.clone()));
-    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    let mut engine = engine_of(&instrument(sound.clone()));
+    engine.set_span(span);
     for event in events {
         engine.schedule(event);
     }
-    let (mut left, mut right) = (vec![0.0; size], vec![0.0; size]);
-    let mut out = Vec::with_capacity(samples);
-    for chunk in 0..samples / size {
-        engine.render((chunk * size) as i64, &mut left, &mut right);
-        out.extend_from_slice(&left);
-    }
-    out
+    let (mut left, mut right) = (vec![0.0; samples], vec![0.0; samples]);
+    engine.render(0, &mut left, &mut right);
+    left
 }
 
-/// Whether an engine's keys sound from one tone source they share, whose sound depends on the chunk's size from a
+/// Whether an engine's keys sound from one tone source they share, whose sound depends on the span's length from a
 /// fresh note's start on.
 pub(crate) fn shares_source(engine: &str) -> bool {
     oscillators::compiled(&typed(engine), RATE).has_shared_source()

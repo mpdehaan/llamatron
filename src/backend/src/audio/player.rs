@@ -27,6 +27,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
 use crate::constants::audio::STEREO;
+use crate::engine::span::SPAN;
 use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
@@ -49,7 +50,6 @@ const HOUSEKEEPING: Duration = Duration::from_millis(50);
 /// The callback's time is counted in a histogram of these steps, for the 99th percentile.
 const HISTOGRAM_STEP_NS: u64 = 10_000;
 const HISTOGRAM_BINS: usize = 1000;
-const PIECE: usize = 1024;
 /// A silent stream's rate, and its latency in seconds: its chunk is heard by no one, so as soon as it is filled.
 const SILENT_RATE: f64 = 48_000.0;
 const SILENT_LATENCY: f64 = 0.0;
@@ -166,7 +166,8 @@ pub(crate) struct Statistics {
     is_muted: AtomicBool,
     pub(crate) mutes: AtomicU64,
     histogram: Vec<AtomicU64>,
-    latency_bits: AtomicU64,
+    /// How long after its time a note is heard, in seconds, once the first chunk has told it.
+    delay_bits: AtomicU64,
     started: AtomicBool,
 }
 
@@ -189,7 +190,7 @@ impl Statistics {
             is_muted: AtomicBool::new(false),
             mutes: AtomicU64::new(0),
             histogram: (0..HISTOGRAM_BINS).map(|_| AtomicU64::new(0)).collect(),
-            latency_bits: AtomicU64::new(0),
+            delay_bits: AtomicU64::new(0),
             started: AtomicBool::new(false),
         }
     }
@@ -295,7 +296,7 @@ impl AudioStream {
                 None
             }
         };
-        let latency = wait_for_first_chunk(&statistics)
+        let delay = wait_for_first_chunk(&statistics)
             .inspect_err(|_| running.store(false, Ordering::Relaxed))?;
         threads.push(start_housekeeper(trash, running.clone()));
         Ok(AudioStream {
@@ -306,7 +307,7 @@ impl AudioStream {
             output_name,
             rate,
             block,
-            delay: latency + block as f64 / rate,
+            delay,
             running,
             threads,
         })
@@ -355,6 +356,7 @@ fn start_silent_clock(
     })
 }
 
+/// Wait for the stream's first chunk, which tells the delay every note is held back by, in seconds.
 fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StreamStartError> {
     let began = Instant::now();
     while !statistics.started.load(Ordering::Acquire) {
@@ -363,7 +365,7 @@ fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StreamStartError
         }
         std::thread::sleep(Duration::from_millis(IDLE_MILLISECONDS));
     }
-    Ok(f64::from_bits(statistics.latency_bits.load(Ordering::Acquire)))
+    Ok(f64::from_bits(statistics.delay_bits.load(Ordering::Acquire)))
 }
 
 /// The housekeeper frees what the callback lets go of, so that the callback never frees.
@@ -492,6 +494,15 @@ fn open_stream(
     Ok(stream)
 }
 
+/// The most samples worked out past the end of a chunk so many samples long: none where the chunk is whole spans.
+fn most_ahead(frames: usize) -> usize {
+    if frames.is_multiple_of(SPAN) {
+        0
+    } else {
+        SPAN
+    }
+}
+
 /// What the audio callback owns.
 struct Callback {
     engine: AudioEngine,
@@ -540,19 +551,20 @@ impl Callback {
     /// Fill a chunk heard a latency, in seconds, from now: take the commands waiting, render, and count the time taken.
     fn fill<T: Copy>(&mut self, out: &mut [T], latency: f64, convert: impl Fn(f32) -> T) {
         let began = clock::now();
+        let frames = out.len() / self.channels.max(1);
         if !self.statistics.started.load(Ordering::Relaxed) {
-            self.statistics.latency_bits.store(latency.to_bits(), Ordering::Release);
+            // The delay every note is held back by is fixed now: the stream's latency, one chunk, and what is worked out
+            // ahead of a chunk.
+            self.delay += latency + most_ahead(frames) as f64 / self.engine.rate;
+            self.statistics.delay_bits.store(self.delay.to_bits(), Ordering::Release);
             self.statistics.started.store(true, Ordering::Release);
-            // The delay every note is held back by is fixed now, the stream's latency and one chunk.
-            self.delay += latency;
         }
         let dac = began + latency;
-        let frames = out.len() / self.channels.max(1);
         let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
             self.take_commands(dac);
             let mut done = 0;
             while done < frames {
-                let piece = PIECE.min(frames - done);
+                let piece = MOST_FRAMES.min(frames - done);
                 self.engine.render(
                     self.played + done as i64,
                     &mut self.left[..piece],
@@ -654,6 +666,8 @@ impl Callback {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_math::constants::units::PAIR;
+
     use super::*;
     use crate::waiting::wait_for;
 
@@ -686,14 +700,10 @@ mod tests {
         }
     }
 
-    /// An output that the safety guard mutes, that is silenced and so sounds again, and that is muted again is counted as
-    /// muted twice, however soon the one follows the other, so that the next load report tells of the second.
-    #[test]
-    fn an_output_muted_again_as_soon_as_it_sounds_is_counted_again() {
-        let (block, times) = (128, 2);
-        let (mut commands, inbox) = rtrb::RingBuffer::new(times);
+    /// A callback taking its commands from a queue, its notes held back by nothing before its first chunk.
+    fn callback_taking(inbox: rtrb::Consumer<AudioCommand>) -> Callback {
         let (_orders, order_inbox) = rtrb::RingBuffer::new(1);
-        let mut callback = Callback {
+        Callback {
             engine: AudioEngine::new(SILENT_RATE, None),
             inbox,
             order_inbox,
@@ -703,8 +713,32 @@ mod tests {
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
             channels: STEREO,
+        }
+    }
+
+    /// A note is held back by a span more on a sound card whose chunks are not whole spans, where a span is worked out
+    /// past the chunk's end before a note on time for it has come, and by nothing more where they are.
+    #[test]
+    fn a_note_waits_a_span_more_where_a_chunk_is_not_whole_spans() {
+        let more_for = |frames: usize| {
+            let (_commands, inbox) = rtrb::RingBuffer::new(1);
+            let mut callback = callback_taking(inbox);
+            callback.fill(&mut vec![0.0; frames * STEREO], SILENT_LATENCY, |sample| sample);
+            wait_for_first_chunk(&callback.statistics).expect("the first chunk has come")
         };
-        let mut out = vec![0.0_f32; block * STEREO];
+        let (part, one_span_more) = (SPAN - 1, SPAN as f64 / SILENT_RATE);
+        assert_eq!([more_for(part), more_for(SPAN + part)], [one_span_more; PAIR]);
+        assert_eq!([more_for(SPAN), more_for(SPAN * PAIR)], [0.0; PAIR]);
+    }
+
+    /// An output that the safety guard mutes, that is silenced and so sounds again, and that is muted again is counted as
+    /// muted twice, however soon the one follows the other, so that the next load report tells of the second.
+    #[test]
+    fn an_output_muted_again_as_soon_as_it_sounds_is_counted_again() {
+        let times = 2;
+        let (mut commands, inbox) = rtrb::RingBuffer::new(times);
+        let mut callback = callback_taking(inbox);
+        let mut out = vec![0.0_f32; SPAN * STEREO];
         for time in 1..=times as u64 {
             while !callback.engine.guard.is_muted() {
                 callback.engine.guard.fault();

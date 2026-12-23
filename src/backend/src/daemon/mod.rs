@@ -39,7 +39,6 @@ use crate::protocol::offline::{RenderRequest, ScheduledNote, TimedMidi};
 use crate::protocol::FluidSetup;
 
 const REPORT_EVERY: Duration = Duration::from_millis(500);
-const OFFLINE_CHUNK: usize = 128;
 /// The shortest time a load is divided by, so that two looks at once divide by nothing.
 const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 
@@ -326,16 +325,9 @@ impl OfflineRenderer {
 /// their loudest, the voices and faults the safety guard stopped, and whether it ended muting the output.
 fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
-    let mut samples = Vec::with_capacity(frames * STEREO);
-    let (mut chunk_left, mut chunk_right) = (vec![0.0; OFFLINE_CHUNK], vec![0.0; OFFLINE_CHUNK]);
-    let mut start = 0;
-    while start < frames {
-        engine.render(start as i64, &mut chunk_left, &mut chunk_right);
-        let take = OFFLINE_CHUNK.min(frames - start);
-        let pairs = chunk_left[..take].iter().zip(&chunk_right[..take]);
-        samples.extend(pairs.flat_map(|(left, right)| [*left, *right]));
-        start += OFFLINE_CHUNK;
-    }
+    let (mut left, mut right) = (vec![0.0; frames], vec![0.0; frames]);
+    engine.render(0, &mut left, &mut right);
+    let samples: Vec<f32> = left.into_iter().zip(right).flat_map(<[f32; STEREO]>::from).collect();
     let peak = samples.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
     BackendAnswer::Rendered(RenderReport {
         frames,

@@ -6,6 +6,7 @@
 mod amp;
 mod asheville;
 mod chorus;
+mod chunk_lengths;
 mod controls;
 mod drone;
 mod drone_edits;

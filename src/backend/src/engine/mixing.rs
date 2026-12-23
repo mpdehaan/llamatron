@@ -4,7 +4,6 @@
 //! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then each turned by its fade's gain and mixed in their order.
 
 use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
-use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use super::fading::FadeGain;
 use super::voices::is_busy;
@@ -17,19 +16,34 @@ use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::{BlockOutcome, Chunk};
 
 impl AudioEngine {
-    /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, the
-    /// two made safe together.
+    /// The mix of the chunk starting at a sample into its two channels, as long as the shorter: each span it reaches into
+    /// worked out once, whole, the samples past the chunk's end waiting for the next.
     pub fn render(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
-        let frames = left.len().min(right.len()).min(MOST_FRAMES);
-        let (left, right) = (&mut left[..frames], &mut right[..frames]);
+        let frames = left.len().min(right.len());
+        let mut done = 0;
+        while done < frames {
+            let sample = start + done as i64;
+            let span_start = self.worked.start_of(sample);
+            if self.worked.start != Some(span_start) {
+                self.work_out_span(span_start);
+                self.worked.start = Some(span_start);
+            }
+            done += self.worked.write(sample, &mut left[done..frames], &mut right[done..frames]);
+        }
+    }
+
+    /// Work out the mix of the span starting at a sample, every event due in it begun on its sample, its two channels
+    /// made safe together.
+    fn work_out_span(&mut self, start: i64) {
+        let frames = self.worked.left.len();
         self.work_out_built_in(start, frames);
         self.render_fluid(start, frames);
         self.mixers.clear(frames);
         self.mix_instruments(frames);
         self.mix_fluid();
-        self.mixers.finish(left, right);
+        self.mixers.finish(&mut self.worked.left, &mut self.worked.right);
         self.counts.voices = self.voice_count() as u64;
-        self.guard.guard(left, right);
+        self.guard.guard(&mut self.worked.left, &mut self.worked.right);
     }
 
     /// FluidSynth's part of the chunk, into its block: rendered up to each MIDI message's sample, the message played

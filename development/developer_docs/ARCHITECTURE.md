@@ -459,9 +459,11 @@ then spins until its time.
 - **The reader** reads playback's messages. It compiles each instrument and
   builds its wavetables. It also renders each drum hit the first time it is
   needed. It then passes both to the audio thread.
-- **The audio thread** belongs to the sound card. For each chunk, it places
-  each note on its sample, plays every voice and mixes the result. It never
-  allocates memory, waits on a lock or touches a file.
+- **The audio thread** belongs to the sound card. It works sound out in spans of
+  128 samples, whatever the length of the chunks the sound card asks for, so a
+  song sounds the same live as in a WAV file. For each span, it places each note
+  on its sample, plays every voice and mixes the result. It never allocates
+  memory, waits on a lock or touches a file.
 - **The housekeeper** frees the memory that the audio thread has finished
   with, such as a replaced instrument.
 - **The helpers** calculate a busy block's instruments beside the audio
@@ -478,9 +480,10 @@ queues (`rtrb`), one each. The audio thread empties the reader's first.
 
 With each chunk, the sound card says when its first sample will reach the
 speakers. Every note is delayed by the card's own latency and one chunk, so a
-note sent on time is never late. The audio thread starts the note on the sample
-where its time falls. MIDI to other devices has the same delay, so both are
-heard together.
+note sent on time is never late. Where a chunk is not a whole number of spans,
+the last span is worked out past the chunk's end, and the delay is one span
+longer. The audio thread starts the note on the sample where its time falls.
+MIDI to other devices has the same delay, so both are heard together.
 
 ### The Backend's Folders
 

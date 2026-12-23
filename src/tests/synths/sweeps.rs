@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every destination of the Mod Matrix swept by a fast LFO while a note is held, as playback writes the sound and the
 //! engine plays it: on every engine, in a Modulators slot and in an effect block, no destination moves in steps or
-//! clicks where it is played in the engine's chunks, against the same sweep played one sample at a time.
+//! clicks where it is worked out in spans, against the same sweep worked out one sample at a time.
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, LFOS, OSCILLATORS};
@@ -16,7 +16,7 @@ use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
-    differs, largest_difference, largest_jump, played_in_chunks, route, shares_source,
+    differs, largest_difference, largest_jump, played_in_spans, route, shares_source,
     sharpest_turn, sound, struck, text, typed, whole, CHUNK, CLICK_ABOVE, CLICK_MARGIN, ONE_SAMPLE,
     PITCH, RATE, SAME_WITHIN, UNDER_THE_LIMITER,
 };
@@ -42,13 +42,13 @@ struct DestinationSweep {
     still: Data,
 }
 
-/// How a destination moves as it is swept in chunks against one sample at a time.
+/// How a destination moves as it is swept in spans against one sample at a time.
 #[derive(Debug, PartialEq, Eq)]
 enum SweptMove {
     /// The same, sample for sample.
     EverySample,
     /// Apart, but turning no sharper and jumping no further than one sample at a time.
-    OnceAChunk,
+    OnceASpan,
 }
 
 impl DestinationSweep {
@@ -80,31 +80,31 @@ impl DestinationSweep {
         self
     }
 
-    /// The sweep, played in the engine's chunks.
-    fn chunked(&self, sound: &Data) -> Vec<f32> {
+    /// The sweep, worked out in spans as long as the tests' chunks.
+    fn in_spans(&self, sound: &Data) -> Vec<f32> {
         let samples = (SWEPT_SECONDS * RATE) as usize / CHUNK * CHUNK;
-        played_in_chunks(sound, vec![struck(PITCH)], CHUNK, samples)
+        played_in_spans(sound, vec![struck(PITCH)], CHUNK, samples)
     }
 
     /// How the destination moves, or what is wrong with it: None where the sweep is not heard.
     fn moved(&self) -> Option<Result<SweptMove, String>> {
-        let chunked = self.chunked(&self.swept);
-        if !differs(&chunked, &self.chunked(&self.still)) {
+        let in_spans = self.in_spans(&self.swept);
+        if !differs(&in_spans, &self.in_spans(&self.still)) {
             return None;
         }
-        let exact = played_in_chunks(&self.swept, vec![struck(PITCH)], ONE_SAMPLE, chunked.len());
-        if largest_difference(&chunked, &exact) <= SAME_WITHIN {
+        let exact = played_in_spans(&self.swept, vec![struck(PITCH)], ONE_SAMPLE, in_spans.len());
+        if largest_difference(&in_spans, &exact) <= SAME_WITHIN {
             return Some(Ok(SweptMove::EverySample));
         }
-        let (turn, exact_turn) = (sharpest_turn(&chunked), sharpest_turn(&exact));
-        let (jump, exact_jump) = (largest_jump(&chunked), largest_jump(&exact));
+        let (turn, exact_turn) = (sharpest_turn(&in_spans), sharpest_turn(&exact));
+        let (jump, exact_jump) = (largest_jump(&in_spans), largest_jump(&exact));
         let name = &self.name;
         Some(if turn > CLICK_MARGIN * exact_turn {
             Err(format!("{name}: steps, turning {turn} where one sample at a time {exact_turn}"))
         } else if jump > exact_jump + CLICK_ABOVE {
             Err(format!("{name}: clicks, jumping {jump} where one sample at a time {exact_jump}"))
         } else {
-            Ok(SweptMove::OnceAChunk)
+            Ok(SweptMove::OnceASpan)
         })
     }
 }
@@ -164,8 +164,8 @@ fn sweeps_of(word: &str, moves: Destination) -> Vec<DestinationSweep> {
 
 /// Every destination of the Mod Matrix, walked from what the parts offer, swept by a sine LFO twenty times a second
 /// while a note is held, on every engine, Modulators type and effect that hears it, moves without a zipper's steps or
-/// a click: played in the engine's chunks it turns no sharper than CLICK_MARGIN times, and jumps no further by
-/// CLICK_ABOVE, than the same sweep played one sample at a time. The sweeps are shared among threads.
+/// a click: worked out in spans it turns no sharper than CLICK_MARGIN times, and jumps no further by CLICK_ABOVE, than
+/// the same sweep worked out one sample at a time. The sweeps are shared among threads.
 #[test]
 fn every_destination_swept_fast_moves_without_steps_or_clicks() {
     let sweeps = sweeps();
