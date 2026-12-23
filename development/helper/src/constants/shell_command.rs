@@ -6,12 +6,15 @@
 //! it.
 
 use crate::shell_command::{ForbiddenCommand, RefusedWhen};
-use crate::text::{MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE};
+use crate::text::{
+    MSG_COMMIT_FORM, MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE,
+};
 
 /// The commands refused wherever they stand on a line: a program, the word among its options or first after them that
 /// makes it the command, when it is refused, and why.
-pub(crate) const FORBIDDEN: [ForbiddenCommand; 5] = [
+pub(crate) const FORBIDDEN: [ForbiddenCommand; 6] = [
     ForbiddenCommand::new(GIT, Some("add"), RefusedWhen::OutsideRebase, MSG_GIT_ADD),
+    ForbiddenCommand::new(GIT, Some("commit"), RefusedWhen::Always, MSG_COMMIT_FORM),
     ForbiddenCommand::new(GIT, Some("rm"), RefusedWhen::Always, MSG_GIT_RM),
     ForbiddenCommand::new(GIT, Some("reset"), RefusedWhen::Always, MSG_GIT_RESET),
     ForbiddenCommand::new(
@@ -34,11 +37,10 @@ pub(crate) const FOLDER_OPTION: &str = "-C";
 pub(crate) const WORD_AND_NEXT: usize = 2;
 /// The commands that print, refused when they write into any file.
 pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
-/// The commands a build, the check, a format, a fix and a commit are, which run in a call of their own.
-pub(crate) const ALONE: [&str; 14] = [
+/// The commands a build, the check, a format and a fix are, which run in a call of their own.
+pub(crate) const ALONE: [&str; 12] = [
     "sh build.sh",
     "check_before_commit.sh",
-    "commit.sh",
     "cargo build",
     "cargo fmt",
     "cargo fix",
@@ -49,7 +51,14 @@ pub(crate) const ALONE: [&str; 14] = [
     "make -f Makefile.dev build",
     "make -f Makefile.dev check",
     "make -f Makefile.dev push",
-    "git commit",
+];
+/// The commit script by its name and by the path a call of it starts with; and the marks no call of it may hold, its
+/// heredoc's body apart: what a shell puts something else in the place of (a command's output, a variable, the files a
+/// pattern matches), what joins another command to it, and what sends its input or its output to a file.
+pub(crate) const COMMIT_SCRIPT: &str = "commit.sh";
+pub(crate) const COMMIT_SCRIPT_PATH: &str = "development/scripts/commit.sh";
+pub(crate) const NOT_IN_A_COMMIT: [char; 13] = [
+    '$', '`', '*', '?', '[', '{', '~', ';', '&', '|', '<', '>', '\n',
 ];
 /// The separators that chain another command after one of them, none of which may follow it (2072). A pipe *may*
 /// follow, but for the check (CHK1).

@@ -89,7 +89,8 @@ pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
 Rust file.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
-check, a format or a commit followed by ;, && or ||, the check piped, git add outside a rebase stopped mid-way, git rm, \
+check or a format followed by ;, && or ||, the check piped, a commit in any form but a call that starts with the \
+commit script and each file's path typed out, git add outside a rebase stopped mid-way, git rm, \
 git reset, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
 files, and an inline script that writes files; reads the command as JSON on standard input.";
@@ -110,6 +111,9 @@ pub(crate) const MSG_INLINE_WRITES: &str = "an inline script writes files: save 
 scratch/scripts/ and run it by its path";
 pub(crate) const MSG_GIT_ADD: &str =
     "git add stages files outside a rebase stopped mid-way: name each file to the commit script, which stages it";
+pub(crate) const MSG_COMMIT_FORM: &str = "a commit is a call that starts with \
+development/scripts/commit.sh, the path of each file typed out after it with no $(...), variable or *, its message \
+in a heredoc and nothing joined to it";
 pub(crate) const MSG_GIT_RM: &str =
     "git rm stages a removal: remove the file with rm on its exact path";
 pub(crate) const MSG_GIT_RESET: &str =

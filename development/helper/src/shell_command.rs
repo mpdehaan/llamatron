@@ -19,15 +19,16 @@ use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
-    DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT,
-    GIT_PATH, HEREDOC, HERE_STRING, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS,
-    IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE,
-    PRINTERS, REASON, REBASE_FOLDERS, REDIRECT, REDIRECT_MARKS, SCRATCH, SHELL, SINGLE_QUOTE,
-    TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORD_AND_NEXT, WORKTREES,
-    WRITES,
+    COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
+    FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HERE_STRING, HOME, HOME_START,
+    INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, NOT_IN_A_COMMIT,
+    OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS, REDIRECT,
+    REDIRECT_MARKS, SCRATCH, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND,
+    THE_CHECK, TOOL_INPUT, WORD_AND_NEXT, WORKTREES, WRITES,
 };
 use crate::text::{
-    MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
+    MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO,
+    MSG_WRITES_INTO,
 };
 
 /// When a forbidden command is refused: always, or only while no rebase stands stopped in its repository, since a
@@ -162,9 +163,29 @@ pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
         .or_else(|| inline_writes(command, &commands))
 }
 
-/// Why a line runs a command the shell rule refuses wherever it stands: one followed after it ran, or a forbidden one.
+/// Why a line runs a command the shell rule refuses wherever it stands: a commit in another form than its own, one
+/// followed after it ran, or a forbidden one.
 fn run_refusal(line: &str, folder: &Path) -> Option<String> {
-    followed(line).or_else(|| forbidden(line, folder))
+    misformed_commit(line)
+        .or_else(|| followed(line))
+        .or_else(|| forbidden(line, folder))
+}
+
+/// Why a line runs the commit script in another form than a call that starts with its path and has each file's path
+/// typed out, its message in a heredoc and nothing joined to it; None where it does not run it, or runs it so.
+fn misformed_commit(line: &str) -> Option<String> {
+    run_at(&unquoted(line), COMMIT_SCRIPT)?;
+    (!is_commit_call(line)).then(|| MSG_COMMIT_FORM.to_string())
+}
+
+/// Whether a line is a call of the commit script in its one form: its path first, then nothing the shell would put
+/// something else in the place of, and no redirect but the one heredoc of the message.
+fn is_commit_call(line: &str) -> bool {
+    let Some(rest) = line.trim().strip_prefix(COMMIT_SCRIPT_PATH) else {
+        return false;
+    };
+    let typed_out = rest.replacen(HEREDOC, "", 1);
+    typed_out.starts_with(is_space) && !typed_out.contains(NOT_IN_A_COMMIT)
 }
 
 /// Why a line writes a file from the shell: by `echo`, `printf` or a heredoc anywhere, or into the repository by a
@@ -237,7 +258,7 @@ fn next_quote(quote: Option<char>, character: char) -> Option<char> {
     }
 }
 
-/// Why a build, the check, a format, a fix or a commit is followed by another command after any chaining separator
+/// Why a build, the check, a format or a fix is followed by another command after any chaining separator
 /// (`;`, `&&`, `||`), or the check by a pipe; None where it is not. A pipe after anything but the check passes.
 fn followed(line: &str) -> Option<String> {
     let bare = unquoted(line);
@@ -989,6 +1010,36 @@ mod tests {
         let command =
             "development/scripts/commit.sh src/lib.rs <<'MESSAGE'\nThe code.\n\ngit add\nMESSAGE";
         assert_eq!(refusal_at_top(command), None);
+    }
+
+    #[test]
+    fn a_commit_in_any_other_form_is_refused() {
+        for command in [
+            "cd src && development/scripts/commit.sh lib.rs <<'M'\nText.\nM",
+            "development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM\ngit log",
+            "development/scripts/commit.sh src/lib.rs <<'M' && git log\nText.\nM",
+            "development/scripts/commit.sh src/lib.rs < scratch/message.txt",
+            "development/scripts/commit.sh $(git diff --name-only) <<'M'\nText.\nM",
+            "development/scripts/commit.sh \"$files\" <<'M'\nText.\nM",
+            "development/scripts/commit.sh src/*.rs <<'M'\nText.\nM",
+            "sh development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM",
+            "FILE=src/lib.rs development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM",
+            "git commit -m text -- src/lib.rs",
+        ] {
+            let refused = Some(MSG_COMMIT_FORM.to_string());
+            assert_eq!(refusal_at_top(command), refused, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_commit_of_several_files_or_a_read_of_the_script_passes() {
+        for command in [
+            "development/scripts/commit.sh src/a.rs 'docs/A B.md' <<'M'\nIt says $x; a * b.\nM\n",
+            "cat development/scripts/commit.sh | head -5",
+            "grep -n commit.sh CLAUDE.md; git log --grep commit",
+        ] {
+            assert_eq!(refusal_at_top(command), None, "{command}");
+        }
     }
 
     #[test]
