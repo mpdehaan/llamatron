@@ -18,6 +18,7 @@
 
 use std::f64::consts::{PI, TAU};
 
+use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::{LinearHalfband, SteepDecimator};
 use crate::dsp::saturation::{log_cosh, CLOSEST_INPUTS};
 use crate::dsp::SQUARED;
@@ -40,8 +41,8 @@ const LEAST_LEVEL: f64 = 0.25;
 /// How many times the rate Fold and Wrap run at, as three halfbands in a row, and the others at, as one.
 const FOLDING_STAGES: usize = 3;
 const SATURATING_STAGES: usize = 1;
-/// The DC blocker's pole after Warm, its corner near 5 Hz at 48 kHz.
-const DC_POLE: f64 = 0.9993;
+/// The corner of the high-pass after Warm that takes the lean's steady offset away.
+const DC_HERTZ: f64 = 5.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum DriveCurve {
@@ -69,14 +70,13 @@ pub(crate) struct Drive {
     /// The last step down to the rate, steeper than a halfband, so that nothing above half the rate folds back.
     last_step_down: Box<SteepDecimator>,
     previous: f64,
-    /// The DC blocker's last input and output, used after Warm.
-    blocked_in: f64,
-    blocked_out: f64,
+    /// What takes the steady offset away after Warm.
+    blocker: OnePoleHighpass,
 }
 
 impl Drive {
-    /// Drive by a curve at an amount from 0 to 1.
-    pub(crate) fn new(curve: DriveCurve, amount: f64) -> Drive {
+    /// Drive by a curve at an amount from 0 to 1, at a sample rate.
+    pub(crate) fn new(curve: DriveCurve, amount: f64, rate: f64) -> Drive {
         let most = if matches!(curve, DriveCurve::Fold | DriveCurve::Wrap) {
             MOST_FOLDING_GAIN
         } else {
@@ -108,8 +108,7 @@ impl Drive {
             stages,
             last_step_down: Box::default(),
             previous: 0.0,
-            blocked_in: 0.0,
-            blocked_out: 0.0,
+            blocker: OnePoleHighpass::new(DC_HERTZ, rate),
         };
         drive.level = drive.matched_level();
         drive
@@ -185,7 +184,7 @@ impl Drive {
         }
         let out = self.oversampled(0, dry, mix);
         if self.curve == DriveCurve::Warm {
-            return self.without_dc(out);
+            return self.blocker.process(out);
         }
         out
     }
@@ -214,16 +213,6 @@ impl Drive {
         dry + (wet - dry) * mix
     }
 
-    /// A sample with its steady offset taken away by a one-pole DC blocker.
-    #[inline]
-    fn without_dc(&mut self, input: f64) -> f64 {
-        let out = input - self.blocked_in + DC_POLE * self.blocked_out;
-        self.blocked_in = input;
-        self.blocked_out = crate::dsp::flushed(out);
-        self.blocked_out
-    }
-
-    /// Back to rest: the halfbands, the last input and the DC blocker silent.
     /// Go on from the Drive an edit replaces: its oversampling filters' states where it runs as many stages, and the
     /// samples its curve and its DC blocker remember, so that no edit starts them from rest.
     pub(crate) fn carry(&mut self, from: &Drive) {
@@ -232,24 +221,26 @@ impl Drive {
             *self.last_step_down = *from.last_step_down;
         }
         self.previous = from.previous;
-        self.blocked_in = from.blocked_in;
-        self.blocked_out = from.blocked_out;
+        self.blocker.carry(&from.blocker);
     }
 
+    /// Back to rest: the halfbands, the last input and the DC blocker silent.
     pub(crate) fn reset(&mut self) {
         self.halfbands = [LinearHalfband::default(); FOLDING_STAGES];
         *self.last_step_down = SteepDecimator::default();
         self.previous = 0.0;
-        self.blocked_in = 0.0;
-        self.blocked_out = 0.0;
+        self.blocker.reset();
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
+
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::spectrum::stray_decibels_under;
-    use crate::dsp::testing::SECOND;
+    use crate::dsp::testing::{RATE, SECOND};
 
     /// The note the tests play, its loud level, and a curve's Amount where the tests push it.
     const NOTE: usize = 220;
@@ -266,7 +257,7 @@ mod tests {
     }
 
     fn driven(curve: DriveCurve, input: &[f64]) -> Vec<f32> {
-        let mut drive = Drive::new(curve, 1.0);
+        let mut drive = Drive::new(curve, 1.0, RATE);
         input.iter().map(|sample| drive.process(*sample, 1.0) as f32).collect()
     }
 
@@ -300,7 +291,7 @@ mod tests {
         let kept = loudness(&input.iter().map(|sample| *sample as f32).collect::<Vec<f32>>());
         for curve in CURVES {
             for amount in [light, half, 1.0] {
-                let mut drive = Drive::new(curve, amount);
+                let mut drive = Drive::new(curve, amount, RATE);
                 let out: Vec<f32> =
                     input.iter().map(|sample| drive.process(*sample, 1.0) as f32).collect();
                 let decibels =
@@ -320,20 +311,20 @@ mod tests {
     fn drive_steps_aside_at_no_amount_no_mix_and_in_silence() {
         let input = sine(NOTE, LOUD);
         for curve in CURVES {
-            let mut untouched = Drive::new(curve, 0.0);
+            let mut untouched = Drive::new(curve, 0.0, RATE);
             assert!(
                 input.iter().all(|sample| untouched.process(*sample, 1.0) == *sample),
                 "curve {:?}",
                 curve as u8
             );
-            let mut quiet = Drive::new(curve, 1.0);
+            let mut quiet = Drive::new(curve, 1.0, RATE);
             let loudest_silence = (0..SECOND)
                 .map(|_| quiet.process(0.0, 1.0))
                 .fold(0.0f64, |most, sample| most.max(sample.abs()));
             let silent = 1e-9;
             assert!(loudest_silence < silent, "curve {:?}: {loudest_silence}", curve as u8);
         }
-        let mut dry = Drive::new(DriveCurve::Hard, 1.0);
+        let mut dry = Drive::new(DriveCurve::Hard, 1.0, RATE);
         let level = 0.5;
         let (other_note, near) = (200, 0.01);
         let out: Vec<f64> =
@@ -349,7 +340,7 @@ mod tests {
         let shapes: Vec<Vec<f64>> = CURVES
             .iter()
             .map(|curve| {
-                let mut drive = Drive::new(*curve, PUSHED);
+                let mut drive = Drive::new(*curve, PUSHED, RATE);
                 input.iter().map(|sample| drive.process(*sample, 1.0)).collect()
             })
             .collect();
@@ -360,11 +351,34 @@ mod tests {
         }
     }
 
+    /// What the filter after Warm takes from the lowest bass is the same at 48 and at 96 kHz: a 10 Hz sine at no Mix, so
+    /// that only the filter acts on it, comes out as loud at both.
+    #[test]
+    fn warm_plays_the_lowest_bass_alike_at_every_sample_rate() {
+        let (lowest, slight, twice, near_decibels) = (10.0, 1, 2, 0.05);
+        let warm = Data::map_of(vec![
+            (spec::EFFECT, spec::DRIVE_EFFECT.into()),
+            (spec::CURVE, spec::WARM.into()),
+            (spec::AMOUNT, Data::whole(slight)),
+            (spec::MIX, Data::whole(0)),
+        ]);
+        let [usual, doubled] = [SECOND, SECOND * twice].map(|rate| {
+            let mut effect = crate::effects::compiled(std::slice::from_ref(&warm), rate as f64);
+            let turn = TAU * lowest / rate as f64;
+            let mut bass: Vec<f32> =
+                (0..rate * twice).map(|place| (turn * place as f64).sin() as f32).collect();
+            effect[0].apply(&mut bass);
+            loudness(&bass[rate..])
+        });
+        let apart = crate::dsp::testing::decibels(doubled / usual);
+        assert!(apart.abs() < near_decibels, "{apart:.2} dB apart");
+    }
+
     /// Warm's lean makes even harmonics but leaves no steady offset: a loud sine through it averages to nothing.
     #[test]
     fn warm_leaves_no_offset() {
         let input = sine(NOTE, LOUD);
-        let mut drive = Drive::new(DriveCurve::Warm, 1.0);
+        let mut drive = Drive::new(DriveCurve::Warm, 1.0, RATE);
         let out: Vec<f64> = input.iter().map(|sample| drive.process(*sample, 1.0)).collect();
         let late = &out[SECOND..];
         let offset = late.iter().sum::<f64>() / late.len() as f64;

@@ -46,8 +46,8 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
 };
 
 /// Drive as a block plays it: its Curve, pushed as hard as its Amount says.
-fn compiled(data: &Data, _rate: f64) -> CompiledEffect {
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
     let effect = DriveEffect::from_data(data);
     let amount = effect.get(&AMOUNT) as f64 / FULL_PERCENT as f64;
-    CompiledEffect::Drive(Box::new(Drive::new(effect.get(&CURVE), amount)))
+    CompiledEffect::Drive(Box::new(Drive::new(effect.get(&CURVE), amount, rate)))
 }
