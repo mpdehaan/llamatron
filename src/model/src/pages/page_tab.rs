@@ -210,6 +210,12 @@ pub struct PageTab {
 }
 
 impl PageTab {
+    /// Whether the tab says anything beside its settings: a remark of its own or one of a row of its table.
+    pub fn has_remarks(&self) -> bool {
+        let mut rows = self.table.iter().flat_map(|table| &table.rows);
+        !self.remarks.is_empty() || rows.any(|row| row.remark.is_some())
+    }
+
     /// A tab of a name, with nothing on it yet.
     pub fn new(name: TabName) -> PageTab {
         PageTab {

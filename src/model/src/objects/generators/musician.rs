@@ -7,7 +7,7 @@
 //! its file's order. What reads more than one setting stays a function here: its settings by kind of section.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -57,9 +57,6 @@ pub const MSG_SECTIONS_CAPTION: &str = "Sections";
 pub const MSG_PLAYS_LABEL: &str = "Plays";
 pub const MSG_PLAYED_LABEL: &str = "Played";
 
-/// A small number drawn as a bar, stepped by one.
-const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
-
 /// The settings a Musician had in earlier versions and has no more, by their keys in a file: the player it was.
 pub(crate) const REMOVED_SETTINGS: &[&str] = &[TrackWords::INSTRUMENT];
 /// The track whose tune it hears; left out, none.
@@ -75,11 +72,11 @@ pub static LOUDNESS: Setting<WholeKind> = Setting::new(
     MSG_LOUDNESS_LABEL,
     WholeKind::between(-MAX_LOUDNESS, MAX_LOUDNESS),
 )
-.drawn(GAUGE);
+.drawn(ControlKind::GAUGE);
 /// How loosely it plays, in time against the beat and in loudness; not at all where left out.
 pub static LOOSENESS: Setting<WholeKind> =
     Setting::new(generators::LOOSENESS, MSG_LOOSENESS_LABEL, WholeKind::between(0, MAX_LOOSENESS))
-        .drawn(GAUGE);
+        .drawn(ControlKind::GAUGE);
 /// How it gives way to the tune; not at all where left out.
 pub static GIVES_WAY: Setting<ChoiceKind<GivingWay>> =
     Setting::new(generators::GIVES_WAY, MSG_GIVES_WAY_LABEL, ChoiceKind::as_written());

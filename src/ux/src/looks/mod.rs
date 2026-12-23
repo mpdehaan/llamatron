@@ -5,6 +5,7 @@
 
 pub mod arrange;
 pub mod bespoke;
+pub mod clip_pictures;
 pub mod details;
 pub mod drag;
 pub mod lists;

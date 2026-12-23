@@ -137,14 +137,16 @@ const fn step_of(name: &'static str, label: &'static str) -> Setting<CheckedKind
     Setting::optional(name, label, CheckedKind::by(check_time_length))
 }
 
-/// How many percent of its step a lit step changes a note by, between its limits.
+/// How many percent of its step a lit step changes a note by, between its limits, drawn as a gauge.
 const fn amount_of(
     name: &'static str,
     label: &'static str,
     limits: (i64, i64),
     default: i64,
 ) -> Setting<WholeKind> {
-    Setting::new(name, label, WholeKind::between(limits.0, limits.1)).defaulting_to(default)
+    Setting::new(name, label, WholeKind::between(limits.0, limits.1))
+        .defaulting_to(default)
+        .drawn(ControlKind::GAUGE)
 }
 
 pub static RUSH_STEPS: Setting<CheckedDataKind> =

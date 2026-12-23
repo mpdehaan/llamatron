@@ -66,9 +66,12 @@ pub(crate) const RIGHT: &str = "ArrowRight";
 /// where it was.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 /// The tabs of a track's page: as many clicks of a chevron as reach the last.
-pub(crate) const TRACK_TABS: u32 = 9;
+pub(crate) const TRACK_TABS: usize = 9;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
+/// The keys that loop a scene and mute a track on Arrange.
+pub(crate) const LOOP: &str = "l";
+pub(crate) const MUTE: &str = "m";
 /// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
 pub(crate) const CHORD_KEY: &str = "h";
 pub(crate) const KEYSWITCH_KEY: &str = "k";
@@ -81,6 +84,12 @@ pub(crate) const JUMP: &str = "j";
 pub(crate) const INSERT: &str = "i";
 pub(crate) const COPY: &str = "c";
 pub(crate) const PASTE: &str = "v";
+/// The keys that make the glass's type a size larger and smaller, by the web engine's names, and the steps from its
+/// first size to its largest, which makes a track's tallest tab taller than its glass in the window's least size, the
+/// window never shorter.
+pub(crate) const LARGER_TYPE: &str = "Control+=";
+pub(crate) const SMALLER_TYPE: &str = "Control+-";
+pub(crate) const STEPS_TO_THE_LARGEST_TYPE: usize = 5;
 
 /// The page's call that asks what the window shows.
 pub(crate) const DESCRIBE_CALL: &str = "describe";

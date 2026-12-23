@@ -14,10 +14,11 @@ llamatron opens on Arrange, and `←A` at the top, or `Ctrl+A`, comes back to
 it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there.
 
-The top left corner shows a gear and `SONG`, which opens the song's settings.
-Each track's header stands at the top of its column, two lines tall, with its
-name and its light. Its upper half opens the track's Track page and its lower
-half the Instrument page ([Track Page](TRACKS.md#track-page)).
+The top left corner shows a gear, `SONG` and the song's tempo, and opens the
+song's settings. Each track's header stands at the top of its column. Its upper
+half shows the track's light and name, and opens the Track page. Its lower half
+shows the name of the track's instrument, and opens the Instrument page
+([Track Page](TRACKS.md#track-page)).
 Each scene's row starts with its play button, its number, its name and how
 long it lasts. A scene whose clips all loop shows how long its longest clip lasts
 played once ([Scene Length](SCENES.md#scene-length)).
@@ -30,29 +31,42 @@ track's kind is chosen when it is made, and cannot be changed. A track plays
 only [patterns of its kind](PATTERNS.md#pattern-kinds). The row after the last
 scene adds a scene.
 
-A clip shows its play button, the name of its pattern and its
-[marks](#clip-marks). An empty cell shows a dim `+`.
+A clip shows its play button, the name of its pattern, its
+[marks](#clip-marks) and a picture of the pattern, so that you can tell clips
+apart without opening them. The picture of a melodic pattern shows its notes,
+higher notes higher up and longer notes longer. The picture of a drum pattern
+shows a box for each step, dark where a drum is struck and taller where it is
+struck harder, with a row for each drum.
+A picture shows a pattern's first four bars at most. A clip of several patterns
+shows its first one's. An empty cell is a dashed box, with a `+` while the
+cursor is on it.
 
 ## Lights
 
-A track's light, a scene's play button and a clip's play button show what
-plays.
+The play button of a scene or a clip shows whether it plays.
+
+| Play button | Meaning |
+| --- | --- |
+| Dark triangle | Stopped |
+| Green square | Playing |
+| Green square, with `↻` on the scene or the clip | Looping, after `L` |
+| Orange triangle, blinking | Waiting to start |
+| Orange square, blinking | Waiting to stop |
+
+A track's light shows whether the track is heard.
 
 | Light | Meaning |
 | --- | --- |
-| Green | Playing |
-| Green, with `↻` in the box's corner | Looping, after `L` |
-| Green, blinking | Waiting to start |
-| Amber, blinking | Waiting to stop |
-| Dark | Stopped |
-| Red | The track is muted |
+| Green | A note of the track sounds |
+| Dark | Nothing sounds |
+| Red ban sign | The track is muted |
 | Blue | The track is soloed |
 
-A scene's or a clip's play button shows a stop square while it plays. A
-steady glowing rectangle lights the playing scene's name and each playing
-clip until they stop. A clip waiting to start is not lit. A glowing line
-sweeps across the playing scene's name and each playing clip from left to
-right, showing how far through it the music is, as on the piano roll.
+A bright outline lights the playing scene's name and each playing clip until
+they stop. A bar along the foot of the scene's name fills as the scene plays.
+On each playing clip, a line sweeps across the picture once for each time the
+pattern plays. A clip that repeats 2 to 16 times shows a box for each repeat
+under its picture, filled as that repeat starts.
 
 ## Adding Tracks and Scenes
 
@@ -129,8 +143,10 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A pattern in the sidebar | Drag onto the row under the `+` that adds a scene | Adds a scene, its clip under the column playing the pattern; under a `+` column, a track too |
 | A scale or a groove in the sidebar | Drag onto a clip, a scene, a track or the corner | Sets the Scale or the Groove of what it lands on |
 
-While a drag moves, a label with the item's icon and name follows the pointer,
-and the place the item came from is drawn dashed and dim. A heavy bar between
+While a drag moves, a block as large as the item follows the pointer: a scene's
+or a track's name as it stands on Arrange, and a pattern, a scale or a groove as
+a clip with its name. The place the item came from is drawn dashed and dim. A
+heavy bar between
 two scenes or two tracks shows where a moved scene or track would land. A heavy
 outline shows the place a pattern, a scale or a groove would be dropped on.
 Where the item cannot land, nothing is drawn and the pointer shows it cannot.
@@ -138,7 +154,7 @@ Where the item cannot land, nothing is drawn and the pointer shows it cannot.
 
 ## Clip Marks
 
-A clip's marks stand together at the right edge of its cell.
+A clip's marks stand together at the top right of its cell.
 
 | Mark | Meaning |
 | --- | --- |

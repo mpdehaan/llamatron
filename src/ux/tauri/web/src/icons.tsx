@@ -11,7 +11,6 @@ import {
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
-  faBackward,
   faBan,
   faBezierCurve,
   faBolt,
@@ -35,7 +34,6 @@ import {
   faFloppyDisk,
   faFolderOpen,
   faFolderPlus,
-  faForward,
   faGaugeHigh,
   faGaugeSimpleHigh,
   faGear,
@@ -168,8 +166,6 @@ export const ICONS = {
   muted: faBan,
   before: faChevronLeft,
   after: faChevronRight,
-  moreBefore: faBackward,
-  moreAfter: faForward,
 } as const;
 
 /** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers

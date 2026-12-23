@@ -125,22 +125,34 @@ impl ClipSlot {
         Some((kind, played))
     }
 
+    /// The clip's own name, where it has one.
+    fn own_name(&self) -> Option<String> {
+        self.own(&NAME).filter(|name| !name.is_empty())
+    }
+
+    /// The clip's own name, else its first pattern's.
+    pub fn first_name(&self) -> String {
+        self.own_name().unwrap_or_else(|| self.first_pattern_name())
+    }
+
+    /// The count of the patterns a clip with no name of its own plays after its first, such as "+2"; empty for a clip
+    /// with a name or of one pattern.
+    pub fn more_patterns_text(&self) -> String {
+        let more = self.get(&PATTERNS).len().saturating_sub(1);
+        if self.own_name().is_some() || more == 0 {
+            return String::new();
+        }
+        named(marks::MSG_MORE_PATTERNS_SHOWN, &[(fill::MORE, (more as i64).into())])
+    }
+
     /// The clip's own name, else its one pattern's, else its first pattern's with a count of the others.
     pub fn display_name(&self) -> String {
-        if let Some(name) = self.own(&NAME).filter(|name| !name.is_empty()) {
+        let (name, more) = (self.first_name(), self.more_patterns_text());
+        if more.is_empty() {
             return name;
         }
-        let names = self.get(&PATTERNS);
-        if names.len() == 1 {
-            return names[0].clone();
-        }
-        named(
-            marks::MSG_CLIP_PATTERNS_COUNTED,
-            &[
-                (fill::NAME, self.first_pattern_name().as_str().into()),
-                (fill::MORE, (names.len().saturating_sub(1) as i64).into()),
-            ],
-        )
+        let fields = [(fill::NAME, name.as_str().into()), (fill::MORE, more.as_str().into())];
+        named(marks::MSG_CLIP_PATTERNS_COUNTED, &fields)
     }
 
     /// The clip's marks beside its name on Arrange, in order: it plays backward or otherwise, it takes another track's
@@ -292,6 +304,17 @@ impl ClipSlot {
             rename.follow_in(self, &GENERATORS)?;
         }
         Ok(())
+    }
+
+    /// Every pattern the clip plays, each once: its own, then the one it morphs into.
+    pub fn played_patterns(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for name in self.get(&PATTERNS).into_iter().chain(self.own(&MORPH_TO)) {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        names
     }
 
     /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.

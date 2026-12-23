@@ -8,6 +8,7 @@
 use std::sync::OnceLock;
 
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings as _, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -93,7 +94,8 @@ pub static AUDITION_VELOCITY: Setting<WholeKind> = Setting::optional(
     labels::MSG_AUDITION_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
-.error_text(errors::ERR_BAD_AUDITION_VELOCITY);
+.error_text(errors::ERR_BAD_AUDITION_VELOCITY)
+.drawn(ControlKind::GAUGE);
 /// The Audition velocity the global settings start with, before anyone changes them (3556 A).
 pub(super) const STARTING_AUDITION_VELOCITY: i64 = 100;
 

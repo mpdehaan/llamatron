@@ -14,7 +14,7 @@
 // text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
 // where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
-// dropdown's closing action. The pointer's place during a press is where a drag's label stands.
+// dropdown's closing action. The pointer's place during a press is where a drag's block stands.
 import { lastAnswer, send } from './bridge';
 import {
   type Command,
@@ -31,7 +31,7 @@ import {
   type UiUserInput,
   UiUserInputKinds,
 } from './generated/descriptions';
-import { followPointer } from './shell/DragLabel';
+import { followPointer, startAtPointer } from './shell/DragBlock';
 import { SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
 import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
@@ -273,6 +273,7 @@ function startDrag(element: HTMLElement, event: PointerEvent): void {
   }
   const box = element.getBoundingClientRect();
   drag = { element, box, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
+  startAtPointer(event);
   element.setPointerCapture(event.pointerId);
 }
 

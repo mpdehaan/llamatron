@@ -2,8 +2,8 @@
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The glass: one backlit pane in the page region and a strip above it for its caption, one in the sidebar for its
-   filter and its list and a strip above it for its heading, and the clock's,
-   its pixel type in its own ink, behind a bezel, with faint scanlines. A page's glass that opens over another slides
+   filter and its list and a strip above it for its heading, and the clock's, behind a bezel, the LCD's fine lines over
+   all that each shows. A page's glass that opens over another slides
    in over it and away again, in the one rectangle, and holds what it draws: nothing of the glass under it shows
    through, and it cannot be scrolled. */
 
@@ -23,7 +23,7 @@
 .clock {
   box-sizing: border-box;
   border-radius: var(--glass-corner);
-  background: var(--glass-ground);
+  background: var(--glass-backlight);
   box-shadow: var(--glass-bezel);
   color: var(--glass-ink);
   font-family: var(--font-glass);
@@ -32,12 +32,40 @@
   overflow: hidden;
 }
 
+/* The fine lines of the LCD over everything a pane shows, dark or light: one layer to a pane, never changing and
+   taking no pointer, so that nothing under it is mixed with them as it is drawn. */
+.glass-stack,
+.sidebar-glass,
+.sidebar-heading,
+.page-caption,
+.clock {
+  position: relative;
+}
+
+:is(
+  .glass-stack,
+  .dropdown:not(.top-bar-dropdown),
+  .sidebar-glass,
+  .sidebar-heading,
+  .page-caption,
+  .clock,
+  .drag-block
+)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--glass-lines);
+  will-change: transform;
+  pointer-events: none;
+}
+
 /* A page's glass is drawn in a layer of its own, so that what stays in place on the glass under it (Arrange's
    headers) cannot be drawn over it, and clips without scrolling. */
 .glass {
   position: absolute;
   inset: 0;
-  padding: var(--glass-padding);
+  padding: var(--glass-padding) var(--chevron-margin);
   isolation: isolate;
   overflow: clip;
 }

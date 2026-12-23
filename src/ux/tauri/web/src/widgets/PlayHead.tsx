@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The line of the moment playing, glowing, slid across by the lights: over a tab box's drawings of steps, one unbroken
 // line from the top of the first drawing's rows of steps to the foot of the last, crossing every section's heading and
-// every drawing between, placed on the tab box's own dots; and across each box of Arrange that plays, a scene's header
-// or a clip, by the share of the box played.
+// every drawing between, placed on the tab box's own dots; and on Arrange, across the picture of each clip that plays
+// once a pass, a box filled for each pass of a clip of a set number, and the bar at the foot of a scene's header.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { UiLightId } from '../generated/descriptions';
@@ -13,11 +13,14 @@ import type { UiLightId } from '../generated/descriptions';
  * slid to. */
 export const PLAY_HEAD_CLASS = 'play-head';
 export const PLAY_HEAD_DOT_TOKEN = '--play-head-dot';
-/** The class of a box's play head on Arrange, the attribute naming the light whose reading places it, and the style
- * sheet's token of the share across the box it is slid to. */
-export const BOX_PLAY_HEAD_CLASS = 'box-play-head';
+/** The attribute of a part of a box on Arrange that shows how much of it has played, naming the light whose reading
+ * says so, and the style sheet's token of that share; the attribute of how many passes a clip plays, a sweep across it
+ * for each; and the class of a clip's boxes, one a pass, with the token of how many are filled. */
 export const PLAY_HEAD_LIGHT_ATTRIBUTE = 'data-play-head-light';
 export const PLAY_HEAD_SHARE_TOKEN = '--play-head-share';
+export const PASSES_ATTRIBUTE = 'data-passes';
+export const PASSES_CLASS = 'passes';
+export const PASSED_TOKEN = '--passed';
 /** The attributes a drawing's layer of shapes carries where the line can stand down it: its first and last dot down. */
 export const PLAY_HEAD_TOP_ATTRIBUTE = 'data-play-head-top';
 export const PLAY_HEAD_BOTTOM_ATTRIBUTE = 'data-play-head-bottom';
@@ -69,8 +72,24 @@ export function PlayHead() {
   return <div class={PLAY_HEAD_CLASS} ref={line} />;
 }
 
-/** The line across a box of Arrange that plays, shown only while its light's reading places it: a layer as wide as the
- * box, its line at its left edge, slid by the share of the box played. */
-export function BoxPlayHead({ light }: { light: UiLightId }) {
-  return <span class={BOX_PLAY_HEAD_CLASS} {...{ [PLAY_HEAD_LIGHT_ATTRIBUTE]: light }} />;
+/** What moves on a clip as it plays: the line that sweeps across its picture once a pass, shown only while its light's
+ * reading places it, a layer as wide as the picture slid by the share of the pass played; and where it plays a set
+ * number of passes, a box for each, filled once it has begun. */
+export function ClipPlayHead({ light, passes }: { light: UiLightId; passes: number }) {
+  const place = { [PLAY_HEAD_LIGHT_ATTRIBUTE]: light, [PASSES_ATTRIBUTE]: passes };
+  return (
+    <>
+      <span class="clip-sweep" {...place} />
+      {passes > 0 && <span class={PASSES_CLASS} {...place} style={{ '--passes': passes }} />}
+    </>
+  );
+}
+
+/** The bar along the foot of a scene's header, shown while the scene plays, filled by the share of it played. */
+export function SceneBar({ light }: { light: UiLightId }) {
+  return (
+    <span class="scene-bar">
+      <span class="scene-bar-fill" {...{ [PLAY_HEAD_LIGHT_ATTRIBUTE]: light }} />
+    </span>
+  );
 }

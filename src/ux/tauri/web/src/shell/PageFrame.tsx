@@ -9,6 +9,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { ARRIVING, GLASS_PAGE, GLASS_STACK, LEAVING } from '../classNames';
 import {
+  type ClipPicture,
   type UiDetailsDescription,
   type UiDragDescription,
   type UiLegendDescription,
@@ -25,6 +26,7 @@ import { Subwindow } from './Subwindow';
 type Frame = {
   path: UiPathDescription | null;
   page: UiPageDescription | null;
+  pictures: Record<string, ClipPicture>;
   legend: UiLegendDescription | null;
   subwindow: UiSubwindowDescription | null;
   drag: UiDragDescription | null;
@@ -33,7 +35,7 @@ type Frame = {
 /** A page's glass in the look it was described in, with the legend at its foot as the page left it. */
 type Shown<Page> = { page: Page; legend: UiLegendDescription | null };
 
-export function PageFrame({ path, page, legend, subwindow, drag }: Frame) {
+export function PageFrame({ path, page, pictures, legend, subwindow, drag }: Frame) {
   const details = page?.look === UiPageDescriptionLooks.Details ? page : null;
   const under = useRef<Shown<UiPageDescription> | null>(null);
   const before = useRef<Shown<UiDetailsDescription> | null>(null);
@@ -55,7 +57,9 @@ export function PageFrame({ path, page, legend, subwindow, drag }: Frame) {
   return (
     <div class={GLASS_STACK}>
       <div class="glass">
-        <div class={GLASS_PAGE}>{under.current && <Look page={under.current.page} drag={drag} />}</div>
+        <div class={GLASS_PAGE}>
+          {under.current && <Look page={under.current.page} pictures={pictures} drag={drag} />}
+        </div>
         <Legend legend={under.current?.legend ?? null} />
       </div>
       {details && (

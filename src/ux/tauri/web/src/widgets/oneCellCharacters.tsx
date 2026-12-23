@@ -12,6 +12,8 @@ import { characters } from './characters';
 /** The properties naming the glass's types (tokens.css): its own, and the numbers' that its grids are drawn in. */
 const GLASS_FONT = '--font-glass';
 const GLASS_FONTS = [GLASS_FONT, '--font-numbers'];
+/** The property naming the label type, whose characters are each as wide as they are. */
+const LABEL_FONT = '--font-labels';
 /** The size a type is measured at: large, so that a width is measured finely. */
 const MEASURED_SIZE = '100px';
 /** A character every type draws one cell wide, and the class and property of a character's box (widgets.css). */
@@ -62,13 +64,23 @@ function isOneCellEverywhere(character: string): boolean {
   return GLASS_FONTS.every((property) => cellShare(character, fontOf(property)) === null);
 }
 
-/** A box placed: its character fitted to one cell of the type it stands in. */
+/** The first type a list of them names. */
+function firstType(types: string): string {
+  return (types.split(',')[0] ?? '').replace(/['"]/gu, '').trim();
+}
+
+/** A box placed: its character fitted to one cell of the type it stands in, or left as it is in the label type, which
+ * has no cells. */
 function fitBox(box: HTMLElement | null): void {
   const place = box?.parentElement;
   if (!box || !place) {
     return;
   }
   const style = getComputedStyle(place);
+  const labels = getComputedStyle(document.documentElement).getPropertyValue(LABEL_FONT);
+  if (firstType(style.fontFamily) === firstType(labels)) {
+    return;
+  }
   const share = cellShare(box.textContent, `${style.fontWeight} ${MEASURED_SIZE} ${style.fontFamily}`);
   if (share !== null) {
     box.style.setProperty(CELL_SHARE, String(share));

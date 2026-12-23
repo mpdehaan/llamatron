@@ -109,13 +109,13 @@ fn a_length_typed_in_words_is_refused() {
     assert_eq!(over(&reader).0, HALF);
 }
 
-/// The segments of the Ramp In's Over, each lit or not.
-fn segments(reader: &UiDescriptionReader) -> Vec<bool> {
+/// The lit segments of the Ramp In's Over, from the first to the one after the last.
+fn segments(reader: &UiDescriptionReader) -> (u32, u32) {
     let details = reader.details().expect("the page shows its settings");
     let id = field_named(details, Some(MSG_RAMP_IN_HEADING), MSG_OVER_RAMP_PART);
     let field = details.fields().find(|field| field.id().is_some() && field.id() == id.as_ref());
     match field.map(|field| &field.control) {
-        Some(UiFieldControl::Gauge { lit, .. }) => lit.clone(),
+        Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) => (*lit_from, *lit_to),
         control => panic!("the Over is a gauge, not {control:?}"),
     }
 }

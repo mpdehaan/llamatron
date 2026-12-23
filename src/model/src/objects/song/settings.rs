@@ -79,7 +79,8 @@ pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
 .defaulting_to(DEFAULT_SONG_VELOCITY)
-.error_text(errors::ERR_BAD_DEFAULT_VELOCITY);
+.error_text(errors::ERR_BAD_DEFAULT_VELOCITY)
+.drawn(ControlKind::GAUGE);
 /// Its genre, as the program writes it; stored with its subgenre, which stays only where it belongs to the genre.
 pub static GENRE: Setting<TypedTextKind> =
     Setting::optional(SongWords::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)

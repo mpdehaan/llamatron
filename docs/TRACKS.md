@@ -29,10 +29,11 @@ The path above the page names the track after the llama, such as
 `ESC` goes back to Arrange. Rename, copy, delete and insert act on the whole
 track from either half.
 
-The Track page is divided into tabs. The tabs that do not fit stand past More
-and its forward arrow at the right. A small gap sets the tabs apart in five
-groups: Track Settings, MIDI CCs, Chords to Accompaniment, Musician to
-Phrasing, and More Generators.
+The Track page is divided into tabs. Where some do not fit, a black arrow at
+the right end of the row shows the next one with each click, and one at the
+left end the one before. A small gap sets the tabs apart in five groups: Track
+Settings, MIDI CCs, Chords to Accompaniment, Musician to Phrasing, and More
+Generators.
 
 | Tab | What it holds |
 | --- | --- |

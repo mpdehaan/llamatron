@@ -26,11 +26,14 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::arrange::UiSetShare;
-use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS};
+use crate::constants::{
+    ARRANGE_KEY, DOWN, ENTER, LARGER_TYPE, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS,
+    STEPS_TO_THE_LARGEST_TYPE,
+};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, boot, components, details, keyboard, lists, main_paths, menus, page_buttons, roll,
-    wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    arrange, arrange_in_use, boot, components, details, keyboard, lists, main_paths, menus,
+    page_buttons, roll, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -522,6 +525,16 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     );
     arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
     menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn arrange_plays_loops_mutes_renames_and_undoes_and_changes_only_the_boxes_it_must() {
+    let mut tour = UiTour::start();
+    arrange_in_use::arrange_is_used_as_a_person_uses_it(&mut tour);
+    tour.at_least_size(arrange_in_use::arrange_is_used_as_a_person_uses_it);
+    tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+    arrange_in_use::arrange_is_used_as_a_person_uses_it(&mut tour);
     tour.finish();
 }
 

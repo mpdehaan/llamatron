@@ -4,6 +4,7 @@
 // The test door's half in the page: runs each step it is sent, the steps' names and what each carries declared once.
 import { onDoorStep } from '../bridge';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
+import { boxesChanged, boxesShown, holdPlace } from './arrangeInUse';
 import {
   SCROLLED_PLACES,
   type UiScrolledPlace,
@@ -111,6 +112,9 @@ const STEP = {
   Path: 'Path',
   DropFile: 'DropFile',
   PointOver: 'PointOver',
+  BoxesShown: 'BoxesShown',
+  BoxesChanged: 'BoxesChanged',
+  HoldPlace: 'HoldPlace',
 } as const;
 
 type DoorStep =
@@ -166,7 +170,10 @@ type DoorStep =
   | { step: typeof STEP.Parts }
   | { step: typeof STEP.Status }
   | { step: typeof STEP.Path }
-  | { step: typeof STEP.DropFile; path: string };
+  | { step: typeof STEP.DropFile; path: string }
+  | { step: typeof STEP.BoxesShown }
+  | { step: typeof STEP.BoxesChanged; keys: string[]; frames: number }
+  | { step: typeof STEP.HoldPlace; target: number };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
@@ -207,6 +214,7 @@ const POINTER_STEPS = [
   STEP.PointerLeaves,
   STEP.ClickBlank,
   STEP.PointOver,
+  STEP.HoldPlace,
 ] as const;
 
 type PointerStep = Extract<DoorStep, { step: (typeof POINTER_STEPS)[number] }>;
@@ -252,6 +260,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return clickBlank(step.in_sidebar);
     case STEP.PointOver:
       return pointOver(step.at);
+    case STEP.HoldPlace:
+      return holdPlace(step.target);
   }
 }
 
@@ -287,6 +297,10 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return scrollGrid();
     case STEP.ScrollMark:
       return scrollMark(SCROLLED_PLACES[step.place], step.across);
+    case STEP.BoxesShown:
+      return boxesShown();
+    case STEP.BoxesChanged:
+      return boxesChanged(step.keys, step.frames);
     case STEP.Names:
       return names();
     case STEP.Pluses:

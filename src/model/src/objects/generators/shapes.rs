@@ -6,6 +6,7 @@
 //! after, the Density and the Articulate under the scene's own declarations; and the Swell's accent. Its layout lists
 //! them in its file's order, its page showing each shape under its heading.
 
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -48,6 +49,7 @@ pub static SWELL_ACCENT: Setting<WholeKind> = Setting::new(
     MSG_SWELL_ACCENT_LABEL,
     WholeKind::between(0, MAX_SWELL_ACCENT),
 )
+.drawn(ControlKind::GAUGE)
 .formatted_as(Format::plain().with_zero(Some(marks::MSG_NONE_SHOWN)));
 
 /// Each shape's declarations, in the order of the shapes, the Density and the Articulate the scene's.

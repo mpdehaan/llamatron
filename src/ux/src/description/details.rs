@@ -18,7 +18,6 @@ use llamatron_model::pages::page::{Page, PageGroup};
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::text::window::MSG_WINDOW_MORE_TABS;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -33,7 +32,7 @@ pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; its tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
-/// the one the keys' cursor is on while the keys are on them; the marks at
+/// the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at
 /// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
 /// under the glass with the page's kind in words, where the page has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -50,6 +49,7 @@ pub struct UiDetailsDescription {
     pub cursor: Option<UiTargetId>,
     pub buttons: Vec<UiBarButton>,
     pub button_cursor: Option<Command>,
+    pub remarks: Vec<String>,
     pub table: Option<UiFieldTable>,
     pub marks: Vec<UiBarButton>,
     pub artwork: Option<PageArtwork>,
@@ -80,11 +80,12 @@ impl UiDetailsDescription {
             sections: Vec::new(),
             closing: None,
             tabs: UiTabRow::new(Vec::new()),
-            tab_box: UiTabBoxMeasure { rows: 0 },
+            tab_box: UiTabBoxMeasure { rows: 0, has_remarks: false },
             groups: Vec::new(),
             cursor: None,
             buttons: Vec::new(),
             button_cursor: None,
+            remarks: Vec::new(),
             table: None,
             marks: Vec::new(),
             artwork: None,
@@ -182,19 +183,16 @@ pub fn page_color(object: &PageObject) -> PageGroup {
     Page::of(object).stripe().group
 }
 
-/// A row of tabs as the page draws it: its labels, and the word of the marks that show more of them past
-/// either end.
+/// A row of tabs as the page draws it: its labels.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabRow {
     pub labels: Vec<UiTabLabel>,
-    pub more: String,
 }
 
 impl UiTabRow {
-    /// A row of these labels, marked More where more of them stand past an end.
     pub fn new(labels: Vec<UiTabLabel>) -> UiTabRow {
-        UiTabRow { labels, more: MSG_WINDOW_MORE_TABS.to_string() }
+        UiTabRow { labels }
     }
 }
 
@@ -214,12 +212,13 @@ pub struct UiTabLabel {
     pub name: Option<TabName>,
 }
 
-/// The rows of the longest of the tabs with the same buttons under them, so that the buttons are in one place from tab
-/// to tab.
+/// The rows of the longest of the tabs with the same buttons under them, and whether any of those tabs has remarks,
+/// whose room at the page's foot is then left on each, so that the buttons are in one place from tab to tab.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabBoxMeasure {
     pub rows: u32,
+    pub has_remarks: bool,
 }
 
 /// Columns side by side, in the style of their group, the first of them a list where the group has one, such as a
@@ -272,9 +271,8 @@ pub struct UiColumnDescription {
     pub frame: UiColumnFrame,
 }
 
-/// A column's widths in character cells: its longest label, and its widest possible value with its source, and with the
-/// marks after it where the column has lines of two fields, whose marks stand inside their values; in a header, the
-/// widest label and whole field shown now of its fields that are not their line's last.
+/// A column's widths in character cells: its longest label, and its widest possible value with its source and the marks
+/// after it; in a header, the widest label and whole field shown now of its fields that are not their line's last.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnMeasure {
@@ -396,9 +394,13 @@ impl UiFieldDescription {
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiFieldControl {
-    /// Its segments in order, each lit or not, and the cells of the widest text it can show, which its column measures.
+    /// Its lit segments, from the first of them to the one after the last, none where the two are one; the segment its
+    /// mark at zero stands before, none where its range does not run either side of zero; and the cells of the widest
+    /// text it can show, which its column measures.
     Gauge {
-        lit: Vec<bool>,
+        lit_from: u32,
+        lit_to: u32,
+        zero_at: Option<u32>,
         #[serde(skip)]
         widest_cells: u32,
     },

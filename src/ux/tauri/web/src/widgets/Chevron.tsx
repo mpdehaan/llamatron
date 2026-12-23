@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A chevron at one end of a row of whole items, shown only while the row holds more past that end, a click on it
-// moving the row by one item (scrolling.ts's scrollByChevron).
+// A chevron at one end of a row of whole items, a row of tabs or of columns, in the glass's margin beside it, shown only
+// while the row has more past that end, a click on it moving the row by one item (scrolling.ts's scrollByChevron).
 import { ICONS, Icon } from '../icons';
 
 /** An end of a row: its chevron's class and icon are its name, and its step the way a click moves. */

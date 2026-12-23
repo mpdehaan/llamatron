@@ -602,7 +602,7 @@ fn a_drag_from_an_empty_cell_of_a_drum_whose_hit_rings_out_moves_the_note_put() 
 fn span_at(window: &UiWindow, step: usize) -> usize {
     let name = roll_name(window);
     let roll = Roll::of(window.session.document.scope(), &name);
-    note_span(roll.pattern, step, roll.step_size)
+    note_span(roll.pattern, step, roll.context.step_size)
 }
 
 #[test]

@@ -6,7 +6,7 @@
 //! a speech synth says, which the set gives; each declared once here, for the instrument that holds it and for the patch the backend compiles.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::format::Format;
@@ -26,14 +26,13 @@ use crate::mixers::{FIRST_SUBMIXER, SUBMIXERS};
 const LEFTMOST_PAN: i64 = 0;
 pub const CENTER_PAN: i64 = 50;
 pub const RIGHTMOST_PAN: i64 = 100;
-const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
 /// Where an instrument stands in the stereo field, from hard left to hard right.
 pub static PAN: Setting<WholeKind> =
     Setting::new(spec::PAN, synths::MSG_PAN_LABEL, WholeKind::between(LEFTMOST_PAN, RIGHTMOST_PAN))
         .defaulting_to(CENTER_PAN)
         .error_text(errors::ERR_BAD_PAN)
-        .drawn(GAUGE)
+        .drawn(ControlKind::GAUGE)
         .formatted_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
 /// The submixer a built-in synth or FluidSynth plays into, counted from 1.
 pub static MIXER: Setting<WholeKind> = Setting::new(
@@ -43,7 +42,7 @@ pub static MIXER: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(FIRST_SUBMIXER)
 .error_text(errors::ERR_BAD_MIXER)
-.drawn(GAUGE)
+.drawn(ControlKind::GAUGE)
 .formatted_as(Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER));
 /// The MIDI note a drum plays at its own pitch, the set's drum tuning; none where the sound plays no drum.
 pub static TUNED_FROM: Setting<WholeKind> = Setting::optional(

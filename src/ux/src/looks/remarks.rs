@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Remarks, the lines a settings dialog or a settings tab shows beside its settings, drawn.
+//! Remarks, the lines a settings dialog shows beside its settings, drawn.
 
 use llamatron_drawing::drawn::Role;
 use llamatron_drawing::text::Text;
@@ -29,10 +29,4 @@ pub(crate) fn remarks_grid(remarks: &[Remark]) -> UiDrawing {
         })
         .collect();
     UiDrawing::from_lines(&lines)
-}
-
-/// A settings tab's remarks drawn, each a main line; none for a tab without remarks.
-pub(crate) fn tab_remarks(remarks: &[&str]) -> Option<UiDrawing> {
-    let main = |text: &&str| Remark::new(text.to_string(), RemarkWeight::Main);
-    (!remarks.is_empty()).then(|| remarks_grid(&remarks.iter().map(main).collect::<Vec<_>>()))
 }

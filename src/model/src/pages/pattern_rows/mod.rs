@@ -27,7 +27,8 @@ use crate::objects::ids::TrackId;
 use crate::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_of_row, slot_rows, SLOT_ROWS,
 };
-use crate::objects::pattern::notes::{self, pattern_scale, value};
+use crate::objects::pattern::notes::{self, value};
+use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::pattern::rows::{Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS};
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::Setlist;
@@ -191,7 +192,7 @@ impl<'a> PatternRows<'a> {
             song,
             pattern,
             name,
-            scale: pattern_scale(setlist, song, name),
+            scale: PlayingClips::of(setlist, name).scale(song),
             open,
             default_octave: setlist.pattern_default_octave(pattern),
             default_velocity: song.default_velocity_of(opened_track),
@@ -355,7 +356,8 @@ impl<'a> PatternRows<'a> {
     }
 
     pub fn degree_limit(&self) -> usize {
-        self.scale_size().unwrap_or_else(|| notes::degree_limit(self.setlist, self.song, self.name))
+        self.scale_size()
+            .unwrap_or_else(|| PlayingClips::of(self.setlist, self.name).degree_limit(self.song))
     }
 
     pub fn slot_is_on(&self, slot: usize, step: usize) -> bool {

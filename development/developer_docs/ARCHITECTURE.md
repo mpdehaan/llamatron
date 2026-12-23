@@ -212,7 +212,7 @@ flowchart TD
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `song_mixers`, `synth` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender, the MIDI input reader and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `key_message`, `midi_input`, `mixers`, `protocol`, `sender` |
 | model | `src/model/` | llamatron's model: everything that exists and every operation on it, the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
-| drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `pattern`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
+| drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `clip_picture`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `pattern`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
 | engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `entries`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `loudness`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_type`, `subgenre`, `touch`, `traits`, `verse_tune`, `writing` |
@@ -390,12 +390,21 @@ not a key.
 The LCD display is backlit, with its own ink and faint scanlines. The page's
 display, the bar above it with the path and the status, the sidebar's list and
 heading, the filter box and the clock are displays. Everything on a display is
-drawn as characters of one text screen in the display's own colors. Tabs, a page's buttons, a dialog's buttons, a
-dropdown and a dialog are boxes of that screen, drawn flat. A dropdown opens
+drawn in the display's own ink and tints, its scanlines showing through all of
+it: labels and headings in the label font, values and lists in the number font.
+Tabs, a box of settings, a clip, a page's buttons, a dialog's buttons, a
+dropdown and a dialog are flat boxes with square corners, one outline and at
+most one small shadow. A dropdown opens
 touching the field it opened from. A dialog has no button of its own in its
 corner and closes by ESC or by its own buttons. A display holds no raised
-button, texture, shadow, smooth panel or dimming. Each display keeps its
-rounded corners.
+button, smooth panel or dimming. Each display has rounded corners.
+
+A clip on Arrange shows a picture of its pattern
+(`src/drawing/src/clip_picture.rs`), one shape whatever the number of notes. The
+window sends each pattern's picture once, and again only when the pattern's
+notes change. While the song plays, the page asks for the lights once a frame
+and writes only what changed since the last frame
+(`src/ux/tauri/web/src/lights.ts`).
 
 ### Foundations
 

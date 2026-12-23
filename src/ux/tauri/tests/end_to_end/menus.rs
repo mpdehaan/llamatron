@@ -6,6 +6,8 @@
 //! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
 //! items, the system's chooser and a file dropped need a person too.
 
+use std::collections::BTreeSet;
+
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
@@ -311,22 +313,47 @@ fn a_song_of_the_longest_name_shows_whole_in_the_songs_dropdown(tour: &mut UiTou
     tour.press(&["Escape", UNDO]);
 }
 
-/// Which ends of the row of tabs have more tabs past them, and whether the row fits the glass.
+/// The tabs a row shows, whether a chevron is seen before and after them, and whether the row fits the glass.
 #[derive(Deserialize, Debug, PartialEq)]
 struct UiTabEnds {
+    tabs: Vec<String>,
     before: bool,
     after: bool,
     fits: bool,
 }
 
-/// On a track's page, its first tab chosen.
+/// The row of tabs after one click at a time on a chevron at one end, until that chevron goes.
+fn tabs_clicked_through(tour: &mut UiTour, chevrons: i32) -> Vec<UiTabEnds> {
+    let mut stops: Vec<UiTabEnds> = vec![tour.ask(&UiDoorStep::TabEnds { chevrons: 0 })];
+    let has_more = |stop: &UiTabEnds| if chevrons < 0 { stop.before } else { stop.after };
+    while stops.last().is_some_and(has_more) && stops.len() <= TRACK_TABS {
+        stops.push(tour.ask(&UiDoorStep::TabEnds { chevrons }));
+    }
+    stops
+}
+
+/// On a track's page, its first tab chosen: a click on the chevron after the tabs shows the next tab, until the last
+/// is shown and that chevron goes, one before the tabs seen from the first click on; and a click on that one shows
+/// the tab before, back to the first.
 pub(crate) fn tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(
     tour: &mut UiTour,
 ) {
-    let first: UiTabEnds = tour.ask(&UiDoorStep::TabEnds { chevrons: 0 });
-    let at_first = UiTabEnds { before: false, after: true, fits: true };
-    tour.expect(first == at_first, format!("the row of tabs at its first: {first:?}"));
-    let last: UiTabEnds = tour.ask(&UiDoorStep::TabEnds { chevrons: TRACK_TABS });
-    let at_last = UiTabEnds { before: true, after: false, fits: true };
-    tour.expect(last == at_last, format!("the row of tabs at its last: {last:?}"));
+    let forward = tabs_clicked_through(tour, 1);
+    let is_in_order = forward.iter().enumerate().all(|(clicks, stop)| {
+        stop.fits
+            && stop.before == (clicks > 0)
+            && stop.after == (clicks + 1 < forward.len())
+            && (clicks == 0 || forward[clicks - 1].tabs.get(1) == stop.tabs.first())
+    });
+    let seen: BTreeSet<&String> = forward.iter().flat_map(|stop| &stop.tabs).collect();
+    let has_both = forward.iter().any(|stop| stop.before && stop.after);
+    tour.expect(
+        is_in_order && has_both && seen.len() == TRACK_TABS,
+        format!("the chevron after the tabs shows them one by one: {forward:?}"),
+    );
+    let back = tabs_clicked_through(tour, -1);
+    tour.expect(
+        back.last() == forward.first(),
+        format!("the chevron before the tabs brings the first back: {back:?}"),
+    );
 }

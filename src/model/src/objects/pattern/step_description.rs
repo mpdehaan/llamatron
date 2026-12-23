@@ -93,7 +93,7 @@ fn sound_text(roll: &Roll<'_>, song: &Song, step: usize) -> String {
 fn gate_text(roll: &Roll<'_>, step: usize) -> String {
     let gate_now = value(roll.pattern, PatternRowWords::GATE, step)
         .and_then(|gate| written_length(gate, Rational::whole(i128::from(MAX_GATE))).ok())
-        .unwrap_or(roll.step_size);
+        .unwrap_or(roll.context.step_size);
     let dot = value(roll.pattern, PatternRowWords::DOT, step)
         .and_then(Data::as_str)
         .and_then(StepDot::from_word)
@@ -115,7 +115,7 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         value(roll.pattern, PatternRowWords::ACCIDENTAL, step).and_then(Data::as_str).unwrap_or("");
     let octave = value(roll.pattern, PatternRowWords::OCTAVE, step)
         .and_then(Data::as_i64)
-        .unwrap_or(roll.default_octave);
+        .unwrap_or(roll.context.default_octave);
     let setlist = roll.setlist;
     if roll.pattern.is_drum() {
         let name = letter_name(degree, accidental);

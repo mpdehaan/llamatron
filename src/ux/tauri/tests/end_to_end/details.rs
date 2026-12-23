@@ -22,7 +22,10 @@ use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{DOUBLE_CLICK, DOWN, ENTER, INSTRUMENT_PAGE, LEFT, RIGHT, UNDO, UP};
+use crate::constants::{
+    DOUBLE_CLICK, DOWN, ENTER, INSTRUMENT_PAGE, LARGER_TYPE, LEFT, RIGHT, SMALLER_TYPE,
+    STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
+};
 use crate::dialog_tabs::problems_of_rule;
 use crate::lists::{cursor_after, UiSidebarShown};
 use crate::tour::UiTour;
@@ -44,9 +47,6 @@ const PAST_THE_EDGE: &str = "Shorten step";
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last, in the row its first field stands in.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
-/// Steps of the glass's type from its first size to its largest, which makes a track's tallest tab taller than its
-/// glass in the window's least size, the window never shorter.
-const STEPS_TO_THE_LARGEST_TYPE: usize = 5;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
 const GAUGE: &str = "Loudness";
@@ -60,9 +60,7 @@ const DESCRIPTION: &str = "Description";
 const JOINED_LETTERS: &str = "Off, flat fifths";
 /// A switch on a track's page's first tab.
 const SWITCH: &str = "Mute";
-/// The keys that make the glass's type a size larger and smaller, and ESC, by the web engine's names.
-const LARGER_TYPE: &str = "Control+=";
-const SMALLER_TYPE: &str = "Control+-";
+/// ESC, by the web engine's name.
 const ESCAPE_KEY: &str = "Escape";
 /// The layout rule that every key of the legend shows whole, by the start of its problems.
 const LEGEND_WHOLE_RULE: &str = "35:";

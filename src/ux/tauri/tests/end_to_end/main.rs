@@ -13,6 +13,8 @@ mod common;
 #[cfg(test)]
 mod arrange;
 #[cfg(test)]
+mod arrange_in_use;
+#[cfg(test)]
 mod boot;
 mod constants;
 use constants::DESCRIBE_CALL;
@@ -98,7 +100,7 @@ const NOT_BUILT_IN_TEST_RUNTIME: &str = "not implemented";
 #[cfg(test)]
 pub fn test_arrange() -> UiArrangeDescription {
     match test_window().description().page {
-        Some(UiPageDescription::Arrange(arrange)) => arrange,
+        Some(UiPageDescription::Arrange(arrange)) => *arrange,
         _ => panic!("the window starts on Arrange"),
     }
 }
@@ -286,7 +288,7 @@ pub enum UiDoorStep {
     PointerLeaves,
     Dropdowns,
     Arrows,
-    TabEnds { chevrons: u32 },
+    TabEnds { chevrons: i32 },
     Picture { path: PathBuf },
     Size { width: u32, height: u32 },
     PressInSidebar { text: String },
@@ -326,6 +328,9 @@ pub enum UiDoorStep {
     Status,
     Path,
     DropFile { path: PathBuf },
+    BoxesShown,
+    BoxesChanged { keys: Vec<String>, frames: u32 },
+    HoldPlace { target: UiTargetId },
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

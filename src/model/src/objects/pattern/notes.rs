@@ -15,24 +15,20 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use crate::file::constants::file_format::{
-    Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
-};
+use crate::file::constants::file_format::{Accidental, PatternRowWords, PATTERN_ROWS};
 use crate::fundamentals::chord_text::{key_letter, ChordScale};
 use crate::objects::choices::step_dot::StepDot;
-use crate::objects::clip::{self, ClipSlot};
-use crate::objects::ids::{ClipId, TrackId};
+use crate::objects::clip::ClipSlot;
+use crate::objects::ids::ClipId;
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
 use crate::objects::pattern::gate_dots::{dotted_gate, gate_lasting};
+use crate::objects::pattern::playing_clips::{clip_scale, PlayingClips};
 use crate::objects::pattern::rows::MAX_GATE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{KIND, ROOT};
-use crate::objects::scene::Scene;
-use crate::objects::setlist::uses::clip_slots_naming;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::objects::track;
 use crate::values::note::semitones_above_c;
 use crate::values::scale::ScaleType;
 
@@ -146,11 +142,6 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
     names
 }
 
-/// The scale a clip plays in: its own, else its scene's, else its song's; none where none of them names one.
-fn clip_scale(song: &Song, scene: &Scene, clip: &ClipSlot) -> Option<String> {
-    clip.own(&clip::SCALE).or_else(|| scene.scale_in(song))
-}
-
 /// The scale a clip of a song plays a pattern in; none where the song has no such clip or it does not play the pattern.
 fn opened_clip_scale(song: &Song, name: &str, opened: ClipId) -> Option<String> {
     let scene = song.scenes().get(song.scene_index(opened.scene)?)?;
@@ -158,19 +149,8 @@ fn opened_clip_scale(song: &Song, name: &str, opened: ClipId) -> Option<String> 
     clip_scale(song, scene, clip)
 }
 
-pub(crate) fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
-    let mut names = Vec::new();
-    for song_name in setlist.song_names() {
-        let Some(song) = setlist.song(song_name) else {
-            continue;
-        };
-        names.extend(scales_in_song(song, name));
-    }
-    names
-}
-
 /// The scale an instrument's preview plays in: its own, or the hidden chromatic scale on C, or none for drums.
-fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
+pub(super) fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
     let held = setlist.instrument(instrument);
     let preview = held.and_then(Instrument::preview);
     if preview.is_some_and(Pattern::is_drum) {
@@ -182,22 +162,9 @@ fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
     vec![previews::PREVIEW_SCALE_KEY.to_string()]
 }
 
+/// The scales a pattern plays in, each once.
 pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<String> {
-    if let Some(instrument) = previews::preview_instrument(name) {
-        return scales_of_preview(setlist, instrument);
-    }
-    let names = if clip_slots_naming(setlist, SetSectionWords::PATTERNS, name).is_empty() {
-        song.own(&song::SCALE).into_iter().collect()
-    } else {
-        scales_for_pattern(setlist, name)
-    };
-    let mut unique: Vec<String> = Vec::new();
-    for scale in names {
-        if !unique.contains(&scale) {
-            unique.push(scale);
-        }
-    }
-    unique
+    PlayingClips::of(setlist, name).unique_scales(song)
 }
 
 /// The scale a pattern's chords are spelled in: the first it plays in; None where it plays in none.
@@ -220,11 +187,6 @@ pub fn played_scale(
         .or_else(|| scales_in_song(song, name).into_iter().next())
         .or_else(|| song.own(&song::SCALE))?;
     setlist.named_scale(&scale)?.chord_scale()
-}
-
-pub fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<String> {
-    let scales = scales_of_pattern(setlist, song, name);
-    (scales.len() == 1).then(|| scales[0].clone())
 }
 
 pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
@@ -259,33 +221,7 @@ pub fn scale_root(setlist: &Setlist, name: &str) -> String {
     }
 }
 
-pub fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
-    let mut names: Vec<String> = song.own(&song::SCALE).into_iter().collect();
-    names.extend(scales_for_pattern(setlist, name));
-    names
-        .iter()
-        .map(|scale| scale_half_steps(setlist, scale).len())
-        .max()
-        .unwrap_or(DEGREE_LIMIT_WITHOUT_A_SCALE)
-}
-
 pub(crate) const DEGREE_LIMIT_WITHOUT_A_SCALE: usize = 7;
-
-pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)> {
-    let mut plays: Vec<(String, TrackId)> =
-        clip_slots_naming(setlist, SetSectionWords::PATTERNS, name)
-            .into_iter()
-            .map(|(song, _, track)| (song, track))
-            .collect();
-    plays.sort();
-    plays.dedup();
-    if plays.len() != 1 {
-        return None;
-    }
-    let (song, track) = &plays[0];
-    let track = setlist.song(song)?.track(*track)?;
-    Some((track.get(&track::LOWEST_OCTAVE), track.get(&track::HIGHEST_OCTAVE)))
-}
 
 /// The rows a placed note's pitch is written to.
 const PLACED_ROWS: [&str; 3] =

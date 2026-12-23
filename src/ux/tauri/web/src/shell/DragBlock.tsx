@@ -1,0 +1,176 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The block on the pointer while a drag is under way, one for every drag, Arrange's and the sidebar's (3356 A), the
+// size of what is dragged: a copy of the box of Arrange it came from; a clip of Arrange for an item of the sidebar's,
+// its icon where a clip's play sign stands, its name and a pattern's picture; or a box of the icon and the name, as
+// large as the row or the block it came from. It is made once, as the drag starts, and then only moved. The glass shows
+// through it, so that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer
+// is what lies under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
+import { memo } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { CURSOR } from '../classNames';
+import {
+  type ClipPicture as Picture,
+  type Icon as IconName,
+  type UiDragDescription,
+  type UiDragLook,
+  UiDragLookKinds,
+  type UiTargetId,
+} from '../generated/descriptions';
+import { ICON_DRAWINGS, Icon } from '../icons';
+import { ClipPicture } from '../widgets/ClipPicture';
+import { DRAG_FROM } from '../widgets/dragMarks';
+
+/** The root's attribute while a drag can land nowhere under the pointer, which shows the pointer that says so. */
+export const CANNOT_LAND = 'data-cannot-land';
+/** The block's class. */
+export const DRAG_BLOCK = 'drag-block';
+/** The boxes of Arrange's grid, and one of its clips' places, whose size a clip on the pointer takes. */
+const ARRANGE_BOXES = '.arrange-frame > .arrange-grid > *';
+export const CLIP_PLACE = '.arrange-frame > .arrange-grid > .clip-cell:not(.add, .add-row)';
+/** What a copy of a box leaves behind: the marks of the cursor, of the drag and of its column's place on the grid; and
+ * the attributes by which the page finds the box itself. */
+const LEFT_BEHIND = [CURSOR, DRAG_FROM, 'drums-start', 'before-drums'];
+const FOUND_BY = ['data-target', 'data-light'];
+
+const HALF = 0.5;
+
+/** A place in the window, in pixels from its upper left. */
+type Place = { x: number; y: number };
+
+/** Where the press a drag may come from began, where the pointer stands now, and how far into the block it stands. */
+let pressed: Place = { x: 0, y: 0 };
+let pointer: Place = pressed;
+let intoBlock: Place = pressed;
+
+function placeOf(event: PointerEvent): Place {
+  return { x: event.clientX, y: event.clientY };
+}
+
+/** The block stood at the pointer, moved by the compositor alone. */
+function standAtPointer(block: HTMLElement): void {
+  block.style.transform = `translate(${pointer.x - intoBlock.x}px, ${pointer.y - intoBlock.y}px)`;
+}
+
+/** The place of a press, which a drag's block is first drawn at. */
+export function startAtPointer(event: PointerEvent): void {
+  pressed = placeOf(event);
+  pointer = pressed;
+}
+
+/** The block of a drag, where one is drawn, moved to the pointer's place in the window. */
+export function followPointer(event: PointerEvent): void {
+  pointer = placeOf(event);
+  const block = document.querySelector<HTMLElement>(`.${DRAG_BLOCK}`);
+  if (block) {
+    standAtPointer(block);
+  }
+}
+
+/** The thing on the window of a target: the box of Arrange's grid where one has it, the box around an effect's field,
+ * else the thing itself. */
+function draggedThing(target: UiTargetId | null): HTMLElement | null {
+  const found = [...document.querySelectorAll<HTMLElement>(`[data-target="${target}"]`)];
+  const box = found.find((each) => each.matches(ARRANGE_BOXES));
+  const last = found.at(-1);
+  return box ?? last?.closest<HTMLElement>('.column-box, .column') ?? last ?? null;
+}
+
+/** A copy of a box of Arrange as it looks, with nothing the page would find the box by. */
+function copyOf(box: HTMLElement): HTMLElement {
+  const copy = box.cloneNode(true) as HTMLElement;
+  [copy, ...copy.querySelectorAll<HTMLElement>('*')].forEach((part) => {
+    part.classList.remove(...LEFT_BEHIND);
+    FOUND_BY.forEach((attribute) => {
+      part.removeAttribute(attribute);
+    });
+  });
+  return copy;
+}
+
+/** The block's size and what of it stands at the pointer: as large as what it was made from and pressed where that was;
+ * or as large as a clip of Arrange, its middle at the pointer. */
+function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTargetId | null): void {
+  const isClip = look === UiDragLookKinds.AsAClip;
+  const thing = isClip ? document.querySelector<HTMLElement>(CLIP_PLACE) : draggedThing(from);
+  if (thing) {
+    const { left, top, width, height } = thing.getBoundingClientRect();
+    Object.assign(block.style, { width: `${width}px`, height: `${height}px` });
+    intoBlock = { x: pressed.x - left, y: pressed.y - top };
+  }
+  if (isClip) {
+    intoBlock = { x: block.offsetWidth * HALF, y: block.offsetHeight * HALF };
+  }
+  if (thing && look === UiDragLookKinds.AsItsBox) {
+    block.replaceChildren(copyOf(thing));
+  }
+  standAtPointer(block);
+}
+
+/** What the block shows: a clip's parts, or its icon and its name; nothing where it is a copy. */
+function BlockLook({ look, icon, name, picture }: Pick<Shown, 'look' | 'icon' | 'name' | 'picture'>) {
+  const drawing = icon && <Icon icon={ICON_DRAWINGS[icon]} />;
+  switch (look) {
+    case UiDragLookKinds.AsItsBox:
+      return null;
+    case UiDragLookKinds.AsAClip:
+      return (
+        <div class="clip-cell playable">
+          <span class="play-button">{drawing}</span>
+          <span class="line">
+            <span class="name">{name}</span>
+          </span>
+          {picture && <ClipPicture picture={picture} />}
+        </div>
+      );
+    case UiDragLookKinds.Named:
+      return (
+        <div class="named">
+          {drawing}
+          <span class="name">{name}</span>
+        </div>
+      );
+  }
+}
+
+type Shown = {
+  look: UiDragLook['kind'];
+  icon: IconName | null;
+  name: string;
+  picture: Picture | null;
+  from: UiTargetId | null;
+};
+
+/** The block, drawn once for a drag, whose steps change where it would land alone. */
+const Block = memo(({ from, ...shown }: Shown) => {
+  const box = useRef<HTMLDivElement>(null);
+  const { look } = shown;
+  useLayoutEffect(() => {
+    if (box.current) {
+      placeBlock(box.current, look, from);
+    }
+  }, [look, from]);
+  return (
+    <div class={`${DRAG_BLOCK} arrange-grid`} ref={box}>
+      <BlockLook {...shown} />
+    </div>
+  );
+});
+
+/** The drag under way, and the pictures of the patterns Arrange's clips show, by the patterns' names. */
+type UiDragShown = { drag: UiDragDescription | null; pictures: Record<string, Picture> };
+
+export function DragBlock({ drag, pictures }: UiDragShown) {
+  const cannotLand = drag !== null && drag.landing === null;
+  useEffect(() => {
+    document.documentElement.toggleAttribute(CANNOT_LAND, cannotLand);
+  }, [cannotLand]);
+  if (!drag) {
+    return null;
+  }
+  const { look, icon, name, from } = drag;
+  const pattern = look.kind === UiDragLookKinds.AsAClip ? look.picture : null;
+  const picture = pattern === null ? null : (pictures[pattern] ?? null);
+  return <Block look={look.kind} icon={icon} name={name} picture={picture} from={from} />;
+}

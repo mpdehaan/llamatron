@@ -7,7 +7,7 @@ mod settings;
 mod sound;
 pub(crate) mod text;
 
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -33,7 +33,7 @@ pub(crate) static START_LEVEL: Setting<WholeKind> = declared::bounded(
 .defaulting_to(LOUDEST_LEVEL);
 pub(crate) static LEVEL_PACE: Setting<WholeKind> =
     Setting::new(spec::LEVEL_PACE, text::MSG_LEVEL_PACE, WholeKind::between(0, SLOWEST_PACE))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(
             Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)),
         );

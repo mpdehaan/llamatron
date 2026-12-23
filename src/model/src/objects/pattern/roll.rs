@@ -17,14 +17,14 @@ use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::fundamentals::chord_text::ChordScale;
-use crate::objects::instrument::listened_instrument::listened_instrument;
+use crate::objects::instrument::listened_instrument::{listened_among, listened_instrument};
 use crate::objects::pattern::chord_tones::{
     chord_tones, step_scale, tone_half_steps, SpelledDegreeTuple,
 };
 use crate::objects::pattern::notes::{
-    self, covering_notes, letter_name, pattern_octave_range, pattern_scale, scale_half_steps,
-    scale_root, value, StepNote,
+    self, covering_notes, letter_name, scale_half_steps, scale_root, value, StepNote,
 };
+use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::pattern::roll_notes::{RollNote, RollNotes};
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
@@ -50,21 +50,31 @@ enum RollPitches {
     HalfSteps,
 }
 
-/// A pattern as the piano roll shows it: its rows in every octave, the notes drawn on them, the step whose note is the
-/// last to start by each step, and whether its notes sound for as long as they last.
-pub struct Roll<'a> {
-    pub setlist: &'a Setlist,
-    pub pattern: &'a Pattern,
+/// What a piano roll reads of the set around its pattern: what its rows stand for, how long a step is, the octaves its
+/// notes are in, and whether they sound for as long as they last. A pattern draws the same notes wherever this is the
+/// same.
+#[derive(Clone, PartialEq)]
+pub struct RollContext {
     pitches: RollPitches,
+    /// The scale of its rows, as chords are spelled in it, worked out once for every step.
+    chord_scale: Option<ChordScale>,
     size: i64,
     pub per_octave: i64,
     scale_steps: Vec<i64>,
     pub step_size: Rational,
-    pub covering: BTreeMap<usize, usize>,
-    drawn_notes: RollNotes,
     pub default_octave: i64,
     octaves: Option<(i64, i64)>,
     plays_lengths: bool,
+}
+
+/// A pattern as the piano roll shows it: its rows in every octave, the notes drawn on them, and the step whose note is
+/// the last to start by each step.
+pub struct Roll<'a> {
+    pub setlist: &'a Setlist,
+    pub pattern: &'a Pattern,
+    pub context: RollContext,
+    pub covering: BTreeMap<usize, usize>,
+    drawn_notes: RollNotes,
 }
 
 /// Whether the instrument Listen plays a pattern through sounds a note of it for as long as the note lasts, so that the
@@ -73,17 +83,12 @@ pub fn plays_lengths(scope: ReadScope<'_>, name: &str) -> bool {
     listened_instrument(scope, name, None).plays_lengths(scope.setlist())
 }
 
-impl<'a> Roll<'a> {
-    /// The pattern of a name as the piano roll shows it, in the song of a scope.
-    pub fn of(scope: ReadScope<'a>, name: &str) -> Roll<'a> {
+impl RollContext {
+    /// What the roll of a pattern reads around it in the song of a scope, the clips that play it given.
+    pub fn of(scope: ReadScope<'_>, clips: &PlayingClips<'_>, pattern: &Pattern) -> RollContext {
         let setlist = scope.setlist();
         let song = scope.song();
-        #[expect(
-            clippy::expect_used,
-            reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
-        )]
-        let pattern = setlist.pattern(name).expect("the editor's pattern is in the set");
-        let pitches = match pattern_scale(setlist, song, name) {
+        let pitches = match clips.scale(song) {
             _ if pattern.is_drum() => RollPitches::HalfSteps,
             Some(scale) => RollPitches::Scale(scale),
             None => RollPitches::Degrees,
@@ -92,39 +97,60 @@ impl<'a> Roll<'a> {
             RollPitches::Scale(scale) => scale_half_steps(setlist, scale),
             RollPitches::HalfSteps => (0..HALF_STEPS_PER_OCTAVE).collect(),
             RollPitches::Degrees => {
-                let size = notes::degree_limit(setlist, song, name).max(DIATONIC_NOTES);
+                let size = clips.degree_limit(song).max(DIATONIC_NOTES);
                 (0..size as i64).collect()
             }
+        };
+        let chord_scale = match &pitches {
+            RollPitches::Scale(scale) => {
+                setlist.named_scale(scale).and_then(NamedScale::chord_scale)
+            }
+            RollPitches::Degrees | RollPitches::HalfSteps => None,
         };
         let size = scale_steps.len() as i64;
         let per_octave = if pitches == RollPitches::Degrees { size } else { HALF_STEPS_PER_OCTAVE };
         let step_size = setlist.pattern_step_size(pattern);
-        let plays_lengths = plays_lengths(scope, name);
-        let covering = match plays_lengths {
-            true => covering_notes(pattern, step_size),
-            false => notes::note_steps(pattern).into_iter().map(|start| (start, start)).collect(),
-        };
-        let mut roll = Roll {
-            setlist,
-            pattern,
+        RollContext {
             pitches,
+            chord_scale,
             size,
             per_octave,
             scale_steps,
             step_size,
-            covering,
-            drawn_notes: RollNotes::default(),
             default_octave: setlist.pattern_default_octave(pattern),
-            octaves: pattern_octave_range(setlist, name),
-            plays_lengths,
+            octaves: clips.octave_range(),
+            plays_lengths: listened_among(scope, clips, None).plays_lengths(setlist),
+        }
+    }
+}
+
+impl<'a> Roll<'a> {
+    /// The pattern of a name as the piano roll shows it, in the song of a scope.
+    pub fn of(scope: ReadScope<'a>, name: &str) -> Roll<'a> {
+        #[expect(
+            clippy::expect_used,
+            reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
+        )]
+        let pattern = scope.setlist().pattern(name).expect("the editor's pattern is in the set");
+        let clips = PlayingClips::of(scope.setlist(), name);
+        Roll::within(scope.setlist(), pattern, RollContext::of(scope, &clips, pattern))
+    }
+
+    /// A pattern as the piano roll shows it within what the set around it gives.
+    pub fn within(setlist: &'a Setlist, pattern: &'a Pattern, context: RollContext) -> Roll<'a> {
+        let covering = match context.plays_lengths {
+            true => covering_notes(pattern, context.step_size),
+            false => notes::note_steps(pattern).into_iter().map(|start| (start, start)).collect(),
         };
+        let drawn_notes = RollNotes::default();
+        let mut roll = Roll { setlist, pattern, context, covering, drawn_notes };
         roll.drawn_notes = roll.notes_on_rows(|start| roll.steps_drawn(start));
         roll
     }
 
     /// The scale the pattern plays in, where its rows are a scale's.
     pub fn scale(&self) -> Option<&str> {
-        match &self.pitches {
+        match &self.context.pitches {
             RollPitches::Scale(scale) => Some(scale),
             RollPitches::Degrees | RollPitches::HalfSteps => None,
         }
@@ -133,19 +159,24 @@ impl<'a> Roll<'a> {
     /// Whether the pattern's notes are chords' roots, with a chord's other notes drawn as ghosts: a melodic pattern's
     /// are, a drum's never.
     pub fn has_chords(&self) -> bool {
-        self.pitches != RollPitches::HalfSteps
+        self.context.pitches != RollPitches::HalfSteps
     }
 
     /// Whether its notes sound for as long as they last, so that the roll offers their lengths; else each is drawn one
     /// step long.
     pub fn plays_lengths(&self) -> bool {
-        self.plays_lengths
+        self.context.plays_lengths
     }
 
     /// Whether a note's sharp or flat is marked on its first cell: where the rows are degrees, none of them a half step
     /// between two.
     pub fn is_accidental_marked(&self) -> bool {
-        self.pitches == RollPitches::Degrees
+        self.context.pitches == RollPitches::Degrees
+    }
+
+    /// Every note drawn, a chord's other notes too, row by row from the lowest, each row's in the order they start.
+    pub fn notes(&self) -> impl Iterator<Item = &RollNote> {
+        self.drawn_notes.iter()
     }
 
     /// The note drawn on a row in a step, a chord's other notes too: the one of the row's pitch that sounds then.
@@ -168,8 +199,11 @@ impl<'a> Roll<'a> {
     /// How many steps the note that starts on a step is drawn over, where its pitch does not start again sooner: as many
     /// as its step says, or one where its length is not heard.
     fn steps_drawn(&self, start: usize) -> Rational {
-        match self.plays_lengths {
-            true => notes::note_length(self.pattern, start, self.step_size) / self.step_size,
+        match self.context.plays_lengths {
+            true => {
+                notes::note_length(self.pattern, start, self.context.step_size)
+                    / self.context.step_size
+            }
             false => Rational::whole(1),
         }
     }
@@ -202,15 +236,14 @@ impl<'a> Roll<'a> {
     /// The scale the notes of a step of the pattern, as it stands or stood, are of: the one it borrows, else the
     /// pattern's; none where the rows are no scale's.
     fn scale_of_step(&self, pattern: &Pattern, step: usize) -> Option<ChordScale> {
-        let scale = self.scale().and_then(|name| self.setlist.named_scale(name));
-        step_scale(pattern, step, scale.and_then(NamedScale::chord_scale).as_ref())
+        step_scale(pattern, step, self.context.chord_scale.as_ref())
     }
 
     /// The row of a note spelled in its step's scale, or in degrees where the pattern plays in no scale.
     fn tone_pitch(&self, tone: &SpelledDegreeTuple, scale: Option<&ChordScale>) -> i64 {
         match scale {
             Some(scale) => tone_half_steps(tone, scale),
-            None => tone.1 * self.per_octave + tone.0 - MIN_DEGREE,
+            None => tone.1 * self.context.per_octave + tone.0 - MIN_DEGREE,
         }
     }
 
@@ -233,9 +266,11 @@ impl<'a> Roll<'a> {
     /// The highest row: the top of the highest octave, or on a drum's the highest MIDI note, the highest its Note row
     /// writes.
     fn highest_pitch(&self) -> i64 {
-        match self.pitches {
+        match self.context.pitches {
             RollPitches::HalfSteps => MAX_MIDI_NUMBER,
-            RollPitches::Scale(_) | RollPitches::Degrees => (MAX_OCTAVE + 1) * self.per_octave - 1,
+            RollPitches::Scale(_) | RollPitches::Degrees => {
+                (MAX_OCTAVE + 1) * self.context.per_octave - 1
+            }
         }
     }
 
@@ -252,7 +287,7 @@ impl<'a> Roll<'a> {
     fn step_octave(&self, step: usize) -> i64 {
         value(self.pattern, PatternRowWords::OCTAVE, step)
             .and_then(Data::as_whole)
-            .map_or(self.default_octave, |whole| whole as i64)
+            .map_or(self.context.default_octave, |whole| whole as i64)
     }
 
     pub fn grabs(&self, step: usize) -> bool {
@@ -260,7 +295,7 @@ impl<'a> Roll<'a> {
     }
 
     pub fn pitch_of(&self, step: usize) -> Option<i64> {
-        if self.pitches == RollPitches::HalfSteps {
+        if self.context.pitches == RollPitches::HalfSteps {
             return self.letter_pitch(step);
         }
         let degree =
@@ -290,7 +325,7 @@ impl<'a> Roll<'a> {
     }
 
     pub fn is_degree(&self, pitch: i64) -> bool {
-        self.scale_steps.contains(&pitch.rem_euclid(self.per_octave))
+        self.context.scale_steps.contains(&pitch.rem_euclid(self.context.per_octave))
     }
 
     /// The note drawn on a step of the pattern, as it stood before, to sound a row's pitch: a chord there goes on
@@ -298,7 +333,7 @@ impl<'a> Roll<'a> {
     pub fn drawn_note(&self, before: &Pattern, step: usize, pitch: i64) -> StepNote {
         match notes::starts_chord(before, step) {
             true => self.moved_note(before, step, pitch),
-            false => self.note_in(&self.scale_steps, pitch),
+            false => self.note_in(&self.context.scale_steps, pitch),
         }
     }
 
@@ -306,14 +341,14 @@ impl<'a> Roll<'a> {
     /// scale.
     pub fn moved_note(&self, before: &Pattern, start: usize, pitch: i64) -> StepNote {
         let scale = self.scale_of_step(before, start);
-        self.note_in(scale.as_ref().map_or(&self.scale_steps, |scale| &scale.shape), pitch)
+        self.note_in(scale.as_ref().map_or(&self.context.scale_steps, |scale| &scale.shape), pitch)
     }
 
     /// The note that sounds a row's pitch in a scale of these steps above the root.
     fn note_in(&self, scale_steps: &[i64], pitch: i64) -> StepNote {
         let (degree, octave, accidental) = self.degree_at(scale_steps, pitch);
         let degree_note = StepNote { degree: Data::whole(degree), octave, accidental };
-        match self.pitches {
+        match self.context.pitches {
             RollPitches::HalfSteps => StepNote::from_drum_key(pitch).unwrap_or(degree_note),
             RollPitches::Scale(_) | RollPitches::Degrees => degree_note,
         }
@@ -323,12 +358,12 @@ impl<'a> Roll<'a> {
     /// lowers the degree to it.
     fn degree_at(&self, scale_steps: &[i64], pitch: i64) -> (i64, i64, Option<&'static str>) {
         let (octave, within) =
-            (pitch.div_euclid(self.per_octave), pitch.rem_euclid(self.per_octave));
+            (pitch.div_euclid(self.context.per_octave), pitch.rem_euclid(self.context.per_octave));
         if let Some(place) = scale_steps.iter().position(|step| *step == within) {
             return (place as i64 + MIN_DEGREE, octave, None);
         }
         let below = scale_steps.iter().rposition(|step| *step < within).unwrap_or(0);
-        let above = scale_steps.get(below + 1).copied().unwrap_or(self.per_octave);
+        let above = scale_steps.get(below + 1).copied().unwrap_or(self.context.per_octave);
         let flats = self
             .scale()
             .is_some_and(|scale| scale_root(self.setlist, scale).ends_with(characters::FLAT_MARK));
@@ -351,8 +386,8 @@ impl<'a> Roll<'a> {
         }
         let mut pitches: BTreeSet<i64> = BTreeSet::new();
         for octave in 0..=MAX_OCTAVE {
-            for step in &self.scale_steps {
-                pitches.insert(octave * self.per_octave + step);
+            for step in &self.context.scale_steps {
+                pitches.insert(octave * self.context.per_octave + step);
             }
         }
         pitches.retain(|pitch| *pitch <= self.highest_pitch());
@@ -372,7 +407,7 @@ impl<'a> Roll<'a> {
             notes::note_steps(self.pattern)
                 .first()
                 .and_then(|step| self.pitch_of(*step))
-                .unwrap_or(self.default_octave * self.per_octave)
+                .unwrap_or(self.context.default_octave * self.context.per_octave)
         });
         snap_to_row(self.clamp_pitch(pitch), rows)
     }
@@ -380,7 +415,7 @@ impl<'a> Roll<'a> {
     /// The label of a row's pitch: its note's name, and its degree where the rows have degrees; its octave and its
     /// degree where the pattern plays in no scale.
     pub fn row_label(&self, pitch: i64) -> String {
-        let (degree, octave, accidental) = self.degree_at(&self.scale_steps, pitch);
+        let (degree, octave, accidental) = self.degree_at(&self.context.scale_steps, pitch);
         let shown =
             |name: &str, octave: i64| shown_note_name(self.setlist, Spelling { name, octave });
         let label = |note: String, degree: String| {
@@ -389,10 +424,10 @@ impl<'a> Roll<'a> {
                 &[(fill::NOTE, note.as_str().into()), (fill::DEGREE, degree.as_str().into())],
             )
         };
-        let root = match &self.pitches {
+        let root = match &self.context.pitches {
             RollPitches::Scale(scale) => scale_root(self.setlist, scale),
             RollPitches::HalfSteps => {
-                let note = self.note_in(&self.scale_steps, pitch);
+                let note = self.note_in(&self.context.scale_steps, pitch);
                 let name = letter_name(&note.degree, note.accidental.unwrap_or(""));
                 return label(shown(&name, note.octave), String::new()).trim_end().to_string();
             }
@@ -402,7 +437,7 @@ impl<'a> Roll<'a> {
             return String::new();
         };
         if accidental.is_some() {
-            let (name, sounding) = at.spelled_half_step(pitch.rem_euclid(self.per_octave));
+            let (name, sounding) = at.spelled_half_step(pitch.rem_euclid(self.context.per_octave));
             return label(shown(name, sounding), String::new()).trim_end().to_string();
         }
         let place = (degree - MIN_DEGREE) as usize;
@@ -412,10 +447,13 @@ impl<'a> Roll<'a> {
             return String::new();
         };
         let sounding = octave
-            + (spelling.midi_number() + self.scale_steps[place]).div_euclid(HALF_STEPS_PER_OCTAVE)
+            + (spelling.midi_number() + self.context.scale_steps[place])
+                .div_euclid(HALF_STEPS_PER_OCTAVE)
             - SPELLING_OCTAVE;
-        let name =
-            spelling.half_step(self.scale_steps[place]).map(|note| note.name()).unwrap_or("");
+        let name = spelling
+            .half_step(self.context.scale_steps[place])
+            .map(|note| note.name())
+            .unwrap_or("");
         label(shown(name, sounding), degree.to_string())
     }
 
@@ -440,7 +478,7 @@ impl<'a> Roll<'a> {
                     labels::MSG_ROLL_ROW_LABEL,
                     &[
                         (fill::NOTE, note.as_str().into()),
-                        (fill::DEGREE, self.size.to_string().as_str().into()),
+                        (fill::DEGREE, self.context.size.to_string().as_str().into()),
                     ],
                 )
             })
@@ -450,18 +488,19 @@ impl<'a> Roll<'a> {
     /// The rows of the octave the set plays its drums in, on a drum voice's roll; none on a melodic pattern's.
     pub fn drum_octave(&self) -> Option<Range<i64>> {
         let lowest = drums_from(self.setlist);
-        (self.pitches == RollPitches::HalfSteps).then(|| lowest..lowest + HALF_STEPS_PER_OCTAVE)
+        (self.context.pitches == RollPitches::HalfSteps)
+            .then(|| lowest..lowest + HALF_STEPS_PER_OCTAVE)
     }
 
     pub fn starts_an_octave(&self, pitch: i64) -> bool {
-        pitch.rem_euclid(self.per_octave) == 0
+        pitch.rem_euclid(self.context.per_octave) == 0
     }
 
     pub fn in_range(&self, pitch: i64) -> bool {
-        match self.octaves {
+        match self.context.octaves {
             None => true,
             Some((lowest, highest)) => {
-                (lowest..=highest).contains(&pitch.div_euclid(self.per_octave))
+                (lowest..=highest).contains(&pitch.div_euclid(self.context.per_octave))
             }
         }
     }

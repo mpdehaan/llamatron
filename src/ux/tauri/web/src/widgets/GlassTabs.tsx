@@ -5,17 +5,13 @@
 // with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs that do
 // not fit the glass never wrap: the row shows the run of whole tabs that fits, as a column group shows its columns,
 // each other tab hidden whole, never cut at either end, the tab under the cursor or else the chosen one kept in the run,
-// with a mark on the line under the row at each end that has more tabs past it, the row's word for more with the
-// forward icon after it at the right and the backward icon before it at the left, in the glass's ink, a click on it
-// showing the next tab that way (answers 1112, 2714, 3303 A).
+// with a chevron beside the row at each end that has tabs past it, a click on it showing the next tab that way.
 import { CURSOR } from '../classNames';
 import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';
-import { Icon, ICONS, ICON_DRAWINGS } from '../icons';
+import { Icon, ICON_DRAWINGS } from '../icons';
+import { Chevron } from './Chevron';
 import { TAB_ROW, useFittedRow } from './scrolling';
 import { Toggle } from './Toggle';
-
-/** The one blank cell between a mark's word and its icon. */
-const BLANK_CELL = ' ';
 
 function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
   const marks = { chosen: tab.is_chosen, 'group-start': tab.is_group_start, [CURSOR]: tab.target === cursor };
@@ -29,10 +25,7 @@ export function GlassTabs({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId
   const row = useFittedRow<HTMLElement>(() => shown, tabs);
   return (
     <div class={`${TAB_ROW} tabs-row`}>
-      <span class="chevron before" data-scroll-run="-1">
-        <Icon icon={ICONS.moreBefore} />
-        {`${BLANK_CELL}${tabs.more}`}
-      </span>
+      <Chevron end="before" />
       <nav class="tabs" ref={row}>
         {labels.map((tab) => {
           return (
@@ -44,10 +37,7 @@ export function GlassTabs({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId
           );
         })}
       </nav>
-      <span class="chevron after" data-scroll-run="1">
-        {`${tabs.more}${BLANK_CELL}`}
-        <Icon icon={ICONS.moreAfter} />
-      </span>
+      <Chevron end="after" />
     </div>
   );
 }

@@ -22,6 +22,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -38,8 +39,9 @@ use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
 use crate::file::constants::file_format::InstrumentWords;
-use crate::objects::choices::sound_engine::SoundEngine;
+use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::ids::TrackId;
+use crate::objects::instrument::gm_sounds::gm_sound_name;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
 use crate::objects::instrument::previews::{spoken_preview, starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
@@ -50,7 +52,7 @@ pub use crate::objects::instrument::settings::{
 use crate::objects::instrument::sound::Sound;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
-use crate::objects::setlist::shown::drum_key;
+use crate::objects::setlist::shown::{drum_key, named_in};
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
 
@@ -377,6 +379,24 @@ impl Instrument {
         }
         let engine = Sound::of(self).part_type(spec::OSCILLATORS);
         oscillators::plays(&engine).plays_lengths()
+    }
+
+    /// What a track of a kind plays, as its header on Arrange names it: a built-in synth's oscillators, the General
+    /// MIDI sound a melodic track plays, the MIDI device; else what makes its sound, as its Engine names it.
+    pub fn shown_name(&self, track: TrackType) -> String {
+        let engine = self.get(&SOUND_ENGINE);
+        let own = match engine {
+            SoundEngine::Synth => {
+                let kind = Sound::of(self).part_type(spec::OSCILLATORS);
+                Some(oscillators::shown_name(&kind).to_string())
+            }
+            SoundEngine::Fluidsynth if !track.is_drum() => {
+                self.own(&GM_SOUND).map(|sound| gm_sound_name(sound).to_string())
+            }
+            SoundEngine::Midi => self.own(&DEVICE),
+            SoundEngine::Off | SoundEngine::Fluidsynth | SoundEngine::OtherTrack => None,
+        };
+        own.unwrap_or_else(|| named_in(SOUND_ENGINE_NAMES, engine.word()))
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.

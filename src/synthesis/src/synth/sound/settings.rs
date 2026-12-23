@@ -6,7 +6,7 @@
 
 use std::ops::RangeInclusive;
 
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -72,7 +72,7 @@ impl ClosedSet for FilterSharing {
 /// How loud it plays, stepped a percent at a time.
 pub static VOLUME: Setting<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, MAX_VOLUME_PERCENT), Unit::Percent)
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .defaulting_to(STARTING_VOLUME);
 /// Whether the glides of its track's steps play.
 pub static GLIDES: Setting<FlagKind> =

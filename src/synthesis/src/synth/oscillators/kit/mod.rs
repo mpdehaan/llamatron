@@ -9,7 +9,7 @@ mod settings;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -43,8 +43,7 @@ pub(crate) static NAME: Setting<TypedTextKind> =
     Setting::optional(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
 /// How loud a voice is, in percent, stepping by one.
 pub static LEVEL: Setting<WholeKind> =
-    declared::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL)
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)));
+    declared::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL).drawn(ControlKind::GAUGE);
 pub static PAN: Setting<WholeKind> =
     declared::bounded(KitVoiceWords::PAN, text::MSG_PAN, (-MOST_PAN, MOST_PAN), text::MSG_PAN_UNIT);
 /// The note that plays a voice, shown with its name; written whenever it is set, since each voice answers a note of its

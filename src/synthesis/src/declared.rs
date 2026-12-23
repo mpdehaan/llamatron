@@ -22,7 +22,7 @@ const HUNDREDTHS: i64 = 100;
 /// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown with the hertz it gives there.
 pub(crate) const fn lfo_rate(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, FULL_PERCENT))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(
             Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
                 .measured(fill::HERTZ, ReadoutKind::Hertz),
@@ -59,7 +59,7 @@ pub(crate) const fn bounded(
     unit: &'static str,
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(lowest, highest))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(Format::filled(unit, fill::NUMBER))
 }
 
@@ -92,7 +92,7 @@ pub(crate) const fn shelf(
         if steps_a_decibel == 1 { synths::MSG_DB_SHOWN } else { synths::MSG_TENTHS_DB_SHOWN };
     let steps = most * steps_a_decibel;
     Setting::new(name, label, WholeKind::between(-steps, steps))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(
             Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign(),
         )
@@ -107,7 +107,7 @@ pub(crate) const fn hundredths(
     unit: &'static str,
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(-most, most))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(Format::filled(unit, fill::NUMBER).divided_by(HUNDREDTHS))
 }
 
@@ -119,7 +119,7 @@ pub(crate) const fn zoned(
     zones: &'static [Zone],
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, highest))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .formatted_as(Format::zoned(zones, fill::NUMBER))
 }
 

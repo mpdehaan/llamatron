@@ -8,6 +8,7 @@ mod arrange_deleting;
 mod artwork;
 mod band_tab;
 mod button_keys;
+mod clip_pictures;
 mod closing_question;
 mod damaged_midi;
 mod deleting;
@@ -974,7 +975,7 @@ fn wizard_window() -> (UiWindow, UiArrangeDescription) {
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
-    (window, arrange)
+    (window, *arrange)
 }
 
 /// A light's state in the window's report now.

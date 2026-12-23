@@ -26,7 +26,7 @@ pub struct UiPageCursor {
 pub enum UiPageDescription {
     Details(Box<UiDetailsDescription>),
     List(UiListDescription),
-    Arrange(UiArrangeDescription),
+    Arrange(Box<UiArrangeDescription>),
 }
 
 impl UiPageDescription {

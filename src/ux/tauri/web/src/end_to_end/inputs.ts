@@ -16,7 +16,7 @@ import {
 } from '../classNames';
 import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, UiUserInputKinds } from '../generated/descriptions';
-import { CANNOT_LAND, DRAG_LABEL } from '../shell/DragLabel';
+import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK } from '../shell/DragBlock';
 import { SHADE, anchorOf } from '../shell/Subwindow';
 import { DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import {
@@ -60,7 +60,7 @@ const DRAG_START = 0.1;
 /** A double click's count of presses, which the second press's events carry. */
 const DOUBLE_CLICK = 2;
 
-function pointer(type: string, element: EventTarget, clientX: number, clientY: number, detail = 1): void {
+export function pointer(type: string, element: EventTarget, clientX: number, clientY: number, detail = 1): void {
   const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail };
   element.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
 }
@@ -153,8 +153,25 @@ export async function drag(label: string, to: number, moves: number): Promise<ob
 /** The press a drag over the glass holds, not yet let go: the element pressed and where the pointer stands. */
 let heldDrag: { element: HTMLElement; at: [number, number] } | null = null;
 
+/** A box of Arrange's grid. */
+const ARRANGE_BOX = '.arrange-grid > *';
+
+/** Whether one element is drawn as large as another. */
+function isAsLargeAs(one: Element, other: Element): boolean {
+  const [box, like] = [one.getBoundingClientRect(), other.getBoundingClientRect()];
+  return Math.abs(box.width - like.width) < 1 && Math.abs(box.height - like.height) < 1;
+}
+
+/** Whether an element is drawn around a place in the window. */
+function isAround(element: Element, [x, y]: [number, number]): boolean {
+  const box = element.getBoundingClientRect();
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
 /** The named thing pressed and moved over another named thing, as a person drags it, not yet let go: what the window
- * then draws of the drag: the label's words, whether the place it came from is marked, the kind of the move's bar
+ * then draws of the drag: the name on the block at the pointer, whether the block is as large as the thing dragged, or
+ * as a clip where it came from the sidebar, and stands under the pointer, whether the place it came from is marked, the
+ * kind of the move's bar
  * where one stands and whether it stands on the edge of the place dragged onto that its kind names, whether a box is
  * outlined as where it would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether
  * the pointer says it cannot land. Each named thing is looked for on the glass first, or in the sidebar first. */
@@ -170,8 +187,12 @@ export async function dragOver(from: string, onto: string, first: 'glass' | 'sid
   await lastAnswer;
   await painted();
   const bar = document.querySelector(`.${LANDING_BAR}`);
+  const block = document.querySelector<HTMLElement>(`.${DRAG_BLOCK}`);
+  const like = start.closest('.sidebar') ? document.querySelector(CLIP_PLACE) : (start.closest(ARRANGE_BOX) ?? start);
   return {
-    label: document.querySelector(`.${DRAG_LABEL}`)?.textContent ?? null,
+    name: block?.querySelector('.name')?.textContent ?? null,
+    is_its_size: block !== null && like !== null && isAsLargeAs(block, like),
+    is_at_pointer: block !== null && isAround(block, heldDrag.at),
     is_from_marked: start.classList.contains(DRAG_FROM),
     bar: Object.values(LandingKindValues).find((kind) => bar?.classList.contains(kind)) ?? null,
     is_bar_on_edge: bar !== null && isBarOnEdge(bar, end),
@@ -264,7 +285,9 @@ export async function scrollGrid(): Promise<object> {
     scene: boxOf(grid.querySelector('.scene-header')),
   });
   const before = places();
-  const rowTops = [...grid.children].map((cell) => Math.round(cell.getBoundingClientRect().top));
+  // The line before the drum tracks lies over the cells, no cell itself.
+  const cells = [...grid.children].filter((child) => getComputedStyle(child).position !== 'absolute');
+  const rowTops = cells.map((cell) => Math.round(cell.getBoundingClientRect().top));
   const rows = [...new Set(rowTops)].map((top) => rowTops.filter((other) => other === top).length);
   grid.scrollTop = grid.scrollHeight;
   grid.scrollLeft = grid.scrollWidth;

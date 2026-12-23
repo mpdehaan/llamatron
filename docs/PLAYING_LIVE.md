@@ -42,11 +42,12 @@ track's [Instrument page](INSTRUMENTS.md#midi).
 
 ## Playback Lights
 
-A track's light and the play buttons of scenes and clips show what plays:
-green while playing, green and blinking while waiting to start, amber and
-blinking while waiting to stop, red for a muted track and blue for a soloed
-one. [Lights](ARRANGE.md#lights) describes them in full. The clock at the
-right of the top bar shows the time.
+The play buttons of scenes and clips show what plays: a green square while
+playing, an orange triangle blinking while waiting to start, and an orange
+square blinking while waiting to stop. A track's light is green while a note of
+the track sounds, red for a muted track and blue for a soloed one.
+[Lights](ARRANGE.md#lights) describes them in full. The clock at the right of
+the top bar shows the time.
 
 ![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00 of 1:57](screenshots/arrange_playing.png)
 

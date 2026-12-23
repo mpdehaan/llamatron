@@ -86,6 +86,17 @@ fn on_clip_of_several_patterns() -> (UiDescriptionReader, Vec<String>) {
     (reader, rows)
 }
 
+/// A clip of several patterns with no name of its own shows its first pattern's name on Arrange, and beside it how many
+/// more it plays, apart from the name so that a narrow cell cuts the name alone.
+#[test]
+fn a_clip_of_several_patterns_shows_on_arrange_how_many_it_plays_after_its_first() {
+    let (mut reader, rows) = on_clip_of_several_patterns();
+    reader.press(Key::Escape);
+    let clip = reader.clip(TEST_TRACK, TEST_SCENE).expect("Arrange shows the tests' clip");
+    assert_eq!(clip.name, rows[0]);
+    assert_eq!(clip.more_patterns, format!("+{}", rows.len() - 1));
+}
+
 /// A pattern dragged from the sidebar over a row of a clip's Patterns shows the bar before the row, and let go there
 /// goes in at the row's place, the cursor on it, one undo step; over "+ Add" the bar stands before it, and let go
 /// there the pattern goes in after the last.

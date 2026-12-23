@@ -5,17 +5,16 @@
 //! places fields by them, and the page's style sheet takes them as tokens written from here by the test that writes the
 //! page's types.
 
-/// The gap between a column's grid's cells, of which a column's four have three.
-pub const CELL_GAP_CELLS: u32 = 1;
-pub const CELL_GAPS: u32 = 3;
-/// The gap between two columns.
-pub const COLUMN_GAP_CELLS: u32 = 4;
-/// The cursor's mark before a field's label.
-pub const CURSOR_MARK_CELLS: u32 = 1;
-/// Beside a value: the marks of a value from above, a lock and a picker.
-pub const MARKS_CELLS: u32 = 6;
-/// Between a column's widest label and its values, beyond the grid's gap, so that the values read apart from the labels.
-pub const LABEL_VALUE_GAP_CELLS: u32 = 5;
+/// The room inside a box of settings beside its rows' text, both sides together, and between a label and its value.
+pub const BOX_PADDINGS_CELLS: u32 = 3;
+pub const LABEL_GAP_CELLS: u32 = 2;
+/// The gap between two boxes of settings.
+pub const COLUMN_GAP_CELLS: u32 = 2;
+/// The least room the labels and values of a box of settings take together, so that a tab's short boxes are one width.
+pub const LEAST_BOX_CELLS: u32 = 29;
+/// After a value, inside its room: the gap before its marks, and the marks of a value from above, a lock and a picker,
+/// each kind in one place down a box.
+pub const MARKS_CELLS: u32 = 5;
 /// Between a value and where it comes from, between a gauge's segments and its value, and in a header between a label
 /// and its value.
 pub const VALUE_GAP_CELLS: u32 = 1;
@@ -27,13 +26,8 @@ pub const PAIR_SECOND_CELLS: u32 = 20;
 /// The text UI's header over a pattern's drawing: its indent from the drawing's left, and the gap between its columns.
 pub const HEADER_INDENT_CELLS: u32 = 2;
 pub const HEADER_GAP_CELLS: u32 = 3;
-/// A toggle's square, a character and a half wide, large enough to click and to see its mark, in half cells.
-pub const TOGGLE_HALF_CELLS: u32 = 3;
-pub const HALVES_A_CELL: u32 = 2;
-/// The segments a gauge is drawn in, a cell each: few enough for the eye to read.
-pub const GAUGE_SEGMENTS: u32 = 10;
-
-/// The cells a toggle's square takes, in whole cells.
-pub const fn toggle_cells() -> u32 {
-    TOGGLE_HALF_CELLS.div_ceil(HALVES_A_CELL)
-}
+/// A toggle's square, large enough to click and to see its mark.
+pub const TOGGLE_CELLS: u32 = 2;
+/// The segments a gauge is drawn in, and the cells they take together.
+pub const GAUGE_SEGMENTS: u32 = 20;
+pub const GAUGE_CELLS: u32 = 15;

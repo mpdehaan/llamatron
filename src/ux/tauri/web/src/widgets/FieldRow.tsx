@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// One field on the glass, a row of its column's grid: the cursor's mark, the label, the value as its control draws it
-// with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
-// whose picker opens on it. A line of two fields has a cell for each, its value and its picker's mark, the cursor's
-// inverted, a longer second value cut with "…", and the source once at the line's end; in a column that has such lines
-// every field's marks are after its value. The first field of a group is drawn under the group's heading, a blank line
-// above it. Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it
-// has more lines than the box shows.
+// One field on the glass, a row of its box: its label at the left, then the value as its control draws it, every value of
+// a box starting at one left edge, with where a value from above comes from; and at the right, in one place down the box,
+// the marks beside it: a value from above, a locked row, a choice whose picker opens on it. A line of two fields has a
+// cell for each, its value and its picker's mark, the cursor's inverted, a longer second value cut with "…", and the
+// source once at the line's end. The first field of a group is drawn under the group's heading, a blank line above it.
+// Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
+// lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes.
 import { CURSOR } from '../classNames';
 import {
   type UiFieldControl,
@@ -30,8 +30,8 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case UiFieldControlKinds.Gauge:
       return (
         <>
-          <Gauge target={field.target} lit={control.lit} />
-          {field.value_text}
+          <Gauge target={field.target} from={control.lit_from} to={control.lit_to} zero={control.zero_at} />
+          <ValueText field={field} />
         </>
       );
     case UiFieldControlKinds.Toggle:
@@ -51,13 +51,24 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case UiFieldControlKinds.OwnEditor:
     case UiFieldControlKinds.MultiPicker:
     case UiFieldControlKinds.Fixed:
-      return <>{field.value_text}</>;
+      return <ValueText field={field} />;
   }
 }
 
-/** Where a value from above comes from. */
+/** A value's text, cut where the glass has too little room for its box, its whole then under the pointer. */
+function ValueText({ field }: { field: UiFieldDescription }) {
+  return <span title={field.value_text}>{field.value_text}</span>;
+}
+
+/** Where a value from above comes from, cut before the value is, its whole then under the pointer. */
 function Source({ field }: { field: UiFieldDescription }) {
-  return field.source_text !== null && <span>{field.source_text}</span>;
+  return (
+    field.source_text !== null && (
+      <span class="source" title={field.source_text}>
+        {field.source_text}
+      </span>
+    )
+  );
 }
 
 /** The mark of a value from above, and a locked field's. */
@@ -80,7 +91,7 @@ function PickerMark({ field }: { field: UiFieldDescription }) {
 function PairCell({ field, cursor }: { field: UiFieldDescription; cursor: UiTargetId | null }) {
   return (
     <span class={field.target === cursor ? `field-cell ${CURSOR}` : 'field-cell'} data-target={field.target}>
-      <span class="cell-text" title={field.value_text}>
+      <span class="cell-text">
         <Value field={field} />
       </span>
       <PickerMark field={field} />
@@ -88,50 +99,33 @@ function PairCell({ field, cursor }: { field: UiFieldDescription; cursor: UiTarg
   );
 }
 
-/** What stands after a field's label: a line of two's cells and source; else its value and its marks, which in a column
- * with lines of two stand right after it. */
-function FieldValues({ field, cursor, isInPairs }: UiFieldShown) {
-  if (field.second !== undefined) {
-    const second = field.second.field;
-    return (
-      <span class="value pair">
-        <PairCell field={field} cursor={cursor} />
-        {second === null ? <span /> : <PairCell field={second} cursor={cursor} />}
-        <Source field={field} />
-        <SourceMarks field={field} />
-      </span>
-    );
-  }
-  const values = (
-    <>
-      <Value field={field} />
-      <Source field={field} />
-    </>
-  );
-  const marks = (
-    <>
-      <SourceMarks field={field} />
-      <PickerMark field={field} />
-    </>
-  );
-  if (isInPairs) {
+/** What stands after a field's label: a line of two's cells and source; else its value and its marks. */
+function FieldValues({ field, cursor }: UiFieldShown) {
+  if (field.second === undefined) {
     return (
       <span class="value">
-        {values}
-        {marks}
+        <Value field={field} />
+        <Source field={field} />
+        <span class="marks">
+          <SourceMarks field={field} />
+          <PickerMark field={field} />
+        </span>
       </span>
     );
   }
+  const second = field.second.field;
   return (
-    <>
-      <span class="value">{values}</span>
-      <span class="marks">{marks}</span>
-    </>
+    <span class="value pair">
+      <PairCell field={field} cursor={cursor} />
+      {second === null ? <span /> : <PairCell field={second} cursor={cursor} />}
+      <Source field={field} />
+      <SourceMarks field={field} />
+    </span>
   );
 }
 
-/** Blank lines of a column. */
-export function BlankLines({ count }: { count: number }) {
+/** Blank lines of a box, over a field that stands apart from those before it. */
+function BlankLines({ count }: { count: number }) {
   return (
     <>
       {Array.from({ length: count }, () => (
@@ -141,22 +135,25 @@ export function BlankLines({ count }: { count: number }) {
   );
 }
 
-/** A heading over the fields of a column, or over a group of them. */
+/** A heading over the fields of a box, or over a group of them. */
 export function ColumnHeading({ heading }: { heading: string }) {
-  return <div class={COLUMN_HEADING}>{heading}</div>;
+  return (
+    <div class={COLUMN_HEADING}>
+      <span>{heading}</span>
+    </div>
+  );
 }
 
-/** The blank line above a heading that starts a group of a column's fields. */
+/** The blank line above a heading that starts a group of a box's fields. */
 const LINES_ABOVE_HEADING = 1;
 
-/** A field, where the page's cursor is, and whether its column has lines of two fields. */
-type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null; isInPairs: boolean };
+/** A field, and where the page's cursor is. */
+type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
 
-export function FieldRow({ field, cursor, isInPairs }: UiFieldShown) {
+export function FieldRow({ field, cursor }: UiFieldShown) {
   const isCursor = field.target === cursor;
   const isPair = field.second !== undefined;
-  const hasCursorInPair = isPair && (isCursor || (cursor !== null && field.second?.field?.target === cursor));
-  const marks = [!isPair && isCursor && CURSOR, hasCursorInPair && 'holds-cursor'].filter(Boolean);
+  const marks = [!isPair && isCursor && CURSOR].filter(Boolean);
   // Each cell of a line of two is a place of its own, its label the first's.
   const place = isPair ? undefined : field.target;
   return (
@@ -168,17 +165,12 @@ export function FieldRow({ field, cursor, isInPairs }: UiFieldShown) {
         </>
       )}
       <div class={[FIELD, ...marks].join(' ')} data-target={place}>
-        <span class="cursor-mark" />
         <span class="label" data-target={isPair ? field.target : undefined}>
           {field.label}
         </span>
-        <FieldValues field={field} cursor={cursor} isInPairs={isInPairs} />
+        <FieldValues field={field} cursor={cursor} />
       </div>
-      {field.remark !== undefined && (
-        <div class={FIELD_REMARK} title={field.remark}>
-          {field.remark}
-        </div>
-      )}
+      {field.remark !== undefined && <div class={FIELD_REMARK}>{field.remark}</div>}
     </>
   );
 }

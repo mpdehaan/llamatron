@@ -96,7 +96,7 @@ pub(super) fn listened_notes(window: &mut UiWindow) -> Vec<UiSentNote> {
     let sent = window.session.playback.preview().sent_events().to_vec();
     window.perform(choose(Command::Stop));
     let name = roll_name(window);
-    let step_size = Roll::of(window.session.document.scope(), &name).step_size;
+    let step_size = Roll::of(window.session.document.scope(), &name).context.step_size;
     let first = sent.first().expect("the pattern is heard").tag.clone();
     let is_kind = |kind: i64, wanted: u8| kind == i64::from(wanted);
     let mut notes = Vec::new();
@@ -386,7 +386,7 @@ fn the_roll_opens_centered_on_the_scales_root_at_the_default_octave_when_the_pat
     let pattern = document.setlist().pattern(&name).expect("the pattern");
     assert!(note_steps(pattern).is_empty(), "the pattern has no notes");
     let roll = Roll::of(document.scope(), &name);
-    let root = roll.row_label(roll.default_octave * roll.per_octave);
+    let root = roll.row_label(roll.context.default_octave * roll.context.per_octave);
     down_into_drawing(&mut window, tabs::ROLL);
     let (rows, on) = roll_view(&mut window);
     let note_and_degree = 2;

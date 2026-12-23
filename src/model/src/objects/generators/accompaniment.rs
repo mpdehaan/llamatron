@@ -333,13 +333,16 @@ pub static STROKES: Setting<FlagKind> =
 /// How many milliseconds a strum or a stroke spreads over; 8 where left out.
 pub static SPREAD: Setting<WholeKind> =
     whole(AccompanimentWords::SPREAD, MSG_SPREAD_LABEL, (0, MAX_STRUM_SPREAD), 8)
+        .drawn(ControlKind::GAUGE)
         .formatted_as(Format::filled(MSG_NUMBER_MS_SHOWN, fill::NUMBER));
 /// The share each later string of a strum or a stroke fades by; 20 where left out.
 pub static FADE: Setting<WholeKind> =
-    whole(AccompanimentWords::FADE, MSG_FADE_LABEL, (0, MAX_STRUM_FADE), 20);
+    whole(AccompanimentWords::FADE, MSG_FADE_LABEL, (0, MAX_STRUM_FADE), 20)
+        .drawn(ControlKind::GAUGE);
 /// How loose a strum's or a stroke's timing is; 10 where left out.
 pub static LOOSE_TIMING: Setting<WholeKind> =
-    whole(AccompanimentWords::LOOSE_TIMING, MSG_LOOSE_TIMING_LABEL, (0, MAX_LOOSE_TIMING), 10);
+    whole(AccompanimentWords::LOOSE_TIMING, MSG_LOOSE_TIMING_LABEL, (0, MAX_LOOSE_TIMING), 10)
+        .drawn(ControlKind::GAUGE);
 /// How many top strings an upstroke catches, every string at nothing; 4 where left out.
 pub static UPSTROKE: Setting<WholeKind> =
     whole(AccompanimentWords::UPSTROKE, MSG_UPSTROKE_STRINGS_LABEL, (0, MAX_GUITAR_STRINGS), 4)

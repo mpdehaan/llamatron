@@ -29,8 +29,6 @@ pub const MSG_WINDOW_UNGROUPED: &str = "ungrouped";
 /// The last row of every list of the window that adds to it, the sidebar's, a clip's patterns' and the top bar's
 /// dropdown of songs: ENTER on it adds as Add does.
 pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
-/// The word of the marks at either end of a row of tabs or sides that has more of them past that end.
-pub const MSG_WINDOW_MORE_TABS: &str = "More";
 /// Help's tabs: the keys list, and About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";

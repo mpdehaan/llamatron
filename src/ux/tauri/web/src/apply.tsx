@@ -22,16 +22,20 @@ import {
 import { takeInputs } from './input';
 import { forgetLights } from './lights';
 import { power } from './shell/Boot';
-import { DragLabel } from './shell/DragLabel';
+import { DragBlock } from './shell/DragBlock';
 import { PageCaption } from './shell/PageCaption';
 import { PageFrame } from './shell/PageFrame';
 import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
+import { withUnchangedParts } from './unchangedParts';
 import { scrollFront } from './widgets/scrolling';
 
-type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status'>;
+type Regions = Pick<
+  UiWindowDescription,
+  'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status' | 'clip_pictures'
+>;
 
 const shown: Regions = {
   top_bar: null,
@@ -41,8 +45,11 @@ const shown: Regions = {
   legend: null,
   subwindow: null,
   status: null,
+  clip_pictures: {},
 };
-/** The drag under way, which every description gives whole. */
+/** The page last shown in each look, whose parts the next in that look that are the same go on being. */
+const lastInLook = new Map<UiPageDescription['look'], UiPageDescription>();
+/** The drag under way, which every description gives whole, the very one shown before where a step changed nothing. */
 let shownDrag: UiDragDescription | null = null;
 
 /** The regions, each drawn again only where a description it is given is another than before: a region Rust left out
@@ -65,6 +72,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
           <ShownPageFrame
             path={regions.path}
             page={regions.page}
+            pictures={regions.clip_pictures}
             legend={regions.legend}
             subwindow={regions.subwindow}
             drag={drag}
@@ -72,7 +80,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
         </main>
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
-      <DragLabel drag={drag} />
+      <DragBlock drag={drag} pictures={regions.clip_pictures} />
     </>
   );
 }
@@ -107,15 +115,30 @@ function withSidebarCursor(
   return { ...sidebar, keys_in, mode_cursor, buttons, foot_cursor, list };
 }
 
+/** A page's description of the parts shown the last time in its look that are the same. */
+function withPartsShown(page: UiPageDescription | null): UiPageDescription | null {
+  return page && withUnchangedParts(lastInLook.get(page.look), page);
+}
+
+/** The pictures of the patterns with those a description brings, new or changed, in their places; the very ones held
+ * where it brings none. */
+function withPictures(pictures: Regions['clip_pictures'], brought: Regions['clip_pictures']): Regions['clip_pictures'] {
+  return Object.keys(brought).length === 0 ? pictures : { ...pictures, ...brought };
+}
+
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? withSidebarCursor(shown.sidebar, description.sidebar_cursor);
   shown.path = description.path ?? shown.path;
-  shown.page = description.page ?? withCursor(shown.page, description.page_cursor);
+  shown.page = withPartsShown(description.page) ?? withCursor(shown.page, description.page_cursor);
+  if (shown.page) {
+    lastInLook.set(shown.page.look, shown.page);
+  }
+  shown.clip_pictures = withPictures(shown.clip_pictures, description.clip_pictures);
   shown.legend = description.legend ?? shown.legend;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
-  shownDrag = description.drag ?? null;
+  shownDrag = withUnchangedParts(shownDrag, description.drag ?? null);
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
   if (shown.top_bar) {
     showTypeSize(shown.top_bar.type_size_percent);

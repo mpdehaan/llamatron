@@ -27,7 +27,8 @@ The conventions every page, dialog and message follows. What one page does is in
 ## The glass
 
 **MUST**
-- Everything on the glass MUST be drawn as on a graphic LCD, in its own ink and tints, snapped to its dot grid, with hard edges and monospace text, and no gradient, shadow, rounded corner, raised button, texture, smooth panel or dimming, except a visual effect such as the playhead animation or one the user suggests.
+- Everything on the glass MUST be drawn in the glass's own ink and tints, with the LCD's fine horizontal lines showing through all of it, buttons and boxes included; with square corners, one outline and one small shadow to a box, labels and headings in the label font, and values and lists in the number font; and no gradient, raised button or dimming, except a visual effect such as the play head or one the user suggests. A pattern's drawing MUST stand on the dot grid.
+- Outside the pattern editors, a setting that says how much, within a range, MUST be drawn as a gauge with its value beside it; one that counts something or names a place, such as a repeat or an octave, stays a number.
 - A dropdown, dialog or picker MUST be a box drawn on the glass, touching what opened it.
 - Every bar of a kind MUST be drawn one way; a difference is a named style of the kind.
 

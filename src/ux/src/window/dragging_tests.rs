@@ -21,6 +21,7 @@ use llamatron_strings::text::messages::MSG_PASTE_TRACK_AMONG_ITS_KIND;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 
 use crate::description::arrange::UiArrangeDescription;
+use crate::description::drag::UiDragLook;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{KIT_ON_MELODIC_REFUSED, KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
@@ -33,7 +34,7 @@ const MOST_TABS: usize = 20;
 
 fn arrange(reader: &UiDescriptionReader) -> UiArrangeDescription {
     match reader.page() {
-        Some(UiPageDescription::Arrange(arrange)) => arrange.clone(),
+        Some(UiPageDescription::Arrange(arrange)) => arrange.as_ref().clone(),
         _ => panic!("Arrange is shown"),
     }
 }
@@ -108,8 +109,12 @@ fn a_scene_dragged_down_onto_another_shows_its_bar_after_it_and_takes_its_place_
     let cursor = reader.cursor();
     let dropped_on = cell(&reader, TEST_TRACK, &third);
     let letting_go = reader.carry(&first, &dropped_on).expect("both are shown");
-    let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
-    assert_eq!(label, Some((None, first.clone())), "a scene's label is its name alone");
+    let block = reader.dragged().map(|drag| (drag.look.clone(), drag.name.clone()));
+    assert_eq!(
+        block,
+        Some((UiDragLook::AsItsBox, first.clone())),
+        "a scene is drawn as its header"
+    );
     assert_eq!(reader.drag_from(), Some(scene_header(&reader, &first)));
     let after_third = (scene_header(&reader, &third), LandingKind::After);
     assert_eq!(
@@ -168,11 +173,11 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     let letting_go = reader.carry(&last, &onto_first).expect("both are shown");
     let header = arrange(&reader).tracks().find(|track| track.name == last).cloned();
     let icon = header.map(|header| header.kind_icon());
-    let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
+    let block = reader.dragged().map(|drag| (drag.look.clone(), drag.icon, drag.name.clone()));
     assert_eq!(
-        label,
-        Some((icon, last.clone())),
-        "a track's label is its kind's icon and its name"
+        block,
+        Some((UiDragLook::AsItsBox, icon, last.clone())),
+        "a track is drawn as its header, by its kind's icon and its name"
     );
     assert_eq!(reader.landing(), Some((onto_first, LandingKind::Before)));
     reader.send(letting_go);
@@ -191,9 +196,9 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     assert!(status.is_refusal && status.text.contains(MSG_PASTE_TRACK_AMONG_ITS_KIND));
 }
 
-/// A pattern dragged from the sidebar shows its row's icon and name on the pointer, its row as where it came from,
-/// and an outline on the cell it would land on, the sidebar keeping the keys; over a cell of the other kind's track
-/// nothing shows where it would land.
+/// A pattern dragged from the sidebar shows a clip of it on the pointer, its row's icon and name and its picture, its
+/// row as where it came from, and an outline on the cell it would land on, the keys still the sidebar's; over a cell of
+/// the other kind's track nothing shows where it would land.
 #[test]
 fn a_pattern_dragged_from_the_sidebar_shows_its_row_and_the_cell_it_would_land_on() {
     let mut reader = UiDescriptionReader::new();
@@ -202,8 +207,9 @@ fn a_pattern_dragged_from_the_sidebar_shows_its_row_and_the_cell_it_would_land_o
     reader.carry(&melodic, &onto).expect("the row and the cell are shown");
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let icon = rows.iter().find(|row| row.name() == melodic).and_then(|row| row.icon);
-    let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
-    assert_eq!(label, Some((icon, melodic.clone())), "the label is the row's icon and name");
+    let block = reader.dragged().map(|drag| (drag.look.clone(), drag.icon, drag.name.clone()));
+    let as_a_clip = UiDragLook::AsAClip { picture: Some(melodic.clone()) };
+    assert_eq!(block, Some((as_a_clip, icon, melodic.clone())), "the block is a clip of the row");
     assert_eq!(reader.drag_from(), Some(Focus::Row(ListRowId::new(&melodic))));
     assert_eq!(reader.landing(), Some((onto.clone(), LandingKind::Onto)));
     assert!(reader.sidebar_cursor().is_some(), "the sidebar keeps the keys while the drag goes on");
@@ -213,6 +219,19 @@ fn a_pattern_dragged_from_the_sidebar_shows_its_row_and_the_cell_it_would_land_o
         reader.dragged().is_some_and(|drag| drag.landing.is_none()),
         "nothing shows where it cannot land"
     );
+}
+
+/// A clip's play button is part of the clip to a drag: a pattern over it would land on the clip, and let go there the
+/// clip plays it.
+#[test]
+fn a_pattern_dropped_on_a_clips_play_button_lands_on_the_clip() {
+    let mut reader = UiDescriptionReader::new();
+    let (other, _) = melodic_and_kit_patterns(&mut reader);
+    let onto = cell(&reader, TEST_TRACK, TEST_SCENE);
+    let letting_go = reader.carry_onto_play_button(&other, TEST_TRACK, TEST_SCENE);
+    assert_eq!(reader.landing(), Some((onto, LandingKind::Onto)));
+    reader.send(letting_go.expect("the row and the clip are shown"));
+    assert_eq!(reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone()), Some(other));
 }
 
 /// A pattern dragged from the sidebar onto a clip's cell has the clip play it, onto an empty cell makes a clip of it,

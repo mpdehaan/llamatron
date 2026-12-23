@@ -13,6 +13,10 @@ revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescrip
  */
 sidebar_cursor: UiSidebarCursor | null, path: UiPathDescription | null, page: UiPageDescription | null, 
 /**
+ * The pictures Arrange's clips name that the page has not been given, by their patterns' names.
+ */
+clip_pictures: { [key in string]: ClipPicture }, 
+/**
  * The page's cursor where it alone moved, the page left out.
  */
 page_cursor: UiPageCursor | null, legend: UiLegendDescription | null, subwindow: UiSubwindowDescription | null, status: StatusMessage | null, system_items_taken: Array<Command>, 
@@ -31,7 +35,9 @@ scroll?: UiScroll,
 drag?: UiDragDescription, };
 export type UiScroll = "Up" | "Down";
 export const UiScrollValues = { Up: "Up", Down: "Down", } as const;
-export type UiDragDescription = { icon: Icon | null, name: string, from: UiTargetId | null, landing: UiLanding | null, };
+export type UiDragDescription = { look: UiDragLook, icon: Icon | null, name: string, from: UiTargetId | null, landing: UiLanding | null, };
+export type UiDragLook = { "kind": "AsItsBox" } | { "kind": "AsAClip", picture: string | null, } | { "kind": "Named" };
+export const UiDragLookKinds = { AsItsBox: "AsItsBox", AsAClip: "AsAClip", Named: "Named", } as const;
 export type UiLanding = { target: UiTargetId, kind: LandingKind, };
 export type LandingKind = "Before" | "After" | "Onto";
 export const LandingKindValues = { Before: "Before", After: "After", Onto: "Onto", } as const;
@@ -71,6 +77,10 @@ export type StatusMessage = { text: string, is_refusal: boolean, };
 export type UiPageDescription = { "look": "Details" } & UiDetailsDescription | { "look": "List" } & UiListDescription | { "look": "Arrange" } & UiArrangeDescription;
 export const UiPageDescriptionLooks = { Details: "Details", List: "List", Arrange: "Arrange", } as const;
 export type UiPageCursor = { target: UiTargetId | null, };
+export type ClipPicture = { kind: ClipPictureKind, steps: number, rows: number, beat: number, boxes: Array<PictureBox>, };
+export type PictureBox = [left: number, top: number, width: number, height: number];
+export type ClipPictureKind = "Notes" | "Strikes";
+export const ClipPictureKindValues = { Notes: "Notes", Strikes: "Strikes", } as const;
 export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, leaving_closes: Command | null, title?: string, foot?: UiDropdownFoot, };
 export const UiSubwindowDescriptionStates = { Closed: "Closed", Open: "Open", Dropdown: "Dropdown", } as const;
 export type UiSubwindowStyle = "Plain" | "Wide";
@@ -80,7 +90,7 @@ export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "Drawing
 export type UiDropdownFoot = { text: string, widest_cells: number, };
 export type UiTextBox = { target: UiTargetId, text: string, area: TextArea | null, longest: number, is_on_last_line: boolean, };
 export type UiSearchLine = { text: string, placeholder: string, hidden_rows: number, };
-export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, tabs: UiTabRow, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
+export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, tabs: UiTabRow, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, remarks: Array<string>, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
 export type PageArtwork = { picture: Artwork, label: string, };
 export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Sierpinski" | "Fishbowl" | "Chip" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "Tree";
 export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Sierpinski: "Sierpinski", Fishbowl: "Fishbowl", Chip: "Chip", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", Tree: "Tree", } as const;
@@ -105,9 +115,9 @@ export type UiLegendDescription = { keys: Array<UiLegendKey>, };
 export type UiPageSection = { target: UiTargetId, title: string, line: string, is_open: boolean, grid: UiDrawing, };
 export type PageGroup = "Arrange" | "Patterns" | "Generators" | "Scales" | "Grooves" | "Mixers" | "Instruments" | "Draws" | "Set";
 export const PageGroupValues = { Arrange: "Arrange", Patterns: "Patterns", Generators: "Generators", Scales: "Scales", Grooves: "Grooves", Mixers: "Mixers", Instruments: "Instruments", Draws: "Draws", Set: "Set", } as const;
-export type UiTabRow = { labels: Array<UiTabLabel>, more: string, };
+export type UiTabRow = { labels: Array<UiTabLabel>, };
 export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, };
-export type UiTabBoxMeasure = { rows: number, };
+export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
 export type UiColumnGroupDescription = { list: UiListDescription | null, columns: Array<UiColumnDescription>, style: UiGroupStyle, };
 export type UiGroupStyle = "Columns" | "Header";
 export const UiGroupStyleValues = { Columns: "Columns", Header: "Header", } as const;
@@ -136,7 +146,7 @@ second?: UiSecondPlace, };
 export type UiSecondPlace = { field: UiFieldDescription | null, };
 export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, rows: Array<UiFieldTableRow>, };
 export type UiFieldTableRow = { label: string, cells: Array<UiFieldDescription | null>, remark: string | null, };
-export type UiFieldControl = { "kind": "Gauge", lit: Array<boolean>, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;
+export type UiFieldControl = { "kind": "Gauge", lit_from: number, lit_to: number, zero_at: number | null, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;
 export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", MultiPicker: "MultiPicker", Fixed: "Fixed", TextArea: "TextArea", } as const;
 export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };
@@ -149,15 +159,15 @@ export type UiArrangeDescription = { title: string | null, add_text: string, pla
  * The mark a box shows while it loops by hand (LOOP-1.3).
  */
 looping_mark: string, corner: UiArrangeCorner, track_groups: Array<UiTrackGroup>, scenes: Array<UiSceneRow>, add_scene: UiTargetId, add_scene_drops: UiAddSceneDrops, cursor: UiTargetId | null, song_settings: UiBarButton | null, };
-export type UiArrangeCorner = { target: UiTargetId, };
+export type UiArrangeCorner = { target: UiTargetId, tempo_text: string, };
 export type UiTrackGroup = { tracks: Array<UiTrackHeader>, is_drums: boolean, add_track: UiTargetId, };
-export type UiTrackHeader = { name: string, light: UiLightId, upper: UiTrackHalf, lower: UiTrackHalf, };
+export type UiTrackHeader = { name: string, instrument: string, light: UiLightId, upper: UiTrackHalf, lower: UiTrackHalf, };
 export type UiTrackHalf = { target: UiTargetId, icon: Icon, };
 export type UiSceneRow = { header: UiSceneHeader, cells: Array<UiArrangeCell>, add_tracks: Array<UiTargetId>, };
 export type UiAddSceneDrops = { cells: Array<UiTargetId>, add_tracks: Array<UiTargetId>, };
 export type UiSceneHeader = { target: UiTargetId, play: UiTargetId, number: number, name: string, length_text: string, light: UiLightId, };
 export type UiArrangeCell = { target: UiTargetId, clip: UiClipSummary | null, };
-export type UiClipSummary = { name: string, marks: string, play: UiTargetId, light: UiLightId, };
+export type UiClipSummary = { name: string, more_patterns: string, marks: string, picture: string, passes: number, play: UiTargetId, light: UiLightId, };
 export type UiLightId = number;
 export type UiLightState = "Playing" | "Looping" | "QueuedToStart" | "QueuedToStop" | "Stopped" | "Muted" | "Soloed";
 export const UiLightStateValues = { Playing: "Playing", Looping: "Looping", QueuedToStart: "QueuedToStart", QueuedToStop: "QueuedToStop", Stopped: "Stopped", Muted: "Muted", Soloed: "Soloed", } as const;

@@ -4,18 +4,25 @@
 //! Arrange, worked out from the open set's song each time it is described: the tracks in Arrange's order, the melodic
 //! group then the drums, each group ending in the place that adds a track of its kind; a row a scene, with its number,
 //! name and length; a cell a track, with its clip's name and marks where it has one; and the place that adds a scene.
-//! Every place is numbered in that order, from the corner on, as is every light.
+//! Every place is numbered in that order, from the corner on, as is every light. The pictures its clips show are a
+//! part of their own, one for each pattern.
+
+use std::ops::RangeInclusive;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::realizer::lengths::Lengths;
+use llamatron_model::objects::clip::{ClipSlot, LOOP, REPEAT};
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::setlist::shown::exact_text;
+use llamatron_model::objects::song::{Song, TEMPO};
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::clock::clock;
-use llamatron_strings::text::marks;
+use llamatron_strings::named;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_ADD;
+use llamatron_strings::text::{fill, marks};
 
 use crate::description::arrange::{
     UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
@@ -23,6 +30,9 @@ use crate::description::arrange::{
 };
 use crate::lights::UiLightId;
 use crate::window::targets::{UiTargetId, UiTargetRange};
+
+/// The passes a clip shows a box each for, more than one and no more than can be counted at a glance.
+const COUNTED_PASSES: RangeInclusive<i64> = 2..=16;
 
 /// The next number of each kind Arrange gives out: its places' and its lights'.
 #[derive(Default)]
@@ -55,7 +65,7 @@ pub struct UiArrangement {
 pub fn describe_arrange(document: &Document) -> UiArrangement {
     let song = document.song();
     let mut numbers = UiArrangeNumbers::default();
-    let corner = UiArrangeCorner { target: numbers.target() };
+    let corner = UiArrangeCorner { target: numbers.target(), tempo_text: tempo_text(song) };
     let track_groups = track_groups(song, &mut numbers);
     let tracks: Vec<TrackId> =
         track_groups.iter().flat_map(|group| &group.tracks).map(|track| track.id).collect();
@@ -82,6 +92,24 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
     UiArrangement { arrange, length_text }
 }
 
+/// A song's tempo, such as "156 BPM".
+fn tempo_text(song: &Song) -> String {
+    named(marks::MSG_TEMPO_SHOWN, &[(fill::TEMPO, exact_text(song.get(&TEMPO)).as_str().into())])
+}
+
+/// How many passes a clip fills a box each for: its repeats, where it does not loop and they can be counted.
+fn counted_passes(clip: &ClipSlot) -> u32 {
+    let repeat = clip.get(&REPEAT);
+    let is_counted = !clip.get(&LOOP) && COUNTED_PASSES.contains(&repeat);
+    is_counted.then(|| u32::try_from(repeat).ok()).flatten().unwrap_or(0)
+}
+
+/// The name of what a track plays through, its own instrument or another track's.
+fn instrument_name(song: &Song, track: &Track) -> String {
+    let played = song.track_instrument(track.id()).unwrap_or_else(|| track.own_instrument());
+    played.shown_name(track.get(&TRACK_TYPE))
+}
+
 /// The melodic tracks, then the drum tracks, each group in the file's order.
 fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup> {
     let shown = song.shown_tracks();
@@ -101,6 +129,7 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
                         upper: half(TrackHalf::Track),
                         lower: half(TrackHalf::Instrument),
                         name: song.track_name(track.id()),
+                        instrument: instrument_name(song, track),
                         light: numbers.light(),
                         id: track.id(),
                     }
@@ -140,8 +169,11 @@ impl UiArrangedSong<'_> {
             .map(|track| {
                 let target = numbers.target();
                 let clip = scene.clip_slot(*track).map(|clip| UiClipSummary {
-                    name: clip.display_name(),
+                    name: clip.first_name(),
+                    more_patterns: clip.more_patterns_text(),
                     marks: clip.marks(None),
+                    picture: clip.first_pattern_name(),
+                    passes: counted_passes(clip),
                     play: numbers.target(),
                     light: numbers.light(),
                 });
@@ -171,7 +203,6 @@ mod tests {
     use llamatron_model::addresses::listed_item::ListedItem;
     use llamatron_model::commands::dialog::Answer;
     use llamatron_model::commands::operation::{Request, Target};
-    use llamatron_model::objects::clip;
     use llamatron_model::objects::song::ADD_TRACK;
     use llamatron_model::objects::track_type::TrackType;
     use llamatron_strings::marks::MSG_LOOP_MARK;
@@ -202,13 +233,13 @@ mod tests {
         for (index, row) in arrange.scenes.iter().enumerate() {
             assert_eq!(row.header.number as usize, index + 1);
             assert_eq!(row.header.name, song.scene_name(index));
-            let held = shown.iter().map(|(track, _)| song.scenes()[index].clip_slot(*track));
-            for (cell, held) in row.cells.iter().zip(held) {
+            let clips = shown.iter().map(|(track, _)| song.scenes()[index].clip_slot(*track));
+            for (cell, clip) in row.cells.iter().zip(clips) {
                 let summary = cell
                     .clip
                     .as_ref()
                     .map(|clip| (clip.name.clone(), clip.marks.contains(MSG_LOOP_MARK)));
-                let expected = held.map(|clip| (clip.display_name(), clip.get(&clip::LOOP)));
+                let expected = clip.map(|clip| (clip.first_name(), clip.get(&LOOP)));
                 assert_eq!(summary, expected);
             }
         }

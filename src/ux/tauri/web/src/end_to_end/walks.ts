@@ -7,9 +7,10 @@ import { lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { roleClass } from '../widgets/Drawing';
+import type { ChevronEnd } from '../widgets/Chevron';
 import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
-import { FIELD_PLACE, cursorValueReads, isInside, shownGlass, textsUnderChevrons } from './layoutRules';
+import { FIELD_PLACE, cursorValueReads, isInside, shownGlass, textsUnderChevrons, unseenBecause } from './layoutRules';
 import { COLUMN_NAME, EDGE_GRAIN, pageText, painted, subwindow, words } from './reading';
 
 /** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is
@@ -330,16 +331,23 @@ export async function dropdowns(): Promise<string[]> {
   return problems;
 }
 
-/** The glass's row of tabs after its after-chevron is clicked a number of times: whether more tabs lie before and
- * after, and whether the row fits the glass. */
+/** The glass's row of tabs after a chevron at one end of it is clicked a number of times (after, or before where the
+ * number is less than nothing): the tabs it shows, whether its chevron before and after them is seen, and whether the
+ * row fits the glass. */
 export async function tabEnds(chevrons: number): Promise<object> {
   const row = shownGlass()?.querySelector<HTMLElement>('.tabs-row');
   if (!row) {
     return { error: 'no row of tabs is on the glass' };
   }
-  for (let click = 0; click < chevrons; click += 1) {
-    const chevron = row.querySelector('.chevron.after');
-    if (chevron) {
+  const chevronAt = (end: ChevronEnd) => row.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
+  const isSeen = (end: ChevronEnd) => {
+    const chevron = chevronAt(end);
+    return chevron !== null && unseenBecause(chevron, row) === null;
+  };
+  const end = chevrons < 0 ? 'before' : 'after';
+  for (let click = 0; click < Math.abs(chevrons); click += 1) {
+    const chevron = chevronAt(end);
+    if (chevron && isSeen(end)) {
       clickOn(chevron);
     }
     await painted();
@@ -348,9 +356,11 @@ export async function tabEnds(chevrons: number): Promise<object> {
   if (!glass) {
     return { error: 'no glass is shown after the chevrons' };
   }
+  const tabs = [...row.querySelectorAll<HTMLElement>('.tab:not([hidden]) .tab-title')];
   return {
-    before: row.hasAttribute('data-more-before'),
-    after: row.hasAttribute('data-more-after'),
+    tabs: tabs.map((tab) => tab.textContent),
+    before: isSeen('before'),
+    after: isSeen('after'),
     fits: isInside(row.getBoundingClientRect(), glass.getBoundingClientRect()),
   };
 }

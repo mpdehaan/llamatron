@@ -1,9 +1,9 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The widgets drawn on the glass: tabs, the tab box, columns of fields, gauges, toggles and marks, tables and the box
-   that scrolls, lights, and Arrange's grid. A width in character cells is a width in the glass's pixel type, whose
-   every character is one cell. */
+/* The widgets drawn on the glass: tabs, the tab box, boxes of settings, gauges, toggles and marks, tables and the box
+   that scrolls, lights, and Arrange's grid. A width in character cells is a width in the numbers' type, whose every
+   character is one cell. */
 
 /* A character not one cell wide in the type around it, such as the organ's ⅓ or Arrange's × in the numbers' type: a
    box one cell wide, its glyph drawn at the share of its size that fits there (the whole where it is narrower), which
@@ -16,53 +16,67 @@
   text-align: center;
 }
 
-/* A row of tabs never wraps: it shows the run of whole tabs that fits the glass, a mark standing under each end that
-   has more. */
+/* A row of tabs never wraps: it shows the run of whole tabs that fits the glass, a chevron beside each end that has
+   more. */
 .tab-row {
   position: relative;
 }
 
+/* A line of the tabs' own outline under the whole row, from the page's left edge to its right, through the gaps between
+   the groups of tabs, past a pattern editor's marks too. */
+:is(.tabs-and-marks, .subwindow > .tab-row) {
+  position: relative;
+}
+
+:is(.tabs-and-marks, .subwindow > .tab-row)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--box-line);
+  background: var(--glass-ink);
+}
+
 /* Room at its right for the last tab's border, which each tab otherwise shares with the next. */
 .tab-row > nav {
-  padding-right: var(--hairline);
+  padding-right: var(--box-line);
   display: flex;
   align-items: stretch;
   overflow: hidden;
 }
 
+/* A chevron at an end of a row of tabs or of a column group: a bar filled dark in the margin beside the row, clear of
+   its items and of the glass's edge, level with the items shown rather than with the row's height, which a taller
+   hidden one takes; its arrow drawn with a heavy line, as large as the bar takes. */
 .chevron {
+  --chevron-bar: calc(var(--chevron-margin) - 2 * var(--chevron-gap));
   position: absolute;
   top: 0;
-  bottom: 0;
+  height: var(--shown-height, 100%);
   display: none;
   align-items: center;
-  padding: 0 calc(var(--glass-cell) / 2);
+  justify-content: center;
+  width: var(--chevron-bar);
   color: var(--glass-backlight);
   cursor: pointer;
 }
 
 .chevron.before {
-  left: 0;
+  right: calc(100% + var(--chevron-gap));
 }
 
 .chevron.after {
-  right: 0;
+  left: calc(100% + var(--chevron-gap));
 }
 
-/* A row of tabs marks more past an end in glass characters on the line under it, the tab box's first, which stands
-   blank: the glass's own ink on its backlight, as the text screen writes it. */
-.tab-row > .chevron {
-  top: 100%;
-  bottom: auto;
-  height: var(--glass-line);
-  padding: 0;
-  background: none;
-  color: var(--glass-ink);
-  font-family: var(--font-glass);
-  font-size: var(--glass-size);
-  line-height: var(--glass-line);
-  white-space: pre;
-  z-index: 1;
+.chevron > .icon {
+  flex-shrink: 0;
+  width: auto;
+  height: calc(var(--chevron-bar) * 1.1);
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 44;
 }
 
 /* Every row of whole items shows its chevron at each end with items past it. */
@@ -72,28 +86,63 @@
 }
 
 .tab {
+  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--glass-cell);
-  padding: 0 var(--glass-cell);
+  gap: var(--tab-gap);
+  box-sizing: border-box;
+  height: var(--tab-line);
+  padding: 0 var(--tab-padding);
+  font-family: var(--font-labels);
   font-size: var(--tab-size);
-  line-height: var(--tab-line);
-  border: var(--hairline) solid var(--glass-ink);
-  margin-right: calc(var(--hairline) * -1);
+  font-weight: var(--heading-weight);
+  border: var(--box-outline);
+  margin-right: calc(var(--box-line) * -1);
+  background: var(--button-fill);
   white-space: pre;
 }
 
-.tab.group-start:not(:first-child) {
-  margin-left: calc(var(--glass-cell) * 2);
+/* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut. A tab beside another
+   is cut inside the line the two share, which stands whole. */
+.tab::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--box-line));
+  left: 0;
+  width: var(--tab-cut);
+  height: var(--tab-cut);
+  background: linear-gradient(
+    to bottom right,
+    var(--glass-backlight) 0 calc(50% - var(--box-line)),
+    var(--glass-ink) 0 50%,
+    transparent 0
+  );
 }
 
-.tab:hover:not(.chosen) {
-  background: var(--glass-unlit);
+.tab:is(:first-child, .group-start)::before {
+  left: calc(-1 * var(--box-line));
+}
+
+.tab > .icon {
+  width: 1em;
+  height: 1em;
+}
+
+.tab > .toggle {
+  --toggle-size: 1em;
+}
+
+.tab.group-start:not(:first-child) {
+  margin-left: var(--tab-group-gap);
+}
+
+.tab:hover:not(.chosen, .cursor) {
+  background: var(--lit-fill);
 }
 
 .tab.chosen {
-  color: var(--glass-backlight);
+  color: var(--pale-ink);
 }
 
 .tab.cursor {
@@ -114,17 +163,50 @@
   display: flex;
   flex: 0 1 auto;
   min-height: 0;
-  border-top: var(--hairline) solid var(--glass-ink);
 }
 
-/* Its first line, left blank for the row of tabs' More marks, stands outside what scrolls, so that no row scrolled up
-   passes under a mark. */
+/* It stands under its tabs as far as one row of boxes under another. Its boxes stand under the tabs' left edge, the
+   chevrons of a row of boxes in the glass's own margin. */
 .tab-box {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  margin-top: var(--glass-line);
-  padding: 0 var(--column-chevron-width);
+  margin: var(--box-gap-down) calc(-1 * var(--chevron-margin)) 0;
+  padding: 0 var(--chevron-margin);
+}
+
+/* A page's remarks at its foot, the last one line clear of the legend's, on as many lines as they take clear of the
+   page's picture; what the tab shows gives up the room they take. */
+.page-remarks {
+  flex: none;
+  max-width: calc(100% - var(--page-artwork-width) - var(--gap));
+  min-height: var(--glass-line);
+  margin-top: auto;
+  padding-top: var(--gap);
+  margin-bottom: var(--glass-line);
+  white-space: pre-wrap;
+}
+
+.row-remarks {
+  display: grid;
+}
+
+.row-remarks > * {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.row-remarks > .shown {
+  visibility: visible;
+}
+
+/* Beside a scroll mark, the box ends where the mark starts. */
+.tab-frame[data-overflows] > .tab-box {
+  margin-right: 0;
+}
+
+.tab-frame > .scroll-mark {
+  margin-left: calc(var(--gap) / 2);
 }
 
 /* Its fields first, from the left, then two blank lines, then the drawing under them, as a scale's keyboard and a
@@ -139,10 +221,10 @@
   flex: 1 1 auto;
 }
 
-/* A tab's list, column groups and table take together the lines of the longest of the tabs with the same buttons, so
-   that the buttons under them are in one place. */
+/* A tab's list, boxes and table take together the lines of the longest of the tabs with the same buttons, so that the
+   buttons under them are in one place. */
 .tab-body {
-  min-height: calc(var(--tab-rows) * var(--glass-line));
+  min-height: calc(var(--tab-rows) * var(--setting-line));
 }
 
 .tab-box > .tab-body + .character-grid {
@@ -164,7 +246,7 @@
 }
 
 .tab-box > .tab-body:only-child {
-  flex: 0 1 calc(var(--tab-rows) * var(--glass-line));
+  flex: 0 1 calc(var(--tab-rows) * var(--setting-line));
   min-height: auto;
 }
 
@@ -387,44 +469,22 @@
   pointer-events: none;
 }
 
-.play-head,
-.box-play-head::before {
+.play-head {
   width: var(--heavy-line);
   margin-left: calc(var(--heavy-line) / -2);
   background: var(--play-head);
   filter: var(--play-glow);
 }
 
-/* The same line across each box of Arrange that plays, a scene's header or a clip, from its left edge to its right by
-   the share of it played: a layer as wide as the box inside its outline, slid by the compositor, its line at the
-   layer's left edge. */
-.box-play-head {
-  display: none;
-  position: absolute;
-  inset: 0;
-  transform: translateX(calc(var(--play-head-share) * 100%));
-  will-change: transform;
-  pointer-events: none;
-}
-
-.box-play-head::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-}
-
-.play-head[data-shown],
-.box-play-head[data-shown] {
+.play-head[data-shown] {
   display: block;
 }
 
-/* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at
-   each end that has more. */
+/* A column group: its boxes side by side, those that do not fit hidden whole, a chevron in the glass's margin at each
+   end that has more. */
 .column-row {
   position: relative;
-  margin-bottom: var(--glass-line);
+  margin-bottom: var(--box-gap-down);
 }
 
 /* The last group of a tab ends the tab box: the page's buttons keep their own room under it. */
@@ -445,6 +505,7 @@
 
 .column-row.header .columns {
   gap: var(--header-gap);
+  overflow: hidden;
 }
 
 /* A header's column stands its fields one under another only while its row shows it, so that a column the row hides
@@ -454,11 +515,8 @@
 }
 
 .column-row.header .column {
-  flex: none;
   flex-direction: column;
   width: calc((var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--value-gap));
-  padding-left: 0;
-  border-left: none;
 }
 
 .column-row.header .field {
@@ -467,46 +525,20 @@
   gap: var(--value-gap);
 }
 
-.column-row.header .field > .label {
-  margin-right: 0;
-}
-
-.column-row.header .field .value {
+.column-row.header .field > * {
   font: inherit;
 }
 
-.column-row.header .cursor-mark,
-.column-row.header .marks {
+.column-row.header .field .marks {
   display: none;
 }
 
-/* A column group's chevrons stand in the margin beside it, clear of its text, level with the columns shown rather than
-   with the row's height, which a taller hidden column holds. */
-.column-row > .chevron {
-  bottom: auto;
-  height: var(--shown-height, 100%);
-  justify-content: center;
-  width: var(--column-chevron-width);
-  padding: 0;
-}
-
-.column-row > .chevron.before {
-  left: calc(var(--column-chevron-width) * -1);
-}
-
-.column-row > .chevron.after {
-  right: calc(var(--column-chevron-width) * -1);
-}
-
-/* Clipped and no area that scrolls, so that the names of a tab's items stay in view in the tab box, which scrolls; with
-   room for the line at the bottom of a list's box, which takes none in the row. */
 .column-row .columns {
   display: flex;
   margin-bottom: calc(var(--hairline) * -1);
   padding-bottom: var(--hairline);
   align-items: flex-start;
   gap: var(--glass-column-gap);
-  overflow: clip;
 }
 
 /* An item of a row of whole items, a tab or a column, hidden whole where it does not fit. */
@@ -514,21 +546,23 @@
   display: none;
 }
 
-/* The names of a tab's items with the chosen item's first column, shown or hidden together. */
+/* The names of a tab's items with the chosen item's first column, shown or hidden together, scrolling across together
+   where the glass has too little room for both. */
 .column-run {
   display: flex;
+  flex: none;
   align-items: flex-start;
   gap: var(--glass-column-gap);
 }
 
-/* The names of a tab's items, which have no marks, stay in view while the chosen item's column scrolls beside them. */
+/* The names of a tab's items, which have no marks, stay in view while the chosen item's box scrolls beside them. */
 .column.items {
   --marks-width: 0px;
   position: sticky;
   top: 0;
 }
 
-/* A row too narrow for the column it shows, as in the smallest window: smaller gaps, and values as wide as the room, a
+/* A row too narrow for the box it shows, as in the smallest window: smaller gaps, and the box as wide as the room, a
    longer text on as many lines as it needs. */
 [data-set-closer] {
   --label-value-gap: 1ch;
@@ -540,61 +574,113 @@
   gap: calc(var(--glass-column-gap) / 2);
 }
 
-[data-set-closer] > .column,
 [data-set-closer] > .column-run > .column:not(.items) {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
-  grid-template-columns:
-    var(--cursor-mark-width) calc(var(--label-cells) * var(--glass-cell) + var(--label-value-gap))
-    minmax(0, calc(var(--value-cells) * var(--glass-cell))) var(--marks-width);
 }
 
-/* An effect block's or a Modulators slot's columns, framed as the text UI boxes them, a cell of room inside each side. */
+[data-set-closer] > .column {
+  max-width: 100%;
+}
+
+/* A box on the glass: one outline and one small shadow, filled a shade lighter than the glass. */
+.box {
+  border: var(--box-outline);
+  background: var(--box-fill);
+  box-shadow: var(--box-shadow);
+}
+
+/* A box of settings: as wide as its longest label and the widest value its rows can show, so that nothing in it moves
+   as they change, and no wider than the glass, where its row is set closer and a value still longer is cut with "…";
+   its heading over its rows, each row as tall as the next with a light rule between them. A column lower than the one
+   beside it takes the room of so many rows over it. */
+.column {
+  flex: none;
+  box-sizing: border-box;
+  --box-outlines: calc(2 * var(--box-line));
+  width: calc(
+    (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-value-gap) + var(--box-paddings) +
+      var(--box-outlines)
+  );
+  margin-top: calc(var(--blank-lines) * var(--setting-line));
+}
+
+/* A box of several columns, an effect block's or a Modulators slot's: its columns side by side, a rule between them. */
 .column-box {
   display: flex;
-  align-items: flex-start;
-  gap: var(--glass-column-gap);
-  padding: 0 var(--glass-cell);
-  border: var(--hairline) solid var(--glass-ink);
+  flex: none;
+  max-width: 100%;
 }
 
-.column {
-  display: grid;
-  grid-template-columns:
-    var(--cursor-mark-width) calc(var(--label-cells) * var(--glass-cell) + var(--label-value-gap))
-    calc(var(--value-cells) * var(--glass-cell)) var(--marks-width);
-  column-gap: var(--glass-cell-gap);
-  align-content: start;
-  padding-left: var(--glass-cell-gap);
-  border-left: var(--column-rule);
+.column-box > .column {
+  --box-outlines: 0px;
+  margin-top: 0;
+  padding-top: calc(var(--blank-lines) * var(--setting-line));
 }
 
-.field > .label {
-  margin-right: var(--label-value-gap);
+.column-box > .column + .column {
+  --box-outlines: var(--hairline);
+  border-left: var(--box-rule);
 }
 
 .column-heading {
-  grid-column: 2 / -1;
-  text-transform: uppercase;
+  box-sizing: border-box;
+  height: var(--setting-line);
+  padding: 0 calc(var(--box-paddings) / 2);
+  border-bottom: var(--box-rule);
+  background: var(--heading-tint);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: pre;
 }
 
-/* A blank line at a column's top, so that its heading stands beside a lower heading in the column before it. */
-.column-blank {
-  grid-column: 1 / -1;
-  height: var(--glass-line);
+.column-heading > span {
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+  line-height: calc(var(--setting-line) - 2 * var(--hairline));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: top;
 }
 
+.field + .column-heading {
+  border-top: var(--box-rule);
+}
+
+/* A blank line in a box, over a field that stands apart from those before it. */
+.column-blank {
+  height: var(--setting-line);
+}
+
+/* A setting's row: its label at the left, in the room of its box's longest, then its value, every one of a box starting
+   at one left edge, and the marks beside it at the box's right. A label of many wide letters runs on into the gap
+   before its value. */
 .field {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  grid-template-columns: calc(var(--label-cells) * var(--glass-cell)) minmax(0, 1fr);
   align-items: center;
+  gap: var(--label-value-gap);
   white-space: pre;
 }
 
-/* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber; the sidebar's list's row takes
-   the heavy outline instead (LCD.8). */
+.column:not(.header *) > .field {
+  box-sizing: border-box;
+  min-height: var(--setting-line);
+  padding: 0 calc(var(--box-paddings) / 2);
+}
+
+.column:not(.header *) > :is(.field, .field-remark, .column-blank) + .field {
+  border-top: var(--row-rule);
+}
+
+.field > .label {
+  font-family: var(--font-labels);
+  font-weight: var(--heading-weight);
+}
+
+/* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber, but in a box of settings filled
+   amber, its text in the ink; the sidebar's list's row takes the heavy outline instead (LCD.8). */
 .field.cursor,
 .table-row.cursor:not(.sidebar-list *),
 .field-cell.cursor,
@@ -603,22 +689,59 @@
   color: var(--amber-light);
 }
 
-.field .value,
-.field .marks {
+.box .field.cursor,
+.box .field-cell.cursor {
+  background: var(--amber-light);
+  color: var(--glass-ink);
+}
+
+.field .value {
   display: flex;
   align-items: center;
   gap: var(--value-gap);
+  min-width: 0;
+}
+
+.field .value > span:not(.toggle, .text-area, .gauge, .marks) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Where a value comes from gives up its room before the value does. */
+.field .value > .source {
+  flex-shrink: 100000;
+}
+
+/* The marks beside a value, each kind in one place down the box: that of a value from above or a lock first, a picker's
+   at the box's right edge. */
+.field .marks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: var(--marks-width);
+  margin-left: auto;
+}
+
+.field .marks > .picker-mark {
+  margin-left: auto;
 }
 
 /* A line of two fields: a cell for each, its value cut with "…" where it is longer than its room, and its picker's mark
-   after it, then the line's source; a line whose second place is empty leaves its room. In a column with such lines a
-   field's value is as wide as what it shows, its marks right after it. */
+   after it, then the line's source; a line whose second place is empty leaves its room. In a box with such lines a
+   field's marks stand right after its value, as theirs do. */
+.with-pairs .marks {
+  gap: var(--value-gap);
+  width: auto;
+  margin-left: 0;
+}
 .field .value.pair {
   display: grid;
   grid-template-columns:
     calc(var(--first-cells) * var(--glass-cell) + var(--pair-mark-width))
     calc(var(--second-cells) * var(--glass-cell) + var(--pair-mark-width)) auto auto;
   justify-content: start;
+  align-self: stretch;
   gap: 0;
 }
 
@@ -626,16 +749,18 @@
   margin-left: var(--value-gap);
 }
 
-.with-pairs {
-  --marks-width: 0px;
-}
-
 .pair > .field-cell {
   justify-self: start;
+  align-self: stretch;
   max-width: calc(100% - var(--glass-cell));
 }
 
 .pair .cell-text {
+  display: flex;
+  min-width: 0;
+}
+
+.pair .cell-text > span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -661,8 +786,9 @@
   grid-column: 1 / -1;
 }
 
-[data-set-closer] .field > .pair {
-  grid-area: 1 / 3 / -1 / -1;
+[data-set-closer] .field:has(.pair) {
+  align-items: start;
+  padding-block: calc((var(--setting-line) - var(--glass-line)) / 2);
 }
 
 .pair .picker-mark {
@@ -671,8 +797,9 @@
 
 /* Text of several lines in a box of rows (a scroll box) as many rows tall and columns wide as its field declares;
    its label stands at its first line. */
-.field:has(.text-area) {
+.column > .field:has(.text-area) {
   align-items: start;
+  padding-block: calc((var(--setting-line) - var(--glass-line)) / 2);
 }
 
 .text-area {
@@ -696,19 +823,11 @@
   white-space: pre-wrap;
 }
 
-/* The line a field's setting declares directly under its value, such as the words a speech synth alone says: it runs on
-   over the columns after its own, which leave that line blank, to the end of its row, where a longer one is cut with
-   "…". */
+/* The text a field's setting declares directly under its value, such as the words a speech synth alone says, starting
+   where the value does, on as many lines as it takes inside its box. */
 .field-remark {
-  position: relative;
-  z-index: 1;
-  grid-column: 3 / -1;
-  width: max-content;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-  background: var(--glass-ground);
+  padding: 0 calc(var(--box-paddings) / 2) calc((var(--setting-line) - var(--glass-line)) / 2)
+    calc(var(--box-paddings) / 2 + var(--label-cells) * var(--glass-cell) + var(--label-value-gap));
 }
 
 .field .value,
@@ -718,9 +837,9 @@
   font-weight: var(--number-weight);
 }
 
-/* The cursor's mark: a chevron pointing right, never a triangle, which reads as Play (the user, 2026-12-12); none in
-   the sidebar's list, whose cursor's row its outline alone marks. */
-:is(.cursor:not(.sidebar-list *), .field.holds-cursor) > .cursor-mark {
+/* The cursor's mark on a list's row: a chevron pointing right, never a triangle, which reads as Play (the user,
+   2026-12-12); none in the sidebar's list, whose cursor's row its outline alone marks. */
+.cursor:not(.sidebar-list *) > .cursor-mark {
   justify-self: center;
   width: var(--mark-size);
   height: var(--mark-size);
@@ -739,15 +858,11 @@
   background: currentColor;
 }
 
-/* A field's picker mark stands at its column's right, after any other mark, so that every one of a column lines up. */
-.field .marks > .picker-mark {
-  margin-left: auto;
-}
-
 .picker-mark {
-  border-top: calc(var(--mark-size) * 0.7) solid currentColor;
-  border-left: calc(var(--mark-size) / 2) solid transparent;
-  border-right: calc(var(--mark-size) / 2) solid transparent;
+  flex: none;
+  border-top: 0.5em solid currentColor;
+  border-left: 0.375em solid transparent;
+  border-right: 0.375em solid transparent;
 }
 
 /* A toggle keeps its square in a row that runs short of room, as a tab's does among many tabs. */
@@ -762,31 +877,45 @@
 
 .toggle.on {
   padding: calc(var(--toggle-size) / 6);
-  background-clip: content-box;
+  background: currentColor content-box;
 }
 
+/* A gauge: a row of segments in the light tint of the text beside it, those lit drawn over them in its own color; two
+   layers, whatever the number of segments. */
 .gauge {
-  display: inline-flex;
-  gap: var(--gauge-segment-gap);
-  width: calc(var(--gauge-cells) * var(--glass-cell));
+  position: relative;
+  flex: none;
+  width: calc(var(--gauge-segments) * var(--gauge-pitch) - var(--gauge-segment-gap));
   height: var(--gauge-height);
+  background: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, currentColor 22%, transparent) 0 calc(var(--gauge-pitch) - var(--gauge-segment-gap)),
+    transparent 0 var(--gauge-pitch)
+  );
   cursor: ew-resize;
 }
 
-.gauge .segment {
-  flex: 1;
-  background: var(--glass-unlit);
+.gauge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--lit-from) * var(--gauge-pitch));
+  width: max(0px, calc((var(--lit-to) - var(--lit-from)) * var(--gauge-pitch) - var(--gauge-segment-gap)));
+  background: repeating-linear-gradient(
+    to right,
+    currentColor 0 calc(var(--gauge-pitch) - var(--gauge-segment-gap)),
+    transparent 0 var(--gauge-pitch)
+  );
 }
 
-/* A gauge under the cursor: its lit segments solid in the cursor's amber, its others outlined in it, so that what is
-   filled and the number beside it stand out on the inverted row (the user, 2026-12-14). */
-.cursor .gauge .segment {
-  box-sizing: border-box;
-  border: var(--hairline) solid currentColor;
-  background: transparent;
-}
-
-.cursor .gauge .segment.lit {
+/* The mark at zero of a gauge whose range runs either side of zero, in the gap before its segment. */
+.zero-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--zero-at) * var(--gauge-pitch) - var(--gauge-segment-gap));
+  width: var(--gauge-segment-gap);
   background: currentColor;
 }
 
@@ -874,6 +1003,12 @@
   text-transform: uppercase;
 }
 
+.table-row.heading > .cell {
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+}
+
 /* A heading wider than its column reaches over the empty heading beside it, as F1's THIS SCREEN over its first
    column's keys and titles, Rust leaving the two columns room for it. */
 .table-row.heading .cell {
@@ -886,15 +1021,31 @@
   width: max-content;
 }
 
+.field-table > .table-row {
+  height: var(--setting-line);
+  padding: 0 calc(var(--box-paddings) / 2);
+}
+
+.field-table > .table-row.heading {
+  background: var(--heading-tint);
+}
+
+.field-table > .table-row + .table-row {
+  border-top: var(--row-rule);
+}
+
+.field-table .label {
+  font-family: var(--font-labels);
+}
+
 .field-cell {
   display: flex;
   align-items: center;
   gap: var(--glass-cell);
 }
 
-.table-remark {
-  height: var(--glass-line);
-  white-space: pre;
+.field-table > .table-row > .field-cell {
+  align-self: stretch;
 }
 
 .table-row .cell {
@@ -910,7 +1061,7 @@
 /* A table's column with a line at its left, as a settings page's column has, its rows' lines touching into one. */
 .table-row .cell.ruled {
   align-self: stretch;
-  padding-left: var(--glass-cell-gap);
+  padding-left: var(--glass-cell);
   border-left: var(--column-rule);
 }
 
@@ -922,6 +1073,7 @@
 }
 
 .table.in-parts .columns {
+  overflow: hidden;
   width: var(--table-width);
   max-width: 100%;
   gap: var(--table-part-gap);
@@ -935,22 +1087,20 @@
 .scroll-box {
   display: flex;
   width: max-content;
-  border: var(--hairline) solid var(--glass-ink);
+  border: var(--box-outline);
+  background: var(--box-fill);
 }
 
-/* A boxed table's title, flush with its box's left edge with a blank line under it, and a blank line inside the box
-   over its first row (the user, 2026-12-14). */
-.box-title {
-  display: flex;
-  gap: var(--table-gap);
-  margin-bottom: var(--glass-line);
-  text-transform: uppercase;
+/* The rows of a list in a box under its title, the first level with the first of a box of settings beside it; where
+   they scroll, the box's one outline goes round title and rows. */
+.boxed-rows {
+  padding-block: calc((var(--setting-line) - var(--glass-line)) / 2);
 }
 
-/* The box's lines take their room from the blank lines round its rows, so that it is as tall as its lines of text. */
-.table > .scroll-box {
-  margin-bottom: calc(var(--hairline) * -1);
-  padding-top: calc(var(--glass-line) - var(--hairline));
+.boxed-rows > .scroll-box {
+  width: auto;
+  border: 0;
+  background: none;
 }
 
 .scroll-area {
@@ -1046,53 +1196,13 @@
   }
 }
 
-/* A play button, its stop shown instead while its light plays. */
-.play-button {
-  display: inline-flex;
-  cursor: pointer;
-}
-
-.play-button .stop-icon,
-.play-button:is([data-state='Playing'], [data-state='Looping']) .play-icon {
-  display: none;
-}
-
-.play-button:is([data-state='Playing'], [data-state='Looping']) .stop-icon {
-  display: inline-flex;
-}
-
-/* A box looping by hand shows its mark in its upper right corner, only while it loops (LOOP-1.3). */
-.looping-mark {
-  position: absolute;
-  top: 0;
-  right: calc(var(--glass-cell) / 2);
-  display: none;
-  pointer-events: none;
-}
-
-.looping-mark[data-state='Looping'] {
-  display: block;
-}
-
-/* A scene's or a clip's play button shows its state itself, with no light beside it: a play triangle stopped, a stop
-   square glowing green playing, blinking in the same green queued. */
-.play-button:is(
-  [data-state='Playing'],
-  [data-state='Looping'],
-  [data-state='QueuedToStart'],
-  [data-state='QueuedToStop']
-) {
-  color: var(--green-lit);
-  filter: drop-shadow(var(--light-glow) var(--green-glow));
-}
-
-.play-button:is([data-state='QueuedToStart'], [data-state='QueuedToStop']) {
-  animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
-}
-
 /* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
-   its left; a move's bar stands on its lines. */
+   its left; a move's bar stands on its lines. A box's fill and ink are stated for the whole grid, and again only by a
+   box that has others. */
 .arrange-grid {
+  --arrange-fill: var(--box-fill);
+  --arrange-ink: var(--glass-ink);
+  --arrange-soft: var(--arrange-soft-ink);
   position: relative;
   display: grid;
   grid-template-columns: var(--arrange-columns);
@@ -1101,247 +1211,487 @@
   min-width: 0;
   min-height: 0;
   scroll-padding: var(--arrange-header-height) 0 0 var(--arrange-scene-width);
+  color: var(--arrange-soft);
   white-space: pre;
 }
 
-/* Each place on the grid is a box with its margin round it, the margin a border of its own, so that what fills a place
-   that stays in place fills its margin too and covers the cells scrolled under it; a box's outline stands just
-   outside its padding, in its margin. */
+/* Each place on the grid is a box with half the gap to the next round it, that room a border of its own, so that a
+   press or a drop in it lands on the nearer box, and so that what stays in place covers what is scrolled under it. The
+   box itself is the place's first layer, across the whole of the place's own grid, the place's words over it, light,
+   dark under the cursor or lit as it plays. Here and in a clip's picture a property that reads a token is written
+   alone, never as part of a shorthand, which the web engine reads again for every box at a change of the type's
+   size. */
 .arrange-grid > * {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
   min-width: 0;
-  padding: var(--arrange-cell-padding) var(--glass-cell);
   box-sizing: border-box;
-  border: var(--arrange-margin) solid transparent;
-  outline-offset: calc(-1 * var(--arrange-margin));
+  border: 0 solid transparent;
+  border-width: var(--arrange-margin);
 }
 
-/* A clip outlined in the ink; an empty cell dashed in a light tint, its "+" dim where a clip's name would stand. */
-.arrange-grid > .clip-cell.playable {
-  position: relative;
-  outline: var(--arrange-box-line) solid var(--glass-ink);
+.arrange-grid > *::before {
+  content: '';
+  grid-area: 1 / 1 / -1 / -1;
+  border-style: solid;
+  border-width: var(--box-line);
+  border-color: var(--glass-ink);
+  background-color: var(--arrange-fill);
+  box-shadow: var(--box-shadow);
 }
 
-.arrange-grid > .clip-cell.empty {
-  outline: var(--hairline) dashed var(--arrange-empty-line);
-  padding-left: calc(var(--glass-cell) + var(--arrange-inset));
+.arrange-grid > .cursor {
+  --arrange-fill: var(--glass-ink);
+  --arrange-ink: var(--pale-ink);
+  --arrange-soft: var(--pale-ink);
+  color: var(--amber-light);
 }
 
-.arrange-grid > .clip-cell.empty:not(.cursor) {
-  color: var(--arrange-empty-ink);
+/* An empty cell and the places that add: a dashed box with nothing in it, a "+" in its middle in a place that adds, and
+   in an empty cell while the cursor is on it. The `+` row's other cells, which only a drag lands on, take no box. */
+.arrange-grid > :is(.empty, .add) {
+  grid-template: 100% / 100%;
+  place-items: center;
 }
 
-.arrange-grid .line {
+.arrange-grid > :is(.empty, .add):not(.cursor)::before {
+  border: var(--box-line) dashed var(--empty-line);
+  background: none;
+  box-shadow: none;
+}
+
+.arrange-grid > :is(.empty, .add)::before {
+  place-self: stretch;
+}
+
+.arrange-grid > .add-row::before {
+  content: none;
+}
+
+.arrange-grid .plus {
+  grid-area: 1 / 1;
+  font-family: var(--font-labels);
+  font-size: var(--arrange-gear-size);
+  font-weight: var(--heading-weight);
+  line-height: round(1em, 1px);
+}
+
+.arrange-grid > .empty:not(.cursor) > .plus {
+  visibility: hidden;
+}
+
+.arrange-grid .name,
+.arrange-grid .more-patterns,
+.corner > .title {
+  font-family: var(--font-labels);
+  font-size: var(--arrange-name-size);
+  font-weight: var(--heading-weight);
+  line-height: var(--arrange-name-text-line);
+}
+
+/* A name too long for its box is cut; its digits stand each in a room of its own, so that "lead 1 1" is not read as
+   "lead 11". */
+.arrange-grid .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What stays in place covers what is scrolled under it, its margins included; its size is its column's and its row's
+   alone, so that a light in it that changes lays out nothing else. */
+.corner,
+.track-header,
+.scene-header {
+  contain: size layout style;
+  position: sticky;
+  z-index: 2;
+  background: var(--glass-backlight);
+}
+
+.arrange-grid > :is(.corner, .track-header, .scene-header):not(.cursor) {
+  --arrange-fill: var(--header-fill);
+}
+
+.corner,
+.track-header {
+  top: 0;
+}
+
+.corner,
+.scene-header {
+  left: 0;
+}
+
+/* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, the
+   word SONG and the song's tempo under it, one place for the cursor. */
+.corner {
+  z-index: 3;
+  grid-template: 1fr 1fr / var(--arrange-strip-width) minmax(0, 1fr);
+  align-items: center;
+}
+
+.corner::before {
+  align-self: stretch;
+}
+
+.corner > .icon {
+  grid-area: 1 / 1 / -1 / 2;
+  justify-self: center;
+  width: var(--arrange-gear-size);
+  height: var(--arrange-gear-size);
+}
+
+.corner > .title {
+  grid-area: 1 / 2;
+  align-self: end;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.corner > .tempo {
+  grid-area: 2 / 2;
+  align-self: start;
+}
+
+.corner > .tempo,
+.scene-header .length,
+.track-half .instrument {
+  font-size: var(--arrange-word-size);
+  line-height: var(--arrange-word-line);
+}
+
+/* A track's header: two halves one over the other with a rule between them, each a place for the cursor filled dark
+   under it: its light, its name and the music symbol over its instrument's name and its kind's symbol. */
+.track-header {
+  grid-template: 1fr 1fr / minmax(0, 1fr);
+}
+
+.track-half {
   display: flex;
   align-items: center;
-  gap: var(--glass-cell);
+  gap: var(--arrange-end-room);
   min-width: 0;
+  margin: var(--box-line) var(--box-line) 0;
+  padding: 0 var(--arrange-end-room);
 }
 
-.arrange-grid .name {
+.track-half.upper {
+  grid-area: 1 / 1;
+}
+
+.track-half.lower {
+  grid-area: 2 / 1;
+  margin: 0 var(--box-line) var(--box-line);
+  border-top: var(--box-rule);
+}
+
+.track-half.cursor {
+  color: var(--amber-light);
+}
+
+.track-half > .icon {
+  margin-left: auto;
+  width: var(--arrange-icon-size);
+  height: var(--arrange-icon-size);
+}
+
+.track-half .instrument {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.arrange-grid .length {
-  margin-left: auto;
+/* A track's light: a round lamp with its own rim, dark while the track is silent, the rim seen under the cursor too. */
+.track-half > .light {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--arrange-word-size);
+  height: var(--arrange-word-size);
 }
 
-/* A clip's marks stand together at its cell's right edge, a cell's more room before them. */
-.arrange-grid .marks {
-  margin-left: auto;
-  padding-left: var(--glass-cell);
+.track-half > .light:not([data-state='Muted']) {
+  border: var(--box-line) solid color-mix(in srgb, var(--glass-ink) 55%, transparent);
 }
-/* A scene's or a clip's cell: its play button at the left edge, its words inset beside it on the first line. A track's
-   header: its light in the same place, its name inset as the words. */
-.arrange-grid > .playable {
+
+.track-half.cursor > .light:not([data-state='Muted']) {
+  border-color: color-mix(in srgb, currentcolor 55%, transparent);
+}
+
+/* A play button, a strip at the left of a scene's header or a clip, a rule parting it from the words. Its sign shows
+   the state of what it plays: a triangle, dark; a square in glowing green as it plays; and in orange, blinking calmly, a
+   triangle until it starts or a square until it stops. */
+.play-button {
   display: grid;
-  grid-template-columns: var(--arrange-inset) minmax(0, 1fr);
-  grid-template-areas: 'play words';
-  align-items: center;
-  justify-items: start;
-}
-
-.playable > .play-button {
-  grid-area: play;
-}
-
-.playable > .line {
-  grid-area: words;
-  width: 100%;
-}
-
-/* A track's header, two lines tall: each half a place for the cursor across the header's box inside its margin, the
-   cursor's half inverted whole; over them, taking no pointer so that a click lands on the half under it, the
-   header's face, its light and its name on the upper line and the halves' symbols at the right edge in one column,
-   the music symbol over the kind's own. */
-.track-half {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 50%;
-}
-
-.track-half.upper {
-  top: 0;
-}
-
-.track-half.lower {
-  bottom: 0;
-}
-
-.track-face {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: var(--arrange-inset) minmax(0, 1fr) auto;
-  grid-template-rows: 1fr 1fr;
-  align-items: center;
-  justify-items: start;
-  padding: var(--arrange-cell-padding) var(--glass-cell);
-  pointer-events: none;
-}
-
-/* Over the half the cursor is on, the face is drawn in the cursor's color: that half's symbol, and on the upper half
-   the name. */
-.cursor-upper .track-face > .name,
-.cursor-upper .track-face > .symbol.upper,
-.cursor-lower .track-face > .symbol.lower {
-  color: var(--amber-light);
-}
-
-.track-face > .light,
-.track-face > .name {
-  grid-row: 1;
-}
-
-.track-face > .name {
-  max-width: 100%;
-}
-
-.track-face > .symbol {
-  display: flex;
-  grid-column: 3;
-  justify-self: center;
-}
-
-.track-face > .symbol.upper {
-  grid-row: 1;
-}
-
-.track-face > .symbol.lower {
-  grid-row: 2;
-}
-
-.corner,
-.track-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--glass-cell);
-}
-
-.corner,
-.scene-header {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-}
-
-/* What stays in place covers the cells scrolled under it, margins included, with the backlight and its scanlines; a
-   header's box is filled a lighter shade over them, outlined in the ink. */
-.corner,
-.track-header,
-.scene-header {
-  --arrange-fill: var(--header-tint);
-  background-color: var(--glass-backlight);
-  background-image: linear-gradient(var(--arrange-fill), var(--arrange-fill)), var(--glass-scanlines);
-  background-clip: padding-box, border-box;
-  background-attachment: scroll, fixed;
-  outline: var(--arrange-box-line) solid var(--glass-ink);
-}
-
-/* The places that add are not filled but dashed: a `+` column's header and the `+` row's `+` heavier than the cells of
-   a `+` column; the `+` row's other cells, which only a drag lands on, take no box. */
-.track-header.add,
-.scene-header.add {
-  --arrange-fill: transparent;
-  outline: var(--arrange-box-line) dashed var(--arrange-add-line);
-}
-
-.clip-cell.add:not(.add-row) {
-  outline: var(--hairline) dashed var(--arrange-add-cell-line);
-}
-
-/* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, a
-   space and the word SONG, one place for the cursor, inverted whole. */
-.corner {
-  display: flex;
-  z-index: 2;
-}
-
-.gear {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--glass-cell);
+  place-items: center;
+  margin: var(--box-line) 0 var(--box-line) var(--box-line);
+  border-right: var(--hairline) solid color-mix(in srgb, var(--arrange-ink) 35%, transparent);
+  background: var(--strip-tint);
   cursor: pointer;
 }
 
-.gear .icon {
-  width: var(--arrange-gear-size);
-  height: var(--arrange-gear-size);
+/* The triangle is the sign's left border, the borders over and under it clear: a clipped box would be a layer of its
+   own, one a clip to paint for every key. */
+.play-sign {
+  box-sizing: border-box;
+  width: var(--play-sign-size);
+  height: var(--play-sign-size);
+  border: calc(var(--play-sign-size) / 2) solid transparent;
+  border-right-width: 0;
+  border-left: var(--play-sign-size) solid;
+  color: var(--arrange-ink);
 }
 
-/* A "+" stands in the middle of its cell, whichever way the cell lays out its contents. */
-.add {
-  justify-content: center;
-  align-items: center;
+.playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']) .play-sign {
+  border: 0;
+  background: currentcolor;
 }
 
-/* A header's heavier rule on the side facing the clips: under a track's, right of a scene's, both on the corner; the
-   outline's ink made heavier inside the box. */
-.track-header:not(.add) {
-  box-shadow: inset 0 calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 var(--glass-ink);
+.playable:is([data-state='Playing'], [data-state='Looping']) .play-sign {
+  color: var(--play-lit);
+  box-shadow: var(--play-lit-glow);
 }
 
-.scene-header:not(.add) {
-  box-shadow: inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
+.playable:is([data-state='QueuedToStart'], [data-state='QueuedToStop']) .play-sign {
+  color: var(--play-waits);
+  animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
 }
 
-/* The playing scene's header and each playing clip lit while it plays, until it stops (a clip queued to stop still
-   plays): a steady rectangle of the play head's glowing light inside the box, never pulsing; a clip queued to start is
-   not lit. */
-.lit-frame {
+/* A scene's header and a clip that play, until they stop: lit, with a plain bright line and one glow round them, over
+   the boxes beside them. */
+.clip-cell:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']) {
+  position: relative;
+  z-index: 1;
+}
+
+.arrange-grid > .playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']):not(.cursor) {
+  --arrange-fill: var(--lit-fill);
+}
+
+.playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop'])::before {
+  box-shadow: var(--playing-outline), var(--playing-glow);
+}
+
+/* The mark of a scene or a clip looping by hand, beside its length or its repeats, only while it loops (LOOP-1.3). */
+.looping-mark {
   display: none;
-  position: absolute;
-  inset: var(--arrange-lit-inset);
-  border: var(--heavy-line) solid var(--play-head);
-  filter: var(--play-glow);
-  pointer-events: none;
+  padding: 0 0.4em;
+  background: var(--looping-fill);
+  color: white;
+  font-size: var(--arrange-word-size);
+  line-height: var(--arrange-word-line);
 }
 
-.arrange-grid
-  > .playable:has(> .play-button:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']))
-  > .lit-frame {
+[data-state='Looping'] .looping-mark {
+  display: inline-block;
+}
+
+/* A scene's header: its play button, its large number, and its name over its length; and along its foot, while it plays,
+   the bar of how much of it has played. */
+.scene-header {
+  grid-template: 1fr 1fr / var(--arrange-strip-width) minmax(var(--arrange-number-width), auto) minmax(0, 1fr);
+}
+
+.scene-header > .play-button {
+  grid-area: 1 / 1 / -1 / 2;
+}
+
+.scene-header > .number {
+  grid-area: 1 / 2 / -1 / 3;
+  align-self: center;
+  padding: 0 var(--arrange-word-room);
+  font-family: var(--font-labels);
+  font-size: var(--arrange-number-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: -0.02em;
+}
+
+.scene-header > .name {
+  grid-area: 1 / 3;
+  align-self: end;
+  padding-right: var(--arrange-word-room);
+}
+
+.scene-header > .line {
+  display: flex;
+  grid-area: 2 / 3;
+  align-self: start;
+  align-items: center;
+  gap: var(--arrange-word-room);
+}
+
+.scene-bar {
+  display: none;
+  grid-area: 1 / 2 / -1 / -1;
+  align-self: end;
+  height: var(--scene-bar-height);
+  margin: 0 var(--box-line) var(--box-line) 0;
+  background: color-mix(in srgb, var(--arrange-ink) 22%, transparent);
+  overflow: hidden;
+}
+
+.playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']) > .scene-bar {
   display: block;
 }
 
-.corner {
-  box-shadow:
-    inset 0 calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 var(--glass-ink),
-    inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
+/* A clip: its play button at its left; its name with its repeats and marks at the right; its pattern's picture under
+   them; and at its foot, where it has a set number of repeats, a box for each. */
+.clip-cell.playable {
+  grid-template: var(--arrange-name-line) minmax(0, 1fr) var(--arrange-foot) / var(--arrange-strip-width) minmax(0, 1fr);
 }
 
-/* The line before the drum tracks: down the middle of the room left of the drums' first column, through every row but
-   the `+` row, above which it stops. The room is the column's margin, outside its box, so that the box, its fill and its outline stay as every other's. */
+.clip-cell > .play-button {
+  grid-area: 1 / 1 / -1 / 2;
+}
+
+.clip-cell > .line {
+  display: flex;
+  grid-area: 1 / 2;
+  align-items: center;
+  gap: var(--arrange-word-room);
+  padding: calc(4px * var(--glass-scale)) var(--arrange-end-room) 0 var(--arrange-word-room);
+}
+
+.clip-cell .marks {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--arrange-name-size);
+}
+
+.clip-picture,
+.clip-sweep,
+.passes {
+  margin: 0 var(--arrange-end-room) 0 calc(var(--arrange-word-room) / 3);
+}
+
+/* A clip's picture: its notes one shape in the tint of its words, strikes over a ground the styles draw from its
+   measures, a pale box for each step of each row; each row no taller than its kind's most, the picture in the middle of
+   its room. */
+.clip-picture {
+  grid-area: 2 / 2;
+  align-self: center;
+  width: calc(100% - var(--arrange-end-room) - var(--arrange-word-room) / 3);
+  height: min(100%, calc(var(--picture-rows) * var(--picture-row)));
+  overflow: hidden;
+  shape-rendering: crispEdges;
+}
+
+.clip-picture > path {
+  fill: var(--arrange-soft);
+}
+
+.clip-picture.Notes {
+  --picture-row: var(--picture-note-row);
+  height: 100%;
+}
+
+.clip-picture.Strikes {
+  --picture-row: var(--picture-strike-row);
+  --picture-step-width: calc(100% / var(--picture-steps));
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      var(--arrange-fill) 0 calc(100% / var(--picture-rows) * 0.15),
+      transparent 0 calc(100% / var(--picture-rows))
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--arrange-ink) var(--picture-step), transparent) 0 calc(var(--picture-step-width) * 0.8),
+      transparent 0 var(--picture-step-width)
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--arrange-ink) var(--picture-step), transparent) 0 calc(var(--picture-step-width) * 0.8),
+      transparent 0 var(--picture-beat)
+    );
+}
+
+.clip-picture.Strikes.lone {
+  --picture-row: var(--picture-lone-row);
+}
+
+/* The boxes of a clip's passes, those passed filled, once each. */
+.passes {
+  --pass-width: calc((100% + var(--passes-gap)) / var(--passes));
+  position: relative;
+  grid-area: 3 / 2;
+  align-self: center;
+  height: var(--passes-height);
+}
+
+.passes,
+.passes::before {
+  background: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, var(--arrange-ink) var(--pass-ink, 24%), transparent) 0
+      calc(var(--pass-width) - var(--passes-gap)),
+    transparent 0 var(--pass-width)
+  );
+}
+
+.passes::before {
+  --pass-ink: 100%;
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--passed, 0) * var(--pass-width)) 0 0);
+}
+
+/* The line that sweeps across a clip's picture at the moment playing: a layer as wide as the picture, slid by the
+   compositor, its line at the layer's left edge, shown only while the lights place it. */
+.clip-sweep {
+  display: none;
+  grid-area: 2 / 2;
+  transform: translateX(calc(var(--play-head-share) * 100%));
+  will-change: transform;
+  pointer-events: none;
+}
+
+.clip-sweep::before {
+  content: '';
+  display: block;
+  width: var(--sweep-width);
+  height: 100%;
+  margin-left: calc(var(--sweep-width) / -2);
+  background: white;
+  box-shadow:
+    var(--sweep-glow),
+    0 0 0 1px color-mix(in srgb, var(--glass-ink) 50%, transparent);
+}
+
+.clip-sweep[data-shown] {
+  display: block;
+}
+
+/* How much of a scene has played: its bar's fill, stretched by the compositor. */
+.scene-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--arrange-ink);
+  transform: scaleX(var(--play-head-share, 0));
+  transform-origin: left;
+  will-change: transform;
+}
+
+/* The line before the drum tracks: down the middle of the room left of the drums' first column, from the headers to the
+   last scene. The room is the column's margin, outside its box, so that the box stays as every other's. */
 .arrange-grid > .drums-start {
   margin-left: var(--arrange-drums-extra);
+}
+
+.arrange-grid > .drums-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--arrange-divider-width);
+  margin: var(--arrange-margin) 0 var(--arrange-margin) var(--arrange-drums-room);
+  border: none;
+  background: var(--glass-ink);
+  pointer-events: none;
+}
+
+.arrange-grid > :is(.drums-line, .landing-bar)::before {
+  content: none;
 }
 
 .clip-cell.drums-start,
@@ -1368,75 +1718,55 @@
   left: calc(100% + var(--arrange-margin));
 }
 
-.drums-start:not(.add-row)::before {
-  content: '';
-  position: absolute;
-  top: calc(-1 * var(--arrange-margin));
-  bottom: calc(-1 * var(--arrange-margin));
-  left: calc(var(--arrange-drums-room) - var(--arrange-margin) - var(--arrange-drums-extra));
-  width: var(--arrange-divider-width);
-  background: var(--glass-ink);
-}
-
-/* Nothing on the glass is smooth: whatever it fills shows the lines of its dots, dark over the backlight
-   (--glass-ground) and light over the ink, fixed to the window so that they run on unbroken from one fill to the next.
-   Everything filled dark is in this one list, which gives its fill and its lines together, last of the sheets, so that
-   no other background clears them; each one's own rule gives its text's color. Arrange's headers lay their own, under
-   their tint. */
+/* Everything filled dark is in this one list, which gives its fill, last of the sheets, so that
+   no other background clears it; each one's own rule gives its text's color. */
 .chevron,
 .tab.chosen,
 .tab.cursor,
-.field.cursor,
+.field.cursor:not(.box *),
 .table-row.cursor:not(.sidebar-list *),
-.field-cell.cursor,
+.field-cell.cursor:not(.box *),
 .section-heading.cursor .cell,
-.arrange-grid .cursor,
+.track-half.cursor,
 .character-grid .role-Cursor,
 :is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor,
 .page-legend-keys,
-.status.refusal,
-.toggle.on,
-.gauge .segment.lit {
-  background-color: var(--glass-ink);
-  background-image: var(--ink-scanlines);
-  background-attachment: fixed;
-}
-
-/* A switch's square and a gauge's lit segments are filled in the color of the text beside them. */
-.toggle.on,
-.gauge .segment.lit {
-  background-color: currentColor;
-}
-
-/* The cursor on a place of Arrange's grid inverts its box, its margin left as the glass, so that a header that stays
-   in place still covers what scrolls under it. */
-.arrange-grid > .cursor {
-  background-color: var(--glass-backlight);
-  background-image: var(--ink-scanlines), linear-gradient(var(--glass-ink), var(--glass-ink)), var(--glass-scanlines);
-  background-clip: padding-box, padding-box, border-box;
-  background-attachment: fixed, scroll, fixed;
+.status.refusal {
+  background: var(--glass-ink);
 }
 
 /* A drag under way, one look for every drag (3356 A), after the cursor's so that it stands over it: the box it came
    from dashed and dim, unfilled but for the glass, so that it still covers what scrolls under it; the box it would be
    dropped on outlined heavy in the ink; a move's heavy bar along the edge of the scene's row or the track's column it
    would land by, across the grid, over the headers, taking no pointer. */
-.arrange-grid > .drag-from,
 .table-row.drag-from,
 .sidebar-list .table-row.drag-from {
-  outline: var(--arrange-box-line) dashed var(--drag-from-line);
-  outline-offset: calc(-1 * var(--arrange-box-line));
+  outline: var(--heavy-line) dashed var(--drag-from-line);
+  outline-offset: calc(-1 * var(--heavy-line));
+  background: none;
   box-shadow: none;
-  background: var(--glass-ground);
   color: var(--drag-from-ink);
 }
 
 .arrange-grid > .drag-from {
-  outline-offset: calc(-1 * var(--arrange-margin));
+  --arrange-fill: var(--glass-backlight);
+  --arrange-ink: var(--drag-from-ink);
+  --arrange-soft: var(--drag-from-ink);
+  color: var(--drag-from-ink);
 }
 
-.arrange-grid > .drag-onto,
-.table-row.drag-onto {
+.arrange-grid > .drag-from::before {
+  border: var(--heavy-line) dashed var(--drag-from-line);
+  box-shadow: none;
+}
+
+.drag-from > .track-half.cursor {
+  background: none;
+  color: inherit;
+}
+
+.table-row.drag-onto,
+.arrange-grid > .drag-onto::before {
   outline: var(--landing-line) solid var(--glass-ink);
 }
 
@@ -1454,7 +1784,7 @@
 .arrange-grid > .landing-bar,
 .table-row > .landing-bar {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   padding: 0;
   border: 0;
   background: var(--glass-ink);
@@ -1489,31 +1819,43 @@
   right: calc(var(--landing-line) / -2);
 }
 
-/* The label on the pointer while a drag is under way: the carried thing's icon and name in a box drawn on the glass,
-   a cell right of and below the pointer, over everything, taking no pointer. While the drag can land nowhere under the
-   pointer, the pointer says it cannot, wherever it is. */
-.drag-label {
+/* The block on the pointer while a drag is under way: one box as Arrange's grid draws its boxes, the size of what is
+   dragged, over everything, moved by the compositor alone, seen through so that the place it would land on shows under
+   it, taking no pointer. While the drag can land nowhere under the pointer, the pointer says it cannot, wherever it is. */
+.drag-block {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 10;
-  top: calc(var(--pointer-y) + var(--drag-label-offset));
-  left: calc(var(--pointer-x) + var(--drag-label-offset));
-  display: flex;
-  align-items: center;
-  gap: var(--glass-cell);
-  padding: 0 var(--glass-cell);
-  border: var(--arrange-box-line) solid var(--glass-ink);
-  background: var(--glass-ground);
-  color: var(--glass-ink);
+  grid-template: 100% / 100%;
+  width: var(--arrange-track-least-width);
+  height: var(--arrange-row-height);
+  opacity: var(--drag-block-opacity);
   font-family: var(--font-glass);
   font-size: var(--glass-size);
   line-height: var(--glass-line);
-  white-space: pre;
+  will-change: transform;
   pointer-events: none;
 }
 
-.drag-label .icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
+.drag-block > .named {
+  grid-template: 100% / auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--arrange-word-room);
+}
+
+.drag-block > .named::before {
+  align-self: stretch;
+}
+
+.drag-block > .named > .name {
+  grid-area: 1 / -2;
+  padding: 0 var(--arrange-word-room);
+}
+
+.drag-block .play-button > .icon {
+  width: var(--arrange-gear-size);
+  height: var(--arrange-gear-size);
 }
 
 :root[data-cannot-land],
@@ -1532,7 +1874,8 @@
   column-gap: var(--page-legend-gap);
   min-height: calc(var(--page-legend-lines) * var(--glass-line));
   padding-top: calc(var(--gap) / 2);
-  border-top: var(--hairline) solid var(--glass-ink);
+  border-top: var(--box-outline);
+  font-size: var(--page-legend-size);
 }
 
 .page-legend-key {
@@ -1631,8 +1974,9 @@
   position: absolute;
   right: var(--artwork-label-inset);
   bottom: var(--artwork-label-inset);
-  font-family: var(--font-glass);
+  font-family: var(--font-labels);
   font-size: var(--artwork-label-size);
+  font-weight: var(--heading-weight);
   line-height: round(var(--artwork-label-size), 1px);
   color: var(--glass-ink);
   white-space: pre;

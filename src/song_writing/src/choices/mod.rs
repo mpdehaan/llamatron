@@ -19,7 +19,7 @@ mod tests;
 pub mod trait_choice;
 
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind as _;
@@ -74,9 +74,6 @@ impl ClosedSet for ChosenLift {
     const ORDER: PickerOrder = PickerOrder::ByNameAfter(labels::MSG_WIZARD_KEY_KEPT);
 }
 
-/// A number the wizard draws as a gauge, stepped one at a time.
-pub(crate) const GAUGED: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
-
 /// The genre the song is written in; choosing another starts every choice again from its first subgenre.
 pub(crate) static GENRE: Setting<TypedTextKind> =
     Setting::optional(ChoiceWord::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
@@ -115,7 +112,7 @@ pub static CONTRAST: Setting<WholeKind> = Setting::optional(
     labels::MSG_WIZARD_CONTRAST_LABEL,
     WholeKind::between(LEAST_CONTRAST, MOST_CONTRAST),
 )
-.drawn(GAUGED);
+.drawn(ControlKind::GAUGE);
 /// The type of song.
 pub(crate) static SONG_TYPE: Setting<ChoiceKind<SongType>> = Setting::optional(
     ChoiceWord::SONG_TYPE,

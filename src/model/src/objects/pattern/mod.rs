@@ -21,6 +21,7 @@ pub mod note_edits;
 pub mod note_ends;
 pub mod notes;
 pub mod played_keys;
+pub mod playing_clips;
 pub mod roll;
 pub mod roll_notes;
 pub mod rows;

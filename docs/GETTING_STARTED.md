@@ -130,7 +130,10 @@ give its command, as its key does.
   the choices that contain it. `Bksp` takes the last letter away. The list of songs
   and the list of General MIDI sounds are not searched, their letters being keys
   of their own.
-- `[` and `]` step a value down and up.
+- `[` and `]` step a value down and up. A setting that says how much of
+  something, such as a velocity, is drawn as a gauge with its value beside it,
+  and can also be dragged with the mouse. Where the values run below and above
+  zero, a line on the gauge marks zero.
 - `Space` turns a toggle on or off. On Arrange and a scene's page it plays
   the song or stops it.
 - `N` renames what a page shows, such as a track on its page, or the row under

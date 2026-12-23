@@ -5,18 +5,20 @@
 
 :root,
 .glass-stack {
-  --glass-cell-gap: 1ch;
-  --glass-column-gap: 4ch;
-  --cursor-mark-width: 1ch;
-  --marks-width: 6ch;
-  --label-value-gap: 5ch;
+  --box-paddings: 3ch;
+  --label-value-gap: 2ch;
+  --glass-column-gap: 2ch;
   --value-gap: 1ch;
+  --marks-width: 4ch;
   --pair-mark-width: 3ch;
   --header-indent: 2ch;
   --header-gap: 3ch;
-  --toggle-size: 1.5ch;
-  --gauge-cells: 10;
+  --toggle-size: 2ch;
+  --gauge-width: 15ch;
+  --gauge-segments: 20;
   --dots-across: 4;
   --dots-down: 8;
+  --picture-across: 4800;
+  --picture-down: 240;
   --step-cells: 6;
 }

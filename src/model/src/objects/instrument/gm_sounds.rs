@@ -10,10 +10,15 @@ use llamatron_strings::{fill, labels, named, synths};
 
 use crate::objects::instrument::settings::{GM_FAMILY_SIZE, MAX_GM_SOUND, MIN_GM_SOUND};
 
+/// A General MIDI sound's name, such as "Acoustic Grand Piano"; nothing for a number that is none's.
+pub fn gm_sound_name(sound: i64) -> &'static str {
+    labels::MSG_GM_SOUNDS.get((sound - MIN_GM_SOUND) as usize).copied().unwrap_or("")
+}
+
 /// A General MIDI sound as a page shows it, its number and its name, such as "1 Acoustic Grand Piano".
 pub fn gm_sound_text(sound: i64) -> String {
-    let name = labels::MSG_GM_SOUNDS.get((sound - MIN_GM_SOUND) as usize).copied().unwrap_or("");
-    named(synths::MSG_GM_SOUND_SHOWN, &[(fill::NUMBER, sound.into()), (fill::NAME, name.into())])
+    let words = [(fill::NUMBER, sound.into()), (fill::NAME, gm_sound_name(sound).into())];
+    named(synths::MSG_GM_SOUND_SHOWN, &words)
 }
 
 /// Every General MIDI sound, in number order, each shown by its number and name.

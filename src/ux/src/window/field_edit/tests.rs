@@ -546,7 +546,9 @@ impl UiFieldEditWalk {
 
 /// The first gauge of a long range on any page drawn from the set, on any of its tabs, that page and tab shown.
 fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
-    for address in live_addresses(&window.session.document) {
+    // The set's page also shows the global settings, which no undo step stores.
+    let addresses = live_addresses(&window.session.document);
+    for address in addresses.into_iter().filter(|address| *address != PageAddress::SetFile) {
         window.show_arrange();
         window.open(address);
         let tabs = window.live_page().map(|page| page.tabs.labels).unwrap_or_default();

@@ -6,6 +6,7 @@
 //! and the variations the wizard drew for it when the form became a person's.
 
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -18,7 +19,7 @@ use llamatron_strings::labels;
 
 use crate::chart::{Chart, Fade, Section, SectionKind};
 use crate::choices::section_player::{SectionPlayer, SectionPlayers};
-use crate::choices::{word_or_nothing, WizardChoicesContext, GAUGED};
+use crate::choices::{word_or_nothing, WizardChoicesContext};
 use crate::constants::tabs::FORM_TAB;
 use crate::constants::wizard::ChoiceWord;
 use crate::energy::{EnergyDirection, LEAST_ENERGY, MOST_ENERGY};
@@ -46,7 +47,7 @@ pub(crate) static ENERGY: Setting<WholeKind> = Setting::optional(
     labels::MSG_WIZARD_ENERGY_LABEL,
     WholeKind::between(LEAST_ENERGY, MOST_ENERGY),
 )
-.drawn(GAUGED);
+.drawn(ControlKind::GAUGE);
 /// Whether the band's loudness rises or falls through the section; the usual way of its kind where it is left out.
 pub(crate) static DIRECTION: Setting<ChoiceKind<EnergyDirection>> = Setting::optional(
     ChoiceWord::DIRECTION,

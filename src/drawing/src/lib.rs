@@ -6,6 +6,7 @@
 //! description of a drawing every front end shows.
 
 pub mod chord_dialog;
+pub mod clip_picture;
 pub mod constants;
 pub mod drawn;
 pub mod geometry;

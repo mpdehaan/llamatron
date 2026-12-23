@@ -4,7 +4,7 @@
 //! One of MechaDrum's voices, which it has alone on a drum track and as one of a kit's: its settings, declared once,
 //! and their entries in their one order, which both objects list.
 
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
@@ -63,7 +63,7 @@ pub static OVERLAP: Setting<FlagKind> = Setting::new(spec::OVERLAP, text::MSG_OV
 /// The machine's knobs, each a gauge.
 pub static KNOBS: Setting<WholeListKind> =
     Setting::new(spec::KNOBS, text::MSG_KNOBS, WholeListKind::of(KNOB_COUNT, 0, MAX_CC_VALUE))
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .defaulting_to(&[KNOB_START; KNOB_COUNT]);
 
 /// The word of a voice's machine's Model; empty for a machine with none.

@@ -125,12 +125,13 @@ pub struct UiAddSceneDrops {
     pub add_tracks: Vec<UiTargetId>,
 }
 
-/// The grid's upper-left corner's gear, which opens the song's settings, a place for the cursor; the top bar's Play
-/// plays the song.
+/// The grid's upper-left corner: its gear, which opens the song's settings, a place for the cursor, and the song's
+/// tempo under the page's name; the top bar's Play plays the song.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiArrangeCorner {
     pub target: UiTargetId,
+    pub tempo_text: String,
 }
 
 /// Tracks side by side, whether they are drum tracks, and the column after them that adds a track of their kind.
@@ -142,13 +143,14 @@ pub struct UiTrackGroup {
     pub add_track: UiTargetId,
 }
 
-/// A track's header at the top of its column, two lines tall: its light and its name across both lines, and its two
-/// halves, upper then lower, each a place for the cursor with its symbol at the right; its id, never shown, says which
-/// track the cursor is on.
+/// A track's header at the top of its column, in two halves, upper then lower, each a place for the cursor with its
+/// symbol at the right: the upper has the track's light and its name, the lower what the track plays, its instrument
+/// by name; its id, never shown, says which track the cursor is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTrackHeader {
     pub name: String,
+    pub instrument: String,
     pub light: UiLightId,
     pub upper: UiTrackHalf,
     pub lower: UiTrackHalf,
@@ -219,13 +221,18 @@ pub struct UiArrangeCell {
     pub clip: Option<UiClipSummary>,
 }
 
-/// What a clip's cell shows: its name, its marks (how it repeats), the button that plays it, and its light, which that
-/// button shows as a scene's does.
+/// What a clip's cell shows: its name, the count of the patterns it plays after the one it is named by, which a long
+/// name leaves its room, its marks (how it repeats), the pattern whose picture it shows, how many passes it fills a box
+/// each for as it plays (none for a clip that loops, plays once, or repeats too often to count), the button that plays
+/// it, and its light, which that button shows as a scene's does.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiClipSummary {
     pub name: String,
+    pub more_patterns: String,
     pub marks: String,
+    pub picture: String,
+    pub passes: u32,
     pub play: UiTargetId,
     pub light: UiLightId,
 }

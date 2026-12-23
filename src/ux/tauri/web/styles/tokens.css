@@ -31,7 +31,9 @@
 }
 
 :root,
-.glass-stack {
+.glass-stack,
+.dropdown,
+.drag-block {
   --glass-scale: 1;
   /* The case, pure black, the top bar, the sidebar and the page set into it in the same black, with no line
      between them. */
@@ -91,13 +93,26 @@
   --number-size: calc(var(--glass-size) * var(--glass-advance) / var(--number-advance));
   --number-weight: 700;
   --number-ink: #e3e7ec;
-  --glass-size: calc(20px * var(--glass-scale));
+  --glass-size: 20px;
   /* Every line on the glass (a tab's, a drawing's, the glass's own) is rounded to a whole number of pixels at every
      type size: a web engine that rounds a line's height to whole pixels would otherwise stack text lines shorter or
      taller than the lines measured from them, the text drifting from its shapes and boxes down a page. */
-  /* Tabs on the glass, a little larger than its text and taller than its lines. */
-  --tab-size: calc(23px * var(--glass-scale));
-  --tab-line: round(calc(32px * var(--glass-scale)), 1px);
+  /* Tabs and buttons on the glass, in the label type: their type, their height, the room at their sides and between
+     their content, and the gap before a group; and the sidebar's foot's buttons, a little smaller. */
+  --tab-size: calc(15.5px * var(--glass-scale));
+  --tab-line: round(calc(42px * var(--glass-scale)), 1px);
+  --tab-padding: calc(12px * var(--glass-scale));
+  --tab-gap: calc(9px * var(--glass-scale));
+  /* How much of a tab's height its upper left corner is cut by. */
+  --tab-cut: calc(var(--tab-line) * 0.1);
+  --tab-group-gap: calc(14px * var(--glass-scale));
+  --foot-button-size: 14px;
+  --foot-button-line: 35px;
+  --foot-button-padding: 7px;
+  /* A row of a box of settings, and its heading's type; and the gap between one row of boxes and the next. */
+  --setting-line: round(calc(38px * var(--glass-scale)), 1px);
+  --box-heading-size: calc(14px * var(--glass-scale));
+  --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
   /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
      cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
      the blocks meet with no gap, a whole pixel each. */
@@ -125,52 +140,66 @@
   --glass-ink: #1b2810;
   --glass-unlit: rgb(27 40 16 / 16%);
   --glass-bezel: inset 0 2px 8px rgb(0 0 0 / 55%);
-  --glass-scanline: rgb(27 40 16 / 6%);
-  --glass-scanline-pitch: 3px;
-  --glass-scanlines: repeating-linear-gradient(
+  /* The LCD's fine horizontal lines, one layer over each pane of the glass, in a tint between its ink and its
+     backlight, so that they show on what is light and on what is filled dark. */
+  --glass-lines-pitch: 3px;
+  --glass-lines-ink: color-mix(in srgb, color-mix(in srgb, var(--glass-ink), var(--glass-backlight)) 18%, transparent);
+  --glass-lines: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent calc(var(--glass-scanline-pitch) - var(--hairline)),
-    var(--glass-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
-    var(--glass-scanline) var(--glass-scanline-pitch)
+    transparent calc(var(--glass-lines-pitch) - var(--hairline)),
+    var(--glass-lines-ink) calc(var(--glass-lines-pitch) - var(--hairline)),
+    var(--glass-lines-ink) var(--glass-lines-pitch)
   );
-  /* The glass itself, behind whatever is drawn on it: its backlight under its lines, which are fixed to the window so
-     that they run on unbroken from one box to the next. */
-  --glass-ground: var(--glass-scanlines) fixed var(--glass-backlight);
-  /* The same lines over what the glass fills dark, the backlight showing between its rows of dots. */
-  --ink-scanline: rgb(255 255 255 / 9%);
-  --ink-scanlines: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--glass-scanline-pitch) - var(--hairline)),
-    var(--ink-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
-    var(--ink-scanline) var(--glass-scanline-pitch)
-  );
+  /* A box on the glass, whatever is in it: its outline and its one small shadow; and what fills it, tints of the
+     backlight, lighter for a header, a tab or a button, lightest for a box that plays. */
+  --box-line: 1.5px;
+  --box-outline: var(--box-line) solid var(--glass-ink);
+  --box-shadow: 0 2px 3px color-mix(in srgb, var(--glass-ink) 30%, transparent);
+  --box-fill: color-mix(in srgb, white 8%, var(--glass-backlight));
+  --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
+  --header-fill: color-mix(in srgb, white 30%, var(--glass-backlight));
+  --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
+  /* Text and lines over what is filled dark; the ink's tints: a rule inside a box and the light one between its rows, a
+     heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
+  --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
+  --box-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --row-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 16%, transparent);
+  --heading-tint: color-mix(in srgb, var(--glass-ink) 9%, transparent);
+  --strip-tint: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+  --off-ink: color-mix(in srgb, var(--glass-ink) 40%, transparent);
   --glass-corner: 6px;
-  --glass-padding: 24px;
+  --glass-padding: 18px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);
   /* The legend at the foot of every page's glass: the lines it stands on at least, and the room between two keys. */
   --page-legend-lines: 3;
-  --page-legend-gap: calc(var(--glass-cell) * 2);
-  /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. The measures a column's
-     parts take in cells (the gaps between its cells and between columns, the cursor's mark, the marks beside a value,
-     the gap after a value, a toggle's square and a gauge's segments) are Rust's, in generated/measures.css. */
+  --page-legend-size: calc(15px * var(--glass-scale));
+  --page-legend-gap: calc(25px * var(--glass-scale));
+  /* One character cell of the type values and lists are in, the unit every measure from Rust counts in. The measures a
+     box's parts take in cells (the room inside it, the gaps between its label and its value and between boxes, a
+     toggle's square, a gauge's width) are Rust's, in generated/measures.css. */
   --glass-cell: 1ch;
-  /* The line at each column's left edge, which shows where a column starts. */
+  /* The cursor's mark before a list's row. */
+  --cursor-mark-width: var(--glass-cell);
+  /* The line at the left edge of a table's part, which shows where it starts. */
   --column-rule: var(--hairline) solid var(--glass-ink);
-  /* The margin each side of a tab box where a row of columns' chevrons stand. */
-  --column-chevron-width: 2ch;
+  /* The margin of the glass each side of a page, where the chevrons of a row of tabs or of boxes stand, and the gap a
+     chevron leaves in it to the row and to the glass's edge. */
+  --chevron-margin: 26px;
+  --chevron-gap: 3px;
   --mark-size: 0.4em;
   --chevron-stroke: 2px;
+  /* A gauge: each segment with the gap after it a whole number of pixels, so that every one is as wide as the next. */
+  --gauge-pitch: round(down, calc(var(--gauge-width) / var(--gauge-segments)), 1px);
   --gauge-segment-gap: 2px;
-  --gauge-height: calc(var(--glass-size) * 0.6);
+  --gauge-height: var(--glass-size);
   /* How long a page's glass takes to slide in or away: under a fifth of a second. */
   --slide-time: 150ms;
   /* A table: the one gap between its columns; the room a column with a line at its left takes for the line and the
      gap after it, as a settings page's column has; and the gap between a table's parts, each starting at such a
      column, five cells more than the table's gap, as Help's keys list's (3098, 3105). */
   --table-gap: 2ch;
-  --ruled-column-room: calc(var(--hairline) + var(--glass-cell-gap));
+  --ruled-column-room: calc(var(--hairline) + var(--glass-cell));
   --table-part-gap: calc(var(--table-gap) + 5 * var(--glass-cell));
   /* A status light, its glow, and the calm rate a queued light blinks at; blue only for soloed, and for a name not
      saved. */
@@ -178,46 +207,71 @@
   --light-glow: 0 0 4px;
   --blink-time: 1s;
   --blue-solo: #5aa8ff;
-  /* Arrange's grid: each place a box with the room of its margin round it (the user's mockup, LCD.5). Its columns
-     (a track's 26 characters, half again the tracker's 17; the Scenes column's 25, the `+` column's 5) and its rows,
-     each with its margins; the padding in a box; and how far a box's words stand in from the play button and the light
-     at its left edge (3 characters). */
-  --arrange-margin: 6px;
-  --arrange-track-width: calc(26 * var(--glass-cell) + 2 * var(--arrange-margin));
-  --arrange-inset: calc(3 * var(--glass-cell));
-  --arrange-scene-width: calc(25 * var(--glass-cell) + 2 * var(--arrange-margin));
-  --arrange-add-width: calc(5 * var(--glass-cell) + 2 * var(--arrange-margin));
-  --arrange-cell-padding: 4px;
-  --arrange-header-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
-  --arrange-row-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
-  /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */
-  --arrange-gear-size: calc(var(--glass-line) * 0.75);
-  /* A header's lighter shade than the glass: Arrange's track and scene headers, and the group headings of the
-     sidebar's list. */
+  /* Arrange's grid: each place a box with half the gap to the next round it. Its columns, a track's sharing the room
+     between a least and a most width; its rows, on whole pixels; and in each box the strip its play sign stands in, the line of its
+     name, the room at its right, at its foot and beside its words. */
+  --arrange-margin: 4.5px;
+  --arrange-scene-width: round(calc(244px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+  --arrange-track-least-width: calc(216px * var(--glass-scale) + 2 * var(--arrange-margin));
+  --arrange-track-most-width: calc(300px * var(--glass-scale) + 2 * var(--arrange-margin));
+  --arrange-add-width: round(calc(44px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+  --arrange-header-height: round(calc(88px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+  --arrange-row-height: round(calc(96px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+  --arrange-strip-width: calc(46px * var(--glass-scale));
+  --arrange-name-line: calc(34px * var(--glass-scale));
+  --arrange-foot: calc(16px * var(--glass-scale));
+  --arrange-end-room: calc(11px * var(--glass-scale));
+  --arrange-word-room: calc(9px * var(--glass-scale));
+  /* Its type: a name, a scene's number and the least room it takes, and the numbers and words beside a name; and the
+     lines a name and the words stand on. */
+  --arrange-name-text-line: round(calc(var(--arrange-name-size) * 1.3), 1px);
+  --arrange-word-line: round(calc(var(--arrange-word-size) * 1.4), 1px);
+  --arrange-name-size: calc(17px * var(--glass-scale));
+  --arrange-number-size: calc(29px * var(--glass-scale));
+  --arrange-number-width: calc(58px * var(--glass-scale));
+  --arrange-word-size: calc(15px * var(--glass-scale));
+  --arrange-icon-size: calc(18px * var(--glass-scale));
+  --arrange-gear-size: calc(22px * var(--glass-scale));
+  /* The sign of a play button: a triangle as tall as wide a square; its light, its glow, and its color while it waits
+     to start or to stop. */
+  --play-sign-size: calc(20px * var(--glass-scale));
+  --play-lit: #14e414;
+  --play-lit-glow: 0 0 10px 3px #46ff46;
+  --play-waits: #ff7a00;
+  /* What a box shows as it plays: a plain bright line round it and one glow, drawn once; the line that sweeps across a
+     clip; the boxes of its passes and the bar at a scene's foot. */
+  --playing-outline: 0 0 0 2.5px color-mix(in srgb, white 92%, var(--glass-backlight));
+  --playing-glow: 0 0 13px 5px color-mix(in srgb, white 88%, var(--glass-backlight));
+  --sweep-width: 3px;
+  --sweep-glow: 0 0 8px 2px color-mix(in srgb, white 88%, var(--glass-backlight));
+  --passes-height: 6px;
+  --passes-gap: 3px;
+  --scene-bar-height: 7px;
+  --looping-fill: #0f7a0f;
+  /* The tint of the ink Arrange's words and its clips' notes take. */
+  --arrange-soft-ink: color-mix(in srgb, var(--glass-ink) 75%, var(--glass-backlight));
+  /* A clip's picture: the most room a row of it takes, a melody's, a lone sound's and a kit's; and its steps that are
+     not struck, a beat's first the darker. */
+  --picture-note-row: calc(9px * var(--glass-scale));
+  --picture-lone-row: calc(26px * var(--glass-scale));
+  --picture-strike-row: calc(16px * var(--glass-scale));
+  --picture-step: 9%;
+  /* A header's lighter shade than the glass, for the group headings of the sidebar's list. */
   --header-tint: rgb(255 255 255 / 25%);
-  /* Arrange's boxes: a header's heavier rule on the side facing the clips; a clip's outline; an empty cell's dashed
-     outline and its dim "+" (the user's mockup). */
-  --arrange-box-line: var(--heavy-line);
-  --arrange-header-rule: 4px;
-  --arrange-empty-line: color-mix(in srgb, var(--glass-ink) 30%, transparent);
-  --arrange-empty-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  /* The dashes of an empty cell and of the places that add. */
+  --empty-line: color-mix(in srgb, var(--glass-ink) 38%, transparent);
   /* A drag under way (3356 A): the dashes and the dim words of the box it came from; the heavy outline of the box it
-     would be dropped on and the heavy bar of a move; and how far from the pointer its label stands. */
+     would be dropped on and the heavy bar of a move; and how much of what lies under it the block on the pointer
+     covers. */
   --drag-from-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
   --drag-from-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
   --landing-line: calc(2 * var(--heavy-line));
-  --drag-label-offset: 12px;
-  /* The dashes of the places that add: a `+` column's header and the `+` row's `+`, and a `+` column's cells. */
-  --arrange-add-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
-  --arrange-add-cell-line: color-mix(in srgb, var(--glass-ink) 25%, transparent);
+  --drag-block-opacity: 0.85;
   /* The line before the drum tracks, standing in the middle of the room between the groups: that room each side of
      it, and what the drums' first column takes beyond a column's width for the line and its room. */
-  --arrange-divider-width: 2px;
-  --arrange-drums-room: 12px;
+  --arrange-divider-width: 2.5px;
+  --arrange-drums-room: 9px;
   --arrange-drums-extra: calc(2 * var(--arrange-drums-room) + var(--arrange-divider-width));
-  /* How far inside the playing scene's header and each playing clip their steady glowing rectangle stands from the
-     box's outline: clear of a header's heavier rule, which reaches 2px into the box. */
-  --arrange-lit-inset: 4px;
 
   /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the sidebar; and the stripe in the
      top bar, as tall as its buttons, with a little plain bar at each end (its margin and the bar's gap). */
@@ -277,10 +331,13 @@
   --caption-height: calc(var(--filter-height) + var(--gap) / 2);
   /* The room between the words of the path over the page, a space of its type (3381 A). */
   --path-gap: 0.6em;
+  /* The path's names, larger than the sidebar's heading, and the words before them. */
+  --path-size: 18px;
+  --path-label-size: 14px;
   /* What a text of the strip is cut to at the least: the status to about 16 characters, a part of the path to the
      beginning of its words and of its name, which is still clicked; and how a text that takes the room left before
      another grows, so many times as fast that the other grows only once it is whole. */
-  --status-least-width: calc(16 * (1ch + var(--heading-spacing)));
+  --status-least-width: 16ch;
   --path-part-least-width: 5.5em;
   --path-name-least-width: 3em;
   --grows-first: 1000000;
@@ -360,19 +417,73 @@
   --flicker-time: 70ms;
 }
 
-.glass-stack {
+/* The page's glass, and a dropdown and a dragged block over it, in the label type and the numbers' alone, one character
+   of the numbers' a cell. */
+.glass-stack,
+.dropdown,
+.drag-block {
+  --font-glass: var(--font-numbers);
+  --glass-advance: var(--number-advance);
+  --glass-size: calc(16px * var(--glass-scale));
+}
+
+.glass-stack,
+.drag-block {
   --glass-scale: var(--page-glass-scale, 1);
 }
 
+/* A window narrower than this many pixels takes everything on the page's glass a size smaller, no text of it under 14
+   pixels. */
+@media (max-width: 1299px) {
+  :root,
+  .glass-stack,
+  .dropdown,
+  .drag-block {
+    --tab-size: calc(14px * var(--glass-scale));
+    --tab-line: round(calc(32px * var(--glass-scale)), 1px);
+    --tab-padding: calc(9px * var(--glass-scale));
+    --tab-gap: calc(7px * var(--glass-scale));
+    --tab-group-gap: calc(9px * var(--glass-scale));
+    --setting-line: round(calc(30px * var(--glass-scale)), 1px);
+    --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
+    --page-legend-size: calc(14px * var(--glass-scale));
+    --page-legend-gap: calc(14px * var(--glass-scale));
+    --arrange-margin: 3px;
+    --arrange-scene-width: round(calc(176px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+    --arrange-track-least-width: calc(160px * var(--glass-scale) + 2 * var(--arrange-margin));
+    --arrange-add-width: round(calc(28px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+    --arrange-header-height: round(calc(74px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+    --arrange-row-height: round(calc(82px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
+    --arrange-strip-width: calc(36px * var(--glass-scale));
+    --arrange-name-line: calc(28px * var(--glass-scale));
+    --arrange-end-room: calc(8px * var(--glass-scale));
+    --arrange-word-room: calc(7px * var(--glass-scale));
+    --arrange-name-size: calc(14.5px * var(--glass-scale));
+    --arrange-number-size: calc(22px * var(--glass-scale));
+    --arrange-number-width: calc(44px * var(--glass-scale));
+    --arrange-word-size: calc(14px * var(--glass-scale));
+    --arrange-icon-size: calc(15px * var(--glass-scale));
+    --arrange-gear-size: calc(18px * var(--glass-scale));
+    --play-sign-size: calc(17px * var(--glass-scale));
+    --path-size: 16px;
+  }
+
+  .glass-stack,
+  .dropdown,
+  .drag-block {
+    --glass-size: calc(14px * var(--glass-scale));
+    --glass-line: round(calc(20px * var(--glass-scale)), 1px);
+  }
+}
+
 /* The glass's other backlight, which the top bar's paint roller steps to after the green: an electric blue, lit from
-   behind with its ink and scanlines in its own dark (the user, 2026-12-14); the page's glass, which sets its own scale's
-   tokens, takes them too. */
+   behind with its ink in its own dark (the user, 2026-12-14); the page's glass and its dropdowns, which declare the
+   tokens again, take them too. */
 :root[data-glass='Blue'],
-:root[data-glass='Blue'] .glass-stack {
+:root[data-glass='Blue'] :is(.glass-stack, .dropdown, .drag-block) {
   --glass-backlight: #6fd0ff;
   --glass-ink: #06253a;
   --glass-unlit: rgb(6 37 58 / 16%);
-  --glass-scanline: rgb(6 37 58 / 6%);
 }
 
 /* Each page's color, from the tracker's own (legacy/tracker/src/screen/themes.rs). The color shows only in the stripe in

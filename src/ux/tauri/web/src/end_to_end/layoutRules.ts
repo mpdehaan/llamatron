@@ -13,6 +13,7 @@ import {
   DROPDOWN,
   FILTER,
   GAUGE,
+  GLASS_PAGE,
   GLASS_STACK,
   LEAVING,
   PAGE_CAPTION,
@@ -32,6 +33,7 @@ import { UNSEEN_TAB } from '../shell/Subwindow';
 import { HOME } from '../shell/pageColor';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
+import { DRAG_BLOCK } from '../shell/DragBlock';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import {
   COLUMN_HEADING,
@@ -39,6 +41,7 @@ import {
   ENDS_ANYWHERE,
   FIELD,
   OVERFLOWS,
+  RUN_AREA,
   SCROLL_AREA,
   SCROLL_FRAME,
   SCROLL_MARK,
@@ -70,9 +73,9 @@ const CELL = '0';
 const REACHING = ['│', '█'];
 /** The cut a name too long for its cell ends in. */
 export const CUT = 'ellipsis';
-/** What an element that draws all it holds says of its overflow, and the most two boxes may share as one border. */
+/** What an element that draws all its content says of its overflow, and the most two boxes may share as one outline. */
 const VISIBLE = 'visible';
-const SHARED_BORDER = 1;
+const SHARED_BORDER = 1.5;
 /** The most cursors a region shows; the fewest the glass shows, and the sidebar's list, which shows none until its
  * row's page is shown. */
 const MOST_CURSORS = 1;
@@ -103,7 +106,7 @@ const RULE = {
   ScrollMarksClear: 23,
   TabRowsShowTheirEnds: 24,
   ChevronsClearOfText: 25,
-  ChevronsLevelWithColumns: 26,
+  ChevronsLevelWithTheirRow: 26,
   TablePartsLevel: 27,
   MarksOnlyForWhatIsHeld: 28,
   ShapesInsideTheirDrawing: 29,
@@ -119,10 +122,14 @@ const RULE = {
   FirstRowOnFirstLine: 39,
   CursorsRowWhole: 40,
   TableColumnsWholePixels: 41,
-  DarkFillsShowLines: 42,
+  LinesShowThrough: 42,
   SidebarEndsOnWholeRow: 43,
   TopBarIconsOneSize: 44,
   StatusEndsTheStrip: 45,
+  CellsStandApart: 46,
+  TextLargeEnough: 47,
+  TabsDrawnAsTabs: 48,
+  RemarksOverLegend: 49,
   ValuesWholeAcross: 50,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
@@ -202,30 +209,43 @@ export const FIELD_PLACE = '.field[data-target], .pair > .field-cell';
 /** The second field of a line of two. */
 const SECOND_CELL = '.pair > .field-cell:nth-child(2)';
 
-function parts(column: HTMLElement, part: 'label' | 'value'): HTMLElement[] {
-  return all(column, `.field > .${part}`);
-}
+/** The parts of a column's rows that share an edge: what they are, and which edge. */
+type AlignedParts = { selector: string; name: string; edge: 'left' | 'right' };
+const LABELS: AlignedParts = { selector: `.${FIELD} > .label`, name: 'labels', edge: 'left' };
+const ALIGNED_PARTS: [columns: string, parts: AlignedParts[]][] = [
+  [
+    `${SETTINGS_COLUMNS}:not(.with-pairs)`,
+    [
+      LABELS,
+      { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' },
+      { selector: `.value > .${GAUGE} + *`, name: "gauges' numbers", edge: 'left' },
+    ],
+  ],
+  [
+    `${SETTINGS_COLUMNS}.with-pairs`,
+    [
+      LABELS,
+      { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' },
+      { selector: SECOND_CELL, name: 'second values', edge: 'left' },
+    ],
+  ],
+  [HEADER_COLUMNS, [LABELS]],
+];
 
-/** Rule 1: every value in a settings page's column starts at the same left edge, every second value of its lines of two
- * the same, and every label the same, as every label of a header's column does. */
+/** Rule 1: every label in a box of settings starts at one left edge, as every label of a header's column does; every
+ * value starts at one left edge, as every gauge's number does; and in a box with lines of two fields every second value
+ * too. */
 function rowsAlign(glass: HTMLElement): string[] {
-  const misaligned = (selector: string, kinds: readonly ('label' | 'value')[]) =>
-    all(glass, selector).flatMap((column, at) =>
-      kinds
-        .filter(
-          (part) =>
-            !isOneEdge(
-              lookedAt(RULE.RowsAlign, parts(column, part)).map((element) => element.getBoundingClientRect().left),
-            ),
-        )
-        .map((part) => `1: the ${part}s of column ${at + 1} start at different edges`),
-    );
-  const seconds = all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
-    const cells = lookedAt(RULE.RowsAlign, all(column, SECOND_CELL));
-    const isAligned = isOneEdge(cells.map((cell) => cell.getBoundingClientRect().left));
-    return isAligned ? [] : [`1: the second values of column ${at + 1} start at different edges`];
-  });
-  return [...misaligned(SETTINGS_COLUMNS, ['label', 'value']), ...misaligned(HEADER_COLUMNS, ['label']), ...seconds];
+  return ALIGNED_PARTS.flatMap(([columns, parts]) =>
+    all(glass, columns).flatMap((column, at) =>
+      parts
+        .filter(({ selector, edge }) => {
+          const aligned = lookedAt(RULE.RowsAlign, all(column, selector));
+          return !isOneEdge(aligned.map((element) => element.getBoundingClientRect()[edge]));
+        })
+        .map(({ name, edge }) => `1: the ${name} of column ${at + 1} have different ${edge} edges`),
+    ),
+  );
 }
 
 /** Rule 32: every picker mark of a settings page's column stands at one place, the column's right, whatever other mark
@@ -275,24 +295,40 @@ function topBarIconsOneSize(bar: HTMLElement): string[] {
     });
 }
 
-/** Rule 2: each settings page's column is as wide as its measure in cells says, its values no wider where its row is set
- * closer, and what it contains fits inside. */
+/** The room an element has across for its content, inside its padding. */
+function roomAcross(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+}
+
+/** Whether an element that clips or shows a value shows all of it across; an area that scrolls may show a part. */
+function isShownWhole(element: HTMLElement): boolean {
+  const { clientWidth, scrollWidth, classList } = element;
+  return clientWidth === 0 || classList.contains(SCROLL_AREA) || scrollWidth <= clientWidth + SAME_EDGE;
+}
+
+/** Whether a row's label ends before its value starts. */
+function isLabelClear(row: HTMLElement): boolean {
+  const [label, value] = ['.label', '.value'].map((part) => row.querySelector<HTMLElement>(`:scope > ${part}`));
+  return (
+    !label || !value || label.getBoundingClientRect().left + label.scrollWidth < value.getBoundingClientRect().left
+  );
+}
+
+/** Rule 2: each row of a box of settings has the room its column's measure in cells says for its label and its value,
+ * the gap between them beside it, or less where its row is set closer, and its content shows whole in it. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
   return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
     const style = getComputedStyle(column);
-    return (['label', 'value'] as const).flatMap((part) => {
-      const cells = Number(style.getPropertyValue(`--${part}-cells`));
-      return lookedAt(RULE.ColumnsMeasure, parts(column, part)).flatMap((element) => {
-        const width = element.getBoundingClientRect().width;
-        const past = width - cells * cell;
-        const isNarrower = part === 'value' && column.closest(`[${SET_CLOSER}]`) !== null;
-        const isMeasured = isNarrower ? past < SAME_EDGE : Math.abs(past) < SAME_EDGE;
-        const isFitting = element.scrollWidth <= element.clientWidth + SAME_EDGE;
-        return isMeasured && isFitting
-          ? []
-          : [`2: "${element.textContent}" in column ${at + 1} is not ${cells} cells wide`];
-      });
+    const cells = (part: string) => Number(style.getPropertyValue(`--${part}-cells`));
+    const measure = (cells('label') + cells('value')) * cell;
+    const isSetCloser = column.closest(`[${SET_CLOSER}]`) !== null;
+    return lookedAt(RULE.ColumnsMeasure, all(column, `.${FIELD}`)).flatMap((row) => {
+      const room = roomAcross(row) - parseFloat(getComputedStyle(row).columnGap);
+      const isMeasured = isSetCloser ? room - measure <= 1 : Math.abs(room - measure) <= 1;
+      const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value:not(.pair) *').every(isShownWhole);
+      return isWhole ? [] : [`2: "${row.textContent}" in column ${at + 1} has ${room} pixels, not ${measure}`];
     });
   });
 }
@@ -654,12 +690,16 @@ function statusProblems({ strip, path, status, end }: StripParts): [boolean, str
   const spaces = (told.left - path.getBoundingClientRect().right) / parseFloat(getComputedStyle(path).columnGap);
   const isSeparated = all(strip, `.${STATUS_SEPARATOR}`).some((separator) => separator.getClientRects().length > 0);
   const isClose = spaces < SPACES_APART - SPACE_GRAIN;
+  const isAtEdge = Math.abs(spaces - SPACES_APART) <= SPACE_GRAIN;
   const isCut = all(status, `.${CUT_TEXT}`).some((text) => text.scrollWidth > text.clientWidth + SAME_EDGE);
   const isPathCut = cutInPath(path).texts.length > 0;
   return [
     [!isOneEdge([told.right, end]), `the status ends at ${told.right}, the strip's room at ${end}`],
     [spaces < SPACES_OF_SEPARATOR - SPACE_GRAIN, `the status starts ${spaces} spaces after the path`],
-    [isSeparated !== isClose, `the separator ${isSeparated ? 'shows' : 'is left out'}, ${spaces} spaces being left`],
+    [
+      !isAtEdge && isSeparated !== isClose,
+      `the separator ${isSeparated ? 'shows' : 'is left out'}, ${spaces} spaces being left`,
+    ],
     [isCut && spaces > SPACES_OF_SEPARATOR + SPACE_GRAIN, `the status is cut with ${spaces} spaces left`],
     [isPathCut && told.width > leastWidth(status) + SAME_EDGE, 'the path is cut before the status is'],
     [isCut && told.width < leastWidth(status) - SAME_EDGE, `the status is cut to ${told.width}, less than its least`],
@@ -882,6 +922,13 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
 
 /** A text of the printable characters of the first 128, which every type of the glass draws one cell wide. */
 const PLAIN_CHARACTER = /^[ -~]$/u;
+/** The label type as an element's style names it first, whose characters are each as wide as they are. */
+const LABEL_TYPE = /^['"]?labels\b/u;
+
+function isInLabelType(element: HTMLElement): boolean {
+  return LABEL_TYPE.test(getComputedStyle(element).fontFamily);
+}
+
 /** The class of the box a character is fitted to one cell in (oneCellCharacters.tsx). */
 const ONE_CELL = 'one-cell';
 /** The digits after the point a width is given with in rule 22's message. */
@@ -895,9 +942,9 @@ function notOneCell(character: string, width: number, cell: number, font: string
 }
 
 /** Rule 22: every character on the glass beyond the printable first 128, such as a clip's ∞ on Arrange or the × of its
- * ×8, stands one cell wide in the type around it, however soon after the page opened it was measured: a character in
- * its box by the box's width, any other by its width in that type, since the engine gives a part of a text's line the
- * whole pixels around it. */
+ * ×8, stands one cell wide in the type around it, but in the label type, which has no cells, however soon after the
+ * page opened it was measured: a character in its box by the box's width, any other by its width in that type, since
+ * the engine gives a part of a text's line the whole pixels around it. */
 function charactersFitOneCell(glass: HTMLElement): string[] {
   const type = document.createElement('canvas').getContext('2d');
   const problems = new Set<string>();
@@ -906,7 +953,7 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
     const holder = text.parentElement;
     const isBoxed = holder?.classList.contains(ONE_CELL) ?? false;
     const place = isBoxed ? holder?.parentElement : holder;
-    if (!type || !holder || !place || holder.getClientRects().length === 0) {
+    if (!type || !holder || !place || holder.getClientRects().length === 0 || isInLabelType(place)) {
       continue;
     }
     const style = getComputedStyle(place);
@@ -923,12 +970,11 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
   return [...problems];
 }
 
-/** The marks a click scrolls by: a row's chevrons (a row of tabs' More marks, a column group's) and an area's text
- * arrows. */
+/** The marks a click scrolls by: the chevrons of a row of tabs or of a column group, and an area's text arrows. */
 const SCROLL_MARKS = `[data-scroll-run], .${SCROLL_MARK}`;
 
-/** Rule 23: every scroll mark shown on the glass, More, a scroll mark's track and a column group's chevrons, overlaps no
- * other shown mark and no target shown, so that nothing a person clicks stands over another (3126). */
+/** Rule 23: every scroll mark shown on the glass, a scroll mark's track and a row's chevrons, overlaps no other shown
+ * mark and no target shown, so that nothing a person clicks stands over another (3126). */
 function scrollMarksClear(glass: HTMLElement): string[] {
   const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
   const marks = all(glass, SCROLL_MARKS).filter(isShown);
@@ -941,9 +987,9 @@ function scrollMarksClear(glass: HTMLElement): string[] {
   );
 }
 
-/** Why a row of tabs' More mark is not seen: it is not what a person sees at its middle, or a target or text row beside
+/** Why a row of tabs' chevron is not seen: it is not what a person sees at its middle, or a target or text row beside
  * the row, as a dialog's list, overlaps it; none where it is seen. */
-function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
+export function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
   const box = mark.getBoundingClientRect();
   const top = document.elementFromPoint(box.left + box.width * HALF, box.top + box.height * HALF);
   if (box.width === 0 || top === null || !mark.contains(top)) {
@@ -960,7 +1006,7 @@ function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
     : null;
 }
 
-/** Rule 24: every row of tabs shown, a page's or a dialog's, shows its More mark at each end that has tabs past it,
+/** Rule 24: every row of tabs shown, a page's or a dialog's, shows its chevron at each end that has tabs past it,
  * seen over whatever stands under the row, and draws each tab whole or not at all, none cut at either end; while a
  * dialog is open, its own row alone, the page's standing under it. */
 function tabRowsShowTheirEnds(): string[] {
@@ -977,7 +1023,7 @@ function tabRowsShowTheirEnds(): string[] {
     const unseen = marks.flatMap(([end, isMore]) => {
       const mark = row.querySelector<HTMLElement>(`.chevron.${end}`);
       const why = !isMore ? null : mark ? unseenBecause(mark, row) : 'it is not drawn';
-      return why === null ? [] : [`24: the More mark ${end} the tabs is not seen: ${why}`];
+      return why === null ? [] : [`24: the chevron ${end} the tabs is not seen: ${why}`];
     });
     if (!strip) {
       return unseen;
@@ -996,22 +1042,40 @@ function tabRowsShowTheirEnds(): string[] {
   });
 }
 
-/** Rule 25: every chevron shown at an end of a row of columns, as a page's column group's or Help's keys list's, stands
- * clear of the row's text, in the margin beside it. */
-function columnChevronsClearOfText(): string[] {
-  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter(
-    (row) => !row.closest(`.${LEAVING}`),
-  );
-  return rows
-    .flatMap(textsUnderChevrons)
-    .map((text) => `25: a chevron of a row of columns stands over its text ${text}`);
+/** The rows of whole items on the page, of tabs and of columns, whose ends show chevrons. */
+function rowsOfWholeItems(): HTMLElement[] {
+  const rows = [...document.querySelectorAll<HTMLElement>(`.${TAB_ROW}, .${COLUMN_ROW}`)];
+  return rows.filter((row) => !row.closest(`.${LEAVING}`));
 }
 
-/** The texts of a row of columns that a chevron shown at its ends stands over, for rule 25. */
+/** The chevrons a row of whole items shows, and the items it shows. */
+function shownChevrons(row: HTMLElement): HTMLElement[] {
+  const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')];
+  return chevrons.filter((chevron) => chevron.getClientRects().length > 0);
+}
+function shownItems(row: HTMLElement): HTMLElement[] {
+  return [...row.querySelectorAll<HTMLElement>(`:scope > [${RUN_AREA}] > :not([hidden])`)];
+}
+
+/** Rule 25: every chevron shown at an end of a row of tabs or of columns, as a page's column group's or Help's keys
+ * list's, stands in the margin beside the row, clear of its text and its items and of the edge of the glass or the
+ * dialog it is on. */
+function chevronsInTheMargin(): string[] {
+  return rowsOfWholeItems().flatMap((row) => {
+    const under = textsUnderChevrons(row).map((text) => `25: a chevron stands over its row's text ${text}`);
+    const around = row.closest<HTMLElement>(`.${SUBWINDOW}, .glass`)?.getBoundingClientRect();
+    const crowded = shownChevrons(row).filter((chevron) => {
+      const box = chevron.getBoundingClientRect();
+      const isOnItem = shownItems(row).some((item) => overlaps(item.getBoundingClientRect(), box));
+      return isOnItem || (around && !(box.left > around.left && box.right < around.right));
+    });
+    return [...under, ...crowded.map(() => '25: a chevron touches its row or the edge of what it is on')];
+  });
+}
+
+/** The texts of a row of whole items that a chevron shown at its ends stands over, for rule 25. */
 export function textsUnderChevrons(row: HTMLElement): string[] {
-  const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')].filter(
-    (chevron) => chevron.getClientRects().length > 0,
-  );
+  const chevrons = shownChevrons(row);
   const texts = [...row.querySelectorAll<HTMLElement>('*')].filter(
     (element) =>
       element.childElementCount === 0 && element.textContent.trim() !== '' && element.getClientRects().length > 0,
@@ -1023,29 +1087,20 @@ export function textsUnderChevrons(row: HTMLElement): string[] {
   return texts.filter(isUnder).map((text) => text.textContent);
 }
 
-/** Rule 26: every chevron shown at an end of a row of columns stands level with the columns shown: from their top to
- * the bottom of the tallest. */
-function columnChevronsLevelWithColumns(): string[] {
-  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter(
-    (row) => !row.closest(`.${LEAVING}`),
-  );
-  return rows.flatMap((row) => {
-    const shown = [...row.querySelectorAll<HTMLElement>(':scope > .columns > :not([hidden])')];
-    const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')].filter(
-      (chevron) => chevron.getClientRects().length > 0,
-    );
+/** Rule 26: every chevron shown at an end of a row of tabs or of columns stands level with the items shown: from their
+ * top to the bottom of the tallest. */
+function chevronsLevelWithTheirRow(): string[] {
+  return rowsOfWholeItems().flatMap((row) => {
+    const shown = shownItems(row);
     if (shown.length === 0) {
       return [];
     }
-    const top = Math.min(...shown.map((column) => column.getBoundingClientRect().top));
-    const bottom = Math.max(...shown.map((column) => column.getBoundingClientRect().bottom));
-    return lookedAt(RULE.ChevronsLevelWithColumns, chevrons)
+    const top = Math.min(...shown.map((item) => item.getBoundingClientRect().top));
+    const bottom = Math.max(...shown.map((item) => item.getBoundingClientRect().bottom));
+    return lookedAt(RULE.ChevronsLevelWithTheirRow, shownChevrons(row))
       .map((chevron) => chevron.getBoundingClientRect())
       .filter((chevron) => !isOneEdge([chevron.top, top]) || !isOneEdge([chevron.bottom, bottom]))
-      .map(
-        (chevron) =>
-          `26: a chevron of a row of columns spans ${chevron.top} to ${chevron.bottom}, its columns ${top} to ${bottom}`,
-      );
+      .map((chevron) => `26: a chevron spans ${chevron.top} to ${chevron.bottom}, its row's items ${top} to ${bottom}`);
   });
 }
 
@@ -1271,22 +1326,85 @@ export function charactersDrawnAlone(): string[] {
   return [...joining].map((kind) => `37: ${kind} joins characters into ligatures`);
 }
 
-/** How the engine writes a background's lines, and that they are fixed to the window. */
+/** How the engine writes a background's lines. */
 const LINES = 'repeating-linear-gradient';
-const FIXED = 'fixed';
+/** The panes of the glass, each with one layer of the LCD's lines over all it shows; and what is drawn on them as a box
+ * or a fill, a button and a tab among them. */
+const PANES = [
+  GLASS_STACK,
+  `${DROPDOWN}:not(.top-bar-dropdown)`,
+  'sidebar-glass',
+  SIDEBAR_HEADING,
+  PAGE_CAPTION,
+  CLOCK,
+  DRAG_BLOCK,
+].map((pane) => `.${pane}`);
+const FILLED_THINGS = `.tab, .bar-button:not(.${TOP_BAR} *), .box, .scroll-box, .${FIELD}, .table-row:not(.top-bar-dropdown *), .arrange-grid > *, .${SUBWINDOW}, .page-legend`;
 
-/** Rule 42: every text that stands on a fill of the glass's ink, wherever on the window, shows the light lines between
- * the fill's rows of dots, so that no fill is smooth; each kind of fill that lacks them is named once. */
-function darkFillsShowLines(glass: HTMLElement): string[] {
-  const ink = getComputedStyle(glass).color;
-  const filled = all(document.body, '*').filter(
-    (element) => element.textContent.trim() && getComputedStyle(element).backgroundColor === ink,
-  );
-  const smooth = lookedAt(RULE.DarkFillsShowLines, filled).filter((element) => {
-    const { backgroundImage, backgroundAttachment } = getComputedStyle(element);
-    return !backgroundImage.startsWith(LINES) || backgroundAttachment !== FIXED;
+/** What is wrong with a pane's layer of lines: it draws none, does not cover its pane, or stands under a part of it. */
+function lineLayerProblem(pane: HTMLElement): string | null {
+  const layer = getComputedStyle(pane, '::after');
+  const isDrawn = layer.backgroundImage.startsWith(LINES) && layer.content !== 'none';
+  const isCovering =
+    layer.position === 'absolute' &&
+    parseFloat(layer.width) >= pane.clientWidth - 1 &&
+    parseFloat(layer.height) >= pane.clientHeight - 1;
+  const highest = Math.max(0, ...[...pane.children].map((part) => Number(getComputedStyle(part).zIndex) || 0));
+  if (!isDrawn) {
+    return 'draws no lines';
+  }
+  return isCovering && Number(layer.zIndex) > highest ? null : 'has lines that do not stand over all it shows';
+}
+
+/** Rule 42: the LCD's fine lines show through everything on the glass: each pane has its layer of them over all it
+ * shows, and every box, button, tab, row and cell stands in such a pane. */
+function linesShowThroughEverything(): string[] {
+  const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !element.closest(`.${LEAVING}`);
+  const panes = all(document.body, PANES.join(', ')).filter(isShown);
+  const bare = panes.flatMap((pane) => {
+    const problem = lineLayerProblem(pane);
+    return problem === null ? [] : [`42: ${pane.className} ${problem}`];
   });
-  return [...new Set(smooth.map((element) => element.className))].map((kind) => `42: ${kind} is filled with no lines`);
+  const outside = lookedAt(RULE.LinesShowThrough, all(document.body, FILLED_THINGS))
+    .filter((thing) => isShown(thing) && !panes.some((pane) => pane.contains(thing)))
+    .map((thing) => `42: ${thing.className} stands on no pane with lines`);
+  return [...new Set([...bare, ...outside])];
+}
+
+/** The least room between the boxes of two of Arrange's cells beside or under each other, in pixels. */
+const LEAST_APART = 6;
+
+/** Rule 46: the boxes of Arrange's cells stand apart: each has at least half the room between two boxes round it, a clear
+ * edge of its own place, so that no box touches the next. */
+function cellsStandApart(glass: HTMLElement): string[] {
+  const cells = lookedAt(RULE.CellsStandApart, all(glass, '.arrange-grid > [data-target], .track-header'));
+  return cells
+    .filter((cell) => {
+      const { borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth } = getComputedStyle(cell);
+      const edges = [borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth];
+      return edges.some((edge) => parseFloat(edge) < LEAST_APART * HALF);
+    })
+    .map((cell) => `46: "${cell.textContent}" does not stand apart from the boxes beside it`);
+}
+
+/** The least size of a text on a page, in pixels. */
+const LEAST_TEXT = 14;
+
+/** Rule 47: no text of a page's glass, its legend included, is smaller than a person with weak sight reads, at the page's
+ * own size or larger; a character fitted to one cell is measured by the text around it. */
+function textLargeEnough(glass: HTMLElement): string[] {
+  const page = glass.closest<HTMLElement>(`.${GLASS_STACK}`);
+  const isSmaller = page !== null && Number(getComputedStyle(page).getPropertyValue('--glass-scale')) < 1;
+  if (isSmaller || !glass.querySelector(`.${GLASS_PAGE}`)) {
+    return [];
+  }
+  const worded = all(glass, `*:not(.${ONE_CELL})`).filter((element) =>
+    [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()),
+  );
+  const small = lookedAt(RULE.TextLargeEnough, worded).filter(
+    (element) => parseFloat(getComputedStyle(element).fontSize) < LEAST_TEXT,
+  );
+  return [...new Set(small.map((element) => `47: "${element.textContent}" is under ${LEAST_TEXT} pixels`))];
 }
 
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
@@ -1329,8 +1447,8 @@ function contrast(color: string, background: string): number {
   return (Math.max(one, other) + FLARE) / (Math.min(one, other) + FLARE);
 }
 
-/** Rule 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
- * segment of its gauge, the lit filled and the others outlined, stand out from the row (the user, 2026-12-14). */
+/** Rule 18: the value of the field under the cursor reads against the cursor's row: its number's ink, and its gauge's,
+ * which its lit segments take whole, stand out from the row's fill. */
 export function cursorValueReads(glass: HTMLElement): string[] {
   const row = glass.querySelector<HTMLElement>(`.field.${CURSOR}, .pair > .field-cell.${CURSOR}`);
   const value = row?.querySelector<HTMLElement>('.value, .cell-text');
@@ -1344,15 +1462,9 @@ export function cursorValueReads(glass: HTMLElement): string[] {
   if (value.textContent.trim() && contrast(getComputedStyle(value).color, background) < LEAST_CONTRAST) {
     problems.push(`18: ${label}'s value does not read under the cursor`);
   }
-  for (const segment of value.querySelectorAll<HTMLElement>(`.${GAUGE} .segment`)) {
-    const style = getComputedStyle(segment);
-    const isLit = segment.classList.contains('lit');
-    const ink = isLit ? style.backgroundColor : style.borderTopColor;
-    const isDrawn = isLit || parseFloat(style.borderTopWidth) > 0;
-    if (!isDrawn || contrast(ink, background) < LEAST_CONTRAST) {
-      problems.push(`18: ${label}'s gauge has a ${isLit ? 'lit' : 'dark'} segment that does not read under the cursor`);
-      break;
-    }
+  const gauge = value.querySelector<HTMLElement>(`.${GAUGE}`);
+  if (gauge && contrast(getComputedStyle(gauge).color, background) < LEAST_CONTRAST) {
+    problems.push(`18: ${label}'s gauge does not read under the cursor`);
   }
   return problems;
 }
@@ -1425,8 +1537,8 @@ export function brokenRules(): string[] {
     ...across,
     ...dialogTabsWhole(),
     ...tabRowsShowTheirEnds(),
-    ...columnChevronsClearOfText(),
-    ...columnChevronsLevelWithColumns(),
+    ...chevronsInTheMargin(),
+    ...chevronsLevelWithTheirRow(),
     ...tablePartsRowsLevel(),
     ...marksShowOnlyForWhatIsHeld(),
     ...everyScrollingBoxHasItsMark(),
@@ -1437,9 +1549,51 @@ export function brokenRules(): string[] {
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
     ...charactersDrawnAlone(),
-    ...darkFillsShowLines(glass),
+    ...linesShowThroughEverything(),
+    ...cellsStandApart(glass),
+    ...textLargeEnough(glass),
     ...artworkClearOfText(glass),
+    ...tabsDrawnAsTabs(),
+    ...remarksOverLegend(glass),
   ];
+}
+
+/** How much of its height a tab's upper left corner is cut by. */
+const TAB_CUT = 0.1;
+
+/** Rule 48: one line runs under every row of tabs, a page's and a dialog's, from the row's left edge to its right,
+ * across the gaps between its groups; and every tab's upper left corner is cut by a tenth of the tab's height. */
+function tabsDrawnAsTabs(): string[] {
+  const rows = all(document.body, `.${TAB_ROW}`).filter((row) => row.getClientRects().length > 0);
+  return rows.flatMap((row) => {
+    const lined = row.closest<HTMLElement>('.tabs-and-marks') ?? row;
+    const line = getComputedStyle(lined, '::after');
+    const isLined = isOneEdge([parseFloat(line.width), lined.clientWidth]) && parseFloat(line.height) > 0;
+    const uncut = lookedAt(RULE.TabsDrawnAsTabs, all(row, '.tab'))
+      .filter((tab) => tab.getClientRects().length > 0)
+      .filter((tab) => {
+        const cut = getComputedStyle(tab, '::before');
+        return ![cut.width, cut.height].every((side) => isOneEdge([parseFloat(side), tab.offsetHeight * TAB_CUT]));
+      })
+      .map((tab) => `48: the corner of the tab ${tab.textContent} is not cut by a tenth of its height`);
+    return isLined ? uncut : ['48: no line runs under a whole row of tabs', ...uncut];
+  });
+}
+
+/** Rule 49: a page's remarks end one line of text over the legend's line, at the page's left edge. */
+function remarksOverLegend(glass: HTMLElement): string[] {
+  const legend = glass.querySelector('.page-legend')?.getBoundingClientRect();
+  if (!legend) {
+    return [];
+  }
+  return lookedAt(RULE.RemarksOverLegend, all(glass, '.page-remarks'))
+    .filter((remarks) => remarks.textContent !== '')
+    .filter((remarks) => {
+      const { left, bottom } = remarks.getBoundingClientRect();
+      const isLineOver = isOneEdge([legend.top - bottom, lineOf(remarks)]);
+      return !isLineOver || !isOneEdge([left, legend.left]);
+    })
+    .map((remarks) => `49: the remark ${remarks.textContent} does not stand one line over the legend's line`);
 }
 
 /** Rule 36: a page's picture printed under the glass, where it is shown, covers no text of the page, so that it never

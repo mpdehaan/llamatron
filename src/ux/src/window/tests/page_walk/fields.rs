@@ -84,12 +84,14 @@ impl UiTakes {
         })
     }
 
-    /// Whether a field is drawn as the kind its setting takes.
-    fn is_drawn_by(&self, control: &UiFieldControl) -> bool {
+    /// Whether a row's field is drawn as the kind its setting takes, a number as a gauge exactly where its setting
+    /// declares one.
+    fn is_drawn_by(&self, row: &ResolvedRow, control: &UiFieldControl) -> bool {
         match self {
-            UiTakes::Number { .. } => {
-                matches!(control, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped)
+            UiTakes::Number { .. } if row.gauge().is_some() => {
+                matches!(control, UiFieldControl::Gauge { .. })
             }
+            UiTakes::Number { .. } => matches!(control, UiFieldControl::Stepped),
             UiTakes::SteppedChoice => matches!(control, UiFieldControl::Gauge { .. }),
             UiTakes::Choice => matches!(control, UiFieldControl::Choice { choices: Some(_) }),
             UiTakes::Flag => matches!(control, UiFieldControl::Toggle { .. }),
@@ -224,7 +226,7 @@ fn walk_setting(
     let Some(takes) = UiTakes::of(&row) else {
         return walk.problem(&format!("{at}: the walk cannot enter a {:?}", row.control));
     };
-    if !takes.is_drawn_by(control) {
+    if !takes.is_drawn_by(&row, control) {
         walk.problem(&format!("{at} takes {takes:?} but is drawn as {control:?}"));
     }
     match takes {
@@ -467,10 +469,15 @@ fn light_gauge(
             walk.take_back(change);
             return;
         }
-        let lit = match walk.control(&field.name) {
-            UiFieldControl::Gauge { lit, .. } => lit.iter().filter(|segment| **segment).count(),
-            _ => 0,
+        let (lit, has_zero_mark) = match walk.control(&field.name) {
+            UiFieldControl::Gauge { lit_from, lit_to, zero_at, .. } => {
+                (lit_to - lit_from, zero_at.is_some())
+            }
+            _ => (0, false),
         };
+        if has_zero_mark != (lowest < 0 && highest > 0) {
+            walk.problem(&format!("{}: its gauge's mark at zero is wrong", field.at()));
+        }
         if (lit > 0) != is_lit {
             walk.problem(&format!("{}: at {held} its gauge lights {lit} segments", field.at()));
         }
@@ -526,16 +533,10 @@ const DRAG_PLACES: usize = 4;
 /// of its track, as a person does: each leaves the value where it was, the field showing it, with no refusal and no
 /// undo step.
 fn keep_at_end(walk: &mut UiPageWalk, field: &UiWalkedSetting, outward: UiOutward) {
-    let is_gauge = matches!(walk.control(&field.name), UiFieldControl::Gauge { .. });
-    let pushes = [Some(UiPush::Bracket), is_gauge.then_some(UiPush::Drag)];
-    for push in pushes.into_iter().flatten() {
+    for push in UiPush::ways(walk, field) {
         let change = walk.begin(format!("{push:?} {outward:?} past its end"));
         let (own, shown) = (walk.row(field).map(|row| row.own), walk.shown(&field.name));
-        walk.put_cursor(&field.name);
-        match push {
-            UiPush::Bracket => walk.press(outward.key()),
-            UiPush::Drag => walk.drag_gauge(&field.name, &outward.drag_places()),
-        }
+        push.perform(walk, field, outward);
         let at = format!("{}: {}", field.at(), change.what);
         let status = walk.window.session.status();
         if status.is_refusal {
@@ -556,6 +557,24 @@ fn keep_at_end(walk: &mut UiPageWalk, field: &UiWalkedSetting, outward: UiOutwar
 enum UiPush {
     Bracket,
     Drag,
+}
+
+impl UiPush {
+    /// The ways a person can push a field's value: a drag only where it is drawn as a gauge.
+    fn ways(walk: &UiPageWalk, field: &UiWalkedSetting) -> Vec<UiPush> {
+        let is_gauge = matches!(walk.control(&field.name), UiFieldControl::Gauge { .. });
+        let ways = [Some(UiPush::Bracket), is_gauge.then_some(UiPush::Drag)];
+        ways.into_iter().flatten().collect()
+    }
+
+    /// Pushes a field's value one way, the cursor put on it first.
+    fn perform(self, walk: &mut UiPageWalk, field: &UiWalkedSetting, outward: UiOutward) {
+        walk.put_cursor(&field.name);
+        match self {
+            UiPush::Bracket => walk.press(outward.key()),
+            UiPush::Drag => walk.drag_gauge(&field.name, &outward.drag_places()),
+        }
+    }
 }
 
 /// A number given a value of its own, then Bksp leaves it out where its row takes Bksp.
@@ -659,9 +678,10 @@ fn field_names(walk: &UiPageWalk) -> BTreeSet<String> {
     setting_fields(walk).iter().map(UiWalkedSetting::key).collect()
 }
 
-/// `[` and `]` each pressed once from where the value stands, each changing what the field shows, or refused with its
-/// reason; a choice goes round past either end, so only one with no other choice it can take may stay as it is, and a
-/// number or a gauge of choices stays where it stands at the end the key steps toward (as `keep_at_end` holds).
+/// `[` and `]` each pressed once from where the value stands, and a gauge dragged each way, each changing what the field
+/// shows, or refused with its reason; a choice goes round past either end, so only one with no other choice it can take
+/// may stay as it is, and a number or a gauge of choices stays where it stands at the end it is pushed toward (as
+/// `keep_at_end` lists).
 fn step_once(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     for outward in [UiOutward::Down, UiOutward::Up] {
         let Some(row) = walk.row(field) else { return };
@@ -669,13 +689,13 @@ fn step_once(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
         let mut others = picker.keys.iter().enumerate().filter(|(at, _)| *at != picker.current);
         let has_no_other =
             row.choices.is_some() && others.all(|(_, other)| is_unavailable(&row, other));
-        let key = outward.key();
-        let change = walk.begin(format!("{key:?} once"));
-        walk.put_cursor(&field.name);
-        walk.press(key);
         let may_stay = has_no_other || is_at_end(&row, outward);
-        let expected = if may_stay { UiExpected::Anything } else { UiExpected::Changed };
-        check_change(walk, field, change, expected);
+        for push in UiPush::ways(walk, field) {
+            let change = walk.begin(format!("{push:?} {outward:?} once"));
+            push.perform(walk, field, outward);
+            let expected = if may_stay { UiExpected::Anything } else { UiExpected::Changed };
+            check_change(walk, field, change, expected);
+        }
     }
 }
 

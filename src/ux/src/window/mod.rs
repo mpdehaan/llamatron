@@ -95,10 +95,12 @@ mod stop_second_click_tests;
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
+use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::CommandContext;
@@ -148,6 +150,7 @@ use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern;
+use crate::looks::clip_pictures::UiClipPictures;
 use crate::looks::drag::describe_drag;
 use crate::looks::lists::{describe_sidebar, mode_of, place_cursors, row_columns};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
@@ -218,6 +221,8 @@ pub struct UiWindow {
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
     placed_sidebar_cache: UiDescriptionCache<UiSidebarPlacing, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
+    drawn_clip_pictures: UiClipPictures,
+    clip_pictures_cache: UiDescriptionCache<(), BTreeMap<String, ClipPicture>>,
     foot_buttons_cache: UiDescriptionCache<UiFootShown, Vec<UiBarButton>>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
@@ -231,6 +236,7 @@ struct UiDescribedRegions {
     sidebar: Option<(Arc<UiSidebarDescription>, UiSidebarCursor)>,
     path: Option<UiPathDescription>,
     page: Option<(Arc<UiPageDescription>, UiPageCursor)>,
+    clip_pictures: Option<Arc<BTreeMap<String, ClipPicture>>>,
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
@@ -265,6 +271,8 @@ impl UiWindow {
             sidebar_cache: UiDescriptionCache::default(),
             placed_sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
+            drawn_clip_pictures: UiClipPictures::default(),
+            clip_pictures_cache: UiDescriptionCache::default(),
             foot_buttons_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
@@ -356,6 +364,7 @@ impl UiWindow {
         self.lay_out_roll();
         self.store_context();
         let (page, page_cursor) = self.described_page();
+        let clip_pictures = self.changed_clip_pictures();
         let sidebar = self.sidebar();
         let sidebar_cursor = self.sidebar_cursor(&sidebar);
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
@@ -376,6 +385,7 @@ impl UiWindow {
             sidebar_cursor,
             path: changed(&mut described.path, path),
             page,
+            clip_pictures,
             page_cursor,
             legend: changed(&mut described.legend, legend),
             subwindow: changed(&mut described.subwindow, subwindow),
@@ -389,6 +399,27 @@ impl UiWindow {
         #[cfg(test)]
         crate::testing::record::record_description(&description, &self.lights());
         description
+    }
+
+    /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none
+    /// elsewhere, where no clip is shown.
+    fn changed_clip_pictures(&mut self) -> BTreeMap<String, ClipPicture> {
+        if *self.page_address() != PageAddress::Arrange {
+            return BTreeMap::new();
+        }
+        let (document, drawn) = (&self.session.document, &mut self.drawn_clip_pictures);
+        let now = self
+            .clip_pictures_cache
+            .description(document.revision(), &(), || drawn.describe(document));
+        let last = self.described.clip_pictures.replace(Arc::clone(&now));
+        let is_new = |name: &String, picture: &ClipPicture| {
+            last.as_ref().is_none_or(|last| last.get(name) != Some(picture))
+        };
+        if last.as_ref().is_some_and(|last| Arc::ptr_eq(last, &now)) {
+            return BTreeMap::new();
+        }
+        let changed = now.iter().filter(|(name, picture)| is_new(name, picture));
+        changed.map(|(name, picture)| (name.clone(), picture.clone())).collect()
     }
 
     /// The page as described, with what the window adds to it, built again only once the page laid out or what is
@@ -676,7 +707,7 @@ impl UiWindow {
             PageAddress::StressTable => {
                 UiPageDescription::List(describe_stress_table(self.revision))
             }
-            _ => UiPageDescription::Arrange(self.arrangement().arrange.clone()),
+            _ => UiPageDescription::Arrange(Box::new(self.arrangement().arrange.clone())),
         }
     }
 
@@ -966,7 +997,8 @@ impl UiWindow {
     }
 
     /// A press with the main button on a place of the page: the keys go there, and the page does what a click there
-    /// does, at once, or, for a single press on a place a drag carries from, once it is let go unmoved.
+    /// does, at once, or, for a single press on a place a drag carries from, once it is let go unmoved, the cursor
+    /// going there at the press.
     fn press_page_place(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.give_keys(KeyRegion::Page);
         if clicks == UiClickCount::Single {
@@ -974,6 +1006,7 @@ impl UiWindow {
             let can_carry = origin.can_carry();
             self.begin_press(origin);
             if can_carry {
+                self.session.navigation.trail_mut().top_mut().cursor = Some(place);
                 return;
             }
         }

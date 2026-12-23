@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -53,7 +53,7 @@ impl MixerPlace {
 /// How loud it passes what reaches it, in percent; as loud as it reaches where it says nothing.
 pub static VOLUME: Setting<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, FULL_PERCENT), Unit::Percent)
-        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .drawn(ControlKind::GAUGE)
         .defaulting_to(FULL_PERCENT);
 /// Whether a submixer is silent, whatever its Volume says.
 pub static MUTE: Setting<FlagKind> = Setting::new(spec::MUTE, labels::MSG_MUTE_LABEL, FlagKind);

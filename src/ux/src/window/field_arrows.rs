@@ -26,14 +26,13 @@ use crate::description::details::{
 };
 use crate::description::list::UiListDescription;
 use crate::looks::measures::{
-    CELL_GAPS, CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, HEADER_GAP_CELLS,
-    HEADER_INDENT_CELLS, MARKS_CELLS, VALUE_GAP_CELLS,
+    BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LABEL_GAP_CELLS,
+    VALUE_GAP_CELLS,
 };
 
-/// The cells a settings page's column takes on the glass beyond its labels and values: the cursor's mark, the marks
-/// after a value, the gap to the next column, and the gaps between its grid's cells.
-const COLUMN_EDGE_CELLS: u32 =
-    CURSOR_MARK_CELLS + MARKS_CELLS + COLUMN_GAP_CELLS + CELL_GAPS * CELL_GAP_CELLS;
+/// The cells a box of settings takes on the glass beyond its labels and values: the room inside it, the gap between a
+/// label and its value, and the gap to the next box.
+const COLUMN_EDGE_CELLS: u32 = BOX_PADDINGS_CELLS + LABEL_GAP_CELLS + COLUMN_GAP_CELLS;
 /// The cells a header's column takes beyond its labels and values: the space between a label and its value, and the
 /// gap to the next column.
 const HEADER_EDGE_CELLS: u32 = VALUE_GAP_CELLS + HEADER_GAP_CELLS;
@@ -170,7 +169,7 @@ fn column_boxes(
     top: u32,
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
     let is_joined = each.frame == UiColumnFrame::Joined;
-    let edge_left = left + CURSOR_MARK_CELLS + each.measure.label_cells;
+    let edge_left = left + each.measure.label_cells + LABEL_GAP_CELLS;
     let first_right = each.measure.pair.map_or(right, |pair| edge_left + pair.first_cells);
     each.fields.iter().enumerate().flat_map(move |(row, first)| {
         let line = top + each.line_of(row);

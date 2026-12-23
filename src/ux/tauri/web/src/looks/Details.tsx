@@ -10,10 +10,12 @@
 // with the same buttons; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
 // pattern's steps', and over them the one line of the moment playing; a blank line under the tab box, the page's own buttons,
-// drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed; and behind them all, at the
+// drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed; at the page's foot, clear of its
+// picture, the tab's remarks, and what the row of its table the cursor is on does; and behind them all, at the
 // glass's lower right, the page's picture with its kind in words, where it has one. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { ComponentChildren } from 'preact';
+import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import {
   type LineKind,
@@ -22,38 +24,51 @@ import {
   type UiDetailsDescription,
   type UiDragDescription,
   type UiFieldDescription,
+  UiGroupStyleValues,
   type UiTargetId,
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
-import { BlankLines, ColumnHeading, FieldRow } from '../widgets/FieldRow';
-import { FieldTable } from '../widgets/FieldTable';
+import { ColumnHeading, FieldRow } from '../widgets/FieldRow';
+import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { PlayHead } from '../widgets/PlayHead';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { TAB_FRAME, TAB_ROWS } from '../widgets/scrolling';
+import { AREA_END, TAB_FRAME, TAB_ROWS } from '../widgets/scrolling';
 
-function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
+/** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing. */
+type UiColumnShown = { column: UiColumnDescription; cursor: UiTargetId | null; isBoxed: boolean };
+
+function Column({ column, cursor, isBoxed }: UiColumnShown) {
   const { label_cells: label, value_cells: value, pair } = column.measure;
-  const cells = { '--label-cells': label, '--value-cells': value };
+  const cells = { '--label-cells': label, '--value-cells': value, '--blank-lines': column.blank_lines_above };
   const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
-  const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} isInPairs={pair !== undefined} />;
+  const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} />;
   const above = column.fields_above_heading;
   const isItems = column.frame === UiColumnFrameValues.Items;
-  const classes = ['column', pair && 'with-pairs', isItems && 'items'].filter(Boolean);
+  const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items'].filter(Boolean).join(' ');
   return (
-    <div class={classes.join(' ')} style={{ ...cells, ...pairCells }}>
-      <BlankLines count={column.blank_lines_above} />
+    <div class={classes} style={{ ...cells, ...pairCells }}>
       {column.fields.slice(0, above).map(field)}
       {column.heading !== null && <ColumnHeading heading={column.heading} />}
       {column.fields.slice(above).map(field)}
     </div>
   );
+}
+
+/** A column drawn again only where its description is another than the one drawn or the cursor enters, moves in or
+ * leaves it. */
+const ShownColumn = memo(Column);
+
+/** The cursor as a column takes it: none where it is on none of its fields. */
+function cursorIn(column: UiColumnDescription, cursor: UiTargetId | null): UiTargetId | null {
+  const isInside = column.fields.some((field) => field.target === cursor || field.second?.field?.target === cursor);
+  return isInside ? cursor : null;
 }
 
 /** Columns that stand side by side, in one box or in none, shown or hidden together. */
@@ -82,6 +97,20 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
   return drawings.some((drawing) => drawing?.drawing.play_head);
 }
 
+/** A page's remarks at its foot, a line or more each, the last always in one place over the legend; their room left on
+ * each tab of a page where another has them, but on one that draws alone, whose drawing takes all the room. */
+function Remarks({ details }: { details: UiDetailsDescription }) {
+  const { remarks, table, cursor } = details;
+  return (
+    <div class="page-remarks">
+      {remarks.map((remark) => (
+        <div>{remark}</div>
+      ))}
+      {table && <RowRemarks table={table} cursor={cursor} />}
+    </div>
+  );
+}
+
 /** A page's details, how many pages stand open up to it, and the drag under way. */
 type DetailsShown = { details: UiDetailsDescription; depth?: number; drag?: UiDragDescription | null };
 
@@ -94,10 +123,13 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
         <div class="tab-body" style={{ [TAB_ROWS]: details.tab_box.rows }}>
           {details.groups.map((group) => (
             <ColumnRow style={group.style} shown={group}>
-              {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
+              {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
               {columnRuns(group.columns).map((run) => {
-                const columns = run.columns.map((column) => <Column column={column} cursor={details.cursor} />);
-                const box = run.isBoxed ? 'column-box' : 'column-run';
+                const isBoxed = !run.isBoxed && group.style === UiGroupStyleValues.Columns;
+                const columns = run.columns.map((column) => (
+                  <ShownColumn column={column} cursor={cursorIn(column, details.cursor)} isBoxed={isBoxed} />
+                ));
+                const box = run.isBoxed ? 'column-box box' : 'column-run';
                 return columns.length > 1 || run.isBoxed ? <div class={box}>{columns}</div> : columns;
               })}
             </ColumnRow>
@@ -130,12 +162,14 @@ function DrawnTab({ lineKind, children }: UiTabBox) {
   );
 }
 
-/** The box of any other tab, which scrolls what it holds. */
-function ScrolledTab({ cursor, lineKind, children }: UiTabBox) {
+/** The box of any other tab, which scrolls its content; ending anywhere where that is boxes of settings, whose rows
+ * are no lines of text. */
+function ScrolledTab({ cursor, lineKind, children, hasBoxes }: UiTabBox & { hasBoxes: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useGlassRoom(box, lineKind);
+  const end = hasBoxes ? AREA_END.Anywhere : AREA_END.WholeLine;
   return (
-    <ScrollFrame frame={{ class: TAB_FRAME }} area={{ class: 'tab-box' }} areaRef={box} cursor={cursor}>
+    <ScrollFrame frame={{ class: TAB_FRAME }} area={{ class: 'tab-box' }} areaRef={box} cursor={cursor} end={end}>
       {children}
     </ScrollFrame>
   );
@@ -146,7 +180,10 @@ function ScrolledTab({ cursor, lineKind, children }: UiTabBox) {
 export function Details({ details, depth = 0, drag = null }: DetailsShown) {
   const tab = details.tabs.labels.find((label) => label.is_chosen)?.title ?? '';
   const isDrawingAlone = details.grid !== null && details.sections.length === 0;
-  const TabBox = isDrawingAlone ? DrawnTab : ScrolledTab;
+  const hasBoxes = details.table !== null || details.groups.some((group) => group.style === UiGroupStyleValues.Columns);
+  const page = `${depth} ${tab}`;
+  const box = { cursor: details.cursor, lineKind: details.grid?.drawing.line_kind ?? null };
+  const contents = <TabContents details={details} drag={drag} />;
   return (
     <div class="details">
       {details.tabs.labels.length > 0 && (
@@ -159,14 +196,21 @@ export function Details({ details, depth = 0, drag = null }: DetailsShown) {
           )}
         </div>
       )}
-      <TabBox key={`${depth} ${tab}`} cursor={details.cursor} lineKind={details.grid?.drawing.line_kind ?? null}>
-        <TabContents details={details} drag={drag} />
-      </TabBox>
+      {isDrawingAlone ? (
+        <DrawnTab key={page} {...box}>
+          {contents}
+        </DrawnTab>
+      ) : (
+        <ScrolledTab key={page} {...box} hasBoxes={hasBoxes}>
+          {contents}
+        </ScrolledTab>
+      )}
       {details.buttons.length > 0 && (
         <div class="page-buttons">
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />
         </div>
       )}
+      {!isDrawingAlone && details.tab_box.has_remarks && <Remarks details={details} />}
       {details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );

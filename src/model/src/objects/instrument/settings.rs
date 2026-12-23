@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasSettings as _, ObjectLayout, ObjectSetting, SettingsTab,
 };
@@ -62,8 +62,6 @@ const MIN_INSTRUMENT_LATENCY: i64 = 0;
 /// The most latency an instrument names, in milliseconds.
 const MAX_INSTRUMENT_LATENCY: i64 = 500;
 
-/// A gauge stepped one at a time.
-const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 /// A time in milliseconds, as the Engine tab shows it.
 const MILLISECONDS: Format = Format::filled(synths::MSG_KEYSWITCH_LEAD_SHOWN, fill::MILLISECONDS);
 /// How many milliseconds before its note a keyswitch is sent where the instrument leaves it out: at the same moment.
@@ -119,7 +117,7 @@ pub static KEYSWITCH_LEAD: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(KEYSWITCH_LEAD_LEFT_OUT)
 .error_text(errors::ERR_BAD_KEYSWITCH_LEAD)
-.drawn(GAUGE)
+.drawn(ControlKind::GAUGE)
 .formatted_as(MILLISECONDS);
 /// The track whose instrument it plays through, where it is played by another track's.
 pub static TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
@@ -135,7 +133,7 @@ pub static LATENCY: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(MIN_INSTRUMENT_LATENCY)
 .error_text(errors::ERR_BAD_LATENCY)
-.drawn(GAUGE)
+.drawn(ControlKind::GAUGE)
 .formatted_as(MILLISECONDS);
 /// The built-in synth's sound; a kit listing fewer voices than its slots is read filled.
 pub static SOUND: Setting<SynthSoundKind> =

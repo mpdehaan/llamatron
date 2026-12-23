@@ -14,7 +14,7 @@ import { UiScrollValues } from '../generated/descriptions';
 /** The classes of a box with scroll arrows and of an area that scrolls inside its own box. */
 export const SCROLL_BOX = 'scroll-box';
 export const SCROLL_AREA = 'scroll-area';
-/** The class of a row of tabs, and its marks of more tabs past either end. */
+/** The class of a row of tabs, and the marks on a row of whole items of more items past either end. */
 export const TAB_ROW = 'tab-row';
 const MORE_BEFORE = 'data-more-before';
 const MORE_AFTER = 'data-more-after';
@@ -30,7 +30,7 @@ function padding(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
-/** The class of a field, a row of its column, of the line under one, and of the heading over one. */
+/** The class of a field, a row of its box, of the text under one, and of the heading over one. */
 export const FIELD = 'field';
 export const FIELD_REMARK = 'field-remark';
 export const COLUMN_HEADING = 'column-heading';
@@ -108,7 +108,7 @@ export function scrollFront(way: UiScroll): void {
 /** The class of a row of columns, whose columns move in blocks. */
 export const COLUMN_ROW = 'column-row';
 /** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
-const RUN_AREA = 'data-first-shown';
+export const RUN_AREA = 'data-first-shown';
 /** The mark on a row's area of the room it had when last fitted, a scroll mark's beside it included, in pixels. */
 const FITTED_ROOM = 'data-fitted-room';
 /** The mark on a row's area too narrow for the one item it shows, which is then set closer: smaller gaps, and the second
@@ -132,19 +132,6 @@ function widthInRow(item: HTMLElement): number {
 function reachInRow(item: HTMLElement): number {
   const style = getComputedStyle(item);
   return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
-}
-
-/** The lines under the fields a row's area holds. */
-function remarksIn(area: HTMLElement): HTMLElement[] {
-  return [...area.querySelectorAll<HTMLElement>(`.${FIELD_REMARK}`)];
-}
-
-/** Let each line under a field run on over the columns after its own as far as its row's area reaches. */
-function letRemarksRunOn(area: HTMLElement): void {
-  const end = area.getBoundingClientRect().right;
-  for (const remark of remarksIn(area)) {
-    remark.style.maxWidth = `${Math.floor(end - remark.getBoundingClientRect().left)}px`;
-  }
 }
 
 /** Give a row's area, every item shown, its height as its least: the height of its tallest item, in the size of its
@@ -226,10 +213,6 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   for (const item of items) {
     item.hidden = false;
   }
-  // The lines under the fields take no room across that their columns do not have.
-  for (const remark of remarksIn(area)) {
-    remark.style.maxWidth = '';
-  }
   holdTallestHeight(area);
   const style = getComputedStyle(area);
   const gap = padding(style.columnGap);
@@ -273,7 +256,6 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
     setCloser(area, shown, room);
   }
   endWithScrolledRoom(area, items.slice(start, end + 1));
-  letRemarksRunOn(area);
   markShownHeight(area, items.slice(start, end + 1));
   area.setAttribute(RUN_AREA, String(start));
   area.parentElement?.toggleAttribute(MORE_BEFORE, start > 0);

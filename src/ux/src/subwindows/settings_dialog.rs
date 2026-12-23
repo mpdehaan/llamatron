@@ -12,7 +12,7 @@ use llamatron_model::pages::page::PageGroup;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_session::settings_dialog::{DialogField, DialogPlace, SettingsDialog};
 
-use crate::description::details::{UiColumnGroupDescription, UiDetailsDescription};
+use crate::description::details::{UiColumnFrame, UiColumnGroupDescription, UiDetailsDescription};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
 use crate::looks::details::{column_of, field_of};
@@ -47,7 +47,11 @@ fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescr
     };
     UiDetailsDescription {
         opening: Some(remarks_grid(&remarks.above)),
-        groups: vec![UiColumnGroupDescription::new(vec![column_of(None, fields)])],
+        groups: vec![UiColumnGroupDescription::new(vec![column_of(
+            None,
+            fields,
+            UiColumnFrame::Unboxed,
+        )])],
         grid: Some(remarks_grid(&remarks.below)),
         cursor,
         ..UiDetailsDescription::new(PageGroup::Set)

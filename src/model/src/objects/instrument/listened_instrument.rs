@@ -7,15 +7,13 @@
 use llamatron_core::editing::described::HasSettings as _;
 
 use crate::addresses::scope::ReadScope;
-use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::instrument::Instrument;
-use crate::objects::setlist::uses::tracks_naming_in;
+use crate::objects::pattern::playing_clips::PlayingClips;
 use crate::objects::setlist::Setlist;
 use crate::objects::song;
-use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 
 /// The instrument that Listen plays a pattern through.
@@ -59,17 +57,6 @@ pub fn instrument_key(setlist: &Setlist, song: &str, track: TrackId) -> Option<S
     Some(InstrumentOwner { song, track: owner }.key())
 }
 
-/// The first track, from the left on Arrange, with a clip of the song that plays a pattern.
-fn first_track_playing(scope: ReadScope<'_>, pattern: &str) -> Option<TrackId> {
-    let song = scope.song();
-    let plays = |track: TrackId| {
-        song.scenes().iter().any(|scene| {
-            tracks_naming_in(scene, SetSectionWords::PATTERNS, pattern).contains(&track)
-        })
-    };
-    song.shown_tracks().into_iter().map(Track::id).find(|track| plays(*track))
-}
-
 /// The instrument a scale is listened to on: the Default Preview Instrument's track's, else a new melodic track's.
 pub fn scale_instrument(scope: ReadScope<'_>) -> ListenInstrument {
     let track = scope.song().own(&song::PREVIEW_INSTRUMENT);
@@ -91,12 +78,22 @@ pub fn listened_instrument(
     pattern: &str,
     opened_track: Option<TrackId>,
 ) -> ListenInstrument {
+    listened_among(scope, &PlayingClips::of(scope.setlist(), pattern), opened_track)
+}
+
+/// The instrument that Listen plays a pattern through, the clips that play it given.
+pub(crate) fn listened_among(
+    scope: ReadScope<'_>,
+    clips: &PlayingClips<'_>,
+    opened_track: Option<TrackId>,
+) -> ListenInstrument {
+    let pattern = clips.pattern();
     if let Some(instrument) = preview_instrument(pattern) {
         return ListenInstrument::Held(instrument.to_string());
     }
     let opened = opened_track.filter(|track| scope.song().track(*track).is_some());
     let track = opened
-        .or_else(|| first_track_playing(scope, pattern))
+        .or_else(|| clips.first_track(scope))
         .or_else(|| default_preview_track(scope, pattern));
     let key = track.and_then(|track| instrument_key(scope.setlist(), scope.song_name(), track));
     if let Some(key) = key {

@@ -169,10 +169,12 @@ impl UiWindow {
         }
     }
 
-    /// The place of the page, or the row or group's heading of the sidebar's list, a target stands for.
+    /// The place of the page, a play button's the clip or the scene it plays, or the row or group's heading of the
+    /// sidebar's list, a target stands for.
     fn drag_place(&self, target: UiTargetId) -> Option<DragPlace> {
-        let page = self.page_place(target).map(DragPlace::Page);
-        page.or_else(|| self.sidebar_place(target).map(DragPlace::Sidebar))
+        let page = self.page_place(target).or_else(|| self.play_button_place(target));
+        let sidebar = || self.sidebar_place(target).map(DragPlace::Sidebar);
+        page.map(DragPlace::Page).or_else(sidebar)
     }
 
     /// A step of a drag on the page, such as along a gauge.

@@ -23,7 +23,7 @@ use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, LEFT, RIGHT, UNDO, UP};
 use crate::tour::UiTour;
-use crate::{UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
+use crate::{arrange_in_use, UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
 
 /// How many presses of Right take Arrange's cursor from a scene's header to a place in its row, the "+" columns among
 /// the places counted: the scene by its row from the top; none where its row holds no such place.
@@ -56,6 +56,8 @@ struct UiPressedButton {
 
 /// Two places this close are one place: the engine places boxes on fractions of a pixel.
 const SAME_PLACE: f64 = 0.5;
+/// The most bytes the window sends the page as a set opens on Arrange, a third over the largest set's.
+const MOST_BYTES_OPENING: usize = 157_000;
 /// The fewest rows Arrange's grid has: the headers', a scene's and the row that adds a scene.
 const LEAST_ROWS: usize = 3;
 /// What the gear over Arrange's glass says under the pointer.
@@ -117,13 +119,17 @@ pub(crate) struct UiGridCursor {
     is_seen: bool,
 }
 
-/// What the window draws of a drag held over the glass: the label's words, whether the place it came from is marked,
+/// What the window draws of a drag over the glass: the name on the block on the pointer, whether the block is as
+/// large as the thing dragged, or as a clip where that came from the sidebar, and stands under the pointer; whether the
+/// place it came from is marked,
 /// the kind of the move's bar where one stands and whether it stands on the edge of the place dragged onto that its
 /// kind names, whether a box is outlined as where it would be dropped and whether the place dragged onto is drawn so,
 /// and whether the pointer says it cannot land.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiDragShown {
-    label: Option<String>,
+    name: Option<String>,
+    is_its_size: bool,
+    is_at_pointer: bool,
     is_from_marked: bool,
     bar: Option<LandingKind>,
     is_bar_on_edge: bool,
@@ -134,10 +140,10 @@ pub(crate) struct UiDragShown {
 
 impl UiDragShown {
     /// Whether the drag of the thing named is drawn as one landing before or after the place under the pointer: its
-    /// name alone on the label, the place it came from marked, the bar of that kind on that edge of the place, no box
+    /// block on the pointer, the place it came from marked, the bar of that kind on that edge of the place, no box
     /// outlined, and the pointer not saying it cannot land.
     pub(crate) fn is_bar_drawn(&self, carried: &str, kind: LandingKind) -> bool {
-        self.label.as_deref() == Some(carried)
+        self.is_block_drawn(carried)
             && self.is_from_marked
             && self.bar == Some(kind)
             && self.is_bar_on_edge
@@ -145,11 +151,16 @@ impl UiDragShown {
             && !self.cannot_land
     }
 
-    /// Whether the drag of the thing named is drawn as one dropped onto the place under the pointer: its name alone on
-    /// the label, the place it came from marked, no bar, the place outlined heavy, and the pointer not saying it cannot
+    /// Whether the block on the pointer names the thing dragged, as large as it is.
+    fn is_block_drawn(&self, carried: &str) -> bool {
+        self.name.as_deref() == Some(carried) && self.is_its_size && self.is_at_pointer
+    }
+
+    /// Whether the drag of the thing named is drawn as one dropped onto the place under the pointer: its block on the
+    /// pointer, the place it came from marked, no bar, the place outlined heavy, and the pointer not saying it cannot
     /// land.
     pub(crate) fn is_outline_drawn(&self, carried: &str) -> bool {
-        self.label.as_deref() == Some(carried)
+        self.is_block_drawn(carried)
             && self.is_from_marked
             && self.bar.is_none()
             && self.is_onto_outlined
@@ -294,7 +305,7 @@ impl UiSetShare {
 
 /// Each set of a share of every demo and every one of the tests' sets, dropped on the window in turn: its Arrange
 /// walked by the arrows, every cell the cursor stands on scrolled whole into view; each "+" in its cell's middle; a
-/// drop between two places landing on the nearer.
+/// drop between two places landing on the nearer; each clip showing its pattern's picture.
 pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
     tour: &mut UiTour,
     share: UiSetShare,
@@ -305,7 +316,34 @@ pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_i
         the_arrows_reach_each_plus_in_view(tour, &shown, &grid_rows(&set));
         each_plus_is_in_its_cells_middle(tour, &shown);
         a_drop_between_two_places_lands_on_the_nearer(tour, &shown);
+        each_clip_shows_its_patterns_picture(tour, &set);
+        arrange_opens_with_few_bytes(tour, &set);
     }
+}
+
+/// Every clip of a set's Arrange draws a picture, and no other box does.
+fn each_clip_shows_its_patterns_picture(tour: &mut UiTour, set: &Path) {
+    let reader = UiDescriptionReader::of(window_of(set));
+    let Some(UiPageDescription::Arrange(arrange)) = reader.page() else {
+        return;
+    };
+    let cells = arrange.scenes.iter().flat_map(|row| &row.cells);
+    let clips: Vec<UiTargetId> =
+        cells.filter(|cell| cell.clip.is_some()).map(|cell| cell.target).collect();
+    let pictured: Vec<UiTargetId> = arrange_in_use::boxes(tour)
+        .into_iter()
+        .filter(|shown| shown.has_picture)
+        .map(|shown| shown.target)
+        .collect();
+    tour.expect(pictured == clips, format!("{}: {pictured:?} of {clips:?}", set.display()));
+}
+
+/// Everything the window sends the page as a set opens on Arrange, its pictures among it, stays small however long the
+/// song.
+fn arrange_opens_with_few_bytes(tour: &mut UiTour, set: &Path) {
+    let sent = serde_json::to_string(&window_of(set).description()).map_or(0, |sent| sent.len());
+    let is_small = (1..=MOST_BYTES_OPENING).contains(&sent);
+    tour.expect(is_small, format!("{} opens with {sent} bytes", set.display()));
 }
 
 /// Arrange walked by the arrows as a person walks it (3262): Right from where the cursor starts (the first scene's
@@ -408,7 +446,7 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
     let _: Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// A real drag of the first scene's header over the third's: on the way, its name alone on the pointer's label, its
+/// A real drag of the first scene's header over the third's: on the way, a block as its header on the pointer, its
 /// header marked as where it came from and a move's bar on the edge after the third scene, no box outlined, the stop
 /// pictured; let go, the first scene then third, and Undo puts it back.
 pub(crate) fn a_scene_dragged_onto_another_takes_its_place(tour: &mut UiTour) {

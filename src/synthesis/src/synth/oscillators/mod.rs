@@ -458,6 +458,11 @@ impl Registered for OscillatorEntry {
     }
 }
 
+/// A type's name as its picker shows it, by its name in the file; nothing for a name no entry has.
+pub fn shown_name(name: &str) -> &'static str {
+    registry::entry(REGISTRY, name).map_or("", Registered::shown_name)
+}
+
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
 pub fn plays(name: &str) -> Polyphony {
     registry::entry(REGISTRY, name).map_or(Polyphony::Voices(MAX_VOICES), |entry| entry.plays)

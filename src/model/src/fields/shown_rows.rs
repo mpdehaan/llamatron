@@ -134,12 +134,17 @@ pub fn gauge_texts(row: &ResolvedRow, setlist: &Setlist) -> Vec<String> {
     let range = row.range.unwrap_or_default();
     let shown =
         |held| shown_measured(&row.format, ReadoutNumber { held, measured: row.measured }, setlist);
-    row.format.widest_numbers(range).into_iter().map(shown).collect()
+    let numbers = row.format.widest_numbers(range).into_iter().map(shown);
+    numbers.chain(row.unset_text.clone()).collect()
 }
 
 /// A gauge's number that plays, as its format shows it, with its measure and the level above that gives it, if one
-/// does.
+/// does; the row's own text where it plays no number left out.
 fn gauge_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
+    let unset = row.unset_text.as_ref().filter(|_| row.own == PlainValue::Nothing);
+    if let Some(text) = unset.filter(|_| row.inherited.is_none()) {
+        return own_text(text.clone());
+    }
     let lowest = row.range.map_or(0, |(lowest, _)| lowest);
     let held = whole_part(row.played()).unwrap_or(lowest);
     let number = ReadoutNumber { held, measured: row.measured };

@@ -25,6 +25,9 @@ pub enum ControlKind {
 }
 
 impl ControlKind {
+    /// A gauge that grows evenly and steps one at a time.
+    pub const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
+
     /// Whether the row's value is text typed in, on one line or in an area.
     pub fn is_typed(self) -> bool {
         matches!(self, ControlKind::Typed) || self.typing_area().is_some()

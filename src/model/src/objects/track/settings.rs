@@ -113,13 +113,15 @@ pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::optional(
     labels::MSG_DEFAULT_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
-.error_text(errors::ERR_BAD_DEFAULT_VELOCITY);
+.error_text(errors::ERR_BAD_DEFAULT_VELOCITY)
+.drawn(ControlKind::GAUGE);
 const DEFAULT_TRACK_ACCENT: i64 = 15;
 /// What an accented step adds.
 pub static ACCENT: Setting<WholeKind> =
     Setting::new(TrackWords::ACCENT, labels::MSG_ACCENT_LABEL, WholeKind::between(0, MAX_VELOCITY))
         .defaulting_to(DEFAULT_TRACK_ACCENT)
         .error_text(errors::ERR_BAD_ACCENT)
+        .drawn(ControlKind::GAUGE)
         .formatted_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
 /// How loud it plays, a percentage of its clips' loudness.
 pub static VELOCITY: Setting<WholeKind> = Setting::new(

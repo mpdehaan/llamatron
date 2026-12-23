@@ -23,6 +23,7 @@ import type {
 import { PrimitiveKinds, RoleValues } from '../generated/descriptions';
 import { PLAY_HEAD_BOTTOM_ATTRIBUTE, PLAY_HEAD_TOP_ATTRIBUTE } from './PlayHead';
 import { SCROLL_AREA } from './scrolling';
+import { tokenOf } from './tokens';
 
 /** A role's class, made from its name, so that a new role needs only its look in the style sheet. */
 const ROLE_CLASS_PREFIX = 'role-';
@@ -89,9 +90,6 @@ const DOTS_ACROSS_TOKEN = '--dots-across';
 const DOTS_DOWN_TOKEN = '--dots-down';
 /** The class of the layer of shapes laid under a drawing's text. */
 export const SHAPES_CLASS = 'drawing-shapes';
-
-/** A measure of the page's from its style sheet. */
-const tokenOf = (name: string) => Number(getComputedStyle(document.documentElement).getPropertyValue(name));
 
 /** The dots a character cell holds across and down. */
 export const cellDots = () => ({ across: tokenOf(DOTS_ACROSS_TOKEN), down: tokenOf(DOTS_DOWN_TOKEN) });

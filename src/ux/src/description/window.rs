@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The whole window's description, one optional part a region, and the system's Edit items llamatron takes.
 
+use std::collections::BTreeMap;
+
+use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_model::commands::command::Command;
 use llamatron_session::status::StatusMessage;
 use serde::Serialize;
@@ -41,7 +44,8 @@ impl UiScroll {
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
 /// window turns on, and the description after PgUp or PgDn alone the way what is shown scrolls. The drag under way
-/// comes whole every time.
+/// comes whole every time. The pictures of the patterns Arrange's clips show come once each, and again only as each
+/// changes.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiWindowDescription {
     /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
@@ -53,6 +57,8 @@ pub struct UiWindowDescription {
     pub sidebar_cursor: Option<UiSidebarCursor>,
     pub path: Option<UiPathDescription>,
     pub page: Option<UiPageDescription>,
+    /// The pictures Arrange's clips name that the page has not been given, by their patterns' names.
+    pub clip_pictures: BTreeMap<String, ClipPicture>,
     /// The page's cursor where it alone moved, the page left out.
     pub page_cursor: Option<UiPageCursor>,
     pub legend: Option<UiLegendDescription>,

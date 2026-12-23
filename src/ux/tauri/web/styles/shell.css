@@ -372,6 +372,19 @@ body {
   text-transform: uppercase;
 }
 
+/* The path's names stand larger than the words before and after them, and as typed. */
+.page-caption {
+  letter-spacing: normal;
+}
+
+.path {
+  font-size: var(--path-size);
+}
+
+:is(.path-label, .path-after) {
+  font-size: var(--path-label-size);
+}
+
 /* The path's parts (3381 A): each part's words a space apart, its name underlined, which a click shows its page by;
    the separator a space from the parts either side of it; and the circle starting the path and the heading, a space
    before their words (3394). */
@@ -420,6 +433,7 @@ body {
 /* The room between the path and the status, which takes all they leave, so that the status always ends at the same
    edge; the separator in its middle shows only where fewer than four of the path's gaps are left, as wide as three. */
 .status-room {
+  font-size: var(--path-size);
   flex-basis: calc(3 * var(--path-gap));
   flex-shrink: 0;
   container-type: inline-size;
@@ -657,8 +671,7 @@ body {
    glass is, by their words alone (the user, 2026-12-18). */
 .sidebar-foot {
   flex-shrink: 0;
-  /* A button's line and its outline above and below. */
-  min-height: calc(var(--tab-line) + 2 * var(--hairline));
+  min-height: var(--foot-button-line);
 }
 
 .sidebar-foot .bar-button .icon {
@@ -677,9 +690,8 @@ body {
   z-index: 1;
 }
 
-/* Every dialog is drawn on the glass itself, centered on it, part of one text screen: the glass's own backlight and
-   scanlines, no shadow, only a thin line round it in the glass's own ink, as the tracker draws its boxes, its title,
-   tabs, list and buttons in the glass's type. It is centered across by its margins rather than moved by half its
+/* Every dialog is a box drawn on the glass itself, centered on it, with a box's outline and shadow, in the glass's own
+   backlight. It is centered across by its margins rather than moved by half its
    width, so that it may take the glass's whole room: a box placed from the glass's middle would have only half. */
 .subwindow {
   position: absolute;
@@ -695,10 +707,11 @@ body {
   flex-direction: column;
   gap: var(--gap);
   /* Three of the glass's cells of room at its left and right (2478 B); eight in the wide style, Help's (3098). */
-  padding: var(--glass-padding) calc(3 * var(--glass-cell));
+  padding: var(--glass-padding) max(calc(3 * var(--glass-cell)), var(--chevron-margin));
   box-sizing: border-box;
-  background: var(--glass-ground);
-  border: var(--hairline) solid var(--glass-ink);
+  background: var(--glass-backlight);
+  border: var(--box-outline);
+  box-shadow: var(--box-shadow);
   color: var(--glass-ink);
   font-family: var(--font-glass);
   font-size: var(--glass-size);
@@ -722,7 +735,7 @@ body {
 /* A dialog's box to type into, such as Save As's file name: the glass's type, outlined in its ink. */
 .dialog-box {
   padding: 0 var(--gap);
-  border: var(--hairline) solid var(--glass-ink);
+  border: var(--box-outline);
   outline: none;
   background: none;
   color: var(--glass-ink);
@@ -754,56 +767,61 @@ body {
   resize: none;
 }
 
-/* A page's own buttons under its tab box, as the tracker draws them: a blank line below what the page shows, lined
-   up with its first column's left edge, and at least one above the short legend under them; on the glass, in its type
-   and ink, each its word in a box drawn in that ink, flat, as the glass's other boxes are. */
+/* A page's own buttons under its tab box, lined up with its boxes' left edge: a blank line below what the page shows and
+   one above the legend. */
 .page-buttons {
   flex-shrink: 0;
-  margin-top: var(--glass-line);
-  margin-bottom: var(--glass-line);
-  padding-left: var(--column-chevron-width);
+  margin-block: var(--glass-line);
 }
 
-/* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in a
-   box of the glass's ink, flat, lit faintly under the pointer and inverted under the keys' cursor; a view's switch
-   alike, kept to the caption's line (1158); and a pattern editor's mark, with no box. */
+/* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in the
+   label type in a box a shade lighter than the glass, lighter still under the pointer and inverted under the keys'
+   cursor; and a pattern editor's mark, with no box. */
 :is(.page-buttons, .sidebar-foot, .subwindow, .page-marks) .bar-button {
-  height: auto;
-  padding: 0 var(--glass-cell);
-  border: var(--hairline) solid var(--glass-ink);
+  height: var(--tab-line);
+  padding: 0 var(--tab-padding);
+  border: var(--box-outline);
   border-radius: 0;
-  background: none;
+  background: var(--button-fill);
   box-shadow: none;
   color: var(--glass-ink);
-  font-family: var(--font-glass);
+  gap: var(--tab-gap);
+  font-family: var(--font-labels);
   font-size: var(--tab-size);
-  font-weight: normal;
-  line-height: var(--tab-line);
+  font-weight: var(--heading-weight);
   letter-spacing: normal;
 }
 
-/* The sidebar's foot gives each button's word half a character of room on each side, so that every mode's buttons
-   fit the sidebar's width (3476 A). */
+/* The sidebar's foot's buttons are a little smaller, with less room at the sides of their words, so that every mode's
+   buttons fit the sidebar's width (3476 A). */
+.sidebar-foot .button-bar {
+  gap: 5px;
+}
+
 .sidebar-foot .bar-button {
-  padding: 0 calc(var(--glass-cell) / 2);
+  height: var(--foot-button-line);
+  padding: 0 var(--foot-button-padding);
+  font-size: var(--foot-button-size);
 }
 
 :is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:hover:not(.greyed) {
-  background: var(--glass-unlit);
+  background: var(--lit-fill);
   color: var(--glass-ink);
 }
 
-/* A button on the glass that does not apply or is idle, its word and box in the glass's unlit ink. */
+/* A button on the glass that does not apply or is idle, its word and box in a light tint of the ink. */
 :is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:is(.greyed, .idle) {
-  border-color: var(--glass-unlit);
-  color: var(--glass-unlit);
+  border-color: var(--off-ink);
+  background: none;
+  color: var(--off-ink);
 }
 
 :is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor {
   color: var(--amber-light);
 }
 
-/* A pattern editor's marks stand at the right end of its row of tabs, the tabs taking the room left (MIDI-1.2). */
+/* A pattern editor's marks stand at the right end of its row of tabs, past the margin the tabs' chevron stands in, the
+   tabs taking the room left (MIDI-1.2). */
 .tabs-and-marks {
   display: flex;
   align-items: stretch;
@@ -812,6 +830,10 @@ body {
 .tabs-and-marks > .tab-row {
   flex: 1;
   min-width: 0;
+}
+
+.tabs-and-marks > .tab-row:not(:last-child) {
+  margin-right: var(--chevron-margin);
 }
 
 .page-marks {
@@ -824,8 +846,9 @@ body {
 /* Each mark is its picture with its word after it, on the glass in its ink and type with no box, in the unlit ink
    while what it shows is off, lit faintly under the pointer; a click on it acts. */
 .page-marks .bar-button {
-  padding: 0 calc(var(--glass-cell) / 2);
+  padding: 0 calc(var(--tab-padding) / 2);
   border: none;
+  background: none;
 }
 
 .page-marks .bar-button > .icon,
@@ -847,7 +870,7 @@ body {
 
 .page-marks .button-face .icon {
   width: auto;
-  height: var(--tab-size);
+  height: calc(var(--tab-size) * 1.4);
 }
 
 .page-marks .bar-button:hover {
@@ -856,7 +879,7 @@ body {
 }
 
 .page-marks .bar-button.idle {
-  color: var(--glass-unlit);
+  color: var(--off-ink);
 }
 
 /* A dialog's row of tabs takes the dialog's width and adds none to it, so that the dialog keeps one size whichever of
@@ -880,19 +903,18 @@ body {
 .subwindow .tab-looks {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, max-content);
-  padding-inline: var(--column-chevron-width);
-  margin-inline: calc(var(--column-chevron-width) * -1);
+  padding-inline: var(--chevron-margin);
+  margin-inline: calc(var(--chevron-margin) * -1);
   overflow: auto;
 }
 
 /* Under a dialog's tabs, as Help's, its text starts in the column of its first tab's label: the list's cursor mark and
    the gap after it stand left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
-   edge (2478 B). Its first line, under the tabs, is left to the tabs' More marks, as a page's tab box's is (3303 A). */
+   edge (2478 B). It stands as far under the tabs as a page's tab box does. */
 .subwindow .tabs-row + .dialog-frame > .tab-looks {
-  margin-top: calc(var(--glass-line) - var(--gap));
+  margin-top: calc(var(--box-gap-down) - var(--gap));
   margin-left: calc(
-    var(--hairline) + var(--tab-size) * var(--glass-advance) - var(--cursor-mark-width) - var(--table-gap) -
-      var(--column-chevron-width)
+    var(--box-line) + var(--tab-padding) - var(--cursor-mark-width) - var(--table-gap) - var(--chevron-margin)
   );
 }
 
@@ -912,12 +934,8 @@ body {
   justify-content: flex-end;
 }
 
-.subwindow .bar-button {
-  font-size: var(--glass-size);
-}
-
-/* A dropdown: drawn on the glass as part of one text screen, over everything, with no bezel or shadow, only a thin
-   line round it in the glass's ink, as the tracker draws a box; as wide as its longest choice and never narrower than
+/* A dropdown: a box drawn on the glass over everything, with a box's outline and shadow and no bezel; as wide as its
+   longest choice and never narrower than
    the thing it opened from, its left edge on that thing's, or its right edge on the glass's where it would not fit,
    just below it or just above it, never taller than the room on that side, scrolling where its choices need more
    (3120); the anchor's box and the glass's edge come from where they are drawn. */
@@ -930,13 +948,13 @@ body {
   max-height: min(var(--dropdown-most-height), var(--anchor-room));
   padding: var(--dropdown-padding);
   display: flex;
-  border: var(--hairline) solid var(--glass-ink);
+  border: var(--box-outline);
   border-radius: 0;
-  box-shadow: none;
+  box-shadow: var(--box-shadow);
 }
 
 /* The line a picker's search is typed on: over the list, its text in the column of the rows' names, staying in place
-   as the rows scroll under it, which it covers with the glass's backlight and its scanlines; its words while nothing
+   as the rows scroll under it, which it covers with the glass's backlight; its words while nothing
    is typed in the light tint of the sidebar's search box's. */
 .search-line {
   position: sticky;
@@ -946,7 +964,7 @@ body {
   padding-left: calc(var(--cursor-mark-width) + var(--table-gap));
   white-space: pre;
   overflow: hidden;
-  background: var(--glass-ground);
+  background: var(--glass-backlight);
 }
 
 .search-line > .placeholder {
@@ -965,7 +983,7 @@ body {
   z-index: 1;
   padding-left: calc(var(--cursor-mark-width) + var(--table-gap));
   white-space: pre;
-  background: var(--glass-ground);
+  background: var(--glass-backlight);
 }
 
 .dropdown-title {
@@ -1032,6 +1050,8 @@ body {
 }
 
 .subwindow-title {
+  font-family: var(--font-labels);
+  font-weight: var(--heading-weight);
   text-transform: uppercase;
 }
 

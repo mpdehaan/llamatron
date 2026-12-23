@@ -5,12 +5,16 @@
 // a frame and moves the clock and each light's element directly, from a table of each light's elements made again
 // where they may have been drawn again, writing only what changed since the last frame; and it moves each play head to where the
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
-// pattern's to the dot across its drawing, each of Arrange's boxes' to the share across the box its light's reading
-// gives. Where the report says the drawing scrolled to follow the play head, it asks for the description again first.
+// pattern's to the dot across its drawing; on Arrange, by the share of a scene or a clip its light's reading says has
+// played, a scene's bar, the line across a clip once a pass, and a clip's box a pass, written once a pass. Where the
+// report says the drawing scrolled to follow the play head, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
 import { CLOCK } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
 import {
+  PASSED_TOKEN,
+  PASSES_ATTRIBUTE,
+  PASSES_CLASS,
   PLAY_HEAD_CLASS,
   PLAY_HEAD_DOT_TOKEN,
   PLAY_HEAD_LIGHT_ATTRIBUTE,
@@ -23,10 +27,20 @@ const LIGHT_ATTRIBUTE = 'data-light';
 let isRunning = false;
 /** Whether what was drawn since the table was made may have drawn the lights again. */
 let isTableOld = true;
-/** Each light's elements on the page and its boxes' play heads, the state each light was last given, and the clock's
- * text last written. */
+/** A part of a box on Arrange that shows how much of it has played: its element, the passes it plays, none counted
+ * where there are 0, and whether it is the passes' boxes, with how many it last filled. */
+interface UiPlayedPart {
+  element: HTMLElement;
+  passes: number;
+  isPasses: boolean;
+  filled: number | null;
+}
+/** Each light's elements on the page and the parts of its box that show how much has played, the drawings' play heads
+ * and the clock; the state each light was last given, and the clock's text last written. */
 let elements = new Map<number, HTMLElement[]>();
-let boxPlayHeads = new Map<number, HTMLElement[]>();
+let playedParts = new Map<number, UiPlayedPart[]>();
+let drawingPlayHeads: HTMLElement[] = [];
+let clock: Element | null = null;
 let lastStates = new Map<number, UiLightState>();
 let lastClock: string | null = null;
 
@@ -50,7 +64,16 @@ export function forgetLights(): void {
 function findLights(): void {
   isTableOld = false;
   elements = byLight(LIGHT_ATTRIBUTE);
-  boxPlayHeads = byLight(PLAY_HEAD_LIGHT_ATTRIBUTE);
+  const part = (element: HTMLElement): UiPlayedPart => ({
+    element,
+    passes: Number(element.getAttribute(PASSES_ATTRIBUTE) ?? 0),
+    isPasses: element.classList.contains(PASSES_CLASS),
+    filled: null,
+  });
+  const parts = [...byLight(PLAY_HEAD_LIGHT_ATTRIBUTE)];
+  playedParts = new Map(parts.map(([light, elements]) => [light, elements.map(part)]));
+  drawingPlayHeads = [...document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)];
+  clock = document.querySelector(`.${CLOCK}`);
   lastStates = new Map();
   lastClock = null;
 }
@@ -66,25 +89,49 @@ function movePlayHead(line: HTMLElement, token: string, place: number | null): v
   line.dataset.shown = '';
 }
 
+/** A part of a box shown as so much of the box has played, none while it does not play: its passes' boxes filled up to
+ * the one that plays, written only as another begins; its line where the pass that plays stands. */
+function showPlayed(part: UiPlayedPart, share: number | null): void {
+  if (!part.isPasses) {
+    const inPass = share === null || part.passes === 0 ? share : (share * part.passes) % 1;
+    movePlayHead(part.element, PLAY_HEAD_SHARE_TOKEN, inPass);
+    return;
+  }
+  const filled = share === null ? 0 : Math.min(part.passes, Math.floor(share * part.passes) + 1);
+  if (filled !== part.filled) {
+    part.filled = filled;
+    part.element.style.setProperty(PASSED_TOKEN, String(filled));
+  }
+}
+
+/** A light's element shown in a state, left alone where it is in it already, as after a page drawn again: to write the
+ * same state again would have the browser work out its box's look again. */
+function showState(element: HTMLElement, state: UiLightState): void {
+  if (element.dataset.state !== state) {
+    element.dataset.state = state;
+  }
+}
+
 function show(report: UiLightReport): void {
-  for (const line of document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)) {
+  for (const line of drawingPlayHeads) {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.play_head);
   }
-  const clock = document.querySelector(`.${CLOCK}`);
   if (clock && report.clock_text !== lastClock) {
-    clock.textContent = report.clock_text;
     lastClock = report.clock_text;
+    if (clock.textContent !== lastClock) {
+      clock.textContent = lastClock;
+    }
   }
   for (const reading of report.lights) {
-    for (const line of boxPlayHeads.get(reading.light) ?? []) {
-      movePlayHead(line, PLAY_HEAD_SHARE_TOKEN, reading.play_head);
+    for (const part of playedParts.get(reading.light) ?? []) {
+      showPlayed(part, reading.play_head);
     }
     if (lastStates.get(reading.light) === reading.state) {
       continue;
     }
     lastStates.set(reading.light, reading.state);
     for (const element of elements.get(reading.light) ?? []) {
-      element.dataset.state = reading.state;
+      showState(element, reading.state);
     }
   }
 }

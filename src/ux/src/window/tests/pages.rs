@@ -12,7 +12,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::musician::{
-    MSG_RANGE_LABEL, MSG_TAB_LABEL, MSG_TUNE_FROM_LABEL,
+    MSG_LOUDNESS_LABEL, MSG_RANGE_LABEL, MSG_TAB_LABEL, MSG_TUNE_FROM_LABEL,
 };
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -40,6 +40,7 @@ use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::looks::measures::GAUGE_SEGMENTS;
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{every_page_window, every_tab};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
@@ -479,6 +480,39 @@ fn a_musicians_tab_shows_chords_from_and_range_only_where_the_track_plays_pitche
         }
         assert!(reader.field(MSG_TUNE_FROM_LABEL).is_some(), "Tune from on {track}");
     }
+}
+
+/// The middle of a gauge's segments, where a range as far below zero as above it has its zero.
+const MIDDLE_SEGMENT: u32 = GAUGE_SEGMENTS / 2;
+
+/// A Musician's Loudness, which goes as far below zero as above it, is a gauge with a mark at zero whatever it says: no
+/// segment lit at 0, those to the right of the mark lit above it and those to its left below it.
+#[test]
+fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_of_it() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
+    assert!(reader.click(MSG_TAB_LABEL, UiClickCount::Single));
+    assert!(reader.move_to(MSG_LOUDNESS_LABEL));
+    let gauge = |reader: &UiDescriptionReader| {
+        let control = reader.field(MSG_LOUDNESS_LABEL).map(|field| field.control.clone());
+        let Some(UiFieldControl::Gauge { lit_from, lit_to, zero_at, .. }) = control else {
+            panic!("Loudness is a gauge, not {control:?}")
+        };
+        assert_eq!(zero_at, Some(MIDDLE_SEGMENT), "the mark stands at zero");
+        (lit_from, lit_to)
+    };
+    assert_eq!(gauge(&reader), (MIDDLE_SEGMENT, MIDDLE_SEGMENT), "nothing is lit at 0");
+    let press_all = |reader: &mut UiDescriptionReader, keys: &str| {
+        for key in keys.chars() {
+            reader.press(Key::Character(key));
+        }
+    };
+    press_all(&mut reader, "]]");
+    let (from, to) = gauge(&reader);
+    assert!(from == MIDDLE_SEGMENT && to > from, "{from} to {to} lit above zero");
+    press_all(&mut reader, "[[[[");
+    let (from, to) = gauge(&reader);
+    assert!(to == MIDDLE_SEGMENT && from < to, "{from} to {to} lit below zero");
 }
 
 /// A built-in synth's Instrument page draws its tabs in four groups: Instrument Settings; Presets; Oscillators,

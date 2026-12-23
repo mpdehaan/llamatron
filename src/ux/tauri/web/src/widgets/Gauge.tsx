@@ -1,16 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A gauge on the glass: a row of segments, each lit as the description says. Dragged sideways with the pointer held:
-// the drag is the page's one listener's, reported along the gauge's own box.
+// A gauge on the glass: a row of segments drawn by the style sheet, those from one to another lit and a mark at zero
+// where the description says. Dragged sideways with the pointer pressed: the drag is the page's one listener's, reported
+// along the gauge's own box.
+import { GAUGE } from '../classNames';
 import type { UiTargetId } from '../generated/descriptions';
 
-export function Gauge({ target, lit }: { target: UiTargetId; lit: boolean[] }) {
+/** A gauge's lit segments, from the first to the one after the last, and the segment its mark at zero stands before. */
+type UiGaugeShown = { target: UiTargetId; from: number; to: number; zero: number | null };
+
+export function Gauge({ target, from, to, zero }: UiGaugeShown) {
   return (
-    <span class="gauge" data-target={target}>
-      {lit.map((isLit) => (
-        <span class={isLit ? 'segment lit' : 'segment'} />
-      ))}
+    <span class={GAUGE} data-target={target} style={{ '--lit-from': from, '--lit-to': to }}>
+      {zero !== null && <span class="zero-mark" style={{ '--zero-at': zero }} />}
     </span>
   );
 }

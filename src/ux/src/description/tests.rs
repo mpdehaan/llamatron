@@ -6,6 +6,9 @@ use std::collections::BTreeSet;
 
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
+use llamatron_drawing::clip_picture::{
+    ClipPicture, ClipPictureKind, PictureBox, PICTURE_ACROSS, PICTURE_DOWN,
+};
 use llamatron_drawing::drawn::{
     CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun, DOTS_ACROSS,
     DOTS_DOWN,
@@ -35,7 +38,7 @@ use crate::description::details::{
     UiGroupStyle, UiPageSection, UiPairMeasure, UiSecondPlace, UiTabBoxMeasure, UiTabLabel,
     UiTabRow,
 };
-use crate::description::drag::{UiDragDescription, UiLanding};
+use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::UiDrawing;
 use crate::description::legend::{UiLegendDescription, UiLegendKey};
 use crate::description::list::{
@@ -52,9 +55,9 @@ use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::looks::measures::{
-    CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, GAUGE_SEGMENTS, HALVES_A_CELL,
-    HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LABEL_VALUE_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
-    TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
+    BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
+    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, TOGGLE_CELLS,
+    VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
@@ -73,10 +76,11 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 103] = [
+const DECLARATIONS: [fn(&Config) -> String; 107] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
+    UiDragLook::decl,
     UiLanding::decl,
     LandingKind::decl,
     UiBootDescription::decl,
@@ -99,6 +103,9 @@ const DECLARATIONS: [fn(&Config) -> String; 103] = [
     StatusMessage::decl,
     UiPageDescription::decl,
     UiPageCursor::decl,
+    ClipPicture::decl,
+    PictureBox::decl,
+    ClipPictureKind::decl,
     UiSubwindowDescription::decl,
     UiSubwindowStyle::decl,
     UiDropdownAnchor::decl,
@@ -268,21 +275,22 @@ const ANY_LABEL: usize = 0;
 /// has one.
 fn measure_tokens() -> Vec<(&'static str, String)> {
     let cells = |count: u32| format!("{count}{CELLS_UNIT}");
-    let halves = f64::from(TOGGLE_HALF_CELLS) / f64::from(HALVES_A_CELL);
     vec![
-        ("--glass-cell-gap", cells(CELL_GAP_CELLS)),
+        ("--box-paddings", cells(BOX_PADDINGS_CELLS)),
+        ("--label-value-gap", cells(LABEL_GAP_CELLS)),
         ("--glass-column-gap", cells(COLUMN_GAP_CELLS)),
-        ("--cursor-mark-width", cells(CURSOR_MARK_CELLS)),
-        ("--marks-width", cells(MARKS_CELLS)),
-        ("--label-value-gap", cells(LABEL_VALUE_GAP_CELLS)),
         ("--value-gap", cells(VALUE_GAP_CELLS)),
+        ("--marks-width", cells(MARKS_CELLS - VALUE_GAP_CELLS)),
         ("--pair-mark-width", cells(PAIR_MARK_CELLS)),
         ("--header-indent", cells(HEADER_INDENT_CELLS)),
         ("--header-gap", cells(HEADER_GAP_CELLS)),
-        ("--toggle-size", format!("{halves}{CELLS_UNIT}")),
-        ("--gauge-cells", GAUGE_SEGMENTS.to_string()),
+        ("--toggle-size", cells(TOGGLE_CELLS)),
+        ("--gauge-width", cells(GAUGE_CELLS)),
+        ("--gauge-segments", GAUGE_SEGMENTS.to_string()),
         ("--dots-across", DOTS_ACROSS.to_string()),
         ("--dots-down", DOTS_DOWN.to_string()),
+        ("--picture-across", PICTURE_ACROSS.to_string()),
+        ("--picture-down", PICTURE_DOWN.to_string()),
         ("--step-cells", PatternGridWidths::with_label(ANY_LABEL).step_width().to_string()),
     ]
 }

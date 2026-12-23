@@ -6,8 +6,8 @@
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
 // group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's group of
-// rows, a line no cursor stands on. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
-// line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it. A
+// rows, a line no cursor stands on. A list of a page's own stands in a box under its title, the box's heading, as a box
+// of settings does, and scrolls in it where it shows a fixed number of rows. A
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
 // do, each shown whole or hidden whole, a chevron at each end with more past it (3920). A row a drag touches takes its
@@ -161,11 +161,16 @@ function hasIcons(list: UiListDescription): boolean {
   return list.rows.some((row) => row.icon !== null);
 }
 
-/** The list, its cursor and the drag under way, as a table is drawn from them. */
-type UiTableProps = { list: UiListDescription; cursor: UiTargetId | null; drag?: UiDragDescription | null };
+/** The list, its cursor, the drag under way and whether it stands in a box, as a table is drawn from them. */
+type UiTableProps = {
+  list: UiListDescription;
+  cursor: UiTargetId | null;
+  drag?: UiDragDescription | null;
+  isBoxed?: boolean;
+};
 
 /** A part's heading row and rows, the heading row where the columns have titles and stand in no box. */
-function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: UiTablePart }) {
+function PartRows({ list, cursor, drag = null, isBoxed = false, part }: UiTableProps & { part: UiTablePart }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const headings = list.headings.slice(part.start, part.end);
   const rows = list.rows.map((row) => (
@@ -176,7 +181,7 @@ function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: Ui
   ));
   return (
     <>
-      {hasHeadings && list.shown_rows === null && (
+      {hasHeadings && !isBoxed && (
         <div class="table-row heading">
           {part.isFirst && <span class="cursor-mark" />}
           {headings.map((heading) => (
@@ -189,7 +194,7 @@ function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: Ui
   );
 }
 
-export function GlassTable({ list, cursor, drag = null }: UiTableProps) {
+export function GlassTable({ list, cursor, drag = null, isBoxed = false }: UiTableProps) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const every = parts(list.headings);
   const whole: UiTablePart = { start: 0, end: list.headings.length, isFirst: true, isLast: true };
@@ -202,28 +207,36 @@ export function GlassTable({ list, cursor, drag = null }: UiTableProps) {
     <ColumnRow style={UiGroupStyleValues.Columns} shown={list}>
       {every.map((part) => (
         <div class="table-part" style={{ '--table-columns': partColumns(list, part).join(' ') }}>
-          <PartRows list={list} cursor={cursor} drag={drag} part={part} />
+          <PartRows list={list} cursor={cursor} drag={drag} isBoxed={isBoxed} part={part} />
         </div>
       ))}
     </ColumnRow>
   ) : (
-    <PartRows list={list} cursor={cursor} drag={drag} part={whole} />
+    <PartRows list={list} cursor={cursor} drag={drag} isBoxed={isBoxed} part={whole} />
   );
+  const rows =
+    list.shown_rows === null ? (
+      body
+    ) : (
+      <ScrollBox rows={list.shown_rows} cursor={cursor}>
+        {body}
+      </ScrollBox>
+    );
   return (
     <div class={classes} style={style}>
-      {hasHeadings && list.shown_rows !== null && (
-        <div class="box-title">
-          {list.headings.map((heading) => (
-            <span>{heading.title}</span>
-          ))}
+      {isBoxed ? (
+        <div class="box">
+          {hasHeadings && (
+            <div class="column-heading">
+              {list.headings.map((heading) => (
+                <span>{heading.title}</span>
+              ))}
+            </div>
+          )}
+          <div class="boxed-rows">{rows}</div>
         </div>
-      )}
-      {list.shown_rows === null ? (
-        body
       ) : (
-        <ScrollBox rows={list.shown_rows} cursor={cursor}>
-          {body}
-        </ScrollBox>
+        rows
       )}
     </div>
   );

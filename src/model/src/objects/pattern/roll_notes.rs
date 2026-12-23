@@ -23,6 +23,16 @@ impl RollNote {
         RollNote { pitch, first_step, end: Rational::whole(first_step as i128) + steps }
     }
 
+    /// The row it is drawn on.
+    pub fn pitch(&self) -> i64 {
+        self.pitch
+    }
+
+    /// Where it ends, in steps from the pattern's start.
+    pub fn end(&self) -> Rational {
+        self.end
+    }
+
     pub fn first_step(&self) -> usize {
         self.first_step
     }
@@ -68,6 +78,11 @@ impl RollNotes {
     pub(super) fn on(&self, pitch: i64, step: usize) -> Option<&RollNote> {
         let (_, note) = self.0.range((pitch, 0)..=(pitch, step)).next_back()?;
         (note.last_step() >= step).then_some(note)
+    }
+
+    /// Every note, row by row from the lowest, each row's in the order they start.
+    pub(super) fn iter(&self) -> impl Iterator<Item = &RollNote> {
+        self.0.values()
     }
 
     /// The notes that start on a step, a chord's all.

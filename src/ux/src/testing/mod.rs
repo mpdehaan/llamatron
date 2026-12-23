@@ -13,12 +13,14 @@ pub(crate) mod record;
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
+use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -99,6 +101,8 @@ pub struct UiDescriptionReader {
     status: Option<StatusMessage>,
     drag: Option<UiDragDescription>,
     scroll: Option<UiScroll>,
+    clip_pictures: BTreeMap<String, ClipPicture>,
+    brought_pictures: Vec<String>,
 }
 
 impl UiDescriptionReader {
@@ -120,6 +124,8 @@ impl UiDescriptionReader {
             status: None,
             drag: None,
             scroll: None,
+            clip_pictures: BTreeMap::new(),
+            brought_pictures: Vec::new(),
         };
         reader.read();
         reader
@@ -143,6 +149,18 @@ impl UiDescriptionReader {
         self.status = described.status.or(self.status.take());
         self.drag = described.drag;
         self.scroll = described.scroll;
+        self.brought_pictures = described.clip_pictures.keys().cloned().collect();
+        self.clip_pictures.extend(described.clip_pictures);
+    }
+
+    /// The picture Arrange's clips show of a pattern, as last brought.
+    pub fn clip_picture(&self, pattern: &str) -> Option<&ClipPicture> {
+        self.clip_pictures.get(pattern)
+    }
+
+    /// The patterns whose pictures the last description alone brought.
+    pub fn brought_pictures(&self) -> &[String] {
+        &self.brought_pictures
     }
 
     /// The way the page is told to scroll by the last description, where it is told to.
@@ -280,6 +298,13 @@ impl UiDescriptionReader {
         self.click_target(target, clicks)
     }
 
+    /// Press a place of the page, not yet moving or letting go; false where the page does not show it.
+    pub fn press_place(&mut self, place: &Focus) -> bool {
+        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let target = UiTargetTable::of(places).target(place);
+        target.map(|target| self.send(press_on(target, UiClickCount::Single))).is_some()
+    }
+
     /// Click a target with the main button, once or twice, as the page sends it (`click_inputs`); false where there is
     /// none.
     fn click_target(&mut self, target: Option<UiTargetId>, clicks: UiClickCount) -> bool {
@@ -319,10 +344,28 @@ impl UiDescriptionReader {
     /// letting go; the step that lets go there, none where the place is not shown.
     fn carry_from(&mut self, from: UiTargetId, onto: &Focus) -> Option<UiUserInput> {
         let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto)?;
+        Some(self.carry_over(from, over))
+    }
+
+    /// Press a target and move it over another, as a person drags it, not yet letting go; the step that lets go there.
+    fn carry_over(&mut self, from: UiTargetId, over: UiTargetId) -> UiUserInput {
         self.send(press_on(from, UiClickCount::Single));
         self.send(drag_step(from, UiDragPhase::Start, from));
         self.send(drag_step(from, UiDragPhase::Move, over));
-        Some(drag_step(from, UiDragPhase::End, over))
+        drag_step(from, UiDragPhase::End, over)
+    }
+
+    /// Press a thing by its name, as `carry` does, and move it over the play button of a clip of Arrange, not yet
+    /// letting go; the step that lets go there, none where either is not shown.
+    pub fn carry_onto_play_button(
+        &mut self,
+        name: &str,
+        track: &str,
+        scene: &str,
+    ) -> Option<UiUserInput> {
+        let from = self.target(name)?;
+        let over = self.clip(track, scene)?.play;
+        Some(self.carry_over(from, over))
     }
 
     /// Drag a thing by its name, on the page first, then in the sidebar's list, onto a place of the page and let go
@@ -617,7 +660,8 @@ impl UiDescriptionReader {
     }
 
     /// Every word the details page shows, a line each: its caption, its tabs' titles, its list's rows, its
-    /// fields' labels and values, its drawing's lines, and its sections' titles, each open one's lines after it.
+    /// fields' labels and values, its drawing's lines, its sections' titles, each open one's lines after it, and its
+    /// remarks.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
             return String::new();
@@ -634,6 +678,7 @@ impl UiDescriptionReader {
                 lines.extend(section.grid.drawing.lines.iter().cloned());
             }
         }
+        lines.extend(details.remarks.iter().cloned());
         lines.join("\n")
     }
 
