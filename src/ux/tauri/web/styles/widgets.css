@@ -104,13 +104,12 @@
   white-space: pre;
 }
 
-/* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut. A tab beside another
-   is cut inside the line the two share, which is whole. */
+/* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut. */
 .tab::before {
   content: '';
   position: absolute;
   top: calc(-1 * var(--box-line));
-  left: 0;
+  left: calc(-1 * var(--box-line));
   width: var(--tab-cut);
   height: var(--tab-cut);
   background: linear-gradient(
@@ -121,8 +120,25 @@
   );
 }
 
-.tab:is(:first-child, .group-start)::before {
-  left: calc(-1 * var(--box-line));
+/* A tab right before another continues into the corner cut from that one, as a card behind it does: its fill, the line
+   over it, the outline along the cut, and a press there. The mask gives all of it one edge along the cut, and the clip,
+   which decides where a press is the tab's, is just past it. */
+.tab:has(+ .tab:not([hidden], .group-start))::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: calc(-1 * var(--box-line));
+  left: 100%;
+  box-sizing: border-box;
+  width: var(--tab-cut);
+  height: var(--tab-cut);
+  border-top: var(--box-outline);
+  background-color: inherit;
+  background-image: linear-gradient(to bottom right, transparent 0 calc(50% - var(--box-line)), var(--glass-ink) 0);
+  background-origin: border-box;
+  mask-image: linear-gradient(to bottom right, var(--glass-ink) 0 50%, transparent 0);
+  mask-origin: border-box;
+  clip-path: polygon(0 0, calc(100% + var(--box-line)) 0, 0 calc(100% + var(--box-line)));
 }
 
 .tab > .icon {

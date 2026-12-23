@@ -32,8 +32,8 @@ use crate::constants::{
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, arrange_in_use, boot, components, details, keyboard, lists, main_paths, menus,
-    page_buttons, roll, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    arrange, arrange_in_use, boot, components, details, joined_tabs, keyboard, lists, main_paths,
+    menus, page_buttons, roll, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -650,6 +650,13 @@ fn a_tour_of_the_song_wizards_genre_form_and_apply_tabs_keeps_every_rule_of_the_
 fn a_tour_of_the_tabs_of_a_clip_and_of_an_instrument_finds_their_buttons_in_place() {
     let mut tour = UiTour::start();
     page_buttons::a_pages_buttons_stand_under_the_longest_tab_that_has_them(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_a_patterns_tabs_finds_each_as_a_card_before_the_next() {
+    let mut tour = UiTour::start();
+    joined_tabs::each_tab_continues_into_the_corner_cut_from_the_next(&mut tour);
     tour.finish();
 }
 

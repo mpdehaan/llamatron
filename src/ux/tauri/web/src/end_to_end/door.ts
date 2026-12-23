@@ -15,6 +15,7 @@ import {
   clickPlace,
   clickRowCell,
   clickShade,
+  clickTabCorner,
   clickToggle,
   doubleClick,
   drag,
@@ -115,6 +116,7 @@ const STEP = {
   BoxesShown: 'BoxesShown',
   BoxesChanged: 'BoxesChanged',
   HoldPlace: 'HoldPlace',
+  ClickTabCorner: 'ClickTabCorner',
 } as const;
 
 type DoorStep =
@@ -173,7 +175,8 @@ type DoorStep =
   | { step: typeof STEP.DropFile; path: string }
   | { step: typeof STEP.BoxesShown }
   | { step: typeof STEP.BoxesChanged; keys: string[]; frames: number }
-  | { step: typeof STEP.HoldPlace; target: number };
+  | { step: typeof STEP.HoldPlace; target: number }
+  | { step: typeof STEP.ClickTabCorner; text: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
@@ -215,6 +218,7 @@ const POINTER_STEPS = [
   STEP.ClickBlank,
   STEP.PointOver,
   STEP.HoldPlace,
+  STEP.ClickTabCorner,
 ] as const;
 
 type PointerStep = Extract<DoorStep, { step: (typeof POINTER_STEPS)[number] }>;
@@ -262,6 +266,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return pointOver(step.at);
     case STEP.HoldPlace:
       return holdPlace(step.target);
+    case STEP.ClickTabCorner:
+      return clickTabCorner(step.text);
   }
 }
 

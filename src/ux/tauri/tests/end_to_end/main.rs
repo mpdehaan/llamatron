@@ -25,6 +25,8 @@ mod details;
 #[cfg(test)]
 mod dialog_tabs;
 #[cfg(test)]
+mod joined_tabs;
+#[cfg(test)]
 mod keyboard;
 #[cfg(test)]
 mod lists;
@@ -258,7 +260,8 @@ pub fn least_window() -> (u32, u32) {
 /// type into the sidebar's filter box; select the filter box's text and say it; raise a system's
 /// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say which of the top
 /// bar's things and whether its stripe are shown; say what the subwindow
-/// shows; click the tabs' after-chevron a number of times and say which ends have more; click the back icon and say how
+/// shows; click in the corner cut from a tab and say which tab is chosen; click the tabs' after-chevron a number of times
+/// and say which ends have more; click the back icon and say how
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
 /// less than nothing) and say which columns show whole and which texts a chevron stands over; double-click a named
 /// thing and say what the glass shows; press the glass's drawing on a
@@ -331,6 +334,7 @@ pub enum UiDoorStep {
     BoxesShown,
     BoxesChanged { keys: Vec<String>, frames: u32 },
     HoldPlace { target: UiTargetId },
+    ClickTabCorner { text: String },
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

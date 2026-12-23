@@ -29,7 +29,7 @@ import {
   holdsMoreAcross,
   holdsMoreDown,
 } from '../widgets/scrolling';
-import { charactersDrawnAlone, fieldBoxes, shownGlass } from './layoutRules';
+import { charactersDrawnAlone, fieldBoxes, pointInCut, shownGlass } from './layoutRules';
 import {
   DRAWING,
   backToArrange,
@@ -128,6 +128,21 @@ export async function click(text: string, first: 'glass' | 'sidebar' = 'glass'):
   await lastAnswer;
   await painted();
   return fieldBoxes();
+}
+
+/** A click in the corner cut from the tab of a name, on what is drawn there: the name of the tab chosen after it. */
+export async function clickTabCorner(text: string): Promise<object> {
+  const tab = named(text)?.closest<HTMLElement>('.tab');
+  if (!tab) {
+    return { error: `no tab is named ${text}` };
+  }
+  const at = pointInCut(tab);
+  const under = document.elementFromPoint(...at) ?? tab;
+  pointer('pointerdown', under, ...at);
+  pointer('pointerup', under, ...at);
+  await lastAnswer;
+  await painted();
+  return { chosen: shownGlass()?.querySelector('.tab.chosen .tab-title')?.textContent ?? null };
 }
 
 /** A drag along the named field's gauge to a share of its width, in moves a frame apart; the value's text after. */

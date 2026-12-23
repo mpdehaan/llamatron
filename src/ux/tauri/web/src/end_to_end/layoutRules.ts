@@ -1584,22 +1584,56 @@ function wordsApart(): string[] {
 /** How much of its height a tab's upper left corner is cut by. */
 const TAB_CUT = 0.3;
 
+/** Where in the corner cut from a tab a point well inside the cut is, as a share of the cut from its outer edges. */
+const INSIDE_CUT = 0.25;
+
+/** A point in the corner cut from a tab. */
+export function pointInCut(tab: HTMLElement): [x: number, y: number] {
+  const { left, top, height } = tab.getBoundingClientRect();
+  const inside = height * TAB_CUT * INSIDE_CUT;
+  return [left + inside, top + inside];
+}
+
+/** The tab shown right after a tab, none where a gap or the row's end is after it. */
+function tabRightAfter(tab: HTMLElement): HTMLElement | null {
+  const next = tab.nextElementSibling;
+  const isRightAfter =
+    next instanceof HTMLElement && next.getClientRects().length > 0 && !next.classList.contains('group-start');
+  return isRightAfter ? next : null;
+}
+
+/** Whether a tab continues into the corner cut from the next: its fill is there, and a press there is not the next's;
+ * and whether a tab with no other right after it ends at its own right edge. */
+function isJoinedToNext(tab: HTMLElement): boolean {
+  const next = tabRightAfter(tab);
+  const corner = getComputedStyle(tab, '::after');
+  if (!next) {
+    return corner.content === 'none';
+  }
+  const isFilled = corner.content !== 'none' && corner.backgroundColor === getComputedStyle(tab).backgroundColor;
+  return isFilled && document.elementFromPoint(...pointInCut(next))?.closest('.tab') !== next;
+}
+
 /** Rule 48: one line runs under every row of tabs, a page's and a dialog's, from the row's left edge to its right,
- * across the gaps between its groups; and every tab's upper left corner is cut by its share of the tab's height. */
+ * across the gaps between its groups; every tab's upper left corner is cut by its share of the tab's height; and the
+ * tab right before another continues into the corner cut from it. */
 function tabsDrawnAsTabs(): string[] {
   const rows = all(document.body, `.${TAB_ROW}`).filter((row) => row.getClientRects().length > 0);
   return rows.flatMap((row) => {
     const lined = row.closest<HTMLElement>('.tabs-and-marks') ?? row;
     const line = getComputedStyle(lined, '::after');
     const isLined = isOneEdge([parseFloat(line.width), lined.clientWidth]) && parseFloat(line.height) > 0;
-    const uncut = lookedAt(RULE.TabsDrawnAsTabs, all(row, '.tab'))
-      .filter((tab) => tab.getClientRects().length > 0)
+    const shown = lookedAt(RULE.TabsDrawnAsTabs, all(row, '.tab')).filter((tab) => tab.getClientRects().length > 0);
+    const apart = shown
+      .filter((tab) => !isJoinedToNext(tab))
+      .map((tab) => `48: the tab ${tab.textContent} does not end as a card before or behind the next`);
+    const uncut = shown
       .filter((tab) => {
         const cut = getComputedStyle(tab, '::before');
         return ![cut.width, cut.height].every((side) => isOneEdge([parseFloat(side), tab.offsetHeight * TAB_CUT]));
       })
       .map((tab) => `48: the corner of the tab ${tab.textContent} is not cut by ${TAB_CUT} of its height`);
-    return isLined ? uncut : ['48: no line runs under a whole row of tabs', ...uncut];
+    return [...(isLined ? [] : ['48: no line runs under a whole row of tabs']), ...uncut, ...apart];
   });
 }
 
