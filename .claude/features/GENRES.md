@@ -49,7 +49,7 @@ Every dataset has errors.
 | --- | --- | --- |
 | GL19 | What a result owes | Any tool that makes music from this knowledge MUST be able to tell the person what the result owes: whether it may be used commercially, and what attribution it needs. Every source MUST therefore record its terms, and every value generated from sources MUST record which sources. |
 
-## Ideas Kept for the Generator
+## Ideas Saved for the Generator
 
 - **Balancing with sliders.** A style is a network of traits that pull on one another, and making or adjusting a song balances
   them; the person sets how much each matters, with no AI model inside.

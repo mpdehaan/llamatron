@@ -24,7 +24,7 @@ changing a mashup.
   synthesizer's arpeggiator when it is an arpeggio, slowed to a dirge. A tune in another meter is spread over the genre's bar by the
   genre's own rhythm (six notes over four beats as three, three and two) rather than forcing the band into the tune's meter, unless
   the meter is the point.
-- **The borrowed notes are kept**: their pitches and their order, moved by octaves and keys as needed. Where a rhythm is changed, or
+- **The borrowed notes stay the same**: their pitches and their order, moved by octaves and keys as needed. Where a rhythm is changed, or
   a major version of a minor tune is made, the demo's notes say that it is this demo's doing.
 - **Not one tune many times.** One mashup may use a famous tune; a second mashup takes another work. Pair a tune with the genre it
   already resembles (a gallop with thrash, a funeral march with a brass band's funeral, arpeggios with a synthesizer).
@@ -44,7 +44,7 @@ changing a mashup.
   kern and MusicXML, and the Mutopia Project's MIDI files, which are typeset from scores. A MIDI file of someone playing, with rubato,
   cannot be read cleanly and is not used; a count of notes off the sixteenth grid shows which kind a file is.
 - **The corpus before a download.** Look in `output/library/` first. A download is one small file of the one work, from a site of
-  public-domain scores, named to the user in the reply, kept in `output/library/` and never checked in. No site whose terms forbid automated
+  public-domain scores, named to the user in the reply, saved in `output/library/` and never checked in. No site whose terms forbid automated
   fetching is fetched.
 - **Reading it.** Dump the file to notes on a grid of sixteenths with each note's part, look at it bar by bar before using it, and take
   the theme as the top voice of the part that carries it, bar numbers counted from the file and not from memory. Take the chords from

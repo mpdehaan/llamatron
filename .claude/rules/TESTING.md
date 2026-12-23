@@ -11,7 +11,7 @@ How each check works, and which tests run at which level, is in `development/dev
 ## Every test
 
 **MUST**
-- A test MUST hold something the program must go on doing for a person, at the layer where a person meets it, and be named for that behavior.
+- A test MUST check something the program must go on doing for a person, at the layer where a person meets it, and be named for that behavior.
 - A behavior every component of a kind has MUST be one test that walks the kind's registry, placed with the kind; a test of one component MUST sit with that component.
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.
 - A new test MUST go to the model, the session or the window.

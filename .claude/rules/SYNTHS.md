@@ -30,7 +30,7 @@ For every built-in engine, effect, filter and modulator, here called a device. T
 - One part of a voice MUST move another only through a setting shown on its page or a Mod Matrix route; a fixed connection MUST have the user's yes and be shown on screen, with its way out.
 
 **MUST NOT**
-- A preset MUST NOT hold the same Source and Destination in two Mod Matrix routes.
+- A preset MUST NOT have the same Source and Destination in two Mod Matrix routes.
 
 ## Clean sound
 
@@ -49,4 +49,4 @@ For every built-in engine, effect, filter and modulator, here called a device. T
 
 **MUST**
 - A new engine or modulator MUST pass through every protection of `src/backend/src/engine/safety.rs`.
-- Every oscillator, and every modulator at audio rate, MUST take its frequency through `frequency_of` (`src/synthesis/src/synth/oscillators/mod.rs`), which holds it between about 8 Hz and 20 kHz and under half the sample rate.
+- Every oscillator, and every modulator at audio rate, MUST take its frequency through `frequency_of` (`src/synthesis/src/synth/oscillators/mod.rs`), which limits it to between about 8 Hz and 20 kHz and to under half the sample rate.
