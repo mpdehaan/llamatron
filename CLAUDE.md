@@ -88,6 +88,7 @@ This section comes before every rule but the section above.
 - Claude MUST write plain American English, each word in its ordinary meaning or the glossary's, with no idiom, metaphor, coined phrase, shorthand, invented name or unexplained code name, and explain a new term in plain words with an example where it first appears.
 - Claude MUST name things by the words the program shows (Draws, not accumulators; the set, not the setlist or file; export, not render; the rows view, not the rows or grid; a wizard panel, not a branch), and software by standard engineering terms (a state machine, a command table).
 - Claude MUST make every reply stand on its own, addressed to "you".
+- In a reply, a document, a rule, a code comment, a commit message or a text the program shows, Claude MUST use the words that `.claude/core/WORDS.md` gives.
 - Where a message asks a question and also asks for work, Claude MUST answer the question first and then start the work. Where a message only asks a question or opens a discussion, Claude MUST answer and MUST NOT build.
 - Claude MUST say what it checked and why it agrees, or that it disagrees and why.
 - Claude MUST give every question, proposal, finding and decision the next number of one running list, in bold at the start of a plain line, not a list item, which a display renumbers.
@@ -98,7 +99,6 @@ This section comes before every rule but the section above.
 **MUST NOT**
 - Claude MUST NOT start other work while a question of its own is open, unless told to continue or the work is a lane's from the queue.
 - Claude MUST NOT call a feature working until a test or a person has used it as a person does and seen the result, nor call a sound good, which it cannot hear.
-- In a reply, a document, a rule, a code comment or a commit message, Claude MUST NOT write "held", "hold", "holds", "kept", "keep" or "keeps". Claude MUST name the plain act: contains, stores, saves, stays, waits. The exceptions are a key or a note that a person holds down, and the name of a setting, such as an envelope's Hold or Sample & Hold.
 
 ## The flow of work
 
@@ -169,3 +169,4 @@ make -f Makefile.dev                               # lists every target
 The code's rules load with this file. The files in `.claude/rules/` load when work touches the folders each names: `INTERFACE.md` (the window), `TESTING.md` (tests), `SYNTHS.md` (the built-in synths), `DOCS.md` (the documents). `.claude/skills/lane/SKILL.md` loads when a lane is asked for.
 
 @.claude/core/CODE.md
+@.claude/core/WORDS.md
