@@ -362,6 +362,33 @@ mod tests {
         }
     }
 
+    /// Every effect put back to rest after a sound that ran away, one sample of it as large as a sample can be, plays
+    /// the next sound on both sides, near as loud as one that has heard nothing else.
+    #[test]
+    fn every_effect_put_to_rest_after_a_runaway_sound_plays_the_next() {
+        let near_decibels = 1.0;
+        let silent: Vec<String> = crate::effects::REGISTRY
+            .iter()
+            .filter_map(|entry| {
+                let effect = spec_of(&[(EFFECT, entry.name.into())]);
+                let new_chain = || {
+                    EffectChain::compiled(std::slice::from_ref(&effect), ChainInput::Stereo, RATE)
+                };
+                let mut rested = new_chain();
+                rested.apply_stereo(&mut [f32::MAX], &mut [f32::MAX], ChainInput::Stereo);
+                rested.reset();
+                let (played, own) = (played_stereo(&mut rested), played_stereo(&mut new_chain()));
+                let level = |sound: &[f32]| crate::dsp::testing::rms(sound);
+                let apart = [(played.0, own.0), (played.1, own.1)].map(|(played, own)| {
+                    crate::dsp::testing::decibels(level(&played) / level(&own))
+                });
+                let is_near = apart.iter().all(|decibels| decibels.abs() < near_decibels);
+                (!is_near).then(|| format!("{}: {apart:?} dB", entry.name))
+            })
+            .collect();
+        assert!(silent.is_empty(), "{silent:#?}");
+    }
+
     /// How far apart an effect's two sides play a tone, in decibels, and how far their average is from the page's own
     /// sound, the tone through the effect alone.
     struct SidesApart {

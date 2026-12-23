@@ -237,6 +237,9 @@ impl TapeSide {
         {
             shelf.reset();
         }
+        self.blocker.reset();
+        self.matched.reset();
+        self.asperity.band.reset();
         self.magnetic.reset();
         self.outer = Halfband::default();
         self.earlier = Halfband::default();

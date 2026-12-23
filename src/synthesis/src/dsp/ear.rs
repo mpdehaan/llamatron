@@ -26,6 +26,7 @@ pub(crate) struct LoudnessMatch {
     share: f64,
     before: Ear,
     after: Ear,
+    starting_gain: f64,
     most_gain: f64,
     gain: f64,
     /// How far the gain moves toward the wanted one each sample, in decibels' terms, or all the way.
@@ -40,10 +41,18 @@ impl LoudnessMatch {
             share: 1.0 - (-1.0 / (FOLLOWING_SECONDS * rate)).exp(),
             before: Ear::new(rate),
             after: Ear::new(rate),
+            starting_gain,
             most_gain,
             gain: starting_gain,
             gain_share: None,
         }
+    }
+
+    /// Back to rest: nothing heard yet, and the gain it starts at.
+    pub(crate) fn reset(&mut self) {
+        self.before.reset();
+        self.after.reset();
+        self.gain = self.starting_gain;
     }
 
     /// Go on from the match an edit replaces: what each ear has heard, and the gain it had reached.
@@ -76,6 +85,13 @@ impl Ear {
             bass: OnePoleHighpass::new(BASS_HERTZ, rate),
             power: 0.0,
         }
+    }
+
+    /// Back to rest: nothing heard yet.
+    fn reset(&mut self) {
+        self.treble.reset();
+        self.bass.reset();
+        self.power = 0.0;
     }
 
     /// Go on from what another ear has heard: its weighting's states and the power it follows.
