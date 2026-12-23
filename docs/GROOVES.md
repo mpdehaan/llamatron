@@ -7,8 +7,8 @@ playback and in every export.
 
 Choose a groove for the whole song on the [Song tab](MODEL.md#song-tab).
 Choose another for one scene or track on its own page, or `off` to play it
-straight. Dragging a groove from the sidebar onto a clip, a scene, a track's
-name or Arrange's top left corner also sets its Groove.
+straight. Dragging a groove from the sidebar onto a scene, a track's name or
+Arrange's top left corner, which is the song's, also sets its Groove.
 
 A track's groove is used before the scene's, and the scene's before the
 song's. `off` on either always plays straight. A kick track set to `off` stays

@@ -8,7 +8,7 @@ import { CURSOR, SCENE_TIME } from '../classNames';
 import { CLIP_PICTURE } from '../widgets/ClipPicture';
 import { BOX_PLAY_HEAD_CLASS, PASSED_TOKEN, PASSES_CLASS } from '../widgets/PlayHead';
 import { pointer, pressAll } from './inputs';
-import { shownGlass } from './layoutRules';
+import { shownGlass } from '../shell/shownGlass';
 import { middle, painted } from './reading';
 
 const GRID = '.arrange-grid';

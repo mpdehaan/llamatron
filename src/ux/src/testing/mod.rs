@@ -1252,7 +1252,7 @@ pub fn gauge_drag_inputs(
     std::iter::once(press_on(target, UiClickCount::Single)).chain(steps).collect()
 }
 
-fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUserInput {
+pub(crate) fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUserInput {
     let modifiers = UiModifiers::default();
     UiUserInput::Drag(UiDragStep {
         target,

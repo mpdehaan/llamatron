@@ -10,7 +10,8 @@ import { roleClass } from '../widgets/Drawing';
 import type { ChevronEnd } from '../widgets/Chevron';
 import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
-import { FIELD_PLACE, cursorValueReads, isInside, shownGlass, textsUnderChevrons, unseenBecause } from './layoutRules';
+import { shownGlass } from '../shell/shownGlass';
+import { FIELD_PLACE, cursorValueReads, isInside, textsUnderChevrons, unseenBecause } from './layoutRules';
 import { COLUMN_NAME, EDGE_GRAIN, pageText, painted, subwindow, words } from './reading';
 
 /** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is

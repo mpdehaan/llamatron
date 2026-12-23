@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A drag of a thing onto Arrange, a clip's Patterns, a new song's sections, a group of the sidebar's patterns or
-//! another effect block of its sound: what is dragged, where it would land, how, and whether it can land there; put back by ESC, or dropped there
-//! as one undo step.
+//! another effect block of its sound: what is dragged, where it would land, how, and whether it can land there; put back
+//! by ESC, or dropped there as one undo step.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
@@ -27,7 +27,7 @@ use llamatron_model::objects::setlist::pattern_groups::{joining_answer, PUT_IN_G
 use llamatron_model::objects::song::clip_patterns::{
     DROP_PATTERN, INSERT_CLIP_PATTERN, MOVE_CLIP_PATTERN,
 };
-use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::objects::song::clipboard::{ArrangePlace, MOVE_CLIP};
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::page_tab::{PageListKind, TabItemId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -41,13 +41,14 @@ use crate::navigation::page_address::PageAddress;
 use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
-/// What a drag carries: a scene or a track of Arrange, by its header, an item of the sidebar's list, by its mode and
-/// name, a row of a clip's Patterns, by its identity, an item of a pending object's list, by its id, or an effect block
-/// of an instrument or a mixer, by its owner and its number from 1.
+/// What is dragged: a scene or a track of Arrange, by its header, a clip of Arrange, by its cell, an item of the
+/// sidebar's list, by its mode and name, a row of a clip's Patterns, by its identity, an item of a pending object's
+/// list, by its id, or an effect block of an instrument or a mixer, by its owner and its number from 1.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Carried {
     Scene(SceneId),
     Track(TrackId),
+    Clip { track: TrackId, scene: SceneId },
     Item { mode: SidebarMode, name: String },
     Row(ListRowId),
     TabItem(TabItemId),
@@ -142,11 +143,12 @@ impl DropEdit {
 }
 
 impl SetSession {
-    /// A drag begins, carrying a thing, over no place yet; a row of a page's list only where the page shows a clip's
-    /// Patterns, and an item of a tab only where it is of a pending object's list, whose rows move; an effect block only
-    /// where it contains an effect.
+    /// A drag of a thing begins, over no place yet; a cell of Arrange only where it has a clip; a row of a page's list
+    /// only where the page shows a clip's Patterns, and an item of a tab only where it is of a pending object's list,
+    /// whose rows move; an effect block only where it contains an effect.
     pub fn start_drag(&mut self, carried: Carried) {
         let can_carry = match &carried {
+            &Carried::Clip { track, scene } => self.has_clip(track, scene),
             Carried::Row(_) => self.shown_clip_list().is_some(),
             Carried::TabItem(id) => self.movable_item(id).is_some(),
             Carried::EffectBlock { owner, number } => {
@@ -274,9 +276,10 @@ impl SetSession {
         Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
     }
 
-    /// Where a thing carried over a place of Arrange would land: a scene between scenes, by a scene's header or a cell
-    /// of its row, and a track between tracks, by a track's header or a cell of its column; an item of the sidebar's
-    /// list onto the place. None for a scene or a track over a place of no scene or track, and for a row of a list.
+    /// Where a thing dragged over a place of Arrange would land: a scene between scenes, by a scene's header or a cell
+    /// of its row, and a track between tracks, by a track's header or a cell of its column; a clip onto an empty cell; an
+    /// item of the sidebar's list onto the place. None for a scene or a track over a place of no scene or track, a clip
+    /// over any other place, and a row of a list.
     fn arrange_landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
         Some(match carried {
             &Carried::Scene(id) => {
@@ -290,12 +293,33 @@ impl SetSession {
                 let place = Focus::TrackHeader { track, half: TrackHalf::Track };
                 self.move_landing(ListedItem::Track(id), onto, place)
             }
+            &Carried::Clip { track, scene } => {
+                self.clip_landing(ArrangePlace::Cell { scene, track }, over)?
+            }
             Carried::Item { mode, name } => {
                 let edit = self.item_drop(*mode, name, &over);
                 self.checked_landing(DragPlace::Page(over), LandingKind::Onto, edit)
             }
             Carried::Row(_) | Carried::TabItem(_) | Carried::EffectBlock { .. } => return None,
         })
+    }
+
+    /// Whether a cell of Arrange has a clip.
+    fn has_clip(&self, track: TrackId, scene: SceneId) -> bool {
+        self.document.song().clip_scene(scene, track).is_some()
+    }
+
+    /// Where the clip of a cell dragged over a place of Arrange would land: onto an empty cell. None over a cell that has
+    /// a clip, its own among them, and over any other place.
+    fn clip_landing(&self, from: ArrangePlace, over: Focus) -> Option<Landing> {
+        let Focus::Clip { track, scene } = over else { return None };
+        if self.has_clip(track, scene) {
+            return None;
+        }
+        let onto = ArrangePlace::Cell { scene, track };
+        let request = Request::new(Target::MovingClip { from, onto });
+        let edit = DropEdit::Operation(&MOVE_CLIP, request);
+        Some(self.checked_landing(DragPlace::Page(over), LandingKind::Onto, Ok(edit)))
     }
 
     /// An item of a list of the page's pending object, by its id; none where the tab shown lists no such item.

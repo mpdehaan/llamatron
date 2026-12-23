@@ -70,9 +70,10 @@ is fixed.
   scene's clips, asking first, or the clip at once
 - Anywhere, while something plays: `L` stops it, and loops nothing until pressed again
 - Mouse: a click puts the cursor; a double click opens; a click on a scene's or a clip's play button plays it, or
-  stops it while it plays; a scene's or a track's name dragged onto another of its kind moves it; a pattern dragged
-  from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale or a groove dragged onto
-  a clip, a scene, a track or the corner sets its Scale or Groove.
+  stops it while it plays; a scene's or a track's name dragged onto another of its kind moves it; a clip dragged onto an
+  empty cell of a track of its kind moves there; a pattern dragged
+  from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale dragged onto a clip, a
+  scene or the corner sets its Scale, and a groove dragged onto a scene, a track or the corner its Groove.
 - `Bksp` Delete: a clip, a scene with no clips and a track with no clips at once, 3689 A; a scene or a track with
   clips, or a track that clips grab from, asks first, saying how many
 - Not built: Scene view (`W`), the details view.

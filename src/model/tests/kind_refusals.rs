@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests of the refusal of a pattern put where tracks of another kind play: pasted or dropped on Arrange, or dropped on
-//! a clip's Patterns, for every pair of kinds, naming the pattern's kind and the tracks'.
+//! Tests of the refusal of a pattern put where tracks of another kind play: pasted, dropped or its clip moved on
+//! Arrange, or dropped on a clip's Patterns, for every pair of kinds, naming the pattern's kind and the tracks'.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -15,7 +15,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
     DropPlace, DropTrack, ADD_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
 };
-use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, PASTE};
+use llamatron_model::objects::song::clipboard::{
+    ArrangeItem, ArrangePlace, Taking, MOVE_CLIP, PASTE,
+};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::text::labels::MSG_DRUM_KINDS;
 use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_KIND_REFUSED};
@@ -113,6 +115,15 @@ fn a_clip_pasted_on_a_track_of_another_kind_is_refused_naming_both_kinds() {
         let after = ArrangePlace::Cell { scene, track: onto.track };
         let item = ArrangeItem::Clip(clip);
         (&PASTE, Target::Paste { item, taking: Taking::Copy, after }, Vec::new())
+    });
+}
+
+#[test]
+fn a_clip_moved_to_a_track_of_another_kind_is_refused_naming_both_kinds() {
+    let every = set_of_every_kind().expect("a track of every kind");
+    assert_every_pair_refused(every, |from, onto, scene| {
+        let [from, onto] = [from, onto].map(|each| ArrangePlace::Cell { scene, track: each.track });
+        (&MOVE_CLIP, Target::MovingClip { from, onto }, Vec::new())
     });
 }
 

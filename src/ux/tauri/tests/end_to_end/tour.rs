@@ -7,11 +7,11 @@
 //! rule of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was
 //! found at. On every tab of the first page of each kind each choice field's dropdown is opened and closed and each
 //! arrow pressed from each field. Every page a set has is opened and every place on it pressed (`every_page.rs`), and a
-//! value of every kind changed by keys and by the pointer (`edits.rs`). A record of the window (`pictures.rs`) pictures
-//! a look once a tour: each tab of a page walked whole, by its kind, side, tab and labels, and each stop or picture
-//! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone. While
-//! iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names contain the
-//! words.
+//! value of every kind changed by keys and by the pointer (`edits.rs`), and every drag made by the mouse (`drags.rs`). A
+//! record of the window (`pictures.rs`) pictures a look once a tour: each tab of a page walked whole, by its kind, side,
+//! tab and labels, and each stop or picture named for the state it shows; every other stop, and every stop of any other
+//! run, checks the rules alone. While iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the
+//! pages whose names contain the words.
 
 use std::collections::BTreeSet;
 use std::env;
@@ -24,6 +24,7 @@ use llamatron_ux::testing::live_pages::window_with_every_generator;
 use llamatron_ux::testing::test_window;
 use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
+use llamatron_ux::window::testing::{every_drag, UiDragRoom};
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -36,8 +37,9 @@ use crate::constants::{
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, arrange_in_use, boot, components, details, edits, every_page, joined_tabs, keyboard,
-    lists, main_paths, menus, page_buttons, roll, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    arrange, arrange_in_use, boot, components, details, drags, edits, every_page, joined_tabs,
+    keyboard, lists, main_paths, menus, page_buttons, roll, wizard_band, wizard_form, UiDoorStep,
+    UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -703,6 +705,23 @@ fn every_setting_edited_as_a_row_takes_keys_and_the_pointer_in_every_cell() {
     let mut tour = UiTour::start_with_every_generator();
     edits::every_row_takes_keys_and_the_pointer(&mut tour);
     tour.at_least_size(edits::every_row_takes_keys_and_the_pointer);
+    tour.finish();
+}
+
+#[test]
+fn every_drag_lands_where_it_is_let_go_and_escape_puts_it_back() {
+    let (window, cases) = every_drag();
+    let mut tour = UiTour::start_after(window, boot::skip_the_boot);
+    drags::every_drag_lands_where_it_is_let_go(&mut tour, &cases);
+    tour.finish();
+}
+
+#[test]
+fn every_drag_lands_where_it_is_let_go_and_escape_puts_it_back_in_the_least_window() {
+    let (window, mut cases) = every_drag();
+    cases.retain(|case| case.room == UiDragRoom::AnyWindow);
+    let mut tour = UiTour::start_after(window, boot::skip_the_boot);
+    tour.at_least_size(|tour| drags::every_drag_lands_where_it_is_let_go(tour, &cases));
     tour.finish();
 }
 

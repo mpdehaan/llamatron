@@ -29,6 +29,8 @@ use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 
 /// The scene the tests drag onto, by its place from 0: the third, so that one stands between it and the first.
 const DROPPED_ON: usize = 2;
+/// What the status says of a melodic clip let go on the kit track.
+const MELODIC_ON_KIT_REFUSED: &str = "melodic patterns cannot be applied to drum kit tracks";
 /// The most tabs a page is looked through for a field.
 const MOST_TABS: usize = 20;
 
@@ -158,6 +160,97 @@ fn escape_puts_a_dragged_scene_back_and_letting_go_after_changes_nothing() {
     reader.send(letting_go);
     assert_eq!(scenes(&reader), before, "letting go after ESC moves nothing");
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "Arrange stays shown");
+}
+
+/// The name of the clip a cell shows, by its track's and its scene's; none where it is empty.
+fn clip_name(reader: &UiDescriptionReader, track: &str, scene: &str) -> Option<String> {
+    reader.clip(track, scene).map(|clip| clip.name.clone())
+}
+
+/// A melodic track of Arrange other than the tests', by its name.
+fn another_melodic_track(reader: &UiDescriptionReader) -> String {
+    let mut names = tracks(reader);
+    names.retain(|name| name != TEST_TRACK && name != KIT_TRACK);
+    names.first().cloned().expect("two melodic tracks")
+}
+
+/// A clip dragged over an empty cell of its own track or of another of its kind, in its own scene or another, is drawn
+/// as its cell on the pointer, an outline on the cell it would land on; let go, it is in that cell alone, the cursor on
+/// it; one Undo puts it back.
+#[test]
+fn a_clip_dragged_onto_an_empty_cell_of_a_track_of_its_kind_moves_there_as_one_undo_step() {
+    let mut reader = UiDescriptionReader::new();
+    let (other_track, other_scene) = (another_melodic_track(&reader), added_scene(&mut reader));
+    let name = clip_name(&reader, TEST_TRACK, TEST_SCENE).expect("the tests' clip");
+    let from = cell(&reader, TEST_TRACK, TEST_SCENE);
+    let places = [
+        (other_track.as_str(), TEST_SCENE),
+        (TEST_TRACK, other_scene.as_str()),
+        (other_track.as_str(), other_scene.as_str()),
+    ];
+    for (track, scene) in places {
+        let onto = cell(&reader, track, scene);
+        let letting_go = reader.carry_place(&from, &onto).expect("both cells are shown");
+        let block = reader.dragged().map(|drag| (drag.look.clone(), drag.name.clone()));
+        assert_eq!(block, Some((UiDragLook::AsItsBox, name.clone())));
+        assert_eq!(reader.drag_from(), Some(from.clone()));
+        assert_eq!(reader.landing(), Some((onto.clone(), LandingKind::Onto)));
+        reader.send(letting_go);
+        assert_eq!(clip_name(&reader, track, scene), Some(name.clone()), "in its new cell");
+        assert_eq!(clip_name(&reader, TEST_TRACK, TEST_SCENE), None, "its old cell is empty");
+        assert_eq!(reader.cursor(), Some(onto));
+        act(&mut reader, Command::Undo);
+        assert_eq!(clip_name(&reader, track, scene), None, "one step of Undo");
+        assert_eq!(clip_name(&reader, TEST_TRACK, TEST_SCENE), Some(name.clone()));
+    }
+}
+
+/// A clip let go on an empty cell of a track of another kind is refused, saying why, and one let go on a cell that has
+/// a clip, on its own or on any other place of Arrange changes nothing; none of them shows where it would land.
+#[test]
+fn a_clip_dragged_onto_another_kinds_track_is_refused_and_onto_a_clip_changes_nothing() {
+    let mut reader = UiDescriptionReader::new();
+    let scene = added_scene(&mut reader);
+    let from = cell(&reader, TEST_TRACK, TEST_SCENE);
+    let other_track = another_melodic_track(&reader);
+    let before = arrange(&reader).scenes;
+    let next = before[1].header.name.clone();
+    assert!(clip_name(&reader, TEST_TRACK, &next).is_some(), "the next scene has a clip there");
+    let nowhere = [
+        cell(&reader, TEST_TRACK, &next),
+        from.clone(),
+        scene_header(&reader, &scene),
+        track_header(&reader, &other_track),
+        melodic_plus(&reader),
+        new_scene_cell(&reader, TEST_TRACK),
+        cell(&reader, KIT_TRACK, &scene),
+    ];
+    for onto in &nowhere {
+        let letting_go = reader.carry_place(&from, onto).expect("both places are shown");
+        assert_eq!(reader.landing(), None, "{onto:?}");
+        reader.send(letting_go);
+        assert_eq!(arrange(&reader).scenes, before, "{onto:?}");
+    }
+    let status = reader.status().expect("the status says why the last was refused");
+    assert_eq!((status.is_refusal, status.text.as_str()), (true, MELODIC_ON_KIT_REFUSED));
+}
+
+/// ESC puts a dragged clip back, letting go after changes nothing; a press moved off an empty cell drags nothing.
+#[test]
+fn escape_puts_a_dragged_clip_back_and_an_empty_cell_cannot_be_dragged() {
+    let mut reader = UiDescriptionReader::new();
+    let scene = added_scene(&mut reader);
+    let before = arrange(&reader).scenes;
+    let [clip, empty] = [TEST_SCENE, &scene].map(|scene| cell(&reader, TEST_TRACK, scene));
+    let letting_go = reader.carry_place(&clip, &empty).expect("both cells are shown");
+    reader.press(Key::Escape);
+    assert!(reader.dragged().is_none(), "ESC puts the drag back");
+    reader.send(letting_go);
+    assert_eq!(arrange(&reader).scenes, before);
+    let letting_go = reader.carry_place(&empty, &clip).expect("both cells are shown");
+    assert!(reader.dragged().is_none(), "an empty cell has no clip to drag");
+    reader.send(letting_go);
+    assert_eq!(arrange(&reader).scenes, before);
 }
 
 /// A track's header dragged onto another of its kind shows its kind's icon and its name on the pointer and a bar

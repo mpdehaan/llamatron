@@ -208,7 +208,11 @@ function TrackHeader({
         <Name text={track.name} />
       </>
     ),
-    lower: <span class="instrument">{track.instrument}</span>,
+    lower: (
+      <span class="instrument" title={track.instrument}>
+        {track.instrument}
+      </span>
+    ),
   };
   const names = { upper: track.name, lower: track.instrument };
   return (

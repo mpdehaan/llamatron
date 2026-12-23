@@ -2,11 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A press of the main button until it is let go. Let go where it was pressed, it is a click: on the sidebar's row it
-//! shows the row's page. Moved off a scene's or a track's header, a row of the sidebar's Patterns, Grooves or Scales, a
-//! row of a page's list, or an effect block's FX field, it starts the session's drag of what it was pressed on, each step telling the session the
-//! place of the page or of the sidebar's list under the pointer, and let go, the session drops it there; called off,
-//! the drag is put back. A note of the piano roll moves or stretches with the pointer; any other drag, such as along a
-//! gauge, goes to the page.
+//! shows the row's page. Moved off a scene's or a track's header, a clip, a row of the sidebar's Patterns, Grooves or
+//! Scales, a row of a page's list, or an effect block's FX field, it starts the session's drag of what it was pressed
+//! on, each step telling the session the place of the page or of the sidebar's list under the pointer, and let go, the
+//! session drops it there; called off, the drag is put back. A note of the piano roll moves or stretches with the
+//! pointer; any other drag, such as along a gauge, goes to the page.
 
 use llamatron_document::history::GestureStart;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -37,18 +37,22 @@ pub enum UiPressOrigin {
 }
 
 impl UiPressOrigin {
-    /// What a drag of what was pressed carries: a scene or a track by its header, a row of the sidebar's list whose
-    /// items a place names, a row of a page's list, which the session drags only on a clip's Patterns, an item of a
-    /// tab, which it drags only among a pending object's, or an effect block by its FX field; none for anything else.
-    /// Whether a drag of what was pressed carries something.
+    /// Whether what was pressed can be dragged.
     pub(crate) fn can_carry(&self) -> bool {
         self.carried().is_some()
     }
 
+    /// What a drag of what was pressed moves: a scene or a track by its header, a cell of Arrange, which the session
+    /// drags only where it has a clip, a row of the sidebar's list whose items a place names, a row of a page's list,
+    /// which it drags only on a clip's Patterns, an item of a tab, which it drags only among a pending object's, or an
+    /// effect block by its FX field; none for anything else.
     fn carried(&self) -> Option<Carried> {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
             &UiPressOrigin::Page(Focus::TrackHeader { track, .. }) => Some(Carried::Track(track)),
+            &UiPressOrigin::Page(Focus::Clip { track, scene }) => {
+                Some(Carried::Clip { track, scene })
+            }
             UiPressOrigin::Page(Focus::Row(row)) => Some(Carried::Row(row.clone())),
             UiPressOrigin::Page(Focus::Field(FieldId::Item(item))) => {
                 Some(Carried::TabItem(item.clone()))

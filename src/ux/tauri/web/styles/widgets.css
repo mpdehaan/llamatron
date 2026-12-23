@@ -1344,8 +1344,15 @@
   place-self: stretch;
 }
 
-.arrange-grid > .add-row::before {
+.arrange-grid > .add-row:not(.drag-onto)::before {
   content: none;
+}
+
+/* A cell of the row that adds a scene, which only a drag shows: the outline of where it would land, round no box. */
+.arrange-grid > .add-row.drag-onto::before {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
 .arrange-grid .plus {
@@ -1767,7 +1774,9 @@
    dropped on outlined heavy in the ink; a move's heavy bar along the edge of the scene's row or the track's column it
    would land by, across the grid, over the headers, taking no pointer. */
 .table-row.drag-from,
-.sidebar-list .table-row.drag-from {
+.sidebar-list .table-row.drag-from,
+.box .field.drag-from,
+.box.drag-from {
   outline: var(--heavy-line) dashed var(--drag-from-line);
   outline-offset: calc(-1 * var(--heavy-line));
   background: none;
@@ -1787,29 +1796,41 @@
   box-shadow: none;
 }
 
-.drag-from > .track-half.cursor {
+.box.drag-from {
+  border-color: transparent;
+}
+
+.drag-from > .track-half.cursor,
+.box.drag-from .field.cursor {
   background: none;
   color: inherit;
 }
 
 .table-row.drag-onto,
+.box.drag-onto,
 .arrange-grid > .drag-onto::before {
   outline: var(--landing-line) solid var(--glass-ink);
 }
 
-/* A table's row stands as wide as the box that scrolls it, which cuts off what stands outside it: its outline is drawn
-   inside the row, as the dashed one of the row it came from is. */
-.table-row.drag-onto {
+/* The outline of a box of Arrange is inside the margin round the box, so that no edge of the grid cuts it. */
+.arrange-grid > .drag-onto::before {
+  outline-offset: min(0px, calc(var(--arrange-margin) - var(--landing-line)));
+}
+
+/* A table's row and a page's box can be as wide as the box that scrolls them, which cuts off what is outside it: their
+   outline is drawn inside them, as the dashed one of the row or box it came from is. */
+.table-row.drag-onto,
+.box.drag-onto {
   outline-offset: calc(-1 * var(--landing-line));
 }
 
-/* A table's row a drag would land before or after holds the bar, along its edge across the row. */
-.table-row:has(> .landing-bar) {
+/* The row a drag would land before or after contains the bar, along its edge across the row. */
+:is(.table-row, .field):has(> .landing-bar) {
   position: relative;
 }
 
 .arrange-grid > .landing-bar,
-.table-row > .landing-bar {
+:is(.table-row, .field) > .landing-bar {
   position: absolute;
   z-index: 4;
   padding: 0;

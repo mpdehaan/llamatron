@@ -31,17 +31,8 @@ import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, boxOfShown } from '../widgets/scrolling';
-import {
-  CUT,
-  HALF,
-  brokenRules,
-  cutInPath,
-  dialogTabsWhole,
-  idleRules,
-  isInside,
-  pairs,
-  shownGlass,
-} from './layoutRules';
+import { CUT, HALF, brokenRules, cutInPath, dialogTabsWhole, idleRules, isInside, pairs } from './layoutRules';
+import { shownGlass } from '../shell/shownGlass';
 
 /** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */
 const REGIONS = {
@@ -125,21 +116,29 @@ export function parts(): { name: string; box: Box | null }[] {
   return elements.map((each) => ({ name: each.getAttribute('class') ?? each.tagName, box: boxOf(each) }));
 }
 
-/** Whether a place is marked as where a drag would be dropped and its outline is drawn: a solid line of some width,
- * standing whole inside every box around the place that cuts off what overflows it. */
+/** What draws a box of Arrange's grid, inside the margin the box has as its border. */
+const DRAWN_BOX = '::before';
+
+/** Whether a style draws an outline: a solid line of some width. */
+function hasOutline(style: CSSStyleDeclaration): boolean {
+  return style.outlineStyle === OUTLINE_SOLID && Number.parseFloat(style.outlineWidth) > 0;
+}
+
+/** Whether a place is marked as where a drag would be dropped and its outline is drawn, round itself or round the box
+ * drawn inside its margin: whole inside every box around the place that cuts off what overflows it. */
 export function isOutlineDrawn(place: HTMLElement): boolean {
-  const style = getComputedStyle(place);
-  const width = Number.parseFloat(style.outlineWidth);
-  const isSolid = style.outlineStyle === OUTLINE_SOLID && width > 0;
-  const reach = width + Number.parseFloat(style.outlineOffset);
+  const [own, drawn] = [getComputedStyle(place), getComputedStyle(place, DRAWN_BOX)];
+  const style = hasOutline(own) ? own : drawn;
+  const margin = style === own ? 0 : Number.parseFloat(own.borderTopWidth);
+  const reach = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset) - margin;
   const box = place.getBoundingClientRect();
   const isInside = (around: Element) => {
     const room = around.getBoundingClientRect();
     return (
-      box.left - reach >= room.left &&
-      box.right + reach <= room.right &&
-      box.top - reach >= room.top &&
-      box.bottom + reach <= room.bottom
+      box.left - reach >= room.left - EDGE_GRAIN &&
+      box.right + reach <= room.right + EDGE_GRAIN &&
+      box.top - reach >= room.top - EDGE_GRAIN &&
+      box.bottom + reach <= room.bottom + EDGE_GRAIN
     );
   };
   const cutting: Element[] = [];
@@ -148,7 +147,7 @@ export function isOutlineDrawn(place: HTMLElement): boolean {
       cutting.push(around);
     }
   }
-  return place.classList.contains(DRAG_ONTO) && isSolid && cutting.every(isInside);
+  return place.classList.contains(DRAG_ONTO) && hasOutline(style) && cutting.every(isInside);
 }
 
 /** Whether a move's bar stands on the edge of the place dragged onto that its kind names, after it or before it: its

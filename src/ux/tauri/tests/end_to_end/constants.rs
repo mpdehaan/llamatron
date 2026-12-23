@@ -79,6 +79,8 @@ pub(crate) const CHORD_KEY: &str = "h";
 pub(crate) const KEYSWITCH_KEY: &str = "k";
 /// The key that opens Munge on a pattern's page.
 pub(crate) const MUNGE_KEY: &str = "m";
+/// The key that picks up a row of a list, which the arrows then move.
+pub(crate) const MOVE_ROW: &str = "m";
 /// The key that offers the ready-made bars on an Accompaniment's Bar.
 pub(crate) const READY_MADE_KEY: &str = "r";
 /// The keys of Jump, and of Arrange's Insert, Copy and Paste, by the web engine's names.

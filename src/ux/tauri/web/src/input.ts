@@ -141,20 +141,25 @@ function targetId(element: HTMLElement): UiTargetId {
 }
 
 /** A drag in progress: the target it began on and its box then, which the steps are measured along even where the
- * target is drawn again, whether a step was sent, whether a step's answer or a frame is awaited, and
- * the pointer's latest move not yet sent. */
+ * target is drawn again, whether a step was sent, whether a step's answer or a frame is awaited, the pointer's latest
+ * move, whether it is not yet sent, and the target last sent as the one under the pointer. */
 type Drag = {
   element: HTMLElement;
   box: DOMRect;
   isMoving: boolean;
   isWaiting: boolean;
   isFrameAsked: boolean;
-  waiting: PointerEvent | null;
+  latest: PointerEvent | null;
+  isLatestSent: boolean;
+  over: UiTargetId | null;
 };
 let drag: Drag | null = null;
 
+/** The step of a drag, of the inputs Rust takes. */
+type DragInput = Extract<UiUserInput, { kind: typeof UiUserInputKinds.Drag }>;
+
 /** A step of a drag under way, as Rust takes it. */
-function dragStep({ element, box }: Drag, phase: UiDragPhase, event: PointerEvent): UiUserInput {
+function dragStep({ element, box }: Drag, phase: UiDragPhase, event: PointerEvent): DragInput {
   const over = targetElement(document.elementFromPoint(event.clientX, event.clientY));
   return {
     kind: UiUserInputKinds.Drag,
@@ -169,26 +174,25 @@ function dragStep({ element, box }: Drag, phase: UiDragPhase, event: PointerEven
 }
 
 /** The pointer's latest move, sent at most once a frame and only when the last step's answer has come, so that the
- * steps never queue behind Rust. */
+ * steps never queue behind Rust; and sent again where the window drew another place under the pointer since, such as
+ * the cells that are places to land on only during a drag, so that where it would land is what the pointer is on. */
 function sendLatestMove(): void {
   if (!drag) {
     return;
   }
   drag.isFrameAsked = false;
-  const event = drag.waiting;
-  if (!event || drag.isWaiting) {
+  if (!drag.latest || drag.isWaiting) {
     return;
   }
-  drag.waiting = null;
-  drag.isWaiting = true;
-  send(dragStep(drag, drag.isMoving ? UiDragPhaseValues.Move : UiDragPhaseValues.Start, event));
-  drag.isMoving = true;
+  const step = dragStep(drag, drag.isMoving ? UiDragPhaseValues.Move : UiDragPhaseValues.Start, drag.latest);
+  if (drag.isLatestSent && step.over === drag.over) {
+    return;
+  }
+  Object.assign(drag, { isLatestSent: true, isWaiting: true, isMoving: true, over: step.over });
+  send(step);
   void lastAnswer.then(() => {
-    if (!drag) {
-      return;
-    }
-    drag.isWaiting = false;
-    if (drag.waiting) {
+    if (drag) {
+      drag.isWaiting = false;
       askFrame();
     }
   });
@@ -272,7 +276,8 @@ function startDrag(element: HTMLElement, event: PointerEvent): void {
     return;
   }
   const box = element.getBoundingClientRect();
-  drag = { element, box, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
+  const unsent = { isMoving: false, isWaiting: false, isFrameAsked: false, latest: null, isLatestSent: false };
+  drag = { element, box, ...unsent, over: null };
   startAtPointer(event);
   element.setPointerCapture(event.pointerId);
 }
@@ -342,7 +347,7 @@ function onPointerMove(event: PointerEvent): void {
     return;
   }
   followPointer(event);
-  drag.waiting = event;
+  Object.assign(drag, { latest: event, isLatestSent: false });
   askFrame();
 }
 

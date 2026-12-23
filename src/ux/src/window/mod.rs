@@ -41,6 +41,8 @@ pub mod roll_keys;
 mod saving;
 pub mod start_request;
 pub mod targets;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 
 #[cfg(test)]
 mod arpeggio_editor_tests;

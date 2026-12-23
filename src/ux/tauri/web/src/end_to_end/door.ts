@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The test door's half in the page: runs each step it is sent, the steps' names and what each carries declared once.
 import { onDoorStep } from '../bridge';
+import type { UiDragLook } from '../generated/descriptions';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { boxesChanged, boxesShown, holdPlace } from './arrangeInUse';
 import {
@@ -21,6 +22,7 @@ import {
   drag,
   dragDrawing,
   dragOver,
+  dragPlaces,
   dropFile,
   filterBox,
   letGo,
@@ -72,6 +74,7 @@ const STEP = {
   Drag: 'Drag',
   DragOver: 'DragOver',
   DragRowOver: 'DragRowOver',
+  DragPlaces: 'DragPlaces',
   LetGo: 'LetGo',
   DragDrawing: 'DragDrawing',
   ClickDrawing: 'ClickDrawing',
@@ -135,6 +138,7 @@ type DoorStep =
   | { step: typeof STEP.Drag; label: string; to: number; moves: number }
   | { step: typeof STEP.DragOver; from: string; onto: string }
   | { step: typeof STEP.DragRowOver; from: string; onto: string }
+  | { step: typeof STEP.DragPlaces; from: number; onto: number; landing: number; look: UiDragLook }
   | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
   | { step: typeof STEP.ClickDrawing; at: [number, number]; is_second: boolean }
@@ -215,6 +219,7 @@ const POINTER_STEPS = [
   STEP.Drag,
   STEP.DragOver,
   STEP.DragRowOver,
+  STEP.DragPlaces,
   STEP.LetGo,
   STEP.DragDrawing,
   STEP.ClickDrawing,
@@ -255,6 +260,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return dragOver(step.from, step.onto);
     case STEP.DragRowOver:
       return dragOver(step.from, step.onto, 'sidebar');
+    case STEP.DragPlaces:
+      return dragPlaces(step.from, step.onto, step);
     case STEP.LetGo:
       return letGo();
     case STEP.DragDrawing:

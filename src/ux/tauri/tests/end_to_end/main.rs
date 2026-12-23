@@ -25,6 +25,8 @@ mod details;
 #[cfg(test)]
 mod dialog_tabs;
 #[cfg(test)]
+mod drags;
+#[cfg(test)]
 mod edits;
 #[cfg(test)]
 mod every_page;
@@ -70,6 +72,7 @@ use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
+use llamatron_ux::description::drag::UiDragLook;
 use llamatron_ux::description::list::UiListRow;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
@@ -310,6 +313,7 @@ pub enum UiDoorStep {
     Drag { label: String, to: f64, moves: u32 },
     DragOver { from: String, onto: String },
     DragRowOver { from: String, onto: String },
+    DragPlaces { from: UiTargetId, onto: UiTargetId, landing: UiTargetId, look: UiDragLook },
     LetGo,
     DragDrawing { from: (u32, u32), to: (u32, u32) },
     ClickDrawing { at: (u32, u32), is_second: bool },

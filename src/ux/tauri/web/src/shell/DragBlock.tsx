@@ -21,6 +21,7 @@ import {
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ClipPicture } from '../widgets/ClipPicture';
 import { DRAG_FROM } from '../widgets/dragMarks';
+import { placesOf } from './shownGlass';
 import { typeSizeStyle } from './typeSize';
 
 /** The root's attribute while a drag can land nowhere under the pointer, which shows the pointer that says so. */
@@ -30,6 +31,8 @@ export const DRAG_BLOCK = 'drag-block';
 /** The boxes of Arrange's grid, and one of its clips' places, whose size a clip on the pointer takes. */
 const ARRANGE_BOXES = '.arrange-frame > .arrange-grid > *';
 export const CLIP_PLACE = '.arrange-frame > .arrange-grid > .clip-cell:not(.add, .add-row)';
+/** A box of settings of a page, which a drag from a field in it moves whole, such as an effect's. */
+const SETTINGS_BOX = '.box';
 /** What a copy of a box leaves behind: the marks of the cursor, of the drag and of its column's place on the grid; and
  * the attributes by which the page finds the box itself. */
 const LEFT_BEHIND = [CURSOR, DRAG_FROM, 'drums-start', 'before-drums'];
@@ -69,13 +72,15 @@ export function followPointer(event: PointerEvent): void {
   }
 }
 
-/** The thing on the window of a target: the box of Arrange's grid where one has it, the box around an effect's field,
- * else the thing itself. */
-function draggedThing(target: UiTargetId | null): HTMLElement | null {
-  const found = [...document.querySelectorAll<HTMLElement>(`[data-target="${target}"]`)];
-  const box = found.find((each) => each.matches(ARRANGE_BOXES));
-  const last = found.at(-1);
-  return box ?? last?.closest<HTMLElement>('.column-box, .column') ?? last ?? null;
+/** The box on the window that a drag of a look marks for a target: the box of Arrange's grid where one has it, the box
+ * of settings around a field where the drag moves such boxes, else the thing itself. */
+export function boxOfPlace(target: UiTargetId | null, look: UiDragLook['kind']): HTMLElement | null {
+  const found = placesOf(target);
+  const outermost = found[0] ?? null;
+  if (look === UiDragLookKinds.NamedBox) {
+    return outermost?.closest<HTMLElement>(SETTINGS_BOX) ?? outermost;
+  }
+  return found.find((each) => each.matches(ARRANGE_BOXES)) ?? outermost;
 }
 
 /** A copy of a box of Arrange as it looks, with nothing the page would find the box by. */
@@ -94,7 +99,7 @@ function copyOf(box: HTMLElement): HTMLElement {
  * or as large as a clip of Arrange, its middle at the pointer. */
 function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTargetId | null): void {
   const isClip = look === UiDragLookKinds.AsAClip;
-  const thing = isClip ? document.querySelector<HTMLElement>(CLIP_PLACE) : draggedThing(from);
+  const thing = isClip ? document.querySelector<HTMLElement>(CLIP_PLACE) : boxOfPlace(from, look);
   if (thing) {
     const { left, top, width, height } = thing.getBoundingClientRect();
     Object.assign(block.style, { width: `${width}px`, height: `${height}px` });
@@ -126,6 +131,7 @@ function BlockLook({ look, icon, name, picture }: Pick<Shown, 'look' | 'icon' | 
         </div>
       );
     case UiDragLookKinds.Named:
+    case UiDragLookKinds.NamedBox:
       return (
         <div class="named">
           {drawing}

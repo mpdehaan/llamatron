@@ -58,7 +58,7 @@ export function PageFrame({ path, page, pictures, legend, subwindow, drag }: Fra
     <>
       <div class="glass">
         <div class={GLASS_PAGE}>
-          {under.current && <Look page={under.current.page} pictures={pictures} drag={drag} />}
+          {under.current && <Look page={under.current.page} pictures={pictures} drag={details ? null : drag} />}
         </div>
         <Legend legend={under.current?.legend ?? null} />
       </div>

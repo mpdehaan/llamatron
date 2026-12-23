@@ -34,6 +34,7 @@ import { HOME } from '../shell/pageColor';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { DRAG_BLOCK } from '../shell/DragBlock';
+import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import {
   COLUMN_HEADING,
@@ -145,12 +146,6 @@ function lookedAt<Thing>(rule: Rule, things: Thing[]): Thing[] {
     idle.delete(rule);
   }
   return things;
-}
-
-/** The glass the person sees: the one on top, never one sliding away. */
-export function shownGlass(): HTMLElement | null {
-  const glasses = document.querySelectorAll<HTMLElement>(`.glass:not(.${LEAVING})`);
-  return glasses[glasses.length - 1] ?? null;
 }
 
 /** A text's whole width in an element's font, laid out on one line, whatever box holds it: a measure WebKit's

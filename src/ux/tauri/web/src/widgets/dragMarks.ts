@@ -27,6 +27,13 @@ export function landingBeside(target: UiTargetId, drag: UiDragDescription | null
   return landing?.target === target && landing.kind !== LandingKindValues.Onto ? landing.kind : null;
 }
 
+/** The drag under way as a part of a page with these targets draws it: none where it touches none of them, so that the
+ * part is drawn again only for a drag that marks it. */
+export function dragOf(targets: UiTargetId[], drag: UiDragDescription | null): UiDragDescription | null {
+  const touched = [drag?.from, drag?.landing?.target];
+  return targets.some((target) => touched.includes(target)) ? drag : null;
+}
+
 /** The classes a box of a target takes from the drag under way, none where nothing is dragged. */
 export function dragMarks(target: UiTargetId, drag: UiDragDescription | null): string[] {
   const landing = drag?.landing;

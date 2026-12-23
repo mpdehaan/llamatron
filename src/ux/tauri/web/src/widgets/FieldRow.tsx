@@ -11,12 +11,14 @@
 import { CURSOR } from '../classNames';
 import {
   type UiDetailHeadings,
+  type UiDragDescription,
   type UiFieldControl,
   UiFieldControlKinds,
   type UiFieldDescription,
   type UiTargetId,
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
+import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
 import { Gauge } from './Gauge';
 import { ScrollBox } from './ScrollBox';
 import { COLUMN_HEADING, FIELD, FIELD_REMARK } from './scrolling';
@@ -158,10 +160,12 @@ const LINES_ABOVE_HEADING = 1;
 /** A field, and where the page's cursor is. */
 type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
 
-export function FieldRow({ field, cursor }: UiFieldShown) {
+/** A field's row, with the marks of the drag under way where the row is moved by itself, as an item of a tab's is. */
+export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?: UiDragDescription | null }) {
   const isCursor = field.target === cursor;
   const isPair = field.second !== undefined;
-  const marks = [!isPair && isCursor && CURSOR].filter(Boolean);
+  const marks = [!isPair && isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);
+  const beside = landingBeside(field.target, drag);
   // Each cell of a line of two is a place of its own, its label the first's.
   const place = isPair ? undefined : field.target;
   return (
@@ -173,6 +177,7 @@ export function FieldRow({ field, cursor }: UiFieldShown) {
         </>
       )}
       <div class={[FIELD, ...marks].join(' ')} data-target={place}>
+        {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
         <span class="label" data-target={isPair ? field.target : undefined}>
           {field.label}
         </span>

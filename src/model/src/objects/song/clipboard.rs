@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's Cut and Paste as operations: what the clipboard holds, Cut taking a scene, a track or a clip out, and Paste
-//! putting one back, or a copy of a scene or a track after asking what its clips play.
+//! Arrange's Cut and Paste as operations: what the clipboard contains, Cut taking a scene, a track or a clip out, and
+//! Paste putting one back, or a copy of a scene or a track after asking what its clips play; and a clip moved from its
+//! cell to another by a drag.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -35,6 +36,10 @@ pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, Change::Edit(
 /// Paste: what the clipboard holds put back at a place, a copy of a scene or a track after asking what its clips play.
 pub static PASTE: Operation =
     Operation::asks_once(ActionTitle::PASTE, copied_patterns_choice, Change::Edit(apply_paste));
+
+/// A clip dragged onto an empty cell of a track of its kind moves there, its old cell left empty; refused onto a track
+/// of another kind; nothing where the cell has a clip.
+pub static MOVE_CLIP: Operation = Operation::on_cell(move_clip);
 
 /// What is on Arrange's clipboard: a scene with its clips and the name it was shown by, a track with its clip in each
 /// scene by the scene's place, or a clip.
@@ -139,6 +144,14 @@ impl Song {
             ListedItem::Track(id) => (self.track_clip_count(*id) > 0 && is_playing)
                 .then_some(errors::ERR_TRACK_PLAYING_SHOWN),
             ListedItem::Named { .. } | ListedItem::Pending(_) => None,
+        }
+    }
+
+    /// Takes the clip of a cell out of it; nothing for a header or an empty cell.
+    fn empty_cell(&mut self, place: ArrangePlace) {
+        let ArrangePlace::Cell { scene, track } = place else { return };
+        if let Some(index) = self.scene_index(scene) {
+            self.take_clip(index, track);
         }
     }
 
@@ -268,18 +281,15 @@ pub(crate) fn take_out(
     is_playing: bool,
 ) -> Result<Outcome, Refused> {
     let Some(song) = scope.song() else { return Ok(Outcome::default()) };
-    match (place, place.listed_item()) {
-        (_, Some(item)) => {
+    match place.listed_item() {
+        Some(item) => {
             check_deletable(song, &item, is_playing)?;
             delete_item(scope, &item)
         }
-        (ArrangePlace::Cell { scene, track }, None) => {
-            if let Some(index) = song.scene_index(scene) {
-                song.take_clip(index, track);
-            }
+        None => {
+            song.empty_cell(place);
             Ok(Outcome::default())
         }
-        _ => Ok(Outcome::default()),
     }
 }
 
@@ -295,11 +305,7 @@ fn apply_paste(
         return Ok(Outcome::default());
     };
     let copies = request.answers.first().and_then(CopiedPatterns::chosen);
-    let Some(mut song) = scope.setlist.song(&scope.song).cloned() else {
-        return Ok(Outcome::default());
-    };
-    let mut paste = Paste { setlist: scope.setlist, song: &mut song };
-    let outcome = match (item, after) {
+    edit_song(scope, |paste| match (item, after) {
         (ArrangeItem::Scene { scene, name }, ArrangePlace::Scene(after)) => {
             paste.scene((scene, name), after, copies)
         }
@@ -309,10 +315,32 @@ fn apply_paste(
         (ArrangeItem::Clip(clip), ArrangePlace::Cell { scene, track }) => {
             paste.clip(clip, scene, track)
         }
-        _ => return Ok(Outcome::default()),
-    }?;
-    if let Some(held) = scope.setlist.song_mut(&scope.song) {
-        *held = song;
+        _ => Ok(Outcome::default()),
+    })
+}
+
+/// The clip of a cell put in the cell it was dragged onto.
+fn move_clip(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::MovingClip { from, onto } = request.target else { return Ok(Outcome::default()) };
+    edit_song(scope, |paste| paste.moved_clip(from, onto))
+}
+
+/// A paste made on a copy of the current song, which the set takes once it is made; refused, nothing changed, where the
+/// paste is, or where the set would name something it does not contain.
+fn edit_song(
+    scope: &mut EditScope<'_>,
+    edit: impl FnOnce(&mut Paste<'_>) -> Result<Outcome, Refused>,
+) -> Result<Outcome, Refused> {
+    let Some(mut song) = scope.setlist.song(&scope.song).cloned() else {
+        return Ok(Outcome::default());
+    };
+    let outcome = edit(&mut Paste { setlist: scope.setlist, song: &mut song })?;
+    if let Some(current) = scope.setlist.song_mut(&scope.song) {
+        *current = song;
     }
     scope.setlist.check_references()?;
     Ok(outcome)
@@ -393,6 +421,22 @@ impl Paste<'_> {
         let (clip, said) = self.song.landed(clip.clone(), index, track);
         self.song.replace_or_add_clip(index, track, clip);
         Ok(Outcome { status: said.map(Status::Told), ..Outcome::default() })
+    }
+
+    /// The clip of a cell taken out of it and put in another; refused onto a track of another kind, and nothing where
+    /// the other cell has a clip.
+    fn moved_clip(&mut self, from: ArrangePlace, onto: ArrangePlace) -> Result<Outcome, Refused> {
+        let (Some(ArrangeItem::Clip(clip)), ArrangePlace::Cell { scene, track }) =
+            (ArrangeItem::of(self.song, from), onto)
+        else {
+            return Ok(Outcome::default());
+        };
+        self.song.check_clip_kind(self.setlist, &clip, track)?;
+        if ArrangeItem::of(self.song, onto).is_some() {
+            return Ok(Outcome::default());
+        }
+        self.song.empty_cell(from);
+        self.clip(&clip, scene, track)
     }
 
     /// Gives the clips of cells, by their scene's place and their track, copies of their own of every pattern they

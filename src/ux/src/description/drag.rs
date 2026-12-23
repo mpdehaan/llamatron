@@ -24,14 +24,15 @@ pub struct UiDragDescription {
 }
 
 /// How the block on the pointer looks: as the box of Arrange it came from, that box's size; as a clip on Arrange, a
-/// clip's size, with the picture of a pattern by its name where it is one; or a box of its icon and name, the size
-/// of what it came from.
+/// clip's size, with the picture of a pattern by its name where it is one; as a box of its icon and name, the size of the
+/// row it came from; or as a box of its name, the size of the whole box of settings it came from.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiDragLook {
     AsItsBox,
     AsAClip { picture: Option<String> },
     Named,
+    NamedBox,
 }
 
 /// Where a drag would land: the target of the place, and how: a heavy bar before it or after it for a move, a heavy

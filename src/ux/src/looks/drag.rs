@@ -11,7 +11,8 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, Drag, DragPlace};
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
-use crate::description::arrange::UiTrackHeader;
+use crate::description::arrange::{UiArrangeDescription, UiTrackHeader};
+use crate::description::details::UiDetailsDescription;
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
@@ -31,62 +32,84 @@ fn landing_shown(
     Some(UiLanding { target: target?, kind: landing.kind() })
 }
 
-/// A drag as the page draws it: a scene and a track as their headers, a scene by its name alone and a track by its
-/// header's icon and name; an item of the sidebar's list as a clip, by its row's first cell and its row's icon, else its
-/// mode's, a pattern with its picture; a row of a page's list or an item of a tab's by its name alone, an effect block
-/// by its effect's name as its FX field shows it; and its landing.
+/// A drag as the page draws it: the block of what is dragged, and its landing.
 pub fn describe_drag(
     drag: &Drag,
     page: &UiPageDescription,
     sidebar: &UiListDescription,
 ) -> UiDragDescription {
-    let landing = landing_shown(drag, page, sidebar);
-    let described = |look: UiDragLook, icon: Option<Icon>, name: &str, from: Option<UiTargetId>| {
-        UiDragDescription { look, icon, name: name.to_string(), from, landing }
+    let block = match (drag.carried(), page) {
+        (Carried::Item { mode, name }, _) => item_block(*mode, name, sidebar),
+        (carried, UiPageDescription::Arrange(arrange)) => arrange_block(carried, arrange),
+        (carried, UiPageDescription::Details(details)) => details_block(carried, details),
+        (_, UiPageDescription::List(_)) => block(UiDragLook::Named, None, "", None),
     };
-    match (drag.carried(), page) {
-        (&Carried::Scene(id), UiPageDescription::Arrange(arrange)) => {
-            let header =
-                arrange.scenes.iter().map(|row| &row.header).find(|header| header.id == id);
-            described(
-                UiDragLook::AsItsBox,
-                None,
-                header.map_or("", |header| &header.name),
-                header.map(|header| header.target),
-            )
+    UiDragDescription { landing: landing_shown(drag, page, sidebar), ..block }
+}
+
+/// A block on the pointer, by its look, its icon, its name and the place it came from, not yet over any place.
+fn block(
+    look: UiDragLook,
+    icon: Option<Icon>,
+    name: &str,
+    from: Option<UiTargetId>,
+) -> UiDragDescription {
+    UiDragDescription { look, icon, name: name.to_string(), from, landing: None }
+}
+
+/// The block of an item of the sidebar's list: a clip, by its row's first cell and its row's icon, else its mode's, a
+/// pattern with its picture.
+fn item_block(mode: SidebarMode, name: &str, sidebar: &UiListDescription) -> UiDragDescription {
+    let from = UiTargetTable::of(sidebar.places()).target(&Focus::Row(ListRowId::new(name)));
+    let row = sidebar.rows.iter().find(|row| Some(row.target) == from);
+    let shown = row.and_then(|row| row.cells.first()).map_or(name, String::as_str);
+    let icon = row.and_then(|row| row.icon).unwrap_or(mode.icon());
+    let picture = (mode == SidebarMode::Patterns).then(|| name.to_string());
+    block(UiDragLook::AsAClip { picture }, Some(icon), shown, from)
+}
+
+/// The block of a thing of Arrange: a scene and a track as their headers and a clip as its cell, a scene and a clip by
+/// their name alone and a track by its header's icon and name.
+fn arrange_block(carried: &Carried, arrange: &UiArrangeDescription) -> UiDragDescription {
+    let (icon, name, from) = match *carried {
+        Carried::Scene(id) => {
+            let mut headers = arrange.scenes.iter().map(|row| &row.header);
+            let header = headers.find(|header| header.id == id);
+            (None, header.map(|header| &header.name), header.map(|header| header.target))
         }
-        (&Carried::Track(id), UiPageDescription::Arrange(arrange)) => {
+        Carried::Track(id) => {
             let header = arrange.tracks().find(|header| header.id == id);
-            let (icon, from) =
-                (header.map(UiTrackHeader::kind_icon), header.map(UiTrackHeader::target));
-            let name = header.map_or("", |header| &header.name);
-            described(UiDragLook::AsItsBox, icon, name, from)
+            let icon = header.map(UiTrackHeader::kind_icon);
+            (icon, header.map(|header| &header.name), header.map(UiTrackHeader::target))
         }
-        (Carried::Item { mode, name }, _) => {
-            let from =
-                UiTargetTable::of(sidebar.places()).target(&Focus::Row(ListRowId::new(name)));
-            let row = sidebar.rows.iter().find(|row| Some(row.target) == from);
-            let shown = row.and_then(|row| row.cells.first()).unwrap_or(name);
-            let icon = row.and_then(|row| row.icon).unwrap_or(mode.icon());
-            let picture = (*mode == SidebarMode::Patterns).then(|| name.clone());
-            described(UiDragLook::AsAClip { picture }, Some(icon), shown, from)
+        Carried::Clip { track, scene } => {
+            let from = UiTargetTable::of(arrange.places()).target(&Focus::Clip { track, scene });
+            (None, arrange.clip_at(track, scene).map(|clip| &clip.name), from)
         }
-        (Carried::Row(row), _) => {
-            let from = UiTargetTable::of(page.places()).target(&Focus::Row(row.clone()));
-            described(UiDragLook::Named, None, row.name(), from)
+        _ => (None, None, None),
+    };
+    block(UiDragLook::AsItsBox, icon, name.map_or("", String::as_str), from)
+}
+
+/// The block of a thing of a page of details: a row of its list or an item of a tab's by its name alone, and an effect
+/// block by its effect's name as its FX field shows it.
+fn details_block(carried: &Carried, details: &UiDetailsDescription) -> UiDragDescription {
+    match carried {
+        Carried::Row(row) => {
+            let from = UiTargetTable::of(details.places()).target(&Focus::Row(row.clone()));
+            block(UiDragLook::Named, None, row.name(), from)
         }
-        (Carried::TabItem(item), UiPageDescription::Details(details)) => {
+        Carried::TabItem(item) => {
             let field = details.field(&FieldId::Item(item.clone()));
             let name = field.map_or("", |field| &field.label);
-            described(UiDragLook::Named, None, name, field.map(|field| field.target))
+            block(UiDragLook::Named, None, name, field.map(|field| field.target))
         }
-        (Carried::EffectBlock { owner, number }, UiPageDescription::Details(details)) => {
+        Carried::EffectBlock { owner, number } => {
             let (rows, setting) = effect_moves::head(owner.clone(), *number);
-            let id = FieldId::Setting { rows, setting };
-            let from = UiTargetTable::of(page.places()).target(&Focus::Field(id.clone()));
-            let effect = details.field(&id).map_or("", |field| field.value_text.as_str());
-            described(UiDragLook::Named, None, effect, from)
+            let field = details.field(&FieldId::Setting { rows, setting });
+            let effect = field.map_or("", |field| field.value_text.as_str());
+            block(UiDragLook::NamedBox, None, effect, field.map(|field| field.target))
         }
-        _ => described(UiDragLook::Named, None, "", None),
+        _ => block(UiDragLook::Named, None, "", None),
     }
 }

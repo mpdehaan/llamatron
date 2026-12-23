@@ -23,6 +23,7 @@ import {
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
+  UiDragLookKinds,
   UiDrawingHeightValues,
   type UiFieldDescription,
   UiGroupStyleValues,
@@ -37,24 +38,49 @@ import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { PlayHead } from '../widgets/PlayHead';
+import { dragMarks, dragOf } from '../widgets/dragMarks';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
 import { AREA_END, TAB_FRAME } from '../widgets/scrolling';
 
-/** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing. */
-type UiColumnShown = { column: UiColumnDescription; cursor: UiTargetId | null; isBoxed: boolean };
+/** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing; and the
+ * drag under way that touches it. */
+type UiColumnShown = {
+  column: UiColumnDescription;
+  cursor: UiTargetId | null;
+  isBoxed: boolean;
+  drag: UiDragDescription | null;
+};
 
-function Column({ column, cursor, isBoxed }: UiColumnShown) {
+/** The targets of the fields of columns. */
+function targetsOf(columns: UiColumnDescription[]): UiTargetId[] {
+  return columns.flatMap((column) => column.fields.map((field) => field.target));
+}
+
+/** Whether a drag moves boxes of settings whole, as an effect's, and not a row of one, as a tab's item. */
+function isOfBoxes(drag: UiDragDescription | null): boolean {
+  return drag?.look.kind === UiDragLookKinds.NamedBox;
+}
+
+/** The marks on a box of settings of the drag under way, where it moves such boxes. */
+function boxMarks(columns: UiColumnDescription[], drag: UiDragDescription | null): string[] {
+  return isOfBoxes(drag) ? targetsOf(columns).flatMap((target) => dragMarks(target, drag)) : [];
+}
+
+/** A column with the marks of the drag under way, on its box or on its rows by what the drag moves. */
+function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
   const { label_cells: label, value_cells: value, pair } = column.measure;
   const cells = { '--label-cells': label, '--value-cells': value, '--blank-lines': column.blank_lines_above };
   const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
-  const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} />;
-  const above = column.fields_above_heading;
   const isItems = column.frame === UiColumnFrameValues.Items;
-  const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items'].filter(Boolean).join(' ');
+  const rowDrag = isOfBoxes(drag) ? null : drag;
+  const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
+  const above = column.fields_above_heading;
+  const marks = isBoxed ? boxMarks([column], drag) : [];
+  const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items', ...marks].filter(Boolean);
   return (
-    <div class={classes} style={{ ...cells, ...pairCells }}>
+    <div class={classes.join(' ')} style={{ ...cells, ...pairCells }}>
       {column.fields.slice(0, above).map(field)}
       {column.heading !== null && <ColumnHeading heading={column.heading} details={column.detail_headings} />}
       {column.fields.slice(above).map(field)}
@@ -92,6 +118,32 @@ function columnRuns(columns: UiColumnDescription[]): UiColumnRun[] {
   return runs;
 }
 
+/** A run of columns, a box of settings each or all in one, the marks of a drag that touches the run on it or in it. */
+function ColumnsOfRun({ run, details, isInBoxes, drag }: UiRunShown) {
+  const { columns, isBoxed } = run;
+  const shown = columns.map((column) => (
+    <ShownColumn
+      column={column}
+      cursor={cursorIn(column, details.cursor)}
+      isBoxed={!isBoxed && isInBoxes}
+      drag={isBoxed ? null : dragOf(targetsOf([column]), drag)}
+    />
+  ));
+  if (isBoxed) {
+    return <div class={['column-box', 'box', ...boxMarks(columns, drag)].join(' ')}>{shown}</div>;
+  }
+  return columns.length > 1 ? <div class="column-run">{shown}</div> : <>{shown}</>;
+}
+
+/** A run of columns, the page's details, whether the columns of its group are boxes of settings, and the drag under
+ * way. */
+type UiRunShown = {
+  run: UiColumnRun;
+  details: UiDetailsDescription;
+  isInBoxes: boolean;
+  drag: UiDragDescription | null;
+};
+
 /** Whether any drawing of the tab box shows where the line of the moment playing can stand, so that the box has one. */
 function hasPlayHead(details: UiDetailsDescription): boolean {
   const drawings = [details.grid, ...details.sections.map((section) => section.grid)];
@@ -125,14 +177,14 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
           {details.groups.map((group) => (
             <ColumnRow style={group.style} shown={group}>
               {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
-              {columnRuns(group.columns).map((run) => {
-                const isBoxed = !run.isBoxed && group.style === UiGroupStyleValues.Columns;
-                const columns = run.columns.map((column) => (
-                  <ShownColumn column={column} cursor={cursorIn(column, details.cursor)} isBoxed={isBoxed} />
-                ));
-                const box = run.isBoxed ? 'column-box box' : 'column-run';
-                return columns.length > 1 || run.isBoxed ? <div class={box}>{columns}</div> : columns;
-              })}
+              {columnRuns(group.columns).map((run) => (
+                <ColumnsOfRun
+                  run={run}
+                  details={details}
+                  isInBoxes={group.style === UiGroupStyleValues.Columns}
+                  drag={drag}
+                />
+              ))}
             </ColumnRow>
           ))}
           {details.table && <FieldTable table={details.table} cursor={details.cursor} />}

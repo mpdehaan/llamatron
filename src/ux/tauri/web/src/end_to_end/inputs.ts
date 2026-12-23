@@ -15,8 +15,9 @@ import {
   TOGGLE,
 } from '../classNames';
 import { lastAnswer, send } from '../bridge';
-import { LandingKindValues, UiUserInputKinds } from '../generated/descriptions';
-import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK } from '../shell/DragBlock';
+import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
+import { targetElement } from '../input';
+import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK, boxOfPlace } from '../shell/DragBlock';
 import { SHADE, anchorOf } from '../shell/Subwindow';
 import { DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import {
@@ -29,7 +30,8 @@ import {
   holdsMoreAcross,
   holdsMoreDown,
 } from '../widgets/scrolling';
-import { charactersDrawnAlone, fieldBoxes, pointInCut, shownGlass } from './layoutRules';
+import { placesOf, shownGlass } from '../shell/shownGlass';
+import { charactersDrawnAlone, fieldBoxes, pointInCut } from './layoutRules';
 import {
   DRAWING,
   backToArrange,
@@ -84,7 +86,7 @@ function clickTimes(element: HTMLElement, count: number): void {
 
 /** Clicks in a row on the place a target names, answered and painted. */
 export async function clickPlace(target: number, count: number): Promise<object> {
-  const element = document.querySelector<HTMLElement>(`[data-target="${target}"]`);
+  const element = placesOf(target).at(-1);
   if (!element) {
     return { error: `no place is the target ${target}` };
   }
@@ -202,19 +204,29 @@ export async function dragOver(from: string, onto: string, first: 'glass' | 'sid
   if (!start || !end) {
     return { error: `nothing on the glass is named ${from} or ${onto}` };
   }
-  heldDrag = { element: start, at: middle(end) };
   pointer('pointerdown', start, ...middle(start));
-  pointer('pointermove', start, ...heldDrag.at);
+  await movePressed(start, middle(end));
+  return dragShown(start, end);
+}
+
+/** The pressed thing moved to a point, not let go there, answered and painted. */
+async function movePressed(element: HTMLElement, at: [number, number]): Promise<void> {
+  heldDrag = { element, at };
+  pointer('pointermove', element, ...at);
   await painted();
   await lastAnswer;
   await painted();
+}
+
+/** What the window draws of the drag under way of one thing, which would land on another. */
+function dragShown(start: HTMLElement, end: HTMLElement): object {
   const bar = document.querySelector(`.${LANDING_BAR}`);
   const block = document.querySelector<HTMLElement>(`.${DRAG_BLOCK}`);
   const like = start.closest('.sidebar') ? document.querySelector(CLIP_PLACE) : (start.closest(ARRANGE_BOX) ?? start);
   return {
     name: block?.querySelector('.name')?.textContent ?? null,
     is_its_size: block !== null && like !== null && isAsLargeAs(block, like),
-    is_at_pointer: block !== null && isAround(block, heldDrag.at),
+    is_at_pointer: block !== null && heldDrag !== null && isAround(block, heldDrag.at),
     is_from_marked: start.classList.contains(DRAG_FROM),
     bar: Object.values(LandingKindValues).find((kind) => bar?.classList.contains(kind)) ?? null,
     is_bar_on_edge: bar !== null && isBarOnEdge(bar, end),
@@ -222,6 +234,51 @@ export async function dragOver(from: string, onto: string, first: 'glass' | 'sid
     is_onto_outlined: isOutlineDrawn(end),
     cannot_land: document.documentElement.hasAttribute(CANNOT_LAND),
   };
+}
+
+/** A point of the window beside every place, in pixels: a pressed thing moved there is off its place, so that a drag of
+ * it is under way and the window shows the places that only a drag lands on. */
+const BESIDE: [number, number] = [1, 1];
+
+/** The innermost place of a target scrolled into view, and its middle, where the page shows it there; none where it
+ * shows another thing. */
+function reachable(target: number): { place: HTMLElement; at: [number, number] } | null {
+  const place = placesOf(target).at(-1);
+  place?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const at = place ? middle(place) : null;
+  return place && at && targetElement(document.elementFromPoint(...at)) === place ? { place, at } : null;
+}
+
+/** The place of a target a drag would land on, and how the block on the pointer of that drag looks. */
+type Expected = { landing: number; look: UiDragLook };
+
+/** The place a target names pressed and moved over another's, each in its middle on whatever the page shows there and
+ * scrolled into view first, as a person drags it with the wheel, not yet let go: what the window then draws of the
+ * drag, on the boxes a drag of that look marks. A place that only a drag shows is found by a first drag, called off;
+ * the second goes to it in one move, before the page has shown it, and rests there. */
+export async function dragPlaces(from: number, onto: number, { landing, look }: Expected): Promise<object> {
+  const start = reachable(from);
+  if (!start) {
+    return { error: `the pointer does not reach the place pressed, ${from}` };
+  }
+  const isShownBefore = placesOf(onto).length > 0;
+  const press = () => {
+    pointer('pointerdown', document.elementFromPoint(...start.at) ?? start.place, ...start.at);
+  };
+  press();
+  await movePressed(start.place, BESIDE);
+  const over = reachable(onto);
+  if (!over) {
+    return { error: `the pointer does not reach the place let go on, ${onto}` };
+  }
+  if (!isShownBefore) {
+    pointer('pointercancel', start.place, ...BESIDE);
+    press();
+  }
+  await movePressed(start.place, over.at);
+  await lastAnswer;
+  await painted();
+  return dragShown(boxOfPlace(from, look.kind) ?? start.place, boxOfPlace(landing, look.kind) ?? over.place);
 }
 
 /** The drag the last step left held let go where the pointer stands: the scenes' names after. */

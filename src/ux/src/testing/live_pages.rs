@@ -153,10 +153,11 @@ pub fn shown_editor(window: &UiWindow) -> Option<&'static OwnEditor> {
     window.page_address().edited_setting()?.editor()
 }
 
-/// Open a page of the window's set over Arrange, the keys on it.
+/// Open Arrange, or a page of the window's set over it, the keys on it.
 pub fn open_page(window: &mut UiWindow, address: &PageAddress) {
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::BackToArrange }));
-    assert!(window.open(address.clone()), "{address:?} opens");
+    let is_shown = window.page_address() == address || window.open(address.clone());
+    assert!(is_shown, "{address:?} opens");
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
 }
 

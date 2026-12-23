@@ -33,7 +33,8 @@ use crate::pages::own_editors::EditedSetting;
 /// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
 /// came there; an item a list shows, with whether the song is playing; a scene or a track dragged onto another of its
-/// kind; the place of Arrange a pattern is dragged onto; a row of the list a target shows, counted from 0; the place of a new track, after a track or last, with
+/// kind; a clip dragged from its cell onto another; the place of Arrange a pattern is dragged onto; a row of the list a
+/// target shows, counted from 0; the place of a new track, after a track or last, with
 /// whether it goes among the drums; the place of a new scene, after a scene or last; a part of a sound to put back; a
 /// kit's voice of a sound, counted from 1; an instrument, by its key; the set's file as the program holds it; a set file to open over it, by its
 /// path; a copy of the set to save at a path; a group of patterns by its name; the kinds of export the program
@@ -56,6 +57,7 @@ pub enum Target {
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
     Listed { item: ListedItem, is_playing: bool },
     Moving { item: ListedItem, onto: ListedItem },
+    MovingClip { from: ArrangePlace, onto: ArrangePlace },
     Row { list: Box<Target>, row: usize },
     NewTrack { after: Option<TrackId>, is_drums: bool },
     NewScene { after: Option<SceneId> },

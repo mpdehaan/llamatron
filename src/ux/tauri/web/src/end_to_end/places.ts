@@ -8,7 +8,8 @@ import { CHARACTER_GRID, CURSOR } from '../classNames';
 import { RoleValues } from '../generated/descriptions';
 import { SECONDARY_BUTTON, targetElement } from '../input';
 import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
-import { FIELD_PLACE, HALF, shownGlass } from './layoutRules';
+import { shownGlass } from '../shell/shownGlass';
+import { FIELD_PLACE, HALF } from './layoutRules';
 import { DRAWING, EDGE_GRAIN, characterMiddle, middle, painted, subwindow, words } from './reading';
 import { pointer, pressKey } from './inputs';
 

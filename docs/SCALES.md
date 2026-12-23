@@ -9,8 +9,8 @@ mode.
 Choose the song's scale on the [Song tab](MODEL.md#song-tab). A scene can use
 another on its page, and a clip can use another on its page. The clip's is
 used first, then the scene's, then the song's. Dragging a scale from the
-sidebar onto a clip, a scene, a track's name or Arrange's top left corner also
-sets its Scale.
+sidebar onto a clip, a scene or Arrange's top left corner, which is the song's,
+also sets its Scale.
 
 By default, a new set has one scale, `scale-1`, which is C major. Change it on
 the scale's page.

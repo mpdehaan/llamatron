@@ -141,17 +141,19 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's or a clip's play button | Click | Plays it, as `Space` does there, or stops it while it plays |
 | A scene's name | Drag onto another scene | Moves the scene to that place |
 | A track's name | Drag onto another track of its kind | Moves the track to that place |
+| A clip | Drag onto an empty cell of a track of its kind | Moves the clip there |
 | A pattern in the sidebar | Drag onto a cell | Puts a clip of the pattern in an empty cell, or has the cell's clip play it |
 | A pattern in the sidebar | Drag onto a `+` column's cell | Adds a track of the pattern's kind there, its clip in that scene playing the pattern |
 | A pattern in the sidebar | Drag onto the row under the `+` that adds a scene | Adds a scene, its clip under the column playing the pattern; under a `+` column, a track too |
-| A scale or a groove in the sidebar | Drag onto a clip, a scene, a track or the corner | Sets the Scale or the Groove of what it lands on |
+| A scale in the sidebar | Drag onto a clip, a scene or the corner | Sets the Scale of what it lands on |
+| A groove in the sidebar | Drag onto a scene, a track or the corner | Sets the Groove of what it lands on |
 
 While a drag moves, a block as large as the item follows the pointer: a scene's
-or a track's name as Arrange shows it, and a pattern, a scale or a groove as
-a clip with its name. The place the item came from is drawn dashed and dim. A
-heavy bar between
-two scenes or two tracks shows where a moved scene or track would land. A heavy
-outline shows the place a pattern, a scale or a groove would be dropped on.
+or a track's name or a clip as Arrange shows it, and a pattern, a scale or a
+groove as a clip with its name. The place the item came from is drawn dashed and
+dim. A heavy bar between two scenes or two tracks shows where a moved scene or
+track would land. A heavy outline shows the place a clip, a pattern, a scale or a
+groove would be dropped on.
 Where the item cannot land, nothing is drawn and the pointer shows it cannot.
 `ESC` puts the item back.
 

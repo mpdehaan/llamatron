@@ -151,6 +151,16 @@ impl UiDragShown {
             && !self.cannot_land
     }
 
+    /// Whether the drag of the thing named is drawn as one that cannot land: its block on the pointer, the place it came
+    /// from marked, no place marked as where it would land, and the pointer saying it cannot land.
+    pub(crate) fn is_refusal_drawn(&self, carried: &str) -> bool {
+        self.is_block_drawn(carried)
+            && self.is_from_marked
+            && self.bar.is_none()
+            && !self.is_outlined
+            && self.cannot_land
+    }
+
     /// Whether the block on the pointer names the thing dragged, as large as it is.
     fn is_block_drawn(&self, carried: &str) -> bool {
         self.name.as_deref() == Some(carried) && self.is_its_size && self.is_at_pointer
