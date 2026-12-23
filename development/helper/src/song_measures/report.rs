@@ -87,8 +87,10 @@ fn row(measure: &Measure, style: &StyleSongs) -> String {
     let mark = if missed { MSG_MISSED } else { "" };
     let goal = shown_goal(measure.goal, measure.format);
     format!(
-        "  {:<NAME_WIDTH$}{shown:>NUMBER_WIDTH$}    {goal}{mark}",
-        measure.name
+        "  {:<name_width$}{shown:>number_width$}    {goal}{mark}",
+        measure.name,
+        name_width = NAME_WIDTH,
+        number_width = NUMBER_WIDTH,
     )
 }
 
