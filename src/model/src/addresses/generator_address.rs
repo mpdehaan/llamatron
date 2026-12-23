@@ -31,10 +31,6 @@ pub enum GeneratorAddress {
 }
 
 impl GeneratorAddress {
-    pub fn is_built_in(&self) -> bool {
-        matches!(self, GeneratorAddress::BuiltIn { .. })
-    }
-
     /// The generator's settings; None where the set holds no such named generator. A holder's built-in generator
     /// that is not there yet reads as its kind's settings with nothing written.
     pub fn settings(&self, scope: ReadScope<'_>) -> Option<GeneratorSettings> {
