@@ -4,6 +4,8 @@
 //! The piano roll's edits of a pattern's notes as operations: a note put where the cursor is or taken away, taken away,
 //! lengthened or shortened by a step, split at the cursor, stepped sharp or flat, grabbed, or dragged by the pointer.
 
+use std::ops::{Range, RangeInclusive};
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -17,7 +19,8 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
-use crate::objects::pattern::{entry_size_above, roll, Pattern, ENTRY_SIZE};
+use crate::objects::pattern::roll::{self, Roll};
+use crate::objects::pattern::{entry_size_above, Pattern, ENTRY_SIZE};
 
 /// Where the piano roll's cursor is on a pattern: its step, the start of the note whose row it is on, the start of the
 /// note or chord drawn under it, else of the note sounding on its step on another row, and the note a note put there
@@ -69,13 +72,16 @@ pub static ERASE_NOTE: Operation = Operation::on_cell(|scope, request, _| {
     on_note(scope, request, |pattern, place, _| clear_sound(pattern, note_start(place)?))
 });
 
-/// `]`: the note the cursor is on lengthened by a step; refused where the step after holds a note.
+/// `]`: the note the cursor is on lengthened by a step, past later notes of other pitches; refused where its pitch
+/// starts again, at the pattern's end, and where no gate is as long.
 pub static LENGTHEN_NOTE: Operation = Operation::immediate(
     ActionTitle::ADJUST,
     Change::Edit(|scope, request, _| {
-        on_note(scope, request, |pattern, place, sizes| {
-            let changed = notes::lengthen_note(pattern, note_start(place)?, sizes.step);
-            reshape(changed, errors::ERR_NO_ROOM_AFTER)
+        let Target::Note(place) = &request.target else { return Ok(Outcome::default()) };
+        let room = note_room(scope, &place.name, note_start(place)?);
+        on_note(scope, request, |pattern, _, sizes| {
+            let lengthen = |room| notes::lengthen_note(pattern, &room, sizes.step);
+            reshape(room.map_or(Ok(false), lengthen), errors::ERR_NO_ROOM_AFTER)
         })
     }),
 );
@@ -188,7 +194,7 @@ fn drag_note(
             Ok(Outcome::hearing(drag.is_new_pitch.then_some(moved.to)))
         }
         DragShape::Stretch { start, last } => {
-            notes::stretch_note(pattern, *start, *last, sizes.step)?;
+            stretch_note(scope, &drag.name, *start..=*last, sizes.step)?;
             Ok(Outcome::default())
         }
         DragShape::Draw { note, start, last } => {
@@ -198,11 +204,32 @@ fn drag_note(
             notes::draw_note(pattern, note.clone(), &span)?;
             // A chord on the step takes the note's pitch and leaves its own length, which the drag then changes.
             if let Some(last) = last {
-                notes::stretch_note(pattern, *start, *last, sizes.step)?;
+                stretch_note(scope, &drag.name, *start..=*last, sizes.step)?;
             }
             Ok(Outcome::default())
         }
     }
+}
+
+/// The note of a pattern that starts on the first of some steps made to end on the last, or as near to it as it can.
+fn stretch_note(
+    scope: &mut EditScope<'_>,
+    name: &str,
+    steps: RangeInclusive<usize>,
+    step_size: Rational,
+) -> Result<(), Refused> {
+    let room = note_room(scope, name, *steps.start());
+    match (room, scope.setlist.pattern_mut(name)) {
+        (Some(room), Some(pattern)) => notes::stretch_note(pattern, &room, *steps.end(), step_size),
+        _ => Ok(()),
+    }
+}
+
+/// The steps the note of a pattern that starts on a step can last in, as the roll draws the notes; none where the set
+/// does not hold the pattern or the song.
+fn note_room(scope: &EditScope<'_>, name: &str, start: usize) -> Option<Range<usize>> {
+    scope.setlist.pattern(name)?;
+    Some(Roll::of(scope.read_scope()?, name).note_room(start))
 }
 
 /// The start of the note the cursor is on; refused where it is on none.

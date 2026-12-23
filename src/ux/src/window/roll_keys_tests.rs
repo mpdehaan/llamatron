@@ -24,6 +24,7 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
@@ -81,8 +82,10 @@ pub(super) struct UiSentNote {
     pub(super) end: f64,
 }
 
-/// The notes of the Roll's pattern as its Listen sends them the first time through, on a clock moved on by hand.
+/// The notes of the Roll's pattern as its Listen sends them the first time through, on a clock moved on by hand, with
+/// nothing played before it, whose notes would be read as this Listen's.
 pub(super) fn listened_notes(window: &mut UiWindow) -> Vec<UiSentNote> {
+    window.session.playback = Playback::default();
     let clock = TestClock::default();
     window.session.playback.use_test_clock(&clock);
     window.perform(choose(Command::Listen));

@@ -20,7 +20,7 @@ pub const MAX_PROBABILITY: i64 = 100;
 pub const DEFAULT_PROBABILITY: i64 = 100;
 /// The lowest scale degree a step names.
 pub const MIN_DEGREE: i64 = 1;
-/// The longest gate a step holds, in steps.
+/// The longest gate a step holds, in whole notes.
 pub const MAX_GATE: i64 = 4;
 /// The notes a step plays where its ratchet names none.
 pub const DEFAULT_RATCHET: i64 = 1;

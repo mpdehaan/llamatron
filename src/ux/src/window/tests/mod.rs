@@ -43,7 +43,7 @@ mod presets;
 mod program_keys;
 mod ramp_lengths;
 mod replacing_files;
-mod roll_and_sound;
+pub(super) mod roll_and_sound;
 mod saving_as;
 mod scene_names;
 mod set_page;

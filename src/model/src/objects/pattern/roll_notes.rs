@@ -69,4 +69,9 @@ impl RollNotes {
         let (_, note) = self.0.range((pitch, 0)..=(pitch, step)).next_back()?;
         (note.last_step() >= step).then_some(note)
     }
+
+    /// The notes that start on a step, a chord's all.
+    pub(super) fn starting_on(&self, step: usize) -> impl Iterator<Item = &RollNote> {
+        self.0.values().filter(move |note| note.first_step == step)
+    }
 }

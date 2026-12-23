@@ -183,16 +183,20 @@ Where notes overlap, `H`, `K` and a double click work on the note under the
 cursor. `[`, `]` and `X` work on a chord from the row of its written note.
 
 Over a note's right edge, the pointer turns into a left-and-right arrow, and
-dragging there makes the note longer or shorter. A drag past the steps on
-screen goes on a step at a time as the pointer moves, and the roll scrolls
-along with it, as far as the pattern's last step.
+dragging there makes the note longer or shorter. The note can go past later
+notes on other rows, and they all sound together. It stops where the next note
+on its own row starts, at the pattern's last step, or, once it passes a later
+note, at 4 whole notes. `]` stops at the same places. A chord lengthens whole,
+as far as the last of its notes can go. A drag past the steps on screen goes on
+a step at a time as the pointer moves, and the roll scrolls along with it.
 
 While the pattern plays, a thin glowing line sweeps across the roll at the
 moment playing. The line sweeps right to left where the pattern plays
 backward. In a direction that chooses its steps as it plays, such as
 brownian, the line jumps to each step played and sweeps it left to right.
 
-Drawing a note inside a held note splits the held note. Drawing one over the
+Drawing a note inside a note held by [ties](#ties) splits the held note. A note
+made long by its Gate ends where the new note starts. Drawing a note over the
 end of another shortens the earlier note. Drawing on a chord moves the chord
 to the new note.
 
@@ -443,7 +447,7 @@ and after. By default, Basics and Timing are open.
 | Velocity | How hard the note plays, from 1 to 127. A blank velocity shows `?` and plays at the track's Default velocity, else the song's. `Bksp` blanks it. |
 | Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)), and is a source of a built-in synth's [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide) |
 | Tie | Holds the note before it through this step. See [Ties](#ties). |
-| Gate | How long the note sounds, as a fraction of a whole note, such as 1/16. By default it is one step. |
+| Gate | How long the note sounds, as a fraction of a whole note, such as 1/16, up to 4 whole notes. By default it is one step. |
 | Dot | `d` makes the gate dotted and `t` makes it a triplet |
 | Glide | Slides into the next note, on a synth with glide on |
 
@@ -476,6 +480,10 @@ its Glide on, or FluidSynth, which always plays them. Glide is off by default.
 On a built-in synth, Glide on a step is also a source of the
 [Mod Matrix](synths/MOD_MATRIX.md#accent-and-glide), with the synth's Glide on
 or off.
+
+A synth that plays one note at a time, with its Glide on, also slides wherever
+two notes overlap, such as a note drawn past the next one on the
+[Roll](#drawing), without a glide step.
 
 Probability is the chance that a step plays. It is decided again on each
 repeat, for each ratchet, and each time the song plays or exports. Edits made

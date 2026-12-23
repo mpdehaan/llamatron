@@ -118,7 +118,7 @@ impl<'a> Roll<'a> {
             octaves: pattern_octave_range(setlist, name),
             plays_lengths,
         };
-        roll.drawn_notes = roll.notes_on_rows();
+        roll.drawn_notes = roll.notes_on_rows(|start| roll.steps_drawn(start));
         roll
     }
 
@@ -153,14 +153,32 @@ impl<'a> Roll<'a> {
         self.drawn_notes.on(pitch, step)
     }
 
-    /// The pattern's notes on their rows, each note of a chord as long as its step says.
-    fn notes_on_rows(&self) -> RollNotes {
+    /// The steps the note or the chord that starts on a step can be made to last in: from that step to where its pitch
+    /// starts again, the last of a chord's pitches to do so, else to the pattern's end.
+    pub fn note_room(&self, start: usize) -> Range<usize> {
+        let steps_left = self.pattern.step_count() as usize - start;
+        let lasting = self.notes_on_rows(|step| match step == start {
+            true => Rational::whole(steps_left as i128),
+            false => self.steps_drawn(step),
+        });
+        let last_steps = lasting.starting_on(start).map(RollNote::last_step);
+        start..last_steps.max().map_or(start, |last| last + 1)
+    }
+
+    /// How many steps the note that starts on a step is drawn over, where its pitch does not start again sooner: as many
+    /// as its step says, or one where its length is not heard.
+    fn steps_drawn(&self, start: usize) -> Rational {
+        match self.plays_lengths {
+            true => notes::note_length(self.pattern, start, self.step_size) / self.step_size,
+            false => Rational::whole(1),
+        }
+    }
+
+    /// The pattern's notes on their rows, each note of a chord lasting as many steps as its start is given.
+    fn notes_on_rows(&self, steps_of: impl Fn(usize) -> Rational) -> RollNotes {
         let mut drawn = Vec::new();
         for start in notes::note_steps(self.pattern) {
-            let steps = match self.plays_lengths {
-                true => notes::note_length(self.pattern, start, self.step_size) / self.step_size,
-                false => Rational::whole(1),
-            };
+            let steps = steps_of(start);
             let mut pitches = self.ghost_pitches(start);
             pitches.extend(self.pitch_of(start));
             drawn.extend(pitches.into_iter().map(|pitch| RollNote::new(pitch, start, steps)));

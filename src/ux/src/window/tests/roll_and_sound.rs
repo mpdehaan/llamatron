@@ -32,7 +32,7 @@ const STEP_AFTER_A_REST: usize = 2;
 const OCTAVE_HALF_STEPS: i64 = 12;
 
 /// The notes seen or heard: the MIDI notes that start on a step and cover so many steps, by the step and how many.
-type UiCoveringNotes = BTreeMap<(usize, usize), BTreeSet<i64>>;
+pub(in crate::window) type UiCoveringNotes = BTreeMap<(usize, usize), BTreeSet<i64>>;
 
 /// A note's Gate, of four of the pattern's steps of 1/16, its Dot and the step tied to it, the key pressed on it, and
 /// how many steps it then sounds for.
@@ -104,7 +104,7 @@ fn on_note(degree: i64, values: &[UiStepValue]) -> UiWindow {
 }
 
 /// The notes drawn on the Roll as boxes, a chord's root left out where another note is drawn for it.
-fn drawn(window: &UiWindow) -> UiCoveringNotes {
+pub(in crate::window) fn drawn(window: &UiWindow) -> UiCoveringNotes {
     let grid = window.live_page().and_then(|page| page.grid).expect("the Roll's drawing");
     let shown = window.shown_pattern().expect("a pattern");
     let roll = Roll::of(window.session.document.scope(), &shown.name);
@@ -140,7 +140,7 @@ fn named(window: &UiWindow) -> Option<i64> {
 const NOTE_WORD: usize = 2;
 
 /// The pattern's notes as its Listen sends them the first time through.
-fn heard(window: &mut UiWindow) -> UiCoveringNotes {
+pub(in crate::window) fn heard(window: &mut UiWindow) -> UiCoveringNotes {
     let mut notes = UiCoveringNotes::new();
     for note in listened_notes(window) {
         let steps = (note.end - note.start).ceil() as usize;

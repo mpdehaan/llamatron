@@ -4,6 +4,7 @@
 //! Answers questions about a pattern's notes, scales and octaves, and makes the piano roll's edits.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -23,6 +24,7 @@ use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
 use crate::objects::pattern::gate_dots::{dotted_gate, GateDot};
+use crate::objects::pattern::rows::MAX_GATE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{KIND, ROOT};
 use crate::objects::scene::Scene;
@@ -436,28 +438,44 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     place_note(pattern, note, placement)
 }
 
-/// Make a note a step longer, or one shorter than a step last the step: a note long by its gate or its dot by a longer
-/// gate, any other by a tie. Whether there was room for it before the next note.
+/// Make a note a step longer, or one shorter than a step last the step: by a tie into a rest, or by its gate where the
+/// gate or its dot made it long or another note starts on the step it goes on into. Whether it had room in the steps it
+/// can last in, and the gate could hold its length.
 pub fn lengthen_note(
     pattern: &mut Pattern,
-    start: usize,
+    room: &Range<usize>,
     step_size: Rational,
 ) -> Result<bool, Refused> {
+    let start = room.start;
     let length = note_length(pattern, start, step_size);
     if length < step_size {
         set_note_length(pattern, start, step_size, step_size)?;
         return Ok(true);
     }
     let end = start + note_span(pattern, start, step_size);
-    if end >= pattern.step_count() as usize || has_sound(pattern, end) {
+    if end >= room.end {
         return Ok(false);
     }
-    if is_tied(pattern, start) || length == step_size {
+    let is_long_by_gate = length != step_size && !is_tied(pattern, start);
+    if !is_long_by_gate && !has_sound(pattern, end) {
         set_step_value(pattern, PatternRowWords::TIE, end, Some(Data::Bool(true)))?;
-    } else {
-        set_note_length(pattern, start, length + step_size, step_size)?;
+        return Ok(true);
     }
+    let longer = length + step_size;
+    if longer > Rational::whole(i128::from(MAX_GATE)) {
+        return Ok(false);
+    }
+    remove_ties(pattern, start)?;
+    set_note_length(pattern, start, longer, step_size)?;
     Ok(true)
+}
+
+/// Take away the ties that hold a note.
+fn remove_ties(pattern: &mut Pattern, start: usize) -> EditResult {
+    for tied in start + 1..tied_end(pattern, start) {
+        set_step_value(pattern, PatternRowWords::TIE, tied, Some(Data::Bool(false)))?;
+    }
+    Ok(())
 }
 
 /// Make a note a step shorter, by its last tie or by its gate; whether it was longer than a step.
@@ -511,17 +529,19 @@ pub fn move_note(pattern: &mut Pattern, moved: &NoteMove, step_size: Rational) -
     Ok(())
 }
 
-/// Lengthen or shorten a note a step at a time until it ends on a step, or as near to it as it can.
+/// Lengthen or shorten a note a step at a time until it ends on a step, or as near to it as it can in the steps it can
+/// last in.
 pub fn stretch_note(
     pattern: &mut Pattern,
-    start: usize,
+    room: &Range<usize>,
     last: usize,
     step_size: Rational,
 ) -> EditResult {
+    let start = room.start;
     loop {
         let end = start + note_span(pattern, start, step_size) - 1;
         let changed = match end.cmp(&last.max(start)) {
-            std::cmp::Ordering::Less => lengthen_note(pattern, start, step_size)?,
+            std::cmp::Ordering::Less => lengthen_note(pattern, room, step_size)?,
             std::cmp::Ordering::Greater => shorten_note(pattern, start, step_size)?,
             std::cmp::Ordering::Equal => false,
         };

@@ -19,7 +19,7 @@ use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::{RowKind, MAX_GATE};
-use llamatron_model::objects::pattern::ENTRY_SIZE;
+use llamatron_model::objects::pattern::{ENTRY_SIZE, STEP_SIZE};
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
@@ -44,6 +44,7 @@ use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section}
 use crate::window::roll_keys_tests::{
     is_heard, listened_notes, on_empty_roll, on_roll_of, roll_name, UiSentNote, UiStepValue,
 };
+use crate::window::tests::roll_and_sound::{drawn, heard};
 use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
@@ -51,6 +52,7 @@ const LISTEN_KEY: Key = Key::Character('l');
 /// Opens the Chord dialog on the note under the cursor, whose chords Down goes through and ENTER chooses.
 const CHORD_KEY: Key = Key::Character('h');
 const SPLIT_KEY: Key = Key::Character('x');
+const LONGER_KEY: Key = Key::Character(']');
 const DOWN_KEY: Key = Key::Down;
 const ENTER_KEY: Key = Key::Enter;
 /// How many steps the tests drag a note along or stretch it by.
@@ -60,6 +62,8 @@ const VOICED_ENTRY: usize = 2;
 /// Entry sizes of one step and of four, on a pattern with steps of 1/16.
 const SIXTEENTH: &str = "1/16";
 const QUARTER: &str = "1/4";
+/// A step size of a half note.
+const HALF: &str = "1/2";
 const QUARTER_STEPS: usize = 4;
 /// The chord a note that borrows a scale holds, and how many half steps it is dragged down by at most.
 const TRIAD: &str = "3";
@@ -628,7 +632,15 @@ fn assert_stretched(mut window: UiWindow, (pitch, last): (i64, usize), to: usize
     assert_eq!(set(&window), before, "{what:?}: one undo step");
 }
 
-/// The right edge of a note that overlaps another is dragged where it is drawn, a chord's from any of its notes.
+/// The steps an edge drawn on a step is dragged to: those before it, and one after it where the note can go on.
+fn steps_to_drag_to(last: usize, can_go_on: bool) -> Vec<usize> {
+    let mut steps = vec![0, STEP_BETWEEN, STEP_PAST];
+    steps.retain(|to| *to < last || (*to > last && can_go_on));
+    steps
+}
+
+/// The right edge of a note that overlaps another is dragged where it is drawn, a chord's from any of its notes; a
+/// note that ends where its pitch starts again goes no further.
 #[test]
 fn a_note_that_overlaps_another_is_stretched_from_its_drawn_right_edge() {
     let cases = [None, Some(TRIAD)].map(|chord| [(chord, SAME_ROW), (chord, ANOTHER_ROW)]);
@@ -638,11 +650,134 @@ fn a_note_that_overlaps_another_is_stretched_from_its_drawn_right_edge() {
         for pitch in first_pitches(&window) {
             let is_ended = later_pitch == Some(pitch);
             let last = if is_ended { STEP_BETWEEN } else { FIRST_LAST };
-            for to in [0, STEP_BETWEEN, STEP_PAST].into_iter().filter(|to| *to != last) {
+            for to in steps_to_drag_to(last, !is_ended || chord.is_some()) {
                 assert_stretched(on_overlapping_notes(chord, later, None), (pitch, last), to);
             }
         }
     }
+}
+
+/// A note of the first step lengthened to a step, past the notes that start after it: the first step's Chord, the later
+/// notes by their step and their degree where the first's is 1, the step its end is dragged to, and how many steps it
+/// then lasts.
+#[derive(Debug)]
+struct UiLengtheningCase {
+    chord: Option<&'static str>,
+    later: &'static [(usize, i64)],
+    to: usize,
+    lasts: usize,
+}
+
+/// The steps of a pattern a note is lengthened in to its end.
+const SHORT_PATTERN: usize = 8;
+
+static LENGTHENING_CASES: [UiLengtheningCase; 6] = [
+    // Past two notes of other pitches.
+    UiLengtheningCase { chord: None, later: &[(2, 2), (3, 3)], to: 5, lasts: 6 },
+    // Past a note of another pitch, to where its own starts again.
+    UiLengtheningCase { chord: None, later: &[(2, 2), (4, 1)], to: 6, lasts: 4 },
+    // To the pattern's end.
+    UiLengtheningCase { chord: None, later: &[(1, 2)], to: 7, lasts: SHORT_PATTERN },
+    // A chord past a note of a pitch it has none of.
+    UiLengtheningCase { chord: Some(TRIAD), later: &[(2, 2)], to: 5, lasts: 6 },
+    // A chord past a note of one of its pitches, which ends that one alone.
+    UiLengtheningCase { chord: Some(TRIAD), later: &[(2, 3)], to: 5, lasts: 6 },
+    // A chord to where the last of its pitches starts again.
+    UiLengtheningCase { chord: Some(TRIAD), later: &[(2, 1), (3, 3), (4, 5)], to: 6, lasts: 4 },
+];
+
+/// The window on the Roll of a pattern of so many steps, a note or a chord one step long on its first and a note one step
+/// long on each later step given with its degree.
+fn on_short_notes(steps: usize, chord: Option<&str>, later: &[(usize, i64)]) -> UiWindow {
+    let mut values: Vec<UiStepValue> = std::iter::once(&(0, 1))
+        .chain(later)
+        .map(|(step, degree)| (*step, PatternRowWords::DEGREE, Data::whole(*degree)))
+        .collect();
+    values.extend(chord.map(|chord| (0, PatternRowWords::CHORD, Data::text(chord))));
+    let mut window = on_roll_of(&values);
+    change_shown_pattern(&mut window, |pattern| Ok(pattern.set_steps(steps as i128)?));
+    window
+}
+
+/// The Roll's pattern changed.
+fn change_shown_pattern(
+    window: &mut UiWindow,
+    change: impl FnOnce(&mut Pattern) -> Result<(), Refused>,
+) {
+    let name = roll_name(window);
+    let changed = window.session.document.change_pattern(&name, change);
+    changed.expect("the pattern takes the change");
+    window.session.document.record_edit();
+}
+
+/// The right edge of the first step's note, one step long, dragged along its row to a step, the whole drag one undo step.
+fn drag_first_edge(window: &mut UiWindow, to: usize) {
+    let pitch = pitch_at(window, 0).expect("the first note");
+    let (before, undo_steps) = (set(window), window.session.document.undo_step_count());
+    let edge = spot_cell(window, pitch, 0, RollGrip::RightEdge);
+    let through: Vec<UiGridCell> =
+        (1..=to).map(|step| spot_cell(window, pitch, step, RollGrip::Body)).collect();
+    drag(window, edge, &through);
+    assert_eq!(window.session.document.undo_step_count(), undo_steps + 1, "one undo step");
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(window), before, "which takes the whole drag back");
+    window.session.step_history(HistoryDirection::Redo);
+}
+
+/// `]` pressed on the first step's note, one step long, once for each step to the one it is lengthened to.
+fn press_to_lengthen(window: &mut UiWindow, to: usize) {
+    press(window, &vec![LONGER_KEY; to]);
+}
+
+/// The right edge of a note dragged, and `]`, take the note on past later notes of other pitches, which stay as they
+/// were, to the step let go on, or to where its own pitch starts again or the pattern ends; a chord goes on whole, each
+/// of its notes ending where its pitch starts again. It is drawn as long as it is heard.
+#[test]
+fn a_note_is_lengthened_past_later_notes_of_other_pitches() {
+    for case in &LENGTHENING_CASES {
+        for lengthen in [drag_first_edge, press_to_lengthen] {
+            let mut window = on_short_notes(SHORT_PATTERN, case.chord, case.later);
+            let later = |window: &UiWindow| -> Vec<(Option<i64>, usize)> {
+                let starts = case.later.iter().map(|(step, _)| *step);
+                starts.map(|step| (pitch_at(window, step), span_at(window, step))).collect()
+            };
+            let before = later(&window);
+            lengthen(&mut window, case.to);
+            assert_eq!(span_at(&window, 0), case.lasts, "{case:?}");
+            assert_eq!(later(&window), before, "{case:?}: the later notes");
+            let heard = heard(&mut window);
+            assert!(heard.contains_key(&(0, case.lasts)), "{case:?}: heard {heard:?}");
+            assert_eq!(drawn(&window), heard, "{case:?}: drawn as heard");
+        }
+    }
+}
+
+/// A note lengthened past a later one lasts no longer than the longest gate, four whole notes: eight steps of a half.
+#[test]
+fn a_note_lengthened_past_a_later_one_stops_at_the_longest_gate() {
+    let (steps, longest) = (12, 8);
+    for lengthen in [drag_first_edge, press_to_lengthen] {
+        let mut window = on_short_notes(steps, None, &[(1, ANOTHER_ROW)]);
+        let half = STEP_SIZE.kind().lengths().into_iter().find(|size| size.to_string() == HALF);
+        change_shown_pattern(&mut window, |pattern| Ok(pattern.set(&STEP_SIZE, half)?));
+        lengthen(&mut window, steps - 1);
+        let spans: Vec<(usize, usize)> = drawn(&window).into_keys().collect();
+        assert_eq!(spans, [(0, longest), (1, 1)], "drawn over four whole notes");
+        let gate = held(&window, &roll_name(&window), PatternRowWords::GATE, 0);
+        assert_eq!(gate, Some(Data::text(&MAX_GATE.to_string())));
+    }
+}
+
+/// A click that puts a note inside one lengthened past it ends the earlier note where the new one starts.
+#[test]
+fn a_click_that_puts_a_note_ends_the_one_lengthened_over_its_step() {
+    let mut window = on_short_notes(SHORT_PATTERN, None, &[(FIRST_LAST, ANOTHER_ROW)]);
+    drag_first_edge(&mut window, STEP_PAST);
+    let first = pitch_at(&window, 0).expect("the first note");
+    let above = cell_where(&mut window, |spot| spot.pitch > first && spot.step == LATER_STEP);
+    click(&mut window, above);
+    let spans: Vec<(usize, usize)> = heard(&mut window).into_keys().collect();
+    assert_eq!(spans, [(0, LATER_STEP), (LATER_STEP, 1), (FIRST_LAST, 1)], "it ends there");
 }
 
 /// A click on a note where it sounds on under a later one takes hold of the note and puts none; the Chord dialog and
@@ -699,8 +834,8 @@ fn a_chords_hollow_bar_is_taken_hold_of_where_an_earlier_note_sounds_on() {
 }
 
 /// Notes of a line that glide into one another go on doing so, with no gap between them, whatever is dragged or put
-/// beside them: a note's right edge dragged over the next note, a note pressed, one dragged to the step after the line,
-/// and one put there.
+/// beside them: a note's right edge dragged over the next note to where its own pitch starts again, a note pressed, one
+/// dragged to the step after the line, and one put there.
 #[test]
 fn a_glided_line_goes_on_gliding_whatever_is_dragged_beside_it() {
     let line = 0..=LATER_STEP;
@@ -720,7 +855,10 @@ fn a_glided_line_goes_on_gliding_whatever_is_dragged_beside_it() {
     let edge = spot_cell(&mut window, pitch, 0, RollGrip::RightEdge);
     let past = spot_cell(&mut window, pitch, STEP_PAST, RollGrip::Body);
     drag(&mut window, edge, &[past]);
-    assert_eq!(sent(&mut window), before, "the first note dragged longer stops at the next");
+    let longer = sent(&mut window);
+    assert_eq!(longer[0].end, longer[LATER_STEP].start, "dragged on to where its pitch starts");
+    assert_eq!(longer[1..], before[1..], "over the second, which glides on as it did");
+    window.session.step_history(HistoryDirection::Undo);
     let second = spot_cell(&mut window, other, STEP_BETWEEN, RollGrip::Body);
     click(&mut window, second);
     assert_eq!(sent(&mut window), before, "the second note pressed");
