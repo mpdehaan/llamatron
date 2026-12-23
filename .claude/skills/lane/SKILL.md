@@ -23,7 +23,8 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST give each run a whole job, a list of like changes being one job; where a run's context runs out, the lane's next run goes on from `scratch/reviews/{lane}_left.md`.
 - The coordinator MUST give each run a free range of numbers for its decisions, ten above the highest used in the conversation and the queue.
 - The coordinator MUST start a run with the Agent tool, in the background, with the brief below, every item, decision and gap written out in full.
-- The coordinator MUST pass each request in the user's own words.
+- The coordinator MUST quote the user's exact words for each request in every brief and message to an agent, whether a lane's run, a review or a study.
+- The coordinator MAY elaborate on the user's words, and add things for the agent to look for. The coordinator's words MUST NOT reduce the meaning of the user's words.
 - The coordinator MUST bring the user every question about what a person sees or hears, a name a person sees, or a rule, and decide technical questions inside an agreed design itself, as numbered decisions.
 - On a hand-back, the coordinator MUST confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` exiting 0.
 - The coordinator MUST record each run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next.
@@ -69,6 +70,10 @@ above all "A run" in the skill.
 
 Your work: {the queue items, in order, each in full, and the design or review file each comes from}. Decisions and
 gaps to follow: {each number with its full text}. {Anything the user said about this work, in the user's words.}
+
+The words quoted from the user are the request. The coordinator's words may elaborate on them and add things to look
+for, and never reduce their meaning. Where the coordinator's words, a plan or a design ask for less than the user's
+words do, follow the user's words and report the difference.
 
 Number your decisions starting at {first number}.
 ```
