@@ -9,6 +9,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { send } from '../bridge';
 import { STRIPE } from '../classNames';
 import { type Command, type TopBarPart, TopBarPartKinds, UiUserInputKinds } from '../generated/descriptions';
+import { fitAndWatch } from '../widgets/fitting';
 
 /** A little room for the engine's fractions of a pixel, in pixels. */
 const ROUNDING = 1;
@@ -67,16 +68,9 @@ export function useLeavingParts<Bar extends HTMLElement>(order: TopBarPart[][] |
     if (!shown || !order) {
       return undefined;
     }
-    const fit = () => {
+    return fitAndWatch(shown, () => {
       tellHidden(fitBar(shown, order));
-    };
-    fit();
-    void document.fonts.ready.then(fit);
-    const watcher = new ResizeObserver(fit);
-    watcher.observe(shown);
-    return () => {
-      watcher.disconnect();
-    };
+    });
   });
   return bar;
 }

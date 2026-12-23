@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { ARRIVING, CHARACTER_GRID, CURSOR, DROPDOWN, GLASS_PAGE, SUBWINDOW } from '../classNames';
 import type { UiScroll, UiTargetId } from '../generated/descriptions';
 import { UiScrollValues } from '../generated/descriptions';
+import { fitAndWatch } from './fitting';
 
 /** The classes of a box with scroll arrows and of an area that scrolls inside its own box. */
 export const SCROLL_BOX = 'scroll-box';
@@ -268,9 +269,21 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
  * move of the cursor that stays on the item kept, leaves it as fitted. */
 export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) => number, shown: object) {
   const area = useRef<Area>(null);
-  const keptNow = useRef(kept);
-  keptNow.current = kept;
+  const now = useRef({ shown, kept });
+  now.current = { shown, kept };
   const fitted = useRef<{ shown: object; kept: number } | null>(null);
+  // The first of the two effects, so that a row just drawn is fitted once and the second finds it as fitted.
+  useLayoutEffect(() => {
+    const row = area.current;
+    if (!row) {
+      return undefined;
+    }
+    return fitAndWatch(row, () => {
+      const item = now.current.kept(itemsIn(row));
+      fitted.current = { shown: now.current.shown, kept: item };
+      fitRow(row, null, item);
+    });
+  }, []);
   useLayoutEffect(() => {
     const row = area.current;
     if (!row) {
@@ -285,21 +298,6 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
     fitted.current = { shown, kept: item };
     fitRow(row, null, item);
   });
-  useLayoutEffect(() => {
-    const row = area.current;
-    if (!row) {
-      return undefined;
-    }
-    const fit = () => {
-      fitRow(row, null, keptNow.current([...row.children]));
-    };
-    void document.fonts.ready.then(fit);
-    const watcher = new ResizeObserver(fit);
-    watcher.observe(row);
-    return () => {
-      watcher.disconnect();
-    };
-  }, []);
   return area;
 }
 

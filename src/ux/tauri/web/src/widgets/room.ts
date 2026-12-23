@@ -11,6 +11,7 @@ import { CHARACTER_GRID, SUBWINDOW } from '../classNames';
 import type { LineKind, UiGridCell } from '../generated/descriptions';
 import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { cellDots, OVER_HANDLE_CLASS, roleClass } from './Drawing';
+import { fitAndWatch } from './fitting';
 
 /** The room last told to Rust, so that a size unchanged is told once. */
 let toldRoom = { lines: 0, columns: 0 };
@@ -116,7 +117,7 @@ export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: Li
   useLayoutEffect(() => {
     const box = tabBox.current;
     if (!box || lineKind === null || box.closest(`.${SUBWINDOW}`)) {
-      return;
+      return undefined;
     }
     const tell = () => {
       const now = room(box);
@@ -126,15 +127,6 @@ export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: Li
       toldRoom = now;
       send({ kind: UiUserInputKinds.Room, ...now });
     };
-    tell();
-    const sizes = new ResizeObserver(tell);
-    sizes.observe(box);
-    // A character's size changes, the box's not, when the glass's type arrives after the first measure.
-    document.fonts.addEventListener('loadingdone', tell);
-    void document.fonts.ready.then(tell);
-    return () => {
-      sizes.disconnect();
-      document.fonts.removeEventListener('loadingdone', tell);
-    };
+    return fitAndWatch(box, tell);
   }, [tabBox, lineKind]);
 }
