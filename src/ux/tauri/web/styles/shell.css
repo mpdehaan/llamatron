@@ -573,14 +573,14 @@ body {
 /* A group's heading in the list, "- BEATS" open or "+ TUNES" folded (LCD.8): its title in capitals from the row's left
    edge over the mark's cell, so that the group's rows stand indented under it, shaded as Arrange's headers are. */
 .sidebar-list .table-row.group-heading {
-  margin-top: var(--gap);
   background: var(--header-tint);
   text-transform: uppercase;
 }
 
-/* Every heading after the first stands a line further from the group above it (the user, 2026-12-18). */
+/* Every heading after the first stands a blank line under the group above it (the user, 2026-12-18), no more, so that
+   every row stands on a line of the list, whose foot then cuts none. */
 .sidebar-list .table-row.group-heading ~ .table-row.group-heading {
-  margin-top: calc(var(--gap) + var(--glass-line));
+  margin-top: var(--glass-line);
 }
 
 .sidebar-list .table-row.group-heading > .cursor-mark {

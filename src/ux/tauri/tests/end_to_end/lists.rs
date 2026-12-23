@@ -18,9 +18,9 @@ use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    ADD, DOWN, ENTER, ESCAPE, LEFT, READY_MADE_KEY, RIGHT, SINGLE_CLICK, UNDO, UP,
+    ADD, DOWN, ENTER, ESCAPE, LEFT, MIDDLE_WINDOW, READY_MADE_KEY, RIGHT, SINGLE_CLICK, UNDO, UP,
 };
-use crate::dialog_tabs::hold_the_cursors_row_whole;
+use crate::dialog_tabs::{hold_the_cursors_row_whole, problems_of_rule};
 use crate::menus::longest_name;
 use crate::tour::{kind_of, UiTour};
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
@@ -41,6 +41,8 @@ pub(crate) struct UiSidebarShown {
     glass_gap: Option<f64>,
 }
 
+/// The layout rule that the sidebar's list ends on a whole row.
+const WHOLE_FOOT_RULE: &str = "43:";
 /// The mode whose list has groups, the mode with no items, and two places this close are one place.
 pub(crate) const PATTERNS: &str = "Patterns";
 /// The keys that choose the Scales mode and the Patterns mode.
@@ -436,6 +438,33 @@ pub(crate) fn a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(tour: 
         }
     });
     tour.press(&[ESCAPE, UNDO]);
+}
+
+/// The patterns' list, the one whose rows stand in groups, longer than its glass, in the window's least size and in a
+/// middle one: as it opens and at every row down it to its last, its foot cuts no row (layout rule 43).
+pub(crate) fn a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(tour: &mut UiTour) {
+    add_items(tour, PATTERNS, &[ADD, ENTER]);
+    for size in [crate::least_window(), MIDDLE_WINDOW] {
+        tour.at_size(size, |tour| {
+            choose_mode(tour, GROOVES);
+            let rows = choose_mode(tour, PATTERNS).len();
+            let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+            let is_long = shown.track.is_some() && shown.headings_above > 0;
+            tour.expect(is_long, format!("{size:?} shows no long list of groups: {shown:?}"));
+            hold_the_foot_whole(tour, &format!("{size:?}, as the list opens"));
+            for at in 1..=rows {
+                tour.press(&[DOWN]);
+                hold_the_foot_whole(tour, &format!("{size:?}, {at} down"));
+            }
+        });
+    }
+    tour.press(&[UNDO; ADDED_ITEMS]);
+}
+
+/// The sidebar's foot cuts no row of its list (layout rule 43).
+fn hold_the_foot_whole(tour: &mut UiTour, place: &str) {
+    let cut = problems_of_rule(tour, WHOLE_FOOT_RULE);
+    tour.expect(cut.is_empty(), format!("{place}: {cut:?}"));
 }
 
 /// Items added to a mode's list as a person adds them, a click on the sidebar's blank then the keys that add one, each

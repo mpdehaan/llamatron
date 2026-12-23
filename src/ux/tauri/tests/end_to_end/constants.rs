@@ -30,6 +30,8 @@ pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
 /// The window the headless page opens in and the tours walk, the size of their pictures, as wide as most screens
 /// (3958 A); the window's least size is the window program's (`least_window`).
 pub(crate) const PICTURES_WINDOW: (u32, u32) = (1920, 1080);
+/// A window between the least size and the pictures', as a laptop's screen leaves room for.
+pub(crate) const MIDDLE_WINDOW: (u32, u32) = (1380, 870);
 /// The clicks in a row of a click and of a double click.
 pub(crate) const SINGLE_CLICK: u32 = 1;
 pub(crate) const DOUBLE_CLICK: u32 = 2;

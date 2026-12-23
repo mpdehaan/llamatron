@@ -149,7 +149,12 @@ impl UiTour {
 
     /// Steps taken in the window's least size, the window coming back to the pictures' size after.
     pub(crate) fn at_least_size(&mut self, steps: impl FnOnce(&mut UiTour)) {
-        let (width, height) = crate::least_window();
+        self.at_size(crate::least_window(), steps);
+    }
+
+    /// Steps taken in a window of one size, the window coming back to the pictures' size after.
+    pub(crate) fn at_size(&mut self, size: (u32, u32), steps: impl FnOnce(&mut UiTour)) {
+        let (width, height) = size;
         let _: String = self.ask(&UiDoorStep::Size { width, height });
         steps(self);
         let (width, height) = crate::constants::PICTURES_WINDOW;
@@ -583,6 +588,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
         &mut tour,
     );
     lists::a_dialogs_list_shows_the_cursors_row_whole_down_to_its_last(&mut tour);
+    lists::a_list_of_groups_ends_on_a_whole_row_wherever_its_cursor_stands(&mut tour);
     lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_and_search_box(
         &mut tour,
     );

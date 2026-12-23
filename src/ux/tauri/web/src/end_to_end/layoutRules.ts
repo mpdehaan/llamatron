@@ -107,6 +107,7 @@ const RULE = {
   CursorsRowWhole: 40,
   TableColumnsWholePixels: 41,
   DarkFillsShowLines: 42,
+  SidebarEndsOnWholeRow: 43,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -628,6 +629,18 @@ function cursorsRowWhole(): string[] {
     const [place, room] = [row.getBoundingClientRect(), area.getBoundingClientRect()];
     const isWhole = place.top >= room.top - ROW_EDGE && place.bottom <= room.bottom + ROW_EDGE;
     return isWhole ? [] : [`40: the cursor's row "${row.textContent}" is cut by the area that scrolls it`];
+  });
+}
+
+/** Rule 43: the sidebar's list ends on a whole row, its groups' headings counted, so that its foot cuts none. */
+function sidebarEndsOnWholeRow(sidebar: HTMLElement): string[] {
+  const areas = all(sidebar, `.${SIDEBAR_LIST} > .${SCROLL_AREA}`);
+  return lookedAt(RULE.SidebarEndsOnWholeRow, areas).flatMap((area) => {
+    const foot = area.getBoundingClientRect().bottom;
+    const isCut = ({ top, bottom }: DOMRect) => top < foot - ROW_EDGE && bottom > foot + ROW_EDGE;
+    return all(area, '.table-row')
+      .filter((row) => isCut(row.getBoundingClientRect()))
+      .map((row) => `43: the sidebar's foot cuts its row "${row.textContent}"`);
   });
 }
 
@@ -1276,6 +1289,7 @@ export function brokenRules(): string[] {
     ...everyScrollingBoxHasItsMark(),
     ...scrollBoxesEndOnWholeLines(glass),
     ...cursorsRowWhole(),
+    ...sidebarEndsOnWholeRow(sidebar),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
     ...charactersDrawnAlone(),
