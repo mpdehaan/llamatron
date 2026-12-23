@@ -678,9 +678,9 @@ fn field_names(walk: &UiPageWalk) -> BTreeSet<String> {
     setting_fields(walk).iter().map(UiWalkedSetting::key).collect()
 }
 
-/// `[` and `]` each pressed once from where the value stands, and a gauge dragged each way, each changing what the field
+/// `[` and `]` each pressed once from the value as it is, and a gauge dragged each way, each changing what the field
 /// shows, or refused with its reason; a choice goes round past either end, so only one with no other choice it can take
-/// may stay as it is, and a number or a gauge of choices stays where it stands at the end it is pushed toward (as
+/// may stay as it is, and a number or a gauge of choices does not move at the end it is pushed toward (as
 /// `keep_at_end` lists).
 fn step_once(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     for outward in [UiOutward::Down, UiOutward::Up] {

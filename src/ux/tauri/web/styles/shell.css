@@ -372,7 +372,7 @@ body {
   text-transform: uppercase;
 }
 
-/* The path's names stand larger than the words before and after them, and as typed. */
+/* The path's names are larger than the words before and after them, and as typed. */
 .page-caption {
   letter-spacing: normal;
 }
@@ -820,7 +820,7 @@ body {
   color: var(--amber-light);
 }
 
-/* A pattern editor's marks stand at the right end of its row of tabs, past the margin the tabs' chevron stands in, the
+/* A pattern editor's marks are at the right end of its row of tabs, past the margin the tabs' chevron is in, the
    tabs taking the room left (MIDI-1.2). */
 .tabs-and-marks {
   display: flex;
@@ -910,7 +910,7 @@ body {
 
 /* Under a dialog's tabs, as Help's, its text starts in the column of its first tab's label: the list's cursor mark and
    the gap after it stand left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
-   edge (2478 B). It stands as far under the tabs as a page's tab box does. */
+   edge (2478 B). It is as far under the tabs as a page's tab box does. */
 .subwindow .tabs-row + .dialog-frame > .tab-looks {
   margin-top: calc(var(--box-gap-down) - var(--gap));
   margin-left: calc(

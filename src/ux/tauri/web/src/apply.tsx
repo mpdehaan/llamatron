@@ -4,7 +4,8 @@
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, the
 // page's cursor or the sidebar's cursors given alone move on the region shown, and the toolkit draws again only a
 // region whose description is another than before, changing only what differs in it; the drag under way, which each
-// description gives whole, drawn on the sidebar, the page and the pointer's label; the
+// description gives whole, drawn on the sidebar, the page and the pointer's label; the page's glass and a dragged
+// block at the size of type the top bar says, set on them alone, so that a change of it styles nothing off them; the
 // system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
 // box turns on or off, and what stands in front scrolls, as the description says.
 import { render } from 'preact';
@@ -19,6 +20,7 @@ import {
   type UiSidebarDescription,
   type UiWindowDescription,
 } from './generated/descriptions';
+import { GLASS_STACK } from './classNames';
 import { takeInputs } from './input';
 import { forgetLights } from './lights';
 import { power } from './shell/Boot';
@@ -29,6 +31,7 @@ import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
+import { DECLARED_TYPE_SIZE, typeSizeStyle } from './shell/typeSize';
 import { withUnchangedParts } from './unchangedParts';
 import { scrollFront } from './widgets/scrolling';
 
@@ -62,6 +65,7 @@ const ShownDropdown = memo(Dropdown);
 
 function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
   const color = shownColor(regions.page);
+  const typeSize = regions.top_bar?.type_size_percent ?? DECLARED_TYPE_SIZE;
   return (
     <>
       <ShownTopBar bar={regions.top_bar} color={color} sidebar={regions.sidebar} />
@@ -69,31 +73,26 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
         <ShownSidebar sidebar={regions.sidebar} drag={drag} />
         <main class="page-frame" data-keys={KeyRegionValues.Page}>
           <ShownPageCaption path={regions.path} color={color} status={regions.status} />
-          <ShownPageFrame
-            path={regions.path}
-            page={regions.page}
-            pictures={regions.clip_pictures}
-            legend={regions.legend}
-            subwindow={regions.subwindow}
-            drag={drag}
-          />
+          <div class={GLASS_STACK} style={typeSizeStyle(typeSize)}>
+            <ShownPageFrame
+              path={regions.path}
+              page={regions.page}
+              pictures={regions.clip_pictures}
+              legend={regions.legend}
+              subwindow={regions.subwindow}
+              drag={drag}
+            />
+          </div>
         </main>
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
-      <DragBlock drag={drag} pictures={regions.clip_pictures} />
+      <DragBlock drag={drag} pictures={regions.clip_pictures} typeSize={typeSize} />
     </>
   );
 }
 
-/** The property of the glass's type size, as a share of the size its tokens declare. */
-const GLASS_SCALE = '--page-glass-scale';
 /** The page's element the window is drawn in (index.html). */
 export const WINDOW_ID = 'window';
-const PERCENT = 100;
-
-function showTypeSize(percent: number): void {
-  document.documentElement.style.setProperty(GLASS_SCALE, String(percent / PERCENT));
-}
 
 /** The page shown with its cursor where a description that gives the cursor alone puts it, every other part of it the
  * very one shown before, so that only what the cursor touches is drawn again. */
@@ -120,8 +119,8 @@ function withPartsShown(page: UiPageDescription | null): UiPageDescription | nul
   return page && withUnchangedParts(lastInLook.get(page.look), page);
 }
 
-/** The pictures of the patterns with those a description brings, new or changed, in their places; the very ones held
- * where it brings none. */
+/** The pictures of the patterns with those a description brings, new or changed, in their places; the very ones shown
+ * before where it brings none. */
 function withPictures(pictures: Regions['clip_pictures'], brought: Regions['clip_pictures']): Regions['clip_pictures'] {
   return Object.keys(brought).length === 0 ? pictures : { ...pictures, ...brought };
 }
@@ -140,9 +139,6 @@ export function apply(description: UiWindowDescription): void {
   shown.status = description.status ?? shown.status;
   shownDrag = withUnchangedParts(shownDrag, description.drag ?? null);
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
-  if (shown.top_bar) {
-    showTypeSize(shown.top_bar.type_size_percent);
-  }
   const { system_items_taken: systemItems, chord_keys: chordKeys } = description;
   takeInputs({ systemItems, chordKeys, subwindow: shown.subwindow });
   if (description.top_bar ?? description.sidebar ?? description.page ?? description.subwindow) {

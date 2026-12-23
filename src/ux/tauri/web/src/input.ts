@@ -14,7 +14,7 @@
 // text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
 // where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
-// dropdown's closing action. The pointer's place during a press is where a drag's block stands.
+// dropdown's closing action. The pointer's place during a press is where a drag's block is drawn.
 import { lastAnswer, send } from './bridge';
 import {
   type Command,

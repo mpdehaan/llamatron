@@ -10,7 +10,7 @@ use ts_rs::TS;
 
 use crate::window::targets::UiTargetId;
 
-/// A drag under way: the block on the pointer, by how it looks, the carried thing's icon where it has one and its name as
+/// A drag under way: the block on the pointer, by how it looks, the dragged thing's icon where it has one and its name as
 /// its place showed it; the target of the place it came from, drawn dashed and dim, none where that place is not shown;
 /// and where it would land, none where it cannot, the pointer then saying it cannot.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -24,7 +24,7 @@ pub struct UiDragDescription {
 }
 
 /// How the block on the pointer looks: as the box of Arrange it came from, that box's size; as a clip on Arrange, a
-/// clip's size, with the picture of a pattern by its name where it carries one; or a box of its icon and name, the size
+/// clip's size, with the picture of a pattern by its name where it is one; or a box of its icon and name, the size
 /// of what it came from.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]

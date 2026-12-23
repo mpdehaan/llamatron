@@ -69,7 +69,7 @@ function firstType(types: string): string {
   return (types.split(',')[0] ?? '').replace(/['"]/gu, '').trim();
 }
 
-/** A box placed: its character fitted to one cell of the type it stands in, or left as it is in the label type, which
+/** A box placed: its character fitted to one cell of the type it is in, or left as it is in the label type, which
  * has no cells. */
 function fitBox(box: HTMLElement | null): void {
   const place = box?.parentElement;

@@ -6,7 +6,7 @@
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
 // group's heading, its rows under it, its mark a target of its own; the heading over the first of a picker's group of
-// rows, a line no cursor stands on. A list of a page's own stands in a box under its title, the box's heading, as a box
+// rows, a line no cursor is on. A list of a page's own is in a box under its title, the box's heading, as a box
 // of settings does, and scrolls in it where it shows a fixed number of rows. A
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
@@ -161,7 +161,7 @@ function hasIcons(list: UiListDescription): boolean {
   return list.rows.some((row) => row.icon !== null);
 }
 
-/** The list, its cursor, the drag under way and whether it stands in a box, as a table is drawn from them. */
+/** The list, its cursor, the drag under way and whether it is in a box, as a table is drawn from them. */
 type UiTableProps = {
   list: UiListDescription;
   cursor: UiTargetId | null;

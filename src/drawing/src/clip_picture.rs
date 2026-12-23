@@ -27,10 +27,10 @@ pub const PICTURE_ACROSS: u16 = 4800;
 pub const PICTURE_DOWN: u16 = 240;
 /// The most bars of a pattern a picture shows.
 const MOST_BARS: i128 = 4;
-/// The most rows two pitches one after the other stand apart by, so that notes far apart still leave each row tall
+/// The most rows two pitches one after the other are apart by, so that notes far apart still leave each row tall
 /// enough to see.
 const MOST_ROWS_APART: i64 = 3;
-/// The shortest notes that stand apart, so many to a bar: shorter ones of a row that touch are one box.
+/// The shortest notes drawn apart, so many to a bar: shorter ones of a row that touch are one box.
 const MOST_NOTES_APART: i128 = 32;
 /// How much of a note's own length and of a strike's step its box leaves blank before the next, so that two notes of one
 /// pitch that touch still read as two, and the most of the picture's width that takes.
@@ -228,7 +228,7 @@ struct PictureRows {
 }
 
 impl PictureRows {
-    /// The rows of the notes that start in the first so many steps, two pitches far apart standing a few rows apart; a
+    /// The rows of the notes that start in the first so many steps, two pitches far apart drawn a few rows apart; a
     /// melody of a few pitches in the middle of rows enough that a note still looks like one.
     fn of(notes: &[PictureNote], steps: i128, kind: ClipPictureKind) -> PictureRows {
         let shown = notes.iter().filter(|note| note.start < Rational::whole(steps));
@@ -256,8 +256,8 @@ impl PictureRows {
         Some(self.of_pitches[at].1)
     }
 
-    /// The top and the height of what fills so many parts of a row, standing on the row's foot, a note at least tall
-    /// enough to see; the rows of notes taller than a row stand evenly from the picture's foot to its top all the same.
+    /// The top and the height of what fills so many parts of a row, from the row's foot up, a note at least tall
+    /// enough to see; the rows of notes taller than a row are spread evenly from the picture's foot to its top all the same.
     fn span(&self, row: u16, row_parts: u16, kind: ClipPictureKind) -> (u16, u16) {
         let filled = PICTURE_DOWN * row_parts / (self.count * PARTS_OF_A_ROW);
         let height = match kind {

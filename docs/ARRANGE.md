@@ -15,7 +15,7 @@ it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there.
 
 The top left corner shows a gear, `SONG` and the song's tempo, and opens the
-song's settings. Each track's header stands at the top of its column. Its upper
+song's settings. Each track's header is at the top of its column. Its upper
 half shows the track's light and name, and opens the Track page. Its lower half
 shows the name of the track's instrument, and opens the Instrument page
 ([Track Page](TRACKS.md#track-page)).
@@ -144,7 +144,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scale or a groove in the sidebar | Drag onto a clip, a scene, a track or the corner | Sets the Scale or the Groove of what it lands on |
 
 While a drag moves, a block as large as the item follows the pointer: a scene's
-or a track's name as it stands on Arrange, and a pattern, a scale or a groove as
+or a track's name as Arrange shows it, and a pattern, a scale or a groove as
 a clip with its name. The place the item came from is drawn dashed and dim. A
 heavy bar between
 two scenes or two tracks shows where a moved scene or track would land. A heavy
@@ -154,7 +154,7 @@ Where the item cannot land, nothing is drawn and the pointer shows it cannot.
 
 ## Clip Marks
 
-A clip's marks stand together at the top right of its cell.
+A clip's marks are together at the top right of its cell.
 
 | Mark | Meaning |
 | --- | --- |

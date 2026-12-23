@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The block on the pointer while a drag is under way, one for every drag, Arrange's and the sidebar's (3356 A), the
 // size of what is dragged: a copy of the box of Arrange it came from; a clip of Arrange for an item of the sidebar's,
-// its icon where a clip's play sign stands, its name and a pattern's picture; or a box of the icon and the name, as
+// its icon where a clip's play sign is, its name and a pattern's picture; or a box of the icon and the name, as
 // large as the row or the block it came from. It is made once, as the drag starts, and then only moved. The glass shows
 // through it, so that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer
 // is what lies under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
@@ -21,6 +21,7 @@ import {
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ClipPicture } from '../widgets/ClipPicture';
 import { DRAG_FROM } from '../widgets/dragMarks';
+import { typeSizeStyle } from './typeSize';
 
 /** The root's attribute while a drag can land nowhere under the pointer, which shows the pointer that says so. */
 export const CANNOT_LAND = 'data-cannot-land';
@@ -39,7 +40,7 @@ const HALF = 0.5;
 /** A place in the window, in pixels from its upper left. */
 type Place = { x: number; y: number };
 
-/** Where the press a drag may come from began, where the pointer stands now, and how far into the block it stands. */
+/** Where the press a drag may come from began, where the pointer is now, and how far into the block it is. */
 let pressed: Place = { x: 0, y: 0 };
 let pointer: Place = pressed;
 let intoBlock: Place = pressed;
@@ -48,7 +49,7 @@ function placeOf(event: PointerEvent): Place {
   return { x: event.clientX, y: event.clientY };
 }
 
-/** The block stood at the pointer, moved by the compositor alone. */
+/** Places the block at the pointer, moved by the compositor alone. */
 function standAtPointer(block: HTMLElement): void {
   block.style.transform = `translate(${pointer.x - intoBlock.x}px, ${pointer.y - intoBlock.y}px)`;
 }
@@ -89,7 +90,7 @@ function copyOf(box: HTMLElement): HTMLElement {
   return copy;
 }
 
-/** The block's size and what of it stands at the pointer: as large as what it was made from and pressed where that was;
+/** The block's size and what of it is at the pointer: as large as what it was made from and pressed where that was;
  * or as large as a clip of Arrange, its middle at the pointer. */
 function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTargetId | null): void {
   const isClip = look === UiDragLookKinds.AsAClip;
@@ -140,10 +141,11 @@ type Shown = {
   name: string;
   picture: Picture | null;
   from: UiTargetId | null;
+  typeSize: number;
 };
 
 /** The block, drawn once for a drag, whose steps change where it would land alone. */
-const Block = memo(({ from, ...shown }: Shown) => {
+const Block = memo(({ from, typeSize, ...shown }: Shown) => {
   const box = useRef<HTMLDivElement>(null);
   const { look } = shown;
   useLayoutEffect(() => {
@@ -152,16 +154,21 @@ const Block = memo(({ from, ...shown }: Shown) => {
     }
   }, [look, from]);
   return (
-    <div class={`${DRAG_BLOCK} arrange-grid`} ref={box}>
+    <div class={`${DRAG_BLOCK} arrange-grid`} style={typeSizeStyle(typeSize)} ref={box}>
       <BlockLook {...shown} />
     </div>
   );
 });
 
-/** The drag under way, and the pictures of the patterns Arrange's clips show, by the patterns' names. */
-type UiDragShown = { drag: UiDragDescription | null; pictures: Record<string, Picture> };
+/** The drag under way, the pictures of the patterns Arrange's clips show, by the patterns' names, and the size of the
+ * page's type, in percent. */
+type UiDragShown = {
+  drag: UiDragDescription | null;
+  pictures: Record<string, Picture>;
+  typeSize: number;
+};
 
-export function DragBlock({ drag, pictures }: UiDragShown) {
+export function DragBlock({ drag, pictures, typeSize }: UiDragShown) {
   const cannotLand = drag !== null && drag.landing === null;
   useEffect(() => {
     document.documentElement.toggleAttribute(CANNOT_LAND, cannotLand);
@@ -172,5 +179,5 @@ export function DragBlock({ drag, pictures }: UiDragShown) {
   const { look, icon, name, from } = drag;
   const pattern = look.kind === UiDragLookKinds.AsAClip ? look.picture : null;
   const picture = pattern === null ? null : (pictures[pattern] ?? null);
-  return <Block look={look.kind} icon={icon} name={name} picture={picture} from={from} />;
+  return <Block look={look.kind} icon={icon} name={name} picture={picture} from={from} typeSize={typeSize} />;
 }

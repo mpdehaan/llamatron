@@ -170,7 +170,7 @@ function isAround(element: Element, [x, y]: [number, number]): boolean {
 
 /** The named thing pressed and moved over another named thing, as a person drags it, not yet let go: what the window
  * then draws of the drag: the name on the block at the pointer, whether the block is as large as the thing dragged, or
- * as a clip where it came from the sidebar, and stands under the pointer, whether the place it came from is marked, the
+ * as a clip where it came from the sidebar, and is under the pointer, whether the place it came from is marked, the
  * kind of the move's bar
  * where one stands and whether it stands on the edge of the place dragged onto that its kind names, whether a box is
  * outlined as where it would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether

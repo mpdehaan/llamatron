@@ -20,7 +20,7 @@ use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track::{self, Track};
 
-/// A clip where it stands: its song and the song's name, its scene and its track.
+/// A clip and its place: its song and the song's name, its scene and its track.
 #[derive(Clone, Copy)]
 struct PlacedClip<'a> {
     song: &'a Song,

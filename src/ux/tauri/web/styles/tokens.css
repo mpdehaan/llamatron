@@ -183,7 +183,7 @@
   --cursor-mark-width: var(--glass-cell);
   /* The line at the left edge of a table's part, which shows where it starts. */
   --column-rule: var(--hairline) solid var(--glass-ink);
-  /* The margin of the glass each side of a page, where the chevrons of a row of tabs or of boxes stand, and the gap a
+  /* The margin of the glass each side of a page, where the chevrons of a row of tabs or of boxes are, and the gap a
      chevron leaves in it to the row and to the glass's edge. */
   --chevron-margin: 26px;
   --chevron-gap: 3px;
@@ -208,7 +208,7 @@
   --blink-time: 1s;
   --blue-solo: #5aa8ff;
   /* Arrange's grid: each place a box with half the gap to the next round it. Its columns, a track's sharing the room
-     between a least and a most width; its rows, on whole pixels; and in each box the strip its play sign stands in, the line of its
+     between a least and a most width; its rows, on whole pixels; and in each box the strip its play sign is in, the line of its
      name, the room at its right, at its foot and beside its words. */
   --arrange-margin: 4.5px;
   --arrange-scene-width: round(calc(244px * var(--glass-scale) + 2 * var(--arrange-margin)), 1px);
@@ -223,7 +223,7 @@
   --arrange-end-room: calc(11px * var(--glass-scale));
   --arrange-word-room: calc(9px * var(--glass-scale));
   /* Its type: a name, a scene's number and the least room it takes, and the numbers and words beside a name; and the
-     lines a name and the words stand on. */
+     lines of a name and of the words. */
   --arrange-name-text-line: round(calc(var(--arrange-name-size) * 1.3), 1px);
   --arrange-word-line: round(calc(var(--arrange-word-size) * 1.4), 1px);
   --arrange-name-size: calc(17px * var(--glass-scale));

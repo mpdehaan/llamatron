@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page's glass, right under the path's strip (PageCaption.tsx).
+// What the page's glass shows, right under the path's strip (PageCaption.tsx).
 // Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
 // when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
 // comes and the glass that leaves takes no pointer. Each glass shows its page's legend at its foot, the one it had as
 // it slides away. A dialog stands boxed inside the glass over them all, drawn on it, and may cover the legend (3537).
 import { useRef, useState } from 'preact/hooks';
-import { ARRIVING, GLASS_PAGE, GLASS_STACK, LEAVING } from '../classNames';
+import { ARRIVING, GLASS_PAGE, LEAVING } from '../classNames';
 import {
   type ClipPicture,
   type UiDetailsDescription,
@@ -55,7 +55,7 @@ export function PageFrame({ path, page, pictures, legend, subwindow, drag }: Fra
     settle((count) => count + 1);
   };
   return (
-    <div class={GLASS_STACK}>
+    <>
       <div class="glass">
         <div class={GLASS_PAGE}>
           {under.current && <Look page={under.current.page} pictures={pictures} drag={drag} />}
@@ -79,6 +79,6 @@ export function PageFrame({ path, page, pictures, legend, subwindow, drag }: Fra
         </div>
       )}
       <Subwindow subwindow={subwindow} />
-    </div>
+    </>
   );
 }

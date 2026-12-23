@@ -471,7 +471,7 @@ fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGr
 }
 
 /// The groups above a page's labeled columns (the page's name, the rows above its columns), each taking the room of the
-/// first group of columns' first column at least, so that its box is as wide as that column's and its values stand over
+/// first group of columns' first column at least, so that its box is as wide as that column's and its values are over
 /// that column's.
 fn align_labels_above(
     above: &mut [UiColumnGroupDescription],
@@ -739,7 +739,7 @@ fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColu
     UiColumnMeasure { label_cells, value_cells: value_cells.max(least), pair }
 }
 
-/// A column of fields under its heading, standing in a frame, measured by its longest label and the widest value any of
+/// A column of fields under its heading, in a frame, measured by its longest label and the widest value any of
 /// its fields can show.
 pub(crate) fn column_of(
     heading: Option<&str>,

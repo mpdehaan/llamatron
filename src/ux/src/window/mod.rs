@@ -997,7 +997,7 @@ impl UiWindow {
     }
 
     /// A press with the main button on a place of the page: the keys go there, and the page does what a click there
-    /// does, at once, or, for a single press on a place a drag carries from, once it is let go unmoved, the cursor
+    /// does, at once, or, for a single press on a place a drag starts from, once it is let go unmoved, the cursor
     /// going there at the press.
     fn press_page_place(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.give_keys(KeyRegion::Page);

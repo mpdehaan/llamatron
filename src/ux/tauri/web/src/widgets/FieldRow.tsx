@@ -99,7 +99,7 @@ function PairCell({ field, cursor }: { field: UiFieldDescription; cursor: UiTarg
   );
 }
 
-/** What stands after a field's label: a line of two's cells and source; else its value and its marks. */
+/** What follows a field's label: a line of two's cells and source; else its value and its marks. */
 function FieldValues({ field, cursor }: UiFieldShown) {
   if (field.second === undefined) {
     return (
@@ -124,7 +124,7 @@ function FieldValues({ field, cursor }: UiFieldShown) {
   );
 }
 
-/** Blank lines of a box, over a field that stands apart from those before it. */
+/** Blank lines of a box, over a field apart from those before it. */
 function BlankLines({ count }: { count: number }) {
   return (
     <>

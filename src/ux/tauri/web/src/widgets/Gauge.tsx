@@ -7,7 +7,7 @@
 import { GAUGE } from '../classNames';
 import type { UiTargetId } from '../generated/descriptions';
 
-/** A gauge's lit segments, from the first to the one after the last, and the segment its mark at zero stands before. */
+/** A gauge's lit segments, from the first to the one after the last, and the segment its mark at zero is before. */
 type UiGaugeShown = { target: UiTargetId; from: number; to: number; zero: number | null };
 
 export function Gauge({ target, from, to, zero }: UiGaugeShown) {

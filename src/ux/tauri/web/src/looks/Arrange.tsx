@@ -5,14 +5,14 @@
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
 // row under the scenes adds a scene. Each place is a box apart from the next: a clip its play sign, its name, its
 // repeats and marks and its pattern's picture, with a box a pass where it plays a set number; an empty cell and the
-// places that add dashed, the "+" standing in an empty cell while the cursor is on it; a line in the room before the
+// places that add dashed, the "+" shown in an empty cell while the cursor is on it; a line in the room before the
 // drum tracks, down to the `+` row. The `+` row is drawn whole, an empty cell under every track that only a drag lands
 // on, with no box. A track's header is two halves, each a place for the cursor: its light, its name and the music
 // symbol, and its instrument's name and its kind's symbol. The upper-left corner is the gear that opens the song's
 // settings, the word SONG and the song's tempo, one place for the cursor; the top bar's Play plays the song. A name too
-// long for its box is cut with "…" and carries the whole name for the mouse-over. While a scene or a clip plays its box
+// long for its box is cut with "…" and has the whole name for the mouse-over. While a scene or a clip plays its box
 // is lit, a line sweeps across the clip's picture, and a bar fills along the scene's foot. While a drag is under way,
-// the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar stands along
+// the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar is drawn along
 // the edge of the scene's row or the track's column it would land before or after, across the grid.
 import {
   type ClipPicture as Picture,
@@ -53,7 +53,7 @@ function Name({ text }: { text: string }) {
   );
 }
 
-/** A button that plays, its sign drawn by the state of the box it stands in; what it does under the pointer. */
+/** A button that plays, its sign drawn by the state of the box it is in; what it does under the pointer. */
 function PlayButton({ target, hint }: { target: UiTargetId; hint: string | null }) {
   return (
     <span class="play-button" data-target={target} title={hint ?? undefined}>
@@ -122,7 +122,7 @@ function trackColumn(base: string, group: UiTrackGroup, at: number): string {
   return isBeforeDrums(group, at) ? `${base} before-drums` : base;
 }
 
-/** The target of a cell only a drag lands on, there to land on only while a drag carries something. */
+/** The target of a cell only a drag lands on, there to land on only during a drag. */
 function dropTarget(drag: UiDragDescription | null, target: UiTargetId): UiTargetId | undefined {
   return drag ? target : undefined;
 }
@@ -182,7 +182,7 @@ function Cell({
   );
 }
 
-/** The halves of a track's header, top to bottom, each the class of its half and of the symbol standing on it. */
+/** The halves of a track's header, top to bottom, each the class of its half and of the symbol on it. */
 const HALVES = ['upper', 'lower'] as const;
 
 /** A track's header, two halves with a rule between them, each a place for the cursor, inverted where the cursor is on
@@ -362,7 +362,7 @@ function Scenes({
   );
 }
 
-/** Where a move's bar stands on the grid: the grid's lines round the row or the column it is drawn along the edge of,
+/** Where a move's bar is on the grid: the grid's lines round the row or the column it is drawn along the edge of,
  * and the class of its way, across a row or down a column. */
 type UiBarPlace = { lines: { gridRow: string; gridColumn: string }; way: string };
 
@@ -380,7 +380,7 @@ function oneTrackLines(first: number): string {
   return `${first} / ${first + 1}`;
 }
 
-/** Where a move's bar stands: across a scene's row whose header is the target, from the Scenes column to the last; or
+/** Where a move's bar is: across a scene's row whose header is the target, from the Scenes column to the last; or
  * down a track's column whose header is the target, from the headers' row to the `+` row; none for another target. */
 function barPlace(arrange: UiArrangeDescription, target: UiTargetId): UiBarPlace | null {
   const scene = arrange.scenes.findIndex((row) => row.header.target === target);

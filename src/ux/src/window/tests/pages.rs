@@ -498,7 +498,7 @@ fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_o
         let Some(UiFieldControl::Gauge { lit_from, lit_to, zero_at, .. }) = control else {
             panic!("Loudness is a gauge, not {control:?}")
         };
-        assert_eq!(zero_at, Some(MIDDLE_SEGMENT), "the mark stands at zero");
+        assert_eq!(zero_at, Some(MIDDLE_SEGMENT), "the mark is at zero");
         (lit_from, lit_to)
     };
     assert_eq!(gauge(&reader), (MIDDLE_SEGMENT, MIDDLE_SEGMENT), "nothing is lit at 0");

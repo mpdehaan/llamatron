@@ -90,7 +90,7 @@ function movePlayHead(line: HTMLElement, token: string, place: number | null): v
 }
 
 /** A part of a box shown as so much of the box has played, none while it does not play: its passes' boxes filled up to
- * the one that plays, written only as another begins; its line where the pass that plays stands. */
+ * the one that plays, written only as another begins; its line where the pass that plays is. */
 function showPlayed(part: UiPlayedPart, share: number | null): void {
   if (!part.isPasses) {
     const inPass = share === null || part.passes === 0 ? share : (share * part.passes) % 1;

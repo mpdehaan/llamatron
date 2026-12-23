@@ -104,7 +104,7 @@
 }
 
 /* Its upper left corner cut: the glass over the corner of its box, and its outline along the cut. A tab beside another
-   is cut inside the line the two share, which stands whole. */
+   is cut inside the line the two share, which is whole. */
 .tab::before {
   content: '';
   position: absolute;
@@ -165,7 +165,7 @@
   min-height: 0;
 }
 
-/* It stands under its tabs as far as one row of boxes under another. Its boxes stand under the tabs' left edge, the
+/* It is under its tabs as far as one row of boxes under another. Its boxes start at the tabs' left edge, the
    chevrons of a row of boxes in the glass's own margin. */
 .tab-box {
   flex: 1;
@@ -648,7 +648,7 @@
   border-top: var(--box-rule);
 }
 
-/* A blank line in a box, over a field that stands apart from those before it. */
+/* A blank line in a box, over a field apart from those before it. */
 .column-blank {
   height: var(--setting-line);
 }
@@ -679,7 +679,7 @@
   font-weight: var(--heading-weight);
 }
 
-/* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber, but in a box of settings filled
+/* The cursor's row or cell, wherever it is on the glass: inverted, its text amber, but in a box of settings filled
    amber, its text in the ink; the sidebar's list's row takes the heavy outline instead (LCD.8). */
 .field.cursor,
 .table-row.cursor:not(.sidebar-list *),
@@ -729,7 +729,7 @@
 
 /* A line of two fields: a cell for each, its value cut with "…" where it is longer than its room, and its picker's mark
    after it, then the line's source; a line whose second place is empty leaves its room. In a box with such lines a
-   field's marks stand right after its value, as theirs do. */
+   field's marks are right after its value, as theirs do. */
 .with-pairs .marks {
   gap: var(--value-gap);
   width: auto;
@@ -1197,7 +1197,7 @@
 }
 
 /* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
-   its left; a move's bar stands on its lines. A box's fill and ink are stated for the whole grid, and again only by a
+   its left; a move's bar is on its lines. A box's fill and ink are stated for the whole grid, and again only by a
    box that has others. */
 .arrange-grid {
   --arrange-fill: var(--box-fill);
@@ -1288,7 +1288,7 @@
   line-height: var(--arrange-name-text-line);
 }
 
-/* A name too long for its box is cut; its digits stand each in a room of its own, so that "lead 1 1" is not read as
+/* A name too long for its box is cut; its digits are each in a room of its own, so that "lead 1 1" is not read as
    "lead 11". */
 .arrange-grid .name {
   min-width: 0;

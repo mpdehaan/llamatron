@@ -51,10 +51,10 @@ const MOST_OF_THE_HEIGHT: u16 = PICTURE_DOWN / 4;
 const TOUCHING: [(usize, i64); 2] = [(0, 1), (4, 1)];
 const LEAST_PARTING: u16 = PICTURE_ACROSS / 60;
 
-/// The most steps of a bar whose notes stand each in a box of its own.
+/// The most steps of a bar whose notes are each in a box of its own.
 const MOST_STEPS_TOLD_APART: usize = 32;
 
-/// A box as a person sees it stand: the step it starts on, how many it covers, and how high its foot stands.
+/// A box as a person sees it: the step it starts on, how many it covers, and how high its foot is.
 type UiSeenBox = (usize, usize, u16);
 
 /// The boxes of a picture, from its left and at one step from the lowest.
@@ -71,7 +71,7 @@ fn seen_boxes(picture: &ClipPicture) -> Vec<UiSeenBox> {
     seen
 }
 
-/// Whether boxes stand one above another just as their notes' pitches do.
+/// Whether boxes are one above another just as their notes' pitches do.
 fn stands_as_pitched(boxes: &[UiSeenBox], pitches: &[i64]) -> bool {
     let seen = || boxes.iter().zip(pitches);
     seen().all(|((_, _, foot), pitch)| {
@@ -140,7 +140,7 @@ fn two_notes_of_one_pitch_that_touch_show_as_two_with_a_gap_between_them() {
     let reader = back_on_arrange(window);
     let picture = reader.clip_picture(&name).expect("a clip shows the pattern's picture");
     let [first, second] = picture.boxes.as_slice() else { panic!("{:?}", picture.boxes) };
-    assert_eq!(first.top, second.top, "both stand at one height");
+    assert_eq!(first.top, second.top, "both are at one height");
     let gap = second.left - (first.left + first.width);
     assert!(gap >= LEAST_PARTING, "{gap} parts between {first:?} and {second:?}");
 }
@@ -170,7 +170,7 @@ fn written_notes(
 }
 
 /// What is wrong with the picture of a pattern beside its notes as written: each note's box starts at its step and
-/// stands as high as its pitch; or, where the steps are too short to tell apart, each note stands in a box.
+/// is as high as its pitch; or, where the steps are too short to tell apart, each note is in a box.
 fn picture_problem(
     scope: ReadScope<'_>,
     pattern: (&str, &Pattern),
@@ -276,7 +276,7 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     assert_eq!(passes(&reader), Some(0));
 }
 
-/// A press marks what it is on before the pointer moves or lets go, so that a drag shows at once what it carries.
+/// A press marks what it is on before the pointer moves or lets go, so that a drag shows at once what it moves.
 #[test]
 fn a_press_on_a_track_a_scene_or_a_clip_marks_it_before_it_is_let_go() {
     let places_of = |reader: &UiDescriptionReader| {

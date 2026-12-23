@@ -395,7 +395,7 @@ impl UiFieldDescription {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiFieldControl {
     /// Its lit segments, from the first of them to the one after the last, none where the two are one; the segment its
-    /// mark at zero stands before, none where its range does not run either side of zero; and the cells of the widest
+    /// mark at zero is drawn before, none where its range does not run either side of zero; and the cells of the widest
     /// text it can show, which its column measures.
     Gauge {
         lit_from: u32,

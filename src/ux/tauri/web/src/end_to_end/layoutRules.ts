@@ -942,7 +942,7 @@ function notOneCell(character: string, width: number, cell: number, font: string
 }
 
 /** Rule 22: every character on the glass beyond the printable first 128, such as a clip's ∞ on Arrange or the × of its
- * ×8, stands one cell wide in the type around it, but in the label type, which has no cells, however soon after the
+ * ×8, is one cell wide in the type around it, but in the label type, which has no cells, however soon after the
  * page opened it was measured: a character in its box by the box's width, any other by its width in that type, since
  * the engine gives a part of a text's line the whole pixels around it. */
 function charactersFitOneCell(glass: HTMLElement): string[] {
@@ -974,7 +974,7 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
 const SCROLL_MARKS = `[data-scroll-run], .${SCROLL_MARK}`;
 
 /** Rule 23: every scroll mark shown on the glass, a scroll mark's track and a row's chevrons, overlaps no other shown
- * mark and no target shown, so that nothing a person clicks stands over another (3126). */
+ * mark and no target shown, so that nothing a person clicks is over another (3126). */
 function scrollMarksClear(glass: HTMLElement): string[] {
   const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
   const marks = all(glass, SCROLL_MARKS).filter(isShown);
@@ -1058,11 +1058,11 @@ function shownItems(row: HTMLElement): HTMLElement[] {
 }
 
 /** Rule 25: every chevron shown at an end of a row of tabs or of columns, as a page's column group's or Help's keys
- * list's, stands in the margin beside the row, clear of its text and its items and of the edge of the glass or the
+ * list's, is in the margin beside the row, clear of its text and its items and of the edge of the glass or the
  * dialog it is on. */
 function chevronsInTheMargin(): string[] {
   return rowsOfWholeItems().flatMap((row) => {
-    const under = textsUnderChevrons(row).map((text) => `25: a chevron stands over its row's text ${text}`);
+    const under = textsUnderChevrons(row).map((text) => `25: a chevron is over its row's text ${text}`);
     const around = row.closest<HTMLElement>(`.${SUBWINDOW}, .glass`)?.getBoundingClientRect();
     const crowded = shownChevrons(row).filter((chevron) => {
       const box = chevron.getBoundingClientRect();
@@ -1073,7 +1073,7 @@ function chevronsInTheMargin(): string[] {
   });
 }
 
-/** The texts of a row of whole items that a chevron shown at its ends stands over, for rule 25. */
+/** The texts of a row of whole items that a chevron shown at its ends is over, for rule 25. */
 export function textsUnderChevrons(row: HTMLElement): string[] {
   const chevrons = shownChevrons(row);
   const texts = [...row.querySelectorAll<HTMLElement>('*')].filter(
@@ -1087,7 +1087,7 @@ export function textsUnderChevrons(row: HTMLElement): string[] {
   return texts.filter(isUnder).map((text) => text.textContent);
 }
 
-/** Rule 26: every chevron shown at an end of a row of tabs or of columns stands level with the items shown: from their
+/** Rule 26: every chevron shown at an end of a row of tabs or of columns is level with the items shown: from their
  * top to the bottom of the tallest. */
 function chevronsLevelWithTheirRow(): string[] {
   return rowsOfWholeItems().flatMap((row) => {
@@ -1341,7 +1341,7 @@ const PANES = [
 ].map((pane) => `.${pane}`);
 const FILLED_THINGS = `.tab, .bar-button:not(.${TOP_BAR} *), .box, .scroll-box, .${FIELD}, .table-row:not(.top-bar-dropdown *), .arrange-grid > *, .${SUBWINDOW}, .page-legend`;
 
-/** What is wrong with a pane's layer of lines: it draws none, does not cover its pane, or stands under a part of it. */
+/** What is wrong with a pane's layer of lines: it draws none, does not cover its pane, or is under a part of it. */
 function lineLayerProblem(pane: HTMLElement): string | null {
   const layer = getComputedStyle(pane, '::after');
   const isDrawn = layer.backgroundImage.startsWith(LINES) && layer.content !== 'none';
@@ -1353,11 +1353,11 @@ function lineLayerProblem(pane: HTMLElement): string | null {
   if (!isDrawn) {
     return 'draws no lines';
   }
-  return isCovering && Number(layer.zIndex) > highest ? null : 'has lines that do not stand over all it shows';
+  return isCovering && Number(layer.zIndex) > highest ? null : 'has lines that are not over all it shows';
 }
 
 /** Rule 42: the LCD's fine lines show through everything on the glass: each pane has its layer of them over all it
- * shows, and every box, button, tab, row and cell stands in such a pane. */
+ * shows, and every box, button, tab, row and cell is in such a pane. */
 function linesShowThroughEverything(): string[] {
   const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !element.closest(`.${LEAVING}`);
   const panes = all(document.body, PANES.join(', ')).filter(isShown);
@@ -1367,14 +1367,14 @@ function linesShowThroughEverything(): string[] {
   });
   const outside = lookedAt(RULE.LinesShowThrough, all(document.body, FILLED_THINGS))
     .filter((thing) => isShown(thing) && !panes.some((pane) => pane.contains(thing)))
-    .map((thing) => `42: ${thing.className} stands on no pane with lines`);
+    .map((thing) => `42: ${thing.className} is on no pane with lines`);
   return [...new Set([...bare, ...outside])];
 }
 
 /** The least room between the boxes of two of Arrange's cells beside or under each other, in pixels. */
 const LEAST_APART = 6;
 
-/** Rule 46: the boxes of Arrange's cells stand apart: each has at least half the room between two boxes round it, a clear
+/** Rule 46: the boxes of Arrange's cells are apart: each has at least half the room between two boxes round it, a clear
  * edge of its own place, so that no box touches the next. */
 function cellsStandApart(glass: HTMLElement): string[] {
   const cells = lookedAt(RULE.CellsStandApart, all(glass, '.arrange-grid > [data-target], .track-header'));
@@ -1384,7 +1384,7 @@ function cellsStandApart(glass: HTMLElement): string[] {
       const edges = [borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth];
       return edges.some((edge) => parseFloat(edge) < LEAST_APART * HALF);
     })
-    .map((cell) => `46: "${cell.textContent}" does not stand apart from the boxes beside it`);
+    .map((cell) => `46: "${cell.textContent}" is not apart from the boxes beside it`);
 }
 
 /** The least size of a text on a page, in pixels. */
@@ -1593,7 +1593,7 @@ function remarksOverLegend(glass: HTMLElement): string[] {
       const isLineOver = isOneEdge([legend.top - bottom, lineOf(remarks)]);
       return !isLineOver || !isOneEdge([left, legend.left]);
     })
-    .map((remarks) => `49: the remark ${remarks.textContent} does not stand one line over the legend's line`);
+    .map((remarks) => `49: the remark ${remarks.textContent} is not one line over the legend's line`);
 }
 
 /** Rule 36: a page's picture printed under the glass, where it is shown, covers no text of the page, so that it never
