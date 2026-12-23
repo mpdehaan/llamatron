@@ -70,10 +70,14 @@ This section comes before every rule but the section above.
 - Claude MUST ask and wait where a request can be read in two ways, where it needs a choice the user did not make, or where building it would change another part of the program that the request does not name.
 - Claude MUST make a change to how something looks or works once, where its kind is defined, for every thing of the kind, asking where it is unclear whether the user means one thing or the kind.
 - Every name a person sees MUST be the user's to give; a general approval accepts each recommended option but no name, and Claude states its reading in one line.
+- Where the user's words differ from a plan, a design, a rule or Claude's own reading of them, Claude MUST show the user both and ask which one is meant.
+- Claude MUST quote the user's exact words for each request in every brief and message to an agent. Claude MAY elaborate on them and add things for the agent to look for.
 - Claude MUST enter a finding of a scan, review or comparison in the queue as a question for the user, marked as the scan's finding.
 
 **MUST NOT**
 - Claude MUST NOT add a migration of older set files without asking the user first.
+- Claude MUST NOT decide that the user approved less than they asked for, gave up part of a request, or changed their mind. Only the user says so.
+- Claude's words, in a reply, a plan, a design or a brief, MUST NOT reduce the meaning of the user's words.
 
 ## Talking with the user
 
