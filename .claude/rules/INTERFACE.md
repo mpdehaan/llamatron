@@ -17,8 +17,9 @@ The conventions every page, dialog and message follows. What one page does is in
 - A composing screen MUST arrive filled with choices that sound good untouched.
 - The window MUST offer only what can be done where the cursor is, and limit a value to its range.
 - Each region MUST act on itself: the sidebar's buttons and keys on the sidebar's selection, a page's on what the page shows.
-- Whatever does not fit its area MUST scroll, the cursor in view.
-- Nothing MUST move as states, tabs or values change: a page keeps its height in every state, a tab box its tallest tab's height, and its columns the room of their widest possible value.
+- A page, list or dialog that does not fit its area MUST scroll, with the cursor in view.
+- When a person changes a value, the tabs, labels, values and buttons on the tab shown MUST stay where they are.
+- A column MUST be wide enough for its widest value.
 
 **MUST NOT**
 - An option MUST NOT make the plain case harder.
