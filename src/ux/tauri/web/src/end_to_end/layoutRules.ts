@@ -1563,7 +1563,7 @@ export function brokenRules(): string[] {
 /** The least room added between two words in the label type, whose own space is narrow, as a share of its size. */
 const LEAST_WORD_SPACING = 0.15;
 
-/** Rule 50: wherever the label type is used, its words have room added between them, so that a name such as "lead 2 5"
+/** Rule 51: wherever the label type is used, its words have room added between them, so that a name such as "lead 2 5"
  * is never read as "lead 25". */
 function wordsApart(): string[] {
   const inLabelType = all(document.body, '*')
@@ -1578,7 +1578,7 @@ function wordsApart(): string[] {
       const { wordSpacing, fontSize } = getComputedStyle(element);
       return parseFloat(wordSpacing) < parseFloat(fontSize) * LEAST_WORD_SPACING;
     })
-    .map((element) => `50: the words of "${element.textContent}" have no room added between them`);
+    .map((element) => `51: the words of "${element.textContent}" have no room added between them`);
 }
 
 /** How much of its height a tab's upper left corner is cut by. */

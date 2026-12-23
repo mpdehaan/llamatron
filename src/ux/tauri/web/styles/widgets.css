@@ -589,23 +589,21 @@
 
 /* A row too narrow for the box it shows, as in the smallest window: smaller gaps, and the box as wide as the room, a
    longer text on as many lines as it needs. */
-[data-set-closer] {
-  --label-value-gap: 1ch;
-}
-
 [data-set-closer] > .column-run {
   flex: 1;
   min-width: 0;
   gap: calc(var(--glass-column-gap) / 2);
 }
 
-[data-set-closer] > .column-run > .column:not(.items) {
-  flex: 0 1 auto;
-  min-width: 0;
+[data-set-closer] > :is(.column, .column-run) {
+  --box-paddings: 2ch;
 }
 
-[data-set-closer] > .column {
-  max-width: 100%;
+[data-set-closer] > .column,
+[data-set-closer] > .column-run > .column:not(.items) {
+  --label-value-gap: 1ch;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /* A box on the glass: one outline and one small shadow, filled a shade lighter than the glass. */
@@ -670,7 +668,7 @@
   vertical-align: top;
 }
 
-.field + .column-heading {
+:is(.field, .field-remark, .column-blank) + .column-heading {
   border-top: var(--box-rule);
 }
 
@@ -1456,7 +1454,6 @@
   border: calc(var(--play-sign-size) / 2) solid transparent;
   border-right-width: 0;
   border-left: var(--play-sign-size) solid;
-  color: var(--arrange-ink);
 }
 
 .playable:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']) .play-sign {
