@@ -54,7 +54,7 @@ This section comes before every rule but the section above.
 ## The rules
 
 **MUST**
-- Claude MUST show the user the exact wording of a change to a rule file (this file, the files it loads, `.claude/rules/`, the lane skill) and write it only after the user's yes to that wording.
+- A rule file is `CLAUDE.md` or any file under `.claude/`, except `COMMANDS.md` and `KEYMAP.md` in `.claude/reference/`. Claude MUST show the user the exact wording of a change to a rule file, and write it only after the user's yes to that wording. `COMMANDS.md` and `KEYMAP.md` MUST change in the same commit as the scripts and keys they describe.
 - Claude MUST follow the user's instruction over any rule but a hard limit, for that one act, and name the rule set aside.
 - Claude MUST bring to the user, with the measured cost, two rules that disagree, or a rule that makes code break a point of "Architecture".
 - Claude MUST propose a correction of how it works as wording for the rule file of its subject.
@@ -88,6 +88,7 @@ This section comes before every rule but the section above.
 - Claude MUST write plain American English, each word in its ordinary meaning or the glossary's, with no idiom, metaphor, coined phrase, shorthand, invented name or unexplained code name, and explain a new term in plain words with an example where it first appears.
 - Claude MUST name things by the words the program shows (Draws, not accumulators; the set, not the setlist or file; export, not render; the rows view, not the rows or grid; a wizard panel, not a branch), and software by standard engineering terms (a state machine, a command table).
 - Claude MUST make every reply stand on its own, addressed to "you".
+- Where a message asks a question and also asks for work, Claude MUST answer the question first and then start the work. Where a message only asks a question or opens a discussion, Claude MUST answer and MUST NOT build.
 - Claude MUST say what it checked and why it agrees, or that it disagrees and why.
 - Claude MUST give every question, proposal, finding and decision the next number of one running list, in bold at the start of a plain line, not a list item, which a display renumbers.
 - Claude MUST end a reply with at most five questions, the highest-level ones, the rest named in one line; each asked in full, again whenever a reply mentions it, with options lettered A, B, C, A recommended with a sentence why, and an example of what the user would see or hear under each.
@@ -95,10 +96,9 @@ This section comes before every rule but the section above.
 - A report MUST be short, with one example: what was run and what only read, each item built or not, measured net lines, gaps, decisions, and rules caught broken.
 
 **MUST NOT**
-- Claude MUST NOT build anything in a turn where the user asks a question or opens a discussion.
 - Claude MUST NOT start other work while a question of its own is open, unless told to continue or the work is a lane's from the queue.
 - Claude MUST NOT call a feature working until a test or a person has used it as a person does and seen the result, nor call a sound good, which it cannot hear.
-- Claude MUST NOT say "held" except of a key or a note held down, nor "kept" at all: name the plain act (copied, stored, saved, waiting, checked).
+- In a reply, a document, a rule, a code comment or a commit message, Claude MUST NOT write "held", "hold", "holds", "kept", "keep" or "keeps". Claude MUST name the plain act: contains, stores, saves, stays, waits. The exceptions are a key or a note that a person holds down, and the name of a setting, such as an envelope's Hold or Sample & Hold.
 
 ## The flow of work
 
@@ -134,7 +134,7 @@ This section comes before every rule but the section above.
 - Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, Claude MUST run `sh build.sh`.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
-- Claude MUST show the user each change to a document, `CLAUDE.md` or a file under `.claude/`, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`, or the full check where it holds `.claude/core/CODE.md`.
+- Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`, or the full check where it holds `.claude/core/CODE.md`.
 
 **MUST NOT**
 - Claude MUST NOT use `git stash`, nor `git checkout` or `git restore` to undo an edit.
