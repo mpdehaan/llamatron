@@ -21,9 +21,10 @@ The lists offer what the instrument has now. When you change or remove an
 envelope, a filter, the oscillators, the Amp, a modulator or an effect, a slot
 stays as long as the instrument still has everything the slot names. Change a
 Ladder filter to a Growl and a slot that moves `Filter / Cutoff` stays. Change
-Basic to Asheville and vibrato on `Osc (All) / Pitch` goes on. Change an Organ
-to a Drone and a slot that moves a drawbar is emptied. `Ctrl+Z` brings back the
-old part and its slots together.
+Basic to Asheville and vibrato on `Osc (All) / Pitch` goes on. Change a Drone to
+a Growl and a slot that moves `Osc / Drift` goes on, though the same Amount may
+move it more or less there. Change an Organ to a Drone and a slot that moves a
+drawbar is emptied. `Ctrl+Z` brings back the old part and its slots together.
 
 | To make | Set |
 | --- | --- |
@@ -83,7 +84,7 @@ either, only an accent's velocity.
 | `Osc (All) / Pitch`, `Osc (All) / Detune`, `Osc (All) / Fine` | The pitch of every oscillator, except on drums and kits. Detune moves up to a half step and Fine up to a tenth of one. |
 | `Osc (All) / Pulse Width` | The pulse's width, on Basic, SID and Asheville |
 | `Osc 1 / Pitch`, `Osc 2 / Detune` and so on | One oscillator. See [One Oscillator](#one-oscillator). |
-| `Osc / Freq`, `Osc / Drift` and so on | A setting of the Oscillators tab. Each synth has its own. |
+| `Osc / Freq`, `Osc / Drift` and so on | A setting of the Oscillators tab. A slot goes on under another synth that lists the same name. |
 | `Osc / Interval` | The SID's second oscillator |
 | `Filter / Cutoff`, `Filter / Resonance` | The filter |
 | `Amp / Level` | Loudness |

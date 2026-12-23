@@ -93,7 +93,7 @@ pub(crate) static VIBRATO: Setting<ChoiceKind<Scanner>> =
 /// A drawbar of a place as the Mod Matrix offers it to move.
 const fn drawbar_offer(place: usize) -> DestinationOffer {
     DestinationOffer::new(
-        constants::DRAWBARS[place],
+        constants::MOVED_DRAWBARS[place],
         text::MSG_DRAWBAR_OFFERS[place],
         Destination::OfType(type_move::DRAWBARS[place]),
     )

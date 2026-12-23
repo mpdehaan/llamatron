@@ -3,12 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Mod Matrix's tests.
 
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting::Wording;
 
 use super::*;
 use crate::constants::spec;
+use crate::synth::oscillators;
 use crate::synth::sound::list_item::SoundListItem;
-use crate::synth::sound::SynthSound;
+use crate::synth::sound::{SynthSound, SynthSoundKind};
 use crate::synth::testing::source_word;
 
 /// A Unipolar route moves its destination from 0 to the amount, a Bipolar one from minus it to plus it: an LFO at its
@@ -59,19 +62,25 @@ fn every_route_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_i
     assert!(amount.value().store(&mut route, &PlainValue::Whole(MOST_AMOUNT + 1)).is_err());
 }
 
-/// Every offer under a word has the same name as every other under it.
-fn same<What>(offers: &[offered::Offered<What>]) {
-    for offer in offers {
-        for other in offers.iter().filter(|other| other.word == offer.word) {
-            assert_eq!(other.name, offer.name, "{}", offer.word);
+/// Two offers have one word where they have one name, and only there.
+fn hold_one_word_a_name<What>(offers: &[offered::Offered<What>]) {
+    for (place, offer) in offers.iter().enumerate() {
+        for other in &offers[..place] {
+            let (word, name) = (offer.word == other.word, offer.name == other.name);
+            assert_eq!(
+                word, name,
+                "{} {} and {} {}",
+                offer.word, offer.name, other.word, other.name
+            );
         }
     }
 }
 
-/// Wherever parts offer the matrix the same word, in every slot and block, they offer it by the same name, so that a
-/// route reads the same after a part's type is changed, and no source shares a destination's word.
+/// Wherever parts offer the matrix something under one name, in every slot and block, they offer it by one word, and
+/// under two names by two, so that a route goes on after a part's type is changed to another that shows what it names;
+/// and no source shares a destination's word.
 #[test]
-fn every_offered_word_has_one_name_wherever_it_is_offered() {
+fn every_offered_name_has_one_word_wherever_it_is_offered() {
     let mut sources: Vec<offered::Offered<Source>> = Vec::new();
     let mut destinations: Vec<offered::Offered<Destination>> = Vec::new();
     for (offers, at) in offered::offers_in_place() {
@@ -79,9 +88,46 @@ fn every_offered_word_has_one_name_wherever_it_is_offered() {
         sources.extend(spelled.sources);
         destinations.extend(spelled.destinations);
     }
-    same(&sources);
-    same(&destinations);
+    hold_one_word_a_name(&sources);
+    hold_one_word_a_name(&destinations);
     assert!(sources.iter().all(|source| destinations.iter().all(|each| each.word != source.word)));
+}
+
+/// No word of what a route moves holds a synth's name.
+#[test]
+fn no_destinations_word_holds_a_synths_name() {
+    for offer in &offered::offered().destinations {
+        for synth in oscillators::REGISTRY {
+            assert!(!offer.word.contains(synth.name), "{} holds {}", offer.word, synth.name);
+        }
+    }
+}
+
+/// A route that names what it moves by a word that sets made before stored is read as one that names it by the word
+/// stored now, with the rest of the route as it was; each such word still names something its synth offers.
+#[test]
+fn a_route_by_an_old_word_is_read_with_the_word_of_now() {
+    for (old, now) in renamed::RENAMED {
+        let synth = oscillators::REGISTRY.iter().find(|synth| old.starts_with(synth.name));
+        let synth = synth.expect("the old word starts with its synth's name");
+        let route = |word: &str| {
+            Data::map_of(vec![
+                (spec::SOURCE, Data::text(spec::VELOCITY)),
+                (spec::DESTINATION, Data::text(word)),
+                (spec::AMOUNT, Data::whole(MOST_AMOUNT)),
+            ])
+        };
+        let of_synth = Data::map_of(vec![(spec::TYPE, Data::text(synth.name))]);
+        let data = Data::map_of(vec![
+            (spec::OSCILLATORS, of_synth),
+            (spec::MATRIX, Data::List(vec![route(old)])),
+        ]);
+        let sound = SynthSound::from_data(&data);
+        assert_eq!(sound.items(spec::MATRIX), [route(now)], "{old}");
+        let wording = Wording { name: spec::MATRIX, text: None };
+        let nearest = SynthSoundKind.taken(&wording, &data).err().and_then(|error| error.nearest);
+        assert_eq!(nearest, Some(sound.to_data()), "{old} is stored by the word of now");
+    }
 }
 
 /// A route naming any offered source reads what is offered, and one naming any offered destination moves it: through

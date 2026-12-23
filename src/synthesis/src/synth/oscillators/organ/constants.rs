@@ -18,6 +18,18 @@ pub const DRAWBARS: [&str; super::DRAWBAR_COUNT] = [
     "organ_drawbar_1_1_3",
     "organ_drawbar_1",
 ];
+/// The same drawbars as a Mod Matrix route names them.
+pub const MOVED_DRAWBARS: [&str; super::DRAWBAR_COUNT] = [
+    "drawbar_16",
+    "drawbar_5_1_3",
+    "drawbar_8",
+    "drawbar_4",
+    "drawbar_2_2_3",
+    "drawbar_2",
+    "drawbar_1_3_5",
+    "drawbar_1_1_3",
+    "drawbar_1",
+];
 pub const PERCUSSION: &str = "organ_percussion";
 pub const HARMONIC: &str = "organ_harmonic";
 pub const DECAY: &str = "organ_decay";

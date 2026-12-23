@@ -419,10 +419,12 @@ fn no_picker_of_a_route_shows_a_name_twice() {
 }
 
 /// A type whose oscillators are tuned one by one, with nothing in it that lets one oscillator be heard in the other's
-/// sound, and the settings that silence its Osc 1 and its Osc 2.
+/// sound, the choices that set its further voices on pitches of their own, and the settings that silence its Osc 1 and
+/// its Osc 2.
 struct TunedAlone {
     kind: &'static str,
     apart: &'static [(&'static str, i128)],
+    further: &'static [(&'static str, &'static str)],
     silent: [&'static [(&'static str, i128)]; PAIR],
 }
 
@@ -435,6 +437,7 @@ const TUNED_ALONE: [TunedAlone; 3] = [
     TunedAlone {
         kind: spec::ASHEVILLE,
         apart: &[(spec::DRIFT, 0), (spec::OSC3_MIX, 0)],
+        further: &[],
         silent: [&[(spec::OSC1_MIX, 0)], &[(spec::OSC2_MIX, 0)]],
     },
     TunedAlone {
@@ -447,11 +450,14 @@ const TUNED_ALONE: [TunedAlone; 3] = [
             (drone::SUB, 0),
             (drone::VOICES, SIX_VOICES),
         ],
+        // In Unison Detune also spreads the further voices, Osc 1's among them.
+        further: &[(drone::TUNING, drone::OCTAVES)],
         silent: [&[(drone::BALANCE, OSC2_ALONE)], &[(drone::BALANCE, OSC1_ALONE)]],
     },
     TunedAlone {
         kind: growl::NAME,
         apart: &[(growl::DRIFT, 0), (growl::NOISE, 0), (growl::FM, 0)],
+        further: &[],
         silent: [&[(growl::LEVEL1, 0)], &[(growl::LEVEL2, 0)]],
     },
 ];
@@ -461,7 +467,8 @@ impl TunedAlone {
     fn heard_alone(&self, oscillator: usize) -> Data {
         let own = self.apart.iter().chain(self.silent[1 - oscillator]);
         let own = own.map(|(setting, value)| (*setting, whole(*value)));
-        let typed = [(spec::TYPE, text(self.kind))].into_iter().chain(own);
+        let further = self.further.iter().map(|(setting, choice)| (*setting, text(choice)));
+        let typed = [(spec::TYPE, text(self.kind))].into_iter().chain(own).chain(further);
         with_setting(OSCILLATORS, sound(&typed.collect::<Vec<_>>()))
     }
 

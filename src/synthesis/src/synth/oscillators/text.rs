@@ -55,3 +55,5 @@ pub(crate) const MSG_OSC2_FINE_OFFER: &str = "Osc 2 / Fine";
 /// What moves a setting of the whole type.
 pub(crate) const MSG_GRAIN_OFFER: &str = "Osc / Grain";
 pub(crate) const MSG_SPREAD_OFFER: &str = "Osc / Spread";
+pub(crate) const MSG_SUB_OFFER: &str = "Osc / Sub";
+pub(crate) const MSG_DRIFT_OFFER: &str = "Osc / Drift";

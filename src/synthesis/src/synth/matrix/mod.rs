@@ -6,6 +6,7 @@
 //! that its slots stay free. Empty slots and those of no amount are left out when it is compiled.
 
 pub mod offered;
+pub(crate) mod renamed;
 pub mod route_context;
 pub mod settings;
 pub(crate) mod source_kind;

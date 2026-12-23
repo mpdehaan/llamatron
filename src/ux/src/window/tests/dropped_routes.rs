@@ -199,6 +199,25 @@ fn a_route_to_osc_2s_detune_goes_on_under_growl_which_lists_it_once() {
     assert_eq!(listed.iter().filter(|name| *name == detune).count(), 1, "{listed:?}");
 }
 
+/// A route goes on from one type of oscillators to every other that shows the name of what it moves, and back.
+#[test]
+fn a_route_goes_on_under_other_oscillators_that_show_the_name_it_moves() {
+    let shown_by_both = [
+        (ULTRASAWRUS, DRONE, "Osc / Spread"),
+        (ULTRASAWRUS, DRONE, "Osc / Sub"),
+        (DRONE, GROWL, "Osc / Drift"),
+        (BASIC, GROWL, "Osc 1 / Level"),
+        (DRONE, GROWL, "Osc 2 / Detune"),
+    ];
+    for (first, second, moves) in shown_by_both {
+        for (before, after) in [(first, second), (second, first)] {
+            let mut reader = with_route(before, (MOD_1_CHOICE, moves));
+            choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), after);
+            assert_eq!(routes(&mut reader), [shown(MOD_1, moves)], "from {before} to {after}");
+        }
+    }
+}
+
 /// The pickers list all of the oscillators together right before Osc 1: Osc (All), then Osc 1, Osc 2 and Osc 3 to read,
 /// and Osc (All) / Detune, Fine, Pitch and Pulse Width before Osc 1 / Detune to move.
 #[test]

@@ -109,14 +109,11 @@ pub(super) fn vias(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledCho
     around.sources(&route.get(&VIA), &SOURCES_ONLY)
 }
 
-/// The destinations a route offers, by name: none, the one it holds and those the sound's parts offer, but any
-/// named as the one it holds is, so that no name stands twice.
+/// The destinations a route offers, by name: none, the one it holds and those the sound's parts offer.
 pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledChoice> {
     let current = route.get(&DESTINATION);
-    let held = lookup(destination_names(), &current);
-    let offered = |(word, name): &&(&str, &str)| {
-        let is_listed = around.offers.has_destination(word) && Some(name) != held;
-        [spec::NONE, current].contains(word) || is_listed
+    let offered = |(word, _): &&(&str, &str)| {
+        [spec::NONE, current].contains(word) || around.offers.has_destination(word)
     };
     let listed = destination_names().iter().filter(offered);
     by_name(listed.map(|(word, name)| around.choice(word, name)).collect())

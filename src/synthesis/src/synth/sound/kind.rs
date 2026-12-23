@@ -63,7 +63,7 @@ impl ValueKind for SoundPartKind {
 
 /// A built-in synth's whole sound: settings by name, whose kit, where it has one, lists a voice for every slot, and
 /// whose Mod Matrix names only what its parts offer. A shorter list, or a route that names something else, is refused,
-/// with the sound its kit fills and without the route as its nearest.
+/// its nearest the sound with its kit filled, a route by an older word under the word stored now, and any other left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SynthSoundKind;
 
@@ -95,7 +95,7 @@ impl ValueKind for SynthSoundKind {
             named(errors::ERR_KIT_VOICES_SHORT, &words)
         });
         let absent_part =
-            || sound.has_dropped_routes_of(data).then(|| errors::ERR_ROUTE_TO_ABSENT_PART.into());
+            || sound.has_other_routes_than(data).then(|| errors::ERR_ROUTE_TO_ABSENT_PART.into());
         let Some(message) = short_kit.or_else(absent_part) else {
             return Ok(sound);
         };

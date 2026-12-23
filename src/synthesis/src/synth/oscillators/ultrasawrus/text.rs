@@ -29,7 +29,6 @@ pub(crate) static MSG_CHORUS_NAMES: &[(&str, &str)] =
 /// What the type offers the Mod Matrix to move, as its Moves picker names it.
 pub(crate) const MSG_OCTAVE_UP_OFFER: &str = "Osc / Octave up";
 pub(crate) const MSG_OCTAVE_DOWN_OFFER: &str = "Osc / Octave down";
-pub(crate) const MSG_SUB_OFFER: &str = "Osc / Sub";
 pub(crate) const MSG_DRIVE_OFFER: &str = "Osc / Drive";
 
 /// The presets' names.

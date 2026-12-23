@@ -1,0 +1,24 @@
+# llamatron: a set whose bass writes six Mod Matrix routes on a Drone, each naming what it moves by the word stored
+# before: it opens with all six, and is saved with the words stored now.
+version: 1.1.24
+step_size: 1/16
+
+songs:
+  - name: song
+    tracks:
+      - id: 1
+        name: bass
+        instrument:
+          sound_engine: built_in
+          sound:
+            oscillators: { type: drone }
+            lfos: [{ "on": true }]
+            matrix:
+              - { source: lfo1, via: none, destination: drone_shape1, amount: 30 }
+              - { source: lfo1, via: none, destination: drone_detune, amount: 20 }
+              - { source: lfo1, via: none, destination: drone_rasp, amount: 10 }
+              - { source: lfo1, via: none, destination: drone_sub_level, amount: 10 }
+              - { source: lfo1, via: none, destination: drone_spread, amount: 10 }
+              - { source: lfo1, via: none, destination: drone_drift, amount: 10 }
+
+    scenes: []

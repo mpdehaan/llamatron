@@ -18,8 +18,8 @@ use llamatron_core::editing::setting::Setting;
 use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -74,7 +74,7 @@ pub(crate) static ULTRASAWRUS: Part = Part {
             ),
             DestinationOffer::new(
                 spec::SUB,
-                text::MSG_SUB_OFFER,
+                shared::MSG_SUB_OFFER,
                 Destination::OfType(type_move::SUB),
             ),
             DestinationOffer::new(

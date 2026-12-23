@@ -29,11 +29,14 @@ use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_strings::messages;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{
     CUTOFF, DESTINATION, GRAIN, KIT_VOICES, MATRIX, OSCILLATORS, RESONANCE,
 };
-use llamatron_synthesis::synth::oscillators::organ::constants::DRAWBARS;
+use llamatron_synthesis::synth::matrix::offered::destination_names;
+use llamatron_synthesis::synth::oscillators::drone::constants as drone;
+use llamatron_synthesis::synth::oscillators::organ::constants::MOVED_DRAWBARS;
 use llamatron_synthesis::synth::oscillators::{grain, kit};
 use llamatron_tests::{set_path, set_text, test_names, track_id, with_replaced};
 
@@ -44,6 +47,15 @@ const WRITTEN_VELOCITIES: [i64; 2] = [90, 80];
 const PATTERN_STEPS: i64 = 4;
 /// The Density the Shapes generator of shape_over_no_length.yml starts at.
 const DENSITY_START: i64 = 20;
+/// What routes_by_old_words.yml writes for what its bass's routes move, by lane, and the name shown for it.
+const OLD_WORDS: [(&str, &str); 6] = [
+    (drone::SHAPE1, "Osc 1 / Shape"),
+    (drone::DETUNE, "Osc 2 / Detune"),
+    (drone::RASP, "Osc / Rasp"),
+    (drone::SUB, "Osc / Sub"),
+    (drone::SPREAD, "Osc / Spread"),
+    (drone::DRIFT, "Osc / Drift"),
+];
 
 /// The set a file of `data/opening/` holds, opened.
 fn opened(file: &str) -> Setlist {
@@ -420,29 +432,56 @@ fn moved_by_bass(setlist: &Setlist) -> Vec<Option<String>> {
     routes.unwrap_or_default().iter().map(moved).collect()
 }
 
+/// A set of `data/opening/` opened from a file of its own and saved to it: the settings its bass's Mod Matrix moves as
+/// it opens, and its text before and after it is saved.
+struct SavedRoutes {
+    moved: Vec<Option<String>>,
+    written: String,
+    saved: String,
+}
+
+/// A set of `data/opening/` opened and saved, opening it having changed neither its file nor anything to save.
+fn saved_routes(file: &str) -> SavedRoutes {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
+    std::fs::create_dir_all(&folder).expect("the tests' folder is made");
+    let path = folder.join(file);
+    let written = set_text(&format!("opening/{file}"));
+    std::fs::write(&path, &written).expect("the set is written");
+    let on_disk = || std::fs::read_to_string(&path).expect("the set is there");
+
+    let mut opened = Document::open(&path).expect("the set opens");
+    let moved = moved_by_bass(opened.setlist());
+    assert!(!opened.is_dirty(), "opening it changes nothing to save");
+    assert_eq!(on_disk(), written);
+    opened.save(&path).expect("the set saves");
+    SavedRoutes { moved, written, saved: on_disk() }
+}
+
+/// A set whose routes name what they move by the words stored before opens with every route, and is saved with the words
+/// stored now.
+#[test]
+fn a_set_with_the_old_words_of_what_its_routes_move_opens_with_them_and_is_saved_with_the_new() {
+    let SavedRoutes { moved, written, saved } = saved_routes("routes_by_old_words.yml");
+    let shown = |word: &Option<String>| lookup(destination_names(), &word.as_deref()?).copied();
+    let names: Vec<Option<&str>> = moved.iter().map(shown).collect();
+    assert_eq!(names, OLD_WORDS.map(|(_, name)| Some(name)));
+    for (old, _) in OLD_WORDS {
+        assert!(written.contains(old) && !saved.contains(old), "{old} in {saved}");
+    }
+    assert_eq!(moved_by_bass(&Setlist::read_text(&saved).expect("the set opens again")), moved);
+}
+
 /// A set whose Mod Matrix names parts its instrument has not, an Organ's drawbar and an envelope that is off as a Via,
 /// or what nothing in the program has, opens without those routes, the one between them staying in its lane; its file is
 /// as it was and nothing counts as changed until the set is saved, which writes it without them.
 #[test]
 fn a_set_with_routes_to_absent_parts_opens_without_them_and_its_file_changes_only_when_saved() {
-    let file = "opening/routes_to_absent_parts.yml";
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
-    std::fs::create_dir_all(&folder).expect("the tests' folder is made");
-    let path = folder.join("routes_to_absent_parts.yml");
-    let written = set_text(file);
-    std::fs::write(&path, &written).expect("the set is written");
-    let on_disk = || std::fs::read_to_string(&path).expect("the set is there");
     let present = [None, Some(CUTOFF.to_string())];
-
-    let mut opened = Document::open(&path).expect("the set opens");
-    assert_eq!(moved_by_bass(opened.setlist()), present);
-    assert!(!opened.is_dirty(), "opening it changes nothing to save");
-    assert_eq!(on_disk(), written);
-    opened.save(&path).expect("the set saves");
-    let saved = on_disk();
+    let SavedRoutes { moved, written, saved } = saved_routes("routes_to_absent_parts.yml");
+    assert_eq!(moved, present);
     // What no component of the program has, as where a later version took a setting away.
     let (no_such_setting, no_such_source) = ("no_such_setting", "no_such_source");
-    for gone in [DRAWBARS[0], RESONANCE, no_such_setting, no_such_source] {
+    for gone in [MOVED_DRAWBARS[0], RESONANCE, no_such_setting, no_such_source] {
         assert!(written.contains(gone) && !saved.contains(gone), "{gone} in {saved}");
     }
     assert_eq!(moved_by_bass(&Setlist::read_text(&saved).expect("the set opens again")), present);

@@ -5,6 +5,7 @@
 //! leave the matrix where the sound no longer holds what they name.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 
 use super::list_item::SoundListItem as _;
 use super::settings::MATRIX;
@@ -14,6 +15,7 @@ use crate::constants::spec;
 use crate::effects::EFFECT_BLOCKS;
 use crate::registry::Registered;
 use crate::synth::matrix::offered::{OfferPlace, OfferTable};
+use crate::synth::matrix::renamed::with_moves_renamed;
 use crate::synth::matrix::settings::MatrixRoute;
 use crate::synth::matrix::{ModMatrix, NOTE_OFFERS};
 use crate::synth::modulators::LFO_COUNT;
@@ -78,6 +80,17 @@ impl SynthSound {
         ModMatrix::compiled(&self.items(spec::MATRIX), &self.offers_played())
     }
 
+    /// Gives each route that names what it moves by an older set file's word the word stored for it now.
+    pub(super) fn rename_moves(&mut self) {
+        let Some(routes) = self.settings.written(&MATRIX) else {
+            return;
+        };
+        let renamed = with_moves_renamed(routes);
+        if renamed != *routes {
+            self.put(&MATRIX, Some(renamed));
+        }
+    }
+
     /// Takes each route that names what no part of the sound offers, whatever that part's settings, out of its lane,
     /// the other routes staying in theirs.
     pub(super) fn drop_unoffered_routes(&mut self) {
@@ -96,8 +109,9 @@ impl SynthSound {
         self.set_items(spec::MATRIX, routes);
     }
 
-    /// Whether some data writes a Mod Matrix route that the sound read from it has left out.
-    pub(super) fn has_dropped_routes_of(&self, data: &Data) -> bool {
+    /// Whether the sound holds the Mod Matrix's routes otherwise than the data it was read from writes them: one left
+    /// out, or one with the word stored now for an older one.
+    pub(super) fn has_other_routes_than(&self, data: &Data) -> bool {
         let written = data.get(spec::MATRIX).filter(|routes| !routes.is_null());
         written != self.settings.written(&MATRIX)
     }

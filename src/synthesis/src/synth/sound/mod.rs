@@ -71,7 +71,8 @@ pub struct SynthSound {
 
 impl SynthSound {
     /// The sound some data holds, a kit listing fewer voices than its slots filled with each missing slot's starting
-    /// voice, and a Mod Matrix route that names what no part of the sound has left out.
+    /// voice, a Mod Matrix route naming what it moves by an older word given the word stored now, and one that names
+    /// what no part of the sound has left out.
     pub fn from_data(data: &Data) -> SynthSound {
         let names = <SynthSound as HasLayout<SoundContext>>::names();
         let mut sound = SynthSound { settings: Settings::read(data, names.into_iter()) };
@@ -82,6 +83,7 @@ impl SynthSound {
             oscillators.set(KIT_VOICES, voices);
             sound.put(&OSCILLATORS, Some(oscillators));
         }
+        sound.rename_moves();
         sound.drop_unoffered_routes();
         sound
     }

@@ -17,7 +17,7 @@ songs:
             filter: { type: ladder }
             lfos: [{ "on": true }]
             matrix:
-              - { source: lfo1, via: none, destination: organ_drawbar_16, amount: 30 }
+              - { source: lfo1, via: none, destination: drawbar_16, amount: 30 }
               - { source: lfo1, via: none, destination: cutoff, amount: 20 }
               - { source: lfo1, via: env2, destination: resonance, amount: 10 }
               - { source: lfo1, via: none, destination: no_such_setting, amount: 10 }

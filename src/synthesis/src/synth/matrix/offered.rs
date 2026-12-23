@@ -63,12 +63,6 @@ impl DestinationOffer {
         DestinationOffer { offered_by: Some(offered_by), ..self }
     }
 
-    /// The offer, played by a route that names it, as one made under another type does, and left out of the pickers,
-    /// where the type lists another offer of its name.
-    pub(crate) const fn unlisted(self) -> DestinationOffer {
-        self.offered_when(|_| false)
-    }
-
     fn is_offered_by(&self, part: &Data) -> bool {
         self.offered_by.is_none_or(|offered_by| offered_by(part))
     }
