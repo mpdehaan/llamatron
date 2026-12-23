@@ -50,8 +50,8 @@ The play button of a scene or a clip shows whether it plays.
 | Dark triangle | Stopped |
 | Green square | Playing |
 | Green square, with `↻` on the scene or the clip | Looping, after `L` |
-| Orange triangle, blinking | Waiting to start |
-| Orange square, blinking | Waiting to stop |
+| Green triangle, blinking | Waiting to start |
+| Amber square, blinking | Waiting to stop |
 
 A track's light shows whether the track is heard.
 
@@ -63,10 +63,11 @@ A track's light shows whether the track is heard.
 | Blue | The track is soloed |
 
 A bright outline lights the playing scene's name and each playing clip until
-they stop. A bar along the foot of the scene's name fills as the scene plays.
-On each playing clip, a line sweeps across the picture once for each time the
-pattern plays. A clip that repeats 2 to 16 times shows a box for each repeat
-under its picture, filled as that repeat starts.
+they stop. A glowing line sweeps across the playing scene's name from left to
+right, showing how far through it the music is, as on the piano roll. On each
+playing clip, the line sweeps across the picture once for each time the clip
+plays. A clip that repeats 2 to 16 times shows a box for each repeat under its
+picture, filled as that repeat starts.
 
 ## Adding Tracks and Scenes
 

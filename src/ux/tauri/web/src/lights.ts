@@ -6,7 +6,8 @@
 // where they may have been drawn again, writing only what changed since the last frame; and it moves each play head to where the
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
 // pattern's to the dot across its drawing; on Arrange, by the share of a scene or a clip its light's reading says has
-// played, a scene's bar, the line across a clip once a pass, and a clip's box a pass, written once a pass. Where the
+// played, the line across a scene's header, the line across a clip once a pass, and a clip's box a pass, written once
+// a pass. Where the
 // report says the drawing scrolled to follow the play head, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
 import { CLOCK } from './classNames';
@@ -27,8 +28,8 @@ const LIGHT_ATTRIBUTE = 'data-light';
 let isRunning = false;
 /** Whether what was drawn since the table was made may have drawn the lights again. */
 let isTableOld = true;
-/** A part of a box on Arrange that shows how much of it has played: its element, the passes it plays, none counted
- * where there are 0, and whether it is the passes' boxes, with how many it last filled. */
+/** A part of a box on Arrange that shows how much of it has played: its element, the passes it plays, and whether it
+ * is the passes' boxes, with how many it last filled. */
 interface UiPlayedPart {
   element: HTMLElement;
   passes: number;
@@ -66,7 +67,7 @@ function findLights(): void {
   elements = byLight(LIGHT_ATTRIBUTE);
   const part = (element: HTMLElement): UiPlayedPart => ({
     element,
-    passes: Number(element.getAttribute(PASSES_ATTRIBUTE) ?? 0),
+    passes: Number(element.getAttribute(PASSES_ATTRIBUTE)),
     isPasses: element.classList.contains(PASSES_CLASS),
     filled: null,
   });
@@ -93,7 +94,7 @@ function movePlayHead(line: HTMLElement, token: string, place: number | null): v
  * the one that plays, written only as another begins; its line where the pass that plays is. */
 function showPlayed(part: UiPlayedPart, share: number | null): void {
   if (!part.isPasses) {
-    const inPass = share === null || part.passes === 0 ? share : (share * part.passes) % 1;
+    const inPass = share === null ? null : (share * part.passes) % 1;
     movePlayHead(part.element, PLAY_HEAD_SHARE_TOKEN, inPass);
     return;
   }

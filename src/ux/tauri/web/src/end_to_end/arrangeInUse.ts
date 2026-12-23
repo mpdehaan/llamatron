@@ -6,7 +6,7 @@
 import { lastAnswer } from '../bridge';
 import { CURSOR } from '../classNames';
 import { CLIP_PICTURE } from '../widgets/ClipPicture';
-import { PASSED_TOKEN, PASSES_CLASS } from '../widgets/PlayHead';
+import { BOX_PLAY_HEAD_CLASS, PASSED_TOKEN, PASSES_CLASS } from '../widgets/PlayHead';
 import { pointer, pressAll } from './inputs';
 import { shownGlass } from './layoutRules';
 import { middle, painted } from './reading';
@@ -23,16 +23,42 @@ function stateOf(box: Element): string | null {
   return light?.dataset.state ?? null;
 }
 
-/** Each box of Arrange's grid a drop can land on: its target, its light's state, its name, whether the cursor is on it
- * or a half of it, whether its sweep shows, how many of its passes' boxes are filled, and whether it draws a picture. */
+/** The colors a play button's sign may take besides the ink's, those of the lights, by their names in the tests. */
+const SIGN_COLORS = [
+  ['Green', '--green-lit'],
+  ['Amber', '--amber-dark'],
+] as const;
+
+/** The light whose color a play button's sign is in, none where it is in the ink or the box has no button. */
+function signColor(box: Element): string | null {
+  const sign = box.querySelector('.play-sign');
+  if (!sign) {
+    return null;
+  }
+  const color = getComputedStyle(sign).color;
+  const probe = box.ownerDocument.createElement('i');
+  box.append(probe);
+  const isShown = (token: string) => {
+    probe.style.color = `var(${token})`;
+    return getComputedStyle(probe).color === color;
+  };
+  const found = SIGN_COLORS.find(([, token]) => isShown(token));
+  probe.remove();
+  return found?.[0] ?? null;
+}
+
+/** Each box of Arrange's grid a drop can land on: its target, its light's state, its name, the light whose color its
+ * play sign is in, whether the cursor is on it or a half of it, whether its play head shows, how many of its passes'
+ * boxes are filled, and whether it draws a picture. */
 export function boxesShown(): object[] {
   const boxes = [...(shownGlass()?.querySelectorAll<HTMLElement>(`${GRID} > [data-target]`) ?? [])];
   return boxes.map((box) => ({
     target: Number(box.dataset.target),
     state: stateOf(box),
     name: box.querySelector('.name')?.textContent ?? null,
+    sign: signColor(box),
     has_cursor: box.classList.contains(CURSOR) || box.querySelector(`.${CURSOR}`) !== null,
-    is_swept: box.querySelector('.clip-sweep[data-shown]') !== null,
+    is_swept: box.querySelector(`.${BOX_PLAY_HEAD_CLASS}[data-shown]`) !== null,
     passed: Number(box.querySelector<HTMLElement>(`.${PASSES_CLASS}`)?.style.getPropertyValue(PASSED_TOKEN) ?? 0),
     has_picture: box.querySelector(`.${CLIP_PICTURE}`) !== null,
   }));

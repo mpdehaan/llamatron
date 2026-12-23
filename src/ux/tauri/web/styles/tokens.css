@@ -82,6 +82,8 @@
   --heading-weight: 700;
   --heading-spacing: 0.14em;
   --heading-ink: #f1f3f5;
+  /* What the label type's space, narrow of itself, is widened by, so that "2 5" cannot be read as "25". */
+  --label-word-spacing: 0.2em;
   /* The words of the two strips of glass, the path over the page with the status at its right end, and the sidebar's
      heading. */
   --caption-size: 15px;
@@ -104,7 +106,7 @@
   --tab-padding: calc(12px * var(--glass-scale));
   --tab-gap: calc(9px * var(--glass-scale));
   /* How much of a tab's height its upper left corner is cut by. */
-  --tab-cut: calc(var(--tab-line) * 0.1);
+  --tab-cut: calc(var(--tab-line) * 0.3);
   --tab-group-gap: calc(14px * var(--glass-scale));
   --foot-button-size: 14px;
   --foot-button-line: 35px;
@@ -167,7 +169,7 @@
   --row-rule: var(--hairline) solid color-mix(in srgb, var(--glass-ink) 16%, transparent);
   --heading-tint: color-mix(in srgb, var(--glass-ink) 9%, transparent);
   --strip-tint: color-mix(in srgb, var(--glass-ink) 6%, transparent);
-  --off-ink: color-mix(in srgb, var(--glass-ink) 40%, transparent);
+  --off-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   --glass-corner: 6px;
   --glass-padding: 18px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);
@@ -185,9 +187,10 @@
   --column-rule: var(--hairline) solid var(--glass-ink);
   /* The margin of the glass each side of a page, where the chevrons of a row of tabs or of boxes are, and the gap a
      chevron leaves in it to the row and to the glass's edge. */
-  --chevron-margin: 26px;
+  --chevron-margin: 24px;
   --chevron-gap: 3px;
   --mark-size: 0.4em;
+  --picker-mark-size: var(--mark-size);
   --chevron-stroke: 2px;
   /* A gauge: each segment with the gap after it a whole number of pixels, so that every one is as wide as the next. */
   --gauge-pitch: round(down, calc(var(--gauge-width) / var(--gauge-segments)), 1px);
@@ -203,7 +206,8 @@
   --table-part-gap: calc(var(--table-gap) + 5 * var(--glass-cell));
   /* A status light, its glow, and the calm rate a queued light blinks at; blue only for soloed, and for a name not
      saved. */
-  --light-size: 1ch;
+  --light-size: calc(8px * var(--glass-scale));
+  --muted-light-size: calc(14px * var(--glass-scale));
   --light-glow: 0 0 4px;
   --blink-time: 1s;
   --blue-solo: #5aa8ff;
@@ -232,26 +236,17 @@
   --arrange-word-size: calc(15px * var(--glass-scale));
   --arrange-icon-size: calc(18px * var(--glass-scale));
   --arrange-gear-size: calc(22px * var(--glass-scale));
-  /* The sign of a play button: a triangle as tall as wide a square; its light, its glow, and its color while it waits
-     to start or to stop. */
+  /* The sign of a play button: a triangle as tall as wide, or a square. */
   --play-sign-size: calc(20px * var(--glass-scale));
-  --play-lit: #14e414;
-  --play-lit-glow: 0 0 10px 3px #46ff46;
-  --play-waits: #ff7a00;
-  /* What a box shows as it plays: a plain bright line round it and one glow, drawn once; the line that sweeps across a
-     clip; the boxes of its passes and the bar at a scene's foot. */
+  /* What a box shows as it plays: a plain bright line round it and one glow, drawn once; and the boxes of a clip's
+     passes. */
   --playing-outline: 0 0 0 2.5px color-mix(in srgb, white 92%, var(--glass-backlight));
   --playing-glow: 0 0 13px 5px color-mix(in srgb, white 88%, var(--glass-backlight));
-  --sweep-width: 3px;
-  --sweep-glow: 0 0 8px 2px color-mix(in srgb, white 88%, var(--glass-backlight));
   --passes-height: 6px;
   --passes-gap: 3px;
-  --scene-bar-height: 7px;
-  --looping-fill: #0f7a0f;
-  /* The tint of the ink Arrange's words and its clips' notes take. */
-  --arrange-soft-ink: color-mix(in srgb, var(--glass-ink) 75%, var(--glass-backlight));
-  /* A clip's picture: the most room a row of it takes, a melody's, a lone sound's and a kit's; and its steps that are
-     not struck, a beat's first the darker. */
+  /* A clip's picture: the tint of its notes and strikes, lighter than its words and signs; the most room a row of it
+     takes, a melody's, a lone sound's and a kit's; and its steps that are not struck, a beat's first the darker. */
+  --picture-ink: color-mix(in srgb, var(--glass-ink) 60%, var(--glass-backlight));
   --picture-note-row: calc(9px * var(--glass-scale));
   --picture-lone-row: calc(26px * var(--glass-scale));
   --picture-strike-row: calc(16px * var(--glass-scale));
@@ -334,6 +329,7 @@
   /* The path's names, larger than the sidebar's heading, and the words before them. */
   --path-size: 18px;
   --path-label-size: 14px;
+  --path-label-spacing: 0.1em;
   /* What a text of the strip is cut to at the least: the status to about 16 characters, a part of the path to the
      beginning of its words and of its name, which is still clicked; and how a text that takes the room left before
      another grows, so many times as fast that the other grows only once it is whole. */
@@ -356,7 +352,7 @@
   --artwork-shade: color-mix(in srgb, var(--glass-ink) 11%, var(--glass-backlight));
   --sidebar-artwork-size: calc(var(--sidebar-width) / 2);
   --sidebar-artwork-room: calc(var(--gap) * 2 * 1.2);
-  --page-artwork-width: calc(var(--glass-line) * 10);
+  --page-artwork-width: calc(round(calc(24px * var(--glass-scale)), 1px) * 10);
   --page-artwork-rise: calc(var(--page-artwork-width) * 10 / 300);
   --artwork-label-size: calc(var(--page-artwork-width) * 43 / 300);
   --artwork-label-inset: calc(var(--page-artwork-width) * 12 / 300);
@@ -425,6 +421,7 @@
   --font-glass: var(--font-numbers);
   --glass-advance: var(--number-advance);
   --glass-size: calc(16px * var(--glass-scale));
+  --picker-mark-size: 0.75em;
 }
 
 .glass-stack,
@@ -444,7 +441,7 @@
     --tab-padding: calc(9px * var(--glass-scale));
     --tab-gap: calc(7px * var(--glass-scale));
     --tab-group-gap: calc(9px * var(--glass-scale));
-    --setting-line: round(calc(30px * var(--glass-scale)), 1px);
+    --setting-line: round(calc(29px * var(--glass-scale)), 1px);
     --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
     --page-legend-size: calc(14px * var(--glass-scale));
     --page-legend-gap: calc(14px * var(--glass-scale));

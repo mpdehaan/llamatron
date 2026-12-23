@@ -11,7 +11,7 @@
 // symbol, and its instrument's name and its kind's symbol. The upper-left corner is the gear that opens the song's
 // settings, the word SONG and the song's tempo, one place for the cursor; the top bar's Play plays the song. A name too
 // long for its box is cut with "…" and has the whole name for the mouse-over. While a scene or a clip plays its box
-// is lit, a line sweeps across the clip's picture, and a bar fills along the scene's foot. While a drag is under way,
+// is lit and a line sweeps across it, a clip's over its picture once a pass. While a drag is under way,
 // the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar is drawn along
 // the edge of the scene's row or the track's column it would land before or after, across the grid.
 import {
@@ -30,7 +30,7 @@ import { ICON_DRAWINGS, Icon } from '../icons';
 import { ClipPicture } from '../widgets/ClipPicture';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
-import { ClipPlayHead, SceneBar } from '../widgets/PlayHead';
+import { BoxPlayHead, ClipPasses } from '../widgets/PlayHead';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { AREA_END } from '../widgets/scrolling';
 
@@ -173,7 +173,8 @@ function Cell({
             <span class="marks">{clip.marks}</span>
           </span>
           {picture && <ClipPicture picture={picture} />}
-          <ClipPlayHead light={clip.light} passes={clip.passes} />
+          {clip.has_pass_boxes && <ClipPasses light={clip.light} passes={clip.passes} />}
+          <BoxPlayHead light={clip.light} passes={clip.passes} />
         </>
       ) : (
         <Plus text={addText} />
@@ -231,7 +232,10 @@ function LoopingMark({ text }: { text: string }) {
   return <span class="looping-mark">{text}</span>;
 }
 
-/** A scene's header: its play button, its number, its name over its length, and the bar at its foot. */
+/** How many times the line crosses a scene's header as the scene plays: once. */
+const SCENE_PASSES = 1;
+
+/** A scene's header: its play button, its number, and its name over its length. */
 function SceneHeader({
   header,
   hint,
@@ -252,7 +256,7 @@ function SceneHeader({
         <span class="length">{header.length_text}</span>
         <LoopingMark text={loopingMark} />
       </span>
-      <SceneBar light={header.light} />
+      <BoxPlayHead light={header.light} passes={SCENE_PASSES} />
     </div>
   );
 }

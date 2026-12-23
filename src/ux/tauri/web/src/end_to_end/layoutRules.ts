@@ -131,6 +131,7 @@ const RULE = {
   TabsDrawnAsTabs: 48,
   RemarksOverLegend: 49,
   ValuesWholeAcross: 50,
+  WordsApart: 51,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1555,14 +1556,36 @@ export function brokenRules(): string[] {
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
+    ...wordsApart(),
   ];
 }
 
+/** The least room added between two words in the label type, whose own space is narrow, as a share of its size. */
+const LEAST_WORD_SPACING = 0.15;
+
+/** Rule 50: wherever the label type is used, its words have room added between them, so that a name such as "lead 2 5"
+ * is never read as "lead 25". */
+function wordsApart(): string[] {
+  const inLabelType = all(document.body, '*')
+    .filter((element) =>
+      [...element.childNodes].some(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim().includes(' '),
+      ),
+    )
+    .filter(isInLabelType);
+  return lookedAt(RULE.WordsApart, inLabelType)
+    .filter((element) => {
+      const { wordSpacing, fontSize } = getComputedStyle(element);
+      return parseFloat(wordSpacing) < parseFloat(fontSize) * LEAST_WORD_SPACING;
+    })
+    .map((element) => `50: the words of "${element.textContent}" have no room added between them`);
+}
+
 /** How much of its height a tab's upper left corner is cut by. */
-const TAB_CUT = 0.1;
+const TAB_CUT = 0.3;
 
 /** Rule 48: one line runs under every row of tabs, a page's and a dialog's, from the row's left edge to its right,
- * across the gaps between its groups; and every tab's upper left corner is cut by a tenth of the tab's height. */
+ * across the gaps between its groups; and every tab's upper left corner is cut by its share of the tab's height. */
 function tabsDrawnAsTabs(): string[] {
   const rows = all(document.body, `.${TAB_ROW}`).filter((row) => row.getClientRects().length > 0);
   return rows.flatMap((row) => {
@@ -1575,7 +1598,7 @@ function tabsDrawnAsTabs(): string[] {
         const cut = getComputedStyle(tab, '::before');
         return ![cut.width, cut.height].every((side) => isOneEdge([parseFloat(side), tab.offsetHeight * TAB_CUT]));
       })
-      .map((tab) => `48: the corner of the tab ${tab.textContent} is not cut by a tenth of its height`);
+      .map((tab) => `48: the corner of the tab ${tab.textContent} is not cut by ${TAB_CUT} of its height`);
     return isLined ? uncut : ['48: no line runs under a whole row of tabs', ...uncut];
   });
 }

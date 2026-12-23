@@ -32,7 +32,7 @@ use crate::lights::UiLightId;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The passes a clip shows a box each for, more than one and no more than can be counted at a glance.
-const COUNTED_PASSES: RangeInclusive<i64> = 2..=16;
+const COUNTED_PASSES: RangeInclusive<u32> = 2..=16;
 
 /// The next number of each kind Arrange gives out: its places' and its lights'.
 #[derive(Default)]
@@ -97,11 +97,10 @@ fn tempo_text(song: &Song) -> String {
     named(marks::MSG_TEMPO_SHOWN, &[(fill::TEMPO, exact_text(song.get(&TEMPO)).as_str().into())])
 }
 
-/// How many passes a clip fills a box each for: its repeats, where it does not loop and they can be counted.
-fn counted_passes(clip: &ClipSlot) -> u32 {
-    let repeat = clip.get(&REPEAT);
-    let is_counted = !clip.get(&LOOP) && COUNTED_PASSES.contains(&repeat);
-    is_counted.then(|| u32::try_from(repeat).ok()).flatten().unwrap_or(0)
+/// How many times a clip plays through before it is done: its repeats, and once where it loops.
+fn passes(clip: &ClipSlot) -> u32 {
+    let repeat = if clip.get(&LOOP) { 1 } else { clip.get(&REPEAT) };
+    u32::try_from(repeat).unwrap_or(1)
 }
 
 /// The name of what a track plays through, its own instrument or another track's.
@@ -173,7 +172,8 @@ impl UiArrangedSong<'_> {
                     more_patterns: clip.more_patterns_text(),
                     marks: clip.marks(None),
                     picture: clip.first_pattern_name(),
-                    passes: counted_passes(clip),
+                    passes: passes(clip),
+                    has_pass_boxes: COUNTED_PASSES.contains(&passes(clip)),
                     play: numbers.target(),
                     light: numbers.light(),
                 });

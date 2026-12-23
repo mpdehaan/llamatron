@@ -55,12 +55,14 @@
   font-family: var(--font-labels);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
+  word-spacing: var(--label-word-spacing);
 }
 
 .board .silkscreen {
   font-family: var(--font-labels);
   font-weight: var(--board-silk-weight);
   letter-spacing: var(--label-spacing);
+  word-spacing: var(--label-word-spacing);
 }
 
 /* A light is lit while fewer lights than its place are out; the power light is the first. */

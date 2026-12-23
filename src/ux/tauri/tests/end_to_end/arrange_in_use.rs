@@ -35,10 +35,18 @@ pub(crate) struct UiBoxShown {
     pub(crate) target: UiTargetId,
     state: Option<UiLightState>,
     name: Option<String>,
+    sign: Option<UiSignColor>,
     has_cursor: bool,
     is_swept: bool,
     passed: u32,
     pub(crate) has_picture: bool,
+}
+
+/// The color a play button's sign is drawn in, by what it is for: the lights' green or their amber.
+#[derive(Deserialize, Debug, PartialEq, Clone, Copy)]
+enum UiSignColor {
+    Green,
+    Amber,
 }
 
 /// The boxes the page changed over some keys and frames, and how many elements the grid had before and after.
@@ -83,6 +91,18 @@ fn changed(tour: &mut UiTour, keys: &[&str], frames: u32) -> UiBoxesChanged {
 fn press_button(tour: &mut UiTour, command: Command) {
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint(command) });
     changed(tour, &[], FRAMES_TO_LIGHT);
+}
+
+/// The color of the sign of a play button in a state: green as it plays and as it waits to, amber as it waits to stop,
+/// none of the two while it is stopped.
+fn sign_color(state: Option<UiLightState>) -> Option<UiSignColor> {
+    match state? {
+        UiLightState::Playing | UiLightState::Looping | UiLightState::QueuedToStart => {
+            Some(UiSignColor::Green)
+        }
+        UiLightState::QueuedToStop => Some(UiSignColor::Amber),
+        _ => None,
+    }
 }
 
 /// Whether a light says that its box plays.
@@ -130,13 +150,14 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
     tour.click_place(first.header.play, SINGLE_CLICK);
     changed(tour, &[], FRAMES_TO_LIGHT);
     let header = box_at(tour, first.header.target);
-    tour.expect(is_playing(header.state), format!("the scene started shows {header:?}"));
+    let is_lit = is_playing(header.state) && header.is_swept;
+    tour.expect(is_lit, format!("the scene started shows {header:?}"));
     for cell in first.cells.iter().filter(|cell| cell.clip.is_some()) {
         let shown = box_at(tour, cell.target);
         let is_lit = is_playing(shown.state) && shown.is_swept && shown.has_picture;
         tour.expect(is_lit, format!("a clip of the scene started shows {shown:?}"));
-        let passes = cell.clip.as_ref().map_or(0, |clip| clip.passes);
-        tour.expect((shown.passed > 0) == (passes > 0), format!("{passes} passes: {shown:?}"));
+        let has_pass_boxes = cell.clip.as_ref().is_some_and(|clip| clip.has_pass_boxes);
+        tour.expect((shown.passed > 0) == has_pass_boxes, format!("boxes of passes: {shown:?}"));
     }
     for _ in 0..STRETCHES {
         // What is lit as a stretch starts and as it ends, a scene perhaps following another within it, and the tracks'
@@ -154,6 +175,13 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
     let waiting = box_at(tour, second.header.target);
     let is_waiting = waiting.state == Some(UiLightState::QueuedToStart);
     tour.expect(is_waiting || is_playing(waiting.state), format!("the next scene: {waiting:?}"));
+    // A track's header has a light alone, and no button.
+    let tracks: Vec<UiTargetId> = arrange.tracks().map(|track| track.upper.target).collect();
+    let has_sign = |shown: &UiBoxShown| shown.state.is_some() && !tracks.contains(&shown.target);
+    for shown in boxes(tour).into_iter().filter(has_sign) {
+        let is_its_color = shown.sign == sign_color(shown.state);
+        tour.expect(is_its_color, format!("a sign is in the color of no light: {shown:?}"));
+    }
     press_button(tour, Command::Stop);
     let lit = boxes(tour).into_iter().find(|shown| is_playing(shown.state) || shown.is_swept);
     tour.expect(lit.is_none(), format!("Stop leaves {lit:?}"));

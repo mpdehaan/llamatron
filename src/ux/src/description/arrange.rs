@@ -222,9 +222,10 @@ pub struct UiArrangeCell {
 }
 
 /// What a clip's cell shows: its name, the count of the patterns it plays after the one it is named by, which a long
-/// name leaves its room, its marks (how it repeats), the pattern whose picture it shows, how many passes it fills a box
-/// each for as it plays (none for a clip that loops, plays once, or repeats too often to count), the button that plays
-/// it, and its light, which that button shows as a scene's does.
+/// name leaves its room, its marks (how it repeats), the pattern whose picture it shows, how many times the clip plays
+/// through (once for a clip that loops, whose light starts again each time), whether it fills a box for each as it
+/// plays (not where it loops, plays once, or repeats too often to count), the button that plays it, and its light,
+/// which that button shows as a scene's does.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiClipSummary {
@@ -233,6 +234,7 @@ pub struct UiClipSummary {
     pub marks: String,
     pub picture: String,
     pub passes: u32,
+    pub has_pass_boxes: bool,
     pub play: UiTargetId,
     pub light: UiLightId,
 }

@@ -255,8 +255,9 @@ fn a_move_of_the_cursor_and_a_changed_setting_bring_no_picture() {
 
 #[test]
 fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_none() {
-    let passes =
-        |reader: &UiDescriptionReader| reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.passes);
+    let passes = |reader: &UiDescriptionReader| {
+        reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| (clip.passes, clip.has_pass_boxes))
+    };
     // The tests' clip loops, and its page shows its Repeat only once its Loop is off.
     let flip_loop = |reader: &mut UiDescriptionReader| {
         assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
@@ -270,10 +271,10 @@ fn a_clip_that_repeats_a_few_times_shows_a_box_for_each_pass_and_one_that_loops_
     assert!(reader.type_in_box(REPEATS_TYPED), "ENTER opens the Repeat's box");
     reader.press(Key::Enter);
     reader.press(Key::Escape);
-    assert_eq!(passes(&reader), Some(REPEATS));
+    assert_eq!(passes(&reader), Some((REPEATS, true)));
     flip_loop(&mut reader);
     reader.press(Key::Escape);
-    assert_eq!(passes(&reader), Some(0));
+    assert_eq!(passes(&reader), Some((1, false)));
 }
 
 /// A press marks what it is on before the pointer moves or lets go, so that a drag shows at once what it moves.

@@ -88,6 +88,7 @@ body {
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
+  word-spacing: var(--label-word-spacing);
   color: var(--label-ink);
   white-space: pre;
 }
@@ -253,6 +254,7 @@ body {
   font-size: var(--heading-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
+  word-spacing: var(--label-word-spacing);
   white-space: pre;
   cursor: pointer;
 }
@@ -325,6 +327,7 @@ body {
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
+  word-spacing: var(--label-word-spacing);
   cursor: pointer;
 }
 
@@ -365,6 +368,7 @@ body {
   font-size: var(--caption-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);
+  word-spacing: var(--label-word-spacing);
   white-space: pre;
 }
 
@@ -372,17 +376,17 @@ body {
   text-transform: uppercase;
 }
 
-/* The path's names are larger than the words before and after them, and as typed. */
-.page-caption {
-  letter-spacing: normal;
-}
-
+/* The path's names are larger than the words before and after them, and set as names are, with no room added between
+   their letters. */
 .path {
   font-size: var(--path-size);
+  letter-spacing: normal;
+  word-spacing: var(--label-word-spacing);
 }
 
 :is(.path-label, .path-after) {
   font-size: var(--path-label-size);
+  letter-spacing: var(--path-label-spacing);
 }
 
 /* The path's parts (3381 A): each part's words a space apart, its name underlined, which a click shows its page by;
@@ -767,11 +771,11 @@ body {
   resize: none;
 }
 
-/* A page's own buttons under its tab box, lined up with its boxes' left edge: a blank line below what the page shows and
-   one above the legend. */
+/* A page's own buttons under its tab box, lined up with its boxes' left edge: two blank lines below what the page shows
+   and one above the legend. */
 .page-buttons {
   flex-shrink: 0;
-  margin-block: var(--glass-line);
+  margin-block: calc(var(--glass-line) * 2) var(--glass-line);
 }
 
 /* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in the
@@ -790,6 +794,7 @@ body {
   font-size: var(--tab-size);
   font-weight: var(--heading-weight);
   letter-spacing: normal;
+  word-spacing: var(--label-word-spacing);
 }
 
 /* The sidebar's foot's buttons are a little smaller, with less room at the sides of their words, so that every mode's
@@ -1052,6 +1057,7 @@ body {
 .subwindow-title {
   font-family: var(--font-labels);
   font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
   text-transform: uppercase;
 }
 
