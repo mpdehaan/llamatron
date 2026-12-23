@@ -6,7 +6,7 @@
 import { type PageGroup, type UiPageDescription, UiPageDescriptionLooks } from '../generated/descriptions';
 
 /** The color of Arrange's own grid, under every page (tokens.css). */
-const HOME = 'Home';
+export const HOME = 'Home';
 
 export type PageColor = PageGroup | typeof HOME;
 

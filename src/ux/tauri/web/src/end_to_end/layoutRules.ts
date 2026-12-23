@@ -24,6 +24,7 @@ import {
 import { RoleValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { UNSEEN_TAB } from '../shell/Subwindow';
+import { HOME } from '../shell/pageColor';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { TEXT_LINES } from '../widgets/FieldRow';
@@ -543,18 +544,22 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
     .map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
 }
 
-/** Rule 31: the circle starting the path is the color the top bar's stripe shows, and the circle before the sidebar's
- * heading the color of the chosen mode's icon (3394). */
+/** Rule 31: the circle starting the path is the color the top bar's stripe shows, but on Arrange the glass's ink, where
+ * the stripe is Arrange's gray; and the circle before the sidebar's heading is the color of the chosen mode's icon
+ * (3394). */
 function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
   const color = (selector: string, property: 'color' | 'backgroundColor', within: ParentNode = document) => {
     const element = within.querySelector(selector);
     return element ? getComputedStyle(element)[property] : null;
   };
+  const isOnArrange = document.querySelector(`.${PAGE_CAPTION} [data-page-color='${HOME}']`) !== null;
+  const stripe = color(`.${STRIPE}`, 'backgroundColor');
+  const ink = color(`.${PAGE_CAPTION}`, 'color');
   const circles: [string, string | null, string | null][] = [
     [
-      "the path's circle and the stripe",
+      isOnArrange ? "Arrange's circle and the glass's ink" : "the path's circle and the stripe",
       color(`.${PAGE_CAPTION} .color-dot`, 'backgroundColor'),
-      color(`.${STRIPE}`, 'backgroundColor'),
+      isOnArrange ? ink : stripe,
     ],
     [
       "the heading's circle and the chosen mode's icon",

@@ -96,8 +96,8 @@ rows in view.
 **The page.** The path above the page names every page open, from Arrange to
 the one shown, such as
 `> Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. A small
-circle starts the path, in the color of the status stripe on that page. A
-llama, llamatron's mascot, stands for Arrange at the start of the path. The
+circle starts the path, in the color of the status stripe on that page, or
+black on Arrange. A llama, llamatron's mascot, stands for Arrange at the start of the path. The
 llama and each underlined name are links: click one to go back to its page. `ESC` goes back
 one page at a time along the path. A page with tabs shows them across its top.
 Listen and Stop buttons stand under a page that has something to hear, such as

@@ -407,6 +407,11 @@ body {
   background: var(--page-color);
 }
 
+/* Arrange's own gray is hard to see on the glass, so its circle alone is in the glass's ink, as the path's words are. */
+.color-dot[data-page-color='Home'] {
+  background: var(--glass-ink);
+}
+
 .path-part {
   display: flex;
   align-items: center;
