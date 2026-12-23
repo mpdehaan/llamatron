@@ -11,6 +11,7 @@ import {
   DROPDOWN,
   FILTER,
   GLASS_STACK,
+  LEAVING,
   PAGE_CAPTION,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
@@ -99,6 +100,13 @@ export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLE
 export function glassType(): object {
   const glass = shownGlass();
   return { size: glass ? Number.parseFloat(getComputedStyle(glass).fontSize) : 0, layout: brokenRules() };
+}
+
+/** Every element of the window but a page's sliding away, in the page's order, by its kind, with its box. */
+export function parts(): { name: string; box: Box | null }[] {
+  const elements = [...document.body.querySelectorAll('*')].filter((each) => !each.closest(`.${LEAVING}`));
+  // A drawing's shapes are SVG elements, whose class is read as an attribute.
+  return elements.map((each) => ({ name: each.getAttribute('class') ?? each.tagName, box: boxOf(each) }));
 }
 
 /** Whether a place is marked as where a drag would be dropped and its outline is drawn: a solid line of some width,

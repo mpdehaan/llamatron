@@ -91,7 +91,8 @@ function reachInRow(item: HTMLElement): number {
   return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
 }
 
-/** Give a row's area, every item shown, its height as its least: the height of its tallest item. */
+/** Give a row's area, every item shown, its height as its least: the height of its tallest item, in the size of its
+ * type, so that the area changes size with the type, larger or smaller, and is then fitted and measured again. */
 function holdTallestHeight(area: HTMLElement): void {
   area.style.minHeight = '';
   const style = getComputedStyle(area);
@@ -99,7 +100,8 @@ function holdTallestHeight(area: HTMLElement): void {
   const around = edges.reduce((sum, edge) => sum + padding(style[edge]), 0);
   const isPaddingInside = style.boxSizing === 'border-box';
   // The height to the fraction of a pixel, as the area stands, so that holding it moves nothing.
-  area.style.minHeight = `${area.getBoundingClientRect().height - (isPaddingInside ? 0 : around)}px`;
+  const height = area.getBoundingClientRect().height - (isPaddingInside ? 0 : around);
+  area.style.minHeight = `${height / padding(style.fontSize)}em`;
 }
 
 /** The property on a row's holder of how far down from its top the row's shown items reach. */

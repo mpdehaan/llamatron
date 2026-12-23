@@ -35,6 +35,7 @@ use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
+use llamatron_ux::testing::constants::ENGINE_FIELD;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::glass::{UiGlassColor, UiTypeSize, TYPE_SIZES};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
@@ -47,12 +48,12 @@ use crate::constants::{
     COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, PASTE,
     PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
-use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
+use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::UiCursorWords;
 use crate::tour::{kind_of, UiTour, STEPS_TAB};
 use crate::window::UiTopBarShown;
-use crate::{least_window, UiDoorStep};
+use crate::{least_window, UiDoorStep, UiPageBox};
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
@@ -337,6 +338,7 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
+    every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(&mut walk);
     the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
     the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
@@ -688,6 +690,94 @@ fn a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(walk: &mut UiMainP
         walk.tour.picture_listened_to_on_every_glass(pictures);
     }
     walk.leave();
+}
+
+/// An element of the page as it stands: its kind and its box.
+#[derive(Deserialize, Debug)]
+struct UiPagePart {
+    name: String,
+    #[serde(rename = "box")]
+    place: UiPageBox,
+}
+
+/// How far an element may stand from where it stood, in the page's pixels, and be in its place: the least fraction of a
+/// pixel the web engine places by, and no difference a person sees.
+const PLACE_GRAIN: f64 = 0.05;
+
+/// The most moved elements a problem names.
+const MOVED_NAMED: usize = 5;
+
+impl UiPagePart {
+    /// Whether this element is the one that stood there, in its place and of its size.
+    fn stands_as(&self, before: &UiPagePart) -> bool {
+        let (now, then) = (self.place, before.place);
+        let edges = [
+            (now.left, then.left),
+            (now.top, then.top),
+            (now.width, then.width),
+            (now.height, then.height),
+        ];
+        self.name == before.name
+            && edges.iter().all(|(now, then)| (now - then).abs() <= PLACE_GRAIN)
+    }
+}
+
+/// On Arrange, each tab of the first track's Instrument page, a dropdown opened on it, a pattern's Roll and Grid, and
+/// Help's keys list over a page, at the pictures' size: the type made a size larger and then smaller again, or smaller
+/// and then larger again, leaves every element of the window the place and size it had on the page as it opened.
+fn every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(
+    walk: &mut UiMainPaths<'_>,
+) {
+    expect_parts_unmoved_by_the_type(walk.tour, "Arrange");
+    for tab in crate::first_track_instrument_tabs() {
+        // Each tab is read on a page just opened, which no earlier change of the type has touched.
+        walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
+        walk.tour.click(&tab);
+        expect_parts_unmoved_by_the_type(walk.tour, &format!("the Instrument page's {tab}"));
+        walk.leave();
+    }
+    walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
+    walk.tour.press(&[KEYS_LIST]);
+    expect_parts_unmoved_by_the_type(walk.tour, "Help over the Instrument page");
+    walk.tour.press(&[ESC]);
+    walk.tour.click(ENGINE_FIELD);
+    expect_parts_unmoved_by_the_type(walk.tour, "the Engine's picker");
+    walk.tour.press(&[ESC]);
+    walk.leave();
+    let (hint, patterns) = pattern_rows().unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let has_roll = patterns.iter().any(|pattern| {
+        walk.tour.click_row(pattern);
+        walk.tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
+    });
+    walk.tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
+    for tab in [ROLL_TAB, STEPS_TAB] {
+        walk.tour.click(tab);
+        expect_parts_unmoved_by_the_type(walk.tour, &format!("a pattern's {tab}"));
+    }
+    walk.leave();
+}
+
+/// What the window shows now, unmoved by the type made larger and smaller again, and smaller and larger again.
+fn expect_parts_unmoved_by_the_type(tour: &mut UiTour, shown: &str) {
+    let before: Vec<UiPagePart> = tour.ask(&UiDoorStep::Parts);
+    let opened: UiGlassType = tour.ask(&UiDoorStep::GlassType);
+    for keys in [[LARGER_TYPE, SMALLER_TYPE], [SMALLER_TYPE, LARGER_TYPE]] {
+        tour.press(&keys[..1]);
+        let changed: UiGlassType = tour.ask(&UiDoorStep::GlassType);
+        let is_changed = (changed.size - opened.size).abs() > PLACE_GRAIN;
+        tour.expect(is_changed, format!("{} leaves {shown}'s type as it was", keys[0]));
+        tour.press(&keys[1..]);
+        let after: Vec<UiPagePart> = tour.ask(&UiDoorStep::Parts);
+        let (then, now) = (before.len(), after.len());
+        tour.expect(then == now, format!("{shown} after {keys:?}: {now} elements, not {then}"));
+        let pairs = before.iter().zip(&after);
+        let moved: Vec<(&UiPagePart, &UiPagePart)> =
+            pairs.filter(|(before, after)| !after.stands_as(before)).collect();
+        let named = &moved[..moved.len().min(MOVED_NAMED)];
+        let problem = format!("{shown} after {keys:?}: {} elements moved: {named:?}", moved.len());
+        tour.expect(moved.is_empty(), problem);
+    }
 }
 
 /// Help, opened by F1, shows every text of its two tabs whole, the keys list and About, at the window's least size and

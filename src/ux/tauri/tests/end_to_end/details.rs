@@ -110,8 +110,8 @@ struct UiBoxFocus {
 
 /// The size of the glass's type in pixels, and the layout rules broken.
 #[derive(Deserialize, Debug)]
-struct UiGlassType {
-    size: f64,
+pub(crate) struct UiGlassType {
+    pub(crate) size: f64,
     layout: Vec<String>,
 }
 

@@ -240,7 +240,7 @@ pub fn least_window() -> (u32, u32) {
 /// change, or untimed, each answered before the next; press an arrow until the cursor stops, saying what it was on
 /// after each press; click the thing on the glass with these words, or the sidebar's row with them; click the place a
 /// target names a number of times in a row; drag a field's gauge to a share of its width; report the tab
-/// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
+/// box's size and each field's place; report every element's box; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
 /// under the pointer; press a row of the sidebar or a mode icon and hold it while the page answers, then let go;
 /// type into the sidebar's filter box; select the filter box's text and say it; raise a system's
@@ -312,6 +312,7 @@ pub enum UiDoorStep {
     DoubleClick { text: String },
     ClickToggle { label: String },
     GlassType,
+    Parts,
     DropFile { path: PathBuf },
 }
 
