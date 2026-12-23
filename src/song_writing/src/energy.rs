@@ -30,6 +30,7 @@ const QUIET: i64 = 3;
 const BREAKDOWN: i64 = 2;
 
 /// A subgenre's Energy for each kind of section, and its peak, the last chorus's.
+#[derive(Clone)]
 pub(crate) struct SectionEnergy {
     pub(crate) intro: i64,
     pub(crate) verse: i64,

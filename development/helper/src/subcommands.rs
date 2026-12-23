@@ -21,6 +21,9 @@ use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::open_lanes::{close_lane, open_lane};
 use crate::records::{compare_records, record_window};
+use crate::song_measures::{
+    record_songs, show_measure_list, show_song_changes, show_song_measures,
+};
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
@@ -34,8 +37,10 @@ use crate::text::{
     MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS,
     MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
     MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP,
-    MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
-    MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
+    MSG_RECORD_SONGS, MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM,
+    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_MEASURE_LIST, MSG_SHOW_SONG_CHANGES,
+    MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_STYLES_ARGUMENTS,
+    MSG_STYLE_ARGUMENT,
 };
 use crate::{headroom, shell_command, show_step, stale_build, MISUSED};
 
@@ -343,6 +348,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_GENERATE_BOOT_ART,
         generate_boot_art,
     ),
+    Subcommand::program(
+        subcommands::RECORD_SONGS,
+        MSG_STYLE_ARGUMENT,
+        MSG_RECORD_SONGS,
+        record_songs,
+    ),
     Subcommand::tool(
         subcommands::OPEN_LANE,
         MSG_LANE_ARGUMENTS,
@@ -360,6 +371,24 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_SHOW_HEADROOM_ARGUMENTS,
         MSG_SHOW_HEADROOM,
         show_headroom,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_MEASURE_LIST,
+        "",
+        MSG_SHOW_MEASURE_LIST,
+        show_measure_list,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_SONG_CHANGES,
+        MSG_STYLE_ARGUMENT,
+        MSG_SHOW_SONG_CHANGES,
+        show_song_changes,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_SONG_MEASURES,
+        MSG_STYLES_ARGUMENTS,
+        MSG_SHOW_SONG_MEASURES,
+        show_song_measures,
     ),
     Subcommand::program(
         subcommands::SHOW_STEP,

@@ -2142,6 +2142,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-playback",
+ "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-ux",

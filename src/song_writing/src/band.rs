@@ -132,7 +132,7 @@ pub(crate) type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
 
 /// How a guitarist plays a held chord through an Accompaniment in guitar mode: a bar of strokes for each state, or None where the state's
 /// way is played as written, and how wide and how loose each strum is.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct GuitarStyle {
     pub(crate) bars: [Option<StrokeBar>; STATE_COUNT],
     pub(crate) spread: i64,
@@ -188,7 +188,7 @@ impl ClosedSet for MemberType {
 }
 
 /// One melodic player of a subgenre's band.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct MemberStyle {
     pub role: PlayerRole,
     /// The player's track's name, a text of the strings crate.

@@ -1,0 +1,369 @@
+# Two sketches of songs for every measure, whose numbers are known: the first reaches the measure's goal and the second
+# misses it; of a measure with no goal, two that read differently.
+#
+# A measure's name stands alone on a line; its two sketches stand under it, each the number to be read, then the songs.
+# Songs are parted by ;; and a song's sections by //. A section is its kind and its bars, then level and its Energy, and
+# over and its chords, a bar each, said again until it ends. After each | stands what one track plays: its name, then
+# sound and a General MIDI sound, late and a share of a bar it plays after the beat, and its notes. A note is its start
+# and its length in ticks, 48 a bar, and its pitch, a step of the scale for the tune: 0+12=60. 0+12x4=60 is four in a
+# row, and @70 after a pitch how loud it is, 100 where nothing is said. Before a song's sections may stand hook and its
+# notes, and states and the levels a player enters its four states at.
+
+Chorus louder than verse
+  30 verse 1 | guitar 0+12x4=60@70 // chorus 1 | guitar 0+12x4=60@100
+  0 verse 1 | guitar 0+12x4=60 // chorus 1 | guitar 0+12x4=60
+Last chorus fuller than first
+  2 chorus 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x4=60
+  1 chorus 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60
+Songs that grow
+  1 verse 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60 | bass 0+12x4=60 | kick 0+12x4=60 // chorus 1 | guitar 0+12x2=60 | bass 0+12x4=60 | kick 0+12x4=60 | lead 0+12x4=60
+  0 verse 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60 | lead 0+12x4=60
+Differences of playing, of four
+  2 verse 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60 | bass 0+12x4=60 | kick 0+12x4=60
+  0 verse 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60
+Levels from quietest to loudest
+  5 verse 1 level 3 // verse 1 level 8
+  0 verse 1 level 5 // verse 1 level 5
+States no song reaches
+  0 states 1 4 6 8 // verse 1 level 1 // verse 1 level 4 // verse 1 level 6 // verse 1 level 8
+  3 states 1 4 6 8 // verse 1 level 5
+Sets of players in a song
+  2 verse 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | bass 0+12x16=60
+  1 verse 4 | guitar 0+12x16=60 | bass 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | bass 0+12x16=60
+Joins where a player enters or leaves
+  1 verse 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | bass 0+12x16=60
+  0 verse 4 | guitar 0+12x16=60 | bass 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | bass 0+12x16=60
+A player out under level 8
+  1 verse 4 level 5 | guitar 0+12x16=60 // chorus 4 level 9 | guitar 0+12x16=60 | bass 0+12x16=60
+  0 verse 4 level 5 | guitar 0+12x16=60 | bass 0+12x16=60 // chorus 4 level 9 | guitar 0+12x16=60 | bass 0+12x16=60
+Second line from the second chorus
+  1 chorus 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | lead 0+12x4=60
+  0 chorus 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60
+Clips that play nothing
+  0 verse 4 | guitar 0+12x16=60 | lead 0+12x4=60
+  1 verse 4 | guitar 0+12x16=60 | lead
+Every change on beat 1 for everyone
+  1 verse 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | bass 0+12=40
+  0 verse 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60 | bass 48+12=40
+
+Players in the first two bars
+  1 intro 4 | guitar 0+12x16=60
+  2 intro 4 | guitar 0+12x16=60 | kick 0+12x4=60
+Hook heard within 30 seconds
+  1 hook 0+12=0 12+12=2 24+24=4 // verse 4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+  0 hook 0+12=0 12+12=2 24+24=4 // verse 16 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+First chorus by bar 24
+  1 verse 8 // chorus 2
+  0 verse 24 // chorus 2
+Length in seconds
+  8 verse 4
+  16 verse 8
+Sections that lead into the next
+  1 verse 4 | hats 0+12x16=42 | toms 180+6=47 // chorus 4 | hats 0+12x16=42
+  0 verse 4 | hats 0+12x16=42 // chorus 4 | hats 0+12x16=42
+Joins the same as the one before
+  0 verse 4 | hats 0+12x16=42 | toms 180+6=47 // chorus 4 | hats 0+12x16=42 | toms 168+6=47 180+6=47 // ending 4 | hats 0+12x16=42
+  1 verse 4 | hats 0+12x16=42 | toms 180+6=47 // chorus 4 | hats 0+12x16=42 | toms 180+6=47 // ending 4 | hats 0+12x16=42
+Pre-choruses cleared or built
+  1 pre-chorus 4 | hats 0+12x16=42 | toms 180+6=47 // chorus 4 | hats 0+12x16=42
+  0 pre-chorus 4 | hats 0+12x16=42 // chorus 4 | hats 0+12x16=42
+Sections that close or hand on
+  1 verse 4 over V | hats 0+12x16=42 // chorus 4 | hats 0+12x16=42
+  0 verse 4 over II | hats 0+12x16=42 // chorus 4 | hats 0+12x16=42
+A silent beat before the last chorus
+  1 verse 2 | hats 0+12x6=42 // chorus 4 | hats 0+12x16=42
+  0 verse 2 | hats 0+12x8=42 // chorus 4 | hats 0+12x16=42
+Verse's second half differs
+  1 verse 4 | guitar 0+48x2=60 96+48x2=62
+  0 verse 4 | guitar 0+48x4=60
+Verses that end as the one before
+  0 verse 2 | guitar 0+48x2=60 // verse 2 | guitar 0+48x2=62
+  1 verse 2 | guitar 0+48x2=60 // verse 2 | guitar 0+48x2=60
+Songs that end on their main tune
+  1 chorus 4 | guitar 0+12x16=60 // chorus 4 | guitar 0+12x16=60 // ending 4 | guitar 0+12x16=60
+  0 chorus 4 | guitar 0+12x16=60 // bridge 4 | guitar 0+12x16=60 // ending 4 | guitar 0+12x16=60
+Last chord rung by every player
+  1 chorus 4 | guitar 0+12x16=60 // ending 2 | guitar 0+48=60
+  0 chorus 4 | guitar 0+12x16=60 // ending 2 | guitar 0+12=60
+Tune's last note is home
+  1 chorus 2 | tune 0+24=4 24+24=0
+  0 chorus 2 | tune 0+24=4 24+24=1
+
+Solo bars with no note
+  1/4 verse 4 | guitar 0+12x16=60 // solo 4 | lead 0+48=60 48+48=62 96+48=64
+  0 verse 4 | guitar 0+12x16=60 // solo 4 | lead 0+48=60 48+48=62 96+48=64 144+48=65
+Later solos that differ
+  1 solo 4 | lead 0+48=60 48+48=62 96+48=64 144+48=65 // solo 4 | lead 0+48=65 48+48=64 96+48=62 144+48=60
+  0 solo 4 | lead 0+48=60 48+48=62 96+48=64 144+48=65 // solo 4 | lead 0+48=60 48+48=62 96+48=64 144+48=65
+Solos that peak at their end
+  1 solo 4 | lead 0+48=60 48+48=62 96+48=64 144+48=65
+  0 solo 4 | lead 0+48=65 48+48=64 96+48=62 144+48=60
+Songs with a solo
+  1 verse 4 | guitar 0+12x16=60 // solo 4 | lead 0+48=60 48+48=62 96+48=64 144+48=65
+  0 verse 4 | guitar 0+12x16=60
+
+Commonest hook rhythm
+  1/4 hook 0+12=0 ;; hook 6+12=0 ;; hook 12+12=0 ;; hook 18+12=0
+  1 hook 0+12=0 12+12=2 24+24=4 ;; hook 0+12=0 12+12=2 24+24=4
+Different hook rhythms
+  6 hook 0+12=0 ;; hook 6+12=0 ;; hook 12+12=0 ;; hook 18+12=0 ;; hook 24+12=0 ;; hook 30+12=0
+  1 hook 0+12=0 12+12=2 24+24=4 ;; hook 0+12=0 12+12=2 24+24=4
+Hook rhythms in even use
+  6 hook 0+12=0 ;; hook 6+12=0 ;; hook 12+12=0 ;; hook 18+12=0 ;; hook 24+12=0 ;; hook 30+12=0
+  1 hook 0+12=0 12+12=2 24+24=4 ;; hook 0+12=0 12+12=2 24+24=4
+Hooks of one or two notes
+  0 hook 0+12=0 12+12=2 24+24=4
+  1 hook 0+12=0 ;; hook 6+12=0
+Long notes in the hook
+  1/2 hook 0+12=0 12+6=0
+  0 hook 0+6=0
+Times the hook is stated
+  8 hook 0+12=0 12+12=2 24+24=4 // chorus 16 | tune 0+12=0 12+12=2 24+24=4 96+12=0 108+12=2 120+24=4 192+12=0 204+12=2 216+24=4 288+12=0 300+12=2 312+24=4 384+12=0 396+12=2 408+24=4 480+12=0 492+12=2 504+24=4 576+12=0 588+12=2 600+24=4 672+12=0 684+12=2 696+24=4
+  1 hook 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+A hook never repeated
+  0 hook 0+12=0 12+12=2 24+24=4 // chorus 4 | tune 0+12=0 12+12=2 24+24=4 96+12=0 108+12=2 120+24=4
+  1 hook 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Lines that end with a rest
+  1 chorus 2 | tune 0+84=0
+  0 chorus 2 | tune 0+96=0
+Chorus time with no tune
+  1/2 chorus 2 | tune 0+48=0
+  0 chorus 2 | tune 0+96=0
+Verse starts shared with the hook
+  1/3 hook 0+12=0 12+12=2 24+24=4 // verse 2 | tune 6+6=0 18+6=0 24+6=0 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+  1 hook 0+12=0 12+12=2 24+24=4 // verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Widest chorus tune
+  12 chorus 2 | tune 0+24=0 24+24=7
+  24 chorus 2 | tune 0+24=0 24+24=14
+Tune's span over the song
+  12 chorus 2 | tune 0+24=0 24+24=7
+  0 chorus 2 | tune 0+24=0 24+24=0
+A tune too wide to sing
+  0 chorus 2 | tune 0+24=0 24+24=7
+  1 chorus 2 | tune 0+24=0 24+24=14
+Early notes
+  1/4 chorus 2 | tune 0+12x3=0 42+12=0
+  0 chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune notes on the band's triplets or sixteenths
+  1/2 chorus 2 | tune 0+3x2=0 | guitar 0+3x2=60
+  0 chorus 2 | tune 0+12x2=0 | guitar 0+3x2=60
+Hook's top note in range
+  1 chorus 2 | tune sound 25 0+24=35
+  0 chorus 2 | tune sound 25 0+24=70
+
+1 The tune breathes
+  1 verse 4 | tune 0+12x4=0 96+12x4=0
+  0 verse 4 | tune 0+12x16=0
+2 Lines are paired or answered
+  1 verse 4 | tune 0+6x10=0 96+6x10=0
+  0 verse 4 | tune 0+6x10=0 96+6x7=0
+3 A chorus has a short hook
+  1 chorus 8 | tune 0+12=0 12+12=1 24+24=0 96+12=0 108+12=1 120+24=0 192+12=0 204+12=1 216+24=0 288+12=0 300+12=1 312+24=0
+  0 chorus 8 | tune 0+6x64=0
+4 A chorus has a running line
+  1 chorus 8 | tune 0+6x8=0 96+6x8=0 192+6x8=0 288+6x8=0
+  0 chorus 8 | tune 0+12=0 12+12=1 24+24=0 96+12=0 108+12=1 120+24=0 192+12=0 204+12=1 216+24=0 288+12=0 300+12=1 312+24=0
+5 Sections differ from the verse
+  1 verse 2 | tune 0+6x12=0 // chorus 2 | tune 6+24x2=7
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+6 A pre-chorus rises
+  1 pre-chorus 4 | tune 0+12=1 12+12=2 96+12=2 108+12=3
+  0 pre-chorus 4 | tune 0+12=1 12+12=2 96+12=1 108+12=2
+7 A bridge contrasts
+  1 hook 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4 // bridge 2 | tune 6+6=0 18+6=0 30+6=1
+  0 hook 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4 // bridge 2 | tune 0+12=0 12+12=2 24+24=4
+8 Stresses in place
+  1 verse 4 | tune 0+12=0 24+12=0
+  0 verse 4 | tune 12+12=0 36+12=0
+9 Tags share a rhythm
+  1 verse 12 | tune 0+6x8=0 96+6x2=0 192+6x8=0 288+6x2=0 384+6x8=0 480+6x2=0
+  0 verse 12 | tune 0+6x8=0 96+6x2=0 192+6x8=0 294+6x2=0 384+6x8=0 492+6x2=0
+10 Peaks in order
+  1 hook 0+12=0 12+12=2 24+24=4 // verse 2 | tune 0+12=2 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+  0 hook 0+12=0 12+12=2 24+24=4 // verse 2 | tune 0+12=6 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+11 The ending is made longer
+  1 chorus 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 4 | tune 0+12=4 24+72=0
+  0 chorus 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=4 24+72=0
+
+Counts of the tune that differ, of six
+  1 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=7 12+12=9 24+24=11
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune: higher
+  1 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=7 12+12=9 24+24=11
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune: another rhythm
+  1 verse 2 | tune 6+6=0 18+6=0 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune: lines start elsewhere
+  1 verse 8 | tune 6+12=0 102+12=0 198+12=0 294+12=0 // chorus 8 | tune 0+12=0 96+12=0 192+12=0 288+12=0
+  0 verse 8 | tune 0+12=0 96+12=0 192+12=0 288+12=0 // chorus 8 | tune 0+12=0 96+12=0 192+12=0 288+12=0
+Tune: longer notes
+  1 verse 2 | tune 0+12=0 // chorus 2 | tune 0+48=0
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune: another pattern of lines
+  1 verse 4 | tune 0+6x8=0 96+6x3=0 // chorus 4 | tune 0+6x8=0 96+6x8=0
+  0 verse 4 | tune 0+6x8=0 96+6x8=0 // chorus 4 | tune 0+6x8=0 96+6x8=0
+Tune: sits otherwise on beat and chords
+  1 verse 2 | tune 0+12=0 12+12=2 // chorus 2 | tune 6+6=1 30+6=1
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune: wider (read, not asked for)
+  1 verse 2 | tune 0+12=0 // chorus 2 | tune 0+12=0 12+12=7
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Tune: another pace (read, not asked for)
+  1 verse 2 | tune 0+6x4=0 // chorus 2 | tune 0+6x8=0
+  0 verse 2 | tune 0+12=0 12+12=2 24+24=4 // chorus 2 | tune 0+12=0 12+12=2 24+24=4
+Counts of the harmony that differ, of three
+  3 verse 4 over I // chorus 4 over IV V
+  0 verse 4 over I // chorus 4 over I
+Counts of the band that differ, of three
+  3 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | ride 0+12x4=51 | guitar 0+24x2=60 | bass 0+24=40
+  0 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | hats 0+12x4=42 | guitar 0+12x4=60
+Band: time marked elsewhere
+  1 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | ride 0+12x4=51 | guitar 0+12x4=60
+  0 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | hats 0+12x4=42 | guitar 0+12x4=60
+Band: chords twice or half as long
+  1 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | hats 0+12x4=42 | guitar 0+24x2=60
+  0 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | hats 0+12x4=42 | guitar 0+12x4=60
+Band: more players and wider
+  1 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | hats 0+12x4=42 | guitar 0+12x4=60 | bass 0+24=40
+  0 verse 1 | hats 0+12x4=42 | guitar 0+12x4=60 // chorus 1 | hats 0+12x4=42 | guitar 0+12x4=60
+
+Bass notes under its range
+  0 verse 1 | bass sound 34 0+12=30
+  1 verse 1 | bass sound 34 0+12=26
+Notes out of an instrument's range
+  0 verse 1 | guitar sound 25 0+12=50
+  1 verse 1 | guitar sound 25 0+12=30
+Chords that move a fifth at most
+  1 verse 2 over I IV | guitar 0+48=60 48+48=65
+  0 verse 2 over I IV | guitar 0+48=60 48+48=72
+Players on voice sounds
+  0 verse 1 | guitar sound 25 0+12=60
+  1 verse 1 | guitar sound 53 0+12=60
+Close notes low down
+  0 verse 1 | organ 0+12=40 0+12=52
+  1 verse 1 | organ 0+12=40 0+12=43
+Bass notes not the root
+  0 verse 1 | bass sound 34 0+12=36
+  1 verse 1 | bass sound 34 0+12=43
+Tune notes with a band note near or above
+  0 verse 2 | tune 0+24=35 | guitar 0+24=50
+  1 verse 2 | tune 0+24=35 | guitar 0+24=59
+Long tune notes that clash
+  0 verse 2 | tune 0+24=35 | guitar 0+24=50
+  1 verse 2 | tune 0+24=35 | guitar 0+24=59
+Long tune notes struck again under them
+  0 verse 2 | tune 0+24=35 | guitar 6+6=50
+  1 verse 2 | tune 0+24=35 | guitar 6+6=60
+Busy part in the tune's octave
+  0 verse 2 | tune 0+6x16=35 | guitar 0+6x16=40
+  1 verse 2 | tune 0+6x16=35 | guitar 0+6x16=62
+Tune louder than the chords by
+  20 verse 2 | tune 0+24=35 | guitar 0+12x4=60@80
+  0 verse 2 | tune 0+24=35 | guitar 0+12x4=60
+Lines of the tune that rise and fall in loudness
+  1 verse 2 | tune 0+12=35 12+12=37@110
+  0 verse 2 | tune 0+12=35 12+12=37
+Sections whose tune breathes in two sizes
+  1 verse 4 | tune 0+84=35 96+48=35
+  0 verse 4 | tune 0+84=35 96+84=35
+Everyone strikes together
+  0 verse 1 | guitar 0+6=60 | bass 12+6=40 | organ 24+6=64
+  1 verse 1 | guitar 0+6=60 | bass 0+6=40 | organ 0+6=64
+Chord players' strikes a bar
+  2 verse 1 | guitar 0+12x2=60
+  4 verse 1 | guitar 0+12x4=60
+Answers that repeat note for note
+  0 chorus 1 | lead 24+12=60 // chorus 1 | lead 24+12=62
+  1 chorus 1 | lead 24+12=60 // chorus 1 | lead 24+12=60
+Voices crowd one octave
+  0 verse 1 | organ 0+12=60 0+12=61 0+12=62
+  1 verse 1 | organ 0+12=60 0+12=61 0+12=62 0+12=63 0+12=64 0+12=65
+
+Drum bars that repeat the bar before
+  0 verse 2 | kick 0+3=36 60+3=36
+  1 verse 2 | kick 0+3=36 48+3=36
+Kick bars that repeat the bar before
+  0 verse 2 | kick 0+3=36 60+3=36
+  1 verse 2 | kick 0+3=36 48+3=36
+Fills: snare strokes
+  2/5 verse 2 | kick 0+3=36 48+3=36 72+3=36 | snare 72+3x4=38 | toms 72+3x3=47 | crash 72+3x2=49
+  1 verse 2 | kick 0+3=36 48+3=36 | snare 72+3x4=38
+Fills: tom strokes
+  3/10 verse 2 | kick 0+3=36 48+3=36 72+3=36 | snare 72+3x4=38 | toms 72+3x3=47 | crash 72+3x2=49
+  0 verse 2 | kick 0+3=36 48+3=36 | snare 72+3x4=38
+Fills: kick strokes
+  1/10 verse 2 | kick 0+3=36 48+3=36 72+3=36 | snare 72+3x4=38 | toms 72+3x3=47 | crash 72+3x2=49
+  0 verse 2 | kick 0+3=36 48+3=36 | snare 72+3x4=38
+Very soft snare strokes
+  1/2 verse 1 | snare 12+3=38@40 36+3=38
+  0 verse 1 | snare 12+3=38 36+3=38
+Time hand no busier when loud
+  1 verse 1 level 3 | hats 0+12x4=42 // chorus 1 level 9 | hats 0+6x4=42
+  0 verse 1 level 3 | hats 0+12x4=42 // chorus 1 level 9 | hats 0+6x8=42
+Players ahead of one another, in ms
+  0 verse 1 | kick 0+12x4=36 | guitar 0+12x4=60
+  40 verse 1 | kick 0+12x4=36 | guitar late 1/50 0+12x4=60
+
+Chords with a seventh or more
+  1 verse 1 | chords 0+48=60 0+48=64 0+48=67 0+48=70
+  0 verse 1 | chords 0+48=60 0+48=64 0+48=67
+Home on strong bars
+  1 verse 4 over I V
+  0 verse 4 over V I
+Verse loops in even use
+  6 verse 4 over I ;; verse 4 over II ;; verse 4 over III ;; verse 4 over IV ;; verse 4 over V ;; verse 4 over VI
+  1 verse 4 over I ;; verse 4 over I
+Long notes of the tune on their chord
+  1 verse 2 | tune 0+24=0
+  0 verse 2 | tune 0+24=1
+A long note that never resolves
+  0 verse 2 | tune 0+24=1 24+12=0
+  1 verse 2 | tune 0+24=1 24+12=4
+A section that never arrives
+  0 verse 4 over I V
+  1 verse 4 over IV V
+
+Different starts
+  4 verse 1 | guitar 0+6=60 ;; verse 1 | bass 0+6=60 ;; verse 1 | organ 0+6=60 ;; verse 1 | lead 0+6=60
+  1 verse 1 | guitar 0+6=60 ;; verse 1 | guitar 0+6=60
+Commonest start
+  1/4 verse 1 | guitar 0+6=60 ;; verse 1 | bass 0+6=60 ;; verse 1 | organ 0+6=60 ;; verse 1 | lead 0+6=60
+  1 verse 1 | guitar 0+6=60 ;; verse 1 | guitar 0+6=60
+Different endings
+  3 chorus 1 // ending 1 ;; chorus 1 // ending 2 ;; chorus 1 // ending 3
+  1 chorus 1 // ending 2 ;; chorus 1 // ending 2
+Different whole shapes
+  8 intro 1 ;; verse 1 ;; chorus 1 ;; bridge 1 ;; verse 1 // chorus 1 ;; verse 1 // bridge 1 ;; verse 1 // solo 1 ;; verse 1 // ending 1
+  1 verse 1 // chorus 1 ;; verse 1 // chorus 1
+Commonest whole shape
+  1/4 verse 1 ;; verse 1 // chorus 1 ;; verse 1 // bridge 1 ;; verse 1 // solo 1
+  1 verse 1 // chorus 1 ;; verse 1 // chorus 1
+Bass and chord bars found in other songs
+  0 verse 1 | guitar 0+6=60 ;; verse 1 | guitar 0+6=62
+  1 verse 1 | guitar 0+6=60 ;; verse 1 | guitar 0+6=60
+Drum bars found in other songs
+  0 verse 1 | hats 0+6=42 ;; verse 1 | hats 6+6=42
+  1 verse 1 | hats 0+6=42 ;; verse 1 | hats 0+6=42
+Tune lines found in other songs
+  0 verse 2 | tune 0+12=0 ;; verse 2 | tune 0+12=1
+  1 verse 2 | tune 0+12=0 ;; verse 2 | tune 0+12=0
+
+Nothing changes across sections
+  0 verse 1 | guitar 0+6=60 // chorus 1 | guitar 12+6=60
+  1 verse 1 | guitar 0+6=60 // chorus 1 | guitar 0+6=60
+A last chorus no bigger than the first
+  0 chorus 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x4=60
+  1 chorus 1 | guitar 0+12x2=60 // chorus 1 | guitar 0+12x2=60
+Rock: no player enters or stops inside a section
+  0 chorus 2 | guitar 0+12x4=60 | bass 48+12=36
+  1 chorus 2 | guitar 0+12x4=60 | bass 0+12=36
+Pop: a busy beat and a bass on the roots
+  0 chorus 1 | hats 0+3x8=42 | bass 0+12=36
+  1 chorus 1 | hats 0+3x16=42 | bass 0+12=36
+Soul and funk: every part complete alone
+  0 chorus 1 | guitar 0+12x2=60 | bass 0+12x4=60
+  1 chorus 1 | guitar 0+12x4=60 | bass 0+12x4=60
+Blues: a lead through every bar
+  0 chorus 12 | tune 0+48x10=0
+  1 chorus 12 | tune 0+48x12=0

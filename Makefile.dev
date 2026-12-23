@@ -127,6 +127,22 @@ compare-%: helper
 
 compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push runs them
 
+# The song wizard's songs, sixty of a style, made from seeds and measured. NAME= names the style, such as
+# NAME="slow blues".
+.PHONY: style styles style-changes measures
+
+style: helper  ## the measures of sixty songs of the song wizard in one style, NAME= such as "slow blues"
+	$(HELPER) show-song-measures "$(NAME)"
+
+styles: helper  ## the measures of sixty songs of every style of the song wizard
+	$(HELPER) show-song-measures
+
+style-changes: helper  ## what changed in a style's sixty songs since they were recorded, NAME= the style
+	$(HELPER) show-song-changes "$(NAME)"
+
+measures: helper  ## every measure of the song wizard's songs, what it counts and the number to reach
+	$(HELPER) show-measure-list
+
 helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
 	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-helper
 

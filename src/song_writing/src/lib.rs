@@ -36,6 +36,8 @@ pub(crate) mod song_tunes;
 pub mod song_type;
 pub mod subgenre;
 pub(crate) mod swing;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 pub mod touch;
 pub mod verse_tune;
 pub mod writing;

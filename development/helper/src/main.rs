@@ -17,6 +17,7 @@ mod players;
 mod records;
 mod renders;
 mod shell_command;
+mod song_measures;
 mod stale_build;
 mod steps;
 mod subcommands;

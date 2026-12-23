@@ -80,6 +80,7 @@ impl KitPieceKind {
 
 /// One bar the drummer plays in a state: the kick's eighths, the backbeat on its piece, the cymbal that keeps time,
 /// and any other pieces.
+#[derive(Clone)]
 pub struct DrumBar {
     pub kick: TouchBar,
     pub(crate) backbeat: KitPieceKind,
@@ -103,6 +104,7 @@ impl DrumBar {
 }
 
 /// A subgenre's drummer.
+#[derive(Clone)]
 pub struct DrumStyle {
     pub bars: [DrumBar; STATE_COUNT],
     /// The Energy, 1 to 10, at which the drummer enters each state.

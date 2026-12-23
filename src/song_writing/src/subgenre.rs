@@ -36,6 +36,7 @@ pub type ChordLoop = &'static [Numeral];
 
 /// The slowest and fastest tempos of a style, in beats a minute. Each subgenre's band is judgment, most read from the
 /// retired templates, as each subgenre's file says, until a trait test holds it.
+#[derive(Clone)]
 pub struct TempoLimits {
     pub slowest: i64,
     pub fastest: i64,
@@ -43,6 +44,7 @@ pub struct TempoLimits {
 
 /// The chords of each kind of section in one scale: the loops each draws from, and the chord a section ends on to
 /// lead into a chorus that starts at home.
+#[derive(Clone)]
 pub struct ScaleHarmony {
     pub(crate) scale: KeyScale,
     pub verse: WeightedChoices<ChordLoop>,
@@ -53,6 +55,7 @@ pub struct ScaleHarmony {
 }
 
 /// One subgenre's presets.
+#[derive(Clone)]
 pub struct Subgenre {
     pub genre: &'static str,
     pub name: &'static str,

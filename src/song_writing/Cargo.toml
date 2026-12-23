@@ -17,6 +17,10 @@ doctest = false
 name = "song_writing"
 path = "tests/main.rs"
 
+# What only the tests read of a subgenre: its parts by name, and the same subgenre saying something else in one.
+[features]
+testing = []
+
 [dependencies]
 llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }

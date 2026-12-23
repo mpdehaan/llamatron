@@ -1,0 +1,40 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The songs a test asks a subgenre for, so that a part of the subgenre that only some songs read is read by some.
+
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::value_error::ValueError;
+
+use crate::choices::{WizardChoices, KIND};
+use crate::song_kind::SongKind;
+use crate::subgenre::Subgenre;
+
+/// How many songs are asked for of each type.
+const SEEDS: i64 = 60;
+
+/// A song asked for: its seed, and its type of song where it is not left to the subgenre.
+#[derive(Clone, Copy)]
+pub struct AskedSong {
+    seed: i64,
+    kind: Option<SongKind>,
+}
+
+impl AskedSong {
+    /// The choices that ask the song of a subgenre.
+    pub fn choices(&self, style: &'static Subgenre) -> Result<WizardChoices, ValueError> {
+        let mut choices = WizardChoices::new(style, self.seed);
+        if self.kind.is_some() {
+            choices.set(&KIND, self.kind)?;
+        }
+        Ok(choices)
+    }
+}
+
+/// Songs of a subgenre as the wizard draws them, and as many of each type of song it lists where it lists several.
+pub fn asked_songs(style: &Subgenre) -> Vec<AskedSong> {
+    let entries = style.kinds.entries();
+    let each_kind = entries.iter().map(|entry| Some(entry.value)).filter(|_| entries.len() > 1);
+    let kinds = std::iter::once(None).chain(each_kind);
+    kinds.flat_map(|kind| (1..=SEEDS).map(move |seed| AskedSong { seed, kind })).collect()
+}

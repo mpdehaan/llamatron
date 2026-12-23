@@ -8,6 +8,7 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 
 /// One choice and its weight among the list's.
+#[derive(Clone)]
 pub struct Weighted<T: 'static> {
     pub value: T,
     pub weight: f64,
@@ -19,6 +20,7 @@ pub(crate) const fn share<T>(value: T, weight: f64) -> Weighted<T> {
 }
 
 /// Choices with their weights. A subgenre's list is never empty, which its tests hold.
+#[derive(Clone)]
 pub struct WeightedChoices<T: 'static> {
     entries: &'static [Weighted<T>],
 }

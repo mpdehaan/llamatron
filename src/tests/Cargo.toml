@@ -35,7 +35,7 @@ llamatron-engine = { path = "../engine" }
 llamatron-backend = { path = "../backend", features = ["testing"] }
 llamatron-playback = { path = "../playback", features = ["testing"] }
 llamatron-document = { path = "../document", features = ["testing"] }
-llamatron-song-writing = { path = "../song_writing" }
+llamatron-song-writing = { path = "../song_writing", features = ["testing"] }
 llamatron-music-theory = { path = "../music_theory" }
 
 # Only the tests read MIDI files and an import's choices and write exports; the shared support does not.

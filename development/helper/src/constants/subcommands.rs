@@ -43,8 +43,12 @@ pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
 pub(crate) const OPEN_LANE: &str = "open-lane";
+pub(crate) const RECORD_SONGS: &str = "record-songs";
 pub(crate) const RECORD_WINDOW: &str = "record-window";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
+pub(crate) const SHOW_MEASURE_LIST: &str = "show-measure-list";
+pub(crate) const SHOW_SONG_CHANGES: &str = "show-song-changes";
+pub(crate) const SHOW_SONG_MEASURES: &str = "show-song-measures";
 pub(crate) const SHOW_STEP: &str = "show-step";
 
 /// The words that ask show-headroom for every effect's own cost, or every type of oscillators' cost.

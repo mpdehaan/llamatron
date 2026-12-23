@@ -85,7 +85,7 @@ subject:
 | `src/tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
 | `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
 | `src/tests/synths/` | The built-in synths, played as the session writes their sounds. |
-| `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page. |
+| `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page, and the styles they are made from. |
 | `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
 | `src/tests/data/` | The sets, in folders by what reads them; the tests of the pages start from those in `src/tests/data/pages/`. |
@@ -199,6 +199,45 @@ differs, as the data both read back as, so that formatting alone fails
 nothing. A checksum says that an answer changed, and not where. A comparison
 fails too where it compared nothing, and where a set with a recorded answer
 gives none.
+
+## The Song Wizard's Measures
+
+A song wizard's style is judged by sixty songs of it, made from seeds 1 to 60
+with every choice as the wizard draws it.
+`make -f Makefile.dev style NAME="slow blues"` prints what they come to, and
+`make -f Makefile.dev styles` does so for every style. Each line names a
+measure and gives its number, with the number to reach beside it where there
+is one: how much louder a chorus is than a verse, how much of a chorus is
+silence, how often the tune opens before its chords. A line reads `none` where
+no song has what it counts, such as the later solos of songs with one solo.
+`make -f Makefile.dev measures` lists every measure with one sentence saying
+what it counts.
+
+The measures judge songs and stop nothing. They are entries of the groups in
+`development/helper/src/song_measures/registry.rs`, each a name, its
+sentence, the number to reach and the function that counts it. A new measure
+is one entry there, and a new style is measured with no change.
+
+`make -f Makefile.dev style-changes NAME="arena rock"` says what changed in a
+style's sixty songs since they were recorded: how many songs changed, at which
+tempos and in which sections, and for each track how many songs, sounds and
+notes. It ends with the measures of how the songs grow, and it fails on no
+change. The records are in `development/comparisons/wizard_songs/`, one file a
+style, written by `llamatron-helper record-songs`. A style with no record is
+refused with its file's name.
+
+Two tests in `src/tests/wizard/` ask every style the same two questions, of
+the sixty songs and of sixty more of each type of song the style lists:
+
+- `style_parts.rs`: does each part of the style change a song? Each part is
+  said otherwise, and the songs are made again until one differs.
+- `players_generators.rs`: does every part of a song play through its
+  generator?
+
+The faults they are known to find stand in
+`src/tests/wizard/known_faults.txt`, a line a fault, with what cures it. A
+test fails on a fault that is not in the table, and on a line whose fault is
+cured until the line is taken out.
 
 ## The Application's Tests
 

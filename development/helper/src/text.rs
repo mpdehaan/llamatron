@@ -170,6 +170,20 @@ pub(crate) const MSG_COMPARE_ALL: &str =
     "Every compare- step in turn, as the push runs them, stopping at the first \
 that fails.";
 
+pub(crate) const MSG_STYLES_ARGUMENTS: &str = "[STYLE ...]";
+pub(crate) const MSG_STYLE_ARGUMENT: &str = "STYLE";
+pub(crate) const MSG_SHOW_SONG_MEASURES: &str =
+    "What sixty songs of the song wizard come to, of each style named \
+or of every style: each measure's number beside the number to reach.";
+pub(crate) const MSG_SHOW_MEASURE_LIST: &str =
+    "Every measure of the song wizard's songs, by subject: what it \
+counts, in one sentence, and the number to reach.";
+pub(crate) const MSG_RECORD_SONGS: &str =
+    "The notes of sixty songs of a style as they are now, written to \
+development/comparisons/wizard_songs/ for show-song-changes.";
+pub(crate) const MSG_SHOW_SONG_CHANGES: &str =
+    "What changed in a style's sixty songs since record-songs: how many \
+changed, in which tracks and sections and by how many notes, and how the songs grow now. It fails on no change.";
 pub(crate) const MSG_RECORD_WINDOW_ARGUMENTS: &str = "FOLDER";
 pub(crate) const MSG_RECORD_WINDOW: &str =
     "The record of the window, made of the code in the folder it runs in, into the \

@@ -29,6 +29,7 @@ llamatron-playback = { path = "../../src/playback" }
 llamatron-document = { path = "../../src/document" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
+llamatron-song-writing = { path = "../../src/song_writing" }
 llamatron-checks = { path = "../checks" }
 llamatron-ux = { path = "../../src/ux" }
 sha2 = "0.10"
