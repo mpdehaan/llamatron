@@ -10,7 +10,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_tests::sounds::sent_spec;

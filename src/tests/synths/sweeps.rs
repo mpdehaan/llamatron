@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, LFOS, OSCILLATORS};
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Destination, Source};

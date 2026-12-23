@@ -25,7 +25,7 @@ use llamatron_playback::offline::render_song;
 use llamatron_playback::realtime::player::Sender;
 use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Polyphony};

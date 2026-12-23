@@ -19,7 +19,7 @@ use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords
 use llamatron_synthesis::constants::spec::{
     self, EFFECT, EFFECTS, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS,
 };
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::texture_space::constants as texture_space;

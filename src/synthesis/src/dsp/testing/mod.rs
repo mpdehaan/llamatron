@@ -2,12 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the backend's tests share: the sample rate they play at, a second's and half a second's samples at it, the
-//! tones they play through a part, how far apart two renders of one sound are, the limits a speaker's sake sets,
-//! the readings of one played note, and a walk's items shared among threads.
+//! tones they play through a part, how far apart two renders of one sound are, the limits a speaker's sake sets, and
+//! the readings of one played note.
 
 pub mod note_readings;
 pub mod speaker_limits;
-pub mod threads;
 
 use std::f64::consts::TAU;
 

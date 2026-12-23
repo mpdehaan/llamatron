@@ -11,7 +11,7 @@ use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};

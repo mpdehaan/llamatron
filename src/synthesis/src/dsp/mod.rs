@@ -26,6 +26,7 @@ pub(crate) mod steps;
 pub mod stereo_chorus;
 pub(crate) mod svf;
 pub(crate) mod tape_transport;
+pub mod threads;
 pub(crate) mod turning_network;
 pub(crate) mod unison;
 pub(crate) mod wander;

@@ -6,10 +6,10 @@
 
 use super::*;
 use crate::dsp::smoother::SETTLED;
-use crate::dsp::testing::threads::map_on_threads;
 use crate::dsp::testing::{
     difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
 };
+use crate::dsp::threads::map_on_threads;
 use crate::dsp::PERCENT;
 
 /// The cutoff the tests' filters stand at where a test names none, in hertz, and the level of the quiet sine a

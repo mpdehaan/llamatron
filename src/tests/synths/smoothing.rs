@@ -12,7 +12,7 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_CC_VALUE;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;

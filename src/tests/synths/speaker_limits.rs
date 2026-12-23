@@ -12,7 +12,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::speaker_limits::SpeakerLimit;
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::synth::sound::SynthSound;

@@ -19,7 +19,7 @@ use llamatron_playback::constants::spec::SONG;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, MATRIX, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::decibels;
 use llamatron_synthesis::dsp::testing::speaker_limits::SpeakerLimit;
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
 use llamatron_synthesis::synth::oscillators::{
     self, frequency_of, OscillatorEntry, Suitability, Tracking,

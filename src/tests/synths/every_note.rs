@@ -12,8 +12,8 @@ use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::note_readings::NoteSpectrum;
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
 use llamatron_synthesis::dsp::testing::{decibels, rms};
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::oscillators::{
     self, frequency_of, Aliasing, OscillatorEntry, Tracking,
 };

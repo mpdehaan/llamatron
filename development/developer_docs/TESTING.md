@@ -168,8 +168,11 @@ both, and the sound counts its seeds from that one, so that a change to how
 the seed is carried leaves every recorded WAV answer as it was.
 
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
-(`compare-pattern-edits` for `pattern_edits`), which answers the sets on a
-thread for each core, so a step takes a second or two. The screens are held
+(`compare-pattern-edits` for `pattern_edits`), which answers several sets at
+once, so a step takes a second or two. It takes as many threads as
+`CARGO_BUILD_JOBS` says, or one for each core where the variable is not set,
+and so do the page walk and the tests that play much sound
+(`src/synthesis/src/dsp/threads.rs`). The screens are held
 by the application's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
 `--record-approved-export-change`. One file there, `checksums.json`, names

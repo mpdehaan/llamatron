@@ -11,7 +11,7 @@ use std::path::Path;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_playback::testing::rendered_song;
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_tests::sets::every_set;
 
 /// Why a set does not open or play its songs into clips, or None where it does.

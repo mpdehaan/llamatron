@@ -11,16 +11,14 @@ mod constants;
 mod matching;
 mod stored;
 
-use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
 
 use llamatron_strings::characters::NEWLINE;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 
 use self::constants::{MIDI_SUFFIX, SET_SUFFIX};
 use self::matching::{difference, is_same};
@@ -29,8 +27,8 @@ use crate::constants::commands;
 use crate::steps::run_step;
 use crate::text::{
     ERR_ANSWERS_NOT_RECORDED, MSG_COMPARE_COUNT, MSG_COMPARE_COUNT_SKIPPING, MSG_COMPARE_DIFFERS,
-    MSG_COMPARE_NOTHING, MSG_COMPARE_NOT_HELD, MSG_COMPARE_RECORDED, MSG_NO_ANSWER_MADE,
-    MSG_NO_ANSWER_RECORDED, MSG_STEP_NO_LONGER_APPLIES, MSG_STEP_PANICKED,
+    MSG_COMPARE_NOTHING, MSG_COMPARE_NOT_HELD, MSG_COMPARE_RECORDED, MSG_NO_ANSWER_RECORDED,
+    MSG_STEP_NO_LONGER_APPLIES, MSG_STEP_PANICKED,
 };
 use crate::workspace::EXAMPLES;
 use crate::DOES_NOT_APPLY;
@@ -115,11 +113,10 @@ pub(crate) fn compare(step: &'static str, arguments: &[String]) -> ExitCode {
         .into_iter()
         .map(|path| ComparedSet::read(&top, path))
         .collect();
-    let asked: Vec<&Path> = sets.iter().map(|set| set.path.as_path()).collect();
-    let answers = answers_of(step, &top, &asked);
+    let answers = map_on_threads(&sets, |set| answer_of(step, &top, &set.path));
     let mut comparison = Comparison::new(request, top);
-    for set in &sets {
-        comparison.count(set, answers.get(set.path.as_path()));
+    for (set, answer) in sets.iter().zip(&answers) {
+        comparison.count(set, answer);
     }
     comparison.report()
 }
@@ -163,52 +160,6 @@ fn files_under(folder: &Path, suffix: &str, found: &mut Vec<PathBuf>) {
             .is_some_and(|extension| extension == suffix)
         {
             found.push(path);
-        }
-    }
-}
-
-/// llamatron's answer for a step on each set, the sets shared among a thread for each core.
-fn answers_of<'set>(
-    step: &str,
-    top: &Path,
-    sets: &[&'set Path],
-) -> HashMap<&'set Path, ComparisonAnswer> {
-    let work = SharedAnswers {
-        step,
-        top,
-        sets,
-        next: AtomicUsize::new(0),
-        made: Mutex::new(HashMap::new()),
-    };
-    let threads = std::thread::available_parallelism()
-        .map_or(1, usize::from)
-        .min(sets.len())
-        .max(1);
-    std::thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| work.answer_each());
-        }
-    });
-    work.made.into_inner().unwrap_or_default()
-}
-
-/// The answers the threads share out: the step, the sets, the next set not yet taken, and the answers made so far.
-struct SharedAnswers<'run, 'set> {
-    step: &'run str,
-    top: &'run Path,
-    sets: &'run [&'set Path],
-    next: AtomicUsize,
-    made: Mutex<HashMap<&'set Path, ComparisonAnswer>>,
-}
-
-impl SharedAnswers<'_, '_> {
-    /// One thread's share of the answers: the next set not yet taken, until none is left.
-    fn answer_each(&self) {
-        while let Some(path) = self.sets.get(self.next.fetch_add(1, Ordering::Relaxed)) {
-            let answer = answer_of(self.step, self.top, path);
-            if let Ok(mut made) = self.made.lock() {
-                made.insert(path, answer);
-            }
         }
     }
 }
@@ -286,20 +237,19 @@ impl Comparison {
         }
     }
 
-    /// Count one set's answer against its approved one, a set whose answer was never made unheld.
-    fn count(&mut self, set: &ComparedSet, answer: Option<&ComparisonAnswer>) {
+    /// Count one set's answer against its approved one.
+    fn count(&mut self, set: &ComparedSet, answer: &ComparisonAnswer) {
         self.total += 1;
         let approved = self
             .stored
             .approved(&set.key, self.request.step, &set.bytes);
         match answer {
-            Some(ComparisonAnswer::Made(made)) => self.count_made(set, made, approved),
-            Some(ComparisonAnswer::NotApplicable) if approved.is_none() => self.skipped += 1,
-            Some(ComparisonAnswer::NotApplicable) if self.request.record => self.approve(set, None),
-            Some(ComparisonAnswer::NotApplicable) => {
+            ComparisonAnswer::Made(made) => self.count_made(set, made, approved),
+            ComparisonAnswer::NotApplicable if approved.is_none() => self.skipped += 1,
+            ComparisonAnswer::NotApplicable if self.request.record => self.approve(set, None),
+            ComparisonAnswer::NotApplicable => {
                 self.leave_unheld(set, MSG_STEP_NO_LONGER_APPLIES);
             }
-            None => self.leave_unheld(set, MSG_NO_ANSWER_MADE),
         }
     }
 
@@ -439,14 +389,12 @@ mod tests {
     }
 
     #[test]
-    fn a_set_with_a_recorded_answer_that_gives_none_fails_the_comparison() {
+    fn a_set_with_a_recorded_answer_its_step_no_longer_applies_to_fails_the_comparison() {
         let set = ComparedSet::read(&top(), top().join(WITH_WAV_ANSWER));
-        for answer in [None, Some(&ComparisonAnswer::NotApplicable)] {
-            let mut comparison = wav_comparison(Some(WITH_WAV_ANSWER));
-            comparison.count(&set, answer);
-            assert_eq!(comparison.unheld.len(), 1);
-            assert_eq!(comparison.report(), ExitCode::FAILURE);
-        }
+        let mut comparison = wav_comparison(Some(WITH_WAV_ANSWER));
+        comparison.count(&set, &ComparisonAnswer::NotApplicable);
+        assert_eq!(comparison.unheld.len(), 1);
+        assert_eq!(comparison.report(), ExitCode::FAILURE);
     }
 
     /// A comparison that holds no set to an answer fails, unless it was asked only for examples its step has none of.

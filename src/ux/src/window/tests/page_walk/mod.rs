@@ -5,7 +5,7 @@
 //! (1499 A). Each tab of a kind of page not met before is walked once, as a person uses it: the arrows from every field,
 //! every choice field's picker, every setting entered from its declaration, Space, and a double click on every place
 //! against ENTER there; after every input, the page the window answers keys from is the page built now. A test a kind
-//! of object, which nextest runs side by side; within each, the tabs found are walked side by side, a thread a core.
+//! of object, which nextest runs side by side; within each, the tabs found are walked side by side, on threads.
 
 mod arrows;
 mod fields;
@@ -37,6 +37,7 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::set_session::SetSession;
+use llamatron_synthesis::dsp::threads::{map_on_threads, thread_count};
 
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::TEST_SET;
@@ -320,20 +321,13 @@ struct UiUnmetTab {
 }
 
 /// Every page of a kind on every set walked, each tab of a kind of page not met before: the tabs are found in turn,
-/// then walked side by side, a thread a core, each taking the next tab left until none is, the settings entered added
-/// to the walk's one list.
+/// then walked side by side by the threads, each taking the next tab left until none is, the settings entered added to
+/// the walk's one list.
 fn walk_kind(kind: UiWalkedKind, entered: &UiEnteredSettings) -> UiWalkFindings {
     let (tabs, mut problems, mut inputs) = unmet_tabs(kind);
     let next = AtomicUsize::new(0);
-    let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let walked: Vec<UiWalkFindings> = std::thread::scope(|scope| {
-        let threads: Vec<_> = (0..cores.min(tabs.len()))
-            .map(|_| scope.spawn(|| walk_tabs(&tabs, &next, entered)))
-            .collect();
-        let ended = threads.into_iter().map(|thread| thread.join());
-        ended.map(|found| found.unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
-    });
-    for (mut found, sent) in walked {
+    let threads: Vec<usize> = (0..thread_count().min(tabs.len())).collect();
+    for (mut found, sent) in map_on_threads(&threads, |_| walk_tabs(&tabs, &next, entered)) {
         problems.append(&mut found);
         inputs += sent;
     }

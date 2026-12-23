@@ -178,7 +178,6 @@ pub(crate) const MSG_COMPARE_COUNT: &str = "{count} of {total} sets differ";
 pub(crate) const MSG_COMPARE_COUNT_SKIPPING: &str =
     "{count} of {total} sets differ, {number} skipped as the step does not apply";
 pub(crate) const MSG_NO_ANSWER_RECORDED: &str = "no answer recorded";
-pub(crate) const MSG_NO_ANSWER_MADE: &str = "the step gave no answer";
 pub(crate) const MSG_STEP_NO_LONGER_APPLIES: &str =
     "an answer is recorded, but the step does not apply to it";
 pub(crate) const MSG_COMPARE_NOTHING: &str = "nothing was compared";
