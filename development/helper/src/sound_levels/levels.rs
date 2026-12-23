@@ -14,8 +14,9 @@ use llamatron_playback::offline::RenderedSound;
 use llamatron_synthesis::dsp::testing::loudness::WeightedSound;
 
 use super::drums::{drum_strikes, hits_of, powers_at, DrumHits, PRESENCE_HERTZ};
+use super::low_end::{LowEndReader, SongLowEnd};
 use super::stems::{play_as_heard, PlayedScene, Stems};
-use super::text::{MSG_BUILT_IN_SYNTH, MSG_GM_DRUMS};
+use super::text::{MSG_BUILT_IN_SYNTH, MSG_GM_DRUMS, MSG_THE_BAND};
 
 /// How loud a scene is, in LUFS: the whole of it, its first two bars and its last two; silence is negative infinity.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,6 +78,7 @@ pub(crate) struct SongLevels {
     pub(crate) scenes: Vec<String>,
     pub(crate) band: Vec<BandLevels>,
     pub(crate) tracks: Vec<TrackLevels>,
+    pub(crate) low_end: SongLowEnd,
 }
 
 impl SongLevels {
@@ -88,7 +90,13 @@ impl SongLevels {
         let strikes = drum_strikes(&stems, &sounding, &scenes)?;
         let mut powers = Vec::new();
         let mut levels = Vec::new();
-        let unguarded = weighted(&stems.mix()?);
+        let mix = stems.mix()?;
+        let unguarded = weighted(&mix);
+        let song = 0.0..scenes.last().map_or(0.0, |scene| scene.end);
+        let reader = LowEndReader::new(&unguarded, song.end);
+        let band_name = (MSG_THE_BAND.to_string(), String::new());
+        let mix = reader.read(band_name, &mix);
+        let mut players = Vec::new();
         let blocks: Vec<SceneBlocks> = scenes
             .iter()
             .map(|scene| SceneBlocks::of_scene(&unguarded, scene))
@@ -104,8 +112,16 @@ impl SongLevels {
             let weighted = weighted(&sound);
             levels.push(in_the_band(&weighted));
             powers.push(powers_at(&strikes, &weighted, &presence(&sound)));
+            let player = (name_of(&stems, *track), sound_of(&stems, *track));
+            players.push(reader.read(player, &sound));
         }
-        let heard = levels_in(&weighted(&play_as_heard(document, seed)?), &scenes);
+        let heard = weighted(&play_as_heard(document, seed)?);
+        let low_end = SongLowEnd {
+            band: mix,
+            players,
+            guard: heard.loudness(&song) - unguarded.loudness(&song),
+        };
+        let heard = levels_in(&heard, &scenes);
         let unguarded = in_the_band(&unguarded);
         let level = Stems::at_one_velocity(document, seed)?.mix()?;
         let level = levels_in(&weighted(&level), &scenes);
@@ -130,6 +146,7 @@ impl SongLevels {
             scenes: scenes.into_iter().map(|scene| scene.name).collect(),
             band,
             tracks,
+            low_end,
         })
     }
 }

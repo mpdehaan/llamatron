@@ -41,6 +41,9 @@ const SILENCE: f64 = f64::NEG_INFINITY;
 const STEREO: usize = 2;
 /// The factor two the sections' middle coefficients carry.
 const TWICE: f64 = 2.0;
+/// The bottom of hearing, under which a cone's travel is no longer read as growing, and the Q of the corner there.
+const LOWEST_TRAVEL_HERTZ: f64 = 20.0;
+const TRAVEL_Q: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// The Qs of the two sections of a fourth-order Butterworth filter, which each edge of a band is.
 const BUTTERWORTH_QS: [f64; 2] = [0.541196100146197, 1.306562964876377];
 
@@ -66,6 +69,18 @@ fn high_pass(rate: f64) -> Biquad {
     let (squared, norm) = (k * k, 1.0 + k / HIGH_PASS_Q + k * k);
     let feedback = [TWICE * (squared - 1.0) / norm, (1.0 - k / HIGH_PASS_Q + squared) / norm];
     Biquad::new([1.0, -TWICE, 1.0], [1.0, feedback[0], feedback[1]])
+}
+
+/// The edges of a band at a rate, none at 0 Hz and none over what the rate can hold.
+fn band_edges(rate: f64, hertz: &Range<f64>) -> Vec<Biquad> {
+    let mut edges = Vec::new();
+    if hertz.start > 0.0 {
+        edges.extend(BUTTERWORTH_QS.map(|quality| Biquad::high_pass(hertz.start, quality, rate)));
+    }
+    if hertz.end * TWICE < rate {
+        edges.extend(BUTTERWORTH_QS.map(|quality| Biquad::low_pass(hertz.end, quality, rate)));
+    }
+    edges
 }
 
 /// The loudness of a mean square summed over the two sides, in LUFS.
@@ -97,10 +112,27 @@ impl WeightedSound {
 
     /// What of a sound lies between two frequencies, each edge falling 24 dB an octave.
     pub fn from_band(samples: &[f64], rate: f64, hertz: Range<f64>) -> WeightedSound {
-        let lower = BUTTERWORTH_QS.map(|quality| Biquad::high_pass(hertz.start, quality, rate));
-        let upper = BUTTERWORTH_QS.map(|quality| Biquad::low_pass(hertz.end, quality, rate));
-        let weighting = [shelf(rate), high_pass(rate)];
-        WeightedSound::from_sections(samples, rate, &[weighting, lower, upper].concat())
+        let weighting = vec![shelf(rate), high_pass(rate)];
+        let sections = [weighting, band_edges(rate, &hertz)].concat();
+        WeightedSound::from_sections(samples, rate, &sections)
+    }
+
+    /// The same with no weighting for the ear, as a speaker is given it.
+    pub fn from_flat_band(samples: &[f64], rate: f64, hertz: Range<f64>) -> WeightedSound {
+        WeightedSound::from_sections(samples, rate, &band_edges(rate, &hertz))
+    }
+
+    /// How far a sound below a frequency moves a speaker's cone, which moves the further for the same power the lower
+    /// the sound: each frequency's power over its square, down to 20 Hz, scaled so that a tone at the top has its own
+    /// power.
+    pub fn from_cone_travel(samples: &[f64], rate: f64, top_hertz: f64) -> WeightedSound {
+        let mut travel = Biquad::band_pass(LOWEST_TRAVEL_HERTZ, TRAVEL_Q, rate);
+        let scale = top_hertz * TRAVEL_Q / LOWEST_TRAVEL_HERTZ;
+        travel.b0 *= scale;
+        travel.b2 *= scale;
+        let mut sections = band_edges(rate, &(0.0..top_hertz));
+        sections.push(travel);
+        WeightedSound::from_sections(samples, rate, &sections)
     }
 
     /// A sound through filters, each side from rest.
@@ -214,6 +246,14 @@ mod tests {
         (12000.0, f64::NEG_INFINITY..-25.0),
     ];
 
+    /// A travel's top far over the tones read, so that its edge leaves them whole; how many decibels further a tone
+    /// travels than one an octave over it, 6 far over 20 Hz and less near it; and the travel of a 40 Hz tone against its
+    /// power: 400 over 40 is ten, 20 dB, less 0.26 dB near the bottom.
+    const TRAVEL_TOP: f64 = 400.0;
+    const TRAVELS: [(f64, f64); 2] = [(80.0, 6.0), (40.0, 5.76)];
+    const TRAVEL_TONE: f64 = 40.0;
+    const TRAVEL_OVER_POWER: f64 = 19.74;
+
     /// A tone on the left side alone, silent for its second half.
     fn tone(hertz: f64, level: f64) -> Vec<f64> {
         let sample = |place: usize| if place < SECOND { sine(hertz, level, place) } else { 0.0 };
@@ -234,6 +274,21 @@ mod tests {
         assert!((gated - STANDARD_LOUDNESS - BLOCKS_INTO_SILENCE).abs() < NEAR, "read {gated}");
         let through = sound.loudness_over(&[0..SECOND, SECOND..2 * SECOND]);
         assert!((through - STANDARD_LOUDNESS - HALF_THE_TIME).abs() < NEAR, "read {through}");
+    }
+
+    #[test]
+    fn a_cone_travels_twice_as_far_for_a_tone_an_octave_lower() {
+        let level = |hertz: f64| {
+            let sound = WeightedSound::from_cone_travel(&tone(hertz, 1.0), RATE, TRAVEL_TOP);
+            DECIBELS_A_POWER_DECADE * sound.power(&SETTLED).log10()
+        };
+        for (hertz, expected) in TRAVELS {
+            let travel = level(hertz) - level(hertz * TWICE);
+            assert!((travel - expected).abs() < NEAR, "{hertz} Hz travels {travel} dB further");
+        }
+        let whole = WeightedSound::from_flat_band(&tone(TRAVEL_TONE, 1.0), RATE, 0.0..RATE);
+        let whole = DECIBELS_A_POWER_DECADE * whole.power(&SETTLED).log10();
+        assert!((level(TRAVEL_TONE) - whole - TRAVEL_OVER_POWER).abs() < NEAR);
     }
 
     #[test]

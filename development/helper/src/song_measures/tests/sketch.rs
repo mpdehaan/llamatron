@@ -207,6 +207,7 @@ fn sketched_song(text: &str) -> (HeardSong, Option<Vec<i64>>) {
         tempo: PLAIN_TEMPO,
         hook,
         sections,
+        low_end: None,
     };
     (song, states)
 }

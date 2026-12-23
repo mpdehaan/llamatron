@@ -129,7 +129,7 @@ compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push ru
 
 # The song wizard's songs, sixty of a style, made from seeds and measured. NAME= names the style, such as
 # NAME="slow blues".
-.PHONY: style styles style-changes style-levels drum-levels measures
+.PHONY: style styles style-changes style-levels set-levels measures
 
 style: helper  ## the measures of sixty songs of the song wizard in one style, NAME= such as "slow blues"
 	$(HELPER) show-song-measures "$(NAME)"
@@ -143,8 +143,8 @@ style-changes: helper  ## what changed in a style's sixty songs since they were 
 style-levels: helper  ## how loud a style's songs are as heard, played offline, NAME= the style, SONGS= how many (12)
 	$(HELPER) show-song-levels "$(or $(SONGS),12)" "$(NAME)"
 
-drum-levels: helper  ## how far each drum stands over the rest of the band, SETS= the set files
-	$(HELPER) show-drum-levels $(SETS)
+set-levels: helper  ## how far each drum stands over the band and how much bass each player has, SETS= the set files
+	$(HELPER) show-set-levels $(SETS)
 
 measures: helper  ## every measure of the song wizard's songs, what it counts and the number to reach
 	$(HELPER) show-measure-list

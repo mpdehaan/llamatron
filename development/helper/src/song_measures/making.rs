@@ -102,15 +102,19 @@ fn song(style: &'static Subgenre, seed: i64, listening: Listening) -> Result<Hea
         .map(|place| made.section(place))
         .collect();
     let mut sections = sections?;
+    let mut low_end = None;
     if listening == Listening::Sound {
         let document = Document::new(set.clone(), None);
-        add_levels(&mut sections, &SongLevels::of_song(&document, seed)?);
+        let levels = SongLevels::of_song(&document, seed)?;
+        add_levels(&mut sections, &levels);
+        low_end = Some(levels.low_end);
     }
     Ok(HeardSong {
         seed,
         tempo: made.chart.frame.tempo as f64,
         hook: made.chart.hook.notes,
         sections,
+        low_end,
     })
 }
 

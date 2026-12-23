@@ -244,13 +244,19 @@ a run of its own: FluidSynth plays one song at a time in a program.
 `llamatron-helper generate-song-wav STYLE SEED FILE` writes one of the songs as
 a WAV file.
 
-`make -f Makefile.dev drum-levels SETS="examples/learning/12_acid_glide.yml"`
-plays each set's current song offline and prints a line for each drum of each
-scene, its columns parted by tabs: how many hits, their velocity and what sets
-it, and how far the middle hit stands over the band and over everything else
-that sounds at that moment. A hit is its first 100 ms, K-weighted, read over
-every frequency and again between 2 and 5 kHz, where the ear is most sensitive
-and a sharp drum is heard first.
+`make -f Makefile.dev set-levels SETS="examples/learning/12_acid_glide.yml"`
+plays each set's current song offline and prints two tables, their columns
+parted by tabs. The first has a line for each drum of each scene: how many hits,
+their velocity and what sets it, and how far the middle hit stands over the band
+and over everything else that sounds at that moment. A hit is its first 100 ms,
+K-weighted, read over every frequency and again between 2 and 5 kHz, where the
+ear is most sensitive and a sharp drum is heard first. The second has a line for
+the band and one for each player alone, before the guard on a loud output: how
+loud it is, how much of its energy lies below 100 Hz and from 100 to 200 Hz, how
+far it moves a speaker's cone, over the song and over its loudest three seconds,
+and the frequency under 200 Hz it is strongest at. A cone moves the further for
+the same power the lower the sound, so its travel is each frequency's power over
+its square, below 100 Hz. `style-levels` prints the same of a style's songs.
 
 Two tests in `src/tests/wizard/` ask every style the same two questions, of
 the sixty songs and of sixty more of each type of song the style lists:

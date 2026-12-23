@@ -8,6 +8,7 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
+use super::bass_report::bass_report;
 use super::heard::{mean, median, HeardSection, HeardSong, StyleSongs};
 use super::joins::{velocity_in, LevelStep, StepCauses};
 use super::loudness::band_joins;
@@ -42,6 +43,7 @@ pub(super) fn level_report(style: &StyleSongs) -> String {
         join_rows(style),
         chorus_rows(style),
         player_report(style),
+        bass_report(style),
         section_rows(style),
     ];
     parts.concat().join("\n")

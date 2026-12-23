@@ -5,6 +5,7 @@
 //! the plan of the wizard counts in them, each count beside the number to reach.
 
 mod band;
+mod bass_report;
 mod changes;
 mod constants;
 mod contrast;

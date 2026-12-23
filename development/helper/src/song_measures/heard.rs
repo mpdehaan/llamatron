@@ -16,6 +16,7 @@ use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 use crate::sound_levels::drums::DrumHits;
 use crate::sound_levels::levels::{BandLevels, SceneLevels};
+use crate::sound_levels::low_end::SongLowEnd;
 
 /// The bars of a line of the tune, its ticks, and the ticks of a beat.
 pub(super) const LINE_BARS: usize = 2;
@@ -307,6 +308,8 @@ pub(super) struct HeardSong {
     /// The song's hook as its chart wrote it.
     pub(super) hook: Vec<TuneNote>,
     pub(super) sections: Vec<HeardSection>,
+    /// The song's low end, where it was played offline.
+    pub(super) low_end: Option<SongLowEnd>,
 }
 
 impl HeardSong {

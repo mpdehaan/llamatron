@@ -53,6 +53,16 @@ pub(super) const MSG_DRUM_HITS: &str =
     "The drums that stand out most: velocity, over what else sounds at the hit, and \
 over it from 2 to 5 kHz";
 pub(super) const MSG_DRUM_HIT: &str = "  {name}{part}{velocity}{value}{amount}";
+/// The low end of a style's songs.
+pub(super) const MSG_BASS: &str =
+    "The low end, the middle of the songs: {before} of the band's energy below 100 Hz and \
+{after} from 100 to 200 Hz; in the loudest three seconds {lowest} and {highest}";
+pub(super) const MSG_CONE_TRAVEL: &str =
+    "How far it moves a speaker's cone: {value} against a 100 Hz tone of the same power, \
+{amount} of it where two players share the moment; the guard changes a song by {other}";
+pub(super) const MSG_BASS_COLUMNS: &str =
+    "  player    of the cone travel   below 100 Hz, against the band   strongest, Hz";
+pub(super) const MSG_BASS_PLAYER: &str = "  {name}{amount}{value}{number}";
 /// A measure in the list of them all.
 pub(super) const MSG_LIST_ENTRY: &str = "  {name} (to reach: {value})\n      {text}";
 /// How a goal is shown beside a measure's number.
