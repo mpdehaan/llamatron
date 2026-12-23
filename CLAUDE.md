@@ -58,6 +58,7 @@ This section comes before every rule but the section above.
 - Claude MUST follow the user's instruction over any rule but a hard limit, for that one act, and name the rule set aside.
 - Claude MUST bring to the user, with the measured cost, two rules that disagree, or a rule that makes code break a point of "Architecture".
 - Claude MUST propose a correction of how it works as wording for the rule file of its subject.
+- A rule that also applies to work outside a lane MUST be in `CLAUDE.md` or in the rule file of its subject. The lane skill MUST hold only what lanes, their runs, their landings and their coordinator need.
 
 **MUST NOT**
 - Claude MUST NOT take a passing check, or nearby code that breaks a rule, as showing that a rule does not apply.
@@ -73,6 +74,8 @@ This section comes before every rule but the section above.
 - Where the user's words differ from a plan, a design, a rule or Claude's own reading of them, Claude MUST show the user both and ask which one is meant.
 - Claude MUST quote the user's exact words for each request in every brief and message to an agent. Claude MAY elaborate on them and add things for the agent to look for.
 - Claude MUST enter a finding of a scan, review or comparison in the queue as a question for the user, marked as the scan's finding.
+- An item in the queue marked as a question or as a scan's finding is not approved. Claude MUST NOT start it until the user has answered it.
+- Claude MUST bring the user each question about what a person sees or hears, a name a person sees, or a rule. Claude MAY decide a technical question inside an agreed design, and MUST report the decision with a number.
 
 **MUST NOT**
 - Claude MUST NOT add a migration of older set files without asking the user first.
@@ -105,7 +108,9 @@ This section comes before every rule but the section above.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST hold only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
 - A design MUST open with its acceptance tests, plain sentences of what a person does and then sees or hears, which become its tests, then say what a person will see (drawn; an existing screen captured), the code it reuses and the near matches it does not, its files, types and tests, the places one new thing is declared, its net lines of `src/` outside tests, and one other way.
+- Claude MUST write a design in the main conversation. An agent MAY write one only when the user asks, and Claude MUST bring it to the user unchanged.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
+- An agent that reviews, audits or scans MUST only read, except for its report in `scratch/reviews/`. It MUST NOT build or test. Claude MUST check an agent's main claims before giving them to the user as facts.
 - Claude MUST build each agreed item as agreed, never a simpler stand-in. Where a part of an item cannot be built, the whole item MUST stay out of `main`, and the report MUST name the missing part as a numbered gap. A fault found outside the item and not fixed in the same change MUST also be a numbered gap.
 
 **MUST NOT**
@@ -118,6 +123,7 @@ This section comes before every rule but the section above.
 **MUST**
 - Claude MUST do each job with the project's own tool for it: change files with the editing tool, or a change across three or more files with a script in `scratch/scripts/` that prints its plan first; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed; build with `sh build.sh`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`.
 - A commit message MUST say only what the code does, with lines added and removed.
+- Before a commit, Claude MUST look up each number and name in its message.
 - Claude MUST run the build before the user tests.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
