@@ -51,6 +51,9 @@ whatever octave the key is in, so that any C writes the C the drum plays as
 C1 ([Octave Numbering](MODEL.md#octave-numbering)). Each entry is one
 undo step. How hard a key is struck is not written.
 
+On the piano roll, a key whose row is off screen scrolls the rows until it is on
+screen, whatever Recording is.
+
 | Recording | What happens after an entry |
 | --- | --- |
 | Off | Nothing is written. The keys still play. |

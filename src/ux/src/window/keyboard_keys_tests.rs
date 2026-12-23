@@ -64,6 +64,11 @@ const C: u8 = 60;
 const E: u8 = 64;
 pub(crate) const G: u8 = 67;
 const D: u8 = 62;
+/// The Bs near both ends of a keyboard, notes of the test pattern's scale, and the names of their rows.
+const HIGHEST_B: u8 = 119;
+const HIGHEST_B_ROW: &str = "B7";
+const LOWEST_B: u8 = 11;
+const LOWEST_B_ROW: &str = "B-2";
 const VELOCITY: u8 = 100;
 /// The channel the keyboard sends on, counted from 0, and another the set may hear alone, counted from 1.
 const SENT_CHANNEL: u8 = 0;
@@ -216,6 +221,41 @@ fn step_recording_on_the_roll_writes_a_note_of_the_entry_size_and_moves_past_it(
     play(&mut window, &[G]);
     assert_eq!(set(&window), expected);
     assert!(cursor_step(&window) > step);
+}
+
+/// The rows of the piano roll on screen, by their notes' names.
+fn rows_on_screen(reader: &UiDescriptionReader) -> Vec<String> {
+    let grid =
+        reader.details().and_then(|details| details.grid.clone()).expect("the Roll's drawing");
+    let names = grid.drawing.lines.iter().filter_map(|line| line.split_whitespace().next());
+    names.map(str::to_string).collect()
+}
+
+/// A key played on the piano roll whose row is off screen scrolls the roll until that row is on it, with Recording off
+/// and with it on, the cursor staying on its row; a key whose row is on screen scrolls nothing.
+#[test]
+fn a_key_played_on_the_roll_scrolls_it_until_the_keys_row_is_on_screen() {
+    for recording in [MidiRecording::Off, MidiRecording::Cursor, MidiRecording::StepRecording] {
+        let mut window = on_roll();
+        set_global(&mut window, &MIDI_RECORDING, recording);
+        let row =
+            |window: &UiWindow| window.session.navigation.trail().top().pattern.cursor().pitch;
+        let mut reader = UiDescriptionReader::of(window);
+        let (before, cursor) = (rows_on_screen(&reader), row(reader.window()));
+        for (note, name) in [(HIGHEST_B, HIGHEST_B_ROW), (LOWEST_B, LOWEST_B_ROW)] {
+            assert!(!before.iter().any(|row| row == name), "{name} is off screen: {before:?}");
+            reader.take_midi_key(pressed(note));
+            let shown = rows_on_screen(&reader);
+            assert!(shown.iter().any(|row| row == name), "{name} is shown once played: {shown:?}");
+            reader.take_midi_key(released(note));
+            let after = rows_on_screen(&reader);
+            assert!(after.iter().any(|row| row == name), "{name} is still shown: {after:?}");
+            assert_eq!(row(reader.window()), cursor, "the cursor stays on its row");
+            reader.take_midi_key(pressed(note));
+            reader.take_midi_key(released(note));
+            assert_eq!(rows_on_screen(&reader), after, "a row on screen scrolls nothing");
+        }
+    }
 }
 
 /// On a kit pattern a key writes nothing.

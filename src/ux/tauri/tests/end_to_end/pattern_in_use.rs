@@ -5,7 +5,9 @@
 //! move the Roll's cursor and its rows by an octave, and the Grid to the section before and after; the wheel and the
 //! Roll's bar scroll its rows, the cursor staying until a key moves it.
 
+use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_ux::description::arrange::UiArrangeDescription;
+use llamatron_ux::window::keyboard_keys::KeyMessage;
 use serde::Deserialize;
 
 use crate::constants::{ARRANGE_KEY, ENTER, JUMP, SINGLE_CLICK};
@@ -15,6 +17,13 @@ use crate::UiDoorStep;
 
 const PAGE_DOWN: &str = "PageDown";
 const PAGE_UP: &str = "PageUp";
+/// Two Gs of a MIDI keyboard, notes of the pattern's scale, by their numbers and the names of their rows, and how hard
+/// they are struck.
+const HIGH_G: u8 = 103;
+const HIGH_G_ROW: &str = "G6";
+const LOW_G: u8 = 31;
+const LOW_G_ROW: &str = "G0";
+const STRUCK: u8 = 100;
 const SPACE: &str = " ";
 const RIGHT: &str = "ArrowRight";
 const LEFT: &str = "ArrowLeft";
@@ -146,6 +155,7 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     page_keys_move_the_roll_by_an_octave(tour, size);
     the_wheel_scrolls_the_rolls_rows(tour, size);
     the_bar_scrolls_the_rolls_rows(tour, size);
+    a_key_played_scrolls_its_row_onto_the_roll(tour, size);
     tour.click(STEPS_TAB);
     page_keys_move_the_grid_by_a_section(tour, size);
 }
@@ -224,6 +234,31 @@ fn the_bar_scrolls_the_rolls_rows(tour: &mut UiTour, size: &str) {
     tour.picture_named(&format!("roll scrolled by its bar{size}"));
     let back = pressed(tour, RIGHT).cursor_note();
     tour.expect(cursor == back, format!("the bar moved the cursor from {cursor:?} to {back:?}"));
+}
+
+/// A key of a MIDI keyboard pressed and let go, and what the page then shows.
+fn played(tour: &mut UiTour, note: u8) -> UiPatternOnPage {
+    let message =
+        |status| KeyMessage::from_bytes(&[status, note, STRUCK]).expect("a key's message");
+    let keys = [message(NOTE_ON), message(NOTE_OFF)];
+    tour.door_window(move |window| keys.into_iter().for_each(|key| window.take_key(key)));
+    tour.ask(&UiDoorStep::DescribedAgain)
+}
+
+/// A key played on a MIDI keyboard whose row is off screen, above the rows shown or under them, scrolls the Roll until
+/// its row is on screen, and the cursor stays on its note.
+fn a_key_played_scrolls_its_row_onto_the_roll(tour: &mut UiTour, size: &str) {
+    turned_to_end(tour, -PAST_THE_END);
+    let cursor = pressed(tour, LEFT).cursor_note();
+    for (note, name) in [(HIGH_G, HIGH_G_ROW), (LOW_G, LOW_G_ROW)] {
+        turned_to_end(tour, if note == HIGH_G { PAST_THE_END } else { -PAST_THE_END });
+        let shown = played(tour, note);
+        let is_shown = shown.notes().contains(&name);
+        tour.expect(is_shown, format!("{name} played is not on screen: {:?}", shown.notes()));
+    }
+    tour.picture_named(&format!("roll scrolled to a key played{size}"));
+    let back = pressed(tour, RIGHT).cursor_note();
+    tour.expect(cursor == back, format!("a key moved the cursor from {cursor:?} to {back:?}"));
 }
 
 /// Each PgDn puts the cursor on the next section's heading and scrolls the page until that heading is at its top, or

@@ -2309,6 +2309,7 @@ name = "llamatron-ux-tauri"
 version = "0.1.0"
 dependencies = [
  "llamatron-exporters",
+ "llamatron-midi",
  "llamatron-model",
  "llamatron-session",
  "llamatron-synthesis",

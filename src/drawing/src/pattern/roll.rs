@@ -103,6 +103,17 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
+    /// The highest pitch on screen once the roll, as it is scrolled in a body of a size, scrolls only as far as shows
+    /// the row of a pitch.
+    pub fn top_pitch_showing(&self, pitch: i64, body: Size) -> i64 {
+        let roll = self.roll();
+        let rows = roll.rows(self.fixed_rows);
+        let cursor = roll.cursor_pitch(self.cursor.pitch, &rows);
+        let (top, shown) = self.pitch_span(&roll, (&rows, cursor), body.height);
+        let top = RollTop::Pitch(scroll_top_pitch(top, &shown));
+        scroll_top_pitch(top, &PitchSpan { pitch, ..shown })
+    }
+
     /// The piano roll in a body of a size, with the line describing the cursor's step under it, its lines rows that
     /// notes stand on as bars.
     pub fn roll_body(&self, body: Size) -> PageImage {

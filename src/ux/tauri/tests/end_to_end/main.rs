@@ -355,6 +355,7 @@ pub enum UiDoorStep {
     HoldPlace { target: UiTargetId },
     ClickTabCorner { text: String },
     PatternShown,
+    DescribedAgain,
     TurnWheel { lines: f64, turns: u32 },
     DragBar { from: f64, to: f64 },
 }

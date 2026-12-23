@@ -57,7 +57,7 @@ import {
   subwindow,
   topBarShown,
 } from './reading';
-import { dragBar, patternShown, turnWheel } from './patternInUse';
+import { dragBar, patternDescribedAgain, patternShown, turnWheel } from './patternInUse';
 import { clickDrawing, drawing, places } from './places';
 import { press } from './timing';
 import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
@@ -126,6 +126,7 @@ const STEP = {
   HoldPlace: 'HoldPlace',
   ClickTabCorner: 'ClickTabCorner',
   PatternShown: 'PatternShown',
+  DescribedAgain: 'DescribedAgain',
   TurnWheel: 'TurnWheel',
   DragBar: 'DragBar',
 } as const;
@@ -193,6 +194,7 @@ type DoorStep =
   | { step: typeof STEP.HoldPlace; target: number }
   | { step: typeof STEP.ClickTabCorner; text: string }
   | { step: typeof STEP.PatternShown }
+  | { step: typeof STEP.DescribedAgain }
   | { step: typeof STEP.TurnWheel; lines: number; turns: number }
   | { step: typeof STEP.DragBar; from: number; to: number };
 
@@ -336,6 +338,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return boxesShown();
     case STEP.BoxesChanged:
       return boxesChanged(step.keys, step.frames);
+    case STEP.DescribedAgain:
+      return patternDescribedAgain();
     case STEP.TurnWheel:
       return turnWheel(step.lines, step.turns);
     case STEP.DragBar:

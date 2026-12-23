@@ -4,7 +4,7 @@
 // What the tests read of a pattern's Roll and Grid as they are used, the rows on screen, the row the cursor is on, how
 // far the tab box is scrolled and the bar of the Roll's rows; and the wheel turned over them and the bar dragged.
 import { CURSOR } from '../classNames';
-import { lastAnswer } from '../bridge';
+import { describeAgain, lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
@@ -72,6 +72,14 @@ export function patternShown(): object {
     headings,
     bar: barShown(glass, drawing),
   };
+}
+
+/** The window asked for its description again, as it sends one unasked once a key of a MIDI keyboard is played: what the
+ * page shows after. */
+export async function patternDescribedAgain(): Promise<object> {
+  await describeAgain();
+  await painted();
+  return patternShown();
 }
 
 /** What asks Rust for rows has been answered: the request, and the last one that waited for its answer. */

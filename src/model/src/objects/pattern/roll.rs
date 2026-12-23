@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_music_theory::constants::characters;
@@ -16,7 +17,7 @@ use llamatron_strings::{fill, labels, marks, named};
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
-use crate::fundamentals::chord_text::ChordScale;
+use crate::fundamentals::chord_text::{key_degree, ChordScale};
 use crate::objects::instrument::listened_instrument::{listened_among, listened_instrument};
 use crate::objects::pattern::chord_tones::{
     chord_tones, step_scale, tone_half_steps, SpelledDegreeTuple,
@@ -29,7 +30,7 @@ use crate::objects::pattern::roll_notes::{RollNote, RollNotes};
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
-use crate::objects::setlist::shown::{drums_from, shown_note_name, shown_octave};
+use crate::objects::setlist::shown::{drum_key, drums_from, shown_note_name, shown_octave};
 use crate::objects::setlist::Setlist;
 use crate::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use crate::values::scale::SPELLING_OCTAVE;
@@ -308,6 +309,18 @@ impl<'a> Roll<'a> {
         let tone = (degree, self.step_octave(step), accidental);
         let scale = self.scale_of_step(self.pattern, step);
         Some(self.clamp_pitch(self.tone_pitch(&tone, scale.as_ref())))
+    }
+
+    /// The pitch a key of a MIDI keyboard plays on the roll, as a note written from it is drawn; none for a key no
+    /// degree is a half step from.
+    pub fn key_pitch(&self, key: i64) -> Option<i64> {
+        if self.context.pitches == RollPitches::HalfSteps {
+            return Some(self.clamp_pitch(drum_key(self.setlist, key)));
+        }
+        let scale = self.context.chord_scale.as_ref();
+        let (degree, octave, sign) = key_degree(scale, key)?;
+        let tone = (degree, octave, sign.map(|sign| sign.word().to_string()));
+        Some(self.clamp_pitch(self.tone_pitch(&tone, scale)))
     }
 
     /// The MIDI note a drum's step plays: its letter, its sign and its octave, as the step sounds it; a grab with no
