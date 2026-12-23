@@ -81,7 +81,7 @@ fn a_funk_songs_chorus_is_a_chant_over_its_bass_groove() {
     let subgenre = presets_of(FUNK_GENRE, FUNK).expect("the wizard writes funk");
     for seed in SEEDS {
         let chart = Chart::write(&WizardChoices::new(subgenre, seed as i64));
-        let structure = chart.chorus.as_ref().map(|tune| tune.structure);
+        let structure = chart.chorus.as_ref().map(|tune| tune.plan.structure);
         assert_eq!(structure, Some(PhraseStructure::Chant), "seed {seed}");
         let bass = chart.band.iter().position(|member| member.style.role == PlayerRole::Bass);
         assert!(bass.and_then(|place| chart.riff_of(place)).is_some(), "seed {seed}");

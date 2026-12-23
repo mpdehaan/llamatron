@@ -76,10 +76,10 @@ fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
     assert!(charts.len() >= LEAST_REFRAIN_SONGS, "{} songs", charts.len());
     for (seed, chart) in charts {
         let tune = chart.chorus.as_ref().expect("a refrain song has a main tune");
-        assert_eq!(tune.part, SectionKind::Verse, "seed {seed}");
+        assert_eq!(tune.plan.part, SectionKind::Verse, "seed {seed}");
         assert!(chart.sections.iter().all(|each| each.part != SectionKind::Chorus), "seed {seed}");
         for verse in chart.sections.iter().filter(|each| each.part == SectionKind::Verse) {
-            assert_refrain_stated(&verse.tune, &chart.hook.notes, tune.structure);
+            assert_refrain_stated(&verse.tune, &chart.hook.notes, tune.plan.structure);
         }
     }
 }

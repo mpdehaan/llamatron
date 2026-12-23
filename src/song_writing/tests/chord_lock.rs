@@ -62,10 +62,7 @@ fn a_locked_line_keeps_the_draw_that_misses_least_and_a_floating_one_its_first()
 
 /// A song's eight-bar chorus tune and the chords of a chorus section at least as long.
 fn chorus_and_chords(chart: &Chart) -> Option<(&ChorusTune, &[Numeral])> {
-    let tune = chart
-        .chorus
-        .as_ref()
-        .filter(|tune| tune.part == SectionKind::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
+    let tune = chart.chorus.as_ref().filter(|tune| tune.plan.is_four_line_chorus())?;
     let section = chart.sections.iter().find(|section| {
         section.part == SectionKind::Chorus && section.chords.len() >= CHORUS_TUNE_BARS
     })?;

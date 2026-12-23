@@ -35,6 +35,31 @@ impl UnusedItemsSample {
     }
 }
 
+pub trait NamedByABound {}
+
+pub trait NamedByAWhere {}
+
+pub trait OnlyImplemented {} // flagged
+
+impl NamedByABound for u8 {}
+
+impl NamedByAWhere for u8 {}
+
+impl OnlyImplemented for u8 {}
+
+struct Bounded<Held> {
+    held: Held,
+}
+
+impl<Held: NamedByABound> Bounded<Held>
+where
+    Held: NamedByAWhere,
+{
+    fn into_held(self) -> Held {
+        self.held
+    }
+}
+
 pub enum NamesItself { // flagged
     One,
 }

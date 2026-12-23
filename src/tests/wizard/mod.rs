@@ -11,5 +11,6 @@ mod made_songs;
 mod plain_traits;
 mod players;
 mod players_generators;
+mod refusals;
 mod style_parts;
 mod traits;

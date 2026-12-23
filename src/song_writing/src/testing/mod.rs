@@ -14,6 +14,7 @@ mod played;
 mod songs;
 mod tune_parts;
 
+pub use self::band_parts::{with_refused_strums, REFUSED_SPREAD};
 pub use self::part_list::StylePart;
 pub use self::parts::style_parts;
 pub use self::played::MadeFrom;

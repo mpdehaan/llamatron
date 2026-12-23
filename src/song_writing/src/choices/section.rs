@@ -193,7 +193,7 @@ impl WizardChoicesContext<'_> {
     /// Whether the section is a verse that returns with its notes changed: a verse after the first, in a song whose
     /// main tune is not the verse's, since that tune's hook never changes.
     fn returns_varied(&self) -> bool {
-        let main_tune_part = self.chart.chorus.as_ref().map(|tune| tune.part);
+        let main_tune_part = self.chart.chorus.as_ref().map(|tune| tune.plan.part);
         self.section().is_some_and(|section| {
             section.part == SectionKind::Verse
                 && section.number > 1

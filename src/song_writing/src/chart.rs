@@ -32,7 +32,9 @@ use crate::grid::RhythmGrid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopPick, Loops};
 use crate::hook::{choose_hook, Hook};
 use crate::key_choice::{place_peak, KeyChoiceInputs, KeyPlacement};
-use crate::last_chorus::{fitting_double, whole_step_above, LeadDouble, LeadLine, Pitches};
+use crate::last_chorus::{
+    fitting_double, last_chorus_place, whole_step_above, LeadDouble, LeadLine, Pitches,
+};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, SectionTuneInputs};
 use crate::own_chords::ChosenChords;
 use crate::pre_chorus_tune::PreChorusTune;
@@ -273,12 +275,12 @@ pub struct Chart {
 impl Chart {
     /// The song's main tune where it is a tune of four lines, as the chain's main tune node shows it.
     pub fn main_tune(&self) -> Option<&ChorusTune> {
-        self.chorus.as_ref().filter(|tune| tune.bars == CHORUS_TUNE_BARS)
+        self.chorus.as_ref().filter(|tune| tune.plan.bars == CHORUS_TUNE_BARS)
     }
 
     /// The node of the chain the main tune is: the verse's where the verse carries it, else the chorus's.
     pub fn main_tune_node(&self) -> Option<TuneNode> {
-        self.main_tune().map(|tune| match tune.part {
+        self.main_tune().map(|tune| match tune.plan.part {
             SectionKind::Verse => TuneNode::Verse,
             _ => TuneNode::Chorus,
         })
@@ -323,11 +325,15 @@ impl Chart {
         }
     }
 
-    /// Whether a section is the song's last chorus, where the chorus returns: the chorus the song dresses.
+    /// The song's last chorus, where the chorus returns: the chorus the song dresses.
+    fn last_chorus(&self) -> Option<&Section> {
+        last_chorus_place(&self.sections).and_then(|place| self.sections.get(place))
+    }
+
+    /// Whether a section is the song's last chorus, where the chorus returns.
     pub(crate) fn is_last_chorus(&self, section: &Section) -> bool {
-        let choruses =
-            self.sections.iter().filter(|each| each.part == SectionKind::Chorus).count() as i64;
-        section.part == SectionKind::Chorus && choruses > 1 && section.number == choruses
+        let is_it = |last: &Section| (last.part, last.number) == (section.part, section.number);
+        self.last_chorus().is_some_and(is_it)
     }
 
     /// How a member's instrument doubles the tune of a section in the key the section plays in, as it is heard.
@@ -341,8 +347,7 @@ impl Chart {
     /// last chorus.
     pub(crate) fn subgenre_double(&self, place: usize) -> Option<LeadDouble> {
         let member = self.band.get(place)?;
-        let last = self.sections.iter().find(|section| self.is_last_chorus(section))?;
-        Some(self.fitting_double(member, last))
+        Some(self.fitting_double(member, self.last_chorus()?))
     }
 
     /// What the lead plays of its own in a section: its double of the tune in the last chorus, a person's where chosen,
@@ -708,7 +713,7 @@ fn raised_key_of(
 /// The song's hook: the chorus tune's where the song has one, else one chosen over the chorus's first two chords.
 fn hook_of(chorus: Option<&ChorusTune>, loops: &Loops, draws: &SeededPicks) -> Hook {
     match chorus {
-        Some(tune) => Hook { notes: tune.hook.clone() },
+        Some(tune) => Hook { notes: tune.plan.hook.clone() },
         None => choose_hook(&loops.chorus[..HOOK_BARS], draws),
     }
 }
@@ -780,7 +785,7 @@ fn lead_line_of(
         SectionKind::Solo => solo_line(chords, context),
         SectionKind::Chorus => context
             .chorus
-            .filter(|tune| tune.part == SectionKind::Chorus)
+            .filter(|tune| tune.plan.part == SectionKind::Chorus)
             .map(|tune| tune.answers_over_bars(chords.len()))
             .unwrap_or_default(),
         _ => Vec::new(),

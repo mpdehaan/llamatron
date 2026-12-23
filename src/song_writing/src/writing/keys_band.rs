@@ -6,15 +6,20 @@
 //! built from the chord the Musician moved the held chord onto, and the notes are moved onto the chords only once.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, STYLE};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 
+use crate::writing::new_generator;
+
 /// The Accompaniment that plays a style, or None where the Accompaniment is not offered.
-pub(super) fn keys_band_accompaniment(style: AccompanimentStyle) -> Option<GeneratorSettings> {
-    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-    accompaniment.set(&MODE, Some(AccompanimentMode::KeysBand)).ok()?;
-    accompaniment.set(&STYLE, Some(style)).ok()?;
-    Some(accompaniment)
+pub(super) fn keys_band_accompaniment(
+    style: AccompanimentStyle,
+) -> Result<GeneratorSettings, ValueError> {
+    let mut accompaniment = new_generator(ACCOMPANIMENT)?;
+    accompaniment.set(&MODE, Some(AccompanimentMode::KeysBand))?;
+    accompaniment.set(&STYLE, Some(style))?;
+    Ok(accompaniment)
 }

@@ -35,7 +35,7 @@ fn has_a_pre_chorus(chart: &Chart) -> bool {
 /// register, where the song has a verse written against its chorus.
 fn verse_height(subgenre: &Subgenre, chart: &Chart) -> Option<(i64, i64)> {
     let (verse, chorus) = (chart.verse.as_ref()?, chart.chorus.as_ref()?);
-    let ceiling = peak_of(&chorus.notes).min(peak_of(&chorus.hook))
+    let ceiling = peak_of(&chorus.notes).min(peak_of(&chorus.plan.hook))
         - subgenre.contrast.verse_under_the_chorus();
     let before_the_hand_off = &verse.notes[..verse.notes.len().saturating_sub(1)];
     Some((peak_of(before_the_hand_off), ceiling))
@@ -92,7 +92,7 @@ fn a_style_whose_pre_chorus_comes_often_has_one_in_many_songs() {
 fn long_note_share(subgenre: &'static Subgenre) -> f64 {
     let hooks: Vec<TuneNote> = charts_of(subgenre)
         .into_iter()
-        .filter_map(|chart| chart.chorus.map(|tune| tune.hook))
+        .filter_map(|chart| chart.chorus.map(|tune| tune.plan.hook))
         .flatten()
         .collect();
     let long = hooks.iter().filter(|note| note.length >= eighths(EIGHTHS_IN_A_BEAT)).count();

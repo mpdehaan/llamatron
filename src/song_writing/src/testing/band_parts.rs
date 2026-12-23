@@ -15,7 +15,8 @@ use super::drum_parts::{declared_states, entry_levels, rhythms_beside, state_nam
 use super::part_list::{change, for_good, inside, path, Change, PartList};
 use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::subgenre::Subgenre;
-use crate::traits::rhythm::Rhythm;
+use crate::traits::guitar;
+use crate::traits::rhythm::{Rhythm, RhythmContent, Strum};
 
 /// The General MIDI sounds next to a sound.
 fn sounds_beside(sound: i64) -> Vec<i64> {
@@ -47,6 +48,28 @@ fn set_mark(
     if let Some(marks) = &mut player.guitar {
         *mark(marks) = rhythm;
     }
+}
+
+/// Milliseconds across its strings, more than the Accompaniment's Spread takes.
+pub const REFUSED_SPREAD: i64 = 1_000;
+
+/// A strum the Accompaniment refuses.
+static REFUSED_STRUM: Rhythm = Rhythm {
+    key: "strums too wide",
+    of: &guitar::TIGHT,
+    name: None,
+    played: RhythmContent::Strum(Strum { spread: REFUSED_SPREAD, loose_timing: 0 }),
+};
+
+/// A subgenre whose guitarists strum wider than the Accompaniment takes.
+pub fn with_refused_strums(style: &Subgenre) -> &'static Subgenre {
+    let mut refused = style.clone();
+    for place in 0..style.players.len() {
+        change_player(&mut refused, place, |player| {
+            set_mark(player, |marks| &mut marks.strum, &REFUSED_STRUM);
+        });
+    }
+    Box::leak(Box::new(refused))
 }
 
 impl PlayerPlace {

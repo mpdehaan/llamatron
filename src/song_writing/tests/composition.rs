@@ -59,7 +59,7 @@ fn another_take_of_the_chorus_keeps_the_main_idea_and_draws_its_other_lines_agai
     let (Some(first), Some(again)) = (first.chorus, again.chorus) else {
         panic!("arena rock songs have a chorus");
     };
-    assert_eq!(first.hook, again.hook);
+    assert_eq!(first.plan.hook, again.plan.hook);
     assert_ne!(first.notes, again.notes);
 }
 
@@ -90,13 +90,13 @@ fn the_chosen_writer_and_plans_are_the_ones_written_to() {
     ];
     assert!(chosen.iter().all(Result::is_ok));
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
-    assert_eq!(chart.chorus.map(|tune| tune.structure), Some(PhraseStructure::Abab));
+    assert_eq!(chart.chorus.map(|tune| tune.plan.structure), Some(PhraseStructure::Abab));
     assert_eq!(
-        chart.verse.map(|tune| tune.structure),
+        chart.verse.map(|tune| tune.plan.structure),
         Some(PhraseStructure::VerseAaaaVariedEnding)
     );
     if let Some(pre_chorus) = chart.pre_chorus {
-        assert_eq!(pre_chorus.choices.structure, PreChorusStructure::RisingPhrase);
+        assert_eq!(pre_chorus.plan.structure, PreChorusStructure::RisingPhrase);
     }
 }
 
@@ -109,7 +109,7 @@ fn notes_written_by_hand_stand_and_a_hook_by_hand_is_the_chorus_hook() {
     composition.set_by_hand(TuneNode::Hook, Some(notes_by_hand(hook_bars)));
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
     assert_eq!(chart.verse.map(|tune| tune.notes), Some(notes_by_hand(verse_bars)));
-    let hook = chart.chorus.map(|tune| tune.hook).unwrap_or_default();
+    let hook = chart.chorus.map(|tune| tune.plan.hook).unwrap_or_default();
     let written = notes_by_hand(hook_bars);
     assert_eq!(all_but_the_last(&hook), all_but_the_last(&written));
 }

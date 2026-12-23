@@ -5,21 +5,24 @@
 //! its goal and falling away, with a quick breath at its end, the notes as written.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::constants::generators::PHRASING;
 use llamatron_model::objects::generators::phrasing::{
     Breath, NoteJoin, RiseAndFall, BREATH, LINE_BARS, NOTES, RISE_AND_FALL,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 
+use crate::writing::new_generator;
+
 /// The bars of one line of the tune.
 const TUNE_LINE_BARS: i64 = 2;
 
 /// The tune's Phrasing.
-pub(crate) fn tune_phrasing() -> Option<GeneratorSettings> {
-    let mut phrasing = GeneratorSettings::of_kind(PHRASING)?;
-    phrasing.set(&LINE_BARS, Some(TUNE_LINE_BARS)).ok()?;
-    phrasing.set(&BREATH, Some(Breath::Quick)).ok()?;
-    phrasing.set(&RISE_AND_FALL, Some(RiseAndFall::ALittle)).ok()?;
-    phrasing.set(&NOTES, Some(NoteJoin::AsWritten)).ok()?;
-    Some(phrasing)
+pub(super) fn tune_phrasing() -> Result<GeneratorSettings, ValueError> {
+    let mut phrasing = new_generator(PHRASING)?;
+    phrasing.set(&LINE_BARS, Some(TUNE_LINE_BARS))?;
+    phrasing.set(&BREATH, Some(Breath::Quick))?;
+    phrasing.set(&RISE_AND_FALL, Some(RiseAndFall::ALittle))?;
+    phrasing.set(&NOTES, Some(NoteJoin::AsWritten))?;
+    Ok(phrasing)
 }

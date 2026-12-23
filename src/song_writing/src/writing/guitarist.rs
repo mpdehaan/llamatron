@@ -8,6 +8,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::StrokeWords;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, BAR, CELL, LET_RING, LOOSE_TIMING, MODE, SHAPE, SPREAD, STROKES,
@@ -18,28 +19,27 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use crate::band::StrokeBar;
 use crate::grid::RhythmGrid;
 use crate::traits::rhythm::Strum;
+use crate::writing::new_generator;
 
 /// The Accompaniment that plays a bar of strokes on a grid, a cell a step, each strum as wide and as loose as the
-/// guitarist's, or None where the Accompaniment is not offered.
+/// guitarist's; or why one of its settings refuses its value.
 pub(super) fn guitar_accompaniment(
     bar: &StrokeBar,
     strum: Strum,
     grid: RhythmGrid,
-) -> Option<GeneratorSettings> {
-    let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
+) -> Result<GeneratorSettings, ValueError> {
+    let mut accompaniment = new_generator(ACCOMPANIMENT)?;
     let strokes = strokes_on(bar, grid).into_iter().map(Data::text).collect();
     let rings = !bar.contains(&StrokeWords::MUTE);
-    let set_up = [
-        accompaniment.set(&MODE, Some(AccompanimentMode::Guitar)),
-        accompaniment.set(&SHAPE, Some(true)),
-        accompaniment.set(&STROKES, Some(true)),
-        accompaniment.set(&BAR, Some(Data::List(strokes))),
-        accompaniment.store(CELL.id(), &PlainValue::Text(grid.step_length().to_string())),
-        accompaniment.set(&LET_RING, Some(rings)),
-        accompaniment.set(&SPREAD, Some(strum.spread)),
-        accompaniment.set(&LOOSE_TIMING, Some(strum.loose_timing)),
-    ];
-    set_up.iter().all(Result::is_ok).then_some(accompaniment)
+    accompaniment.set(&MODE, Some(AccompanimentMode::Guitar))?;
+    accompaniment.set(&SHAPE, Some(true))?;
+    accompaniment.set(&STROKES, Some(true))?;
+    accompaniment.set(&BAR, Some(Data::List(strokes)))?;
+    accompaniment.store(CELL.id(), &PlainValue::Text(grid.step_length().to_string()))?;
+    accompaniment.set(&LET_RING, Some(rings))?;
+    accompaniment.set(&SPREAD, Some(strum.spread))?;
+    accompaniment.set(&LOOSE_TIMING, Some(strum.loose_timing))?;
+    Ok(accompaniment)
 }
 
 /// A bar of strokes in eighths placed on a grid, each stroke on its eighth's step and nothing between.

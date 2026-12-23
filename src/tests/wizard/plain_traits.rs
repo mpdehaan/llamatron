@@ -38,7 +38,7 @@ pub(super) fn is_heard(marked: &Trait, made: &MadeFrom<'_>) -> bool {
 }
 
 fn has_line_plan(chart: &Chart, plan: PhraseStructure) -> bool {
-    chart.main_tune().is_some_and(|tune| tune.structure == plan)
+    chart.main_tune().is_some_and(|tune| tune.plan.structure == plan)
 }
 
 fn is_on_the_major_five_notes(chart: &Chart) -> bool {

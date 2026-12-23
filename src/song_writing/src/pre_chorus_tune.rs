@@ -22,6 +22,7 @@ use crate::chorus_methods::lines::{end, moved, tones_at, Ending, STRONG_BEAT_TIC
 use crate::chorus_methods::writer::{rhythm_of, split_long, NewLineInputs, Rhythm, Writer};
 use crate::chorus_tune::ChorusTune;
 use crate::riff::Riff;
+use crate::section_tune::{SectionTune, TunePlan};
 use crate::shares::WeightedChoices;
 use crate::song_type::SongType;
 use crate::subgenre::TICKS_IN_A_BAR;
@@ -235,12 +236,8 @@ pub struct PreChorusChoices {
     pub ending: PreChorusEnding,
 }
 
-/// The song's pre-chorus tune: the choices it was written to and its four bars of notes.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PreChorusTune {
-    pub choices: PreChorusChoices,
-    pub notes: Vec<TuneNote>,
-}
+/// The song's pre-chorus tune, four bars.
+pub type PreChorusTune = SectionTune<PreChorusChoices>;
 
 /// What the pre-chorus measures in its verse and its chorus.
 struct PreChorusMetrics {
@@ -266,7 +263,7 @@ impl PreChorusMetrics {
             verse_a_bar: verse.notes.len() as f64 / VERSE_BARS as f64,
             chorus_first,
             chorus_top: peak_of(&chorus.notes),
-            chorus_a_bar: chorus.notes.len() as f64 / chorus.bars.max(1) as f64,
+            chorus_a_bar: chorus.notes.len() as f64 / chorus.plan.bars.max(1) as f64,
         }
     }
 
@@ -363,9 +360,10 @@ impl PreChorusInputs<'_> {
     /// A new cell's rhythm: the first that neither the verse's opening bar nor the hook's has, starting an eighth after
     /// the downbeat where the hook starts on it.
     fn new_cell_rhythm(&self) -> Rhythm {
-        let hook_on_the_bar_line = self.chorus.hook.first().is_some_and(|note| note.start == 0);
+        let hook_on_the_bar_line =
+            self.chorus.plan.hook.first().is_some_and(|note| note.start == 0);
         let start = if hook_on_the_bar_line { TICKS_IN_AN_EIGHTH } else { 0 };
-        let taken = [first_bar_of(&self.verse.notes), first_bar_of(&self.chorus.hook)];
+        let taken = [first_bar_of(&self.verse.notes), first_bar_of(&self.chorus.plan.hook)];
         let cells: Vec<Rhythm> = NEW_CELLS.iter().map(|cell| in_ticks(cell, start)).collect();
         cells
             .iter()
@@ -759,7 +757,7 @@ pub fn written_pre_chorus_tune(
     let climb = Climb { rise: choices.structure.rise(), ceiling: ceiling.min(hand_off - 1) };
     let notes = layout.placed(choices.structure, frame.chords, &climb);
     let finish = FinalChecks { measures: &measures, ceiling, ending: choices.ending };
-    PreChorusTune { choices, notes: finish.finished(notes) }
+    PreChorusTune { plan: choices, notes: finish.finished(notes) }
 }
 
 /// What the written notes are checked against at the end: the measures, the ceiling, and how the pre-chorus stops.
@@ -840,34 +838,22 @@ fn with_hole(notes: &mut Vec<TuneNote>, ending: PreChorusEnding) {
     notes.push(last);
 }
 
-impl PreChorusTune {
-    /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
-    pub(crate) fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> PreChorusTune {
-        match by_hand {
-            Some(notes) => PreChorusTune { notes: notes.to_vec(), ..self },
-            None => self,
-        }
-    }
-
-    /// The pre-chorus laid over a section of some bars: four as written; eight as two halves, the first a third lower
-    /// and ending unresolved short of the hand-off; fewer than four as the last bars; any bars past four or eight left
-    /// silent, the last chord held under the hole.
-    pub(crate) fn over_bars(&self, bars: usize) -> Vec<TuneNote> {
+impl TunePlan for PreChorusChoices {
+    /// Four bars as written; eight as two halves, the first a third lower and ending unresolved short of the hand-off;
+    /// fewer than four as the last bars; any bars past four or eight left silent, the last chord held under the hole.
+    fn over_bars(&self, notes: &[TuneNote], bars: usize) -> Option<Vec<TuneNote>> {
         if bars < PRE_CHORUS_BARS {
             let from = (PRE_CHORUS_BARS - bars) * TICKS_IN_A_BAR;
-            return self
-                .notes
-                .iter()
-                .filter(|note| note.start >= from)
-                .map(|note| TuneNote { start: note.start - from, ..*note })
-                .collect();
+            let last_bars = notes.iter().filter(|note| note.start >= from);
+            let placed = last_bars.map(|note| TuneNote { start: note.start - from, ..*note });
+            return Some(placed.collect());
         }
         if bars < 2 * PRE_CHORUS_BARS {
-            return self.notes.clone();
+            return Some(notes.to_vec());
         }
-        let mut first = moved(&self.notes, 0, -FIRST_HALF_UNDER);
+        let mut first = moved(notes, 0, -FIRST_HALF_UNDER);
         end(&mut first, Ending::Unresolved);
-        first.extend(moved(&self.notes, PRE_CHORUS_BARS * TICKS_IN_A_BAR, 0));
-        first
+        first.extend(moved(notes, PRE_CHORUS_BARS * TICKS_IN_A_BAR, 0));
+        Some(first)
     }
 }

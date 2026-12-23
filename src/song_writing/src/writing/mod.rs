@@ -52,7 +52,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_SCALE, MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
     MSG_WIZARD_TUNE_TRACK,
 };
-use llamatron_strings::text::fill;
+use llamatron_strings::text::{errors, fill};
 use llamatron_synthesis::constants::spec::{self, DRIVE_EFFECT, ROTARY};
 
 use crate::band::{Intensity, MemberStyle, PlayerRole, STATES};
@@ -103,7 +103,7 @@ pub(crate) fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Set
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
         writer.add_musician(place, member)?;
-        writer.store_accompaniments(place, member);
+        writer.store_accompaniments(place, member)?;
         writer.add_lean(member)?;
     }
     writer.add_drummer()?;
@@ -371,16 +371,12 @@ impl SongWriter<'_> {
     /// member's Musician that reads the chords is stored for the clips of a state that plays as written. Each says in
     /// its Sections table how the member plays each kind of section.
     fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), ValueError> {
-        let Some(mut musician) = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK))
-        else {
-            return Ok(());
-        };
+        let mut musician = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK))?;
         fill_sections_table(
             &mut musician,
             &self.levels(|section| self.chart.level(place, section)),
         )?;
-        let mut following = musician.clone();
-        following.put(&CHORDS_FROM, Some(self.track_id(MSG_WIZARD_CHORDS_TRACK)));
+        let following = reading_chords_of(musician.clone(), self.track_id(MSG_WIZARD_CHORDS_TRACK));
         let on_track = if member.style.has_accompaniment() { &musician } else { &following };
         self.set_track_built_in(member.style.track, MUSICIAN, on_track)?;
         self.following_musicians.push((place, following));
@@ -395,15 +391,19 @@ impl SongWriter<'_> {
     /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, stored for the
     /// Accompaniment tab of that state's clips, which plays before the track's Musician, each reading the guide
     /// track's chords.
-    fn store_accompaniments(&mut self, place: usize, member: &BandMember) {
+    fn store_accompaniments(
+        &mut self,
+        place: usize,
+        member: &BandMember,
+    ) -> Result<(), ValueError> {
         let guide = self.track_id(MSG_WIZARD_CHORDS_TRACK);
         let grid = self.chart.frame.drummer.grid;
-        let played =
-            |state: &Intensity| Some((*state, accompaniment_in(&member.style, *state, grid)?));
-        for (state, mut accompaniment) in STATES.iter().filter_map(played) {
-            accompaniment.put(&CHORDS_FROM, Some(guide));
-            self.accompaniments.push(((place, state), accompaniment));
+        for state in STATES {
+            let accompaniment = accompaniment_in(&member.style, state, grid)?;
+            let reading = accompaniment.map(|settings| reading_chords_of(settings, guide));
+            self.accompaniments.extend(reading.map(|settings| ((place, state), settings)));
         }
+        Ok(())
     }
 
     /// The Musician that reads the guide track's chords, for a member's clips that play as written in a state that
@@ -425,18 +425,16 @@ impl SongWriter<'_> {
 
     /// A member's Timing on the member's track's Timing tab, where the member's type leans against the beat.
     fn add_lean(&mut self, member: &BandMember) -> Result<(), ValueError> {
-        let Some(timing) = member.player_type.lean().and_then(timing_for) else {
+        let Some(lean) = member.player_type.lean() else {
             return Ok(());
         };
-        self.set_track_built_in(member.style.track, TIMING, &timing)
+        self.set_track_built_in(member.style.track, TIMING, &timing_for(lean)?)
     }
 
     /// The drummer's Musician, giving way to the tune as the subgenre says and saying in its Sections table how the
     /// drummer plays each kind of section, on every drum track's Musician tab.
     fn add_drummer(&mut self) -> Result<(), ValueError> {
-        let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
-            return Ok(());
-        };
+        let mut drummer = new_generator(MUSICIAN)?;
         let style = &self.chart.drummer.style;
         drummer.put(&TUNE_FROM, Some(self.track_id(MSG_WIZARD_TUNE_TRACK)));
         drummer.set(&GIVES_WAY, Some(style.gives_way))?;
@@ -453,19 +451,15 @@ impl SongWriter<'_> {
     /// A drum track's Timing, on its Timing tab, where its drummer's feel moves it against the beat.
     fn add_drum_feel(&mut self, track: DrumTrack) -> Result<(), ValueError> {
         let feel = self.chart.drummer.style.drum_feel();
-        let lean = drum_lean(feel, track, self.chart.frame.tempo);
-        let Some(timing) = lean.and_then(timing_for) else {
+        let Some(lean) = drum_lean(feel, track, self.chart.frame.tempo) else {
             return Ok(());
         };
-        self.set_track_built_in(track.track_name(), TIMING, &timing)
+        self.set_track_built_in(track.track_name(), TIMING, &timing_for(lean)?)
     }
 
     /// The tune's Phrasing, on the tune's track's Phrasing tab.
     fn add_tune_phrasing(&mut self) -> Result<(), ValueError> {
-        let Some(phrasing) = tune_phrasing() else {
-            return Ok(());
-        };
-        self.set_track_built_in(MSG_WIZARD_TUNE_TRACK, PHRASING, &phrasing)
+        self.set_track_built_in(MSG_WIZARD_TUNE_TRACK, PHRASING, &tune_phrasing()?)
     }
 
     /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
@@ -704,12 +698,13 @@ fn accompaniment_in(
     player: &MemberStyle,
     state: Intensity,
     grid: RhythmGrid,
-) -> Option<GeneratorSettings> {
+) -> Result<Option<GeneratorSettings>, ValueError> {
     let part = player.part_in(state);
     if let Some(style) = part.style() {
-        return keys_band_accompaniment(style);
+        return keys_band_accompaniment(style).map(Some);
     }
-    guitar_accompaniment(&part.strokes()?, player.strum()?, grid)
+    let strummed = part.strokes().zip(player.strum());
+    strummed.map(|(strokes, strum)| guitar_accompaniment(&strokes, strum, grid)).transpose()
 }
 
 /// A pattern of a section's own to put on a track.
@@ -1044,15 +1039,27 @@ fn state_pattern_name(track: &str, state: Intensity) -> String {
     named(MSG_WIZARD_STATE_PATTERN, &fills)
 }
 
-/// The Musician a member plays by: hearing the tune, set as the member's touch says; None where the Musician refuses
-/// one of its settings.
-fn member_musician(member: &BandMember, tune: TrackId) -> Option<GeneratorSettings> {
-    let mut musician = GeneratorSettings::of_kind(MUSICIAN)?;
-    musician.set(&TUNE_FROM, Some(tune)).ok()?;
-    let touched =
-        member.touch.iter().try_for_each(|(setting, value)| musician.store(*setting, value));
-    touched.ok()?;
-    Some(musician)
+/// The Musician a member plays by: hearing the tune, set as the member's touch says.
+fn member_musician(member: &BandMember, tune: TrackId) -> Result<GeneratorSettings, ValueError> {
+    let mut musician = new_generator(MUSICIAN)?;
+    musician.put(&TUNE_FROM, Some(tune));
+    for (setting, value) in &member.touch {
+        musician.store(*setting, value)?;
+    }
+    Ok(musician)
+}
+
+/// A generator that reads its chords from a track.
+fn reading_chords_of(mut settings: GeneratorSettings, track: TrackId) -> GeneratorSettings {
+    settings.put(&CHORDS_FROM, Some(track));
+    settings
+}
+
+/// A generator of a kind, every setting at its default; refused where no generator has the kind.
+fn new_generator(kind: &str) -> Result<GeneratorSettings, ValueError> {
+    GeneratorSettings::of_kind(kind).ok_or_else(|| {
+        ValueError::new(named(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, kind.into())]))
+    })
 }
 
 /// A clip playing a pattern a number of times, with generators built into it, switched on; refused where a setting

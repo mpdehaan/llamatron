@@ -261,8 +261,9 @@ impl MadeFrom<'_> {
         let tracks =
             DRUM_TRACKS.iter().filter_map(|drum| Some((drum, self.track(drum.track_name())?)));
         let mut leans = tracks.map(|(drum, track)| {
-            let lean = drum_lean(feel, *drum, self.chart.frame.tempo).and_then(timing_for);
-            are_same(track.built_in(TIMING), lean.and_then(|timing| switched_on(&timing).ok()))
+            let lean = drum_lean(feel, *drum, self.chart.frame.tempo);
+            let timing = lean.and_then(|lean| timing_for(lean).ok());
+            are_same(track.built_in(TIMING), timing.and_then(|timing| switched_on(&timing).ok()))
         });
         leans.all(|is_right| is_right)
     }

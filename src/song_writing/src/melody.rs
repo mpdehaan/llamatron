@@ -142,10 +142,9 @@ pub(crate) fn verse_fills(
 
 /// A pre-chorus's tune: the song's pre-chorus tune where it has one, else a reciting tune.
 fn pre_chorus_tune_over(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
-    let Some(tune) = context.pre_chorus else {
-        return reciting_tune(chords, context, DrawSource::PreChorusTune, PRE_CHORUS_UNDER_PEAK);
-    };
-    tune.over_bars(chords.len())
+    context.pre_chorus.and_then(|tune| tune.over_bars(chords.len())).unwrap_or_else(|| {
+        reciting_tune(chords, context, DrawSource::PreChorusTune, PRE_CHORUS_UNDER_PEAK)
+    })
 }
 
 /// The song's main tune laid over a section of some bars, where it is laid over this part.
@@ -154,7 +153,7 @@ fn main_tune_over(
     part: SectionKind,
     bars: usize,
 ) -> Option<Vec<TuneNote>> {
-    context.chorus.filter(|tune| tune.part == part).and_then(|tune| tune.over_bars(bars))
+    context.chorus.filter(|tune| tune.plan.part == part).and_then(|tune| tune.over_bars(bars))
 }
 
 /// A reciting tune drawn from its own source, kept a number of scale steps under the hook's peak.

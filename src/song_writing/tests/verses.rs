@@ -43,7 +43,7 @@ fn a_verse_is_busier_than_its_chorus() {
         let (Some(verse), Some(chorus)) = (chart.verse.as_ref(), chart.chorus.as_ref()) else {
             continue;
         };
-        let bars = chorus.bars;
+        let bars = chorus.plan.bars;
         let busier =
             notes_a_bar(&verse.notes, bars) >= notes_a_bar(&chorus.notes, bars) * BUSIER_BY;
         assert!(

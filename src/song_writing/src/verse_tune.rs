@@ -21,6 +21,7 @@ use crate::chorus_methods::phrase_structures::{written_chorus, ChorusInputs, Phr
 use crate::chorus_methods::writer::{rhythm_of, split_long, NewLineInputs, Rhythm, Writer};
 use crate::chorus_tune::{ChorusLeadIn, ChorusTune};
 use crate::contrast::ContrastStrengths;
+use crate::section_tune::{SectionTune, TunePlan};
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// A third, in scale steps: how far under its ceiling the verse starts, and how far under the hook the verse's own
@@ -76,11 +77,13 @@ pub(crate) struct VerseInputs<'a> {
     pub(crate) contrast: ContrastStrengths,
 }
 
-/// The song's verse tune: its structure and its eight bars of notes.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct VerseTune {
+/// The song's verse tune, eight bars.
+pub type VerseTune = SectionTune<VersePlan>;
+
+/// What the verse tune is written to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VersePlan {
     pub structure: PhraseStructure,
-    pub notes: Vec<TuneNote>,
 }
 
 /// The verse tune, written against the song's chorus tune.
@@ -89,15 +92,15 @@ pub(crate) fn written_verse_tune(
     chorus: &ChorusTune,
     generator: &mut MersenneTwister,
 ) -> VerseTune {
-    let ceiling =
-        peak_of(&chorus.notes).min(peak_of(&chorus.hook)) - frame.contrast.verse_under_the_chorus();
+    let ceiling = peak_of(&chorus.notes).min(peak_of(&chorus.plan.hook))
+        - frame.contrast.verse_under_the_chorus();
     let writer = verse_writer(frame, chorus, ceiling);
     let request = ChorusInputs::new(frame.chords, &writer, frame.structure);
     let mut notes = written_chorus(&request, generator);
     endings_under(&mut notes, frame.structure, ceiling);
     let handing = HandOff { chorus, arrival: frame.arrival, ceiling };
     handing.applied(&mut notes);
-    VerseTune { structure: frame.structure, notes }
+    VerseTune { plan: VersePlan { structure: frame.structure }, notes }
 }
 
 /// The chorus's writer as it writes the verse under a ceiling, on the verse's busier rhythm.
@@ -109,10 +112,10 @@ fn verse_writer<'a>(
     let busier_by = frame.contrast.verse_busier_by();
     VerseWriter {
         inner: frame.writer,
-        rhythm: verse_rhythm(&chorus.hook, chorus.notes.len(), busier_by),
+        rhythm: verse_rhythm(&chorus.plan.hook, chorus.notes.len(), busier_by),
         ceiling,
         verse_link: frame.verse_link,
-        hook: &chorus.hook,
+        hook: &chorus.plan.hook,
     }
 }
 
@@ -332,28 +335,14 @@ fn echoed(answer: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
     head.into_iter().chain(echo).collect()
 }
 
-impl VerseTune {
-    /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
-    pub(crate) fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> VerseTune {
-        match by_hand {
-            Some(notes) => VerseTune { notes: notes.to_vec(), ..self },
-            None => self,
-        }
-    }
-
-    /// The verse laid over a verse section of some bars: eight as written, sixteen as the eight twice, four as its
-    /// first two lines; None where the length is not one the verse is laid over.
-    pub(crate) fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
+impl TunePlan for VersePlan {
+    /// Eight bars as written, sixteen as the eight twice, four as the verse's first two lines.
+    fn over_bars(&self, notes: &[TuneNote], bars: usize) -> Option<Vec<TuneNote>> {
         let verse_bars = LINES * LINE_TICKS / TICKS_IN_A_BAR;
         let half = verse_bars / 2;
         if bars == half {
-            let first_half = self
-                .notes
-                .iter()
-                .filter(|note| note.start < half * TICKS_IN_A_BAR)
-                .copied()
-                .collect();
-            return Some(first_half);
+            let is_in_it = |note: &&TuneNote| note.start < half * TICKS_IN_A_BAR;
+            return Some(notes.iter().filter(is_in_it).copied().collect());
         }
         if !bars.is_multiple_of(verse_bars) {
             return None;
@@ -361,7 +350,7 @@ impl VerseTune {
         let statements = bars / verse_bars;
         Some(
             (0..statements)
-                .flat_map(|time| moved(&self.notes, time * verse_bars * TICKS_IN_A_BAR, 0))
+                .flat_map(|time| moved(notes, time * verse_bars * TICKS_IN_A_BAR, 0))
                 .collect(),
         )
     }

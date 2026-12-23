@@ -59,13 +59,13 @@ fn measures_of(subgenre: &'static Subgenre) -> SubgenreMetrics {
         SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))).collect();
     let tunes: Vec<_> = charts.iter().filter_map(|chart| chart.chorus.as_ref()).collect();
     let notes_a_bar: Vec<f64> =
-        tunes.iter().map(|tune| tune.notes.len() as f64 / tune.bars.max(1) as f64).collect();
+        tunes.iter().map(|tune| tune.notes.len() as f64 / tune.plan.bars.max(1) as f64).collect();
     let spans: Vec<f64> = tunes.iter().map(|tune| span_of(&tune.notes) as f64).collect();
     let unders: Vec<f64> = charts.iter().filter_map(verse_under).collect();
     SubgenreMetrics {
         song_types: charts.iter().map(|chart| chart.song_type).collect(),
-        structures: tunes.iter().map(|tune| tune.structure).collect(),
-        bars: tunes.iter().map(|tune| tune.bars).collect(),
+        structures: tunes.iter().map(|tune| tune.plan.structure).collect(),
+        bars: tunes.iter().map(|tune| tune.plan.bars).collect(),
         notes_a_bar: mean_in_tenths(&notes_a_bar),
         span: mean_in_tenths(&spans),
         verse_under: mean_in_tenths(&unders),

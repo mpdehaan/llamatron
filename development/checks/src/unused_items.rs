@@ -273,6 +273,12 @@ impl Workspace {
             };
             self.hold(holder, in_tests, inner.to_token_stream());
         }
+        for bounds in [
+            block.generics.to_token_stream(),
+            block.generics.where_clause.to_token_stream(),
+        ] {
+            self.hold(owner.clone(), in_tests, bounds);
+        }
         self.hold(owner, in_tests, block.self_ty.to_token_stream());
     }
 

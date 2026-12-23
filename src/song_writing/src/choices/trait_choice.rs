@@ -256,8 +256,7 @@ impl TraitChoice {
     /// The choice with the rhythm its row plays, where a person chose the trait alone.
     pub(crate) fn playing(mut self, rhythm: &'static Rhythm) -> TraitChoice {
         if self.chosen_trait().is_some() {
-            // A key of the catalog is a text the setting takes, so storing it never fails.
-            let _ = self.set(&RHYTHM, Some(rhythm.key.to_string()));
+            self.put(&RHYTHM, Some(rhythm.key.to_string()));
         }
         self
     }

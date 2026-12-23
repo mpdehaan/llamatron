@@ -30,6 +30,7 @@ pub(crate) mod pre_chorus_styles;
 pub mod pre_chorus_tune;
 pub mod returns;
 pub mod riff;
+pub mod section_tune;
 pub mod shares;
 pub mod solo;
 pub(crate) mod song_tunes;

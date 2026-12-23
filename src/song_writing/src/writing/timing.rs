@@ -5,12 +5,14 @@
 //! by a share of a step, as the player's type says, or for each drum track as its drummer's feel says.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::GeneratorSettings;
 
 use crate::band::MemberType;
 use crate::drums::{DrumFeel, DrumTrack};
+use crate::writing::new_generator;
 
 /// The length of each step of a Timing row: an eighth, so that the one step of the row covers every eighth.
 const EIGHTH: &str = "1/8";
@@ -65,15 +67,16 @@ pub(crate) fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<
 }
 
 /// The Timing that plays a lean on every eighth, or None where Timing is not offered.
-pub(crate) fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
-    let mut timing = GeneratorSettings::of_kind(TIMING)?;
+pub(crate) fn timing_for(lean: Lean) -> Result<GeneratorSettings, ValueError> {
+    let mut timing = new_generator(TIMING)?;
     let (part, share) = match lean {
         Lean::Ahead(share) => (TimingPart::Rush, share),
         Lean::Behind(share) => (TimingPart::Drag, share),
     };
     let every_eighth = vec![true];
-    set_part_steps(&mut timing, part, Some(every_eighth)).ok()?;
-    timing.set(part.settings().step, Some(EIGHTH.to_string())).ok()?;
-    timing.set(part.settings().percent?, Some(share)).ok()?;
-    Some(timing)
+    set_part_steps(&mut timing, part, Some(every_eighth))?;
+    timing.set(part.settings().step, Some(EIGHTH.to_string()))?;
+    let percent = part.settings().percent.ok_or_else(ValueError::wrong_kind)?;
+    timing.set(percent, Some(share))?;
+    Ok(timing)
 }

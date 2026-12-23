@@ -69,7 +69,7 @@ fn every_chorus_states_the_main_idea_wherever_its_plan_puts_the_hook() {
         let chart = chart_of(seed);
         let idea = &chart.hook.notes;
         let structure =
-            chart.chorus.as_ref().map(|tune| tune.structure).expect("arena rock has a chorus");
+            chart.chorus.as_ref().map(|tune| tune.plan.structure).expect("arena rock has a chorus");
         assert!(!idea.is_empty(), "seed {seed}: a hook");
         for chorus in sections_of(&chart, SectionKind::Chorus) {
             assert_hook_stated(&chorus.tune, idea, structure);

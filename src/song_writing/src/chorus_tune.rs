@@ -29,6 +29,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::Strength;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::riff::Riff;
+use crate::section_tune::{SectionTune, TunePlan};
 use crate::song_type::{PresetGroup, SongType};
 use crate::subgenre::{Subgenre, TICKS_IN_A_BAR};
 
@@ -46,15 +47,17 @@ pub(crate) enum ChorusLeadIn {
     FromTheVerse,
 }
 
-/// The song's main tune: the part it is laid over, its structure, its bars (eight, or twelve in a twelve-bar), its
-/// notes, and its hook line placed from the line's start. A twelve-bar's structure is the statement, restatement,
+/// The song's main tune.
+pub type ChorusTune = SectionTune<ChorusPlan>;
+
+/// What the main tune is written to: the part it is laid over, its structure, its bars (eight, or twelve in a
+/// twelve-bar), and its hook line placed from the line's start. A twelve-bar's structure is the statement, restatement,
 /// departure, return that its form stands in for.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ChorusTune {
+pub struct ChorusPlan {
     pub part: SectionKind,
     pub structure: PhraseStructure,
     pub bars: usize,
-    pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
     /// The answering instrument's answers in the room the tune leaves, where its form leaves room.
     pub(crate) answers: Vec<TuneNote>,
@@ -142,16 +145,15 @@ fn own_node(part: SectionKind) -> TuneNode {
 impl ChorusTune {
     /// An eight-bar main tune of a part, written to a structure, its hook line taken from where the structure puts it.
     fn of(part: SectionKind, structure: PhraseStructure, written: ComposedChorus) -> ChorusTune {
-        let hook = line_of(&written.notes, structure.hook_line());
-        ChorusTune {
+        let plan = ChorusPlan {
             part,
             structure,
             bars: CHORUS_TUNE_BARS,
-            notes: written.notes,
-            hook,
+            hook: line_of(&written.notes, structure.hook_line()),
             answers: Vec::new(),
             operations: written.operations,
-        }
+        };
+        ChorusTune { plan, notes: written.notes }
     }
 }
 
@@ -170,15 +172,15 @@ fn twelve_bar_main_tune(
         form: *frame.subgenre.by_type.twelve_bar_forms.as_ref()?.draw(generator),
     };
     let tune = twelve_bar_tune(&request, generator);
-    Some(ChorusTune {
+    let plan = ChorusPlan {
         part: SectionKind::Chorus,
         structure: PhraseStructure::Aaba,
         bars: TWELVE_BARS,
-        notes: tune.notes,
         hook: tune.hook,
         answers: tune.answers,
         operations: [None; LINES],
-    })
+    };
+    Some(ChorusTune { plan, notes: tune.notes })
 }
 
 /// The main tune's structure: a verse's drawn from the subgenre's refrain structures; a chorus's from its chorus
@@ -218,66 +220,66 @@ fn line_of(notes: &[TuneNote], line: usize) -> Vec<TuneNote> {
         .collect()
 }
 
-impl ChorusTune {
-    /// The tune laid over a chorus section of some bars; None where the length is not one the tune is laid over.
-    pub(crate) fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
+impl TunePlan for ChorusPlan {
+    /// As many statements as fill the section, every one but the last ending partly resolved; four bars as the first
+    /// two lines.
+    fn over_bars(&self, notes: &[TuneNote], bars: usize) -> Option<Vec<TuneNote>> {
         if bars == SHORT_CHORUS_LINES * LINE_BARS && self.bars == CHORUS_TUNE_BARS {
-            return Some(self.short());
+            return Some(first_lines(notes));
         }
         if !bars.is_multiple_of(self.bars) {
             return None;
         }
-        let times = bars / self.bars;
-        Some((0..times).flat_map(|time| self.stated(time, times)).collect())
+        let last = (bars / self.bars).checked_sub(1)?;
+        let leading = (0..last).flat_map(|time| self.stated_again(notes, time));
+        Some(leading.chain(moved(notes, last * self.bars * TICKS_IN_A_BAR, 0)).collect())
+    }
+}
+
+impl ChorusPlan {
+    /// Whether the tune is a chorus of four lines, which a verse is written against.
+    pub fn is_four_line_chorus(&self) -> bool {
+        self.part == SectionKind::Chorus && self.bars == CHORUS_TUNE_BARS
     }
 
+    /// A statement of the tune that another follows, placed after those before it: eight bars end partly resolved.
+    fn stated_again(&self, notes: &[TuneNote], time: usize) -> Vec<TuneNote> {
+        let mut stated = moved(notes, time * self.bars * TICKS_IN_A_BAR, 0);
+        if self.bars == CHORUS_TUNE_BARS {
+            end(&mut stated, Ending::PartlyResolved);
+        }
+        stated
+    }
+}
+
+/// The tune's first two lines, the second ending resolved.
+fn first_lines(notes: &[TuneNote]) -> Vec<TuneNote> {
+    let in_them = |note: &&TuneNote| note.start / LINE_TICKS < SHORT_CHORUS_LINES;
+    let mut first: Vec<TuneNote> = notes.iter().filter(in_them).copied().collect();
+    end(&mut first, Ending::Resolved);
+    first
+}
+
+impl ChorusTune {
     /// The tune with its notes that would land on a riff's hits moved into the riff's gaps, its hook as well; itself
     /// where there is no riff.
     pub(crate) fn in_gaps_of(self, riff: Option<&Riff>) -> ChorusTune {
         let Some(riff) = riff else {
             return self;
         };
-        ChorusTune {
-            notes: riff.tune_in_gaps(&self.notes),
-            hook: riff.tune_in_gaps(&self.hook),
-            ..self
-        }
+        let hook = riff.tune_in_gaps(&self.plan.hook);
+        ChorusTune { notes: riff.tune_in_gaps(&self.notes), plan: ChorusPlan { hook, ..self.plan } }
     }
 
     /// The answers laid over a section of some bars, a statement for each statement of the tune; none where the
     /// length is not one the tune is laid over.
     pub(crate) fn answers_over_bars(&self, bars: usize) -> Vec<TuneNote> {
-        if self.answers.is_empty() || !bars.is_multiple_of(self.bars) {
+        let plan = &self.plan;
+        if plan.answers.is_empty() || !bars.is_multiple_of(plan.bars) {
             return Vec::new();
         }
-        (0..bars / self.bars)
-            .flat_map(|time| moved(&self.answers, time * self.bars * TICKS_IN_A_BAR, 0))
+        (0..bars / plan.bars)
+            .flat_map(|time| moved(&plan.answers, time * plan.bars * TICKS_IN_A_BAR, 0))
             .collect()
-    }
-
-    /// The first two lines, the second ending resolved.
-    fn short(&self) -> Vec<TuneNote> {
-        let mut notes: Vec<TuneNote> = self
-            .notes
-            .iter()
-            .filter(|note| note.start / LINE_TICKS < SHORT_CHORUS_LINES)
-            .copied()
-            .collect();
-        end(&mut notes, Ending::Resolved);
-        notes
-    }
-
-    /// One of several statements of the tune, placed after those before it: every one but the last ends partly
-    /// resolved.
-    fn stated(&self, time: usize, times: usize) -> Vec<TuneNote> {
-        let mut notes: Vec<TuneNote> = self
-            .notes
-            .iter()
-            .map(|note| TuneNote { start: note.start + time * self.bars * TICKS_IN_A_BAR, ..*note })
-            .collect();
-        if time + 1 < times && self.bars == CHORUS_TUNE_BARS {
-            end(&mut notes, Ending::PartlyResolved);
-        }
-        notes
     }
 }

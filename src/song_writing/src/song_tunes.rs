@@ -138,8 +138,7 @@ fn song_verse_tune(
     loops: &Loops,
     draws: &SeededPicks,
 ) -> Option<VerseTune> {
-    let chorus =
-        chorus.filter(|tune| tune.part == SectionKind::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
+    let chorus = chorus.filter(|tune| tune.plan.is_four_line_chorus())?;
     let presets = song.choices.subgenre().by_type.chorus.as_ref()?;
     let composition = song.choices.composition();
     let arrival = arrival_of(song.form);

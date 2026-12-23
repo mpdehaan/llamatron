@@ -176,20 +176,20 @@ fn verse_structures(_: &Composition, at: &WizardChoicesContext<'_>) -> Vec<Label
 }
 
 fn drawn_chorus_structure(_: &Composition, at: &WizardChoicesContext<'_>) -> PlainValue {
-    word_or_nothing(at.drawn_composition.main_tune().map(|tune| tune.structure))
+    word_or_nothing(at.drawn_composition.main_tune().map(|tune| tune.plan.structure))
 }
 
 /// The verse's structure the subgenre draws: the structure of the verse written against the chorus, or of the main tune
 /// where the verse carries it.
 fn drawn_verse_structure(_: &Composition, at: &WizardChoicesContext<'_>) -> PlainValue {
     let drawn = at.drawn_composition;
-    let refrain = drawn.main_tune().filter(|tune| tune.part == SectionKind::Verse);
-    let verse = drawn.verse.as_ref().map(|verse| verse.structure);
-    word_or_nothing(verse.or(refrain.map(|tune| tune.structure)))
+    let refrain = drawn.main_tune().filter(|tune| tune.plan.part == SectionKind::Verse);
+    let verse = drawn.verse.as_ref().map(|verse| verse.plan.structure);
+    word_or_nothing(verse.or(refrain.map(|tune| tune.plan.structure)))
 }
 
 fn drawn_pre_chorus_structure(_: &Composition, at: &WizardChoicesContext<'_>) -> PlainValue {
-    word_or_nothing(at.drawn_composition.pre_chorus.as_ref().map(|tune| tune.choices.structure))
+    word_or_nothing(at.drawn_composition.pre_chorus.as_ref().map(|tune| tune.plan.structure))
 }
 
 impl Composition {

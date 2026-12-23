@@ -114,7 +114,7 @@ fn the_verse_before_a_pre_chorus_ends_half_and_the_chorus_after_it_arrives_at_on
         let verse_end = chart.verse.as_ref().and_then(|verse| verse.notes.last().copied());
         let ends_half = verse_end.is_some_and(|note| HALF_DEGREES.contains(&note.degree()));
         assert!(ends_half, "{name}: {verse_end:?}");
-        let structure = chart.chorus.as_ref().map(|tune| tune.structure);
+        let structure = chart.chorus.as_ref().map(|tune| tune.plan.structure);
         assert!(
             structure.is_some_and(|structure| ARRIVING_STRUCTURES.contains(&structure)),
             "{name}: {structure:?}"

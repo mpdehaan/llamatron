@@ -39,7 +39,7 @@ const TICKS_IN_A_BAR: usize = llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 /// Whether a verse carries the song's main tune, which keeps its notes as the hook does.
 fn carries_the_main_tune(chart: &Chart) -> bool {
-    chart.chorus.as_ref().is_some_and(|tune| tune.part == SectionKind::Verse)
+    chart.chorus.as_ref().is_some_and(|tune| tune.plan.part == SectionKind::Verse)
 }
 
 #[test]
