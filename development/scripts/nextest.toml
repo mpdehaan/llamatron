@@ -44,6 +44,9 @@ filter = '''
     | test(=synths::sweeps::every_destination_swept_fast_moves_without_steps_or_clicks)
     | test(=wizard::players_generators::every_part_of_every_made_song_plays_through_its_generators)
     | test(=wizard::style_parts::every_part_of_every_style_changes_a_song)
+    | test(=wizard::traits::every_rhythm_a_style_marks_is_played_at_its_level)
+    | test(=wizard::traits::every_rhythm_set_by_hand_in_a_style_of_another_trait_is_played_there)
+    | test(=wizard::traits::every_trait_a_style_marks_is_played_in_its_songs)
 ))
 | (package(llamatron-ux) & (
     test(=window::tests::page_walk::every_kind_of_drum_clips_page_is_walked)
