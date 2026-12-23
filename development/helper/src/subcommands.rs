@@ -20,6 +20,7 @@ use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
 use crate::open_lanes::{close_lane, open_lane};
+use crate::pictures::{show_picture_times, show_pictures};
 use crate::records::{compare_records, record_window};
 use crate::song_measures::{
     generate_song_wav, record_songs, show_measure_list, show_song_changes, show_song_levels,
@@ -41,7 +42,8 @@ use crate::text::{
     MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_SONG_WAV, MSG_GENERATE_SONG_WAV_ARGUMENTS,
     MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_RECORD_SONGS, MSG_RECORD_WINDOW,
     MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
-    MSG_SHOW_MEASURE_LIST, MSG_SHOW_SET_LEVELS, MSG_SHOW_SET_LEVELS_ARGUMENTS,
+    MSG_SHOW_MEASURE_LIST, MSG_SHOW_PICTURES, MSG_SHOW_PICTURES_ARGUMENTS, MSG_SHOW_PICTURE_TIMES,
+    MSG_SHOW_PICTURE_TIMES_ARGUMENTS, MSG_SHOW_SET_LEVELS, MSG_SHOW_SET_LEVELS_ARGUMENTS,
     MSG_SHOW_SONG_CHANGES, MSG_SHOW_SONG_LEVELS, MSG_SHOW_SONG_LEVELS_ARGUMENTS,
     MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_STYLES_ARGUMENTS,
     MSG_STYLE_ARGUMENT,
@@ -381,6 +383,18 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         "",
         MSG_SHOW_MEASURE_LIST,
         show_measure_list,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_PICTURES,
+        MSG_SHOW_PICTURES_ARGUMENTS,
+        MSG_SHOW_PICTURES,
+        show_pictures,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_PICTURE_TIMES,
+        MSG_SHOW_PICTURE_TIMES_ARGUMENTS,
+        MSG_SHOW_PICTURE_TIMES,
+        show_picture_times,
     ),
     Subcommand::program(
         subcommands::GENERATE_SONG_WAV,

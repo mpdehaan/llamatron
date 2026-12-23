@@ -205,6 +205,12 @@ llamatron-helper show-headroom effects [RATE]    # each effect's own cost alone 
                                                  #   the multiples hold from run to run far better than the times
 llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' cost at one voice with no filter and no effect, costliest
                                                  #   first, each also as a multiple of Basic's; both words may be given together
+llamatron-helper show-pictures TYPE PRESET       # a preset of a type of the built-in synth as JSON: each part with its rows as the
+                                                 #   Instrument page shows them, and the points of its pictures
+llamatron-helper show-pictures SET TRACK         # the same of a track of a set's first song, by the track's name
+llamatron-helper show-picture-times [SET]        # how many milliseconds each picture of the Instrument page takes, the slowest first,
+                                                 #   of every preset and of the set's tracks; a formula may take 5, a measured one 15,
+                                                 #   and one over 30 lags; in the release build
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
 llamatron-helper show-song-measures [STYLE ...]  # make -f Makefile.dev style NAME="slow blues", or styles for all: what sixty songs of the
                                                  #   song wizard come to, of each style named or of every style, each measure's number

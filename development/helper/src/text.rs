@@ -155,6 +155,26 @@ pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [a
 pub(crate) const ERR_HEADROOM_WORD: &str = "show-headroom takes {arguments}, not {text}";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \
 of each kind, every one with all, or only the effects' or the oscillators' table, at 44.1 and 48 kHz or the rate given.";
+pub(crate) const MSG_SHOW_PICTURES_ARGUMENTS: &str = "TYPE PRESET | SET TRACK";
+pub(crate) const MSG_SHOW_PICTURES: &str =
+    "An instrument as JSON, each part with its rows as the Instrument page shows them and the points of its \
+pictures: a preset of a type of the built-in synth, or a track of a set's first song, by its name.";
+pub(crate) const ERR_SHOW_PICTURES_ARGUMENTS: &str = "show-pictures takes {arguments}";
+pub(crate) const MSG_SHOW_PICTURE_TIMES_ARGUMENTS: &str = "[SET]";
+pub(crate) const MSG_SHOW_PICTURE_TIMES: &str = "How many milliseconds each picture of the Instrument page takes to \
+work out, the slowest first, each by the sound it takes longest of: every preset, and the tracks of the set named; a \
+picture from a formula may take 5, a measured one 15, and one over 30 lags. In the release build.";
+pub(crate) const ERR_SHOW_PICTURE_TIMES_ARGUMENTS: &str = "show-picture-times takes {arguments}";
+pub(crate) const MSG_PICTURE_SLOW: &str = "  slow";
+pub(crate) const MSG_PICTURE_LAGS: &str = "  LAGS";
+pub(crate) const ERR_NO_PRESET: &str = "No preset {name} of the type {kind}";
+pub(crate) const ERR_NO_TRACK_IN_SET: &str =
+    "No instrument of a track {name} in the set's first song";
+/// The part of a written instrument that its Volume, its Pan and its submixer are in, and why an empty block has no
+/// picture.
+pub(crate) const MSG_WAY_OUT_PART: &str = "Way out";
+pub(crate) const MSG_EMPTY_BLOCK_NOT_DRAWN: &str =
+    "Nothing is chosen here, so there is nothing to draw.";
 pub(crate) const MSG_SHOW_STEP_ARGUMENTS: &str = "STEP SET";
 pub(crate) const MSG_SHOW_STEP: &str =
     "What one comparison step makes of a set, printed as the comparisons hold it to \

@@ -1,0 +1,81 @@
+# A sound for every part that no preset of the built-in synth uses, a track each, and an instrument of every other engine.
+# Each part that is flat at its start has its settings moved, so that its picture shows a curve.
+songs:
+- name: parts
+  tracks:
+  - id: 1
+    name: bitcrush, cut filter, multitap, program eq
+    instrument:
+      sound_engine: built_in
+      sound:
+        oscillators: {type: basic}
+        effects:
+        - {effect: bitcrush, bits: 4}
+        - {effect: cut_filter, cut_low_freq: 80, cut_high_freq: 10000}
+        - {effect: multitap}
+        - {effect: program_eq, eq_low_boost: 60, eq_low_atten: 40, eq_high_boost: 50, eq_high_atten: 30}
+  - id: 2
+    name: reverb 1, reverb 2, shelf eq, tape
+    instrument:
+      sound_engine: built_in
+      sound:
+        oscillators: {type: basic}
+        effects:
+        - {effect: reverb1}
+        - {effect: reverb2}
+        - {effect: shelf_eq, shelf_low_gain: 6, shelf_high_gain: -4}
+        - {effect: tape, reel_wow: 30, reel_flutter: 30}
+  - id: 3
+    name: texture space, tilt eq, wow and flutter
+    instrument:
+      sound_engine: built_in
+      sound:
+        oscillators: {type: basic}
+        effects:
+        - {effect: texture_space}
+        - {effect: tilt_eq, tilt: 4}
+        - {effect: wow_flutter}
+  - id: 4
+    name: multimode, ar, ad, vactrol
+    instrument:
+      sound_engine: built_in
+      sound:
+        oscillators: {type: basic}
+        envelopes:
+        - {type: ar}
+        - {type: ad}
+        - {type: vactrol}
+        filter: {type: multimode, mode: band, cutoff: 1000}
+  - id: 5
+    name: snail, saw up, saw down, square
+    instrument:
+      sound_engine: built_in
+      sound:
+        oscillators: {type: basic}
+        lfos:
+        - {type: snail}
+        - {type: lfo, "on": true, shape: saw_up, sync: true}
+        - {type: lfo, "on": true, shape: saw_down, key: true}
+        - {type: lfo, "on": true, shape: square, fade_in: 800}
+        matrix:
+        - {source: lfo2, via: velocity, destination: pitch, amount: 30}
+        - {source: lfo3, via: none, destination: amp, amount: -40}
+        - {source: lfo4, via: none, destination: cutoff, amount: 50}
+  - id: 6
+    name: sample and hold, smooth random
+    instrument:
+      sound_engine: built_in
+      sound:
+        oscillators: {type: basic}
+        lfos:
+        - {type: lfo, "on": true, shape: sample_and_hold}
+        - {type: lfo, "on": true, shape: smooth_random}
+        matrix:
+        - {source: lfo1, via: none, destination: pitch, amount: 20}
+        - {source: lfo2, via: none, destination: cutoff, amount: 20}
+  - {id: 7, name: sampled, instrument: {sound_engine: fluidsynth, gm_sound: 34}}
+  - {id: 8, name: midi, instrument: {sound_engine: midi, channel: 3}}
+  - {id: 9, name: other track, instrument: {sound_engine: other_track, track: 1}}
+  - {id: 10, name: nothing}
+  scenes:
+  - {id: 1, name: one}
