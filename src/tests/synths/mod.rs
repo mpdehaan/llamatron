@@ -23,6 +23,7 @@ mod kits;
 mod live_edits;
 mod mark_sources;
 mod matrix_offers;
+mod multitap;
 mod organ;
 mod presets;
 mod random_keys;

@@ -200,7 +200,7 @@ fn synced_swell(decay: i128) -> Instrument {
 }
 
 /// The two messages that tell the engine the song's tempo at a sample.
-fn tempo_at(sample: usize, quarters_a_minute: i64) -> [EngineEvent; PAIR] {
+pub(super) fn tempo_at(sample: usize, quarters_a_minute: i64) -> [EngineEvent; PAIR] {
     let tenths = quarters_a_minute * TEMPO_TENTHS;
     let part = |kind: i64, value: i64| EngineEvent {
         sample: sample as i64,

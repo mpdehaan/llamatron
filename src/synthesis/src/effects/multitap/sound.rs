@@ -170,12 +170,7 @@ impl MultiTap {
             tempo: FIRST_TEMPO,
         };
         // The first times are reached at once: nothing has been written to fade from yet.
-        let first = delay.targets(FIRST_TEMPO);
-        for (tap, target) in delay.taps.iter_mut().zip(first) {
-            tap.behind = target;
-            tap.target = target;
-            tap.from = target;
-        }
+        delay.place_taps(delay.targets(FIRST_TEMPO));
         if effect.get(&MODE) == DelayMode::Analog {
             delay.analog = Some(Box::new(delay.bucket_brigade(effect)));
         }
@@ -212,13 +207,23 @@ impl MultiTap {
         })
     }
 
-    /// The song's tempo now, in quarter notes a minute: each synced tap moves to its new time, by Fade or Glide.
+    /// Stand every tap at its time, with no move to it under way or waiting.
+    fn place_taps(&mut self, targets: [f64; TAP_COUNT]) {
+        for (tap, target) in self.taps.iter_mut().zip(targets) {
+            (tap.behind, tap.target, tap.from) = (target, target, target);
+            (tap.fade, tap.waiting) = (1.0, None);
+        }
+    }
+
+    /// The song's tempo now, in quarter notes a minute: each synced tap moves to its new time, by Fade or Glide, or in
+    /// the Analog mode at once, where the chain's own clock moves its taps.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.tempo = tempo;
         let targets = self.targets(tempo);
         if let Some(device) = &mut self.analog {
             let longest = targets.iter().copied().fold(SHORTEST_DELAY, f64::max);
             device.set_longest(longest / self.rate);
+            self.place_taps(targets);
             return;
         }
         let (change, rate) = (self.change, self.rate);
@@ -367,7 +372,6 @@ impl MultiTap {
     }
 }
 
-/// Start a tap's crossfade from where it reads now to a new time, over half the new delay, held between 10 and 500 ms.
 /// Move a tap toward a new time by Time change, where it is far enough from the time it heads for: gliding there, or
 /// crossfading there once any crossfade under way is done.
 fn move_tap(tap: &mut Tap, target: f64, change: TimeChange, rate: f64) {
@@ -394,6 +398,8 @@ fn fade_on(tap: &mut Tap, rate: f64) {
     }
 }
 
+/// Start a tap's crossfade from where it reads now to a new time, over half the new delay, but no less than 10 ms and no
+/// more than 500 ms.
 fn start_fade(tap: &mut Tap, target: f64, rate: f64) {
     let seconds = (FADE_SHARE * target / rate).clamp(SHORTEST_FADE_SECONDS, LONGEST_FADE_SECONDS);
     tap.from = tap.behind;
