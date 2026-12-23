@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The parts of a subgenre's drummer: the feel, the fills, the pieces of every second bar, and each state's bar and
-//! entry; and what is true of a state of any player.
+//! The parts of a subgenre's drummer: the way of giving way to the tune, the feel, the fills, the pieces of every second
+//! bar, and each state's bar and entry; and what is true of a state of any player.
 
 use llamatron_core::editing::word::ClosedSet;
 
 use super::constants::{
-    BACKBEAT, BACKBEAT_PIECE, CYMBAL, CYMBAL_PIECE, DRUMS, ENTRY, FEEL, FILLS, KICK, SECOND_BAR,
-    STATE,
+    BACKBEAT, BACKBEAT_PIECE, CYMBAL, CYMBAL_PIECE, DRUMS, ENTRY, FEEL, FILLS, GIVES_WAY, KICK,
+    SECOND_BAR, STATE,
 };
 use super::part_list::{change, for_good, inside, path, without_place, PartList};
 use crate::band::STATE_COUNT;
@@ -71,6 +71,7 @@ fn turned_over(bar: TouchBar) -> TouchBar {
 
 pub(super) fn add_drums(parts: &mut PartList) {
     let drums = &parts.style.drums;
+    parts.add_choice(path(&[DRUMS, GIVES_WAY]), ClosedSet::ALL, |style| &mut style.drums.gives_way);
     parts.add_choice(path(&[DRUMS, FEEL]), ClosedSet::ALL, |style| &mut style.drums.feel);
     parts.add_choice(path(&[DRUMS, FILLS]), ClosedSet::ALL, |style| &mut style.drums.fills);
     for (place, (piece, _)) in drums.second_bar.iter().enumerate() {

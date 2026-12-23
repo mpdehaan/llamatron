@@ -21,6 +21,7 @@ mod returns;
 mod riffs;
 mod section_bounds;
 mod section_chords;
+mod section_levels;
 mod solos;
 mod song_drums;
 mod subgenre_tunes_differ;

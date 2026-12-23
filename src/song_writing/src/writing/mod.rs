@@ -18,6 +18,7 @@ pub(crate) mod kit;
 pub(crate) mod phrasing;
 pub(crate) mod players;
 pub mod section_drums;
+pub(crate) mod section_levels;
 pub(crate) mod timing;
 pub mod tune;
 
@@ -31,7 +32,7 @@ use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, PHRASING, TIMING,
 };
-use llamatron_model::objects::generators::musician::{LOOSENESS, TUNE_FROM};
+use llamatron_model::objects::generators::musician::{GIVES_WAY, LOOSENESS, TUNE_FROM};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
@@ -74,6 +75,7 @@ use crate::writing::keys_band::keys_band_accompaniments;
 use crate::writing::phrasing::tune_phrasing;
 use crate::writing::players::{hits_figure, last_chord, line_figure, way_figure, LineLoudness};
 use crate::writing::section_drums::{DrumShape, SectionBar, StateBars};
+use crate::writing::section_levels::{fill_sections_table, SectionLevel};
 use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::tune::tune_pattern;
 
@@ -366,11 +368,17 @@ impl SongWriter<'_> {
     /// A member's Musician on the member's track's Musician tab, giving way to the tune, set as the member's type and
     /// touch say, and reading the guide track's chords, which move what the clip writes onto them, except for a
     /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
-    /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
+    /// member's Musician that reads the chords is stored for the clips of a state that plays as written. Each says in
+    /// its Sections table how the member plays each kind of section.
     fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), ValueError> {
-        let Some(musician) = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK)) else {
+        let Some(mut musician) = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK))
+        else {
             return Ok(());
         };
+        fill_sections_table(
+            &mut musician,
+            &self.levels(|section| self.chart.level(place, section)),
+        )?;
         let mut following = musician.clone();
         following.put(&CHORDS_FROM, Some(self.track_id(MSG_WIZARD_CHORDS_TRACK)));
         let on_track = match member.style.accompaniment {
@@ -380,6 +388,11 @@ impl SongWriter<'_> {
         self.set_track_built_in(member.style.track, MUSICIAN, on_track)?;
         self.following_musicians.push((place, following));
         Ok(())
+    }
+
+    /// The level a player has in each of the song's sections, each with its section's kind.
+    fn levels(&self, level: impl Fn(&Section) -> Option<Intensity>) -> Vec<SectionLevel> {
+        self.chart.sections.iter().map(|section| (section.part, level(section))).collect()
     }
 
     /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, kept for the
@@ -425,13 +438,18 @@ impl SongWriter<'_> {
         self.set_track_built_in(member.style.track, TIMING, &timing)
     }
 
-    /// The drummer's Musician, giving way to the tune, on every drum track's Musician tab.
+    /// The drummer's Musician, giving way to the tune as the subgenre says and saying in its Sections table how the
+    /// drummer plays each kind of section, on every drum track's Musician tab.
     fn add_drummer(&mut self) -> Result<(), ValueError> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
             return Ok(());
         };
+        let style = &self.chart.subgenre.drums;
         drummer.put(&TUNE_FROM, Some(self.track_id(MSG_WIZARD_TUNE_TRACK)));
+        drummer.set(&GIVES_WAY, Some(style.gives_way))?;
         drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS))?;
+        let levels = self.levels(|section| Some(style.state_at(section.energy)));
+        fill_sections_table(&mut drummer, &levels)?;
         for track in self.drum_tracks.clone() {
             self.set_track_built_in(track.track_name(), MUSICIAN, &drummer)?;
             self.add_drum_feel(track)?;
@@ -492,10 +510,11 @@ impl SongWriter<'_> {
         self.chart.riff_of(place).filter(|_| self.chart.plays_riff(place, section))
     }
 
-    /// A member of the band as it plays a section: the riff where it carries one, on the subgenre's grid.
-    fn member_part(&self, place: usize, section: &Section) -> MemberPart<'_> {
+    /// A member of the band as it plays a section in a state: the riff where it carries one, on the subgenre's grid.
+    fn member_part(&self, place: usize, section: &Section, state: Intensity) -> MemberPart<'_> {
         MemberPart {
             member: &self.chart.band[place],
+            state,
             riff: self.riff_in(place, section),
             grid: self.chart.frame.drummer.grid,
             line: self.own_line_of(place, section),
@@ -532,11 +551,12 @@ impl SongWriter<'_> {
         section: &Section,
         spot: &SceneSpot<'_>,
     ) -> Result<(), ValueError> {
-        if !self.chart.plays(place, section) {
+        let Some(state) = self.chart.level(place, section) else {
             return Ok(());
-        }
+        };
         let member = &self.chart.band[place];
-        let Some(plan) = member_plan(&self.member_part(place, section), section, spot) else {
+        let Some(plan) = member_plan(&self.member_part(place, section, state), section, spot)
+        else {
             return Ok(());
         };
         let accompaniment = plan.state.and_then(|state| self.accompaniment_of(place, state));
@@ -766,10 +786,11 @@ enum OpensOnCrash {
     None,
 }
 
-/// A member of the band as it plays: the member, the song's riff where the member carries it, and the grid it plays
-/// on.
+/// A member of the band as it plays: the member, its state, the song's riff where the member carries it, and the grid it
+/// plays on.
 struct MemberPart<'a> {
     member: &'a BandMember,
+    state: Intensity,
     riff: Option<&'a Riff>,
     grid: RhythmGrid,
     /// The lead's own line in the section, in its own register.
@@ -803,7 +824,7 @@ fn member_plan(
         let line = SectionLine::of(line, section);
         return Some(own_line_plan(style, &line, spot, grid));
     }
-    let state = style.state_at(section.energy).unwrap_or(Intensity::Quiet);
+    let state = part.state;
     Some(ClipPlan {
         track: style.track,
         kind: TrackType::Normal,

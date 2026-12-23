@@ -130,6 +130,7 @@ const DRUMS: DrumStyle = DrumStyle {
         },
     ],
     enters: [1, 3, 5, 8],
+    gives_way: GivingWay::None,
     feel: DrumFeel::LaidBack,
     second_bar: &[],
     fills: FillStyle::DownTheKit,

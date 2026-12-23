@@ -5,6 +5,7 @@
 //! and the Energy at which the drummer enters each. Each piece of the kit plays on a track of its own (SW13).
 
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::choices::musician::GivingWay;
 use llamatron_strings::labels;
 
 use crate::band::{Intensity, STATES, STATE_COUNT};
@@ -109,6 +110,8 @@ pub struct DrumStyle {
     pub bars: [DrumBar; STATE_COUNT],
     /// The Energy, 1 to 10, at which the drummer enters each state.
     pub enters: [i64; STATE_COUNT],
+    /// How the drummer's Musician gives way to the tune.
+    pub gives_way: GivingWay,
     pub(crate) feel: DrumFeel,
     /// Pieces the drummer adds to every second bar of a section, for a figure two bars long.
     pub second_bar: &'static [(KitPieceKind, TouchBar)],

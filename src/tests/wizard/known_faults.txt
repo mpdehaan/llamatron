@@ -7,7 +7,6 @@ PartHeard arena rock: energy curves, gradual build | S6, job 3
 PartHeard arena rock: energy curves, high-energy choruses | S6, job 3
 PartHeard arena rock: players, bass, state 1 | 9805b, job 3
 PartHeard arena rock: players, guitar, state 1 | 9805b, job 3
-PartHeard arena rock: players, lead, levels its states start at | 10507, job 7
 PartHeard arena rock: players, lead, notes | 10661, the player's type says it
 PartHeard arena rock: refrain phrase structures | S13, job 2
 PartHeard arena rock: twelve-bar forms | S13, job 2
@@ -20,7 +19,6 @@ PartHeard british invasion: players, bass, state 1 | 9805b, job 3
 PartHeard british invasion: players, bass, state 4 | 9805b, job 3
 PartHeard british invasion: players, guitar, state 1 | 9805b, job 3
 PartHeard british invasion: players, guitar, state 4 | 9805b, job 3
-PartHeard british invasion: players, lead, levels its states start at | 10507, job 7
 PartHeard british invasion: players, lead, notes | 10661, the player's type says it
 PartHeard british invasion: players, lead, state 1 | 9805b, job 3
 PartHeard british invasion: players, voices, levels its states start at | 10507, job 7
@@ -79,7 +77,6 @@ PartHeard hard rock: players, bass, state 4 | 9805b, job 3
 PartHeard hard rock: players, guitar, state 1 | 9805b, job 3
 PartHeard hard rock: players, guitar, state 2 | 9805b, job 3
 PartHeard hard rock: players, guitar, state 4 | C37, job 5
-PartHeard hard rock: players, lead, levels its states start at | 10507, job 7
 PartHeard hard rock: players, lead, state 1 | 9805b, job 3
 PartHeard hard rock: refrain phrase structures | S13, job 2
 PartHeard hard rock: twelve-bar forms | S13, job 2
@@ -169,7 +166,6 @@ PartHeard new wave: players, bass, state 1 | 9805b, job 3
 PartHeard new wave: players, bass, state 4 | 9805b, job 3
 PartHeard new wave: players, guitar, state 1 | 9805b, job 3
 PartHeard new wave: players, guitar, state 4 | 9805b, job 3
-PartHeard new wave: players, lead, levels its states start at | 10507, job 7
 PartHeard new wave: players, lead, notes | 10661, the player's type says it
 PartHeard new wave: players, lead, state 1 | 9805b, job 3
 PartHeard new wave: players, organ, levels its states start at | C59, job 5
@@ -181,14 +177,12 @@ PartHeard orchestral pop: drums, state 1 | 9805b, job 3
 PartHeard orchestral pop: energy curves, gradual build | S6, job 3
 PartHeard orchestral pop: players, bass, state 1 | 9805b, job 3
 PartHeard orchestral pop: players, guitar, state 1 | 9805b, job 3
-PartHeard orchestral pop: players, lead, levels its states start at | 10507, job 7
 PartHeard orchestral pop: players, lead, notes | 10661, the player's type says it
 PartHeard orchestral pop: players, lead, state 1 | 9805b, job 3
 PartHeard orchestral pop: twelve-bar forms | S13, job 2
 PartHeard punk: drums, state 1 | 9805b, job 3
 PartHeard punk: energy curves, steady | S6, job 3
 PartHeard punk: energy, chorus | S6, job 3
-PartHeard punk: energy, ending | 10502, job 6
 PartHeard punk: energy, solo | 10501, job 9
 PartHeard punk: players, bass, role | 10503, job 7
 PartHeard punk: players, bass, state 1 | 9805b, job 3
@@ -226,7 +220,6 @@ PartHeard rock ballad: energy, pre-chorus | S6, job 3
 PartHeard rock ballad: energy, solo | S6, job 3
 PartHeard rock ballad: energy, verse | S6, job 3
 PartHeard rock ballad: players, bass, state 4 | 9805b, job 3
-PartHeard rock ballad: players, lead, levels its states start at | 10507, job 7
 PartHeard rock ballad: players, lead, notes | 10661, the player's type says it
 PartHeard rock ballad: refrain phrase structures | S13, job 2
 PartHeard rock ballad: twelve-bar forms | S13, job 2
@@ -240,7 +233,6 @@ PartHeard sixties pop: players, bass, state 1 | 9805b, job 3
 PartHeard sixties pop: players, bass, state 4 | 9805b, job 3
 PartHeard sixties pop: players, guitar, state 1 | 9805b, job 3
 PartHeard sixties pop: players, guitar, state 4 | 9805b, job 3
-PartHeard sixties pop: players, lead, levels its states start at | 10507, job 7
 PartHeard sixties pop: players, lead, notes | 10661, the player's type says it
 PartHeard sixties pop: refrain phrase structures | S13, job 2
 PartHeard sixties pop: twelve-bar forms | S13, job 2
@@ -251,7 +243,6 @@ PartHeard sixties soul: players, bass, state 4 | 9805b, job 3
 PartHeard sixties soul: players, guitar, state 1 | 9805b, job 3
 PartHeard sixties soul: players, guitar, state 4 | 9805b, job 3
 PartHeard sixties soul: players, horns, gives way | 10661, the player's type says it
-PartHeard sixties soul: players, lead, levels its states start at | 10507, job 7
 PartHeard sixties soul: players, lead, notes | 10661, the player's type says it
 PartHeard sixties soul: players, lead, state 1 | 9805b, job 3
 PartHeard sixties soul: players, piano, state 1 | 9805b, job 3
@@ -296,7 +287,6 @@ PartHeard soul ballad: energy, verse | S6, job 3
 PartHeard soul ballad: players, bass, state 4 | 9805b, job 3
 PartHeard soul ballad: players, guitar, state 4 | 9805b, job 3
 PartHeard soul ballad: players, horns, gives way | 10661, the player's type says it
-PartHeard soul ballad: players, lead, levels its states start at | 10507, job 7
 PartHeard soul ballad: players, lead, notes | 10661, the player's type says it
 PartHeard soul ballad: twelve-bar forms | S13, job 2
 PlayedThroughGenerators arena rock: bass main: a figure written as notes | 4.11, jobs 4b and 7

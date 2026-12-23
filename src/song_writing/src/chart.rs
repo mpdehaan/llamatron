@@ -16,6 +16,7 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_strings::labels;
 
+use crate::band::Intensity;
 use crate::band_choices::BandMember;
 use crate::choices::composition::TuneNode;
 use crate::choices::section::{self, ChosenSection};
@@ -376,6 +377,13 @@ impl Chart {
             Some(chosen) => chosen,
             None => member.is_in && member.style.state_at(section.energy).is_some(),
         }
+    }
+
+    /// The state a player of the band plays a section in, its quietest where a person has it play under the Energy of
+    /// its first; None where it sits the section out.
+    pub fn level(&self, player: usize, section: &Section) -> Option<Intensity> {
+        let member = self.band.get(player).filter(|_| self.plays(player, section))?;
+        Some(member.style.state_at(section.energy).unwrap_or(Intensity::Quiet))
     }
 }
 

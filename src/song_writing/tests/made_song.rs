@@ -24,15 +24,19 @@ pub(crate) struct MadeSong {
 }
 
 impl MadeSong {
+    /// The song a style makes from a seed, every choice left to the style.
+    pub(crate) fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
+        MadeSong::from_choices(&WizardChoices::new(subgenre, seed))
+    }
+
     #[expect(
         clippy::expect_used,
         reason = "a helper of the tests: its failure is the test's report"
     )]
-    pub(crate) fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
-        let choices = WizardChoices::new(subgenre, seed);
+    pub(crate) fn from_choices(choices: &WizardChoices) -> MadeSong {
         let empty = Setlist::empty().expect("an empty set");
-        let set = make_song(&empty, &choices, SONG).expect("the made song");
-        MadeSong { chart: Chart::write(&choices), set }
+        let set = make_song(&empty, choices, SONG).expect("the made song");
+        MadeSong { chart: Chart::write(choices), set }
     }
 
     pub(crate) fn set(&self) -> &Setlist {
