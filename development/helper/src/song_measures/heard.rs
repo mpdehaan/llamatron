@@ -14,6 +14,9 @@ use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::drums::DrumTrack;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
+use crate::sound_levels::drums::DrumHits;
+use crate::sound_levels::levels::{BandLevels, SceneLevels};
+
 /// The bars of a line of the tune, its ticks, and the ticks of a beat.
 pub(super) const LINE_BARS: usize = 2;
 pub(super) const LINE_TICKS: usize = LINE_BARS * TICKS_IN_A_BAR;
@@ -92,6 +95,16 @@ pub(super) struct HeardClip {
     pub(super) role: TrackRole,
     pub(super) sound: Option<i64>,
     pub(super) notes: Vec<SongNote>,
+    /// How loud the track is alone, where the song was played offline.
+    pub(super) played: Option<ClipSound>,
+}
+
+/// A clip as its track alone plays it offline: the sound's name, how loud it is, and its hits where it is a drum's.
+#[derive(Clone, Debug)]
+pub(super) struct ClipSound {
+    pub(super) sound: String,
+    pub(super) levels: SceneLevels,
+    pub(super) hits: Vec<DrumHits>,
 }
 
 impl HeardClip {
@@ -156,6 +169,8 @@ pub(super) struct HeardSection {
     /// The tune as its chart wrote it, in steps of the scale.
     pub(super) tune: Vec<TuneNote>,
     pub(super) clips: Vec<HeardClip>,
+    /// How loud the band is, where the song was played offline.
+    pub(super) levels: Option<BandLevels>,
 }
 
 impl HeardSection {
@@ -166,6 +181,12 @@ impl HeardSection {
             .filter(|clip| picks(clip))
             .flat_map(|clip| &clip.notes)
             .collect()
+    }
+
+    /// The mean velocity of the band's notes.
+    pub(super) fn band_velocity(&self) -> Option<f64> {
+        let notes = self.notes_of(HeardClip::is_of_the_band);
+        mean(notes.into_iter().map(|note| note.velocity as f64))
     }
 
     /// What plays a role in the section, where something does.
@@ -340,12 +361,27 @@ pub(super) struct DeclaredStates {
     pub(super) enters: Vec<i64>,
 }
 
+impl DeclaredStates {
+    /// The place of the state played at a level: the last one entered at it or under it.
+    pub(super) fn state_at(&self, energy: i64) -> Option<usize> {
+        self.enters.iter().rposition(|level| energy >= *level)
+    }
+}
+
 /// A style's songs, and what the style declares that the measures read beside them.
 pub(super) struct StyleSongs {
     pub(super) genre: &'static str,
     pub(super) name: &'static str,
     pub(super) states: Vec<DeclaredStates>,
     pub(super) songs: Vec<HeardSong>,
+}
+
+impl StyleSongs {
+    /// The names of the tracks that sound in any of the songs.
+    pub(super) fn sounding_tracks(&self) -> BTreeSet<&str> {
+        let sections = self.songs.iter().flat_map(|song| &song.sections);
+        sections.flat_map(HeardSection::sounding).collect()
+    }
 }
 
 /// A count as a share of a whole; none of nothing.

@@ -13,7 +13,7 @@ use llamatron_song_writing::energy::MOST_ENERGY;
 
 use super::contrast::differences_of_playing;
 use super::heard::{
-    mean, one_if, share_of, share_where, HeardClip, HeardSection, HeardSong, StyleSongs, TrackRole,
+    one_if, share_of, share_where, HeardClip, HeardSection, HeardSong, StyleSongs, TrackRole,
 };
 use super::measure::NumberFormat::{Amount, InAHundred, Times};
 use super::measure::{Goal, Measure, MeasureGroup};
@@ -111,16 +111,6 @@ or stop inside a section.",
     ],
 };
 
-/// The band's mean loudness in a section.
-fn loudness(section: &HeardSection) -> Option<f64> {
-    mean(
-        section
-            .notes_of(HeardClip::is_of_the_band)
-            .iter()
-            .map(|note| note.velocity as f64),
-    )
-}
-
 /// The band's notes a bar in a section.
 fn notes_a_bar(section: &HeardSection) -> Option<f64> {
     share_of(
@@ -131,12 +121,12 @@ fn notes_a_bar(section: &HeardSection) -> Option<f64> {
 
 fn chorus_louder_by(song: &HeardSong) -> Option<f64> {
     if let Some((verse, chorus)) = song.verse_and_chorus() {
-        return Some(loudness(chorus)? - loudness(verse)?);
+        return Some(chorus.band_velocity()? - verse.band_velocity()?);
     }
     let levels: Vec<f64> = song
         .main_sections()
         .into_iter()
-        .filter_map(loudness)
+        .filter_map(HeardSection::band_velocity)
         .collect();
     let loudest = levels.iter().copied().max_by(f64::total_cmp)?;
     Some(loudest - levels[0])

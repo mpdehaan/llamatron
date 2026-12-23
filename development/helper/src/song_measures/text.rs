@@ -22,6 +22,37 @@ pub(super) const MSG_CHANGED_TRACK: &str =
     "  {name}, songs changed: {count} (notes gone {before}, new {after}; in {names})";
 pub(super) const MSG_COLUMNS: &str =
     "measure                                             value    to reach";
+/// What the report of the levels says.
+pub(super) const MSG_DECIBELS: &str = "{value} dB";
+pub(super) const MSG_LEVELS_STYLE: &str = "{name}, {count} songs played offline";
+pub(super) const MSG_NAME_COUNT_AND_STYLES: &str =
+    "Say how many songs of each style to play, then the styles.";
+pub(super) const MSG_NAME_SONG_AND_FILE: &str = "Name a style, a seed and the WAV file to write.";
+pub(super) const MSG_SONG_WRITTEN: &str = "{name}, song {number}, written to {file}";
+pub(super) const MSG_JOINS: &str =
+    "Joins between two sections: {count}; the middle change {middle} up or down, the largest {most}. The largest:";
+pub(super) const MSG_JOIN: &str = "  song {song}, {before} to {after} (section {number}): {amount}";
+pub(super) const MSG_CAUSES: &str = "velocity {velocity}, the notes played {notes}, \
+players who come in or drop out {other}, the guard on a loud output {value}";
+pub(super) const MSG_JOIN_SHARE: &str = "{name} {amount} (velocity {before} to {after})";
+pub(super) const MSG_CHORUS_RISE: &str = "First verse to first chorus: {what}";
+pub(super) const MSG_CHORUS_COLUMNS: &str = "  player    of the rise of velocity    its own rise";
+pub(super) const MSG_CHORUS_PLAYER: &str = "  {name}{amount}{number}{value}";
+/// A song's sections, each with its level in LUFS and the mean velocity of the band.
+pub(super) const MSG_SECTIONS: &str =
+    "Every section as heard, in LUFS, and the mean velocity of the band";
+pub(super) const MSG_SECTIONS_OF_SONG: &str = "  song {song}: {text}";
+pub(super) const MSG_SECTION_LEVEL: &str = "{part} {value} ({velocity})";
+pub(super) const MSG_PLAYER_LEVELS: &str =
+    "Each player alone against the band, the middle of its sections";
+pub(super) const MSG_PLAYER_LEVEL: &str = "  {name}{value}  {sound}";
+pub(super) const MSG_STATE_VELOCITIES: &str =
+    "Mean velocity in each state: quiet, main, strong, peak";
+pub(super) const MSG_STATE_VELOCITY: &str = "  {name}{numbers}";
+pub(super) const MSG_DRUM_HITS: &str =
+    "The drums that stand out most: velocity, over what else sounds at the hit, and \
+over it from 2 to 5 kHz";
+pub(super) const MSG_DRUM_HIT: &str = "  {name}{part}{velocity}{value}{amount}";
 /// A measure in the list of them all.
 pub(super) const MSG_LIST_ENTRY: &str = "  {name} (to reach: {value})\n      {text}";
 /// How a goal is shown beside a measure's number.

@@ -226,6 +226,32 @@ change. The records are in `development/comparisons/wizard_songs/`, one file a
 style, written by `llamatron-helper record-songs`. A style with no record is
 refused with its file's name.
 
+`make -f Makefile.dev style-levels NAME="arena rock"` plays twelve songs of a
+style offline, or as many as `SONGS=` says, and prints how loud they are as
+heard: the change of level where one section follows another, a bridge and an
+ending against the sections beside them, the five largest changes with what
+causes each, each player alone against the band, the velocity of each player's
+states, the drums whose hits stand out most, and every section of every song. A
+level is the K-weighted, gated loudness of Recommendation ITU-R BS.1770-4, in
+LUFS; a section's join is its last two bars against the next one's first two.
+A change of level is told by four causes that add up to it: the velocities the
+patterns write, found by playing the song again with every note at one velocity;
+the notes played; the players who come in or drop out; and the guard that holds
+a loud output down. Each player is played alone over the same moments as the
+band, so that the players' shares of a change add up to it too. A song takes 25
+to 60 seconds of one core, so several styles are best read side by side, each by
+a run of its own: FluidSynth plays one song at a time in a program.
+`llamatron-helper generate-song-wav STYLE SEED FILE` writes one of the songs as
+a WAV file.
+
+`make -f Makefile.dev drum-levels SETS="examples/learning/12_acid_glide.yml"`
+plays each set's current song offline and prints a line for each drum of each
+scene, its columns parted by tabs: how many hits, their velocity and what sets
+it, and how far the middle hit stands over the band and over everything else
+that sounds at that moment. A hit is its first 100 ms, K-weighted, read over
+every frequency and again between 2 and 5 kHz, where the ear is most sensitive
+and a sharp drum is heard first.
+
 Two tests in `src/tests/wizard/` ask every style the same two questions, of
 the sixty songs and of sixty more of each type of song the style lists:
 

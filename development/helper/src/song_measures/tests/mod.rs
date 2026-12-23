@@ -4,6 +4,7 @@
 //! The tests of the measures and of the record of songs, on songs written by hand.
 
 mod constants;
+mod level_steps;
 mod recorded_songs;
 mod sketch;
 mod sketched_measures;

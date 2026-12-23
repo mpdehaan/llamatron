@@ -15,10 +15,22 @@ use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
-use super::constants::{CHORDS, HOOK, LATE, LEVEL, OVER, PLAYER, ROLES, SOUND, STATES, STYLE};
-use crate::song_measures::heard::{
-    DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
+use super::constants::{
+    CHORDS, HOOK, LATE, LEVEL, LOUD, OVER, PLAYER, ROLES, SOUND, STATES, STYLE,
 };
+use crate::song_measures::heard::{
+    ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
+};
+use crate::sound_levels::levels::{BandLevels, SceneLevels};
+
+/// How loud a section or a track is: over the whole of it, over its first two bars and over its last two.
+fn levels(words: &mut SplitWhitespace<'_>) -> SceneLevels {
+    SceneLevels {
+        whole: next(words),
+        opening: next(words),
+        closing: next(words),
+    }
+}
 
 /// What parts the songs of a sketch, a song's sections, and a section from what its tracks play.
 const BETWEEN_SONGS: &str = ";;";
@@ -96,9 +108,18 @@ fn add_track(section: &mut HeardSection, text: &str) {
     let track: String = next(&mut words);
     let role = named_in(ROLES, &track);
     let (mut sound, mut lean, mut notes) = (None, Rational::whole(0), Vec::new());
+    let mut played = None;
     while let Some(word) = words.next() {
         match word {
             SOUND => sound = Some(next(&mut words)),
+            LOUD => {
+                let levels = levels(&mut words);
+                played = Some(ClipSound {
+                    sound: track.clone(),
+                    levels,
+                    hits: Vec::new(),
+                });
+            }
             LATE => lean = Rational::parse(&next::<String>(&mut words)).expect("a share of a bar"),
             word => notes.extend(notes_in(word)),
         }
@@ -120,6 +141,7 @@ fn add_track(section: &mut HeardSection, text: &str) {
         role,
         sound,
         notes: heard.collect(),
+        played,
     });
     if role == TrackRole::Tune {
         section.tune = notes.iter().map(tune_note).collect();
@@ -133,10 +155,11 @@ fn sketched_section(text: &str) -> HeardSection {
     let kind: String = next(&mut words);
     let part = SectionKind::ALL.iter().find(|part| part.word() == kind);
     let bars = next(&mut words);
-    let (mut energy, mut chords) = (PLAIN_LEVEL, Vec::new());
+    let (mut energy, mut chords, mut band) = (PLAIN_LEVEL, Vec::new(), None);
     while let Some(word) = words.next() {
         match word {
             LEVEL => energy = next(&mut words),
+            LOUD => band = Some(levels(&mut words)),
             OVER => {}
             chord => chords.push(named_in(CHORDS, chord)),
         }
@@ -153,6 +176,11 @@ fn sketched_section(text: &str) -> HeardSection {
         scale: KeyScale::Major.shape(),
         tune: Vec::new(),
         clips: Vec::new(),
+        levels: band.map(|heard| BandLevels {
+            heard,
+            unguarded: heard,
+            at_one_velocity: heard,
+        }),
     };
     parts.for_each(|text| add_track(&mut section, text));
     section

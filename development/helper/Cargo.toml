@@ -16,7 +16,7 @@ name = "llamatron-helper"
 path = "src/main.rs"
 
 [dependencies]
-llamatron-synthesis = { path = "../../src/synthesis" }
+llamatron-synthesis = { path = "../../src/synthesis", features = ["testing"] }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }
 llamatron-core = { path = "../../src/core" }
@@ -35,6 +35,10 @@ llamatron-ux = { path = "../../src/ux" }
 sha2 = "0.10"
 resvg = { version = "0.51.0", default-features = false }
 jpeg-encoder = "0.7.1"
+
+# The tests start from the sets every crate's tests share.
+[dev-dependencies]
+llamatron-document = { path = "../../src/document", features = ["testing"] }
 
 [lints]
 workspace = true

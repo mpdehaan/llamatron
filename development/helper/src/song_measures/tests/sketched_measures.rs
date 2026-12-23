@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use super::sketch::sketched_songs;
 use crate::song_measures::heard::StyleSongs;
 use crate::song_measures::measure::Measure;
-use crate::song_measures::registry::REGISTRY;
+use crate::song_measures::registry::groups;
 
 /// The sketches, and what starts a line that is a comment and one that is a sketch.
 const SKETCHES: &str = include_str!("sketched_songs.txt");
@@ -105,7 +105,7 @@ fn sketch_faults(measure: &Measure, sketches: &[KnownSongs]) -> Vec<String> {
 #[test]
 fn every_measure_tells_a_song_that_has_what_it_counts_from_one_that_lacks_it() {
     let mut sketches = sketches();
-    let measures = REGISTRY.iter().flat_map(|group| group.measures);
+    let measures = groups().flat_map(|group| group.measures);
     let mut wrong: Vec<String> = measures
         .flat_map(|measure| {
             let own = sketches.remove(measure.name).unwrap_or_default();
@@ -123,7 +123,7 @@ fn every_measure_tells_a_song_that_has_what_it_counts_from_one_that_lacks_it() {
 #[test]
 fn every_measure_has_a_name_of_its_own_and_says_what_it_counts() {
     let mut names = std::collections::BTreeSet::new();
-    for measure in REGISTRY.iter().flat_map(|group| group.measures) {
+    for measure in groups().flat_map(|group| group.measures) {
         assert!(
             names.insert(measure.name),
             "{} names two measures",

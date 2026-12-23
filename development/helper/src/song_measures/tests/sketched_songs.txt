@@ -6,7 +6,8 @@
 # over and its chords, a bar each, said again until it ends. After each | stands what one track plays: its name, then
 # sound and a General MIDI sound, late and a share of a bar it plays after the beat, and its notes. A note is its start
 # and its length in ticks, 48 a bar, and its pitch, a step of the scale for the tune: 0+12=60. 0+12x4=60 is four in a
-# row, and @70 after a pitch how loud it is, 100 where nothing is said. Before a song's sections may stand hook and its
+# row, and @70 after a pitch how loud it is, 100 where nothing is said. After loud, in a section or a track, stand its
+# level in LUFS played offline, that of its first two bars and that of its last two. Before a song's sections may stand hook and its
 # notes, and states and the levels a player enters its four states at.
 
 Chorus louder than verse
@@ -367,3 +368,37 @@ Soul and funk: every part complete alone
 Blues: a lead through every bar
   0 chorus 12 | tune 0+48x10=0
   1 chorus 12 | tune 0+48x12=0
+
+Largest change at a join
+  4 verse 4 loud -20 -20 -18 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -12 -14 -12 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -13 -11 -13 | guitar 0+12=60 | bass 0+12=60
+  1 intro 4 loud -40 -40 -40 | guitar 0+12=60 // verse 4 loud -20 -20 -18 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -18 -19 -18 | guitar 0+12=60 | bass 0+12=60
+Quietest to loudest section
+  6 intro 4 loud -30 -30 -30 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -14 -14 -14 | guitar 0+12=60 | bass 0+12=60
+  0 intro 4 loud -30 -30 -30 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60
+The same with intro and ending
+  16 intro 4 loud -30 -30 -30 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -14 -14 -14 | guitar 0+12=60 | bass 0+12=60
+  0 intro 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60
+Change when one player comes or goes
+  5 verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -15 -15 -15 | guitar 0+12=60 | bass 0+12=60 | lead 0+12=60 // chorus 4 loud -7 -7 -7 | guitar 0+12=60 | bass 0+12=60 | lead 0+12=60
+  2 verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 | lead 0+12=60 // chorus 4 loud -22 -22 -22 | guitar 0+12=60 | bass 0+12=60
+First chorus against first verse
+  6 verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -14 -18 -14 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60
+  0 verse 4 loud -20 -20 -20 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -20 -18 -14 | guitar 0+12=60 | bass 0+12=60
+Bridge against the section before it
+  -7 chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // bridge 4 loud -17 -12 -12 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -9 -9 -9 | guitar 0+12=60 | bass 0+12=60
+  0 chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // bridge 4 loud -10 -12 -12 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -9 -9 -9 | guitar 0+12=60 | bass 0+12=60
+Bridge against the section after it
+  -8 chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // bridge 4 loud -17 -12 -12 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -9 -9 -9 | guitar 0+12=60 | bass 0+12=60
+  0 chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // bridge 4 loud -9 -12 -12 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -9 -9 -9 | guitar 0+12=60 | bass 0+12=60
+Bridge against the first verse
+  -1 verse 4 loud -16 -16 -16 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -12 -12 -12 | guitar 0+12=60 | bass 0+12=60 // bridge 4 loud -17 -12 -12 | guitar 0+12=60 | bass 0+12=60
+  3 verse 4 loud -16 -16 -16 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -12 -12 -12 | guitar 0+12=60 | bass 0+12=60 // bridge 4 loud -13 -12 -12 | guitar 0+12=60 | bass 0+12=60
+Ending against the section before it
+  -5 chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // ending 4 loud -15 -10 -20 | guitar 0+12=60 | bass 0+12=60
+  0 chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // ending 4 loud -10 -10 -20 | guitar 0+12=60 | bass 0+12=60
+Ending against the first verse
+  -2 verse 4 loud -13 -13 -13 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // ending 4 loud -15 -10 -20 | guitar 0+12=60 | bass 0+12=60
+  3 verse 4 loud -13 -13 -13 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -10 -10 -10 | guitar 0+12=60 | bass 0+12=60 // ending 4 loud -10 -10 -20 | guitar 0+12=60 | bass 0+12=60
+A player alone against the band after
+  12 intro 4 loud -30 -30 -28 | guitar 0+12=60 // verse 4 loud -15 -16 -15 | guitar 0+12=60 | bass 0+12=60
+  1 intro 4 loud -20 -20 -17 | guitar 0+12=60 // verse 4 loud -15 -16 -15 | guitar 0+12=60 | bass 0+12=60

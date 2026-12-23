@@ -9,25 +9,30 @@ use llamatron_song_writing::drums::DrumTrack;
 
 use crate::song_measures::heard::TrackRole;
 
-/// The words before a song's sections, a section's Energy and chords, and a track's sound and lateness.
+/// The words before a song's sections, a section's Energy and chords, a track's sound and lateness, and how loud either
+/// is.
 pub(super) const HOOK: &str = "hook";
 pub(super) const STATES: &str = "states";
 pub(super) const LEVEL: &str = "level";
 pub(super) const OVER: &str = "over";
 pub(super) const SOUND: &str = "sound";
 pub(super) const LATE: &str = "late";
+pub(super) const LOUD: &str = "loud";
 /// The style and the player a sketch is of.
 pub(super) const STYLE: &str = "sketch";
 pub(super) const PLAYER: &str = "guitar";
+/// Two players beside it.
+pub(super) const BASS: &str = "bass";
+pub(super) const ORGAN: &str = "organ";
 
 /// What each track of a sketch is for.
 pub(super) const ROLES: &[(&str, TrackRole)] = &[
     ("tune", TrackRole::Tune),
     ("chords", TrackRole::Guide),
     (PLAYER, TrackRole::Player(PlayerRole::Chords)),
-    ("organ", TrackRole::Player(PlayerRole::Texture)),
+    (ORGAN, TrackRole::Player(PlayerRole::Texture)),
     ("lead", TrackRole::Player(PlayerRole::LeadFills)),
-    ("bass", TrackRole::Player(PlayerRole::Bass)),
+    (BASS, TrackRole::Player(PlayerRole::Bass)),
     ("kick", TrackRole::Drum(DrumTrack::Kick)),
     ("snare", TrackRole::Drum(DrumTrack::Snare)),
     ("hats", TrackRole::Drum(DrumTrack::Hats)),

@@ -13,13 +13,13 @@ use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, MILLISECONDS_A_SECOND};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::frames::{frames_of, Frame, FRAME_LENGTH};
 use llamatron_synthesis::synth::oscillators::speech::lengths::{SpeechTiming, PLAIN_CONSONANTS};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
-use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
 use crate::synths::testing::{

@@ -18,6 +18,7 @@ mod records;
 mod renders;
 mod shell_command;
 mod song_measures;
+mod sound_levels;
 mod stale_build;
 mod steps;
 mod subcommands;

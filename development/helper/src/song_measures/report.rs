@@ -9,10 +9,10 @@ use llamatron_strings::text::fill;
 use super::growth::unreached_states;
 use super::heard::StyleSongs;
 use super::measure::{Goal, Measure, MeasureGroup, NumberFormat};
-use super::registry::REGISTRY;
+use super::registry::{groups, NOTE_GROUPS};
 use super::text::{
-    MSG_AT_LEAST, MSG_AT_MOST, MSG_BETWEEN, MSG_COLUMNS, MSG_LIST_ENTRY, MSG_MISSED, MSG_NONE_READ,
-    MSG_NO_GOAL, MSG_STYLE, MSG_UNREACHED,
+    MSG_AT_LEAST, MSG_AT_MOST, MSG_BETWEEN, MSG_COLUMNS, MSG_DECIBELS, MSG_LIST_ENTRY, MSG_MISSED,
+    MSG_NONE_READ, MSG_NO_GOAL, MSG_STYLE, MSG_UNREACHED,
 };
 
 /// The widths of the columns of a measure's name and its number.
@@ -28,7 +28,7 @@ pub(super) fn style_report(style: &StyleSongs) -> String {
         (fill::COUNT, style.songs.len().into()),
     ];
     let mut lines = vec![named(MSG_STYLE, &title), MSG_COLUMNS.to_string()];
-    for group in REGISTRY {
+    for group in NOTE_GROUPS {
         lines.extend(group_rows(group, style));
     }
     lines.push(String::new());
@@ -42,6 +42,28 @@ pub(super) fn style_report(style: &StyleSongs) -> String {
     lines.join("\n")
 }
 
+/// A text with its blanks filled.
+pub(super) fn filled(text: &str, values: &[(&'static str, String)]) -> String {
+    let values: Vec<_> = values
+        .iter()
+        .map(|(name, value)| (*name, value.as_str().into()))
+        .collect();
+    named(text, &values)
+}
+
+/// A change of level with its unit.
+pub(super) fn in_decibels(number: f64) -> String {
+    let change = shown(number, NumberFormat::Decibels);
+    filled(MSG_DECIBELS, &[(fill::VALUE, change)])
+}
+
+/// A velocity to the whole number, or that there is none.
+pub(super) fn velocity_text(velocity: Option<f64>) -> String {
+    velocity.map_or(MSG_NONE_READ.to_string(), |velocity| {
+        format!("{velocity:.0}")
+    })
+}
+
 /// Every measure by subject: its name, what it counts and the number to reach.
 pub(super) fn measure_list() -> String {
     let entries = |group: &MeasureGroup| {
@@ -51,11 +73,7 @@ pub(super) fn measure_list() -> String {
             .collect::<Vec<_>>()
             .join("\n")
     };
-    REGISTRY
-        .iter()
-        .map(|group| entries(group))
-        .collect::<Vec<_>>()
-        .join("\n\n")
+    groups().map(entries).collect::<Vec<_>>().join("\n\n")
 }
 
 fn list_entry(measure: &Measure) -> String {
@@ -100,6 +118,7 @@ pub(super) fn shown(number: f64, format: NumberFormat) -> String {
         NumberFormat::InAHundred => format!("{:.0}%", number * IN_A_HUNDRED),
         NumberFormat::Amount => format!("{number:.1}"),
         NumberFormat::Times => format!("{number:.2}"),
+        NumberFormat::Decibels => format!("{number:+.1}"),
     }
 }
 

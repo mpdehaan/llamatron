@@ -12,10 +12,10 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::fluidsynth_installed;
+use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
-use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::{set_text, with_replaced};
 
 use crate::playing::fluidsynth_wav::exported_set;

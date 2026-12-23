@@ -42,12 +42,15 @@ pub(crate) const COMPARE_SAVE: &str = "compare-save";
 pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
+pub(crate) const GENERATE_SONG_WAV: &str = "generate-song-wav";
 pub(crate) const OPEN_LANE: &str = "open-lane";
 pub(crate) const RECORD_SONGS: &str = "record-songs";
 pub(crate) const RECORD_WINDOW: &str = "record-window";
+pub(crate) const SHOW_DRUM_LEVELS: &str = "show-drum-levels";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
 pub(crate) const SHOW_MEASURE_LIST: &str = "show-measure-list";
 pub(crate) const SHOW_SONG_CHANGES: &str = "show-song-changes";
+pub(crate) const SHOW_SONG_LEVELS: &str = "show-song-levels";
 pub(crate) const SHOW_SONG_MEASURES: &str = "show-song-measures";
 pub(crate) const SHOW_STEP: &str = "show-step";
 

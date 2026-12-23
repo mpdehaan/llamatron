@@ -5,6 +5,7 @@
 //! it is heard: the chart the song was written from beside every note the engine plays.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_engine::realizer::grid::{ExportedSong, ExportedTrack};
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;
@@ -27,14 +28,26 @@ use llamatron_strings::text::fill;
 
 use super::constants::{DRUMMER, SONG_NAME};
 use super::heard::{
-    DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
+    ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
 };
 use super::text::MSG_NOT_MADE;
+use crate::sound_levels::levels::SongLevels;
+
+/// Whether a song's notes are read alone, or its sound too, for which it is played offline.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Listening {
+    Notes,
+    Sound,
+}
 
 /// A style's songs from seeds 1 to a count; or why one was not made.
-pub(super) fn songs_of(style: &'static Subgenre, count: i64) -> Result<StyleSongs, String> {
+pub(super) fn songs_of(
+    style: &'static Subgenre,
+    count: i64,
+    listening: Listening,
+) -> Result<StyleSongs, String> {
     let made = |seed: i64| {
-        song(style, seed).map_err(|problem| {
+        song(style, seed, listening).map_err(|problem| {
             let song = [
                 (fill::NAME, style.name.into()),
                 (fill::NUMBER, seed.into()),
@@ -67,11 +80,16 @@ fn states_of(style: &Subgenre) -> Vec<DeclaredStates> {
         .collect()
 }
 
-/// The song a style makes from a seed.
-fn song(style: &'static Subgenre, seed: i64) -> Result<HeardSong, String> {
-    let choices = WizardChoices::new(style, seed);
+/// A set that holds the song a style makes from a seed.
+pub(super) fn made_set(choices: &WizardChoices) -> Result<Setlist, String> {
     let empty = Setlist::empty().map_err(|error| error.message)?;
-    let set = make_song(&empty, &choices, SONG_NAME).map_err(|error| error.to_string())?;
+    make_song(&empty, choices, SONG_NAME).map_err(|error| error.to_string())
+}
+
+/// The song a style makes from a seed.
+fn song(style: &'static Subgenre, seed: i64, listening: Listening) -> Result<HeardSong, String> {
+    let choices = WizardChoices::new(style, seed);
+    let set = made_set(&choices)?;
     let written = set.song(SONG_NAME).ok_or(SONG_NAME)?;
     let realizer = SongRealizer::new(&set, written, Some(seed));
     let played = realizer.render().map_err(|error| error.to_string())?;
@@ -83,12 +101,35 @@ fn song(style: &'static Subgenre, seed: i64) -> Result<HeardSong, String> {
     let sections: Result<Vec<HeardSection>, String> = (0..made.chart.sections.len())
         .map(|place| made.section(place))
         .collect();
+    let mut sections = sections?;
+    if listening == Listening::Sound {
+        let document = Document::new(set.clone(), None);
+        add_levels(&mut sections, &SongLevels::of_song(&document, seed)?);
+    }
     Ok(HeardSong {
         seed,
         tempo: made.chart.frame.tempo as f64,
         hook: made.chart.hook.notes,
-        sections: sections?,
+        sections,
     })
+}
+
+/// Adds to a song's sections how loud each is and each of its clips alone, the scenes being the sections in order.
+fn add_levels(sections: &mut [HeardSection], levels: &SongLevels) {
+    for (place, section) in sections.iter_mut().enumerate() {
+        section.levels = levels.band.get(place).copied();
+        for clip in &mut section.clips {
+            let track = levels.tracks.iter().find(|track| track.name == clip.track);
+            clip.played = track.and_then(|track| {
+                let hits = track.hits.iter().filter(|hits| hits.scene == place);
+                Some(ClipSound {
+                    sound: track.sound.clone(),
+                    levels: *track.scenes.get(place)?,
+                    hits: hits.cloned().collect(),
+                })
+            });
+        }
+    }
 }
 
 /// How far after the beat a track's Timing plays every note, in bars; less than 0 where it plays them early.
@@ -131,6 +172,7 @@ impl RealizedSong<'_> {
             scale: self.chart.frame.shape(),
             tune: section.tune.clone(),
             clips: clips?.into_iter().flatten().collect(),
+            levels: None,
         })
     }
 
@@ -162,6 +204,7 @@ impl RealizedSong<'_> {
             role: self.role_of(track),
             sound: track.gm_sound,
             notes: notes.collect(),
+            played: None,
         }))
     }
 

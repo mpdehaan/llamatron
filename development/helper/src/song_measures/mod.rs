@@ -13,10 +13,14 @@ mod growth;
 mod harmony;
 mod heard;
 mod hook;
+mod joins;
+mod level_report;
+mod loudness;
 mod making;
 mod measure;
 mod moments;
 mod phrases;
+mod player_levels;
 mod ranges;
 mod record;
 mod registry;
@@ -32,6 +36,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use llamatron_document::Document;
+use llamatron_engine::realizer::SongRealizer;
+use llamatron_exporters::error::ExportError;
+use llamatron_exporters::wav;
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::named;
@@ -40,10 +49,14 @@ use llamatron_strings::text::fill;
 use self::changes::SongChanges;
 use self::constants::RECORD_EXTENSION;
 use self::growth::GROWTH;
-use self::making::songs_of;
+use self::level_report::level_report;
+use self::making::{made_set, songs_of, Listening};
 use self::record::SongRecord;
 use self::report::{group_rows, measure_list, style_report};
-use self::text::{MSG_NAME_ONE_STYLE, MSG_NO_SUCH_STYLE, MSG_RECORD_FILE, MSG_SONGS_RECORDED};
+use self::text::{
+    MSG_NAME_COUNT_AND_STYLES, MSG_NAME_ONE_STYLE, MSG_NAME_SONG_AND_FILE, MSG_NO_SUCH_STYLE,
+    MSG_RECORD_FILE, MSG_SONGS_RECORDED, MSG_SONG_WRITTEN,
+};
 
 /// How many songs of a style are made, from seeds 1 on.
 const SONGS: i64 = 60;
@@ -55,12 +68,56 @@ pub(crate) fn show_song_measures(arguments: &[String]) -> ExitCode {
         Err(problem) => return refuse(&problem),
     };
     for style in styles {
-        match songs_of(style, SONGS) {
+        match songs_of(style, SONGS, Listening::Notes) {
             Ok(songs) => println!("{}\n", style_report(&songs)),
             Err(problem) => return refuse(&problem),
         }
     }
     ExitCode::SUCCESS
+}
+
+/// Plays songs of each style named, or of every style, offline, as many of each as the first argument says, and prints
+/// how loud they are as heard.
+pub(crate) fn show_song_levels(arguments: &[String]) -> ExitCode {
+    let Some((Ok(count), names)) = arguments
+        .split_first()
+        .map(|(count, names)| (count.parse::<i64>(), names))
+    else {
+        return refuse(MSG_NAME_COUNT_AND_STYLES);
+    };
+    let reports = styles_named(names).and_then(|styles| {
+        for style in styles {
+            println!(
+                "{}\n",
+                level_report(&songs_of(style, count, Listening::Sound)?)
+            );
+        }
+        Ok(())
+    });
+    reports.map_or_else(|problem| refuse(&problem), |()| ExitCode::SUCCESS)
+}
+
+/// Writes one song of a style as a WAV file, as a person exports it.
+pub(crate) fn generate_song_wav(arguments: &[String]) -> ExitCode {
+    let [name, seed, file] = arguments else {
+        return refuse(MSG_NAME_SONG_AND_FILE);
+    };
+    let written = style_named(name).and_then(|style| {
+        let seed: i64 = seed
+            .parse()
+            .map_err(|_| MSG_NAME_SONG_AND_FILE.to_string())?;
+        let document = Document::new(made_set(&WizardChoices::new(style, seed))?, None);
+        let realizer = SongRealizer::new(document.setlist(), document.song(), Some(seed));
+        let grid = realizer.render().map_err(|error| error.to_string())?;
+        wav::export(&document, &grid, seed, Path::new(file)).map_err(ExportError::into_message)?;
+        let said = [
+            (fill::NAME, style.name.into()),
+            (fill::NUMBER, seed.into()),
+            (fill::FILE, file.as_str().into()),
+        ];
+        Ok(named(MSG_SONG_WRITTEN, &said))
+    });
+    print_or_refuse(written)
 }
 
 /// Prints every measure by subject, what it counts and the number to reach.
@@ -75,7 +132,7 @@ const RECORDS: &str = "development/comparisons/wizard_songs";
 /// Records the songs of the style named, as they are now, in its file.
 pub(crate) fn record_songs(arguments: &[String]) -> ExitCode {
     let recorded = only_style(arguments).and_then(|style| {
-        let songs = songs_of(style, SONGS)?;
+        let songs = songs_of(style, SONGS, Listening::Notes)?;
         let file = record_file(style);
         let write = fs::write(&file, SongRecord::from_songs(&songs).to_text());
         write.map_err(|error| in_file(&file, &error.to_string()))?;
@@ -96,7 +153,7 @@ pub(crate) fn show_song_changes(arguments: &[String]) -> ExitCode {
         let file = record_file(style);
         let text = fs::read_to_string(&file).map_err(|error| in_file(&file, &error.to_string()))?;
         let recorded = SongRecord::from_text(&text).map_err(|problem| in_file(&file, &problem))?;
-        let songs = songs_of(style, SONGS)?;
+        let songs = songs_of(style, SONGS, Listening::Notes)?;
         let changes = SongChanges::between(&recorded, &SongRecord::from_songs(&songs));
         Ok([
             vec![changes.to_text(style.name)],

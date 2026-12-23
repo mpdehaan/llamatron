@@ -181,6 +181,13 @@ counts, in one sentence, and the number to reach.";
 pub(crate) const MSG_RECORD_SONGS: &str =
     "The notes of sixty songs of a style as they are now, written to \
 development/comparisons/wizard_songs/ for show-song-changes.";
+pub(crate) const MSG_SHOW_SONG_LEVELS_ARGUMENTS: &str = "SONGS [STYLE ...]";
+pub(crate) const MSG_SHOW_SONG_LEVELS: &str = "plays that many songs of each style of the song wizard named, or of every style, offline and shows how loud their sections, players and drums are as heard";
+pub(crate) const MSG_GENERATE_SONG_WAV_ARGUMENTS: &str = "STYLE SEED FILE";
+pub(crate) const MSG_GENERATE_SONG_WAV: &str =
+    "writes a WAV file of the song a style of the song wizard makes from a seed";
+pub(crate) const MSG_SHOW_DRUM_LEVELS_ARGUMENTS: &str = "SET ...";
+pub(crate) const MSG_SHOW_DRUM_LEVELS: &str = "plays each set's current song offline and shows how far every drum's hits stand over the rest of the band, a line a drum and scene, its columns parted by tabs";
 pub(crate) const MSG_SHOW_SONG_CHANGES: &str =
     "What changed in a style's sixty songs since record-songs: how many \
 changed, in which tracks and sections and by how many notes, and how the songs grow now. It fails on no change.";

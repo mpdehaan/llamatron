@@ -13,10 +13,10 @@ use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
+use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
-use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::sounds::settings;
 use llamatron_tests::{set_text, with_replaced};
 

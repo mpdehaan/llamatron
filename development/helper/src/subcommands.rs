@@ -22,8 +22,10 @@ use crate::constants::{commands, subcommands};
 use crate::open_lanes::{close_lane, open_lane};
 use crate::records::{compare_records, record_window};
 use crate::song_measures::{
-    record_songs, show_measure_list, show_song_changes, show_song_measures,
+    generate_song_wav, record_songs, show_measure_list, show_song_changes, show_song_levels,
+    show_song_measures,
 };
+use crate::sound_levels::show_drum_levels;
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
     MSG_CHECK_CRATE_LINES_ARGUMENTS, MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS,
@@ -36,11 +38,12 @@ use crate::text::{
     MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP, MSG_COMPARE_ALL,
     MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS,
     MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
-    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP,
-    MSG_RECORD_SONGS, MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM,
-    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_MEASURE_LIST, MSG_SHOW_SONG_CHANGES,
-    MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS, MSG_STYLES_ARGUMENTS,
-    MSG_STYLE_ARGUMENT,
+    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_GENERATE_SONG_WAV, MSG_GENERATE_SONG_WAV_ARGUMENTS,
+    MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP, MSG_RECORD_SONGS, MSG_RECORD_WINDOW,
+    MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_DRUM_LEVELS, MSG_SHOW_DRUM_LEVELS_ARGUMENTS,
+    MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_MEASURE_LIST, MSG_SHOW_SONG_CHANGES,
+    MSG_SHOW_SONG_LEVELS, MSG_SHOW_SONG_LEVELS_ARGUMENTS, MSG_SHOW_SONG_MEASURES, MSG_SHOW_STEP,
+    MSG_SHOW_STEP_ARGUMENTS, MSG_STYLES_ARGUMENTS, MSG_STYLE_ARGUMENT,
 };
 use crate::{headroom, shell_command, show_step, stale_build, MISUSED};
 
@@ -377,6 +380,24 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         "",
         MSG_SHOW_MEASURE_LIST,
         show_measure_list,
+    ),
+    Subcommand::program(
+        subcommands::GENERATE_SONG_WAV,
+        MSG_GENERATE_SONG_WAV_ARGUMENTS,
+        MSG_GENERATE_SONG_WAV,
+        generate_song_wav,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_SONG_LEVELS,
+        MSG_SHOW_SONG_LEVELS_ARGUMENTS,
+        MSG_SHOW_SONG_LEVELS,
+        show_song_levels,
+    ),
+    Subcommand::program(
+        subcommands::SHOW_DRUM_LEVELS,
+        MSG_SHOW_DRUM_LEVELS_ARGUMENTS,
+        MSG_SHOW_DRUM_LEVELS,
+        show_drum_levels,
     ),
     Subcommand::program(
         subcommands::SHOW_SONG_CHANGES,

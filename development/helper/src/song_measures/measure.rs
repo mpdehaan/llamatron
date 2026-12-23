@@ -45,6 +45,8 @@ pub(super) enum NumberFormat {
     Amount,
     /// A ratio of two amounts, to two decimals.
     Times,
+    /// A change of level, in decibels to one decimal, with its sign.
+    Decibels,
 }
 
 /// One measure of a style's songs.
