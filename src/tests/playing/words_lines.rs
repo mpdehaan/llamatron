@@ -8,6 +8,7 @@
 //! note says the next word instead, at its own speed, the words read line after line and counted the same way. A WAV
 //! export says them through Speech.
 
+use llamatron_backend::constants::audio::STEREO;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::clip::FinishedClip;
@@ -370,6 +371,35 @@ fn a_wav_export_says_a_patterns_words_through_speech() {
     assert!(countdown.iter().any(|sample| *sample != 0.0), "the countdown is heard");
     assert!(said(&[]).iter().all(|sample| *sample == 0.0), "no Words says nothing");
     assert_ne!(countdown, said(&OTHER_LINES), "other lines are heard otherwise");
+}
+
+/// A tempo twice the one an instrument starts at, how long a bar lasts at it, and how long after its bar a squeezed
+/// line may still be dying away, in seconds.
+const FAST_TEMPO: i128 = 240;
+const FAST_BAR_SECONDS: f64 = 1.0;
+const DYING_AWAY_SECONDS: f64 = 0.25;
+/// The most of its loudest sample a line that has ended may still sound.
+const MOST_RINGING: f64 = 0.01;
+
+/// The loudest sample of a sound.
+fn loudest_of(samples: &[f64]) -> f64 {
+    samples.iter().fold(0.0, |most, sample| most.max(sample.abs()))
+}
+
+/// A line too long for its bar at the song's start is squeezed into the bar as long as the song's own tempo makes it,
+/// in a WAV export as in playing the song: the instrument is told the tempo before the line starts.
+#[test]
+fn a_wav_export_squeezes_its_first_line_into_a_bar_of_the_songs_tempo() {
+    let degrees = first_beats(&[Some(ROOT); ONE_BAR]);
+    let mut set = Played::once(&degrees, &["a line far too long to be said in the one bar"]).set();
+    let song = set.song_mut(spec::SONG).expect("the song");
+    song.set(&song::TEMPO, Some(Rational::whole(FAST_TEMPO))).expect("a fast tempo");
+    let grid = rendered(&set);
+    let sound = render_song(&Document::new(set, None), &grid, TEST_SEED).expect("the song exports");
+    let bar_ends = ((FAST_BAR_SECONDS + DYING_AWAY_SECONDS) * f64::from(sound.rate)) as usize;
+    let (in_the_bar, after) = sound.samples.split_at(sound.samples.len().min(bar_ends * STEREO));
+    let (said, ringing) = (loudest_of(in_the_bar), loudest_of(after));
+    assert!(ringing < MOST_RINGING * said, "{ringing} after the bar, {said} in it");
 }
 
 /// A new pattern on a Speech track is heard before any Words are typed: it says the line that counts, all of it over

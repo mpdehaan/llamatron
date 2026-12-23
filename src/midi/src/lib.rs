@@ -45,3 +45,4 @@ pub const PAN_CONTROL: u8 = 10;
 /// The controllers that end every note of a channel, and that silence it at once.
 pub const ALL_NOTES_OFF: u8 = 123;
 pub const ALL_SOUND_OFF: u8 = 120;
+pub const ENDING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];

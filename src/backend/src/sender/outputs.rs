@@ -17,8 +17,7 @@
 use std::sync::{Arc, Mutex};
 
 use llamatron_midi::{
-    control, ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF,
-    NOTE_ON,
+    control, CHANNEL_MASK, CONTROL_CHANGE, ENDING_CONTROLS, KIND_MASK, NOTE_OFF, NOTE_ON,
 };
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::note_details::NoteDetails;
@@ -215,9 +214,6 @@ fn built_in_note(first: usize, shared: &Shared, message: BuiltInMessage<'_>, at:
     let (engine_kind, pitch, velocity) = match kind {
         NOTE_ON if value > 0 => (event::NOTE_ON, number as f64, value as f64),
         NOTE_ON | NOTE_OFF => (event::NOTE_OFF, number as f64, 0.0),
-        CONTROL_CHANGE if number == ALL_NOTES_OFF || number == ALL_SOUND_OFF => {
-            (event::ALL_OFF, 0.0, 0.0)
-        }
         CONTROL_CHANGE => controller_event(number, value),
         _ => return,
     };
@@ -236,11 +232,13 @@ fn built_in_note(first: usize, shared: &Shared, message: BuiltInMessage<'_>, at:
     });
 }
 
-/// A CC as the built-in instruments take it: one of llamatron's own controllers as its event, carrying its value
-/// where it has one; any other CC a value the Mod Matrix's CC sources may read. Each as its kind, pitch and velocity.
-fn controller_event(number: u8, value: u8) -> (i64, f64, f64) {
+/// A CC as the built-in instruments take it: one that ends every note as that; one of llamatron's own controllers as
+/// its event, carrying its value where it has one; any other CC a value the Mod Matrix's CC sources may read. Each as
+/// its kind, pitch and velocity.
+pub(crate) fn controller_event(number: u8, value: u8) -> (i64, f64, f64) {
     let value = f64::from(value);
     match number {
+        _ if ENDING_CONTROLS.contains(&number) => (event::ALL_OFF, 0.0, 0.0),
         control::SCENE_STARTED => (event::SCENE_STARTED, 0.0, 0.0),
         control::TEMPO_COARSE => (event::TEMPO_COARSE, 0.0, value),
         control::TEMPO_FINE => (event::TEMPO_FINE, 0.0, value),

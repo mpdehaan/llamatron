@@ -18,25 +18,19 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
-use llamatron_midi::{
-    ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
-};
+use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE};
 use llamatron_synthesis::dsp::HIGHEST_NOTE;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
 use crate::constants::wire::NO_VELOCITY;
+use crate::instant_place::InstantPlace;
 use crate::protocol::live::SendTiming;
 use crate::sender::outputs::PortOutput;
 
-const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
 /// How long before the sound of a moment is worked out its events are handed to their ports.
 const HANDING_MARGIN_SECONDS: f64 = 0.1;
 const GUARD_SECONDS: f64 = 0.001;
-/// Note offs and program changes go before note ons at one instant, so that a repeated pitch is never cut by the off of the
-/// note before it.
-const OFFS_FIRST: u8 = 0;
-const ONS_AFTER: u8 = 1;
 
 /// The most bytes an event is sent as, and the bytes of a program change, which has no value.
 const MOST_BYTES: usize = 3;
@@ -78,28 +72,20 @@ impl TimedEvent {
         EventBytes { bytes: [self.kind | self.channel, self.number, self.value], count }
     }
 
-    fn order(&self) -> u8 {
-        if self.kind == NOTE_OFF || self.kind == PROGRAM_CHANGE {
-            OFFS_FIRST
-        } else {
-            ONS_AFTER
-        }
-    }
-
     fn key(&self) -> (usize, u8, u8) {
         (self.port, self.channel, self.number)
     }
 }
 
 struct QueuedEvent {
-    order: u8,
+    place: InstantPlace,
     count: u64,
     event: TimedEvent,
 }
 
 impl QueuedEvent {
-    fn key(&self) -> (f64, u8, u64) {
-        (self.event.seconds, self.order, self.count)
+    fn key(&self) -> (f64, InstantPlace, u64) {
+        (self.event.seconds, self.place, self.count)
     }
 }
 
@@ -181,7 +167,8 @@ impl SenderLoop {
     pub(crate) fn add(&mut self, events: Vec<TimedEvent>) {
         for event in events {
             self.count += 1;
-            self.pending.push(QueuedEvent { order: event.order(), count: self.count, event });
+            let place = InstantPlace::from_midi(event.kind, event.number);
+            self.pending.push(QueuedEvent { place, count: self.count, event });
         }
     }
 
@@ -273,7 +260,7 @@ impl SenderLoop {
             self.note_off(key);
         }
         for (port, channel) in std::mem::take(&mut self.channels_used) {
-            for number in SILENCING_CONTROLS {
+            for number in ENDING_CONTROLS {
                 self.outputs[port].send(&[CONTROL_CHANGE | channel, number, 0]);
             }
         }
@@ -301,7 +288,7 @@ impl SenderLoop {
                 self.sounding.remove(&(*port, *channel, number));
                 self.outputs[*port].send(&[NOTE_OFF | channel, number, NO_VELOCITY]);
             }
-            for number in SILENCING_CONTROLS {
+            for number in ENDING_CONTROLS {
                 self.outputs[*port].send(&[CONTROL_CHANGE | channel, number, 0]);
             }
         }

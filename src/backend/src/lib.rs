@@ -9,6 +9,7 @@ pub mod constants;
 pub mod daemon;
 pub mod engine;
 pub mod fluid;
+pub mod instant_place;
 pub mod instrument;
 pub mod key_message;
 pub mod midi_input;

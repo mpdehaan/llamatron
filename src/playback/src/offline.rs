@@ -24,7 +24,7 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
-    control, ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
+    control, ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
 use llamatron_model::objects::ids::TrackId;
@@ -242,7 +242,7 @@ struct OfflineSong {
     seconds: f64,
 }
 
-/// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it, in the order it plays.
+/// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it.
 struct FluidPart {
     library: PathBuf,
     midi: Vec<TimedMidi>,
@@ -317,31 +317,7 @@ fn failure_of(answer: &BackendAnswer) -> Option<&BackendError> {
     }
 }
 
-/// The order messages of one moment are sent to FluidSynth in: a clip's end before the next clip's start, a note's end
-/// before a note that starts, and a program and CCs before the notes they change.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum MidiOrder {
-    Ending,
-    NoteOff,
-    Program,
-    Control,
-    NoteOn,
-}
-
-impl MidiOrder {
-    /// Where a message stands among the messages of its moment.
-    fn of(message: &TimedMidi) -> MidiOrder {
-        match message.status & KIND_MASK {
-            NOTE_OFF_STATUS => MidiOrder::NoteOff,
-            NOTE_ON_STATUS => MidiOrder::NoteOn,
-            PROGRAM_CHANGE => MidiOrder::Program,
-            _ if message.first == ALL_NOTES_OFF => MidiOrder::Ending,
-            _ => MidiOrder::Control,
-        }
-    }
-}
-
-/// The FluidSynth tracks' MIDI, on the channels their routes give them, in the order it plays.
+/// The FluidSynth tracks' MIDI, on the channels their routes give them, which the renderer puts in the order it plays.
 fn fluid_midi(
     grid: &ExportedSong,
     tracks: &[TrackId],
@@ -357,9 +333,6 @@ fn fluid_midi(
             midi.extend(track_midi(route, &timed));
         }
     }
-    midi.sort_by(|one, other| {
-        one.seconds.total_cmp(&other.seconds).then(MidiOrder::of(one).cmp(&MidiOrder::of(other)))
-    });
     Ok(midi)
 }
 

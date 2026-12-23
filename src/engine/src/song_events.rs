@@ -6,7 +6,7 @@
 //! tempos, where each scene starts, and a track's events read back in seconds through the song's tempo map.
 
 use llamatron_math::Rational;
-use llamatron_midi::{control, midi_file, ALL_NOTES_OFF, ALL_SOUND_OFF};
+use llamatron_midi::{control, midi_file, ENDING_CONTROLS};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_synthesis::synth::note_details::NoteDetails;
@@ -305,9 +305,13 @@ pub struct TimedNote {
     pub details: NoteDetails,
 }
 
-/// The controls that end every note, and the one the real-time player marks a clip's start with.
-const ENDING_CONTROLS: [i64; 2] = [ALL_SOUND_OFF as i64, ALL_NOTES_OFF as i64];
+/// The control the real-time player marks a clip's start with.
 const CLIP_START_CONTROL: i64 = control::SCENE_STARTED as i64;
+
+/// Whether a control ends every note.
+fn is_ending_control(number: i64) -> bool {
+    ENDING_CONTROLS.iter().any(|ending| i64::from(*ending) == number)
+}
 
 /// A track's notes, clip starts, endings and fades' gains in seconds as an export lays the song out, or None where the
 /// song has no track of the name.
@@ -357,7 +361,7 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
                 let ending = TimedNote { seconds: now, pitch: event.number, velocity: 0, details };
                 timed.notes.push(ending);
             }
-            SongEventKind::ControlChange if ENDING_CONTROLS.contains(&event.number) => {
+            SongEventKind::ControlChange if is_ending_control(event.number) => {
                 timed.endings.push(now);
             }
             SongEventKind::ControlChange if event.number != CLIP_START_CONTROL => {

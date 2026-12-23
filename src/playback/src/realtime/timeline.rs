@@ -8,6 +8,7 @@
 //! clip's events can be dropped or stopped.
 
 use llamatron_backend::constants::wire::{self, VALUE_PART};
+use llamatron_backend::instant_place::InstantPlace;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::fades::gain_changes;
@@ -130,26 +131,10 @@ impl TimelineEvent {
         self.kind == other.kind && (self.kind == PROGRAM_CHANGE || self.number == other.number)
     }
 
-    /// What the timeline is ordered by: time, and at one time a note's end and a program change before anything else,
-    /// so that a note ending and the next starting at one time never overlap, and a controller before a note starting.
+    /// What the timeline is ordered by: time, and at one time the event's place among those of one instant.
     pub(crate) fn sort_key(&self) -> (Rational, InstantPlace) {
-        let place = match self.kind {
-            NOTE_OFF | PROGRAM_CHANGE => InstantPlace::Ending,
-            CONTROL_CHANGE => InstantPlace::Controlling,
-            _ => InstantPlace::Starting,
-        };
-        (self.whole, place)
+        (self.whole, InstantPlace::from_midi(self.kind as u8, self.number as u8))
     }
-}
-
-/// Where an event stands among those at one instant: a note ending and a program change first, then a controller, such
-/// as a fade's gain or the tempo, so that a note starting then sounds as it says (a fade from silence starts silent),
-/// then the notes starting.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum InstantPlace {
-    Ending,
-    Controlling,
-    Starting,
 }
 
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route

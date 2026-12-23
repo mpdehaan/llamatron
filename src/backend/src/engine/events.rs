@@ -1,15 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the engine is sent: notes and the other events of a built-in instrument, MIDI for the sampler, and what it lets go of, each ordered by its sample.
+//! What the engine is sent, notes and the other events of a built-in instrument and MIDI for the sampler, each ordered by
+//! its sample and its place among those of one sample; and what it lets go of.
 
 use std::cmp::Ordering;
 
+use llamatron_midi::KIND_MASK;
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
-use crate::constants::wire::event::NOTE_OFF;
 use crate::fluid::Fluid;
+use crate::instant_place::InstantPlace;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
@@ -30,9 +32,16 @@ pub struct FluidMidiEvent {
     pub(crate) second: u8,
 }
 
+impl FluidMidiEvent {
+    /// What it is ordered by: its sample, its place among those of one sample, then the order they came in.
+    fn key(&self) -> (i64, InstantPlace, u64) {
+        (self.sample, InstantPlace::from_midi(self.status & KIND_MASK, self.first), self.order)
+    }
+}
+
 impl PartialEq for FluidMidiEvent {
     fn eq(&self, other: &Self) -> bool {
-        (self.sample, self.order) == (other.sample, other.order)
+        self.key() == other.key()
     }
 }
 
@@ -45,9 +54,9 @@ impl PartialOrd for FluidMidiEvent {
 }
 
 impl Ord for FluidMidiEvent {
-    // Reversed, so that the heap's top is the earliest message, those of one sample in the order they came.
+    // Reversed, so that the heap's top is the earliest message.
     fn cmp(&self, other: &Self) -> Ordering {
-        (other.sample, other.order).cmp(&(self.sample, self.order))
+        other.key().cmp(&self.key())
     }
 }
 
@@ -69,9 +78,9 @@ pub struct EngineEvent {
 }
 
 impl EngineEvent {
-    /// A note's end comes before a note's start on one sample, then the order they arrived in.
-    fn key(&self) -> (i64, bool, u64) {
-        (self.sample, self.kind != NOTE_OFF, self.order)
+    /// What it is ordered by: its sample, its place among those of one sample, then the order they came in.
+    fn key(&self) -> (i64, InstantPlace, u64) {
+        (self.sample, InstantPlace::from_engine_kind(self.kind), self.order)
     }
 }
 
