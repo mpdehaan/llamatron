@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's Roll and Grid used by the keys and the pointer as a person uses them, on the real page: PgUp and PgDn
-//! move the Roll's cursor and its rows by an octave, and the Grid to the section before and after.
+//! move the Roll's cursor and its rows by an octave, and the Grid to the section before and after; the wheel and the
+//! Roll's bar scroll its rows, the cursor staying until a key moves it.
 
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use serde::Deserialize;
@@ -15,10 +16,23 @@ use crate::UiDoorStep;
 const PAGE_DOWN: &str = "PageDown";
 const PAGE_UP: &str = "PageUp";
 const SPACE: &str = " ";
+const RIGHT: &str = "ArrowRight";
+const LEFT: &str = "ArrowLeft";
 /// The tab of a pattern's page that draws the piano roll.
 const ROLL_TAB: &str = "Roll";
 /// More presses than a pattern's Roll has octaves.
 const MOST_PRESSES: usize = 20;
+/// The rows a person's one turn of the wheel scrolls in the test, and the quick turns it is made of.
+const TURNED_ROWS: usize = 3;
+const QUICK_TURNS: u32 = 6;
+/// Turned past the rows, so that a row's exact height does not decide how many scroll.
+const HALF_A_ROW: f64 = 0.5;
+/// More rows than a Roll has, turned past its end.
+const PAST_THE_END: f64 = 200.0;
+/// The ends of the bar's track, as shares of its length, and less of it than a row takes.
+const TRACK_START: f64 = 0.0;
+const TRACK_END: f64 = 1.0;
+const ALMOST_A_ROW: f64 = 0.01;
 /// Less than half a line of text, for the fractions of a pixel in a measure in lines.
 const ALMOST_A_LINE: f64 = 0.4;
 
@@ -38,8 +52,17 @@ impl UiHeadingShown {
     }
 }
 
+/// The bar of the Roll's rows: where its block starts and ends, as shares of its track, and whether the bar is whole in
+/// the glass at the right of the rows.
+#[derive(Deserialize, Debug)]
+struct UiBarShown {
+    from: f64,
+    to: f64,
+    is_beside_rows: bool,
+}
+
 /// A pattern's tab as the page shows it: its first drawing's lines and the line its cursor is on, how far down the tab
-/// box is scrolled and could be, whether the cursor is in view, and its sections' headings.
+/// box is scrolled and could be, whether the cursor is in view, its sections' headings and the bar of the Roll's rows.
 #[derive(Deserialize, Debug)]
 struct UiPatternOnPage {
     lines: Vec<String>,
@@ -48,9 +71,21 @@ struct UiPatternOnPage {
     most_scrolled: f64,
     is_cursor_in_view: bool,
     headings: Vec<UiHeadingShown>,
+    bar: Option<UiBarShown>,
 }
 
 impl UiPatternOnPage {
+    /// The notes' names of the Roll's rows on screen, highest first: a name ends in its octave.
+    fn notes(&self) -> Vec<&str> {
+        let names = self.lines.iter().filter_map(|line| line.split_whitespace().next());
+        names.filter(|name| name.starts_with(char::is_alphabetic)).filter(ends_in_octave).collect()
+    }
+
+    /// Where the bar's block starts and ends on its track.
+    fn block(&self) -> (f64, f64) {
+        self.bar.as_ref().map_or((f64::NAN, f64::NAN), |bar| (bar.from, bar.to))
+    }
+
     /// The note's name the cursor's row is labelled with.
     fn cursor_note(&self) -> Option<String> {
         self.lines.get(self.cursor_line?)?.split_whitespace().next().map(str::to_string)
@@ -69,6 +104,11 @@ impl UiPatternOnPage {
 
 fn shown(tour: &mut UiTour) -> UiPatternOnPage {
     tour.ask(&UiDoorStep::PatternShown)
+}
+
+/// Whether a word ends in an octave's number, as a row's note does.
+fn ends_in_octave(word: &&str) -> bool {
+    word.ends_with(|letter: char| letter.is_ascii_digit())
 }
 
 /// What a key pressed leaves the page showing, the cursor in view.
@@ -104,6 +144,8 @@ pub(crate) fn a_patterns_page_is_used_at_both_sizes(tour: &mut UiTour) {
 fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     open_first_pattern(tour, &crate::test_arrange());
     page_keys_move_the_roll_by_an_octave(tour, size);
+    the_wheel_scrolls_the_rolls_rows(tour, size);
+    the_bar_scrolls_the_rolls_rows(tour, size);
     tour.click(STEPS_TAB);
     page_keys_move_the_grid_by_a_section(tour, size);
 }
@@ -128,6 +170,60 @@ fn page_keys_move_the_roll_by_an_octave(tour: &mut UiTour, size: &str) {
         let is_at_end = end.is_some() && end == after;
         tour.expect(is_at_end, format!("{key} goes from the last row {end:?} to {after:?}"));
     }
+}
+
+/// The rows turned past an end by the wheel: the last ones that way stay on screen, the bar's block at that end.
+fn turned_to_end(tour: &mut UiTour, lines: f64) -> UiPatternOnPage {
+    let shown: UiPatternOnPage = tour.ask(&UiDoorStep::TurnWheel { lines, turns: 1 });
+    let (from, to) = shown.block();
+    let gap = if lines > 0.0 { TRACK_END - to } else { from };
+    tour.expect(
+        gap.abs() < ALMOST_A_ROW,
+        format!("{lines} rows leave the block at {from} to {to}"),
+    );
+    shown
+}
+
+/// The wheel scrolls the Roll's rows as far as it turned, quick turns one after another together, and no further than
+/// the last row either way; the cursor stays on its note, off screen where its row is, and the next key that moves it
+/// brings its row back.
+fn the_wheel_scrolls_the_rolls_rows(tour: &mut UiTour, size: &str) {
+    turned_to_end(tour, -PAST_THE_END);
+    let cursor = pressed(tour, RIGHT).cursor_note();
+    let top = turned_to_end(tour, -PAST_THE_END);
+    let lines = TURNED_ROWS as f64 + HALF_A_ROW;
+    let turned: UiPatternOnPage = tour.ask(&UiDoorStep::TurnWheel { lines, turns: QUICK_TURNS });
+    let (before, after) = (top.notes(), turned.notes());
+    let is_scrolled = before.len() == after.len() && before.get(TURNED_ROWS) == after.first();
+    tour.expect(is_scrolled, format!("the wheel turned {TURNED_ROWS} rows: {before:?}, {after:?}"));
+    let is_beside = turned.bar.as_ref().is_some_and(|bar| bar.is_beside_rows);
+    tour.expect(is_beside, format!("the Roll's bar is not beside its rows: {:?}", turned.bar));
+    tour.picture_named(&format!("roll scrolled by the wheel{size}"));
+    turned_to_end(tour, PAST_THE_END);
+    let back = pressed(tour, LEFT).cursor_note();
+    tour.expect(cursor == back, format!("the wheel moved the cursor from {cursor:?} to {back:?}"));
+}
+
+/// The bar beside the Roll's rows: a click on its track shows the rows there, its block dragged scrolls them to either
+/// end, and the cursor stays on its note.
+fn the_bar_scrolls_the_rolls_rows(tour: &mut UiTour, size: &str) {
+    let cursor = shown(tour).cursor_note();
+    for (from, to) in [(TRACK_END, TRACK_END), (TRACK_START, TRACK_START)] {
+        let clicked: UiPatternOnPage = tour.ask(&UiDoorStep::DragBar { from, to });
+        let (start, end) = clicked.block();
+        let is_there = start - ALMOST_A_ROW < from && from < end + ALMOST_A_ROW;
+        tour.expect(is_there, format!("a click at {from} leaves the block at {start} to {end}"));
+    }
+    let top = shown(tour);
+    let dragged: UiPatternOnPage =
+        tour.ask(&UiDoorStep::DragBar { from: ALMOST_A_ROW, to: TRACK_END });
+    let is_at_end = TRACK_END - dragged.block().1 < ALMOST_A_ROW;
+    tour.expect(is_at_end, format!("the block dragged down stops at {:?}", dragged.block()));
+    let is_scrolled = top.notes().first() != dragged.notes().first();
+    tour.expect(is_scrolled, format!("the block dragged leaves {:?}", dragged.notes()));
+    tour.picture_named(&format!("roll scrolled by its bar{size}"));
+    let back = pressed(tour, RIGHT).cursor_note();
+    tour.expect(cursor == back, format!("the bar moved the cursor from {cursor:?} to {back:?}"));
 }
 
 /// Each PgDn puts the cursor on the next section's heading and scrolls the page until that heading is at its top, or

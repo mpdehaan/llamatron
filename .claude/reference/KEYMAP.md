@@ -192,7 +192,9 @@ every page with tabs. Down from the tab goes to the pattern's fields over the dr
 Time, Scale, Entry), each edited as on Details, and Down from their lower row into the drawing; Up from the drawing's
 top goes to the fields, from their upper row to the tab; Left from the drawing's first step to the sidebar. `Home`,
 `End` the first and last step; in the Grid `PgUp`, `PgDn` the section before and after, the page scrolled to its heading;
-in the Roll an octave up and down, the rows on screen moving with the cursor; elsewhere Scroll.
+in the Roll an octave up and down, the rows on screen moving with the cursor; elsewhere Scroll. In the Roll the mouse
+wheel, and the bar at the right of its rows dragged or clicked, scroll the rows, the cursor staying; the next key that
+moves the cursor shows its row again.
 
 - Every drawing: `S` Size · `M` Munge · `O` Load over · `L` Listen
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts

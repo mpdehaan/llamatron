@@ -38,7 +38,7 @@ use super::pattern_edits_tests::{
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
-use crate::window::input::UiGlassRoom;
+use crate::window::input::{UiGlassRoom, UiRowsScroll};
 use crate::window::tests::{choose, type_and_answer};
 
 /// The keys this file presses, each by what it does here.
@@ -396,6 +396,30 @@ fn the_roll_opens_centered_on_the_scales_root_at_the_default_octave_when_the_pat
     assert_eq!(words(&on), words(&root), "the cursor on the scale's root at the default octave");
     let at = rows.iter().position(|row| *row == on).expect("the cursor's row shown");
     assert!(at.abs_diff(rows.len() / 2) <= 1, "row {at} of {} is the middle", rows.len());
+}
+
+/// The Roll's rows scrolled by the wheel or the bar leave the cursor on its step and pitch, off screen where its row is,
+/// and stop at the last row; the next key that moves the cursor brings its row back.
+#[test]
+fn the_rolls_rows_scroll_with_the_cursor_staying_until_a_key_moves_it() {
+    let mut window = on_roll();
+    let cursor = |window: &UiWindow| window.session.navigation.trail().top().pattern.cursor();
+    let (rows, _) = roll_view(&mut window);
+    let before = cursor(&window);
+    let is_unsaved = window.session.document.is_dirty();
+    window.perform(UiUserInput::Rows(UiRowsScroll { first: 0 }));
+    let (top, on) = roll_view(&mut window);
+    assert_ne!(top, rows, "the rows scroll to the highest");
+    assert_eq!(on, "", "the cursor's row is off screen");
+    assert_eq!(cursor(&window), before, "the cursor stays on its step and pitch");
+    window.perform(UiUserInput::Rows(UiRowsScroll { first: u32::MAX }));
+    let (foot, _) = roll_view(&mut window);
+    assert!(foot.len() + 1 >= top.len(), "past the last row the rows still fill the roll");
+    press(&mut window, &[RIGHT_KEY]);
+    let (_, on) = roll_view(&mut window);
+    assert_ne!(on, "", "the next key that moves the cursor shows its row");
+    assert_eq!(cursor(&window).pitch, before.pitch, "on the same pitch");
+    assert_eq!(window.session.document.is_dirty(), is_unsaved, "nothing of the set changed");
 }
 
 /// The piano roll scrolls only to keep its cursor in sight, as the text UI's does: Down inside the view moves the

@@ -6,7 +6,9 @@
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 
-use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
+use crate::drawn::{
+    DotArea, Drawing, Primitive, Role, RoleRun, ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
+};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
@@ -74,11 +76,13 @@ pub enum RollPart {
     Pitch(RollRow),
 }
 
-/// `first` to `last` are the steps on screen.
+/// `first` to `last` are the steps on screen, and `first_row` the highest pitch row on screen of `row_count`.
 pub struct RollGrid {
     pub parts: Vec<RollPart>,
     pub first: usize,
     pub last: usize,
+    pub first_row: usize,
+    pub row_count: usize,
     pub beats: BeatSteps,
     pub keyswitched: Vec<usize>,
     pub label_width: usize,
@@ -270,8 +274,8 @@ impl RollGrid {
     }
 
     /// The grid's shapes over its text, which a drawing holds from a line: the rows shaded, the rules over the cursor's
-    /// row and column, the notes as boxes with their drag handles, the cursor's frame, and where the line of the moment
-    /// playing can stand.
+    /// row and column, the notes as boxes with their drag handles, the cursor's frame, where the line of the moment
+    /// playing can be, and which rows are on screen.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
@@ -282,6 +286,13 @@ impl RollGrid {
             .collect();
         let (Some((first, _)), Some((last, _))) = (rows.first(), rows.last()) else { return };
         drawing.play_head = self.columns().play_head_span((*first, *last));
+        drawing.scrolled_rows = Some(ScrolledRows {
+            first: self.first_row as u32,
+            shown: rows.len() as u32,
+            count: self.row_count as u32,
+            top: first * DOTS_DOWN,
+            bottom: (last + 1) * DOTS_DOWN,
+        });
         self.add_outside_rows(drawing, &rows);
         self.add_rules(drawing, top as u32, &rows);
         for (line, row) in &rows {
@@ -390,6 +401,8 @@ mod tests {
             parts,
             first: FIRST,
             last: LAST,
+            first_row: 0,
+            row_count: 1,
             beats: BeatSteps::default(),
             keyswitched: vec![FIRST],
             label_width: LABEL_WIDTH,

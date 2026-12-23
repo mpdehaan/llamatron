@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The address of the place a pattern's page has its cursor, which the session moves and the drawing draws.
+//! The address of the place a pattern's page has its cursor, and of the part of the pattern a person moved the view to,
+//! which the session moves and the drawing draws.
 
 use crate::objects::pattern::kit_lanes::KitLane;
 
@@ -43,6 +44,13 @@ pub struct PatternCursor {
     pub row: usize,
     pub pitch: Option<i64>,
     pub kit: KitCursorRow,
+}
+
+/// The part of a pattern a person moved the view of its drawing to, the cursor staying: the piano roll's highest row on
+/// screen, by its pitch; none where the view shows the cursor's row.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MovedView {
+    pub top_pitch: Option<i64>,
 }
 
 /// On the first step, the first row, the pattern's first note and the kit's bottom voice.

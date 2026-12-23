@@ -18,7 +18,7 @@ use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
+use llamatron_model::pages::pattern_cursor::{KitCursorRow, MovedView, PatternCursor};
 use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
@@ -28,13 +28,14 @@ const STARTING_VELOCITY: i64 = 100;
 /// The sections of the steps open as the program starts.
 const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
-/// What a pattern's page holds while it is open: its cursor, the velocity the next hit a person puts in a kit's grid
-/// starts at, the kit's voice a hit was last put on, the sections of the steps that are open, which of its views a
+/// What a pattern's page stores while it is open: its cursor, the part of the pattern a person moved the view to, the
+/// velocity the next hit a person puts in a kit's grid starts at, the kit's voice a hit was last put on, the sections of the steps that are open, which of its views a
 /// melodic pattern shows, and the pitches of the piano roll's rows as the button went down on it, until it is let go, so
 /// that no row comes or goes under the pointer; none while it is not pressed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
+    moved: MovedView,
     velocity: i64,
     put_voice: Option<usize>,
     open: BTreeSet<RowSection>,
@@ -61,6 +62,7 @@ impl Default for PatternView {
     fn default() -> PatternView {
         PatternView {
             cursor: PatternCursor::default(),
+            moved: MovedView::default(),
             velocity: STARTING_VELOCITY,
             put_voice: None,
             open: BTreeSet::from(OPEN_AT_START),
@@ -101,9 +103,27 @@ impl PatternView {
         self.velocity
     }
 
-    /// Put the cursor on a place of the page.
+    /// Put the cursor on a place of the page; where that moves it, the view shows the cursor again.
     pub fn go_to(&mut self, cursor: PatternCursor) {
-        self.cursor = cursor;
+        if cursor != self.cursor {
+            self.cursor = cursor;
+            self.show_cursor();
+        }
+    }
+
+    /// Move the view back to the cursor, wherever a person moved it.
+    pub fn show_cursor(&mut self) {
+        self.moved = MovedView::default();
+    }
+
+    /// The part of the pattern a person moved the view to.
+    pub fn moved(&self) -> MovedView {
+        self.moved
+    }
+
+    /// Move the piano roll's view so that its highest row on screen is a pitch's, the cursor staying.
+    pub fn show_from_pitch(&mut self, pitch: i64) {
+        self.moved.top_pitch = Some(pitch);
     }
 
     /// Keep a velocity stepped to for the next hit put in.
@@ -134,17 +154,17 @@ impl PatternView {
 
     /// Put the cursor on a step.
     pub fn go_to_step(&mut self, step: usize) {
-        self.cursor.step = step;
+        self.go_to(PatternCursor { step, ..self.cursor });
     }
 
     /// Put the steps' cursor on their first row.
     pub fn go_to_top(&mut self) {
-        self.cursor.row = 0;
+        self.go_to(PatternCursor { row: 0, ..self.cursor });
     }
 
     /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
     pub fn go_to_pitch(&mut self, pitch: Option<i64>) {
-        self.cursor.pitch = pitch;
+        self.go_to(PatternCursor { pitch, ..self.cursor });
     }
 
     /// The pitches of the piano roll's rows while the button is down on it; none while it is not.

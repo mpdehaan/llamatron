@@ -57,7 +57,7 @@ import {
   subwindow,
   topBarShown,
 } from './reading';
-import { patternShown } from './patternInUse';
+import { dragBar, patternShown, turnWheel } from './patternInUse';
 import { clickDrawing, drawing, places } from './places';
 import { press } from './timing';
 import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
@@ -126,6 +126,8 @@ const STEP = {
   HoldPlace: 'HoldPlace',
   ClickTabCorner: 'ClickTabCorner',
   PatternShown: 'PatternShown',
+  TurnWheel: 'TurnWheel',
+  DragBar: 'DragBar',
 } as const;
 
 type DoorStep =
@@ -190,7 +192,9 @@ type DoorStep =
   | { step: typeof STEP.BoxesChanged; keys: string[]; frames: number }
   | { step: typeof STEP.HoldPlace; target: number }
   | { step: typeof STEP.ClickTabCorner; text: string }
-  | { step: typeof STEP.PatternShown };
+  | { step: typeof STEP.PatternShown }
+  | { step: typeof STEP.TurnWheel; lines: number; turns: number }
+  | { step: typeof STEP.DragBar; from: number; to: number };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
@@ -332,6 +336,10 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return boxesShown();
     case STEP.BoxesChanged:
       return boxesChanged(step.keys, step.frames);
+    case STEP.TurnWheel:
+      return turnWheel(step.lines, step.turns);
+    case STEP.DragBar:
+      return dragBar(step.from, step.to);
     case STEP.PatternShown:
       return patternShown();
     case STEP.Names:

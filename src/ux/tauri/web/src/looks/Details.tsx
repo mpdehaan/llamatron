@@ -19,6 +19,7 @@ import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import {
   type LineKind,
+  type ScrolledRows,
   type UiColumnDescription,
   UiColumnFrameValues,
   type UiDetailsDescription,
@@ -39,6 +40,7 @@ import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { PlayHead } from '../widgets/PlayHead';
 import { dragMarks, dragOf } from '../widgets/dragMarks';
+import { RowsBar } from '../widgets/RowsBar';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
@@ -200,8 +202,9 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
 /** A tab's box, the kind of lines its drawing has, where it has one, and what it holds. */
 type UiTabBox = { cursor: UiTargetId | null; lineKind: LineKind | null; children: ComponentChildren };
 
-/** The box of a tab whose drawing Rust gives as many lines as the box has room for, so that it never scrolls. */
-function DrawnTab({ lineKind, children }: UiTabBox) {
+/** The box of a tab whose drawing Rust gives as many lines as the box has room for, so that it never scrolls, beside the
+ * bar of its rows where Rust scrolls those. */
+function DrawnTab({ lineKind, children, rows }: UiTabBox & { rows: ScrolledRows | null }) {
   const box = useRef<HTMLDivElement>(null);
   useGlassRoom(box, lineKind);
   return (
@@ -209,6 +212,7 @@ function DrawnTab({ lineKind, children }: UiTabBox) {
       <div class="tab-box drawing" ref={box}>
         {children}
       </div>
+      {rows && <RowsBar rows={rows} />}
     </div>
   );
 }
@@ -248,7 +252,7 @@ export function Details({ details, depth = 0, drag = null }: DetailsShown) {
         </div>
       )}
       {isRoomFilled ? (
-        <DrawnTab key={page} {...box}>
+        <DrawnTab key={page} {...box} rows={details.grid?.drawing.scrolled_rows ?? null}>
           {contents}
         </DrawnTab>
       ) : (

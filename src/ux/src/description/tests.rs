@@ -10,8 +10,8 @@ use llamatron_drawing::clip_picture::{
     ClipPicture, ClipPictureKind, PictureBox, PICTURE_ACROSS, PICTURE_DOWN,
 };
 use llamatron_drawing::drawn::{
-    CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun, DOTS_ACROSS,
-    DOTS_DOWN,
+    CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun,
+    ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
 };
 use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_model::commands::availability::Availability;
@@ -63,7 +63,7 @@ use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
     UiGlassRoom, UiGridCell, UiHiddenButtons, UiKeyStroke, UiModifiers, UiPointerButton,
-    UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiPointerPress, UiRegionClick, UiRowsScroll, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -76,7 +76,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 110] = [
+const DECLARATIONS: [fn(&Config) -> String; 112] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -129,6 +129,7 @@ const DECLARATIONS: [fn(&Config) -> String; 110] = [
     Dot::decl,
     DotArea::decl,
     PlayHeadSpan::decl,
+    ScrolledRows::decl,
     UiLegendKey::decl,
     UiLegendDescription::decl,
     UiPageSection::decl,
@@ -186,6 +187,7 @@ const DECLARATIONS: [fn(&Config) -> String; 110] = [
     UiDroppedFile::decl,
     UiChosenPath::decl,
     UiGlassRoom::decl,
+    UiRowsScroll::decl,
     UiHiddenButtons::decl,
 ];
 

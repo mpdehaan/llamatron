@@ -153,6 +153,7 @@ as `Step 1: G1 in G Major, gate 1/8`.
 | --- | --- |
 | Arrows | Move along the steps, and up and down the scale |
 | `PgUp`, `PgDn` | Move up or down an octave, and scroll the rows as far |
+| Mouse wheel | Scrolls the rows, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `E` | Chooses how long new notes are |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step |

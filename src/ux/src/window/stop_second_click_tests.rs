@@ -18,7 +18,7 @@ use super::pattern_edits_tests::{
 use super::*;
 use crate::testing::constants::MUNGED_STEP;
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiChosenAction, UiUserInput};
+use crate::window::input::{UiChosenAction, UiRowsScroll, UiUserInput};
 use crate::window::tests::choose;
 
 /// The first step of a pattern.
@@ -61,6 +61,18 @@ fn a_double_click_on_stop_puts_the_rolls_cursor_on_the_note_of_the_first_step() 
     let place = note_place(reader.window());
     assert_eq!(place.step, FIRST_STEP, "on the first step");
     assert_eq!(place.note_under_cursor, Some(FIRST_STEP), "on its note");
+    assert!(!reader.drawn_shapes(Role::Cursor).is_empty(), "the cursor is drawn in sight");
+}
+
+/// The Roll's rows scrolled away from the note of the first step, the cursor on it already: a double click on Stop shows
+/// it again.
+#[test]
+fn a_double_click_on_stop_shows_the_rolls_cursor_where_its_rows_were_scrolled_away() {
+    let mut reader = roll_with_a_note_on_its_first_step();
+    double_click_stop(&mut reader);
+    reader.send(UiUserInput::Rows(UiRowsScroll { first: 0 }));
+    assert!(reader.drawn_shapes(Role::Cursor).is_empty(), "the cursor's row is off screen");
+    double_click_stop(&mut reader);
     assert!(!reader.drawn_shapes(Role::Cursor).is_empty(), "the cursor is drawn in sight");
 }
 

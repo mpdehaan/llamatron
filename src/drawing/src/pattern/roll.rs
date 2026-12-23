@@ -68,17 +68,24 @@ fn append_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text>
     lines
 }
 
-/// A roll's pitch rows and the cursor's in a body of a height, a drum's opening on the octave the drum is played in.
-fn pitch_span<'r>(
-    roll: &Roll<'_>,
-    (rows, pitch): (&'r [i64], i64),
-    height: usize,
-) -> PitchSpan<'r> {
-    let room = height.saturating_sub(LINES_AROUND_ROWS).max(1);
-    PitchSpan { rows, pitch, room, opening: roll.drum_octave().map(|octave| octave.start) }
-}
-
 impl<'a> PatternDrawing<'a> {
+    /// Where the roll's highest row on screen is, and its pitch rows in a body of a height with the row that stays in
+    /// sight: the cursor's, or the highest on screen where a person moved the view there; a drum's roll opening on the
+    /// octave the drum is played in.
+    fn pitch_span<'r>(
+        &self,
+        roll: &Roll<'_>,
+        (rows, pitch): (&'r [i64], i64),
+        height: usize,
+    ) -> (RollTop, PitchSpan<'r>) {
+        let room = height.saturating_sub(LINES_AROUND_ROWS).max(1);
+        let opening = roll.drum_octave().map(|octave| octave.start);
+        match self.moved.top_pitch {
+            Some(top) => (RollTop::Pitch(top), PitchSpan { rows, pitch: top, room, opening }),
+            None => (self.scroll.roll_top, PitchSpan { rows, pitch, room, opening }),
+        }
+    }
+
     /// The drawing with its cursor's step held to the pattern, its pitch placed, and scrolled to show both in a body of
     /// a size.
     pub fn roll_laid_out(&self, body: Size) -> PatternDrawing<'a> {
@@ -91,8 +98,8 @@ impl<'a> PatternDrawing<'a> {
         let rows = roll.rows(self.fixed_rows);
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
         laid.cursor.pitch = Some(pitch);
-        let span = pitch_span(&roll, (&rows, pitch), body.height);
-        laid.scroll.roll_top = RollTop::Pitch(scroll_top_pitch(laid.scroll.roll_top, &span));
+        let (top, span) = self.pitch_span(&roll, (&rows, pitch), body.height);
+        laid.scroll.roll_top = RollTop::Pitch(scroll_top_pitch(top, &span));
         laid
     }
 
@@ -169,8 +176,9 @@ impl<'a> PatternDrawing<'a> {
         let count = roll.pattern.step_count() as usize;
         let shown = PatternGridWidths::with_label(label_width).steps_across(width);
         let (first, last) = self.shown_steps(count, shown);
-        let span = pitch_span(&roll, (&rows, pitch), height);
-        let pitches = visible_pitches(self.scroll.roll_top, &span);
+        let (top, span) = self.pitch_span(&roll, (&rows, pitch), height);
+        let pitches = visible_pitches(top, &span);
+        let first_row = rows.iter().position(|row| pitches.first() == Some(row)).unwrap_or(0);
         let beats = BeatSteps::of(roll.pattern, self.scope);
         let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
@@ -182,7 +190,10 @@ impl<'a> PatternDrawing<'a> {
         parts.extend(pitches.iter().map(|each| self.pitch_row(&roll, *each, &window)));
         parts.push(RollPart::Rule(RuledLineKind::Bottom));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
-        (lines, RollGrid { parts, first, last, beats, keyswitched, label_width })
+        let row_count = rows.len();
+        let grid =
+            RollGrid { parts, first, last, first_row, row_count, beats, keyswitched, label_width };
+        (lines, grid)
     }
 }
 

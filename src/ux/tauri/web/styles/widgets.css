@@ -230,6 +230,12 @@
   margin-left: calc(var(--gap) / 2);
 }
 
+/* The bar of a drawing's rows, always shown, is in the margin a row of boxes has its chevron in, which is over the rows:
+   so that it takes no width from the drawing or from the fields over it. */
+.tab-frame > .rows-bar {
+  margin-right: calc(-1 * (var(--gap) / 2 + var(--scroll-block-width)));
+}
+
 /* Its fields first, from the left, then two blank lines, then the drawing under them, as a scale's keyboard and a
    draw's slots stand. */
 .tab-box.drawing {

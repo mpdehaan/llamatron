@@ -400,7 +400,12 @@ export function dragScrollBlock(event: PointerEvent): boolean {
       area.scrollTop = to;
     }
   };
-  // The window hears the pointer wherever it goes until it is let go, off the block as on it.
+  followPointerUntilLetGo(move);
+  return true;
+}
+
+/** Follow the pointer wherever it goes in the window, off what was pressed as on it, until it is let go. */
+export function followPointerUntilLetGo(move: (moved: PointerEvent) => void): void {
   const end = () => {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', end);
@@ -409,7 +414,6 @@ export function dragScrollBlock(event: PointerEvent): boolean {
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
-  return true;
 }
 
 /** The height of a line of an area's text: its drawing's, where it holds one, whose lines its rows are. */
@@ -454,11 +458,11 @@ function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
 }
 
 /** The properties on a scroll mark of how far along its holder its track starts, level with its area, of its track's
- * length, and of its block's start and length, in pixels. */
-const TRACK_START = '--track-start';
-const TRACK_LENGTH = '--track-length';
-const BLOCK_START = '--block-start';
-const BLOCK_LENGTH = '--block-length';
+ * length, and of its block's start and length, as lengths or as shares of the track. */
+export const TRACK_START = '--track-start';
+export const TRACK_LENGTH = '--track-length';
+export const BLOCK_START = '--block-start';
+export const BLOCK_LENGTH = '--block-length';
 
 /** One way an area scrolls, up and down or across: how far it has scrolled, how far it shows, how far it holds, and
  * where it starts in its holder. */

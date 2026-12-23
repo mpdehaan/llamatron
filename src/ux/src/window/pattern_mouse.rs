@@ -6,7 +6,8 @@
 //! and a drag up and down from it put the step's note at the degree under the pointer; on the roll a note pressed
 //! and dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
 //! column or the divider after it) ends on the step under the pointer, a step at a time, and a press on an empty cell and
-//! a drag draws a note as long as the drag, a whole drag one undo step.
+//! a drag draws a note as long as the drag, a whole drag one undo step. The wheel and the roll's scroll bar move the rows
+//! on screen, the cursor staying.
 
 use llamatron_document::history::GestureStart;
 use llamatron_drawing::pattern::steps::StepsLine;
@@ -27,7 +28,9 @@ use crate::description::details::UiPageSection;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, UiShownPattern};
 use crate::window::dragging::UiPressOrigin;
-use crate::window::input::{UiClickCount, UiDragStep, UiGridCell, UiPointerButton, UiPointerPress};
+use crate::window::input::{
+    UiClickCount, UiDragStep, UiGridCell, UiPointerButton, UiPointerPress, UiRowsScroll,
+};
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
@@ -208,6 +211,19 @@ impl UiWindow {
             StepsLine::Section(..) => None,
         };
         Some((PatternCursor { row, step, ..shown.view.cursor() }, level))
+    }
+
+    /// The rows of the piano roll shown scrolled so that a row is the first on screen, or as far as they go, the cursor
+    /// staying; nothing on any other drawing.
+    pub(crate) fn scroll_roll(&mut self, rows: UiRowsScroll) {
+        let Some(shown) = self.shown_pattern().filter(|shown| shown.tab == tabs::ROLL) else {
+            return;
+        };
+        let roll = Roll::of(self.session.document.scope(), &shown.name);
+        let pitches = roll.rows(shown.view.fixed_rows());
+        if let Some(pitch) = pitches.get(rows.first as usize).or(pitches.last()) {
+            self.session.navigation.trail_mut().top_mut().pattern.show_from_pitch(*pitch);
+        }
     }
 
     /// The place of the roll's cursor on the cell drawn at a character of the roll.

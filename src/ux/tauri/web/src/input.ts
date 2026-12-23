@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
+// The page's one listener for keys, one for pointers, one for the wheel and one for text typed. Each input goes to Rust as it is,
 // naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
 // a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A button on
 // a target, such as a switch's square, is pressed once the click has put the cursor on its target. A click
@@ -34,6 +34,7 @@ import {
 import { followPointer, startAtPointer } from './shell/DragBlock';
 import { SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
+import { dragRowsBar, scrollRowsByWheel } from './widgets/RowsBar';
 import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
 
 /** The pointer's main button and the one that opens a menu, as the web engine numbers them. */
@@ -289,7 +290,7 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   leaveTextBox(target);
-  if (dragScrollBlock(event) || scrollByChevron(target)) {
+  if (dragRowsBar(event) || dragScrollBlock(event) || scrollByChevron(target)) {
     event.preventDefault();
     return;
   }
@@ -377,6 +378,8 @@ export function listenForInputs(): void {
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerEnd);
   window.addEventListener('pointercancel', onPointerEnd);
+  // Not passive, so that the web engine's own handling of the wheel is stopped where Rust scrolls the rows under it.
+  window.addEventListener('wheel', scrollRowsByWheel, { passive: false });
   window.addEventListener('contextmenu', (event) => {
     event.preventDefault();
   });

@@ -406,6 +406,7 @@ impl<'a> PatternPage<'a> {
     /// is one, else on the pitch it stood on; on any other drawing on the line it stood on.
     pub fn first_step(&self) -> PatternView {
         let mut view = self.view.clone();
+        view.show_cursor();
         view.go_to_step(0);
         if let Some(pitch) = self.first_step_pitch() {
             view.go_to_pitch(Some(pitch));

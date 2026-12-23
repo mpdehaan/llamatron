@@ -14,8 +14,9 @@ use crate::window::targets::UiTargetId;
 /// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, the region of a
 /// button clicked, sent before the button's action, text typed into a target, an action chosen from the menu bar or a
 /// button, the second click of a double click on a button, its first having chosen its action, a file dropped on the
-/// window, a file chosen in the system's chooser, the room the page's glass has for a drawing, the top bar's buttons
-/// the window is too narrow to show, or the window's close button.
+/// window, a file chosen in the system's chooser, the room the page's glass has for a drawing, the rows of
+/// a drawing scrolled by the wheel or by its scroll bar, the top bar's buttons the window is too narrow to show, or the
+/// window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
@@ -30,6 +31,7 @@ pub enum UiUserInput {
     Dropped(UiDroppedFile),
     Chosen(UiChosenPath),
     Room(UiGlassRoom),
+    Rows(UiRowsScroll),
     HiddenButtons(UiHiddenButtons),
     Closing,
 }
@@ -67,6 +69,13 @@ pub struct UiHiddenButtons {
 pub struct UiGlassRoom {
     pub lines: u16,
     pub columns: u16,
+}
+
+/// The rows of the page's drawing scrolled by the wheel or by its scroll bar: the first row to show, counted from 0.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiRowsScroll {
+    pub first: u32,
 }
 
 /// An action chosen from the menu bar or pressed as a button.

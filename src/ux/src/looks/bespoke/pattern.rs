@@ -113,6 +113,7 @@ fn drawing_of<'a>(
         scope: document.scope(),
         name,
         cursor: view.cursor(),
+        moved: view.moved(),
         lanes_voice: view.lanes_voice(),
         open: view.open_sections(),
         fixed_rows: view.fixed_rows(),

@@ -31,7 +31,7 @@ impl RollTop {
     }
 }
 
-/// The piano roll's pitch rows, the one with the cursor, the lines there are for them, and the lowest row on screen
+/// The piano roll's pitch rows, the one that stays in sight, the lines there are for them, and the lowest row on screen
 /// when the roll opens, where it opens on an octave.
 pub struct PitchSpan<'a> {
     pub rows: &'a [i64],
@@ -56,8 +56,8 @@ pub fn steps_window(
 /// line a row.
 pub fn scroll_top_pitch(top: RollTop, span: &PitchSpan<'_>) -> i64 {
     let PitchSpan { rows, pitch, room, opening } = *span;
-    let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
     let first_at_or_below = |pitch: i64| rows.iter().position(|row| *row <= pitch);
+    let cursor = first_at_or_below(pitch).unwrap_or(0);
     let centered = cursor.saturating_sub(room / 2);
     let previous_first = match (top, opening) {
         (RollTop::Pitch(top), _) => first_at_or_below(top).unwrap_or(cursor),

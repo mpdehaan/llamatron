@@ -92,8 +92,9 @@ pub enum LineKind {
 }
 
 /// A drawing: its lines, each character one cell, and what kind of line each is; the role each run of text plays; the
-/// cells whose values are centered across them, such as a grid's steps; the primitives drawn with the text; and where
-/// the line of the moment playing can stand, in a drawing of steps that shows one.
+/// cells whose values are centered across them, such as a grid's steps; the primitives drawn with the text; where the
+/// line of the moment playing can be, in a drawing of steps that shows one; and the rows on screen, in a drawing whose
+/// rows scroll by themselves.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
@@ -103,6 +104,19 @@ pub struct Drawing {
     pub centered: Vec<CellSpan>,
     pub primitives: Vec<Primitive>,
     pub play_head: Option<PlayHeadSpan>,
+    pub scrolled_rows: Option<ScrolledRows>,
+}
+
+/// The rows a drawing shows of all it can scroll to: the first on screen, counted from 0, how many are on screen and how
+/// many there are; and the dots they are drawn between, down from the drawing's top.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ScrolledRows {
+    pub first: u32,
+    pub shown: u32,
+    pub count: u32,
+    pub top: u32,
+    pub bottom: u32,
 }
 
 /// Where the line of the moment playing can stand, in dots: the steps on screen, from the first to before the last;
@@ -263,6 +277,7 @@ impl Drawing {
             centered: Vec::new(),
             primitives: Vec::new(),
             play_head: None,
+            scrolled_rows: None,
         };
         for (line, text) in (0..).zip(lines) {
             drawing.push_line(line, text);

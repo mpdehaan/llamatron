@@ -16,7 +16,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::pages::pattern_cursor::PatternCursor;
+use llamatron_model::pages::pattern_cursor::{MovedView, PatternCursor};
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
 
@@ -36,14 +36,15 @@ pub struct PatternScroll {
     pub play_head_step: Option<usize>,
 }
 
-/// A pattern of the set by name, read on the song of a scope, with its page's cursor, the kit's voice whose hits its
-/// lanes show, the steps' sections open, the pitches of the roll's rows where they are fixed while a note is dragged, and
+/// A pattern of the set by name, read on the song of a scope, with its page's cursor, the part of the pattern a person
+/// moved the view to, the kit's voice whose hits its lanes show, the steps' sections open, the pitches of the roll's rows where they are fixed while a note is dragged, and
 /// how far it is scrolled: what each of its views draws.
 #[derive(Clone, Copy)]
 pub struct PatternDrawing<'a> {
     pub scope: ReadScope<'a>,
     pub name: &'a str,
     pub cursor: PatternCursor,
+    pub moved: MovedView,
     pub lanes_voice: usize,
     pub open: &'a BTreeSet<RowSection>,
     pub fixed_rows: Option<&'a [i64]>,
