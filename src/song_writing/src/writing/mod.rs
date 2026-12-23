@@ -27,12 +27,11 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
-use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, PHRASING, TIMING,
 };
-use llamatron_model::objects::generators::musician::{LOOSENESS, PLAYER, TUNE_FROM};
+use llamatron_model::objects::generators::musician::{LOOSENESS, TUNE_FROM};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
@@ -60,7 +59,7 @@ use crate::band_choices::BandMember;
 use crate::chart::{Chart, Fade, Section, SectionKind};
 use crate::drums::DrumTrack;
 use crate::grid::RhythmGrid;
-use crate::last_chorus::{fitted_to_lead, last_chorus_place, Pitches};
+use crate::last_chorus::{fitted_to_lead, last_chorus_place, moved_by_octaves, Pitches};
 use crate::riff::Riff;
 use crate::song_type::SongType;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
@@ -87,6 +86,8 @@ const SOLO_STARTS: i64 = 86;
 const SOLO_PEAKS: i64 = 120;
 /// The General MIDI electric guitars, counted from 1: jazz, clean, muted, overdriven, distortion and harmonics.
 const ELECTRIC_GUITARS: std::ops::RangeInclusive<i64> = 27..=32;
+/// The General MIDI electric organs, counted from 1: drawbar, percussive and rock.
+const ELECTRIC_ORGANS: std::ops::RangeInclusive<i64> = 17..=19;
 /// How much the drummer's strokes vary in loudness from bar to bar, on the Musician's Looseness, so that the written
 /// accents never repeat as a machine's would.
 const DRUMMER_LOOSENESS: i64 = 1;
@@ -429,7 +430,6 @@ impl SongWriter<'_> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
             return Ok(());
         };
-        drummer.set(&PLAYER, Some(BandPlayer::Drummer))?;
         drummer.put(&TUNE_FROM, Some(self.track_id(MSG_WIZARD_TUNE_TRACK)));
         drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS))?;
         for track in self.drum_tracks.clone() {
@@ -502,9 +502,9 @@ impl SongWriter<'_> {
         }
     }
 
-    /// The lead's own line in a section, in its own register: its double of the tune in the last chorus, in the
-    /// octave that fits its instrument, else its solo or its answers, moved into the instrument's range; None for any
-    /// other member, or where the section gives the lead no line.
+    /// The lead's own line in a section, written so that its Musician's Range brings it where it is meant: its double
+    /// of the tune in the last chorus, in the octave that fits its instrument, else its solo or its answers, in the
+    /// instrument's range; None for any other member, or where the section gives the lead no line.
     fn own_line_of(&self, place: usize, section: &Section) -> Option<Vec<TuneNote>> {
         let member = &self.chart.band[place];
         if member.style.role != PlayerRole::LeadFills {
@@ -514,10 +514,14 @@ impl SongWriter<'_> {
         if self.chart.is_last_chorus(section) {
             let double =
                 member.double.unwrap_or_else(|| self.chart.fitting_double(member, section));
-            return double.line(&section.tune);
+            let heard = double.line(&section.tune)?;
+            return Some(moved_by_octaves(&heard, -member.range_octaves()));
+        }
+        if section.solo.is_empty() {
+            return None;
         }
         let pitches = Pitches::of(frame.key, frame.shape());
-        (!section.solo.is_empty()).then(|| fitted_to_lead(&section.solo, member.sound, &pitches))
+        Some(fitted_to_lead(&section.solo, member, &pitches))
     }
 
     /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
@@ -883,7 +887,7 @@ impl<'a> SectionLine<'a> {
 /// electric guitar's through a mild drive.
 fn instrument_of(member: &BandMember) -> Result<Instrument, ValueError> {
     let sound = member.sound;
-    if member.style.musician.plays_organ() {
+    if ELECTRIC_ORGANS.contains(&sound) {
         return Instrument::general_midi_through(sound, ROTARY, &[]);
     }
     if ELECTRIC_GUITARS.contains(&sound) && member.style.role != PlayerRole::Bass {
@@ -1017,11 +1021,10 @@ fn state_pattern_name(track: &str, state: Intensity) -> String {
     named(MSG_WIZARD_STATE_PATTERN, &fills)
 }
 
-/// The Musician a member plays by: its player, giving way to the tune, set as the member's type and touch say; None
-/// where the Musician refuses one of them.
+/// The Musician a member plays by: hearing the tune, set as the member's touch says; None where the Musician refuses
+/// one of its settings.
 fn member_musician(member: &BandMember, tune: TrackId) -> Option<GeneratorSettings> {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN)?;
-    musician.set(&PLAYER, Some(member.style.musician)).ok()?;
     musician.set(&TUNE_FROM, Some(tune)).ok()?;
     let touched =
         member.touch.iter().try_for_each(|(setting, value)| musician.store(*setting, value));

@@ -19,6 +19,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::scale::NamedScale;
@@ -72,11 +73,28 @@ pub fn song_of_pattern(pattern: Pattern, kind: TrackType, instrument: Instrument
     song.add_track(&NewTrack { name: test_names::LEAD, place: None, kind }, instrument);
     let lead = track_id(song, test_names::LEAD);
     song.add_scene(0, test_names::ONE);
-    let mut clip = ClipSlot::playing(test_names::LEAD).expect("a clip plays the pattern");
-    clip.set_repeat(Some(1)).expect("played once");
-    song.replace_or_add_clip(0, lead, clip);
+    song.replace_or_add_clip(0, lead, played_once(test_names::LEAD));
     set.check_references().expect("the song reads");
     set
+}
+
+/// A clip playing a pattern once.
+pub(crate) fn played_once(pattern: &str) -> ClipSlot {
+    let mut clip = ClipSlot::playing(pattern).expect("a clip plays a pattern");
+    clip.set_repeat(Some(1)).expect("played once");
+    clip
+}
+
+/// Add a normal track to the scenario's song that plays a pattern once in its first scene, and give its id.
+pub fn add_playing_track(set: &mut Setlist, name: &'static str, pattern: Pattern) -> TrackId {
+    set.add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern)).expect("the pattern");
+    let song = set.song_mut(spec::SONG).expect("the song");
+    let instrument = Instrument::general_midi(None).expect("an instrument");
+    song.add_track(&NewTrack { name, place: None, kind: TrackType::Normal }, instrument);
+    let track = track_id(song, name);
+    song.replace_or_add_clip(0, track, played_once(name));
+    set.check_references().expect("the song reads");
+    track
 }
 
 /// Add a generator of a kind to the set and list it alone for a track's clip in the first scene of the scenario's song.

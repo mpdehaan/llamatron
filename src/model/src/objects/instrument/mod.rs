@@ -15,6 +15,7 @@ pub mod preset_choice;
 pub mod previews;
 pub mod settings;
 pub mod sound;
+pub mod sound_ranges;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};

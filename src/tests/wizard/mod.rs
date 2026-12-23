@@ -8,5 +8,6 @@ mod choices;
 mod keys_band;
 mod known_faults;
 mod made_songs;
+mod players;
 mod players_generators;
 mod style_parts;

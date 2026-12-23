@@ -333,7 +333,7 @@ impl Chart {
         section.part == SectionKind::Chorus && choruses > 1 && section.number == choruses
     }
 
-    /// How a member's instrument doubles the tune of a section in the key the section plays in.
+    /// How a member's instrument doubles the tune of a section in the key the section plays in, as it is heard.
     pub(crate) fn fitting_double(&self, member: &BandMember, section: &Section) -> LeadDouble {
         let key = self.frame.raised_key.unwrap_or(self.frame.key);
         let pitches = Pitches::of(key, self.frame.shape());

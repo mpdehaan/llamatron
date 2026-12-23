@@ -10,7 +10,7 @@
 //! fourth lines, and until the wizard writes refrain forms each such verse is written as a verse and a chorus twice,
 //! four bars each. Every state and share is judgment.
 
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{FUNK, FUNK_GENRE};
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V};
 use llamatron_strings::song_wizard::{
@@ -256,7 +256,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: MUTED_GUITAR,
-        musician: BandPlayer::RhythmGuitarist,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Busy,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -267,7 +268,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_KEYS_TRACK,
         sound: CLAVINET,
-        musician: BandPlayer::BackingPiano,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::LeavesMostOut,
         octave: CLAVINET_OCTAVE,
         ways: [
@@ -283,7 +285,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Texture,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
-        musician: BandPlayer::HornSection,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Short,
         player_type: MemberType::LeavesMostOut,
         octave: HORNS_OCTAVE,
         ways: [None, Some(&HORN_STAB_ON_ONE), Some(&HORN_ANSWER_LATE), Some(&HORN_PUSH_TO_THREE)],
@@ -294,7 +297,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: SAXOPHONE,
-        musician: BandPlayer::AnsweringPlayer,
+        gives_way: GivingWay::PlaysInTheGaps,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
@@ -305,7 +309,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BandPlayer::Bassist,
+        gives_way: GivingWay::None,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

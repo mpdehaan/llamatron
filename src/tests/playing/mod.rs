@@ -24,6 +24,7 @@ mod kits;
 mod looping;
 pub(crate) mod loudness;
 mod mixers;
+mod musician;
 mod musician_over_accompaniment;
 mod note_marks;
 mod ramp_lengths;

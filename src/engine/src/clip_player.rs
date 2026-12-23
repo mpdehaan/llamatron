@@ -417,15 +417,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         index: usize,
         bar: Rational,
     ) -> Rendered<Generator> {
-        let chords_from = step.settings.own(&CHORDS_FROM);
         let tune_from = step.settings.own(&TUNE_FROM);
-        let chords = match self.realizer.plays_drums(self.scene, self.track) {
-            true => None,
-            false => self.realizer.chords_followed(self.scene, self.track, chords_from)?,
-        };
         let surroundings = MusicianContext {
             section: self.scene.scene.own(&scene::SECTION).map(|kind| kind.word().to_string()),
-            chords,
+            chords: self.chords_named_by(step)?,
+            plays_drums: self.realizer.plays_drums(self.scene, self.track),
             tune: self.realizer.tune_heard(self.scene, self.track, tune_from)?,
         };
         let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;

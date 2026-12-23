@@ -112,9 +112,9 @@ impl ResolvedRow {
             // Musician's touch, is no source there.
             inherited: row
                 .inherited
-                .as_ref()
+                .iter()
                 .map(|inherited| (inherited.source, inherited.value_for(object, context)))
-                .filter(|(_, value)| *value != PlainValue::Nothing),
+                .find(|(_, value)| *value != PlainValue::Nothing),
             format: row.format,
             control: row.control,
             is_visible: row.visibility.is_visible(object, context),

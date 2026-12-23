@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::instrument::sound_ranges::is_in_range;
 use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -18,7 +19,6 @@ use super::heard::{
 use super::measure::NumberFormat::{Amount, InAHundred};
 use super::measure::{Goal, Measure, MeasureGroup};
 use super::phrases::breathes_in_two_sizes;
-use super::ranges::is_in_range;
 
 /// The most the lowest note of a chord moves between two chords: a fifth.
 const FIFTH: i64 = 7;

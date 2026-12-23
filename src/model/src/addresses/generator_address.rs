@@ -61,7 +61,14 @@ impl GeneratorAddress {
     /// Where the generator stands.
     pub fn context(&self, scope: ReadScope<'_>) -> GeneratorSettingsContext {
         let of_the_set = GeneratorSettingsContext::new(Some(scope.song()));
-        GeneratorSettingsContext { is_built_in: self.is_built_in(), ..of_the_set }
+        match self {
+            GeneratorAddress::Named { .. } => of_the_set,
+            GeneratorAddress::BuiltIn { holder, .. } => GeneratorSettingsContext {
+                is_built_in: true,
+                track_type: holder.track_kind(scope.song()),
+                ..of_the_set
+            },
+        }
     }
 
     /// The facts of a setting's row where the generator stands; None where there is no such generator or row.

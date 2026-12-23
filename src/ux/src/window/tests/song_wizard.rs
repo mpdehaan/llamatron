@@ -13,7 +13,10 @@ use llamatron_document::testing::fixtures::arena_rock;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
+use llamatron_model::objects::choices::musician::GivingWay;
 use llamatron_model::objects::choices::root_name::RootName;
+use llamatron_model::objects::generators::constants::generators::OFTEN;
+use llamatron_model::objects::generators::musician::MSG_GIVES_WAY_LABEL;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{
     BLUES, POP, PUNK, SIXTIES_POP, SLOW_BLUES,
@@ -176,6 +179,20 @@ fn a_stepped_tempo_is_the_songs_own_until_bksp_gives_it_back_to_the_subgenre() {
     raise_tempo(&mut reader);
     reader.press(Key::Backspace);
     assert_eq!((value(&reader, tempo), source(&reader, tempo)), (given, from_subgenre));
+}
+
+/// How a player gives way to the tune stands on the Band tab as the subgenre states it, until a person chooses.
+#[test]
+fn how_a_player_gives_way_comes_from_the_subgenre_until_it_is_chosen() {
+    let mut reader = open_wizard();
+    show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
+    let label = MSG_GIVES_WAY_LABEL;
+    let given = (value(&reader, label), source(&reader, label));
+    let from_subgenre = Some(InheritedFrom::Subgenre.source_text());
+    assert_eq!(given, (GivingWay::Some.word().to_string(), from_subgenre));
+    open_picker(&mut reader, label);
+    assert!(reader.click_subwindow_row(GivingWay::Often.word()));
+    assert_eq!((value(&reader, label), source(&reader, label)), (OFTEN.to_string(), None));
 }
 
 /// A key picked is the song's own, and the picker's marked first row gives it back to the subgenre.

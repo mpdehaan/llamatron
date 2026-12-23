@@ -39,6 +39,7 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::ids::TrackId;
 use crate::objects::song::Song;
+use crate::objects::track_type::TrackType;
 use crate::schema::validation::{check_track_id, Blank, KnownNames};
 
 /// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
@@ -82,9 +83,11 @@ pub(crate) fn followed_track_entry(
         .none_labeled(marks::MSG_NONE_SHOWN)
 }
 
-/// Where a generator stands: the set's own, or built into a track, a scene or a clip; and the tracks it may follow.
+/// Where a generator stands: the set's own, or built into a track, a scene or a clip; the kind of the track it is on, a
+/// normal one for the set's own; and the tracks it may follow.
 pub struct GeneratorSettingsContext {
     pub is_built_in: bool,
+    pub track_type: TrackType,
     pub tracks: Vec<LabeledChoice>,
 }
 
@@ -93,6 +96,7 @@ impl GeneratorSettingsContext {
     pub fn new(song: Option<&Song>) -> GeneratorSettingsContext {
         GeneratorSettingsContext {
             is_built_in: false,
+            track_type: TrackType::Normal,
             tracks: song.map_or_else(Vec::new, |song| song.track_choices(|_| true)),
         }
     }

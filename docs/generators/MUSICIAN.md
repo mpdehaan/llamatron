@@ -1,6 +1,7 @@
 # Musician
 
-A Musician plays a part as a member of a band would. It can play softer under
+A Musician plays a part as a member of a band would. Until you set anything,
+it plays the part exactly as it is written. It can play softer under
 the tune, wait for gaps, sit out a section or play more gently in a verse. It
 uses the notes the pattern wrote, and can move, leave out, repeat or lengthen
 them.
@@ -21,37 +22,26 @@ Open `examples/learning/24_musician.yml` to hear a band before and after.
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| Instrument | One of fifteen players | "rhythm guitarist" |
 | Chords from | A track, or "(none)" | "(none)" |
 | Tune from | A track, or "(none)" | "(none)" |
 | Activity | "sparse", "light", "as written", "busy", "very busy" | "as written" |
 | Loudness | -3 to 3 | 0 |
 | Looseness | 0 to 3 | 0 |
-| Gives way | "none", "some", "often", "plays in the gaps" | Set by the instrument |
+| Gives way | "none", "some", "often", "plays in the gaps" | "none" |
 | Accents | "none", "downbeat", "backbeat", "offbeats" | "none" |
-| Notes | "as written", "held", "short" | Set by the instrument |
+| Notes | "as written", "held", "short" | "as written" |
 | Range | "low", "as written", "high" | "as written" |
 | Plays, in the Sections table | on or off | on |
 | Played, in the Sections table | "whole", "softer", "thinned", "head only", "muted", "hits" | "whole" |
 
-A drummer and a percussionist do not have Chords from or Range.
-
-### Instrument
-
-| Players | What they do by default |
-| --- | --- |
-| "rhythm guitarist", "backing piano", "backing organ", "backing synth", "backup singers", "horn section", "string section" | Play softer under the tune |
-| "lead guitarist", "lead organ", "lead piano", "lead synth", "answering player" | Play only where the tune rests |
-| "bassist" | Plays throughout |
-| "drummer", "percussionist" | Play drums, which do not follow chords |
-
-Organs, synth pads, singers and strings hold each note until the next. A horn
-section plays short stabs. Gives way and Notes change these.
+On a drum track, a Musician does not have Chords from or Range. Gives way
+shows once Tune from names a track.
 
 ### Chords From and Tune From
 
-Chords from chooses a track whose chords the part follows. Write the part over
-chord I. It works the same as
+Chords from chooses a track whose chords the part follows, whatever the
+track's sound. Write the part over chord I, and set Chords from: until you do,
+the part stays on chord I. It works the same as
 [Follow Progression](CHORDS.md#follow-progression), so no Chords generator is
 needed.
 
@@ -68,7 +58,7 @@ room for it.
 | Gives way | What happens under the tune. "some" is softer, "often" is softer still and only on beats, and "plays in the gaps" is silent until the tune rests. |
 | Accents | Which beats are louder. "downbeat" is the first note of the bar, "backbeat" is beats two and four, and "offbeats" is between the beats. |
 | Notes | Holds each note until the next, or plays it short |
-| Range | Moves the part down or up an octave, within what the instrument can play |
+| Range | Moves the part down or up an octave |
 
 ### Sections Table
 

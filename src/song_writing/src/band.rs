@@ -1,19 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A subgenre's band (WIZ-21): each melodic player's role, track, sound and kind of Musician, and its four states,
-//! light, medium, strong and full, each a different way of playing drawn from the style, never one figure played
-//! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
-//! (WIZ-21.3), and is out below the first.
+//! A subgenre's band (WIZ-21): each melodic player's role, track, sound, how it gives way to the tune and joins its
+//! notes, and its four states, light, medium, strong and full, each a different way of playing drawn from the style,
+//! never one figure played louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band
+//! never changes all at once (WIZ-21.3), and is out below the first.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
+use llamatron_model::objects::generators::musician::{GIVES_WAY, NOTES};
 use llamatron_strings::labels;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_MAIN_STATE, MSG_WIZARD_PEAK_STATE, MSG_WIZARD_QUIET_STATE, MSG_WIZARD_STRONG_STATE,
 };
 
+use crate::band_choices::{word_of, TouchSetting};
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 
@@ -195,8 +197,10 @@ pub struct MemberStyle {
     pub track: &'static str,
     /// The General MIDI sound, counted from 1.
     pub(crate) sound: i64,
-    /// The kind of Musician that plays the ways over the chords.
-    pub(crate) musician: BandPlayer,
+    /// How the player's Musician gives way to the tune, where neither its type nor a person says.
+    pub(crate) gives_way: GivingWay,
+    /// How the player's Musician joins its notes, where neither its type nor a person says.
+    pub(crate) notes: NoteLength,
     pub(crate) player_type: MemberType,
     /// The octave the ways are written in, as llamatron counts octaves.
     pub(crate) octave: i64,
@@ -209,6 +213,11 @@ pub struct MemberStyle {
 }
 
 impl MemberStyle {
+    /// The Musician settings the subgenre states for the player.
+    pub(crate) fn touch(&self) -> Vec<TouchSetting> {
+        vec![word_of(GIVES_WAY.id(), self.gives_way.word()), word_of(NOTES.id(), self.notes.word())]
+    }
+
     /// The state the player is in at an Energy, or None where the player is out.
     pub fn state_at(&self, energy: i64) -> Option<Intensity> {
         STATES.iter().rev().find(|state| energy >= self.enters[state.index()]).copied()

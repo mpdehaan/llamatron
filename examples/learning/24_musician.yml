@@ -12,9 +12,9 @@ description: |-
   player plays every note all the time, the lead guitar on top of the tune.
   Scene 2, a verse: each clip is played by a Musician instead. The rhythm guitar plays softer, the
   hi-hat keeps to the beats, the organ sits out, and the lead guitar plays only where the tune
-  rests, since a lead guitarist plays in the gaps.
+  rests, its Gives way set to plays in the gaps.
   Scene 3, a chorus: everyone plays the part whole. The organ comes in and holds each chord into
-  the next, as an organ does, and the rhythm guitar still backs off a little under the tune.
+  the next, its Notes set to held, and the rhythm guitar still backs off a little under the tune.
   Scenes 4 and 5, the second verse and chorus: the same players, who know which is which.
   Scene 6, a breakdown: the bass plays a hit at the start of each bar, the rhythm guitar is
   muted, and the snare and the hi-hat sit out.
@@ -102,12 +102,12 @@ patterns:
     velocity: [71, 47, 63, 47, 71, 47, 63, 47]
 
 generators:
-  - { name: rhythm guitar, kind: musician, chords_from: 1, tune_from: 9, accents: backbeat, by_section: { verse: { played: softer }, breakdown: { played: muted } } }
-  - { name: bass, kind: musician, instrument: bassist, chords_from: 1, by_section: { breakdown: { played: hits } } }
-  - { name: organ, kind: musician, instrument: backing organ, chords_from: 1, tune_from: 9, by_section: { verse: { plays: false }, breakdown: { plays: false } } }
-  - { name: lead guitar, kind: musician, instrument: lead guitarist, chords_from: 1, tune_from: 9, by_section: { breakdown: { plays: false } } }
-  - { name: hats, kind: musician, instrument: drummer, looseness: 1, by_section: { verse: { played: thinned }, breakdown: { plays: false } } }
-  - { name: snare, kind: musician, instrument: drummer, by_section: { breakdown: { plays: false } } }
+  - { name: rhythm guitar, kind: musician, chords_from: 1, tune_from: 9, gives_way: some, accents: backbeat, by_section: { verse: { played: softer }, breakdown: { played: muted } } }
+  - { name: bass, kind: musician, chords_from: 1, by_section: { breakdown: { played: hits } } }
+  - { name: organ, kind: musician, chords_from: 1, tune_from: 9, gives_way: some, notes: held, by_section: { verse: { plays: false }, breakdown: { plays: false } } }
+  - { name: lead guitar, kind: musician, chords_from: 1, tune_from: 9, gives_way: plays in the gaps, by_section: { breakdown: { plays: false } } }
+  - { name: hats, kind: musician, looseness: 1, by_section: { verse: { played: thinned }, breakdown: { plays: false } } }
+  - { name: snare, kind: musician, by_section: { breakdown: { plays: false } } }
 
 songs:
   - name: musician

@@ -14,7 +14,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
-use llamatron_model::objects::generators::musician;
 use llamatron_model::objects::generators::musician::{
     ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE, TOUCH_SETTINGS,
 };
@@ -23,7 +22,7 @@ use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND}
 use llamatron_strings::{labels, messages, synths};
 
 use crate::band::{MemberType, PlayerRole};
-use crate::band_choices::{BandMember, TouchSetting};
+use crate::band_choices::{touch_value, BandMember, TouchSetting};
 use crate::choices::{word_or_nothing, WizardChoicesContext};
 use crate::constants::tabs::BAND_TAB;
 use crate::constants::wizard::ChoiceWord;
@@ -71,7 +70,8 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
     }
 
     /// A player's choices, as its panel on the Band tab shows them: the subgenre's where a person leaves them out, and
-    /// the Musician's touch the player's type's, or where the type sets none, what the Musician plays.
+    /// the Musician's touch the player's type's, or where the type sets none, the subgenre's, else what a Musician
+    /// plays.
     fn layout() -> ObjectLayout<MemberChoices, WizardChoicesContext<'a>> {
         let mut entries = player_entries();
         entries.extend(touch_entries());
@@ -106,8 +106,8 @@ fn player_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext
     ]
 }
 
-/// The Musician's touch, each the player's type's where left out, or where the type sets none, what the Musician
-/// plays.
+/// The Musician's touch, each the player's type's where left out, or where the type sets none, the subgenre's where it
+/// states one, else what a Musician plays.
 fn touch_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext<'a>>> {
     vec![
         ObjectSetting::of(&ACTIVITY)
@@ -117,17 +117,17 @@ fn touch_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext<
         ObjectSetting::of(&LOOSENESS)
             .inherited_from(InheritedFrom::Type, |_, at| at.typed(LOOSENESS.id())),
         ObjectSetting::of(&GIVES_WAY)
-            .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'_>| {
+            .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'a>| {
                 at.typed(GIVES_WAY.id())
             })
-            .unset_label(|_, at| at.instruments(GIVES_WAY.id())),
+            .inherited_from(InheritedFrom::Subgenre, |_, at| at.stated(GIVES_WAY.id())),
         ObjectSetting::of(&ACCENTS)
             .inherited_from(InheritedFrom::Type, |_, at| at.typed(ACCENTS.id())),
         ObjectSetting::of(&NOTES)
-            .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'_>| {
+            .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'a>| {
                 at.typed(NOTES.id())
             })
-            .unset_label(|_, at| at.instruments(NOTES.id())),
+            .inherited_from(InheritedFrom::Subgenre, |_, at| at.stated(NOTES.id())),
         ObjectSetting::of(&RANGE).inherited_from(InheritedFrom::Type, |_, at| at.typed(RANGE.id())),
     ]
 }
@@ -146,15 +146,14 @@ impl WizardChoicesContext<'_> {
 
     /// What the player's type sets a Musician's touch setting to; nothing where it sets none.
     fn typed(&self, setting: SettingId) -> PlainValue {
-        let touch = self.member().map(|member| member.player_type.touch()).unwrap_or_default();
-        let typed = touch.into_iter().find(|(each, _)| *each == setting);
-        typed.map_or(PlainValue::Nothing, |(_, value)| value)
+        self.member()
+            .map_or(PlainValue::Nothing, |member| touch_value(&member.player_type.touch(), setting))
     }
 
-    /// The text a setting the Musician takes from its instrument shows where neither a person nor the type sets it.
-    fn instruments(&self, setting: SettingId) -> Option<String> {
-        let is_left_to_instrument = self.typed(setting) == PlainValue::Nothing;
-        is_left_to_instrument.then(|| musician::MSG_INSTRUMENT_CHOICE.to_string())
+    /// What the subgenre states a Musician's touch setting to be for the player; nothing where it states none.
+    fn stated(&self, setting: SettingId) -> PlainValue {
+        self.member()
+            .map_or(PlainValue::Nothing, |member| touch_value(&member.style.touch(), setting))
     }
 }
 

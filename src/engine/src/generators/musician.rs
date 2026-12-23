@@ -1,23 +1,23 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The musicians of a band: each plays a track's part as a player of that
-//! instrument would in the song, by the kind of section its scene is, round the tune another track carries and along the
-//! chords another plays, with the player's own touch. Every note is one the clip wrote, moved to the chord, left out, held,
-//! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
+//! The musicians of a band: each plays a track's part as its settings say, by the kind of section its scene is, round
+//! the tune another track carries and along the chords another plays. Every note is one the clip wrote, moved to the
+//! chord, left out, held, shortened, struck again or made louder or softer; nothing is drawn by chance but a loose
+//! player's loudness.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::choices::musician::{
-    AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
+    AccentedBeats, Activity, GivingWay, NoteLength, PlayingRange, SectionForm,
 };
 use llamatron_model::objects::generators::musician::{
-    self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYED, PLAYER, PLAYS, RANGE,
+    self as settings_of, ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, PLAYED, PLAYS,
+    RANGE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::utils::pairs::lookup;
 
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
@@ -34,22 +34,6 @@ use crate::units::HALVES;
 const SOFTER_BY: i64 = 18;
 const BEATS_A_BACKBEAT: i128 = 2;
 
-/// Each pitched player's range, lowest and highest note, in MIDI numbers.
-const PLAYER_RANGES: [(BandPlayer, (i64, i64)); 13] = [
-    (BandPlayer::Bassist, (28, 55)),
-    (BandPlayer::BackingPiano, (36, 96)),
-    (BandPlayer::BackingOrgan, (36, 84)),
-    (BandPlayer::BackingSynth, (36, 96)),
-    (BandPlayer::LeadGuitarist, (52, 88)),
-    (BandPlayer::LeadOrgan, (48, 91)),
-    (BandPlayer::LeadPiano, (48, 100)),
-    (BandPlayer::LeadSynth, (48, 100)),
-    (BandPlayer::AnsweringPlayer, (48, 88)),
-    (BandPlayer::BackupSingers, (48, 79)),
-    (BandPlayer::HornSection, (46, 82)),
-    (BandPlayer::StringSection, (36, 96)),
-    (BandPlayer::RhythmGuitarist, (40, 76)),
-];
 /// A muted note's longest, a sixteenth, and how much softer it plays; a hit's longest, a quarter; the longest a busy and
 /// a light part leaves a note, a quarter and an eighth; the strikes a long note is struck again in; how much softer a
 /// player who gives way some, or often, plays; each strike's length, an eighth; how much louder a note leaned on plays;
@@ -71,15 +55,11 @@ const EVERY_OTHER: i128 = 2;
 /// The stages a part is played through, in order.
 const STAGES: usize = 7;
 
-/// The pitches a Musician's player can play, lowest and highest; None for a player of drums.
-fn pitches_of(settings: &GeneratorSettings) -> Option<(i64, i64)> {
-    lookup(&PLAYER_RANGES, &settings.get(&PLAYER)).copied()
-}
-
-/// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and
-/// when the tune sounds on another track.
+/// What a musician hears round its clip: the kind of section the scene is, whether the clip plays drums, the chords of the
+/// track it reads them from, and when the tune sounds on another track.
 pub(crate) struct MusicianContext {
     pub(crate) section: Option<String>,
+    pub(crate) plays_drums: bool,
     pub(crate) chords: Option<ChordSource>,
     pub(crate) tune: Option<TuneSource>,
 }
@@ -88,7 +68,6 @@ pub(crate) struct MusicianContext {
 type MusicianPass = fn(&Musician, &mut [ClipEvent], &[usize]);
 
 pub(crate) struct Musician {
-    pitches: Option<(i64, i64)>,
     bar: Rational,
     beat: Rational,
     surroundings: MusicianContext,
@@ -116,9 +95,8 @@ impl Musician {
         let plays = section.as_ref().is_none_or(|section| section.get(&PLAYS));
         let form = section.map_or(SectionForm::Whole, |section| section.get(&PLAYED));
         Musician {
-            gives_way: settings_of::gives_way(settings),
-            notes: settings_of::note_length(settings),
-            pitches: pitches_of(settings),
+            gives_way: settings.get(&GIVES_WAY),
+            notes: settings.get(&NOTES),
             bar,
             beat,
             surroundings,
@@ -148,7 +126,7 @@ impl Musician {
             return Ok(finished(parts.iter().flat_map(ClipEvent::sounds).collect()));
         }
         let mut clip = clip.clone();
-        if let (Some(_), Some(chords)) = (self.pitches, &self.surroundings.chords) {
+        if let Some(chords) = &self.surroundings.chords {
             clip = follow(&clip, Some(chords))?;
         }
         let mut parts = parts_of(&clip.resolved_sounds()?);
@@ -159,7 +137,7 @@ impl Musician {
             Musician::give_way,
             Musician::hold_notes,
             Musician::lean_on,
-            Musician::play_in_range,
+            Musician::move_octave,
             Musician::play_loud,
         ];
         for stage in stages {
@@ -309,32 +287,18 @@ impl Musician {
         }
     }
 
-    /// The part moved an octave lower or higher, each note then brought by octaves inside what the instrument plays.
-    fn play_in_range(&self, parts: &mut [ClipEvent], notes: &[usize]) {
-        let Some((lowest, highest)) = self.pitches else {
-            return;
-        };
+    /// The part moved an octave lower or higher, unless it plays drums, whose notes are not pitches.
+    fn move_octave(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         let shift = match self.range {
             PlayingRange::Low => -HALF_STEPS_PER_OCTAVE,
             PlayingRange::High => HALF_STEPS_PER_OCTAVE,
-            PlayingRange::AsWritten => return,
+            PlayingRange::AsWritten => 0,
         };
+        if shift == 0 || self.surroundings.plays_drums {
+            return;
+        }
         for place in notes {
-            let part = &mut parts[*place];
-            part.moved_by(shift);
-            while part.lowest().is_some_and(|low| low < lowest) {
-                let before = part.lowest();
-                part.moved_by(HALF_STEPS_PER_OCTAVE);
-                if part.lowest() == before {
-                    break;
-                }
-            }
-            while part
-                .lowest()
-                .is_some_and(|low| part.pitch() > highest && low - HALF_STEPS_PER_OCTAVE >= lowest)
-            {
-                part.moved_by(-HALF_STEPS_PER_OCTAVE);
-            }
+            parts[*place].moved_by(shift);
         }
     }
 

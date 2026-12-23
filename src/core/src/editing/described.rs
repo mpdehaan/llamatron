@@ -167,8 +167,9 @@ pub struct ObjectSetting<O, C = ()> {
     /// Whether Bksp puts the setting back to what it plays when left out; false for a row whose every value is a choice
     /// of its own, such as an instrument's Engine.
     pub(crate) can_clear: bool,
-    /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
-    pub(crate) inherited: Option<InheritedValue<O, C>>,
+    /// Where the value comes from when the object leaves the setting out, the nearest place above first, the first that
+    /// gives a value giving it; empty where it then plays its default.
+    pub(crate) inherited: Vec<InheritedValue<O, C>>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub(crate) number: Option<usize>,
     /// The value the object plays where it leaves the setting out, worked out from the object where it stands, such as a
@@ -221,7 +222,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             text_limit_by: None,
             unavailable: None,
             can_clear: true,
-            inherited: None,
+            inherited: Vec::new(),
             number: None,
             default_by: None,
             unset_value: setting
@@ -413,13 +414,15 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { can_clear: false, ..self }
     }
 
-    /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song.
+    /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song;
+    /// asked again, from the next place above where every one before gives nothing.
     pub fn inherited_from(
-        self,
+        mut self,
         source: InheritedFrom,
         value: fn(&O, &C) -> PlainValue,
     ) -> ObjectSetting<O, C> {
-        ObjectSetting { inherited: Some(InheritedValue { source, value }), ..self }
+        self.inherited.push(InheritedValue { source, value });
+        self
     }
 
     /// The entry, one item's of several, its labels filled with the item's number, counted from 1.
@@ -1010,7 +1013,7 @@ mod tests {
         let level = PlacedPanel::layout().into_setting(LEVEL.id()).expect("a Level row");
         assert_eq!(level.allowed().choices(&panel, &around).len(), around.levels.len());
         let depth = PlacedPanel::layout().into_setting(DEPTH.id()).expect("a Depth row");
-        let inherited = depth.inherited.map(|inherited| inherited.value_for(&panel, &around));
+        let inherited = depth.inherited.first().map(|above| above.value_for(&panel, &around));
         assert_eq!(inherited, Some(PlainValue::Whole(FROM_ABOVE)));
     }
 

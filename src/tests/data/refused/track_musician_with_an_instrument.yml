@@ -1,0 +1,5 @@
+# A Musician built into a track holding an Instrument, which a Musician does not have.
+songs:
+  - name: song
+    tracks:
+      - { id: 1, name: bass, built_in: { musician: { enabled: true, instrument: bassist } } }

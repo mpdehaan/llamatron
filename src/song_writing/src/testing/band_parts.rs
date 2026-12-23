@@ -1,15 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The parts of a subgenre's players: the tune's sound, and each player's sound, octave, Musician, type and job, its
-//! strums, and its states with the figures it plays through.
+//! The parts of a subgenre's players: the tune's sound, and each player's sound, octave, way of giving way to the tune
+//! and of joining its notes, type and job, its strums, and its states with the figures it plays through.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND};
 
 use super::constants::{
-    ENTRY, FIGURE, MUSICIAN, OCTAVE, PLAYERS, ROLE, SOUND, STRUM_LOOSENESS, STRUM_WIDTH,
+    ENTRY, FIGURE, GIVES_WAY, NOTES, OCTAVE, PLAYERS, ROLE, SOUND, STRUM_LOOSENESS, STRUM_WIDTH,
     TUNE_SOUND, TYPE,
 };
 use super::drum_parts::{declared_states, entry_levels, state_name};
@@ -83,8 +83,9 @@ fn add_player(parts: &mut PartList, at: PlayerPlace, part: &[String]) {
     let octaves = [at.player.octave - 1, at.player.octave + 1];
     parts.add(inside(part, SOUND), at.choices(&sounds, |player| &mut player.sound));
     parts.add(inside(part, OCTAVE), at.choices(&octaves, |player| &mut player.octave));
-    let musicians = at.choices(BandPlayer::ALL, |player| &mut player.musician);
-    parts.add(inside(part, MUSICIAN), musicians);
+    let ways = at.choices(GivingWay::ALL, |player| &mut player.gives_way);
+    parts.add(inside(part, GIVES_WAY), ways);
+    parts.add(inside(part, NOTES), at.choices(NoteLength::ALL, |player| &mut player.notes));
     let types = at.choices(MemberType::ALL, |player| &mut player.player_type);
     parts.add(inside(part, TYPE), types);
     parts.add(inside(part, ROLE), at.choices(PlayerRole::ALL, |player| &mut player.role));

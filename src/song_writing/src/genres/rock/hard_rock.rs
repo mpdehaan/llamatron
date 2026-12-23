@@ -8,7 +8,7 @@
 //! finish; the riff itself is not written yet. Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{HARD_ROCK, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
@@ -208,7 +208,8 @@ static PLAYERS: [MemberStyle; 3] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: DISTORTION_GUITAR,
-        musician: BandPlayer::RhythmGuitarist,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [
@@ -224,7 +225,8 @@ static PLAYERS: [MemberStyle; 3] = [
         role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: OVERDRIVEN_GUITAR,
-        musician: BandPlayer::LeadGuitarist,
+        gives_way: GivingWay::PlaysInTheGaps,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::ShowsOff,
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
@@ -235,7 +237,8 @@ static PLAYERS: [MemberStyle; 3] = [
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BandPlayer::Bassist,
+        gives_way: GivingWay::None,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

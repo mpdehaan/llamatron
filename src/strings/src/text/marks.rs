@@ -98,7 +98,6 @@ pub const MSG_SYNTH_LOAD_AND_DROPOUTS: &str = "{clock}  synth {percent}%, {dropo
 pub const MSG_OWN_GROOVE_SHOWN: &str = "yours";
 pub const MSG_GROOVE_OFF_SHOWN: &str = "off";
 pub const MSG_FROM_PATTERN_SHOWN: &str = "{value} (from pattern)";
-pub const MSG_FROM_INSTRUMENT_SHOWN: &str = "{value} (from instrument)";
 pub const MSG_FROM_SONG_VALUE_SHOWN: &str = "{value} (from song)";
 pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
 pub const MSG_FROM_SUBGENRE_SHOWN: &str = "{value} (from subgenre)";

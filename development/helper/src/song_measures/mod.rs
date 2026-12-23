@@ -22,7 +22,6 @@ mod measure;
 mod moments;
 mod phrases;
 mod player_levels;
-mod ranges;
 mod record;
 mod registry;
 mod report;

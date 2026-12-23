@@ -9,7 +9,7 @@
 //! and a huge backbeat; the castanets are not in the kit yet. Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{ORCHESTRAL_POP, POP};
 use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_strings::song_wizard::{
@@ -199,7 +199,8 @@ static PLAYERS: [MemberStyle; 6] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: STEEL_GUITAR,
-        musician: BandPlayer::RhythmGuitarist,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -210,7 +211,8 @@ static PLAYERS: [MemberStyle; 6] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_PIANO_TRACK,
         sound: PIANO,
-        musician: BandPlayer::BackingPiano,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Busy,
         octave: PIANO_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_EIGHTHS)],
@@ -221,7 +223,8 @@ static PLAYERS: [MemberStyle; 6] = [
         role: PlayerRole::Texture,
         track: MSG_WIZARD_STRINGS_TRACK,
         sound: STRINGS,
-        musician: BandPlayer::StringSection,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: STRINGS_OCTAVE,
         ways: [
@@ -237,7 +240,8 @@ static PLAYERS: [MemberStyle; 6] = [
         role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: SAXOPHONE,
-        musician: BandPlayer::AnsweringPlayer,
+        gives_way: GivingWay::PlaysInTheGaps,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
@@ -248,7 +252,8 @@ static PLAYERS: [MemberStyle; 6] = [
         role: PlayerRole::BackingHarmony,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
-        musician: BandPlayer::BackupSingers,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
@@ -259,7 +264,8 @@ static PLAYERS: [MemberStyle; 6] = [
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BandPlayer::Bassist,
+        gives_way: GivingWay::None,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

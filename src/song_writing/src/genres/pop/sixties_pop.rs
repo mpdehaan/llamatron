@@ -8,7 +8,7 @@
 //! and bouncing; every state and share is judgment, and the template's light swing is not written yet.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{POP, SIXTIES_POP};
 use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_strings::song_wizard::{
@@ -209,7 +209,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: STEEL_GUITAR,
-        musician: BandPlayer::RhythmGuitarist,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Busy,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -220,7 +221,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Texture,
         track: MSG_WIZARD_ORGAN_TRACK,
         sound: ORGAN,
-        musician: BandPlayer::BackingOrgan,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: ORGAN_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&HIGH_TRIAD_HELD)],
@@ -231,7 +233,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: FLUTE,
-        musician: BandPlayer::AnsweringPlayer,
+        gives_way: GivingWay::PlaysInTheGaps,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, Some(&LITTLE_RUN_UP), Some(&ANSWER_RISING), Some(&ANSWER_FALLING)],
@@ -242,7 +245,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::BackingHarmony,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
-        musician: BandPlayer::BackupSingers,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [
@@ -258,7 +262,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BandPlayer::Bassist,
+        gives_way: GivingWay::None,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

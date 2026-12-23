@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::instrument::sound_ranges::is_in_range;
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
 
 use super::heard::{
@@ -15,7 +16,6 @@ use super::heard::{
 };
 use super::measure::NumberFormat::{Amount, InAHundred};
 use super::measure::{Goal, Measure, MeasureGroup};
-use super::ranges::is_in_range;
 
 /// The notes of a hook's head, which every statement of it repeats.
 const HEAD_NOTES: usize = 4;

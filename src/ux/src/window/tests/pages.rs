@@ -10,6 +10,10 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
+use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
+use llamatron_model::objects::generators::musician::{
+    MSG_RANGE_LABEL, MSG_TAB_LABEL, MSG_TUNE_FROM_LABEL,
+};
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
@@ -460,6 +464,21 @@ fn a_kit_tracks_page_draws_the_generators_it_shows_in_their_groups() {
         titled(&[tabs::MORE_GENERATORS]),
     ];
     assert_eq!(reader.tab_groups(), groups);
+}
+
+/// A Musician's tab shows Chords from and Range on a melodic track, and neither on a drum kit's, whose notes are not
+/// pitches.
+#[test]
+fn a_musicians_tab_shows_chords_from_and_range_only_where_the_track_plays_pitches() {
+    for (track, plays_pitches) in [(TEST_TRACK, true), (KIT_TRACK, false)] {
+        let mut reader = UiDescriptionReader::new();
+        reader.click(track, UiClickCount::Double);
+        reader.click(MSG_TAB_LABEL, UiClickCount::Single);
+        for label in [MSG_CHORDS_FROM_LABEL, MSG_RANGE_LABEL] {
+            assert_eq!(reader.field(label).is_some(), plays_pitches, "{label} on {track}");
+        }
+        assert!(reader.field(MSG_TUNE_FROM_LABEL).is_some(), "Tune from on {track}");
+    }
 }
 
 /// A built-in synth's Instrument page draws its tabs in four groups: Instrument Settings; Presets; Oscillators,

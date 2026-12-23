@@ -288,6 +288,7 @@ pub const ERR_SHIFTED_NOTE_LEAVES_MIDI_RANGE: &str = "{name} moved {shift} half 
 pub const ERR_SCENE_CANNOT_BE_PLAYED: &str = "{scene} cannot be played";
 pub const ERR_SCENE_HAS_NO_GUESS: &str = "{scene} has no guess";
 pub const ERR_NO_SUCH_GENERATOR_OF_KIND: &str = "no {kind} generator called ({name})";
+pub const ERR_GENERATOR_HAS_NO_SETTING: &str = "a {kind} generator has no setting called ({name})";
 pub const ERR_NOTE_ABOVE_LEAVES_MIDI_RANGE: &str = "a note {above} half steps above {root} leaves the MIDI range";
 pub const ERR_DEGREE_LEAVES_MIDI_RANGE: &str = "degree {degree} of the scale leaves the MIDI range";
 pub const ERR_MOVED_NOTE_LEAVES_MIDI_RANGE: &str = "a note moved {steps} half steps leaves the MIDI range";

@@ -4,12 +4,22 @@
 //! What a set file refuses as it opens: each small set in `data/refused/` that is named here holds one thing the file
 //! format does not allow, and opening it fails with the message saying what.
 
+use llamatron_model::file::constants::file_format::TrackWords;
+use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, named};
 use llamatron_tests::set_text;
 
 /// Each refused set, and the message its refusal holds.
 fn refusals() -> Vec<(&'static str, String)> {
-    vec![("groove_named_as_a_factory_groove.yml", "(swing 54)".to_string())]
+    let fills = [(fill::KIND, MUSICIAN.into()), (fill::NAME, TrackWords::INSTRUMENT.into())];
+    let no_instrument = named(errors::ERR_GENERATOR_HAS_NO_SETTING, &fills);
+    vec![
+        ("groove_named_as_a_factory_groove.yml", "(swing 54)".to_string()),
+        ("musician_with_an_instrument.yml", no_instrument.clone()),
+        ("track_musician_with_an_instrument.yml", no_instrument),
+    ]
 }
 
 /// The text of a refused set.

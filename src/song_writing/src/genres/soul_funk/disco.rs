@@ -10,7 +10,7 @@
 //! Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{DISCO, FUNK_GENRE};
 use llamatron_music_theory::numeral::{KeyScale, I, III, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
@@ -240,7 +240,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: MUTED_GUITAR,
-        musician: BandPlayer::RhythmGuitarist,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Busy,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -251,7 +252,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_KEYS_TRACK,
         sound: ELECTRIC_PIANO,
-        musician: BandPlayer::BackingPiano,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: PIANO_OCTAVE,
         ways: [
@@ -267,7 +269,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Texture,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
-        musician: BandPlayer::HornSection,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Short,
         player_type: MemberType::LeavesMostOut,
         octave: HORNS_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
@@ -278,7 +281,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::BackingHarmony,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
-        musician: BandPlayer::BackupSingers,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
@@ -289,7 +293,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BandPlayer::Bassist,
+        gives_way: GivingWay::None,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

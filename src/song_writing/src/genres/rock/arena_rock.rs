@@ -8,7 +8,7 @@
 //! research note (genres/ROCK.md, "Arena Rock"), its shares and its tempo band judgment until measured.
 
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, StrokeWords};
-use llamatron_model::objects::choices::musician::BandPlayer;
+use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, II, III, IV, V, VI, VII};
@@ -307,7 +307,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: DISTORTION_GUITAR,
-        musician: BandPlayer::RhythmGuitarist,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [
@@ -323,7 +324,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Texture,
         track: MSG_WIZARD_ORGAN_TRACK,
         sound: ROCK_ORGAN,
-        musician: BandPlayer::BackingOrgan,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: ORGAN_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -334,7 +336,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: OVERDRIVEN_GUITAR,
-        musician: BandPlayer::LeadGuitarist,
+        gives_way: GivingWay::PlaysInTheGaps,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
@@ -345,7 +348,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::BackingHarmony,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICE_OOHS,
-        musician: BandPlayer::BackupSingers,
+        gives_way: GivingWay::Some,
+        notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [None, None, None, Some(&HIGH_TRIAD_HELD)],
@@ -356,7 +360,8 @@ static PLAYERS: [MemberStyle; 5] = [
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: PICKED_BASS,
-        musician: BandPlayer::Bassist,
+        gives_way: GivingWay::None,
+        notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

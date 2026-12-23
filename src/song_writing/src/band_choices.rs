@@ -2,11 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The band as played (WIZ-59.5): the subgenre's players with a person's choices about each laid over them, whether it
-//! plays, its type, its sound, and its Musician's touch settings, which come over what the type sets.
+//! plays, its type, its sound, and its Musician's touch settings, which come over what the type sets, which comes over
+//! what the subgenre states.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::choices::musician::PlayingRange;
 use llamatron_model::objects::generators::constants::generators::{
     AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };
@@ -31,7 +34,7 @@ pub struct BandMember {
     pub(crate) is_in: bool,
     pub player_type: MemberType,
     pub sound: i64,
-    /// Every Musician setting the player's type and a person set, the person's last.
+    /// Every Musician setting the subgenre, the player's type and a person set, each setting once.
     pub touch: Vec<TouchSetting>,
     /// How a person chose that the lead doubles the last chorus, where chosen.
     pub(crate) double: Option<LeadDouble>,
@@ -41,8 +44,8 @@ impl BandMember {
     /// A subgenre's player as a person's choice leaves it.
     pub(crate) fn of(style: &'static MemberStyle, choice: &MemberChoices) -> BandMember {
         let player_type = choice.own(&member::TYPE).unwrap_or(style.player_type);
-        let mut touch = player_type.touch();
-        for (setting, value) in choice.touch() {
+        let mut touch = style.touch();
+        for (setting, value) in player_type.touch().into_iter().chain(choice.touch()) {
             touch.retain(|(each, _)| *each != setting);
             touch.push((setting, value));
         }
@@ -55,10 +58,26 @@ impl BandMember {
             double: choice.own(&member::DOUBLE),
         }
     }
+
+    /// The octaves the player's Musician moves its part by, as its Range says.
+    pub(crate) fn range_octaves(&self) -> i64 {
+        let range = touch_value(&self.touch, RANGE.id()).choice_text();
+        match range.and_then(|word| PlayingRange::from_word(&word)) {
+            Some(PlayingRange::High) => 1,
+            Some(PlayingRange::Low) => -1,
+            Some(PlayingRange::AsWritten) | None => 0,
+        }
+    }
+}
+
+/// The value some touch settings give one of them; nothing where they do not hold it.
+pub(crate) fn touch_value(touch: &[TouchSetting], setting: SettingId) -> PlainValue {
+    let given = touch.iter().find(|(each, _)| *each == setting);
+    given.map_or(PlainValue::Nothing, |(_, value)| value.clone())
 }
 
 /// A Musician's setting that takes a word, set to a word.
-fn word_of(setting: SettingId, word: &str) -> TouchSetting {
+pub(crate) fn word_of(setting: SettingId, word: &str) -> TouchSetting {
     (setting, PlainValue::Text(word.to_string()))
 }
 

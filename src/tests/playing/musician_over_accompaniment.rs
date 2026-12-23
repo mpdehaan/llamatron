@@ -7,9 +7,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_math::Rational;
-use llamatron_model::objects::choices::musician::{Activity, BandPlayer};
+use llamatron_model::objects::choices::musician::Activity;
 use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, MUSICIAN};
-use llamatron_model::objects::generators::musician::{ACTIVITY, PLAYER};
+use llamatron_model::objects::generators::musician::ACTIVITY;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
 use llamatron_tests::scenarios::{first_clip, heard_chords};
@@ -19,10 +19,9 @@ const MIDDLE_OCTAVE: i64 = 4;
 /// The bars the clip writes.
 const WRITTEN_BARS: i128 = 2;
 
-/// A rhythm guitarist's Musician playing as busily as an activity says.
+/// A guitar's Musician playing as busily as an activity says.
 fn guitarist(activity: Activity) -> GeneratorSettings {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician.set(&PLAYER, Some(BandPlayer::RhythmGuitarist)).expect("a player");
     musician.set(&ACTIVITY, Some(activity)).expect("an activity");
     musician
 }

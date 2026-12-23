@@ -2,25 +2,21 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Musician generator's settings, each declared once and reached through its declaration
-//! (`musician.get(&ACTIVITY)`): the player it is, the track whose tune it hears, how busy, loud and loose it plays, its
-//! accents, its range, how it gives way and joins its notes, and whether and how it plays in each kind of section; and
-//! its layout, in its file's order. What reads more than one setting stays a function here: how the player gives way and
-//! joins its notes where the Musician leaves that out, whether it plays pitches, and its settings by kind of section.
+//! (`musician.get(&ACTIVITY)`): the track whose tune it hears, how busy, loud and loose it plays, its accents, its
+//! range, how it gives way and joins its notes, and whether and how it plays in each kind of section; and its layout, in
+//! its file's order. What reads more than one setting stays a function here: its settings by kind of section.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
-use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::marks;
 use llamatron_strings::utils::pairs::put;
 
@@ -28,7 +24,7 @@ use crate::constants::tabs;
 use crate::file::constants::file_format::{AccompanimentWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::musician::{
-    AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
+    AccentedBeats, Activity, GivingWay, NoteLength, PlayingRange, SectionForm,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
@@ -48,14 +44,12 @@ pub const MSG_CAPTION_WORD: &str = "musician";
 pub const MSG_CHANGED_WORD: &str = "Musician";
 pub const MSG_TAB_LABEL: &str = "Musician";
 pub const MSG_PLAYER_HEADING: &str = "Player";
-pub const MSG_INSTRUMENT_LABEL: &str = "Instrument";
 pub const MSG_TUNE_FROM_LABEL: &str = "Tune from";
 pub const MSG_ACTIVITY_LABEL: &str = "Activity";
 pub const MSG_TOUCH_HEADING: &str = "Touch";
 pub const MSG_LOUDNESS_LABEL: &str = "Loudness";
 pub const MSG_LOOSENESS_LABEL: &str = "Looseness";
 pub const MSG_GIVES_WAY_LABEL: &str = "Gives way";
-pub const MSG_INSTRUMENT_CHOICE: &str = "(instrument)";
 pub const MSG_ACCENTS_LABEL: &str = "Accents";
 pub const MSG_NOTES_LABEL: &str = "Notes";
 pub const MSG_RANGE_LABEL: &str = "Range";
@@ -66,9 +60,8 @@ pub const MSG_PLAYED_LABEL: &str = "Played";
 /// A small number drawn as a bar, stepped by one.
 const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
-/// The player it is, as written; a rhythm guitarist where left out.
-pub static PLAYER: Setting<ChoiceKind<BandPlayer>> =
-    Setting::new(TrackWords::INSTRUMENT, MSG_INSTRUMENT_LABEL, ChoiceKind::as_written());
+/// The settings a Musician had in earlier versions and has no more, by their keys in a file: the player it was.
+pub(crate) const REMOVED_SETTINGS: &[&str] = &[TrackWords::INSTRUMENT];
 /// The track whose tune it hears; left out, none.
 pub static TUNE_FROM: Setting<CheckedKind<TrackId>> =
     followed_track(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL);
@@ -87,15 +80,15 @@ pub static LOUDNESS: Setting<WholeKind> = Setting::new(
 pub static LOOSENESS: Setting<WholeKind> =
     Setting::new(generators::LOOSENESS, MSG_LOOSENESS_LABEL, WholeKind::between(0, MAX_LOOSENESS))
         .drawn(GAUGE);
-/// How it gives way to the tune; left out, as its player does.
+/// How it gives way to the tune; not at all where left out.
 pub static GIVES_WAY: Setting<ChoiceKind<GivingWay>> =
-    Setting::optional(generators::GIVES_WAY, MSG_GIVES_WAY_LABEL, ChoiceKind::as_written());
+    Setting::new(generators::GIVES_WAY, MSG_GIVES_WAY_LABEL, ChoiceKind::as_written());
 /// The beats it accents; none where left out.
 pub static ACCENTS: Setting<ChoiceKind<AccentedBeats>> =
     Setting::new(AccompanimentWords::ACCENTS, MSG_ACCENTS_LABEL, ChoiceKind::as_written());
-/// How it joins its notes; left out, as its player does.
+/// How it joins its notes; as written where left out.
 pub static NOTES: Setting<ChoiceKind<NoteLength>> =
-    Setting::optional(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written());
+    Setting::new(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written());
 /// The range it plays in; as written where left out.
 pub static RANGE: Setting<ChoiceKind<PlayingRange>> =
     Setting::new(generators::RANGE, MSG_RANGE_LABEL, ChoiceKind::as_written())
@@ -125,34 +118,9 @@ pub const TOUCH_SETTINGS: [SettingId; 7] = [
     RANGE.id(),
 ];
 
-/// Whether its player plays pitches.
-pub fn plays_pitches(musician: &GeneratorSettings) -> bool {
-    musician.get(&PLAYER).plays_pitches()
-}
-
 /// Whether it names a track whose tune it hears.
 fn names_a_tune(musician: &GeneratorSettings) -> bool {
     musician.own(&TUNE_FROM).is_some()
-}
-
-/// How it gives way to the tune: as set, else as its player does.
-pub fn gives_way(musician: &GeneratorSettings) -> GivingWay {
-    musician.own(&GIVES_WAY).unwrap_or_else(|| musician.get(&PLAYER).giving_way())
-}
-
-/// How it joins its notes: as set, else as its player does.
-pub fn note_length(musician: &GeneratorSettings) -> NoteLength {
-    musician.own(&NOTES).unwrap_or_else(|| musician.get(&PLAYER).note_length())
-}
-
-/// How its player gives way, which it plays where it leaves that out.
-fn players_giving_way(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
-    PlainValue::Text(musician.get(&PLAYER).giving_way().word().to_string())
-}
-
-/// How its player joins its notes, which it plays where it leaves that out.
-fn players_notes(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
-    PlainValue::Text(musician.get(&PLAYER).note_length().word().to_string())
 }
 
 /// One kind of section as a Musician names it: whether it plays there, and how.
@@ -225,26 +193,28 @@ pub fn set_section(
     musician.set(&BY_SECTION, (!sections.is_empty()).then_some(Data::Map(sections)))
 }
 
-/// A Musician's settings in its file's order; its page showing its player, then its touch, its tracks and range only
-/// where they apply, then its sections.
+/// Whether it plays pitches where it stands, as it does but on a drum track.
+fn plays_pitches(_: &GeneratorSettings, stands: &GeneratorSettingsContext) -> bool {
+    !stands.track_type.is_drum()
+}
+
+/// A Musician's settings in its file's order; its page showing what it hears and how busy it plays, then its touch, its
+/// tracks and range only where they apply, then its sections.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
-    let player = vec![PLAYER.id(), CHORDS_FROM.id(), TUNE_FROM.id(), ACTIVITY.id()];
+    let player = vec![CHORDS_FROM.id(), TUNE_FROM.id(), ACTIVITY.id()];
     let touch =
         vec![LOUDNESS.id(), LOOSENESS.id(), GIVES_WAY.id(), ACCENTS.id(), NOTES.id(), RANGE.id()];
     ObjectLayout::filed(vec![
         enabled_entry(),
-        ObjectSetting::of(&PLAYER),
-        followed_track_entry(&CHORDS_FROM).when(plays_pitches),
+        followed_track_entry(&CHORDS_FROM).when_in(plays_pitches),
         followed_track_entry(&TUNE_FROM),
         ObjectSetting::of(&ACTIVITY),
         ObjectSetting::of(&LOUDNESS),
         ObjectSetting::of(&LOOSENESS),
-        ObjectSetting::of(&GIVES_WAY)
-            .when(names_a_tune)
-            .inherited_from(InheritedFrom::Instrument, players_giving_way),
+        ObjectSetting::of(&GIVES_WAY).when(names_a_tune),
         ObjectSetting::of(&ACCENTS),
-        ObjectSetting::of(&NOTES).inherited_from(InheritedFrom::Instrument, players_notes),
-        ObjectSetting::of(&RANGE).when(plays_pitches),
+        ObjectSetting::of(&NOTES),
+        ObjectSetting::of(&RANGE).when_in(plays_pitches),
         ObjectSetting::of(&BY_SECTION),
     ])
     .tab(tabs::MUSICIAN, vec![(Some(MSG_PLAYER_HEADING), player), (Some(MSG_TOUCH_HEADING), touch)])

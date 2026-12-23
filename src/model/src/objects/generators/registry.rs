@@ -29,6 +29,8 @@ pub struct GeneratorEntry {
     pub changed_word: &'static str,
     /// Its settings in its file's order and where its page places them.
     pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext>,
+    /// The settings it had in earlier versions and has no more, by their keys, which a file holding one is refused for.
+    pub(crate) removed_settings: &'static [&'static str],
     /// The table its tab shows under its columns, where it declares one, such as a Musician's sections.
     pub(crate) table: Option<GeneratorTable>,
 }
@@ -44,6 +46,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: arp::MSG_LABEL,
         changed_word: arp::MSG_CHANGED_WORD,
         layout: arp::layout,
+        removed_settings: &[],
         table: None,
     },
     GeneratorEntry {
@@ -53,6 +56,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: chords::MSG_LABEL,
         changed_word: chords::MSG_CHANGED_WORD,
         layout: chords::layout,
+        removed_settings: &[],
         table: None,
     },
     GeneratorEntry {
@@ -62,6 +66,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: accompaniment::MSG_LABEL,
         changed_word: accompaniment::MSG_CHANGED_WORD,
         layout: accompaniment::layout,
+        removed_settings: &[],
         table: None,
     },
     GeneratorEntry {
@@ -71,6 +76,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: hocket::MSG_LABEL,
         changed_word: hocket::MSG_CHANGED_WORD,
         layout: hocket::layout,
+        removed_settings: &[],
         table: None,
     },
     GeneratorEntry {
@@ -80,6 +86,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: musician::MSG_LABEL,
         changed_word: musician::MSG_CHANGED_WORD,
         layout: musician::layout,
+        removed_settings: musician::REMOVED_SETTINGS,
         table: Some(musician_table),
     },
     GeneratorEntry {
@@ -89,6 +96,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: phrasing::MSG_LABEL,
         changed_word: phrasing::MSG_CHANGED_WORD,
         layout: phrasing::layout,
+        removed_settings: &[],
         table: None,
     },
     GeneratorEntry {
@@ -98,6 +106,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: shapes::MSG_LABEL,
         changed_word: shapes::MSG_CHANGED_WORD,
         layout: shapes::layout,
+        removed_settings: &[],
         table: None,
     },
     GeneratorEntry {
@@ -107,6 +116,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: timing::MSG_LABEL,
         changed_word: timing::MSG_CHANGED_WORD,
         layout: timing::layout,
+        removed_settings: &[],
         table: None,
     },
 ];

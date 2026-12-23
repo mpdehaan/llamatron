@@ -12,7 +12,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
-use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
+use llamatron_model::objects::clip::GENERATORS;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, SPREAD, STYLE};
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN,
@@ -29,6 +29,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
 
+use crate::scenarios::played_once;
 use crate::{test_names, track_id};
 
 /// The track that plays the chords, and the track whose clip plays through the Accompaniment.
@@ -191,13 +192,6 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
 /// The scenario's song.
 fn the_song(set: &mut Setlist) -> &mut Song {
     set.song_mut(spec::SONG).expect("the scenario's song")
-}
-
-/// A clip playing a pattern once.
-fn played_once(pattern: &str) -> ClipSlot {
-    let mut clip = ClipSlot::playing(pattern).expect("a clip plays a pattern");
-    clip.set_repeat(Some(1)).expect("played once");
-    clip
 }
 
 /// A built-in generator's settings switched on, as a track or a clip holds them.

@@ -11,7 +11,7 @@ patterns:
 
 generators:
   - { name: shapes, kind: shapes, density_start: 10, density_over: 1/64 }
-  - { name: musician, kind: musician, instrument: bassist, by_section: { verse: { played: hits } } }
+  - { name: musician, kind: musician, by_section: { verse: { played: hits } } }
   - { name: phrasing, kind: phrasing }
   - { name: timing, kind: timing }
 

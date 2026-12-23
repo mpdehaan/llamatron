@@ -12,7 +12,6 @@ use crate::editing::plain::PlainValue;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InheritedFrom {
     Pattern,
-    Instrument,
     Scene,
     Song,
     Set,
@@ -35,7 +34,6 @@ impl InheritedFrom {
             InheritedFrom::Energy => marks::MSG_FROM_ENERGY_SHOWN,
             InheritedFrom::Type => marks::MSG_FROM_TYPE_SHOWN,
             InheritedFrom::Pattern => marks::MSG_FROM_PATTERN_SHOWN,
-            InheritedFrom::Instrument => marks::MSG_FROM_INSTRUMENT_SHOWN,
             InheritedFrom::Scene => marks::MSG_FROM_SCENE_SHOWN,
             InheritedFrom::Song => marks::MSG_FROM_SONG_VALUE_SHOWN,
             InheritedFrom::Set => marks::MSG_FROM_SET_SHOWN,
