@@ -12,7 +12,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 **MUST**
 - Before a run, the coordinator MUST read the queue, `../llamatron_designs/QUEUE.md`, from its newest entries back.
 - The coordinator MUST treat the three lanes as one pool, none with a subject of its own, and give each lane that comes free the next item of the queue that touches none of another running lane's files.
-- An item in the queue is approved: the coordinator MUST start it without asking, and ask the user only where the queue and the designs do not say enough. A question holds up only its own item.
+- An item in the queue is approved unless it is marked as a question or as a scan's finding. The coordinator MUST start an approved item without asking. The coordinator MUST NOT start an item marked as a question or a finding until the user has answered it. Where the queue and the designs do not say enough, the coordinator MUST ask the user, and go on with the other items.
 - The coordinator MUST give all code work to runs: writing and changing code, testing, committing, landing, joining finished changes, and finding why a check or a landing failed. Work that comes while every lane is busy waits in the queue.
 - The coordinator MUST do only what the conversation needs: answer the user, read what an answer needs, write the queue, the ideas files and the designs, start runs and take in their hand-backs, and commit the rule changes the user agreed to.
 - The coordinator MUST make a lane's worktree the first time with `git worktree add -b {lane} scratch/worktrees/{lane} main`.

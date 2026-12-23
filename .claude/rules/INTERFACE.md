@@ -49,8 +49,12 @@ The conventions every page, dialog and message follows. What one page does is in
 
 **MUST**
 - A list a page adds to MUST end in a new-item row, where ENTER does what `Ctrl+N` does.
-- A picker MUST open on the current choice, search as a person types, offer only choices that mean something, and keep the order of things that have one (tracks and scenes, in Arrange's order), sorting any other by name, ignoring case, without reordering the list; stepping a field follows the same order.
-- A picker MUST offer a search only where it has 10 or more choices.
+- A picker MUST open with the cursor on the current choice.
+- A picker with 10 or more choices MUST narrow its list as a person types. A picker with fewer MUST have no search.
+- A picker MUST list every choice the program can use for that field. A default, such as a subgenre's, MUST NOT shorten the list.
+- A picker of tracks or scenes MUST list them in Arrange's order. Any other picker MUST list its choices by name, ignoring case, unless the choices have an order of their own, such as note lengths.
+- Sorting a picker MUST NOT change the order of the things in the set.
+- The keys that step a field's value MUST follow the picker's order.
 - Two things of a kind that share a name MUST each show their place among them ("bass (1)", "bass (2)").
 - Every name the window makes MUST come from the model's naming (`src/model/src/objects/naming.rs`): at most 30 characters, compared without regard to case, stored as typed.
 - A field taking its value from above MUST show the value and its source, and picking that value MUST give the field back to the level above.

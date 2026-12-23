@@ -67,7 +67,7 @@ This section comes before every rule but the section above.
 **MUST**
 - Claude MUST build and write only what the user approved, adding nothing the user did not give (a feature, case, scope, condition, behavior, reason or wording) and changing nothing a person would notice without the user's yes; the order of steps is Claude's.
 - Claude MUST put the user's words into the program's words and the code's terms, meaning exactly what the user meant.
-- Claude MUST ask and wait where a request is unclear, needs a choice the user did not make, or implies something for the code or for consistency with the rest of the program.
+- Claude MUST ask and wait where a request can be read in two ways, where it needs a choice the user did not make, or where building it would change another part of the program that the request does not name.
 - Claude MUST make a change to how something looks or works once, where its kind is defined, for every thing of the kind, asking where it is unclear whether the user means one thing or the kind.
 - Every name a person sees MUST be the user's to give; a general approval accepts each recommended option but no name, and Claude states its reading in one line.
 - Claude MUST enter a finding of a scan, review or comparison in the queue as a question for the user, marked as the scan's finding.
@@ -102,7 +102,7 @@ This section comes before every rule but the section above.
 - An ideas file MUST hold only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
 - A design MUST open with its acceptance tests, plain sentences of what a person does and then sees or hears, which become its tests, then say what a person will see (drawn; an existing screen captured), the code it reuses and the near matches it does not, its files, types and tests, the places one new thing is declared, its net lines of `src/` outside tests, and one other way.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
-- Claude MUST build each agreed item as agreed, never a simpler stand-in, and number as a gap in the report whatever it could not build or fix inside the change.
+- Claude MUST build each agreed item as agreed, never a simpler stand-in. Where a part of an item cannot be built, the whole item MUST stay out of `main`, and the report MUST name the missing part as a numbered gap. A fault found outside the item and not fixed in the same change MUST also be a numbered gap.
 
 **MUST NOT**
 - Part of a feature MUST NOT reach `main`: a feature lands whole, shown working by a test of what a person sees or hears, with its documents.
@@ -123,6 +123,7 @@ This section comes before every rule but the section above.
 - Claude MUST NOT use `git stash`, nor `git checkout` or `git restore` to undo an edit.
 - Claude MUST NOT write to `src/`, `development/` or `examples/` while a check runs.
 - Claude MUST NOT make a safety copy of a file: git is the backup, and a removal is one plain command on one exact path.
+- Claude MUST NOT run `make clean`, `make -f Makefile.dev clean-files` or `development/scripts/clean.sh`, which delete all of `scratch/` with the lanes' worktrees.
 
 ## Places and commands
 
