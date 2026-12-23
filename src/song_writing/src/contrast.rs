@@ -96,7 +96,6 @@ impl ContrastStrengths {
 /// How often a subgenre's songs with a chorus have a pre-chorus before it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreChorusShare {
-    Never,
     Rare,
     Sometimes,
     Often,
@@ -104,15 +103,10 @@ pub enum PreChorusShare {
 }
 
 /// The shares, rarest first, the chances' places in this order.
-const SHARES: [PreChorusShare; 5] = [
-    PreChorusShare::Never,
-    PreChorusShare::Rare,
-    PreChorusShare::Sometimes,
-    PreChorusShare::Often,
-    PreChorusShare::Usual,
-];
+const SHARES: [PreChorusShare; 4] =
+    [PreChorusShare::Rare, PreChorusShare::Sometimes, PreChorusShare::Often, PreChorusShare::Usual];
 /// The chance of a pre-chorus, by share (judgment).
-const PRE_CHORUS_CHANCES: [f64; 5] = [0.0, 0.15, 0.35, 0.6, 0.85];
+const PRE_CHORUS_CHANCES: [f64; 4] = [0.15, 0.35, 0.6, 0.85];
 
 impl PreChorusShare {
     /// The chance that a song whose drawn form has no pre-chorus is given one.

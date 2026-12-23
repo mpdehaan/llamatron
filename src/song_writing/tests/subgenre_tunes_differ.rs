@@ -16,6 +16,7 @@ use llamatron_song_writing::chorus_methods::twelve_bar::TwelveBarForm;
 use llamatron_song_writing::chorus_methods::MelodyMethod;
 use llamatron_song_writing::contrast::ContrastStrengths;
 use llamatron_song_writing::genres::SUBGENRES;
+use llamatron_song_writing::shares::WeightedChoices;
 use llamatron_song_writing::song_type::SongType;
 use llamatron_song_writing::subgenre::Subgenre;
 
@@ -82,12 +83,19 @@ struct TuneSettings {
     contrast: ContrastStrengths,
 }
 
+/// The values of a list, where a subgenre states it.
+fn values_of<T: Copy>(list: Option<&WeightedChoices<T>>) -> Vec<T> {
+    let entries = list.map_or(&[][..], WeightedChoices::entries);
+    entries.iter().map(|share| share.value).collect()
+}
+
 fn tune_settings(subgenre: &Subgenre) -> TuneSettings {
+    let presets = &subgenre.by_type;
     TuneSettings {
         song_types: subgenre.song_types.entries().iter().map(|share| share.value).collect(),
         writer: subgenre.melody_method,
-        structures: subgenre.chorus_structures.entries().iter().map(|share| share.value).collect(),
-        forms: subgenre.twelve_bar_forms.entries().iter().map(|share| share.value).collect(),
+        structures: values_of(presets.chorus.as_ref().map(|chorus| &chorus.structures)),
+        forms: values_of(presets.twelve_bar_forms.as_ref()),
         contrast: subgenre.contrast,
     }
 }

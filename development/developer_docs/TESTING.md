@@ -268,7 +268,9 @@ Three files in `src/tests/wizard/` ask every style the same questions, of
 the sixty songs and of sixty more of each type of song the style lists:
 
 - `style_parts.rs`: does each part of the style change a song? Each part is
-  said otherwise, and the songs are made again until one differs.
+  said otherwise, and the songs are made again until one differs. It also asks
+  sixty songs in a form of a person's own that has every kind of section, for
+  what a style says of a kind its own forms leave out.
 - `players_generators.rs`: does every part of a song play through its
   generator?
 - `traits.rs`: is every rhythm the style marks played at its level, and every

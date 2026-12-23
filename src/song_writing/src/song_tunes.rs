@@ -27,6 +27,7 @@ use crate::pre_chorus_tune::{
 };
 use crate::riff::{drawn_riff, Riff};
 use crate::song_type::SongType;
+use crate::subgenre::ChorusPresets;
 use crate::verse_tune::{written_verse_tune, VerseInputs, VerseTune};
 
 /// The choices, the form, the scale and the type the song's tunes and sections are written from.
@@ -58,24 +59,18 @@ impl TuneInputs<'_> {
     /// the pre-chorus is the song's departure.
     fn verse_structure(
         &self,
+        presets: &ChorusPresets,
         arrival: ChorusLeadIn,
         generator: &mut MersenneTwister,
     ) -> PhraseStructure {
         if let Some(structure) = self.choices.composition().own(&VERSE_STRUCTURE) {
             return structure;
         }
-        self.choices
-            .subgenre()
-            .verse_structures
-            .draw_among(
-                |structure| {
-                    arrival == ChorusLeadIn::FromTheVerse
-                        || *structure != PhraseStructure::VerseAabb
-                },
-                generator,
-            )
-            .copied()
-            .unwrap_or(PhraseStructure::VerseAbab)
+        let may_follow = |structure: &PhraseStructure| {
+            arrival == ChorusLeadIn::FromTheVerse || *structure != PhraseStructure::VerseAabb
+        };
+        let drawn = presets.verse_structures.draw_among(may_follow, generator);
+        drawn.copied().unwrap_or(PhraseStructure::VerseAbab)
     }
 
     /// The main tune set into a riff's gaps, unless the hook or the chorus was written by hand, which the wizard never
@@ -145,6 +140,7 @@ fn song_verse_tune(
 ) -> Option<VerseTune> {
     let chorus =
         chorus.filter(|tune| tune.part == SectionKind::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
+    let presets = song.choices.subgenre().by_type.chorus.as_ref()?;
     let composition = song.choices.composition();
     let arrival = arrival_of(song.form);
     let mut generator = draws.for_take(DrawSource::VerseTune, composition.take(TuneNode::Verse));
@@ -153,8 +149,8 @@ fn song_verse_tune(
     let frame = VerseInputs {
         writer: writer.as_ref(),
         chords: &chords,
-        structure: song.verse_structure(arrival, &mut generator),
-        verse_link: composition.own(&VERSE_LINK).unwrap_or(song.choices.subgenre().verse_link),
+        structure: song.verse_structure(presets, arrival, &mut generator),
+        verse_link: composition.own(&VERSE_LINK).unwrap_or(presets.verse_link),
         arrival,
         contrast: song.choices.contrast_strengths(),
     };
@@ -170,7 +166,7 @@ fn song_pre_chorus_tune(
     loops: &Loops,
     draws: &SeededPicks,
 ) -> Option<PreChorusTune> {
-    let style = song.choices.subgenre().pre_chorus_tune?;
+    let style = song.choices.subgenre().by_type.chorus.as_ref()?.pre_chorus_tune?;
     let (Some(verse), Some(chorus)) = (tunes.verse.as_ref(), tunes.chorus.as_ref()) else {
         return None;
     };

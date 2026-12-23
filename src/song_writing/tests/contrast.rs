@@ -10,7 +10,6 @@ use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, FUNK, FUNK_G
 use llamatron_music_theory::tune::{eighths, TuneNote};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::contrast::PreChorusShare;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::subgenre::Subgenre;
 
@@ -66,11 +65,11 @@ fn forms_have_a_pre_chorus(subgenre: &Subgenre) -> bool {
 }
 
 #[test]
-fn a_style_whose_pre_chorus_is_never_has_none() {
+fn a_style_whose_types_of_song_are_given_no_pre_chorus_has_none() {
     let never: Vec<&'static Subgenre> = SUBGENRES
         .iter()
         .copied()
-        .filter(|subgenre| subgenre.pre_chorus_share == PreChorusShare::Never)
+        .filter(|subgenre| subgenre.by_type.pre_chorus_share.is_none())
         .filter(|subgenre| !forms_have_a_pre_chorus(subgenre))
         .collect();
     for subgenre in never {

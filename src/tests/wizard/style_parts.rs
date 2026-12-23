@@ -9,7 +9,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
-use llamatron_song_writing::testing::{asked_songs, style_parts, AskedSong, StylePart};
+use llamatron_song_writing::testing::{
+    asked_songs, asked_with_every_section, style_parts, AskedSong, StylePart,
+};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 
 use super::known_faults::{assert_faults_are_known, StyleCheck};
@@ -33,9 +35,8 @@ fn is_heard(part: &StylePart, songs: &[(AskedSong, Setlist)]) -> bool {
 
 /// The parts of a style that change no song, one inside another that changes none left out.
 fn unheard_parts(style: &'static Subgenre) -> Vec<String> {
-    let asked = asked_songs(style);
-    let songs: Vec<(AskedSong, Setlist)> =
-        asked.into_iter().map(|song| (song, made(style, &song))).collect();
+    let asked = asked_songs(style).into_iter().chain(asked_with_every_section());
+    let songs: Vec<(AskedSong, Setlist)> = asked.map(|song| (song, made(style, &song))).collect();
     let mut unheard: Vec<StylePart> = Vec::new();
     for part in style_parts(style) {
         let is_inside_one = unheard.iter().any(|outer| part.is_inside(outer));

@@ -19,7 +19,6 @@ use llamatron_strings::song_wizard::{
 use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
-use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
@@ -36,7 +35,7 @@ use crate::pre_chorus_styles::VERSE_DEPARTURE;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
 use crate::song_type::SongType;
-use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
+use crate::subgenre::{ChordLoop, ChorusPresets, ScaleHarmony, Subgenre, TempoLimits, TypePresets};
 use crate::swing::Swing;
 use crate::traits::{
     bass, chords, cymbals, drum_feel, feel, fills, guitar, horns, keyboard, kick, percussion,
@@ -295,9 +294,6 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::EndsOnRefrain, 100.0)];
 
-/// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
-
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAbab, 100.0)];
@@ -309,24 +305,28 @@ pub(crate) static ORCHESTRAL_POP_PRESETS: Subgenre = Subgenre {
     keys: WeightedChoices::new(&PIANO_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
     song_types: WeightedChoices::new(&SONG_TYPES),
+    by_type: TypePresets {
+        chorus: Some(ChorusPresets {
+            structures: WeightedChoices::new(&CHORUS_STRUCTURES),
+            verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
+            verse_link: VerseLink::SharedRhythm,
+            pre_chorus_tune: Some(&VERSE_DEPARTURE),
+        }),
+        pre_chorus_share: Some(PreChorusShare::Sometimes),
+        refrain_structures: Some(WeightedChoices::new(&REFRAIN_STRUCTURES)),
+        twelve_bar_forms: None,
+    },
     melody_method: MelodyMethod::NoteByNote,
-    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
-    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
-    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
-    verse_link: VerseLink::SharedRhythm,
-    pre_chorus_tune: Some(&VERSE_DEPARTURE),
     contrast: ContrastStrengths {
         register: Strength::Medium,
         note_density: Strength::Low,
         sustained_notes: Strength::High,
         instrumentation: Strength::High,
     },
-    pre_chorus_share: PreChorusShare::Sometimes,
     grid: RhythmGrid::Eighths,
     key_change: LiftAllowed::HalfTheSongs,
     swing: Swing::Straight,
     solo: SoloStyle::Pop,
-    twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {

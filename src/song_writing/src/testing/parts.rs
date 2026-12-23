@@ -23,12 +23,11 @@ use crate::form::Form;
 use crate::last_chorus::LiftAllowed;
 use crate::subgenre::Subgenre;
 
-const PRE_CHORUS_SHARES: [PreChorusShare; 5] = [
-    PreChorusShare::Never,
-    PreChorusShare::Rare,
-    PreChorusShare::Sometimes,
-    PreChorusShare::Often,
-    PreChorusShare::Usual,
+const PRE_CHORUS_SHARES: [Option<PreChorusShare>; 4] = [
+    Some(PreChorusShare::Rare),
+    Some(PreChorusShare::Sometimes),
+    Some(PreChorusShare::Often),
+    Some(PreChorusShare::Usual),
 ];
 const LIFTS: [LiftAllowed; 2] = [LiftAllowed::Never, LiftAllowed::HalfTheSongs];
 
@@ -56,8 +55,8 @@ fn add_frame(parts: &mut PartList) {
     let (slowest, fastest) = (beside(tempo.slowest), beside(tempo.fastest));
     parts.add_choice(path(&[TEMPO, SLOWEST]), &slowest, |style| &mut style.tempo.slowest);
     parts.add_choice(path(&[TEMPO, FASTEST]), &fastest, |style| &mut style.tempo.fastest);
-    parts.add_field_list(KEYS, |key: &&str| (*key).to_string(), |style| &mut style.keys);
-    parts.add_field_list(SONG_TYPES, word_of, |style| &mut style.song_types);
+    parts.add_field_list(KEYS, |key: &&str| (*key).to_string(), |style| Some(&mut style.keys));
+    parts.add_field_list(SONG_TYPES, word_of, |style| Some(&mut style.song_types));
     parts.add_choice(path(&[GRID]), ClosedSet::ALL, |style| &mut style.grid);
     parts.add_choice(path(&[SWING]), ClosedSet::ALL, |style| &mut style.swing);
     parts.add_choice(path(&[KEY_CHANGE]), &LIFTS, |style| &mut style.key_change);
@@ -65,10 +64,12 @@ fn add_frame(parts: &mut PartList) {
 
 /// The forms, how often a pre-chorus is added and the energy curves.
 fn add_shape(parts: &mut PartList) {
-    let share = path(&[PRE_CHORUS_SHARE]);
-    parts.add_choice(share, &PRE_CHORUS_SHARES, |style| &mut style.pre_chorus_share);
-    parts.add_field_list(ENERGY_CURVES, word_of, |style| &mut style.energy_curves);
-    parts.add_field_list(FORMS, form_name, |style| &mut style.forms);
+    if parts.style.by_type.pre_chorus_share.is_some() {
+        let share = path(&[PRE_CHORUS_SHARE]);
+        parts.add_choice(share, &PRE_CHORUS_SHARES, |style| &mut style.by_type.pre_chorus_share);
+    }
+    parts.add_field_list(ENERGY_CURVES, word_of, |style| Some(&mut style.energy_curves));
+    parts.add_field_list(FORMS, form_name, |style| Some(&mut style.forms));
 }
 
 /// A form by its sections and their bars.

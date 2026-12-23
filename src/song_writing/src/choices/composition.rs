@@ -146,7 +146,8 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for Composition {
 }
 
 fn subgenre_verse_link(_: &Composition, at: &WizardChoicesContext<'_>) -> PlainValue {
-    VERSE_LINK.kind().to_plain(&at.chart.subgenre.verse_link)
+    let chorus = at.chart.subgenre.by_type.chorus.as_ref();
+    chorus.map_or(PlainValue::Nothing, |chorus| VERSE_LINK.kind().to_plain(&chorus.verse_link))
 }
 
 fn subgenre_melody_method(_: &Composition, at: &WizardChoicesContext<'_>) -> PlainValue {

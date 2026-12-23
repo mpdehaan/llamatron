@@ -20,7 +20,7 @@ use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
-use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
+use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
@@ -30,13 +30,12 @@ use crate::last_chorus::LiftAllowed;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
 use crate::song_type::SongType;
-use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits, TypePresets};
 use crate::swing::Swing;
 use crate::traits::{
     bass, chords, cymbals, drum_feel, feel, fills, guitar, keyboard, kick, percussion, scale,
     second_lines, snare, solos, tune, Trait,
 };
-use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const OVERDRIVEN_GUITAR: i64 = 30;
@@ -244,9 +243,6 @@ static TRAITS: [&Trait; 7] = [
 static SONG_TYPES: [Weighted<SongType>; 2] =
     [share(SongType::TwelveBar, 60.0), share(SongType::VerseAndRefrain, 40.0)];
 
-/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructure::Aaba, 100.0)];
-
 /// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
 static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::EndsOnRefrain, 100.0)];
@@ -255,10 +251,6 @@ static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::SungLines, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
 
-/// The structures of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
-    [share(PhraseStructure::VerseAbab, 100.0)];
-
 pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ROCK_AND_ROLL,
@@ -266,24 +258,23 @@ pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     keys: WeightedChoices::new(&GUITAR_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
     song_types: WeightedChoices::new(&SONG_TYPES),
+    by_type: TypePresets {
+        chorus: None,
+        pre_chorus_share: None,
+        refrain_structures: Some(WeightedChoices::new(&REFRAIN_STRUCTURES)),
+        twelve_bar_forms: Some(WeightedChoices::new(&TWELVE_BAR_FORMS)),
+    },
     melody_method: MelodyMethod::PhraseBased,
-    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
-    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
-    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
-    verse_link: VerseLink::SimplifiedHook,
-    pre_chorus_tune: None,
     contrast: ContrastStrengths {
         register: Strength::None,
         note_density: Strength::None,
         sustained_notes: Strength::None,
         instrumentation: Strength::Low,
     },
-    pre_chorus_share: PreChorusShare::Never,
     grid: RhythmGrid::Sixteenths,
     key_change: LiftAllowed::Never,
     swing: Swing::Eighths(56),
     solo: SoloStyle::Rock,
-    twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {

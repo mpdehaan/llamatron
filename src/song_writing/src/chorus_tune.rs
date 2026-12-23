@@ -29,7 +29,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::Strength;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::riff::Riff;
-use crate::song_type::SongType;
+use crate::song_type::{PresetGroup, SongType};
 use crate::subgenre::{Subgenre, TICKS_IN_A_BAR};
 
 /// The bars of the chorus tune as written: four lines of two bars.
@@ -78,11 +78,12 @@ pub(crate) struct MainTuneInputs<'a> {
 /// The part a song's main tune is laid over: the chorus where it has one, is a twelve-bar, or is a groove whose chant is
 /// its chorus; the verse where it has a refrain.
 pub(crate) fn main_tune_part(song_type: SongType) -> Option<SectionKind> {
-    let chorus_types = [SongType::TwelveBar, SongType::GrooveAndChant];
-    if song_type.has_chorus() || chorus_types.contains(&song_type) {
-        return Some(SectionKind::Chorus);
+    if song_type.has_refrain() {
+        return Some(SectionKind::Verse);
     }
-    song_type.has_refrain().then_some(SectionKind::Verse)
+    let has_chorus_tune =
+        song_type.reads(PresetGroup::Chorus) || song_type.reads(PresetGroup::TwelveBar);
+    has_chorus_tune.then_some(SectionKind::Chorus)
 }
 
 /// The bars of a song's main tune as written: twelve for a twelve-bar, eight otherwise.
@@ -108,7 +109,7 @@ pub(crate) fn written_chorus_tune(
     if frame.song_type == SongType::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
-    let structure = structure_of(frame, part, &mut generator);
+    let structure = structure_of(frame, part, &mut generator)?;
     let request = ChorusInputs::new(frame.chords, writer.as_ref(), structure)
         .with_sustained_notes(frame.sustained_notes);
     let hook = match composition.by_hand(TuneNode::Hook) {
@@ -166,7 +167,7 @@ fn twelve_bar_main_tune(
     let request = TwelveBarInputs {
         writer,
         chords: frame.chords,
-        form: *frame.subgenre.twelve_bar_forms.draw(generator),
+        form: *frame.subgenre.by_type.twelve_bar_forms.as_ref()?.draw(generator),
     };
     let tune = twelve_bar_tune(&request, generator);
     Some(ChorusTune {
@@ -181,30 +182,31 @@ fn twelve_bar_main_tune(
 }
 
 /// The main tune's structure: a verse's drawn from the subgenre's refrain structures; a chorus's from its chorus
-/// structures, the arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those.
+/// structures, the arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those;
+/// None where the subgenre writes no such tune.
 fn structure_of(
     frame: &MainTuneInputs<'_>,
     part: SectionKind,
     generator: &mut MersenneTwister,
-) -> PhraseStructure {
+) -> Option<PhraseStructure> {
     let chosen = match part {
         SectionKind::Verse => frame.composition.own(&VERSE_STRUCTURE),
         _ => frame.composition.own(&CHORUS_STRUCTURE),
     };
-    if let Some(structure) = chosen {
-        return structure;
+    if chosen.is_some() {
+        return chosen;
     }
+    let presets = &frame.subgenre.by_type;
     if part == SectionKind::Verse {
-        return *frame.subgenre.refrain_structures.draw(generator);
+        return presets.refrain_structures.as_ref().map(|structures| *structures.draw(generator));
     }
-    let structures = &frame.subgenre.chorus_structures;
+    let structures = &presets.chorus.as_ref()?.structures;
     if frame.arrival == ChorusLeadIn::FromTheVerse {
-        return *structures.draw(generator);
+        return Some(*structures.draw(generator));
     }
-    structures
-        .draw_among(|structure| ARRIVING_STRUCTURES.contains(structure), generator)
-        .copied()
-        .unwrap_or(PhraseStructure::Aaaa)
+    let arriving = |structure: &PhraseStructure| ARRIVING_STRUCTURES.contains(structure);
+    let drawn = structures.draw_among(arriving, generator);
+    Some(drawn.copied().unwrap_or(PhraseStructure::Aaaa))
 }
 
 /// One line of the tune, its notes placed from the line's start.

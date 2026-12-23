@@ -21,9 +21,8 @@ use llamatron_strings::song_wizard::{
 use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
-use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
-use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
+use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
@@ -38,7 +37,7 @@ use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
 use crate::song_type::SongType;
-use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
+use crate::subgenre::{ChordLoop, ChorusPresets, ScaleHarmony, Subgenre, TempoLimits, TypePresets};
 use crate::swing::Swing;
 use crate::traits::{
     bass, chords, cymbals, drum_feel, feel, fills, guitar, horns, keyboard, kick, percussion,
@@ -313,13 +312,6 @@ static SONG_TYPES: [Weighted<SongType>; 1] = [share(SongType::GrooveAndChant, 10
 /// The structures of the style's choruses, with shares (judgment, from the subgenre research).
 static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructure::Chant, 100.0)];
 
-/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 2] =
-    [share(PhraseStructure::AlternatingRefrain, 60.0), share(PhraseStructure::EndsOnRefrain, 40.0)];
-
-/// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
-
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAaaaVariedEnding, 100.0)];
@@ -331,24 +323,28 @@ pub(crate) static FUNK_PRESETS: Subgenre = Subgenre {
     keys: WeightedChoices::new(&GUITAR_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
     song_types: WeightedChoices::new(&SONG_TYPES),
+    by_type: TypePresets {
+        chorus: Some(ChorusPresets {
+            structures: WeightedChoices::new(&CHORUS_STRUCTURES),
+            verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
+            verse_link: VerseLink::SimplifiedHook,
+            pre_chorus_tune: Some(&FUNK_AND_SOUL),
+        }),
+        pre_chorus_share: None,
+        refrain_structures: None,
+        twelve_bar_forms: None,
+    },
     melody_method: MelodyMethod::PhraseBased,
-    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
-    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
-    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
-    verse_link: VerseLink::SimplifiedHook,
-    pre_chorus_tune: Some(&FUNK_AND_SOUL),
     contrast: ContrastStrengths {
         register: Strength::None,
         note_density: Strength::Low,
         sustained_notes: Strength::None,
         instrumentation: Strength::Low,
     },
-    pre_chorus_share: PreChorusShare::Never,
     grid: RhythmGrid::Sixteenths,
     key_change: LiftAllowed::Never,
     swing: Swing::Sixteenths(54),
     solo: SoloStyle::Soul,
-    twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
     riff: Some(RiffStyle { role: PlayerRole::Bass, kind: RiffKind::BassGroove }),
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {

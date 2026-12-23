@@ -140,18 +140,29 @@ impl PartList {
         }
     }
 
-    /// Adds a list that is a field of the subgenre.
+    /// Adds a list that is a field of the subgenre, where the subgenre states it.
     pub(super) fn add_field_list<T: Clone + PartialEq + Send + Sync + 'static>(
         &mut self,
         field_name: &str,
         name: fn(&T) -> String,
-        field: fn(&mut Subgenre) -> &mut WeightedChoices<T>,
+        field: fn(&mut Subgenre) -> Option<&mut WeightedChoices<T>>,
     ) {
-        let entries_of = |style: &Subgenre| field(&mut style.clone()).entries();
-        let elsewhere = SUBGENRES.iter().map(|style| entries_of(style)).collect();
-        let list = ListPart { entries: entries_of(self.style), elsewhere, name };
+        let entries_of =
+            |style: &Subgenre| field(&mut style.clone()).map(|stated| stated.entries());
+        let Some(entries) = entries_of(self.style) else {
+            return;
+        };
+        let elsewhere = SUBGENRES.iter().filter_map(|style| entries_of(style)).collect();
+        let list = ListPart { entries, elsewhere, name };
         self.add_list(&path(&[field_name]), &list, move |style, entries| {
-            *field(style) = WeightedChoices::new(entries);
+            restate(field(style), entries);
         });
+    }
+}
+
+/// Puts other entries in a list a subgenre states; one it does not state stays unstated.
+fn restate<T>(stated: Option<&mut WeightedChoices<T>>, entries: &'static [Weighted<T>]) {
+    if let Some(stated) = stated {
+        *stated = WeightedChoices::new(entries);
     }
 }

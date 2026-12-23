@@ -19,10 +19,9 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
-use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
-use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
+use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
@@ -32,17 +31,15 @@ use crate::genres::soul_funk::{
 };
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
-use crate::pre_chorus_styles::FUNK_AND_SOUL;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
 use crate::song_type::SongType;
-use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits, TypePresets};
 use crate::swing::Swing;
 use crate::traits::{
     bass, chords, cymbals, drum_feel, feel, fills, guitar, horns, keyboard, kick, percussion,
     riffs, second_lines, snare, solos, tune, Trait,
 };
-use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const PIANO: i64 = 1;
@@ -261,20 +258,9 @@ static TRAITS: [&Trait; 13] = [
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
 static SONG_TYPES: [Weighted<SongType>; 1] = [share(SongType::TwelveBar, 100.0)];
 
-/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructure::Aaba, 100.0)];
-
-/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
-    [share(PhraseStructure::EndsOnRefrain, 100.0)];
-
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::StopTimeRefrain, 60.0), share(TwelveBarForm::SungLines, 40.0)];
-
-/// The structures of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
-    [share(PhraseStructure::VerseAbab, 100.0)];
 
 pub(crate) static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
@@ -283,24 +269,23 @@ pub(crate) static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     keys: WeightedChoices::new(&PIANO_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
     song_types: WeightedChoices::new(&SONG_TYPES),
+    by_type: TypePresets {
+        chorus: None,
+        pre_chorus_share: None,
+        refrain_structures: None,
+        twelve_bar_forms: Some(WeightedChoices::new(&TWELVE_BAR_FORMS)),
+    },
     melody_method: MelodyMethod::PhraseBased,
-    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
-    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
-    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
-    verse_link: VerseLink::SimplifiedHook,
-    pre_chorus_tune: Some(&FUNK_AND_SOUL),
     contrast: ContrastStrengths {
         register: Strength::None,
         note_density: Strength::None,
         sustained_notes: Strength::None,
         instrumentation: Strength::Low,
     },
-    pre_chorus_share: PreChorusShare::Never,
     grid: RhythmGrid::Eighths,
     key_change: LiftAllowed::Never,
     swing: Swing::Eighths(58),
     solo: SoloStyle::Soul,
-    twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {

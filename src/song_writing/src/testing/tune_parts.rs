@@ -11,12 +11,14 @@ use super::constants::{
     PRE_CHORUS_TUNE, REFRAIN_STRUCTURES, REGISTER, RIFF, RIFF_KIND, RIFF_PLAYER, SOLO,
     SUSTAINED_NOTES, TWELVE_BAR_FORMS, VERSE_STRUCTURES,
 };
-use super::part_list::{change, path, word_of, PartList};
+use super::part_list::{change, path, word_of, Change, PartList};
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::genres::SUBGENRES;
 use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::solo::SoloStyle;
+use crate::subgenre::ChorusPresets;
+use crate::verse_tune::VerseLink;
 
 const SOLO_STYLES: [SoloStyle; 5] =
     [SoloStyle::Rock, SoloStyle::Blues, SoloStyle::Pop, SoloStyle::Ballad, SoloStyle::Soul];
@@ -35,14 +37,17 @@ const STRENGTHS: [(&str, ContrastStrength); 4] = [
 pub(super) fn add_tunes(parts: &mut PartList) {
     let method = path(&[MELODY_METHOD]);
     parts.add_choice(method, ClosedSet::ALL, |style| &mut style.melody_method);
-    parts.add_field_list(CHORUS_STRUCTURES, word_of, |style| &mut style.chorus_structures);
-    parts.add_field_list(REFRAIN_STRUCTURES, word_of, |style| &mut style.refrain_structures);
-    parts.add_field_list(VERSE_STRUCTURES, word_of, |style| &mut style.verse_structures);
+    parts.add_field_list(REFRAIN_STRUCTURES, word_of, |style| {
+        style.by_type.refrain_structures.as_mut()
+    });
     let form_name = |form: &_| format!("{form:?}");
-    parts.add_field_list(TWELVE_BAR_FORMS, form_name, |style| &mut style.twelve_bar_forms);
-    parts.add_choice(path(&[LINK_TO_VERSE]), ClosedSet::ALL, |style| &mut style.verse_link);
+    parts.add_field_list(TWELVE_BAR_FORMS, form_name, |style| {
+        style.by_type.twelve_bar_forms.as_mut()
+    });
     parts.add_choice(path(&[SOLO]), &SOLO_STYLES, |style| &mut style.solo);
-    add_pre_chorus_tune(parts);
+    if let Some(chorus) = &parts.style.by_type.chorus {
+        add_chorus(parts, chorus);
+    }
     add_riff(parts);
     for (name, strength) in STRENGTHS {
         let part = path(&[CONTRAST, name]);
@@ -59,12 +64,31 @@ fn is_the_same_tune(one: PreChorusTune, other: PreChorusTune) -> bool {
     }
 }
 
-/// How the tune of a pre-chorus is written, as other subgenres have it.
-fn add_pre_chorus_tune(parts: &mut PartList) {
-    let own = parts.style.pre_chorus_tune;
-    let tunes = SUBGENRES.iter().map(|other| other.pre_chorus_tune);
-    let others = tunes.filter(|other| !is_the_same_tune(*other, own));
-    let changes = others.map(|tune| change(move |style| style.pre_chorus_tune = tune));
+/// What a subgenre could say otherwise of its choruses.
+fn change_chorus(changed: impl Fn(&mut ChorusPresets) + Send + Sync + 'static) -> Change {
+    change(move |style| {
+        if let Some(chorus) = &mut style.by_type.chorus {
+            changed(chorus);
+        }
+    })
+}
+
+/// The structures of the choruses and their verses, the link between the two, and how the tune of a pre-chorus is
+/// written, as other subgenres have it.
+fn add_chorus(parts: &mut PartList, own: &ChorusPresets) {
+    parts.add_field_list(CHORUS_STRUCTURES, word_of, |style| {
+        style.by_type.chorus.as_mut().map(|chorus| &mut chorus.structures)
+    });
+    parts.add_field_list(VERSE_STRUCTURES, word_of, |style| {
+        style.by_type.chorus.as_mut().map(|chorus| &mut chorus.verse_structures)
+    });
+    let links = VerseLink::ALL.iter().copied().filter(|link| *link != own.verse_link);
+    let links = links.map(|link| change_chorus(move |chorus| chorus.verse_link = link));
+    parts.add(path(&[LINK_TO_VERSE]), links.collect());
+    let choruses = SUBGENRES.iter().filter_map(|other| other.by_type.chorus.as_ref());
+    let tunes = choruses.map(|chorus| chorus.pre_chorus_tune);
+    let others = tunes.filter(|other| !is_the_same_tune(*other, own.pre_chorus_tune));
+    let changes = others.map(|tune| change_chorus(move |chorus| chorus.pre_chorus_tune = tune));
     parts.add(path(&[PRE_CHORUS_TUNE]), changes.collect());
 }
 

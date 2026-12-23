@@ -40,7 +40,7 @@ use crate::returns::{VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
 use crate::solo::SoloInputs;
 use crate::song_tunes::{song_tunes, TuneInputs};
-use crate::song_type::SongType;
+use crate::song_type::{PresetGroup, SongType};
 use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
 use crate::swing::Swing;
 use crate::traits::given::RhythmPlayer;
@@ -486,10 +486,13 @@ fn pre_choruses_given(
     draws: &SeededPicks,
 ) -> Vec<FormSection> {
     let has_one = drawn.iter().any(|each| each.part == SectionKind::PreChorus);
-    let may_have_one = song_type.has_chorus() && subgenre.pre_chorus_tune.is_some() && !has_one;
-    let drawn_one =
-        draws.from(DrawSource::PreChorusChance).random() < subgenre.pre_chorus_share.chance();
-    if may_have_one && drawn_one {
+    let presets = &subgenre.by_type;
+    let writes_one = presets.chorus.as_ref().is_some_and(|chorus| chorus.pre_chorus_tune.is_some());
+    let may_have_one = song_type.reads(PresetGroup::PreChorusShare) && writes_one && !has_one;
+    let is_drawn = presets
+        .pre_chorus_share
+        .is_some_and(|share| draws.from(DrawSource::PreChorusChance).random() < share.chance());
+    if may_have_one && is_drawn {
         return with_pre_choruses(drawn);
     }
     drawn.to_vec()

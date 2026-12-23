@@ -17,4 +17,4 @@ mod tune_parts;
 pub use self::part_list::StylePart;
 pub use self::parts::style_parts;
 pub use self::played::MadeFrom;
-pub use self::songs::{asked_songs, AskedSong};
+pub use self::songs::{asked_songs, asked_with_every_section, AskedSong};

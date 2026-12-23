@@ -10,8 +10,6 @@ PartHeard arena rock: energy curves, high-energy choruses | S6, job 3
 PartHeard arena rock: players, bass, state 1 | 9805b, job 3
 PartHeard arena rock: players, guitar, state 1 | 9805b, job 3
 PartHeard arena rock: players, lead, notes | 10661, the player's type says it
-PartHeard arena rock: refrain phrase structures | S13, job 2
-PartHeard arena rock: twelve-bar forms | S13, job 2
 PartHeard british invasion: drums, state 1 | 9805b, job 3
 PartHeard british invasion: drums, state 4, cymbals | 9805b, job 3
 PartHeard british invasion: drums, state 4, percussion | 9805b, job 3
@@ -25,16 +23,12 @@ PartHeard british invasion: players, lead, notes | 10661, the player's type says
 PartHeard british invasion: players, lead, state 1 | 9805b, job 3
 PartHeard british invasion: players, voices, levels its states start at | 10507, job 7
 PartHeard british invasion: players, voices, state 3 | 9805b, job 3
-PartHeard british invasion: twelve-bar forms | S13, job 2
 PartHeard disco: contrast, sustained notes | 9806, job 5
 PartHeard disco: drums, levels its states start at | 10506, job 3
 PartHeard disco: energy curves, extended breakdown | S6, job 3
-PartHeard disco: energy, solo | 10501, job 9
 PartHeard disco: players, guitar, state 1 | 9805b, job 3
 PartHeard disco: players, horns, gives way | 10661, the player's type says it
-PartHeard disco: refrain phrase structures | S13, job 2
 PartHeard disco: solo | 10501, job 9
-PartHeard disco: twelve-bar forms | S13, job 2
 PartHeard funk: contrast, note density | S9, job 5
 PartHeard funk: drums, state 1 | 9805b, job 3
 PartHeard funk: drums, state 2 | 9805b, job 3
@@ -46,10 +40,9 @@ PartHeard funk: energy, bridge | S6, job 3
 PartHeard funk: energy, ending | S6, job 3
 PartHeard funk: energy, intro | S6, job 3
 PartHeard funk: energy, peak | S6, job 3
-PartHeard funk: energy, pre-chorus | K, job 2
+PartHeard funk: energy, pre-chorus | S6, job 3
 PartHeard funk: energy, solo | S6, job 3
 PartHeard funk: energy, verse | S6, job 3
-PartHeard funk: harmony, major, pre-chorus | K, job 2
 PartHeard funk: players, bass, state 1 | 9805b, job 3
 PartHeard funk: players, bass, state 3 | 9805b, job 3
 PartHeard funk: players, bass, state 4 | 9805b, job 3
@@ -66,10 +59,6 @@ PartHeard funk: players, keys, state 4 | 9805b, job 3
 PartHeard funk: players, lead, notes | 10661, the player's type says it
 PartHeard funk: players, lead, state 1 | 9805b, job 3
 PartHeard funk: players, lead, state 2 | 9805b, job 3
-PartHeard funk: pre-chorus share | K, job 2
-PartHeard funk: pre-chorus tune | K, job 2
-PartHeard funk: refrain phrase structures | S13, job 2
-PartHeard funk: twelve-bar forms | S13, job 2
 PartHeard hard rock: contrast, note density | S9, job 5
 PartHeard hard rock: drums, state 1 | 9805b, job 3
 PartHeard hard rock: energy curves, strong opening | S6, job 3
@@ -79,21 +68,12 @@ PartHeard hard rock: players, guitar, state 1 | 9805b, job 3
 PartHeard hard rock: players, guitar, state 2 | 9805b, job 3
 PartHeard hard rock: players, guitar, state 4 | C37, job 5
 PartHeard hard rock: players, lead, state 1 | 9805b, job 3
-PartHeard hard rock: refrain phrase structures | S13, job 2
-PartHeard hard rock: twelve-bar forms | S13, job 2
-PartHeard jump blues: chorus phrase structures | S13, job 2
 PartHeard jump blues: contrast, note density | S9, job 5
 PartHeard jump blues: contrast, register | S9, job 5
 PartHeard jump blues: contrast, sustained notes | 9806, job 5
 PartHeard jump blues: drums, state 1 | 9805b, job 3
 PartHeard jump blues: drums, state 2 | 9805b, job 3
 PartHeard jump blues: energy curves, high-energy choruses | S6, job 3
-PartHeard jump blues: energy, bridge | K, job 2
-PartHeard jump blues: energy, pre-chorus | K, job 2
-PartHeard jump blues: energy, verse | K, job 2
-PartHeard jump blues: harmony, major, bridge | K, job 2
-PartHeard jump blues: harmony, major, pre-chorus | K, job 2
-PartHeard jump blues: link to verse | S13, job 2
 PartHeard jump blues: players, bass, state 1 | 9805b, job 3
 PartHeard jump blues: players, bass, state 2 | 9805b, job 3
 PartHeard jump blues: players, bass, state 4 | 9805b, job 3
@@ -101,11 +81,6 @@ PartHeard jump blues: players, horns, state 1 | 9805b, job 3
 PartHeard jump blues: players, horns, state 2 | 9805b, job 3
 PartHeard jump blues: players, lead, state 1 | 9805b, job 3
 PartHeard jump blues: players, lead, state 2 | 9805b, job 3
-PartHeard jump blues: pre-chorus share | K, job 2
-PartHeard jump blues: pre-chorus tune | K, job 2
-PartHeard jump blues: refrain phrase structures | S13, job 2
-PartHeard jump blues: verse phrase structures | S13, job 2
-PartHeard minor blues: chorus phrase structures | S13, job 2
 PartHeard minor blues: contrast, note density | S9, job 5
 PartHeard minor blues: contrast, register | S9, job 5
 PartHeard minor blues: contrast, sustained notes | 9806, job 5
@@ -114,25 +89,17 @@ PartHeard minor blues: drums, state 4, cymbals | 9805b, job 3
 PartHeard minor blues: drums, state 4, percussion | 9805b, job 3
 PartHeard minor blues: drums, state 4, snare | 9805b, job 3
 PartHeard minor blues: energy curves, swell and fade | S6, job 3
-PartHeard minor blues: energy, bridge | K, job 2
+PartHeard minor blues: energy, bridge | S6, job 3
 PartHeard minor blues: energy, chorus | S6, job 3
 PartHeard minor blues: energy, ending | S6, job 3
-PartHeard minor blues: energy, pre-chorus | K, job 2
+PartHeard minor blues: energy, pre-chorus | S6, job 3
 PartHeard minor blues: energy, solo | S6, job 3
-PartHeard minor blues: energy, verse | K, job 2
-PartHeard minor blues: harmony, minor, bridge | K, job 2
-PartHeard minor blues: harmony, minor, pre-chorus | K, job 2
-PartHeard minor blues: link to verse | S13, job 2
+PartHeard minor blues: energy, verse | S6, job 3
 PartHeard minor blues: players, bass, state 1 | 9805b, job 3
 PartHeard minor blues: players, bass, state 4 | 9805b, job 3
 PartHeard minor blues: players, lead, levels its states start at | 10507, job 7
 PartHeard minor blues: players, lead, notes | 10661, the player's type says it
 PartHeard minor blues: players, organ, state 1 | 9805b, job 3
-PartHeard minor blues: pre-chorus share | K, job 2
-PartHeard minor blues: pre-chorus tune | K, job 2
-PartHeard minor blues: refrain phrase structures | S13, job 2
-PartHeard minor blues: verse phrase structures | S13, job 2
-PartHeard new orleans: chorus phrase structures | S13, job 2
 PartHeard new orleans: contrast, note density | S9, job 5
 PartHeard new orleans: contrast, register | S9, job 5
 PartHeard new orleans: contrast, sustained notes | 9806, job 5
@@ -140,11 +107,6 @@ PartHeard new orleans: drums, state 1 | 9805b, job 3
 PartHeard new orleans: drums, state 4, percussion | 9805b, job 3
 PartHeard new orleans: drums, state 4, snare | 9805b, job 3
 PartHeard new orleans: energy curves, steady | S6, job 3
-PartHeard new orleans: energy, bridge | K, job 2
-PartHeard new orleans: energy, pre-chorus | K, job 2
-PartHeard new orleans: harmony, major, bridge | K, job 2
-PartHeard new orleans: harmony, major, pre-chorus | K, job 2
-PartHeard new orleans: link to verse | S13, job 2
 PartHeard new orleans: players, bass, state 1 | 9805b, job 3
 PartHeard new orleans: players, bass, state 4 | 9805b, job 3
 PartHeard new orleans: players, guitar, state 1 | 9805b, job 3
@@ -155,10 +117,6 @@ PartHeard new orleans: players, lead, notes | 10661, the player's type says it
 PartHeard new orleans: players, lead, state 1 | 9805b, job 3
 PartHeard new orleans: players, lead, state 2 | 9805b, job 3
 PartHeard new orleans: players, piano, state 1 | 9805b, job 3
-PartHeard new orleans: pre-chorus share | K, job 2
-PartHeard new orleans: pre-chorus tune | K, job 2
-PartHeard new orleans: refrain phrase structures | S13, job 2
-PartHeard new orleans: verse phrase structures | S13, job 2
 PartHeard new wave: drums, state 1 | 9805b, job 3
 PartHeard new wave: drums, state 4, cymbals | 9805b, job 3
 PartHeard new wave: drums, state 4, percussion | 9805b, job 3
@@ -172,8 +130,6 @@ PartHeard new wave: players, lead, notes | 10661, the player's type says it
 PartHeard new wave: players, lead, state 1 | 9805b, job 3
 PartHeard new wave: players, organ, levels its states start at | C59, job 5
 PartHeard new wave: players, organ, state 3 | C59, job 5
-PartHeard new wave: refrain phrase structures | S13, job 2
-PartHeard new wave: twelve-bar forms | S13, job 2
 PartHeard orchestral pop: contrast, sustained notes | 9806, job 5
 PartHeard orchestral pop: drums, state 1 | 9805b, job 3
 PartHeard orchestral pop: energy curves, gradual build | S6, job 3
@@ -181,27 +137,18 @@ PartHeard orchestral pop: players, bass, state 1 | 9805b, job 3
 PartHeard orchestral pop: players, guitar, state 1 | 9805b, job 3
 PartHeard orchestral pop: players, lead, notes | 10661, the player's type says it
 PartHeard orchestral pop: players, lead, state 1 | 9805b, job 3
-PartHeard orchestral pop: twelve-bar forms | S13, job 2
 PartHeard punk: drums, state 1 | 9805b, job 3
 PartHeard punk: energy curves, steady | S6, job 3
 PartHeard punk: energy, chorus | S6, job 3
-PartHeard punk: energy, solo | 10501, job 9
-PartHeard punk: players, bass, role | 10503, job 7
 PartHeard punk: players, bass, state 1 | 9805b, job 3
 PartHeard punk: players, guitar, state 1 | 9805b, job 3
-PartHeard punk: refrain phrase structures | S13, job 2
 PartHeard punk: solo | 10501, job 9
-PartHeard punk: twelve-bar forms | S13, job 2
-PartHeard rock and roll: chorus phrase structures | S13, job 2
 PartHeard rock and roll: contrast, note density | S9, job 5
 PartHeard rock and roll: contrast, register | S9, job 5
 PartHeard rock and roll: contrast, sustained notes | 9806, job 5
 PartHeard rock and roll: drums, state 1 | 9805b, job 3
 PartHeard rock and roll: drums, state 2 | 9805b, job 3
 PartHeard rock and roll: energy curves, steady | S6, job 3
-PartHeard rock and roll: energy, pre-chorus | K, job 2
-PartHeard rock and roll: harmony, major, pre-chorus | K, job 2
-PartHeard rock and roll: link to verse | S13, job 2
 PartHeard rock and roll: players, bass, state 1 | 9805b, job 3
 PartHeard rock and roll: players, bass, state 2 | 9805b, job 3
 PartHeard rock and roll: players, guitar, state 1 | 9805b, job 3
@@ -209,9 +156,6 @@ PartHeard rock and roll: players, guitar, state 2 | 9805b, job 3
 PartHeard rock and roll: players, lead, state 1 | 9805b, job 3
 PartHeard rock and roll: players, lead, state 2 | 9805b, job 3
 PartHeard rock and roll: players, piano, state 1 | 9805b, job 3
-PartHeard rock and roll: pre-chorus share | K, job 2
-PartHeard rock and roll: pre-chorus tune | K, job 2
-PartHeard rock and roll: verse phrase structures | S13, job 2
 PartHeard rock ballad: contrast, sustained notes | 9806, job 5
 PartHeard rock ballad: drums, levels its states start at | 10506, job 3
 PartHeard rock ballad: energy curves, stepped rise | S6, job 3
@@ -223,8 +167,6 @@ PartHeard rock ballad: energy, solo | S6, job 3
 PartHeard rock ballad: energy, verse | S6, job 3
 PartHeard rock ballad: players, bass, state 4 | 9805b, job 3
 PartHeard rock ballad: players, lead, notes | 10661, the player's type says it
-PartHeard rock ballad: refrain phrase structures | S13, job 2
-PartHeard rock ballad: twelve-bar forms | S13, job 2
 PartHeard sixties pop: contrast, sustained notes | 9806, job 5
 PartHeard sixties pop: drums, state 1 | 9805b, job 3
 PartHeard sixties pop: drums, state 4, cymbals | 9805b, job 3
@@ -236,8 +178,6 @@ PartHeard sixties pop: players, bass, state 4 | 9805b, job 3
 PartHeard sixties pop: players, guitar, state 1 | 9805b, job 3
 PartHeard sixties pop: players, guitar, state 4 | 9805b, job 3
 PartHeard sixties pop: players, lead, notes | 10661, the player's type says it
-PartHeard sixties pop: refrain phrase structures | S13, job 2
-PartHeard sixties pop: twelve-bar forms | S13, job 2
 PartHeard sixties soul: drums, state 1 | 9805b, job 3
 PartHeard sixties soul: energy curves, high-energy choruses | S6, job 3
 PartHeard sixties soul: players, bass, state 1 | 9805b, job 3
@@ -248,8 +188,6 @@ PartHeard sixties soul: players, horns, gives way | 10661, the player's type say
 PartHeard sixties soul: players, lead, notes | 10661, the player's type says it
 PartHeard sixties soul: players, lead, state 1 | 9805b, job 3
 PartHeard sixties soul: players, piano, state 1 | 9805b, job 3
-PartHeard sixties soul: twelve-bar forms | S13, job 2
-PartHeard slow blues: chorus phrase structures | S13, job 2
 PartHeard slow blues: contrast, note density | S9, job 5
 PartHeard slow blues: contrast, register | S9, job 5
 PartHeard slow blues: contrast, sustained notes | 9806, job 5
@@ -258,15 +196,12 @@ PartHeard slow blues: drums, state 4, cymbals | 9805b, job 3
 PartHeard slow blues: drums, state 4, percussion | 9805b, job 3
 PartHeard slow blues: drums, state 4, snare | 9805b, job 3
 PartHeard slow blues: energy curves, stepped rise | S6, job 3
-PartHeard slow blues: energy, bridge | K, job 2
+PartHeard slow blues: energy, bridge | S6, job 3
 PartHeard slow blues: energy, chorus | S6, job 3
 PartHeard slow blues: energy, ending | S6, job 3
-PartHeard slow blues: energy, pre-chorus | K, job 2
+PartHeard slow blues: energy, pre-chorus | S6, job 3
 PartHeard slow blues: energy, solo | S6, job 3
-PartHeard slow blues: energy, verse | K, job 2
-PartHeard slow blues: harmony, major, bridge | K, job 2
-PartHeard slow blues: harmony, major, pre-chorus | K, job 2
-PartHeard slow blues: link to verse | S13, job 2
+PartHeard slow blues: energy, verse | S6, job 3
 PartHeard slow blues: players, bass, state 1 | 9805b, job 3
 PartHeard slow blues: players, bass, state 4 | 9805b, job 3
 PartHeard slow blues: players, lead, levels its states start at | 10507, job 7
@@ -274,10 +209,6 @@ PartHeard slow blues: players, lead, notes | 10661, the player's type says it
 PartHeard slow blues: players, lead, state 1 | 9805b, job 3
 PartHeard slow blues: players, lead, state 3 | 10507, job 7
 PartHeard slow blues: players, piano, state 1 | 9805b, job 3
-PartHeard slow blues: pre-chorus share | K, job 2
-PartHeard slow blues: pre-chorus tune | K, job 2
-PartHeard slow blues: refrain phrase structures | S13, job 2
-PartHeard slow blues: verse phrase structures | S13, job 2
 PartHeard soul ballad: contrast, sustained notes | 9806, job 5
 PartHeard soul ballad: drums, levels its states start at | 10506, job 3
 PartHeard soul ballad: energy curves, stepped rise | S6, job 3
@@ -291,7 +222,6 @@ PartHeard soul ballad: players, bass, state 4 | 9805b, job 3
 PartHeard soul ballad: players, guitar, state 4 | 9805b, job 3
 PartHeard soul ballad: players, horns, gives way | 10661, the player's type says it
 PartHeard soul ballad: players, lead, notes | 10661, the player's type says it
-PartHeard soul ballad: twelve-bar forms | S13, job 2
 PlayedThroughGenerators arena rock: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: guitar last chord: not through guitar mode | 10500, job 7

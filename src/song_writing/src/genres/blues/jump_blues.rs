@@ -16,27 +16,24 @@ use llamatron_strings::song_wizard::{
 
 use crate::band::{MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
-use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
-use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
+use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
-use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWO_FIVE};
+use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, SONG_TYPES, TWO_FIVE};
 use crate::genres::keys::HORN_KEYS;
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
-use crate::song_type::SongType;
-use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits, TypePresets};
 use crate::swing::Swing;
 use crate::traits::{
     bass, chords, cymbals, drum_feel, feel, fills, guitar, horns, keyboard, kick, percussion,
     scale, second_lines, snare, solos, sound, tune, Trait,
 };
-use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const HORNS: i64 = 62;
@@ -199,23 +196,9 @@ static TRAITS: [&Trait; 16] = [
     &sound::CLEAN_GUITAR,
 ];
 
-/// The types of song the style's songs are, with shares (judgment, from the subgenre research).
-static SONG_TYPES: [Weighted<SongType>; 1] = [share(SongType::TwelveBar, 100.0)];
-
-/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructure::Aaba, 100.0)];
-
-/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
-    [share(PhraseStructure::EndsOnRefrain, 100.0)];
-
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::RiffChorus, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
-
-/// The structures of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
-    [share(PhraseStructure::VerseAbab, 100.0)];
 
 pub(crate) static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
@@ -224,24 +207,23 @@ pub(crate) static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     keys: WeightedChoices::new(&HORN_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
     song_types: WeightedChoices::new(&SONG_TYPES),
+    by_type: TypePresets {
+        chorus: None,
+        pre_chorus_share: None,
+        refrain_structures: None,
+        twelve_bar_forms: Some(WeightedChoices::new(&TWELVE_BAR_FORMS)),
+    },
     melody_method: MelodyMethod::PhraseBased,
-    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
-    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
-    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
-    verse_link: VerseLink::SimplifiedHook,
-    pre_chorus_tune: None,
     contrast: ContrastStrengths {
         register: Strength::None,
         note_density: Strength::None,
         sustained_notes: Strength::None,
         instrumentation: Strength::Low,
     },
-    pre_chorus_share: PreChorusShare::Never,
     grid: RhythmGrid::Triplets,
     key_change: LiftAllowed::Never,
     swing: Swing::Straight,
     solo: SoloStyle::Blues,
-    twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {

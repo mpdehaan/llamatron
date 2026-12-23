@@ -8,11 +8,14 @@
 //! never mix the flat side with iii, every form has a chorus, every drum state keeps time with accents, and no tune
 //! plays on a voice sound.
 
+use std::collections::BTreeSet;
+
 use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin, III};
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::energy::{LEAST_ENERGY, MOST_ENERGY};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::shares::WeightedChoices;
+use llamatron_song_writing::song_type::PresetGroup;
 use llamatron_song_writing::subgenre::{ChordLoop, ScaleHarmony};
 use llamatron_song_writing::touch::{Touch, TouchBar};
 
@@ -56,6 +59,17 @@ fn loop_lists(harmony: &ScaleHarmony) -> Vec<&WeightedChoices<ChordLoop>> {
 fn enters_in_order(enters: &[i64]) -> bool {
     let in_range = enters.iter().all(|energy| (LEAST_ENERGY..=MOST_ENERGY).contains(energy));
     in_range && enters.is_sorted()
+}
+
+#[test]
+fn every_subgenre_states_what_its_types_of_song_read_and_nothing_else() {
+    for presets in SUBGENRES {
+        let song_types = presets.song_types.entries().iter().map(|share| share.value);
+        let groups = song_types.flat_map(|song_type| song_type.preset_groups());
+        let read: BTreeSet<PresetGroup> = groups.copied().collect();
+        let stated: BTreeSet<PresetGroup> = presets.by_type.stated().into_iter().collect();
+        assert_eq!(stated, read, "{}", presets.name);
+    }
 }
 
 #[test]

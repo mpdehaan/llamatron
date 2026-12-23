@@ -53,14 +53,45 @@ impl ClosedSet for SongType {
     ];
 }
 
+/// A group of a style's presets that only some types of song read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PresetGroup {
+    /// The tunes of a chorus, and of the verse and the pre-chorus written against it.
+    Chorus,
+    /// How often a pre-chorus is added.
+    PreChorusShare,
+    /// The verse that carries a refrain.
+    Refrain,
+    /// The twelve-bar chorus.
+    TwelveBar,
+}
+
 impl SongType {
+    /// The groups a song of the type is written from, beside the presets every song reads.
+    pub fn preset_groups(self) -> &'static [PresetGroup] {
+        match self {
+            SongType::ContrastingVerseAndChorus | SongType::VerseAndChorusOneProgression => {
+                &[PresetGroup::Chorus, PresetGroup::PreChorusShare]
+            }
+            SongType::VerseAndRefrain => &[PresetGroup::Refrain],
+            SongType::TwelveBar => &[PresetGroup::TwelveBar],
+            SongType::GrooveAndChant => &[PresetGroup::Chorus],
+            SongType::BuildAndDrop | SongType::SteadyLayers | SongType::EvolvingLoops => &[],
+        }
+    }
+
+    /// Whether a song of the type is written from a group.
+    pub(crate) fn reads(self, group: PresetGroup) -> bool {
+        self.preset_groups().contains(&group)
+    }
+
     /// Whether the song's hook is a refrain at the end of its verse, with no chorus of its own.
     pub(crate) fn has_refrain(self) -> bool {
-        self == SongType::VerseAndRefrain
+        self.reads(PresetGroup::Refrain)
     }
 
     /// Whether the song has a chorus section of its own, apart from its verse.
     pub fn has_chorus(self) -> bool {
-        matches!(self, SongType::ContrastingVerseAndChorus | SongType::VerseAndChorusOneProgression)
+        self.reads(PresetGroup::PreChorusShare)
     }
 }

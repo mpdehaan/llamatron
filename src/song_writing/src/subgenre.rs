@@ -22,7 +22,7 @@ use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::RiffStyle;
 use crate::shares::WeightedChoices;
 use crate::solo::SoloStyle;
-use crate::song_type::SongType;
+use crate::song_type::{PresetGroup, SongType};
 use crate::swing::Swing;
 use crate::traits::Trait;
 use crate::verse_tune::VerseLink;
@@ -55,6 +55,44 @@ pub struct ScaleHarmony {
     pub(crate) approach: Numeral,
 }
 
+/// What a chorus's tune and those of the verse and the pre-chorus written against it are written from.
+#[derive(Clone)]
+pub struct ChorusPresets {
+    /// The phrase structures of the style's choruses, shared by how often each is used.
+    pub structures: WeightedChoices<PhraseStructure>,
+    /// The phrase structures of the style's verses, and the one link a verse has to the hook.
+    pub(crate) verse_structures: WeightedChoices<PhraseStructure>,
+    pub(crate) verse_link: VerseLink,
+    /// How the style writes a pre-chorus's tune, where its songs may have one.
+    pub(crate) pre_chorus_tune: Option<&'static PreChorusStyle>,
+}
+
+/// The presets that only some types of song read, each group stated by a style with songs of a type that reads it, and
+/// by no other.
+#[derive(Clone)]
+pub struct TypePresets {
+    pub chorus: Option<ChorusPresets>,
+    /// How often a pre-chorus comes before the chorus, where the form drawn has none.
+    pub pre_chorus_share: Option<PreChorusShare>,
+    /// The phrase structures of the style's verses that carry a refrain.
+    pub(crate) refrain_structures: Option<WeightedChoices<PhraseStructure>>,
+    /// The forms of the style's twelve-bar choruses.
+    pub twelve_bar_forms: Option<WeightedChoices<TwelveBarForm>>,
+}
+
+impl TypePresets {
+    /// The groups the style states, in the order of their table.
+    pub fn stated(&self) -> Vec<PresetGroup> {
+        let groups = [
+            (PresetGroup::Chorus, self.chorus.is_some()),
+            (PresetGroup::PreChorusShare, self.pre_chorus_share.is_some()),
+            (PresetGroup::Refrain, self.refrain_structures.is_some()),
+            (PresetGroup::TwelveBar, self.twelve_bar_forms.is_some()),
+        ];
+        groups.into_iter().filter(|(_, is_stated)| *is_stated).map(|(group, _)| group).collect()
+    }
+}
+
 /// One subgenre's presets.
 #[derive(Clone)]
 pub struct Subgenre {
@@ -66,19 +104,12 @@ pub struct Subgenre {
     pub harmony: WeightedChoices<ScaleHarmony>,
     /// The types of song the style's songs are, shared by how often each is (WIZ-59.51).
     pub song_types: WeightedChoices<SongType>,
-    /// The melody method of the style's choruses, and their phrase structures, shared by how often each is used.
+    /// What its songs are written from that not every type of song reads.
+    pub by_type: TypePresets,
+    /// The melody method the style's tunes are written by.
     pub melody_method: MelodyMethod,
-    pub chorus_structures: WeightedChoices<PhraseStructure>,
-    /// The phrase structures of the style's verses that carry a refrain, where a song is a verse and refrain.
-    pub(crate) refrain_structures: WeightedChoices<PhraseStructure>,
-    /// The phrase structures of the style's verses written against a chorus, and the one link a verse has to the hook.
-    pub(crate) verse_structures: WeightedChoices<PhraseStructure>,
-    pub(crate) verse_link: VerseLink,
-    /// How the style writes a pre-chorus's tune, where its songs have one.
-    pub(crate) pre_chorus_tune: Option<&'static PreChorusStyle>,
-    /// How strongly the style's chorus stands apart from its verse, and how often a pre-chorus comes before it.
+    /// How strongly the style's chorus stands apart from its verse.
     pub contrast: ContrastStrengths,
-    pub pre_chorus_share: PreChorusShare,
     /// The grid its band and drums play on.
     pub(crate) grid: RhythmGrid,
     /// Whether its songs may rise a whole step for the last chorus.
@@ -87,8 +118,6 @@ pub struct Subgenre {
     pub(crate) swing: Swing,
     /// How its lead solos.
     pub solo: SoloStyle,
-    /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
-    pub twelve_bar_forms: WeightedChoices<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).
     pub(crate) riff: Option<RiffStyle>,
     pub forms: WeightedChoices<Form>,
