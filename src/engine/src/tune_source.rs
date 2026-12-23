@@ -30,6 +30,12 @@ impl TuneSource {
     pub(crate) fn sounds_at(&self, time: Rational) -> bool {
         latest_started(&self.stretches, time).is_some_and(|end| time < *end)
     }
+
+    /// When a note of the clip next starts after a time; None where none does.
+    pub(crate) fn next_start_after(&self, time: Rational) -> Option<Rational> {
+        let started = self.stretches.partition_point(|(start, _)| *start <= time);
+        self.stretches.get(started).map(|(start, _)| *start)
+    }
 }
 
 fn place_stretch(sound: &Playable, start: Rational, stretches: &mut Vec<(Rational, Rational)>) {

@@ -286,7 +286,7 @@ fn velocity_percent_at(velocity: &PlacedVelocity, time: Rational) -> Rational {
 }
 
 /// How strong a start's place in the bar is, the bar's start the strongest.
-fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
+pub(crate) fn strength(start: Rational, bar: Rational, beat: Rational) -> i64 {
     let within = start - bar * Rational::whole((start / bar).floor());
     if within == Rational::ZERO {
         return BAR_START;
@@ -394,7 +394,7 @@ fn scaled_note(note: &NoteSound, scale: Rational) -> NoteSound {
 }
 
 /// A sound with every note's velocity scaled by a percentage, held to the velocities MIDI allows.
-fn with_velocity(sound: &Playable, scale: Rational) -> Playable {
+pub(crate) fn with_velocity(sound: &Playable, scale: Rational) -> Playable {
     match sound {
         Playable::Note(note) => Playable::Note(scaled_note(note, scale)),
         Playable::Chord { length, notes } => Playable::Chord {

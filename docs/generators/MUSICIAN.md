@@ -52,10 +52,10 @@ room for it.
 
 | Setting | What it does |
 | --- | --- |
-| Activity | How much of the part plays. "light" keeps notes on beats and long notes, and "sparse" keeps beats one and three. "busy" repeats quarter notes and longer, and "very busy" repeats eighths and longer. |
+| Activity | How much of the part plays. "light" plays three quarters of each bar's notes and "sparse" plays half, leaving out the notes between the beats first and never the first note of the bar. "busy" strikes notes of a quarter or longer again on every quarter, and "very busy" strikes eighths and longer again on every eighth. A note exactly that long is struck twice. |
 | Loudness | Makes the part louder or softer |
-| Looseness | Varies how loud each note is |
-| Gives way | What happens under the tune. "some" is softer, "often" is softer still and only on beats, and "plays in the gaps" is silent until the tune rests. |
+| Looseness | Varies when each note starts, by up to 4 milliseconds a step, and how loud it is |
+| Gives way | What happens under the tune. "some" is about 6 dB softer. "often" is about 12 dB softer, and plays only on beats. "plays in the gaps" is silent until the tune rests, and stops when the tune comes back. |
 | Accents | Which beats are louder. "downbeat" is the first note of the bar, "backbeat" is beats two and four, and "offbeats" is between the beats. |
 | Notes | Holds each note until the next, or plays it short |
 | Range | Moves the part down or up an octave |
@@ -72,8 +72,8 @@ first row goes back. A song whose scenes name no kind of section has no table.
 | Played | What is heard |
 | --- | --- |
 | "whole" | The whole part |
-| "softer" | Every note softer |
+| "softer" | Every note about 6 dB softer, as Gives way "some" is |
 | "thinned" | Only notes on a beat |
 | "head only" | The first bar of every two |
 | "muted" | Very short notes, as a palm mute |
-| "hits" | Only the first note of each bar, kept short |
+| "hits" | Only the first note of each bar, wherever it falls, cut short |

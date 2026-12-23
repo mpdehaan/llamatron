@@ -124,8 +124,13 @@ pub fn midi_device() -> TrackOutput {
 
 /// The scenario's song played into clips with the tests' seed.
 pub fn rendered(set: &Setlist) -> ExportedSong {
+    rendered_from(set, TEST_SEED)
+}
+
+/// The scenario's song played into clips with a seed.
+pub fn rendered_from(set: &Setlist, seed: i64) -> ExportedSong {
     let song = set.song(spec::SONG).expect("the scenario's song");
-    SongRealizer::new(set, song, Some(TEST_SEED)).render().expect("the scenario renders")
+    SongRealizer::new(set, song, Some(seed)).render().expect("the scenario renders")
 }
 
 /// The clip a track plays in the first scene of the scenario's song, played with the tests' seed.

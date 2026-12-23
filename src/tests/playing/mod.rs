@@ -26,6 +26,7 @@ pub(crate) mod loudness;
 mod mixers;
 mod musician;
 mod musician_over_accompaniment;
+mod musician_touch;
 mod note_marks;
 mod ramp_lengths;
 mod repeated_notes;

@@ -29,7 +29,7 @@ use super::midi_file;
 
 /// A General MIDI fingered bass, whose range ends well under the notes the tests write for it, and a flute.
 const BASS: i64 = 34;
-const FLUTE: i64 = 74;
+pub(super) const FLUTE: i64 = 74;
 /// The melody's degrees and octave; and a degree and octave some octaves over the bass's highest note.
 const MELODY: [i64; BEATS] = [1, 3, 5, 2];
 const MELODY_OCTAVE: i64 = 4;
@@ -48,7 +48,7 @@ const FOURTH: i64 = 4;
 const TRIAD: i64 = 3;
 
 /// A Musician at its defaults.
-fn musician() -> GeneratorSettings {
+pub(super) fn musician() -> GeneratorSettings {
     GeneratorSettings::of_kind(MUSICIAN).expect("a Musician")
 }
 
@@ -86,7 +86,7 @@ fn kicks() -> Pattern {
 }
 
 /// A song of a pattern on a General MIDI sound.
-fn song_on(sound: i64, pattern: Pattern) -> Setlist {
+pub(super) fn song_on(sound: i64, pattern: Pattern) -> Setlist {
     let instrument = Instrument::general_midi(Some(sound)).expect("the sound");
     song_of_pattern(pattern, TrackType::Normal, instrument)
 }
@@ -97,13 +97,13 @@ fn song_of_kicks() -> Setlist {
 }
 
 /// A song with the lead's clip played through a Musician.
-fn played_by(mut set: Setlist, musician: GeneratorSettings) -> Setlist {
+pub(super) fn played_by(mut set: Setlist, musician: GeneratorSettings) -> Setlist {
     list_generator(&mut set, LEAD, MUSICIAN, musician);
     set
 }
 
 /// The notes the lead's clip sounds.
-fn heard(set: &Setlist) -> Vec<NoteEvent> {
+pub(super) fn heard(set: &Setlist) -> Vec<NoteEvent> {
     timed_events(&first_clip(set, LEAD)).expect("the clip's notes").0
 }
 

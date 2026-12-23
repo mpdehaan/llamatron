@@ -9,6 +9,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_synthesis::synth::note_details::NoteMarks;
 
+use crate::shapes::with_velocity;
 use crate::sound::{NoteSound, Playable};
 
 #[derive(Clone, Debug)]
@@ -17,7 +18,6 @@ pub struct ClipEvent {
     pub(crate) place: Rational,
     pub(crate) heard: Rational,
     pub(crate) sound: Playable,
-    pub(crate) strikes: i64,
 }
 
 impl ClipEvent {
@@ -28,18 +28,37 @@ impl ClipEvent {
             other => other.clone(),
         };
         let heard = sound.length().unwrap_or(place);
-        ClipEvent { start, place, heard, sound, strikes: 1 }
+        ClipEvent { start, place, heard, sound }
     }
 
     /// A note or chord struck at a time, heard for its own length, in a place that lasts until the next part starts.
     pub(crate) fn struck(start: Rational, place: Rational, sound: Playable) -> ClipEvent {
         let heard = sound.length().unwrap_or(place);
-        ClipEvent { start, place, heard, sound, strikes: 1 }
+        ClipEvent { start, place, heard, sound }
     }
 
     /// A rest that fills a place.
     pub(crate) fn rest(start: Rational, place: Rational) -> ClipEvent {
-        ClipEvent { start, place, heard: place, sound: Playable::Rest(place), strikes: 1 }
+        ClipEvent { start, place, heard: place, sound: Playable::Rest(place) }
+    }
+
+    /// The part struck a number of times, evenly over the time it is heard within its place, the last strike filling what
+    /// is left of the place and sounding on for what is left of the note.
+    pub(crate) fn struck_again(&self, count: i128) -> Vec<ClipEvent> {
+        let spacing = self.heard.min(self.place) / Rational::whole(count);
+        let before = |strike: i128| spacing * Rational::whole(strike);
+        let strike_at = |strike: i128| ClipEvent {
+            start: self.start + before(strike),
+            place: spacing,
+            heard: spacing,
+            sound: self.sound.clone(),
+        };
+        let mut strikes: Vec<ClipEvent> = (0..count).map(strike_at).collect();
+        if let Some(last) = strikes.last_mut() {
+            last.place = self.place - before(count - 1);
+            last.heard = self.heard - before(count - 1);
+        }
+        strikes
     }
 
     /// Whether the sound is a note or a chord, which a generator reshapes; a rest and a phrase are left as they are.
@@ -70,7 +89,6 @@ impl ClipEvent {
     pub(crate) fn silence(&mut self) {
         self.sound = Playable::Rest(self.place);
         self.heard = self.place;
-        self.strikes = 1;
     }
 
     /// Move every note of the sound some half steps, or leave it where any note would pass out of the MIDI range.
@@ -95,6 +113,11 @@ impl ClipEvent {
         };
     }
 
+    /// Make the sound play at a percentage of its loudness, held to what MIDI allows.
+    pub(crate) fn scale_velocity(&mut self, percent: Rational) {
+        self.sound = with_velocity(&self.sound, percent);
+    }
+
     /// Mark every note of the sound accented.
     pub(crate) fn accent(&mut self) {
         let accented = NoteMarks { accent: true, ..NoteMarks::default() };
@@ -112,19 +135,6 @@ impl ClipEvent {
                 return vec![self.sound.clone()];
             }
             return vec![Playable::held(self.sound.clone(), self.place)];
-        }
-        if self.strikes > 1 {
-            let strikes = Rational::whole(self.strikes as i128);
-            let struck = lasting(&self.sound, self.heard / strikes);
-            if self.heard > self.place {
-                let each = Playable::held(struck, self.place / strikes);
-                return vec![each; self.strikes as usize];
-            }
-            let mut sounds = vec![struck; self.strikes as usize];
-            if self.heard < self.place {
-                sounds.push(Playable::Rest(self.place - self.heard));
-            }
-            return sounds;
         }
         let played = lasting(&self.sound, self.heard);
         if self.heard == self.place {

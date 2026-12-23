@@ -23,6 +23,7 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
 use llamatron_model::objects::generators::hocket;
+use llamatron_model::objects::generators::musician::LOOSENESS;
 use llamatron_model::objects::groove::choice::GrooveChoice;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
@@ -41,6 +42,7 @@ use crate::clip::{Clip, ClipTiming, FinishedClip, Glides};
 use crate::clip_player::ClipSlotPlayer;
 use crate::error::{refused, RenderError, Rendered};
 use crate::generators::accompaniment::guitar::strum_values;
+use crate::generators::loose_timing::LooseTiming;
 use crate::generators::timing::{MovingRow, NudgePlan};
 use crate::grab_source::GrabSource;
 use crate::groove::{groove_for, GrooveOffsets};
@@ -51,7 +53,7 @@ use crate::realizer::tempo::own_tempo;
 use crate::registers::{DrawAccess, DrawSlots};
 use crate::render_cache::{ClipCache, DrawCache, HocketParts, PatternCache};
 use crate::sound::Playable;
-use crate::timing::{NoteEvent, StrumPlan};
+use crate::timing::{note_starts, NoteEvent, StrumPlan};
 use crate::tune_source::TuneSource;
 use crate::units::milliseconds_as_whole_notes;
 
@@ -470,29 +472,45 @@ impl<'a> SongRealizer<'a> {
         Ok(Some(milliseconds_as_whole_notes(milliseconds, tempo)))
     }
 
-    /// How a clip's notes are rushed and dragged, from every lit Rush and Drag of the Timing generators its generators name, or
-    /// None where there is none.
-    fn nudge_plan(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<NudgePlan>> {
-        let mut rows = Vec::new();
-        let bar = self.time_signature.bar_length();
-        for step in self.generator_steps(scene, track)?.iter() {
-            if step.kind != GeneratorKind::Timing {
-                continue;
+    /// How a clip's notes are moved early or late: by every lit Rush and Drag of the Timing generators its generators name,
+    /// and by every loose Musician; or None where nothing moves them.
+    fn nudge_plan(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: TrackId,
+        clip: &Clip,
+    ) -> Rendered<Option<NudgePlan>> {
+        let mut plan = NudgePlan::default();
+        for (index, step) in self.generator_steps(scene, track)?.iter().enumerate() {
+            match step.kind {
+                GeneratorKind::Timing => {
+                    let offset = self.run_offset(scene, step.restart())?;
+                    let pattern_step = self.first_step_size(scene, track);
+                    let bar = self.time_signature.bar_length();
+                    plan.rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
+                }
+                GeneratorKind::Musician if step.settings.get(&LOOSENESS) != 0 => {
+                    let seed = self.generator_step_seed(scene, track, index as i128)?;
+                    plan.loose.push(LooseTiming::of(
+                        step.settings.get(&LOOSENESS),
+                        &note_starts(clip)?,
+                        self.scene_tempo(scene),
+                        seed.unwrap_or_default(),
+                    ));
+                }
+                _ => {}
             }
-            let pattern = self.setlist.pattern(
-                &scene
-                    .scene
-                    .clip_slot(track)
-                    .map(|clip| clip.first_pattern_name())
-                    .unwrap_or_default(),
-            );
-            let pattern_step = pattern
-                .map(|pattern| self.setlist.pattern_step_size(pattern))
-                .unwrap_or(self.setlist.get(&setlist::STEP_SIZE));
-            let offset = self.run_offset(scene, step.restart())?;
-            rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
         }
-        Ok((!rows.is_empty()).then_some(NudgePlan { rows }))
+        Ok((!plan.is_empty()).then_some(plan))
+    }
+
+    /// The step size of the first pattern a track's clip plays in a scene, the set's where it plays none.
+    fn first_step_size(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rational {
+        let name = scene.scene.clip_slot(track).map(|clip| clip.first_pattern_name());
+        let pattern = self.setlist.pattern(&name.unwrap_or_default());
+        pattern
+            .map(|pattern| self.setlist.pattern_step_size(pattern))
+            .unwrap_or(self.setlist.get(&setlist::STEP_SIZE))
     }
 
     /// A track's clip in a scene, with its groove, strum, nudge, hands and keyswitch lead on it, or None where the
@@ -509,7 +527,7 @@ impl<'a> SongRealizer<'a> {
         let groove = self.groove_at(scene, track)?;
         let strum = self.strum_plan(scene, track)?;
         self.clip_cache.chord_counts.put((scene.number, track), chords_in(&clip));
-        let nudge = self.nudge_plan(scene, track)?;
+        let nudge = self.nudge_plan(scene, track, &clip)?;
         let handed = self.handed_notes(scene, track)?;
         let keyswitch_lead =
             if clip.keyswitches.is_empty() { None } else { self.keyswitch_lead(scene, track)? };

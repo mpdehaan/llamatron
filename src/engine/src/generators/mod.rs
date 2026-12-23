@@ -7,6 +7,7 @@ pub(crate) mod accompaniment;
 pub(crate) mod arp;
 pub(crate) mod auto_chord;
 pub(crate) mod chords;
+pub(crate) mod loose_timing;
 pub(crate) mod musician;
 pub mod parts;
 pub(crate) mod phrasing;

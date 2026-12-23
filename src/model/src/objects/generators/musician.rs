@@ -76,7 +76,7 @@ pub static LOUDNESS: Setting<WholeKind> = Setting::new(
     WholeKind::between(-MAX_LOUDNESS, MAX_LOUDNESS),
 )
 .drawn(GAUGE);
-/// How loosely it plays against the beat; not at all where left out.
+/// How loosely it plays, in time against the beat and in loudness; not at all where left out.
 pub static LOOSENESS: Setting<WholeKind> =
     Setting::new(generators::LOOSENESS, MSG_LOOSENESS_LABEL, WholeKind::between(0, MAX_LOOSENESS))
         .drawn(GAUGE);

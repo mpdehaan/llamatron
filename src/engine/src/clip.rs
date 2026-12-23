@@ -68,7 +68,7 @@ pub struct Clip {
 pub struct ClipTiming {
     /// The groove the clip plays with.
     pub groove: Option<GrooveOffsets>,
-    /// How the clip's notes are rushed and dragged, or None.
+    /// How the clip's notes are rushed and dragged, and moved by loose musicians, or None.
     pub(crate) nudge: Option<NudgePlan>,
     /// How the clip strums its chords at the very end, or None.
     pub(crate) strum: Option<StrumPlan>,
