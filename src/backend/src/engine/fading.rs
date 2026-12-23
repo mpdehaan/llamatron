@@ -1,51 +1,26 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The gain a fade sets on one built-in instrument or one FluidSynth channel, reached smoothly and applied to its sound
+//! The gain a fade sets on one built-in instrument or one FluidSynth channel, told in two parts and applied to its sound
 //! before its submixer.
 
 use llamatron_synthesis::dsp::decibel_gain;
 
 use super::VALUE_PART;
 use crate::constants::wire::{FADE_HUNDREDTHS, QUIETEST_FADE_DECIBELS};
+use crate::mixers::level::{SoundLevel, FULL};
 
-/// The gain of a sound no fade turns down, which passes it through untouched.
-const FULL: f32 = 1.0;
-/// How long the gain takes to reach most of the way (all but a share of 1/e) to a new level, in seconds, so that a
-/// step between two levels and a fade's stop to silence never click.
-const SMOOTHING_SECONDS: f64 = 0.02;
-/// How near its level the gain stands when it is taken to have reached it.
-const SETTLED: f32 = 1.0e-6;
-
-/// Whether the sound a gain turns was silent through the last block, so that a new gain is taken at once, or sounded,
-/// so that it is reached smoothly.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum LastBlock {
-    Silent,
-    Sounded,
-}
-
-/// A fade's gain on one sound: the coarse part of a gain being sent, waiting for its fine part; the gain to reach; the
-/// gain now; how far toward it each sample moves; and whether the sound was silent through the last block.
+/// A fade's gain on one sound: the coarse part of a gain being sent, waiting for its fine part, and the level it turns
+/// the sound to.
 pub(crate) struct FadeGain {
     coarse: f64,
-    target: f32,
-    current: f32,
-    step: f32,
-    last_block: LastBlock,
+    level: SoundLevel,
 }
 
 impl FadeGain {
     /// A gain at full, smoothed at a sample rate, on a sound not yet heard.
     pub(crate) fn new(rate: f64) -> FadeGain {
-        let step = 1.0 - (-1.0 / (SMOOTHING_SECONDS * rate)).exp();
-        FadeGain {
-            coarse: 0.0,
-            target: FULL,
-            current: FULL,
-            step: step as f32,
-            last_block: LastBlock::Silent,
-        }
+        FadeGain { coarse: 0.0, level: SoundLevel::new(FULL, rate) }
     }
 
     /// Take a gain's coarse part, which waits for its fine part.
@@ -55,58 +30,23 @@ impl FadeGain {
 
     /// Take a gain's fine part, which with the coarse part before it sets the gain to reach.
     pub(crate) fn set_fine(&mut self, value: f64) {
-        self.aim(gain_of(self.coarse * VALUE_PART + value) as f32);
+        self.level.aim(gain_of(self.coarse * VALUE_PART + value) as f32);
     }
 
     /// Head back to full gain, as stopping everything does.
     pub(crate) fn return_to_full(&mut self) {
-        self.aim(FULL);
+        self.level.aim(FULL);
     }
 
-    /// Set the gain to reach: at once where the sound was silent through the last block, so that a sound starting in
-    /// this block, such as a drum's attack, is heard at the new gain from its first sample, never at the old one while
-    /// the gain moves; smoothly where it sounded, so that the gain never steps under a sound.
-    fn aim(&mut self, target: f32) {
-        self.target = target;
-        if self.last_block == LastBlock::Silent {
-            self.current = target;
-        }
-    }
-
-    /// Take the sound to have been silent through a block: the gain stands at the gain to reach, and takes a new one at
-    /// once until the sound is heard again.
+    /// Take the sound to have been silent through a block, so that a new gain is taken at once.
     pub(crate) fn rest(&mut self) {
-        self.current = self.target;
-        self.last_block = LastBlock::Silent;
+        self.level.rest();
     }
 
-    /// Turn a block's sound, one side or both, by the gain, moving smoothly toward the gain to reach; a silent block
-    /// rests the gain, and a sound at full gain and staying there passes through untouched.
-    pub(crate) fn apply(&mut self, left: &mut [f32], mut right: Option<&mut [f32]>) {
-        if is_silent(left, right.as_deref()) {
-            self.rest();
-            return;
-        }
-        self.last_block = LastBlock::Sounded;
-        if self.current == FULL && self.target == FULL {
-            return;
-        }
-        for place in 0..left.len() {
-            self.current += (self.target - self.current) * self.step;
-            if (self.target - self.current).abs() < SETTLED {
-                self.current = self.target;
-            }
-            left[place] *= self.current;
-            if let Some(right) = right.as_deref_mut() {
-                right[place] *= self.current;
-            }
-        }
+    /// Turn a block's sound, one side or both, by the gain.
+    pub(crate) fn apply(&mut self, left: &mut [f32], right: Option<&mut [f32]>) {
+        self.level.turn(left, right);
     }
-}
-
-/// Whether a block's sound, one side or both, is silent: every sample nothing.
-fn is_silent(left: &[f32], right: Option<&[f32]>) -> bool {
-    left.iter().chain(right.unwrap_or_default()).all(|sample| *sample == 0.0)
 }
 
 /// The gain a fade's value carries: silence for 0, else its decibels above the quietest gain carried as a factor.
@@ -120,6 +60,7 @@ fn gain_of(value: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mixers::level::SMOOTHING_SECONDS;
 
     const RATE: f64 = 48_000.0;
     /// How many smoothing times a gain is given to settle.

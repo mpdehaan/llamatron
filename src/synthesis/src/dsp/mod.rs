@@ -344,6 +344,12 @@ impl Random {
     }
 }
 
+/// A sample as a whole number, for a format that takes no other: the nearest, of the so many steps that full scale is
+/// divided into on each side of nothing, a sample half way between two going to the even one.
+pub fn whole_sample(sample: f64, steps: f64) -> f64 {
+    (sample * steps).round_ties_even()
+}
+
 /// The CRC-32 of some bytes, as zlib computes it, to seed a drum hit by what it is.
 pub(crate) fn crc32(bytes: &[u8]) -> u32 {
     let mut crc = !0u32;

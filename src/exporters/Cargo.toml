@@ -20,6 +20,7 @@ llamatron-model = { path = "../model" }
 llamatron-engine = { path = "../engine" }
 llamatron-document = { path = "../document" }
 llamatron-playback = { path = "../playback" }
+llamatron-synthesis = { path = "../synthesis" }
 flate2 = "1"
 
 [lints]

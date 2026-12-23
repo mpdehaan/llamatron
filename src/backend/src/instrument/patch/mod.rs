@@ -58,7 +58,7 @@ use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::shared_filter::ChunkSamples;
 use crate::instrument::patch::voice::Voice;
 use crate::instrument::patch::voice_list::VoiceList;
-use crate::mixers::MixerSend;
+use crate::mixers::{MixerSend, Mixers, SideLevels};
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
@@ -96,6 +96,10 @@ pub struct Patch {
     pub(crate) sound: CompiledSound,
     /// Its volume, and the submixer and pan it plays into.
     pub placing: MixerSend,
+    /// Its level on each side, by its volume and its pan, gliding to an edit's.
+    side_levels: SideLevels,
+    /// The seed of the play it was put in place for.
+    play: PlaySeed,
     pub(crate) voices: usize,
     /// Whether a one-voice instrument slides into a note that overlaps the last, as a glided step does; when off, every
     /// note is struck afresh.
@@ -173,6 +177,7 @@ impl Patch {
     /// noise; and the random numbers its notes draw, each note's start phases among them, so that two instruments'
     /// notes starting together start apart.
     pub(crate) fn seed_unit(&mut self, number: usize, play: PlaySeed) {
+        self.play = play;
         let seed = play.mixed(number as u64 + 1);
         self.lfos.seed(seed);
         self.effects.seed(seed);
@@ -188,8 +193,12 @@ impl Patch {
     /// theirs (carry): its effects' motion and how long they still ring, so that a tail or a held sound goes on after
     /// an edit made once the last note has ended; its LFOs and Snails where they stood, at the song's tempo; each CC's
     /// last value; the keys held down; and the memory of its parts (modular's carry). Only the settings are the edit's,
-    /// and each that moves glides there from where the old sound had it, the edit's glide starting again.
+    /// and each that moves glides there from where the old sound had it, the edit's glide starting again; its volume and
+    /// pan glide in the middle of a play alone, a new play starting at its own at once.
     pub(crate) fn carry_memory(&mut self, from: &mut Patch) {
+        if self.play == from.play {
+            self.side_levels.carry(&from.side_levels);
+        }
         self.effects.carry(&mut from.effects);
         self.pressed_keys = from.pressed_keys;
         self.tail_left = from.tail_left;
@@ -877,16 +886,21 @@ impl Patch {
     }
 
     fn is_runaway(&self, frames: usize) -> bool {
-        let right = self.right_buffer();
-        is_runaway(&self.buffer[..frames]) || is_runaway(&right[..frames])
+        let right = self.right.as_deref().map(|channel| &channel.buffer[..frames]);
+        is_runaway(&self.buffer[..frames]) || right.is_some_and(is_runaway)
     }
 
-    /// The right channel, which is the left one again for a mono instrument.
-    pub(crate) fn right_buffer(&self) -> &[f32] {
-        match &self.right {
-            Some(channel) => &channel.buffer,
-            None => &self.buffer,
-        }
+    /// Add a block's sides into the submixer it plays into, each turned to its level, a mono instrument's right side its
+    /// left one again.
+    pub(crate) fn mix_into(&mut self, mixers: &mut Mixers, frames: usize) {
+        let right = self.right.as_deref().map_or(&self.buffer, |channel| &channel.buffer);
+        let sides = (&self.buffer[..frames], &right[..frames]);
+        mixers.add(sides, self.placing.submixer, &mut self.side_levels);
+    }
+
+    /// Take the instrument to have been silent through a block, so that an edit's volume and pan are taken at once.
+    pub(crate) fn rest_levels(&mut self) {
+        self.side_levels.rest();
     }
 
     /// A block's sides to change in place: the left, and the right where the instrument has one of its own.

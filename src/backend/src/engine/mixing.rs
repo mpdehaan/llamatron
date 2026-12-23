@@ -79,8 +79,7 @@ impl AudioEngine {
             let (left, right) = self.fluid_block.channel_mut(channel);
             self.fluid_gains[channel].apply(left, Some(&mut *right));
             self.mixers.shape_fluid(channel, left, right);
-            let placing = self.mixers.fluid_placing(channel);
-            self.mixers.add(self.fluid_block.channel(channel), placing);
+            self.mixers.add_fluid(channel, self.fluid_block.channel(channel));
         }
     }
 
@@ -160,13 +159,15 @@ impl AudioEngine {
                 continue;
             };
             match patch.worked {
-                BlockOutcome::Silent => self.instrument_gains[number].rest(),
+                BlockOutcome::Silent => {
+                    self.instrument_gains[number].rest();
+                    patch.rest_levels();
+                }
                 BlockOutcome::RanAway => self.recover(number),
                 BlockOutcome::Sounded => {
                     let (left, right) = patch.sides_mut(frames);
                     self.instrument_gains[number].apply(left, right);
-                    let sides = (&patch.buffer[..frames], &patch.right_buffer()[..frames]);
-                    self.mixers.add(sides, patch.placing);
+                    patch.mix_into(&mut self.mixers, frames);
                 }
             }
         }

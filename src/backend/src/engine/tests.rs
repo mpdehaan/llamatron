@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
+use llamatron_math::constants::units::PAIR;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{
@@ -31,6 +32,8 @@ const LOW_C: f64 = 48.0;
 const CHUNK: usize = 128;
 /// Forty chunks, long enough for a note to sound and be released.
 const FORTY_CHUNKS: usize = 40;
+/// The Volume a sound is turned down to, in percent.
+const LOW_VOLUME: i64 = 20;
 
 /// Which channel of the engine's stereo output a test hears.
 #[derive(Clone, Copy)]
@@ -74,6 +77,12 @@ fn one_saw() -> Data {
 
 fn basic() -> Box<Patch> {
     basic_with_voices(FOUR_VOICES)
+}
+
+/// The basic instrument at a Volume, in percent.
+fn basic_at_volume(percent: i64) -> Box<Patch> {
+    let pairs = vec![(OSCILLATORS.into(), one_saw()), (VOLUME.into(), percent.into())];
+    Box::new(Patch::compiled(&Data::Map(pairs), RATE))
 }
 
 fn basic_with_voices(voices: i64) -> Box<Patch> {
@@ -267,6 +276,61 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
     assert!(played(None).iter().any(|sample| *sample != 0.0));
     let centered = heard(None, OutputChannel::Right);
     assert_eq!(centered, played(None), "a centered instrument sounds alike on both sides");
+}
+
+/// Something of the engine turned down from full Volume to a low one, as playback sends it.
+type TurnDown = fn(&mut AudioEngine);
+
+/// The master turned down to the low Volume.
+fn turn_the_master_down(engine: &mut AudioEngine) {
+    let master = Data::Map(vec![(VOLUME.into(), LOW_VOLUME.into())]);
+    let mixers = Data::Map(vec![(MASTER.into(), master)]);
+    engine.set_mixers(Box::new(Mixers::compiled(&mixers, RATE)));
+}
+
+/// The basic instrument turned down to the low Volume.
+fn turn_the_instrument_down(engine: &mut AudioEngine) {
+    engine.set_instrument(0, basic_at_volume(LOW_VOLUME));
+}
+
+/// How loud a held note is, against its loudness at full Volume, in the first chunk after its Volume is turned down and
+/// long after, the edit made in the same play or as a new one starts.
+fn loudness_after(turn_down: TurnDown, play: PlaySeed) -> [f64; PAIR] {
+    let held = || {
+        let mut engine = AudioEngine::new(RATE, None);
+        engine.set_instrument(0, basic_at_volume(FULL_PERCENT));
+        engine.schedule(note(0, NOTE_ON, MIDDLE_C));
+        rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left);
+        engine
+    };
+    let (mut full, mut turned) = (held(), held());
+    turned.set_play_seed(play);
+    turn_down(&mut turned);
+    let (edited, long_after) = (FORTY_CHUNKS, FORTY_CHUNKS + FORTY_CHUNKS * PAIR);
+    [edited..edited + 1, edited + 1..long_after].map(|chunks| {
+        let last = |sound: Vec<f32>| energy(&sound[sound.len() - CHUNK..]).sqrt();
+        let heard = [&mut turned, &mut full]
+            .map(|engine| last(rendered_channel(engine, chunks.clone(), OutputChannel::Left)));
+        heard[0] / heard[1]
+    })
+}
+
+/// A mixer's Volume and an instrument's, turned down while a note sounds, glide: the first chunk after the edit, three
+/// thousandths of a second, is nearly as loud as before, and the note settles at the new Volume. As a new play starts,
+/// each is at its new Volume from the first chunk on.
+#[test]
+fn a_volume_edited_while_a_note_sounds_glides_and_a_new_play_starts_at_its_own() {
+    let (nearly_all, near) = (0.9, 0.02);
+    let low = LOW_VOLUME as f64 / FULL_PERCENT as f64;
+    let (same_play, new_play) = (PlaySeed::default(), PlaySeed::new(1));
+    let turns_down: [TurnDown; PAIR] = [turn_the_master_down, turn_the_instrument_down];
+    for turn_down in turns_down {
+        let [first, settled] = loudness_after(turn_down, same_play);
+        assert!(first > nearly_all, "it glides from the old Volume: {first}");
+        assert!((settled - low).abs() < near, "it settles at the new one: {settled}");
+        let [first, _] = loudness_after(turn_down, new_play);
+        assert!((first - low).abs() < near, "a new play starts at its own: {first}");
+    }
 }
 
 #[test]

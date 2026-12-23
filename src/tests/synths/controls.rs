@@ -23,6 +23,7 @@ use llamatron_synthesis::constants::spec::{
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
+use llamatron_synthesis::instrument_spec::{CENTER_PAN, RIGHTMOST_PAN};
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
@@ -328,7 +329,8 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     };
     let plain = placed(&[]);
     assert_eq!(plain.submixer, 0, "the first submixer by default");
-    assert_eq!(plain.pan, llamatron_backend::mixers::CENTER, "the middle by default");
+    let middle = CENTER_PAN as f64 / RIGHTMOST_PAN as f64;
+    assert_eq!(plain.pan, middle, "the middle by default");
     let moved = placed(&[(MIXER.name(), whole(last_mixer)), (PAN.name(), whole(hard_left))]);
     assert_eq!(moved.submixer, (last_mixer - 1) as usize);
     assert_eq!(moved.pan, 0.0);

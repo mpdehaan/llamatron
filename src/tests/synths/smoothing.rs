@@ -7,13 +7,15 @@
 use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::constants::units::PAIR;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, PAN};
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::dsp::MAX_CC_VALUE;
+use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_tests::sounds::{list, source_word};
@@ -161,6 +163,37 @@ fn an_accent_glides_the_filter_the_notes_share() {
         let moved = struck_over([!second, second]);
         let (before, after) = (struck_over([!second; PAIR]), struck_over([second; PAIR]));
         assert_glides(&moved, [&before, &after]);
+    }
+}
+
+/// An instrument's Volume turned from its top to its bottom, and its Pan from its left end to its right, while a note
+/// sounds glide: the left side turns no sharper across the edit than either sound alone does, where a step from the old
+/// level to the new would click.
+#[test]
+fn an_instruments_volume_and_pan_edited_on_a_held_note_glide_without_a_click() {
+    let (highest, left_end) = (100, 0);
+    let at_volume = |percent: i128| {
+        instrument(sound(&[(OSCILLATORS, one_sine()), (spec::VOLUME, whole(percent))]))
+    };
+    let at_pan = |percent: i64| {
+        let mut panned = at_volume(highest);
+        panned.set(&PAN, Some(percent)).expect("a pan it takes");
+        panned
+    };
+    let edits = [
+        ("Volume", at_volume(highest), at_volume(0)),
+        ("Pan", at_pan(left_end), at_pan(RIGHTMOST_PAN)),
+    ];
+    for (setting, before, after) in edits {
+        let turns = turns_of_edit(&before, &after);
+        assert!(
+            turns.can_click(),
+            "a step of {setting} would click: {} in {}",
+            turns.cut,
+            turns.alone
+        );
+        let (across, alone) = (turns.across, turns.alone);
+        assert!(!turns.is_unglided(), "{setting}: {across} against {alone} alone");
     }
 }
 

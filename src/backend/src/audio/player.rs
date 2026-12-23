@@ -22,7 +22,7 @@ use llamatron_math::constants::units;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::drums::HitSamples;
-use llamatron_synthesis::dsp::{PlaySeed, MOST_FRAMES};
+use llamatron_synthesis::dsp::{whole_sample, PlaySeed, MOST_FRAMES};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
@@ -445,6 +445,16 @@ impl AudioDevice {
     }
 }
 
+/// A sample as a sound card of 16 bits takes it.
+fn to_i16(sample: f32) -> i16 {
+    whole_sample(f64::from(sample), f64::from(i16::MAX)) as i16
+}
+
+/// A sample as a sound card of 32 bits takes it.
+fn to_i32(sample: f32) -> i32 {
+    whole_sample(f64::from(sample), f64::from(i32::MAX)) as i32
+}
+
 /// The device's stream, playing.
 fn open_stream(
     output: &AudioDevice,
@@ -469,7 +479,7 @@ fn open_stream(
         cpal::SampleFormat::I16 => device.build_output_stream(
             config,
             move |out: &mut [i16], info: &cpal::OutputCallbackInfo| {
-                callback.play(out, info, |sample| (sample * i16::MAX as f32) as i16);
+                callback.play(out, info, to_i16);
             },
             on_error,
             None,
@@ -477,7 +487,7 @@ fn open_stream(
         cpal::SampleFormat::I32 => device.build_output_stream(
             config,
             move |out: &mut [i32], info: &cpal::OutputCallbackInfo| {
-                callback.play(out, info, |sample| (sample as f64 * i32::MAX as f64) as i32);
+                callback.play(out, info, to_i32);
             },
             on_error,
             None,
@@ -680,6 +690,21 @@ mod tests {
         assert!(missing.to_string().contains(name), "{missing}");
         let no_default = StreamStartError::NoDevice(no_device_text(None));
         assert_eq!(no_default.to_string(), errors::ERR_NO_DEFAULT_OUTPUT);
+    }
+
+    /// A sample goes to a sound card of whole numbers as the nearest, above nothing and below it alike, never cut off
+    /// toward nothing; full scale is the highest.
+    #[test]
+    fn a_sample_goes_to_a_sound_card_of_whole_numbers_as_the_nearest() {
+        let (under_half, over_half, below, above) = (2.4, 2.6, 2, 3);
+        let of_16_bits = |steps: f32| to_i16(steps / f32::from(i16::MAX));
+        assert_eq!([under_half, over_half].map(of_16_bits), [below, above]);
+        assert_eq!([-under_half, -over_half].map(of_16_bits), [-below, -above]);
+        let of_32_bits = |steps: f32| to_i32((f64::from(steps) / f64::from(i32::MAX)) as f32);
+        let (below, above) = (i32::from(below), i32::from(above));
+        assert_eq!([under_half, over_half].map(of_32_bits), [below, above]);
+        assert_eq!([-under_half, -over_half].map(of_32_bits), [-below, -above]);
+        assert_eq!((to_i16(1.0), to_i32(1.0)), (i16::MAX, i32::MAX));
     }
 
     /// A stream loses its output where the output goes away or changes under it, and where the system moves the stream

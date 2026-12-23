@@ -12,7 +12,9 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
-use llamatron_synthesis::dsp::{Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, PERCENT};
+use llamatron_synthesis::dsp::{
+    PlaySeed, Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, PERCENT,
+};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
 use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FROM, WORDS};
@@ -47,7 +49,7 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
     BlockOutcome, Chunk, CompiledSound, Patch, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
 };
-use crate::mixers::MixerSend;
+use crate::mixers::{MixerSend, SideLevels};
 
 /// The level every built-in instrument plays into its submixer at, against its own Volume: 14 dB down, so that a new
 /// built-in synth sits at about the loudness of FluidSynth's General MIDI piano playing the same notes (the user's
@@ -226,16 +228,19 @@ impl Patch {
             voices_read.extend(knob.route().snail_outputs_read());
         }
         let effects = EffectChain::compiled(&synth.items(EFFECTS), chain_input(&sound), rate);
+        let placing = MixerSend {
+            submixer: (beside.get(&MIXER) - FIRST_SUBMIXER) as usize,
+            pan: beside.get(&PAN) as f64 / PERCENT,
+            volume: synth.get(&VOLUME) as f64 / PERCENT
+                * BUILT_IN_LEVEL
+                * oscillators::gain_of(&oscillators),
+        };
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
-            placing: MixerSend {
-                submixer: (beside.get(&MIXER) - FIRST_SUBMIXER) as usize,
-                pan: beside.get(&PAN) as f64 / PERCENT,
-                volume: synth.get(&VOLUME) as f64 / PERCENT
-                    * BUILT_IN_LEVEL
-                    * oscillators::gain_of(&oscillators),
-            },
+            side_levels: SideLevels::new(&placing, rate),
+            placing,
+            play: PlaySeed::default(),
             voices,
             glides: synth.get(&GLIDES) && oscillators::offers_glide_of(&oscillators),
             glide: Glide::compiled(&synth, rate),

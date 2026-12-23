@@ -12,6 +12,7 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_playback::offline::render_song;
 use llamatron_strings::errors::ERR_WAV_EXPORT_RUNNING;
+use llamatron_synthesis::dsp::whole_sample;
 
 use crate::constants::wav::{
     CHANNELS, DATA_CHUNK, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, HEADER_BYTES, HIGHEST_SAMPLE,
@@ -73,9 +74,9 @@ fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError>
 /// as a loud one. A song too quiet for 16 bits to hold is silence.
 fn normalized(samples: &[f64]) -> Vec<i16> {
     let loudest = samples.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
-    if (loudest * HIGHEST_SAMPLE).round_ties_even() == 0.0 {
+    if whole_sample(loudest, HIGHEST_SAMPLE) == 0.0 {
         return vec![0; samples.len()];
     }
     let factor = HIGHEST_SAMPLE * LOUDEST_SAMPLE / loudest;
-    samples.iter().map(|sample| (sample * factor).round_ties_even() as i16).collect()
+    samples.iter().map(|sample| whole_sample(*sample, factor) as i16).collect()
 }

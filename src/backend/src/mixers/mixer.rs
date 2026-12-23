@@ -9,6 +9,7 @@ use llamatron_synthesis::mixers::MixerChannel;
 use llamatron_synthesis::synth::amp::{self, AmpLevel, AmpState, CompiledAmp};
 
 use crate::constants::audio::STEREO;
+use crate::mixers::level::SoundLevel;
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
 const OPEN: AmpLevel = AmpLevel { level: 1.0, moved: 1.0, edit_left: SETTLED };
@@ -17,7 +18,7 @@ pub(crate) struct Mixer {
     character: CompiledAmp,
     sides: [AmpState; STEREO],
     effects: EffectChain,
-    volume: f64,
+    volume: SoundLevel,
     pub(super) left: Vec<f32>,
     pub(super) right: Vec<f32>,
 }
@@ -29,7 +30,7 @@ impl Mixer {
             character: amp::compiled(&mixer.character()),
             sides: [AmpState::default(); STEREO],
             effects: EffectChain::compiled(&mixer.playing_blocks(), ChainInput::Stereo, rate),
-            volume: mixer.level(),
+            volume: SoundLevel::new(mixer.level() as f32, rate),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
         }
@@ -41,12 +42,6 @@ impl Mixer {
         self.right[..frames].fill(0.0);
     }
 
-    /// Add an instrument's two sides at a level each, from 0 to 1.
-    pub(super) fn add(&mut self, sides: (&[f32], &[f32]), gains: (f32, f32)) {
-        add_at(gains.0, sides.0, &mut self.left);
-        add_at(gains.1, sides.1, &mut self.right);
-    }
-
     /// Run a chunk of the sum through the Character, the effects and the Volume, in place.
     pub(super) fn finish(&mut self, frames: usize) {
         let (left, right) = (&mut self.left[..frames], &mut self.right[..frames]);
@@ -56,12 +51,7 @@ impl Mixer {
             shape(&self.character, right_side, right);
         }
         self.effects.apply_stereo(left, right, ChainInput::Stereo);
-        if self.volume < 1.0 {
-            let volume = self.volume as f32;
-            for sample in left.iter_mut().chain(right.iter_mut()) {
-                *sample *= volume;
-            }
-        }
+        self.volume.turn(left, Some(right));
     }
 
     pub(crate) fn seed(&mut self, number: u64) {
@@ -73,6 +63,11 @@ impl Mixer {
         self.effects.carry(&mut from.effects);
     }
 
+    /// Go on from the Volume of the mixer an edit replaces, heading to its own.
+    pub(crate) fn carry_volume(&mut self, from: &Mixer) {
+        self.volume.carry(&from.volume);
+    }
+
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.effects.set_tempo(tempo);
     }
@@ -81,11 +76,5 @@ impl Mixer {
 fn shape(character: &CompiledAmp, state: &mut AmpState, samples: &mut [f32]) {
     for sample in samples.iter_mut() {
         *sample = character.process(state, *sample as f64, OPEN) as f32;
-    }
-}
-
-fn add_at(gain: f32, played: &[f32], sum: &mut [f32]) {
-    for (sample, played) in sum.iter_mut().zip(played) {
-        *sample += played * gain;
     }
 }

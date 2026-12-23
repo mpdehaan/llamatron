@@ -4,6 +4,7 @@
 //! A song's mixers: four submixers, each the stereo sum of the instruments that play into it, and the master mixer the
 //! submixers feed, each with its Character, its effects and its Volume. Nothing in them is modulated.
 
+pub(crate) mod level;
 pub(crate) mod mixer;
 
 use llamatron_core::data::Data;
@@ -13,14 +14,13 @@ use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::mixers::{MixerPlace, SUBMIXERS};
 use llamatron_synthesis::song_mixers::SongMixers;
 
+use self::level::SoundLevel;
 use self::mixer::Mixer;
 use crate::fluid::FLUID_CHANNELS;
 
 /// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
 /// both sides as they were.
 const BALANCE_REACH: f64 = 2.0;
-/// The middle of a pan.
-pub const CENTER: f64 = 0.5;
 /// Where FluidSynth channels' effects' seeds start, past the mixers' own.
 const FLUID_SEEDS: u64 = 64;
 
@@ -31,6 +31,8 @@ pub struct Mixers {
     /// plays, which shape its two sides before they reach the submixer.
     fluid_submixers: [usize; FLUID_CHANNELS],
     fluid_effects: Vec<EffectChain>,
+    /// The seed of the play they were put in place for.
+    play: PlaySeed,
 }
 
 /// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
@@ -40,6 +42,36 @@ pub struct MixerSend {
     pub submixer: usize,
     pub pan: f64,
     pub volume: f64,
+}
+
+/// An instrument's level on each side, by its volume and its pan.
+pub(crate) struct SideLevels {
+    left: SoundLevel,
+    right: SoundLevel,
+}
+
+impl SideLevels {
+    /// The levels of an instrument where it plays into the mixers, at a sample rate.
+    pub(crate) fn new(placing: &MixerSend, rate: f64) -> SideLevels {
+        let (left, right) = balance(placing.pan);
+        let volume = placing.volume as f32;
+        SideLevels {
+            left: SoundLevel::new(volume * left, rate),
+            right: SoundLevel::new(volume * right, rate),
+        }
+    }
+
+    /// Go on from the levels of the instrument an edit replaces, heading to its own.
+    pub(crate) fn carry(&mut self, from: &SideLevels) {
+        self.left.carry(&from.left);
+        self.right.carry(&from.right);
+    }
+
+    /// Take the instrument to have been silent through a block, so that new levels are taken at once.
+    pub(crate) fn rest(&mut self) {
+        self.left.rest();
+        self.right.rest();
+    }
 }
 
 impl Mixers {
@@ -55,6 +87,7 @@ impl Mixers {
             master: mixer(MixerPlace::Master),
             fluid_submixers: std::array::from_fn(|channel| mixers.channel_submixer(channel)),
             fluid_effects: (0..FLUID_CHANNELS).map(fluid_chain).collect(),
+            play: PlaySeed::default(),
         }
     }
 
@@ -67,14 +100,12 @@ impl Mixers {
         }
     }
 
-    /// Where a FluidSynth channel, counted from 0, plays: into its submixer, in the middle, since FluidSynth pans its
-    /// own channels, at full level.
-    pub(crate) fn fluid_placing(&self, channel: usize) -> MixerSend {
-        MixerSend {
-            submixer: self.fluid_submixers.get(channel).copied().unwrap_or(0),
-            pan: CENTER,
-            volume: 1.0,
-        }
+    /// Add a FluidSynth channel's two sides, counted from 0, into its submixer as they are, since FluidSynth sets its own
+    /// channels' levels and pans.
+    pub(crate) fn add_fluid(&mut self, channel: usize, sides: (&[f32], &[f32])) {
+        let submixer = &mut self.submixers[self.fluid_submixers[channel].min(SUBMIXERS - 1)];
+        add_into(sides.0, &mut submixer.left);
+        add_into(sides.1, &mut submixer.right);
     }
 
     /// Mixers that change nothing, which a song has until it says otherwise.
@@ -89,12 +120,16 @@ impl Mixers {
         }
     }
 
-    /// Add an instrument's two sides into its submixer, at its volume and its pan.
-    pub(crate) fn add(&mut self, sides: (&[f32], &[f32]), placing: MixerSend) {
-        let place = placing.submixer.min(SUBMIXERS - 1);
-        let (left, right) = balance(placing.pan);
-        let volume = placing.volume as f32;
-        self.submixers[place].add(sides, (volume * left, volume * right));
+    /// Add an instrument's two sides into its submixer, counted from 0, each turned to its level.
+    pub(crate) fn add(
+        &mut self,
+        sides: (&[f32], &[f32]),
+        submixer: usize,
+        levels: &mut SideLevels,
+    ) {
+        let submixer = &mut self.submixers[submixer.min(SUBMIXERS - 1)];
+        levels.left.add_turned(sides.0, &mut submixer.left);
+        levels.right.add_turned(sides.1, &mut submixer.right);
     }
 
     /// Run each submixer and sum them into the master, run it, and leave the chunk in the two channels.
@@ -130,6 +165,7 @@ impl Mixers {
 
     /// Seed what wanders in each mixer's effects, each mixer by its own place and the play's seed.
     pub(crate) fn seed(&mut self, play: PlaySeed) {
+        self.play = play;
         for (place, mixer) in self.every_mut().enumerate() {
             mixer.seed(play.mixed(place as u64));
         }
@@ -138,10 +174,15 @@ impl Mixers {
         }
     }
 
-    /// Go on from the effects of the mixers an edit replaces, each mixer and each FluidSynth channel from its own.
+    /// Go on from the effects of the mixers these replace, each mixer and each FluidSynth channel from its own; and, where
+    /// an edit replaces them in the middle of a play, from their Volumes, which a new play starts at at once.
     pub(crate) fn carry(&mut self, from: &mut Mixers) {
+        let is_one_play = self.play == from.play;
         for (mixer, old) in self.every_mut().zip(from.every_mut()) {
             mixer.carry_effects(old);
+            if is_one_play {
+                mixer.carry_volume(old);
+            }
         }
         for (chain, old) in self.fluid_effects.iter_mut().zip(&mut from.fluid_effects) {
             chain.carry(old);
@@ -181,7 +222,7 @@ mod tests {
     const LEVEL: f64 = 0.5;
     /// How near two levels count as the same, beyond single-precision rounding.
     const EXACT: f64 = 1e-5;
-    const MIDDLE: MixerSend = MixerSend { submixer: 0, pan: CENTER, volume: 1.0 };
+    const MIDDLE: MixerSend = MixerSend { submixer: 0, pan: 0.5, volume: 1.0 };
 
     fn tone() -> Vec<f32> {
         (0..TENTH_SECOND).map(|place| sine(NOTE, LEVEL, place) as f32).collect()
@@ -193,7 +234,8 @@ mod tests {
         let played = tone();
         mixers.clear(TENTH_SECOND);
         for placing in placings {
-            mixers.add((&played, &played), *placing);
+            let mut levels = SideLevels::new(placing, RATE);
+            mixers.add((&played, &played), placing.submixer, &mut levels);
         }
         let (mut left, mut right) = (vec![0.0; TENTH_SECOND], vec![0.0; TENTH_SECOND]);
         mixers.finish(&mut left, &mut right);
@@ -264,20 +306,24 @@ mod tests {
         assert_eq!(rms(&left), 0.0);
     }
 
-    /// A FluidSynth channel plays into the submixer playback sent for it, and a channel sent none into the first,
-    /// in the middle at full level, since FluidSynth pans its own channels.
+    /// A FluidSynth channel plays as it is into the submixer playback sent for it, and a channel sent none into the first.
     #[test]
     fn a_fluidsynth_channel_plays_into_the_submixer_sent_for_it() {
         let (sent_channel, sent_submixer) = (4, 3);
         let mut by_channel = vec![Data::from(1); FLUID_CHANNELS];
         by_channel[sent_channel] = Data::from(sent_submixer);
         let spec = map(vec![(FLUID_SUBMIXERS, Data::List(by_channel))]);
-        let mixers = Mixers::compiled(&spec, RATE);
-        let placing = mixers.fluid_placing(sent_channel);
-        assert_eq!(placing.submixer, sent_submixer as usize - 1);
-        assert_eq!(placing.pan, CENTER);
-        let unsent = Mixers::plain(RATE).fluid_placing(sent_channel);
-        assert_eq!(unsent.submixer, 0);
+        let submixer_heard = |mut mixers: Mixers| {
+            mixers.clear(TENTH_SECOND);
+            mixers.add_fluid(sent_channel, (&tone(), &tone()));
+            let holds_it = |mixer: &Mixer| {
+                mixer.left[..TENTH_SECOND] == tone() && mixer.right[..TENTH_SECOND] == tone()
+            };
+            mixers.submixers.iter().position(holds_it)
+        };
+        let sent = submixer_heard(Mixers::compiled(&spec, RATE));
+        assert_eq!(sent, Some(sent_submixer as usize - 1));
+        assert_eq!(submixer_heard(Mixers::plain(RATE)), Some(0));
     }
 
     /// A FluidSynth channel plays through the effect blocks playback sent for its instrument, and a channel sent
