@@ -34,6 +34,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - Every bar of a kind MUST be drawn one way; a difference is a named style of the kind.
 
 **MUST NOT**
+- A page with one tab MUST NOT show a row of tabs.
 - Drawing MUST NOT strobe or flash.
 
 ## Keys
