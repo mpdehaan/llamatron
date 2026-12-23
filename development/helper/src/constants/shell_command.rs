@@ -71,9 +71,14 @@ pub(crate) const ASSIGNMENT: char = '=';
 pub(crate) const HEREDOC: &str = "<<";
 pub(crate) const HERE_STRING: char = '<';
 pub(crate) const TABS_ALLOWED: char = '-';
-/// A redirect into a file, and what follows it that is no file: a descriptor or the null device.
+/// A redirect into a file; what joins the output and the errors in one, before or after it (`&>`, `>&`); the marks that
+/// may stand between it and its target, the last two writing over a file that is there (`>|`, `>!`); the word after
+/// `>&` that closes a descriptor; and the targets that are no file.
 pub(crate) const REDIRECT: char = '>';
-pub(crate) const NOT_FILES: [&str; 5] = ["&1", "&2", "/dev/null", "/dev/stdout", "/dev/stderr"];
+pub(crate) const BOTH_OUTPUTS: char = '&';
+pub(crate) const REDIRECT_MARKS: [char; 3] = [BOTH_OUTPUTS, '|', '!'];
+pub(crate) const CLOSED_DESCRIPTOR: &str = "-";
+pub(crate) const NOT_FILES: [&str; 3] = ["/dev/null", "/dev/stdout", "/dev/stderr"];
 /// The characters that end a redirect's target.
 pub(crate) const TARGET_ENDS: [char; 7] = [';', '&', '|', '<', '>', ' ', '\n'];
 /// The command that copies what it reads into a file, and its option to add to the file.

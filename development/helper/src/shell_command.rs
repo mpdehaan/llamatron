@@ -18,12 +18,13 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
-    ALONE, ASSIGNMENT, CHANGE_FOLDER, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE,
-    ESCAPE, EVENT, FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC,
-    HERE_STRING, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION,
-    NOT_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS,
-    REDIRECT, SCRATCH, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
-    TOOL_INPUT, WORD_AND_NEXT, WORKTREES, WRITES,
+    ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
+    DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT,
+    GIT_PATH, HEREDOC, HERE_STRING, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS,
+    IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE,
+    PRINTERS, REASON, REBASE_FOLDERS, REDIRECT, REDIRECT_MARKS, SCRATCH, SHELL, SINGLE_QUOTE,
+    TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORD_AND_NEXT, WORKTREES,
+    WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
@@ -358,21 +359,27 @@ fn written(line: &str, folder: &Path) -> Option<String> {
 
 /// What each redirect of a command writes into, the descriptors and the null device left out.
 fn redirect_targets(bare: &str) -> Vec<String> {
-    let mut targets = Vec::new();
-    for (at, character) in bare.char_indices() {
-        if character != REDIRECT || !is_redirect_start(bare, at) {
-            continue;
-        }
-        let rest = bare[at..].trim_start_matches(REDIRECT).trim_start();
-        let target: String = rest
-            .chars()
-            .take_while(|ending| !TARGET_ENDS.contains(ending))
-            .collect();
-        if !target.is_empty() && !NOT_FILES.contains(&target.as_str()) {
-            targets.push(target);
-        }
-    }
-    targets
+    let starts = bare
+        .match_indices(REDIRECT)
+        .filter(|(at, _)| is_redirect_start(bare, *at));
+    starts
+        .filter_map(|(at, _)| redirect_target(bare[at..].trim_start_matches(REDIRECT)))
+        .collect()
+}
+
+/// The file a redirect writes into, from what follows its `>`: past a mark such as the `&` of `>&`; None for a
+/// descriptor, which only `>&` names, and for the null device.
+fn redirect_target(after: &str) -> Option<String> {
+    let named = after.strip_prefix(REDIRECT_MARKS).unwrap_or(after);
+    let target: String = named
+        .trim_start()
+        .chars()
+        .take_while(|ending| !TARGET_ENDS.contains(ending))
+        .collect();
+    let is_descriptor = after.starts_with(BOTH_OUTPUTS)
+        && (target == CLOSED_DESCRIPTOR || target.chars().all(|digit| digit.is_ascii_digit()));
+    let is_file = !(target.is_empty() || is_descriptor || NOT_FILES.contains(&target.as_str()));
+    is_file.then_some(target)
 }
 
 /// Whether a `>` at a byte starts a redirect, a descriptor's number or `&` before it or not: not the second of `>>`.
@@ -449,20 +456,30 @@ fn changed_folder(words: &[String], folder: &Path) -> Option<PathBuf> {
     (program == CHANGE_FOLDER).then(|| resolved(target, folder))
 }
 
-/// A line's commands, each its text, split at each separator (`;`, `|`, `&`, `(`) outside quotes.
+/// A line's commands, each its text, split at each separator (`;`, `|`, `&`, `(`) outside quotes that is no part of a
+/// redirect.
 fn command_texts(line: &str) -> Vec<&str> {
     let bare = unquoted(line);
     let mut texts = Vec::new();
     let mut start = 0;
     // The quote-blanked line has a character for each of the line's, so the two are read side by side.
-    for ((at, character), blanked) in line.char_indices().zip(bare.chars()) {
-        if COMMAND_BREAKS.contains(&blanked) {
+    for ((at, character), (bare_at, blanked)) in line.char_indices().zip(bare.char_indices()) {
+        if COMMAND_BREAKS.contains(&blanked) && !is_part_of_redirect(&bare, bare_at) {
             texts.push(&line[start..at]);
             start = at + character.len_utf8();
         }
     }
     texts.push(&line[start..]);
     texts
+}
+
+/// Whether the character at a byte is one of a redirect's own: a mark right after its `>`, as in `2>&1` and `>|`, or
+/// the `&` right before it, as in `&>`.
+fn is_part_of_redirect(bare: &str, at: usize) -> bool {
+    let (before, from) = bare.split_at(at);
+    let is_mark = before.ends_with(REDIRECT) && from.starts_with(REDIRECT_MARKS);
+    let joins = from.strip_prefix(BOTH_OUTPUTS);
+    is_mark || joins.is_some_and(|after| after.starts_with(REDIRECT))
 }
 
 /// Whether a word is an editor's option that edits in place: `-i`, or a group of letters holding it, such as `-Ei`.
@@ -943,15 +960,21 @@ mod tests {
 
     #[test]
     fn echo_to_the_null_device_or_a_descriptor_passes() {
-        for command in ["echo text > /dev/null", "echo text >&2", "echo text 2>&1"] {
+        for command in [
+            "echo text > /dev/null",
+            "echo text &> /dev/null",
+            "echo text >&2",
+            "echo text 2>&1",
+            "echo text 2>&-",
+        ] {
             assert_eq!(refusal_at_top(command), None, "{command}");
         }
     }
 
     #[test]
-    fn a_redirect_of_a_numbered_descriptor_writes_into_its_file() {
+    fn a_redirect_in_any_form_writes_into_its_file() {
         let file = "scratch/notes.txt";
-        for redirect in ["1>", "2>", "1>>"] {
+        for redirect in ["1>", "2>", "1>>", "&>", "&>>", ">&", ">& ", ">|"] {
             let command = format!("echo text {redirect}{file}");
             assert_eq!(
                 refusal_at_top(&command),
