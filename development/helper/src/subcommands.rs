@@ -19,6 +19,7 @@ use llamatron_strings::text::fill;
 use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
+use crate::open_lanes::{close_lane, open_lane};
 use crate::records::{compare_records, record_window};
 use crate::text::{
     ERR_HEADROOM_WORD, MSG_CHECK_BOOL_PARAMETERS, MSG_CHECK_CODE_FORMS, MSG_CHECK_CRATE_LINES,
@@ -29,9 +30,10 @@ use crate::text::{
     MSG_CHECK_REPEATED_CHAINS, MSG_CHECK_REPEATED_CLOSURES, MSG_CHECK_REPEATED_MATCHES,
     MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
     MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TOUCHED_FUNCTIONS,
-    MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS,
-    MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS, MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP,
-    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_NO_ARGUMENTS,
+    MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_CLOSE_LANE_HELP, MSG_COMPARE_ALL,
+    MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS,
+    MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
+    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_LANE_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_OPEN_LANE_HELP,
     MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
     MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
 };
@@ -154,6 +156,12 @@ impl Subcommand {
 
     pub(crate) fn build(&self) -> Build {
         self.build
+    }
+
+    /// Whether the subcommand runs the program: each that needs the helper's build current, and the record of the
+    /// window, which builds the tests it runs itself.
+    pub(crate) fn runs_program(&self) -> bool {
+        self.build == Build::Current || self.name == subcommands::RECORD_WINDOW
     }
 
     /// Run the subcommand with the arguments after its name.
@@ -298,6 +306,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_CHECK_UNUSED_ITEMS,
         unused_items::run,
     ),
+    Subcommand::tool(
+        subcommands::CLOSE_LANE,
+        MSG_LANE_ARGUMENTS,
+        MSG_CLOSE_LANE_HELP,
+        close_lane,
+    ),
     Subcommand::comparison(subcommands::COMPARE_LOAD, commands::LOAD),
     Subcommand::comparison(subcommands::COMPARE_LAYOUT, commands::LAYOUT),
     Subcommand::comparison(subcommands::COMPARE_MIGRATE, commands::MIGRATE),
@@ -328,6 +342,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_GENERATE_BOOT_ART_ARGUMENTS,
         MSG_GENERATE_BOOT_ART,
         generate_boot_art,
+    ),
+    Subcommand::tool(
+        subcommands::OPEN_LANE,
+        MSG_LANE_ARGUMENTS,
+        MSG_OPEN_LANE_HELP,
+        open_lane,
     ),
     Subcommand::tool(
         subcommands::RECORD_WINDOW,

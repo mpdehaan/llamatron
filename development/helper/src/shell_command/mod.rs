@@ -6,6 +6,8 @@
 //! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, as does a write into
 //! the scratch folder, which git ignores.
 
+pub(crate) mod lane_work;
+
 use std::collections::VecDeque;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
@@ -17,6 +19,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
+use self::lane_work::closed_lane;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
     COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
@@ -26,6 +29,7 @@ use crate::constants::shell_command::{
     REDIRECT_MARKS, SCRATCH, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND,
     THE_CHECK, TOOL_INPUT, WORD_AND_NEXT, WORKTREES, WRITES,
 };
+use crate::open_lanes::WorkLanes;
 use crate::text::{
     MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO,
     MSG_WRITES_INTO,
@@ -139,7 +143,9 @@ pub(crate) fn run(_arguments: &[String]) -> ExitCode {
     let folder = named_folder
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default();
-    if let Some(why) = refusal(command, &folder) {
+    let refused = refusal(command, &folder)
+        .or_else(|| closed_lane(command, &folder, &WorkLanes::of_this_build()));
+    if let Some(why) = refused {
         println!("{}", json(&denial(&why)));
     }
     ExitCode::SUCCESS

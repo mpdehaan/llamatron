@@ -118,6 +118,8 @@ pub(crate) const ESCAPE: char = '\\';
 pub(crate) const SCRATCH: &str = "scratch";
 /// The scratch folder's folder of worktrees: each is a copy of the repository, written only outside its own scratch.
 pub(crate) const WORKTREES: &str = "worktrees";
+/// The main checkout's scratch folder's folder that holds a file for each open lane.
+pub(crate) const OPEN_LANES: &str = "open_lanes";
 /// The command that changes the folder the commands after it run in.
 pub(crate) const CHANGE_FOLDER: &str = "cd";
 /// The start of a path in the home folder, and the variable that names it.

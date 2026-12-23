@@ -93,7 +93,8 @@ check or a format followed by ;, && or ||, the check piped, a commit in any form
 commit script and each file's path typed out, git add outside a rebase stopped mid-way, git rm, \
 git reset, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
-files, and an inline script that writes files; reads the command as JSON on standard input.";
+files, an inline script that writes files, and a build, a test, a check, a comparison or a landing started from the \
+worktree of a lane that is not open; reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
 pub(crate) const MSG_FOLLOWED: &str =
     "'{name}' is followed by another command after ;, && or ||, or the \
@@ -125,6 +126,24 @@ pub(crate) const MSG_PGREP: &str =
 by its completion notice, or by its process id with kill -0";
 pub(crate) const MSG_PRINTED_INTO: &str =
     "echo, printf or a heredoc writes {file}: write a file with the editing tool";
+
+pub(crate) const MSG_LANE_NOT_OPEN: &str =
+    "{name} is not open for work on code, so its run hands back to the coordinator";
+
+pub(crate) const MSG_LANE_ARGUMENTS: &str = "LANE";
+pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens a work lane for work on code, named as its folder in \
+scratch/worktrees/; refuses it where three are open, naming them. The open lanes are recorded in the main checkout's \
+scratch/open_lanes/.";
+pub(crate) const MSG_CLOSE_LANE_HELP: &str =
+    "Closes a work lane, whose builds, tests, checks, comparisons and \
+landings the hook before every shell command then refuses.";
+pub(crate) const MSG_LANE_OPEN: &str = "{name} is open; open lanes: {names}";
+pub(crate) const MSG_LANE_CLOSED: &str = "{name} is closed; open lanes: {names}";
+pub(crate) const MSG_NO_LANES: &str = "none";
+pub(crate) const MSG_TOO_MANY_LANES: &str =
+    "{name} is not opened: at most {count} lanes are open, and {names} are; close one first";
+pub(crate) const MSG_LANE_HAS_NO_WORKTREE: &str =
+    "{name} is not opened: it has no worktree in scratch/worktrees/";
 
 pub(crate) const MSG_GENERATE_BOOT_ART_ARGUMENTS: &str = "[FOLDER]";
 pub(crate) const MSG_GENERATE_BOOT_ART: &str =

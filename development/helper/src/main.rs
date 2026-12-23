@@ -12,6 +12,7 @@ mod edits;
 mod fresh;
 mod headroom;
 mod import;
+mod open_lanes;
 mod players;
 mod records;
 mod renders;
