@@ -40,11 +40,12 @@ const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
 /// The tab of a track's page whose last column runs past the glass, that column's heading and its first label; and the
-/// headings of the columns the pictures' window shows whole beside each other.
+/// names of the columns the pictures' window shows whole: the box over the others, by its first label, and the three
+/// beside each other under it, by their headings.
 const WIDE_TAB: &str = "Timing";
 const LAST_COLUMN: &str = "Glide";
 const PAST_THE_EDGE: &str = "Glide step";
-const WHOLE_BESIDE_EACH_OTHER: [&str; 3] = ["Rush", "Drag", "Shorten"];
+const SHOWN_WHOLE: [&str; 4] = ["Enabled", "Rush", "Drag", "Shorten"];
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last.
@@ -398,7 +399,7 @@ fn the_wide_tab_shows_three_columns_whole_in_the_pictures_window(tour: &mut UiTo
         .filter(|column| column.is_shown && column.is_whole)
         .map(|column| column.name.as_str())
         .collect();
-    tour.expect(whole == WHOLE_BESIDE_EACH_OTHER, format!("{WIDE_TAB} shows whole: {whole:?}"));
+    tour.expect(whole == SHOWN_WHOLE, format!("{WIDE_TAB} shows whole: {whole:?}"));
 }
 
 /// In the window's least size, where the wide tab's columns do not all fit.

@@ -22,7 +22,7 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named};
 
-use crate::drawn::Drawing;
+use crate::drawn::{Drawing, LineKind};
 use crate::pattern_grid::{RuledLineKind, CELL_WIDTH};
 use crate::row_grid::{HeadingStyle, RowGrid, RowGridLine, VisibleRowSteps};
 use crate::text::{cell_width, Text};
@@ -56,7 +56,7 @@ pub struct StepRowDrawing<'a> {
 impl StepRowDrawing<'_> {
     /// The row drawn at its width.
     pub fn drawing(&self) -> Drawing {
-        self.grid().drawing(self.width)
+        Drawing { line_kind: LineKind::EditedRow, ..self.grid().drawing(self.width) }
     }
 
     /// The place whose cell is drawn at a character of the drawing, by its line and column from 0, on any line from the

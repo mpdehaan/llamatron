@@ -30,6 +30,6 @@ fn describe(
         .map(|value| value.map(|number| number.to_string()).unwrap_or_default())
         .collect();
     let mut described = describe_sourced_page(page, None, document)?;
-    described.grid = Some(UiDrawing { target: None, drawing: slot_strip(&values) });
+    described.grid = Some(UiDrawing::new(None, slot_strip(&values)));
     Some(described)
 }

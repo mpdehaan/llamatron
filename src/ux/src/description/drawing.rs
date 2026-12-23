@@ -12,17 +12,32 @@ use ts_rs::TS;
 
 use crate::window::targets::UiTargetId;
 
-/// A drawing, and the target that stands for it where the page's cursor can be in it, such as a pattern's steps.
+/// How tall a page draws a drawing: as tall as the room under what is over it, for which its lines are chosen, such as
+/// the piano roll's, so that it never scrolls; or as tall as its own lines, the page scrolling where they do not fit.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiDrawingHeight {
+    Room,
+    OwnLines,
+}
+
+/// A drawing, how tall the page draws it, and the target that stands for it where the page's cursor can be in it, such
+/// as a pattern's steps.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDrawing {
     pub target: Option<UiTargetId>,
+    pub height: UiDrawingHeight,
     pub drawing: Drawing,
 }
 
 impl UiDrawing {
+    /// A drawing as tall as its own lines.
+    pub fn new(target: Option<UiTargetId>, drawing: Drawing) -> UiDrawing {
+        UiDrawing { target, height: UiDrawingHeight::OwnLines, drawing }
+    }
+
     /// Drawn lines as the glass shows them, with no target.
     pub fn from_lines(lines: &[Text]) -> UiDrawing {
-        UiDrawing { target: None, drawing: Drawing::from_lines(lines) }
+        UiDrawing::new(None, Drawing::from_lines(lines))
     }
 }

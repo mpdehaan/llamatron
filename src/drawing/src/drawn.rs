@@ -81,12 +81,14 @@ pub enum Role {
 pub const DOTS_ACROSS: u32 = 4;
 pub const DOTS_DOWN: u32 = 8;
 
-/// What every line of a drawing is, which each front end gives its height: a line of text, or a row notes stand on as
-/// bars, such as the piano roll's, taller than a line of text to the shape of a note a step long (3316 A).
+/// What every line of a drawing is, which each front end gives its height: a line of text; a row notes stand on as
+/// bars, such as the piano roll's, taller than a line of text to the shape of a note a step long (3316 A); or a line of
+/// the row a setting is edited as, such as a groove's cells, in type as large as a setting's value.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineKind {
     Text,
     NoteRow,
+    EditedRow,
 }
 
 /// A drawing: its lines, each character one cell, and what kind of line each is; the role each run of text plays; the

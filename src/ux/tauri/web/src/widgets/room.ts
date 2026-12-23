@@ -16,7 +16,8 @@ import { fitAndWatch } from './fitting';
 /** The room last told to Rust, so that a size unchanged is told once. */
 let toldRoom = { lines: 0, columns: 0 };
 
-/** The size of one character of a drawing, measured by a character drawn inside a box as the drawing draws one. */
+/** The size of one character of a drawing, measured by a character drawn inside the drawing, or inside a box as a
+ * drawing of text would draw one. */
 export function characterSize(box: HTMLElement): DOMRect {
   const probe = document.createElement('pre');
   probe.className = CHARACTER_GRID;
@@ -94,21 +95,20 @@ export function markPointerOverHandle(event: PointerEvent): void {
 }
 
 /** The lines and characters of a line of a drawing that show inside a box's padding, under whatever stands above the
- * drawing in the box, such as the fields over a pattern's piano roll; each line as tall as the drawing's own. */
+ * drawing in the box, such as the fields over a pattern's piano roll; each character as large as the drawing's own. */
 function room(box: HTMLElement): { lines: number; columns: number } {
-  const cell = characterSize(box);
+  const drawing = box.querySelector<HTMLElement>(`:scope > .${CHARACTER_GRID}`);
+  const cell = characterSize(drawing ?? box);
   if (cell.width === 0 || cell.height === 0) {
     return toldRoom;
   }
   const style = getComputedStyle(box);
   const across = (start: string, end: string) => Number.parseFloat(start) + Number.parseFloat(end);
-  const drawing = box.querySelector(`:scope > .${CHARACTER_GRID}`);
-  const line = drawing ? Number.parseFloat(getComputedStyle(drawing).lineHeight) : cell.height;
   const contentTop = box.getBoundingClientRect().top + Number.parseFloat(style.paddingTop) - box.scrollTop;
   const above = drawing ? drawing.getBoundingClientRect().top - contentTop : 0;
   const height = box.clientHeight - across(style.paddingTop, style.paddingBottom) - above;
   const width = box.clientWidth - across(style.paddingLeft, style.paddingRight);
-  return { lines: Math.floor(height / line), columns: Math.floor(width / cell.width) };
+  return { lines: Math.floor(height / cell.height), columns: Math.floor(width / cell.width) };
 }
 
 /** Tells Rust the room the tab box holds for a drawing whenever it changes, the drawing's kind of lines included; nothing

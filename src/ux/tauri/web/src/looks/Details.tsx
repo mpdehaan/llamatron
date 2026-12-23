@@ -23,6 +23,7 @@ import {
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
+  UiDrawingHeightValues,
   type UiFieldDescription,
   UiGroupStyleValues,
   type UiTargetId,
@@ -98,7 +99,7 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
 }
 
 /** A page's remarks at its foot, a line or more each, the last always in one place over the legend; their room left on
- * each tab of a page where another has them, but on one that draws alone, whose drawing takes all the room. */
+ * each tab of a page where another has them, but on one whose drawing takes all the room. */
 function Remarks({ details }: { details: UiDetailsDescription }) {
   const { remarks, table, cursor } = details;
   return (
@@ -148,8 +149,7 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
 /** A tab's box, the kind of lines its drawing has, where it has one, and what it holds. */
 type UiTabBox = { cursor: UiTargetId | null; lineKind: LineKind | null; children: ComponentChildren };
 
-/** The box of a tab that draws alone, whose drawing Rust gives as many lines as the box has room for, so that it never
- * scrolls. */
+/** The box of a tab whose drawing Rust gives as many lines as the box has room for, so that it never scrolls. */
 function DrawnTab({ lineKind, children }: UiTabBox) {
   const box = useRef<HTMLDivElement>(null);
   useGlassRoom(box, lineKind);
@@ -179,7 +179,7 @@ function ScrolledTab({ cursor, lineKind, children, hasBoxes }: UiTabBox & { hasB
  * page, and each of its tabs, opens with its box at its top. */
 export function Details({ details, depth = 0, drag = null }: DetailsShown) {
   const tab = details.tabs.labels.find((label) => label.is_chosen)?.title ?? '';
-  const isDrawingAlone = details.grid !== null && details.sections.length === 0;
+  const isRoomFilled = details.grid?.height === UiDrawingHeightValues.Room;
   const hasBoxes = details.table !== null || details.groups.some((group) => group.style === UiGroupStyleValues.Columns);
   const page = `${depth} ${tab}`;
   const box = { cursor: details.cursor, lineKind: details.grid?.drawing.line_kind ?? null };
@@ -196,7 +196,7 @@ export function Details({ details, depth = 0, drag = null }: DetailsShown) {
           )}
         </div>
       )}
-      {isDrawingAlone ? (
+      {isRoomFilled ? (
         <DrawnTab key={page} {...box}>
           {contents}
         </DrawnTab>
@@ -210,7 +210,7 @@ export function Details({ details, depth = 0, drag = null }: DetailsShown) {
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />
         </div>
       )}
-      {!isDrawingAlone && details.tab_box.has_remarks && <Remarks details={details} />}
+      {!isRoomFilled && details.tab_box.has_remarks && <Remarks details={details} />}
       {details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );

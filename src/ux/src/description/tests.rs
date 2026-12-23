@@ -39,7 +39,7 @@ use crate::description::details::{
     UiTabLabel, UiTabRow,
 };
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
-use crate::description::drawing::UiDrawing;
+use crate::description::drawing::{UiDrawing, UiDrawingHeight};
 use crate::description::legend::{UiLegendDescription, UiLegendKey};
 use crate::description::list::{
     UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowTint,
@@ -76,7 +76,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 108] = [
+const DECLARATIONS: [fn(&Config) -> String; 109] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -121,6 +121,7 @@ const DECLARATIONS: [fn(&Config) -> String; 108] = [
     UiDrawing::decl,
     Drawing::decl,
     LineKind::decl,
+    UiDrawingHeight::decl,
     RoleRun::decl,
     CellSpan::decl,
     Role::decl,

@@ -27,7 +27,7 @@ import {
   SUBWINDOW,
   TOP_BAR,
 } from '../classNames';
-import { RoleValues } from '../generated/descriptions';
+import { LineKindValues, RoleValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { HOME } from '../shell/pageColor';
@@ -132,6 +132,7 @@ const RULE = {
   RemarksOverLegend: 49,
   ValuesWholeAcross: 50,
   WordsApart: 51,
+  DrawingsAsTallAsTheirLines: 52,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1557,7 +1558,38 @@ export function brokenRules(): string[] {
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
     ...wordsApart(),
+    ...drawingsAsTallAsTheirLines(glass),
   ];
+}
+
+/** How many characters of a drawing name it in a problem. */
+const DRAWING_NAME_LENGTH = 40;
+
+/** What a drawing as tall as its own lines has wrong, none where it is right. */
+function heightFaults(drawing: HTMLElement): string[] {
+  const { lineHeight, fontSize } = getComputedStyle(drawing);
+  const lines = drawing.textContent.split('\n').length;
+  const valueSize = getComputedStyle(drawing.closest('.tab-box') ?? drawing).fontSize;
+  const isEditedRow = drawing.classList.contains(`lines-${LineKindValues.EditedRow}`);
+  return [
+    ...(drawing.clientHeight < lines * parseFloat(lineHeight) - SAME_EDGE
+      ? [`is ${drawing.clientHeight} pixels tall, less than its ${lines} lines`]
+      : []),
+    ...(isEditedRow && parseFloat(fontSize) < parseFloat(valueSize) - SAME_EDGE
+      ? [`is in type of ${fontSize}, smaller than a setting's value`]
+      : []),
+  ];
+}
+
+/** Rule 52: a drawing whose lines are not chosen for the room, such as a groove's cells or a scale's notes, is as tall
+ * as its lines, however little room the window leaves it; and the row a setting is edited as is in type as large as a
+ * setting's value. */
+function drawingsAsTallAsTheirLines(glass: HTMLElement): string[] {
+  const drawings = all(glass, `.${CHARACTER_GRID}`).filter((drawing) => !drawing.closest('.tab-box.drawing'));
+  return lookedAt(RULE.DrawingsAsTallAsTheirLines, drawings).flatMap((drawing) => {
+    const name = drawing.textContent.trim().slice(0, DRAWING_NAME_LENGTH);
+    return heightFaults(drawing).map((fault) => `52: the drawing "${name}" ${fault}`);
+  });
 }
 
 /** The least room added between two words in the label type, whose own space is narrow, as a share of its size. */

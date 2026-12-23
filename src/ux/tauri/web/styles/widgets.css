@@ -273,8 +273,6 @@
 
 /* A drawing as the terminal draws it, one fixed cell a character. */
 .character-grid {
-  flex: 1;
-  min-height: 0;
   margin: 0;
   font-family: var(--font-grid);
   font-size: var(--grid-size);
@@ -285,6 +283,18 @@
    so a character measured inside it. */
 .character-grid.lines-NoteRow {
   --grid-line: var(--note-row-line);
+}
+
+/* A drawing of the row a setting is edited as, such as a groove's cells, in type as large as a setting's value. */
+.character-grid.lines-EditedRow {
+  --grid-size: var(--glass-size);
+  --grid-line: var(--glass-line);
+}
+
+/* A drawing whose lines are chosen for the room takes the room under what is over it. */
+.tab-box.drawing > .character-grid {
+  flex: 1;
+  min-height: 0;
 }
 
 /* A cell's value centered across the cell's whole width, as many characters wide as the cell, standing on its line as

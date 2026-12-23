@@ -40,8 +40,7 @@ pub fn describe_own_editor(
     let color = page_color(object);
     let page = EditorPage { document, edited, place: shown.visit.editor_place };
     let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
-    let grid = UiDrawing { target: Some(DRAWING), drawing };
-    let mut described = drawn_page(color, grid);
+    let mut described = drawn_page(color, UiDrawing::new(Some(DRAWING), drawing));
     described.cursor = Some(DRAWING);
     described.artwork = body_artwork(object, &shown.visit.address);
     Some(described)

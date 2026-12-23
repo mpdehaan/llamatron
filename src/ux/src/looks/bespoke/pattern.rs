@@ -25,7 +25,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiPageSection,
 };
-use crate::description::drawing::UiDrawing;
+use crate::description::drawing::{UiDrawing, UiDrawingHeight};
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, header_group, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
@@ -213,15 +213,16 @@ fn draw(
         PatternShown::Steps => None,
     };
     if let Some(drawn) = drawn {
-        described.grid = Some(UiDrawing { target: targets.next(), drawing: drawn.drawing });
+        let drawing = UiDrawing::new(targets.next(), drawn.drawing);
+        described.grid = Some(UiDrawing { height: UiDrawingHeight::Room, ..drawing });
         return;
     }
     let steps = pattern.steps_sections(body.width);
-    described.grid = Some(UiDrawing { target: targets.next(), drawing: steps.above });
+    described.grid = Some(UiDrawing::new(targets.next(), steps.above));
     let grids: Vec<UiDrawing> = (steps.sections.iter())
-        .map(|section| UiDrawing { target: targets.next(), drawing: section.drawing.clone() })
+        .map(|section| UiDrawing::new(targets.next(), section.drawing.clone()))
         .collect();
-    described.closing = steps.closing.map(|drawing| UiDrawing { target: None, drawing });
+    described.closing = steps.closing.map(|drawing| UiDrawing::new(None, drawing));
     described.sections = steps
         .sections
         .into_iter()
