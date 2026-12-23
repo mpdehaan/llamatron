@@ -36,7 +36,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_RIFF_PATTERN, MSG_WIZARD_TUNE_TRACK,
 };
 use llamatron_strings::text::fill;
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 
 use super::known_faults::{assert_faults_are_known, StyleCheck};
 

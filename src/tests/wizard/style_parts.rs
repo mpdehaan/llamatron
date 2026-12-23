@@ -10,7 +10,7 @@ use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_song_writing::testing::{asked_songs, style_parts, AskedSong, StylePart};
-use llamatron_synthesis::dsp::testing::threads::map_on_threads;
+use llamatron_synthesis::dsp::threads::map_on_threads;
 
 use super::known_faults::{assert_faults_are_known, StyleCheck};
 
