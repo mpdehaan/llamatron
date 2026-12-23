@@ -81,7 +81,10 @@ pub(super) fn modular(
     let oscillator = oscillators::compiled(&oscillators, rate);
     let tuning_cents =
         oscillators::tuning_cents(&oscillators) + percussion_cents(tuned_from, &oscillator);
-    let envelope = |part: &str| envelopes::compiled(&sound.part(part));
+    let envelope = |part: &str| match sound.has_envelopes() {
+        true => envelopes::compiled(&sound.part(part)),
+        false => CompiledEnvelope::Off,
+    };
     let filter = CompiledFilter::compiled(&sound.part(SoundWords::FILTER), rate);
     let matrix = sound.mod_matrix();
     let matrix_reads_env2 = matrix.uses(Source::Envelope(ENV2_PLACE));
@@ -149,8 +152,6 @@ fn drum_voice(
 ) -> PartsVoice {
     let mut voice = modular(sound, tuned_from, &[], rate);
     if path == DrumPath::WholeKit {
-        voice.envelopes = std::array::from_fn(|_| CompiledEnvelope::Off);
-        voice.env1_to_amp = false;
         voice.own_filter = false;
         voice.filter = voice.filter.map(CompiledFilter::without_key_track);
         voice.amp_on_whole = true;

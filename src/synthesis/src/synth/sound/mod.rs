@@ -279,6 +279,11 @@ impl SynthSound {
         plays.has_voices() && !self.plays_one_note()
     }
 
+    /// Whether its notes have envelopes, whatever its data holds in their places: a kit's hits have none.
+    pub fn has_envelopes(&self) -> bool {
+        oscillators::plays(&self.part_type(spec::OSCILLATORS)).has_envelopes()
+    }
+
     /// Whether its oscillators' type plays as many voices as its Voices says.
     pub(crate) fn has_voices(&self) -> bool {
         matches!(oscillators::plays(&self.part_type(spec::OSCILLATORS)), Polyphony::Voices(_))

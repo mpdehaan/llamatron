@@ -320,7 +320,6 @@ impl Patch {
         let rate = self.rate;
         let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
-        voice.random = modular.random.between(-1.0, 1.0);
         voice.filter.seed(voice.random);
         voice.right_filter.seed(voice.random);
         let words_line = voice.oscillator.words_line;
@@ -330,12 +329,13 @@ impl Patch {
     }
 
     /// Strike what a drum's hit and a note of the oscillators strike alike: the LFOs each note restarts, the voice's
-    /// envelopes, and the filter the notes share, which the voice moves as the newest note.
+    /// random value and its envelopes, and the filter the notes share, which the voice moves as the newest note.
     pub(crate) fn strike(&mut self, voice: &mut Voice) {
         self.lfos.note_on();
         self.strike_shared_filter();
         let note = voice.struck_note(self.rate);
         let modular = self.sound.modular_mut();
+        voice.random = modular.random.between(-1.0, 1.0);
         for place in 0..ENVELOPE_COUNT {
             voice.envelopes[place] =
                 modular.envelopes[place].start(&mut modular.memory[place], note);

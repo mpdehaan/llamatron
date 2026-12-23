@@ -41,12 +41,12 @@ old part and its slots together.
 
 | Source | What it is |
 | --- | --- |
-| Env 1 to Env 3 | The envelopes |
+| Env 1 to Env 3 | The envelopes. A drum kit has none. |
 | Mod 1 to Mod 4 | The LFOs, or the outputs of a [Snail](modulators/SNAIL.md) |
 | Velocity | How hard the note is played |
 | Accent | Whether the note is accented. See [Accent and Glide](#accent-and-glide). |
 | Glide | Whether the note's step has Glide on. See [Accent and Glide](#accent-and-glide). |
-| Per Note S&H | A random value for each note. It cannot be a Via. |
+| Per Note S&H | A random value for each note or drum hit. It cannot be a Via. |
 | Osc (All) | The sound of all the note's own oscillators together. Drums and kits have none. |
 | Osc 1 to Osc 3 | The sound of one oscillator. See [One Oscillator](#one-oscillator). |
 | MIDI CC | A controller. See [MIDI CC Sources](#midi-cc-sources). |

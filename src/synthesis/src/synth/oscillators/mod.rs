@@ -325,6 +325,11 @@ impl Polyphony {
         matches!(self, Polyphony::Voices(_) | Polyphony::OneVoice | Polyphony::Keys)
     }
 
+    /// Whether each note it plays has envelopes of its own, as a voice and one drum's hit have: a kit's hits have none.
+    pub fn has_envelopes(self) -> bool {
+        self != Polyphony::Kit
+    }
+
     /// Whether a note sounds for as long as it lasts: a voice does, while a drum's or a kit's hit rings out on its own
     /// whatever the note's length, as the engine plays it.
     pub fn plays_lengths(self) -> bool {

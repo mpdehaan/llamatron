@@ -25,7 +25,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows, source_word};
 
-use crate::synths::testing::{energy_apart, route};
+use crate::synths::testing::{energy_apart, energy_of, route};
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;
@@ -358,6 +358,33 @@ fn every_envelope_sweeps_a_drums_filter() {
     for entry in envelopes::REGISTRY.iter().filter(|entry| entry.name != spec::NONE) {
         let swept = brightness(&swept_by(entry.name));
         assert!(swept > brighter * still, "{}: {swept} against {still}", entry.name);
+    }
+}
+
+/// How much louder the second of two like hits, apart from each other, is played than the first, by a sound whose
+/// Per Note S&H moves a destination at an amount.
+fn second_hit_against_first(engine: &str, destination: &str, amount: i128) -> f64 {
+    let mut sound = drums_of(engine, Some(spec::LADDER));
+    let from_random = route(source_word(Source::Random), destination, amount);
+    sound.set(spec::MATRIX, Data::List(vec![from_random]));
+    let half = FRAMES * CHUNKS / 2;
+    let kicks = [(FIRST, GmDrum::KICK), (half as f64 / RATE, GmDrum::KICK)];
+    let played = heard(&sound, &kicks).left;
+    energy_of(&played[half..]) / energy_of(&played[..half])
+}
+
+/// Per Note S&H gives each hit of a single drum and of a kit a value of its own: two like kicks, which play alike with
+/// the route at no Amount, play apart with it on the Amp's Level and on the filter's Cutoff.
+#[test]
+fn per_note_s_and_h_moves_each_hit_of_a_drum_and_of_a_kit_apart() {
+    let (whole_amount, no_amount) = (100, 0);
+    let (alike, apart) = (0.01, 0.1);
+    for engine in [spec::DRUM, spec::KIT] {
+        for destination in [spec::AMP, spec::CUTOFF] {
+            let away = |amount| (second_hit_against_first(engine, destination, amount) - 1.0).abs();
+            assert!(away(no_amount) < alike, "{engine} {destination}: {}", away(no_amount));
+            assert!(away(whole_amount) > apart, "{engine} {destination}: {}", away(whole_amount));
+        }
     }
 }
 

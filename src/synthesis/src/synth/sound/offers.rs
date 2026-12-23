@@ -41,12 +41,18 @@ impl SynthSound {
         }
     }
 
+    /// Whether the sound has a place: every sound has each but an envelope's, which a kit has not.
+    fn has_place(&self, at: OfferPlace) -> bool {
+        !matches!(at, OfferPlace::Envelope(_)) || self.has_envelopes()
+    }
+
     /// What a note and the parts the sound holds offer a route, each part's offers spelled from its data.
     fn offers(
         &self,
         spelled: impl Fn(&MatrixOffers, OfferPlace, &Data) -> OfferTable,
     ) -> OfferTable {
-        let held = places().into_iter().flat_map(|(slot, at)| {
+        let has_place = |(_, at): &(&str, OfferPlace)| self.has_place(*at);
+        let held = places().into_iter().filter(has_place).flat_map(|(slot, at)| {
             let part = self.placed(slot, at);
             let offers = component_in(slot, &part).map(Registered::offers).unwrap_or_default();
             offers.iter().map(|each| spelled(each, at, &part)).collect::<Vec<_>>()

@@ -79,7 +79,7 @@ pub(crate) fn instrument_tabs(
             let presets = PendingPreset::new(track, preset.clone());
             tabs.extend(SharedPending::new(presets).page_tabs(scope));
             tabs.push(shown.oscillators_tab());
-            if !plays_a_kit(&shown.sound) {
+            if shown.sound.synth().has_envelopes() {
                 tabs.push(shown.envelopes_tab());
             }
             tabs.extend([shown.filter_tab(), shown.amp_tab(), shown.effects_tab()]);

@@ -5,6 +5,8 @@
 //! source or the same setting to move, and leaves with the part where it has not, one undo bringing both back; and a
 //! route's pickers offer only what the instrument's parts have.
 
+use llamatron_model::objects::song::NewTrack;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_strings::synths::{
     MSG_ENVELOPES_TAB, MSG_FILTER_TAB, MSG_FX_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
@@ -12,9 +14,11 @@ use llamatron_strings::synths::{
 };
 
 use super::instrument_page::{cell_label, open_instrument_tab, table};
+use super::track_id;
 use crate::testing::constants::{MATRIX_TRACK, UNDO_KEY};
-use crate::testing::UiDescriptionReader;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
+use crate::window::UiWindow;
 
 /// The columns of the Mod Matrix's table the tests choose in, and what a cell that names nothing shows.
 const SOURCE_COLUMN: usize = 0;
@@ -42,6 +46,9 @@ const LADDER: &str = "Ladder";
 const MOD_1_CHOICE: &str = "Mod 1 (LFO)";
 const MOD_1: &str = "Mod 1";
 const CUTOFF: &str = "Filter / Cutoff";
+const VELOCITY: &str = "Velocity";
+/// The kit's track the tests add.
+const MADE_KIT: &str = "made kit";
 
 /// The routes shown where no lane holds one.
 const NO_ROUTES: Vec<Vec<String>> = Vec::new();
@@ -265,6 +272,32 @@ fn a_route_to_an_effects_knob_stays_with_an_effect_that_has_it_and_leaves_with_o
         assert_eq!(routes(&mut reader), [shown(MOD_1, knob)]);
         choose_effect(&mut reader, without_it);
         assert_eq!(routes(&mut reader), NO_ROUTES, "under {without_it}");
+    }
+}
+
+/// The tests' set with a kit's track added last, its instrument made of a synth's sound that has three envelopes.
+fn with_a_kit_made_of_a_synth() -> UiWindow {
+    let mut window = test_window();
+    let synth = window.session.document.song().track(track_id(&window, MATRIX_TRACK));
+    let synth = synth.expect("the tests' track").own_instrument().clone();
+    let added = window.session.edit(|scope, _| {
+        let track = NewTrack { place: None, name: MADE_KIT, kind: TrackType::Kit };
+        Ok(scope.song().map(|song| song.add_track(&track, synth)))
+    });
+    added.expect("the track is added").expect("the set has its song");
+    window
+}
+
+/// A kit's Source and Via list no envelope, since a kit has none, though its instrument was a synth's with three; they
+/// list what a kit's hits have, such as Velocity.
+#[test]
+fn a_kits_pickers_list_no_envelope() {
+    let mut reader = UiDescriptionReader::of(with_a_kit_made_of_a_synth());
+    assert!(reader.open_instrument(MADE_KIT), "the kit's Instrument page opens");
+    for column in [SOURCE_COLUMN, VIA_COLUMN] {
+        let sources = offered(&mut reader, column);
+        assert!(sources.iter().any(|name| name == VELOCITY), "{sources:?}");
+        assert!(!sources.iter().any(|name| name.starts_with("Env")), "{sources:?}");
     }
 }
 
