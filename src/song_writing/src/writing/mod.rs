@@ -121,28 +121,46 @@ struct SceneSpot<'s> {
     scene: &'s str,
 }
 
-/// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, how often it plays,
-/// and the player's state where the clip plays one, which chooses the player's Accompaniment.
+/// What a clip's notes are written over, which says what moves them onto the chords heard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WrittenOver {
+    /// The home chord, as the player's part in a state, which the state's Accompaniment plays where it has one.
+    HomeChordIn(Intensity),
+    /// The home chord, as a riff or the last chord, which the player's Musician moves onto each chord heard.
+    HomeChord,
+    /// The chords heard themselves, or no chord, as a solo or a drum: nothing moves the notes.
+    ChordsHeard,
+}
+
+/// A clip to put: the track, its kind, the pattern's name as wanted, the figure it is made from, what that is written
+/// over, and how often it plays.
 struct ClipPlan<'p> {
     track: &'p str,
     kind: TrackType,
     wanted: String,
     figure: StepFigure,
+    written_over: WrittenOver,
     repeat: i64,
-    state: Option<Intensity>,
+}
+
+/// A member's Musician in its two forms: one that reads the guide's chords and moves the notes onto them, and one that
+/// leaves each note where it is written.
+struct MemberMusicians {
+    following: GeneratorSettings,
+    as_written: GeneratorSettings,
 }
 
 /// A song being written: the set it is written into and the song's name, its chart, each shared pattern added so far by the name it
 /// wanted and the name it was given, each member's Accompaniment for a state, by the member's place in the band and
-/// the state, which the clips of that state have built in, each member's Musician that reads the guide's chords, by
-/// the member's place, the drum tracks the song has, and each track added, by the name the wizard gave it.
+/// the state, which the clips of that state have built in, each member's Musicians, in the band's order, the drum tracks
+/// the song has, and each track added, by the name the wizard gave it.
 struct SongWriter<'c> {
     set: Setlist,
     song: String,
     chart: &'c Chart,
     patterns: Vec<(String, String)>,
     accompaniments: Vec<((usize, Intensity), GeneratorSettings)>,
-    following_musicians: Vec<(usize, GeneratorSettings)>,
+    musicians: Vec<MemberMusicians>,
     drum_tracks: Vec<DrumTrack>,
     tracks: Vec<(&'static str, TrackId)>,
     /// The scale of the key the last chorus rises to, where the song changes key.
@@ -161,7 +179,7 @@ impl<'c> SongWriter<'c> {
             chart,
             patterns: Vec::new(),
             accompaniments: Vec::new(),
-            following_musicians: Vec::new(),
+            musicians: Vec::new(),
             drum_tracks: tracks_needed(&chart.drummer.style),
             tracks: Vec::new(),
             raised_scale: None,
@@ -367,19 +385,20 @@ impl SongWriter<'_> {
 
     /// A member's Musician on the member's track's Musician tab, giving way to the tune, set as the member's type and
     /// touch say, and reading the guide track's chords, which move what the clip writes onto them, except for a
-    /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
-    /// member's Musician that reads the chords is stored for the clips of a state that plays as written. Each says in
-    /// its Sections table how the member plays each kind of section.
+    /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; the other of
+    /// its two Musicians is stored for the clips that ask for it. Each says in its Sections table how the member plays
+    /// each kind of section.
     fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), ValueError> {
-        let mut musician = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK))?;
+        let mut as_written = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK))?;
         fill_sections_table(
-            &mut musician,
+            &mut as_written,
             &self.levels(|section| self.chart.level(place, section)),
         )?;
-        let following = reading_chords_of(musician.clone(), self.track_id(MSG_WIZARD_CHORDS_TRACK));
-        let on_track = if member.style.has_accompaniment() { &musician } else { &following };
+        let guide = self.track_id(MSG_WIZARD_CHORDS_TRACK);
+        let following = reading_chords_of(as_written.clone(), guide);
+        let on_track = if member.style.has_accompaniment() { &as_written } else { &following };
         self.set_track_built_in(member.style.track, MUSICIAN, on_track)?;
-        self.following_musicians.push((place, following));
+        self.musicians.push(MemberMusicians { following, as_written });
         Ok(())
     }
 
@@ -406,13 +425,26 @@ impl SongWriter<'_> {
         Ok(())
     }
 
-    /// The Musician that reads the guide track's chords, for a member's clips that play as written in a state that
-    /// has no keys/band style.
-    fn following_musician_of(&self, place: usize) -> Option<GeneratorSettings> {
-        self.following_musicians
-            .iter()
-            .find(|(held, _)| *held == place)
-            .map(|(_, settings)| settings.clone())
+    /// The generator built into a member's clip for what its notes are written over: a state's Accompaniment, or the
+    /// member's Musician that moves the notes onto the chords, or leaves them; None where the one on the member's
+    /// track does that already.
+    fn clip_generator(
+        &self,
+        place: usize,
+        written_over: WrittenOver,
+    ) -> Option<(&'static str, GeneratorSettings)> {
+        let accompaniment = match written_over {
+            WrittenOver::HomeChordIn(state) => self.accompaniment_of(place, state),
+            WrittenOver::HomeChord | WrittenOver::ChordsHeard => None,
+        };
+        if let Some(accompaniment) = accompaniment {
+            return Some((ACCOMPANIMENT, accompaniment));
+        }
+        let musicians = self.musicians.get(place)?;
+        let clip_follows = written_over != WrittenOver::ChordsHeard;
+        let track_follows = !self.chart.band[place].style.has_accompaniment();
+        let musician = if clip_follows { &musicians.following } else { &musicians.as_written };
+        (clip_follows != track_follows).then(|| (MUSICIAN, musician.clone()))
     }
 
     /// The Accompaniment a member plays in a state, where it has one.
@@ -526,8 +558,7 @@ impl SongWriter<'_> {
         }
     }
 
-    /// A member's clip in a section where the member plays, its state's Accompaniment built in; or, for a member with
-    /// an Accompaniment playing as written in this state, the Musician that moves the written figure onto the chords.
+    /// A member's clip in a section where the member plays, the generator its notes need built in.
     fn put_member(
         &mut self,
         place: usize,
@@ -537,18 +568,11 @@ impl SongWriter<'_> {
         let Some(state) = self.chart.level(place, section) else {
             return Ok(());
         };
-        let member = &self.chart.band[place];
         let Some(plan) = member_plan(&self.member_part(place, section, state), section, spot)
         else {
             return Ok(());
         };
-        let accompaniment = plan.state.and_then(|state| self.accompaniment_of(place, state));
-        let following = || {
-            let follows = member.style.has_accompaniment();
-            let musician = self.following_musician_of(place).filter(|_| follows)?;
-            Some((MUSICIAN, musician))
-        };
-        let built_in = accompaniment.map(|settings| (ACCOMPANIMENT, settings)).or_else(following);
+        let built_in = self.clip_generator(place, plan.written_over);
         let built_ins: Vec<(&str, &GeneratorSettings)> =
             built_in.iter().map(|(kind, settings)| (*kind, settings)).collect();
         self.put_shared(spot, &plan, &built_ins)
@@ -617,8 +641,8 @@ impl SongWriter<'_> {
             kind: TrackType::Drum,
             wanted: state_pattern_name(track.track_name(), played.state),
             figure: played.groove,
+            written_over: WrittenOver::ChordsHeard,
             repeat: played.bars.len() as i64,
-            state: None,
         };
         self.put_shared(spot, &plan, &[])
     }
@@ -818,13 +842,13 @@ fn member_plan(
         kind: TrackType::Normal,
         wanted: state_pattern_name(style.track, state),
         figure: way_figure(&style.way_in(state)?, style.octave, grid),
+        written_over: WrittenOver::HomeChordIn(state),
         repeat: section.bars() as i64,
-        state: Some(state),
     })
 }
 
-/// The riff, a bar said through the section: written over the home chord, played with no state so that the player's
-/// Musician moves each note onto the chord heard, keeping its role, instead of an accompaniment playing it again.
+/// The riff, a bar said through the section: written over the home chord, so that the player's Musician moves each note
+/// onto the chord heard, keeping its role, instead of an accompaniment playing it again.
 fn riff_plan(
     style: &MemberStyle,
     riff: &Riff,
@@ -836,8 +860,8 @@ fn riff_plan(
         kind: TrackType::Normal,
         wanted: named(MSG_WIZARD_RIFF_PATTERN, &[(fill::NAME, style.track.into())]),
         figure: hits_figure(&riff.hits, style.octave, grid),
+        written_over: WrittenOver::HomeChord,
         repeat: section.bars() as i64,
-        state: None,
     }
 }
 
@@ -849,8 +873,8 @@ fn last_chord_plan(style: &MemberStyle, grid: RhythmGrid) -> ClipPlan<'static> {
         kind: TrackType::Normal,
         wanted: named(MSG_WIZARD_LAST_CHORD_PATTERN, &fills),
         figure: last_chord(style, grid),
+        written_over: WrittenOver::HomeChord,
         repeat: 1,
-        state: None,
     }
 }
 
@@ -867,8 +891,8 @@ fn own_line_plan(
         kind: TrackType::Normal,
         wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
         figure: line_figure(line.notes, line.bars, line.loudness, grid),
+        written_over: WrittenOver::ChordsHeard,
         repeat: 1,
-        state: None,
     }
 }
 

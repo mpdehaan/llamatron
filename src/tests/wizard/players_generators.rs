@@ -4,7 +4,8 @@
 //! Every part of a made song plays through llamatron's own generators, as the set shows them: a guitar's strums and
 //! riffs through an Accompaniment in guitar mode, its bar one of the ready-made bars; every other player's figures
 //! through an Accompaniment, or one chord through the bar; every track through a Musician; the tune and the lead through
-//! Phrasing; and every part that follows chords reads the muted chords track.
+//! Phrasing; every part written over the home chord reads the muted chords track; and the lead's own lines, which are
+//! written over the song's chords, read none, so that they sound the notes they are written in.
 //!
 //! Two cases are not asked for an Accompaniment: the drums, whose bars the wizard writes, and a lead on a synth that
 //! stands in for a guitar, which has no strings to finger. Both play through a Musician as every track does.
@@ -33,7 +34,8 @@ use llamatron_song_writing::testing::asked_songs;
 use llamatron_strings::labels::MSG_OWN_BAR;
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_RIFF_PATTERN, MSG_WIZARD_TUNE_TRACK,
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_RIFF_PATTERN, MSG_WIZARD_SECTION_PATTERN,
+    MSG_WIZARD_TUNE_TRACK,
 };
 use llamatron_strings::text::fill;
 use llamatron_synthesis::dsp::threads::map_on_threads;
@@ -52,6 +54,8 @@ struct PlayedClip<'s> {
     is_guitar: bool,
     pattern_name: String,
     pattern: &'s Pattern,
+    /// Whether the pattern is one section's own, as the lead's solo is, and not a part any section plays.
+    is_own_line: bool,
     generators: Vec<(&'static str, GeneratorSettings)>,
 }
 
@@ -65,6 +69,11 @@ impl PlayedClip<'_> {
         let is_guitar =
             |settings: &&GeneratorSettings| settings.get(&MODE) == AccompanimentMode::Guitar;
         self.generator(ACCOMPANIMENT).filter(is_guitar)
+    }
+
+    /// Whether a member of the band plays the clip as a part any chord may be under.
+    fn is_written_over_the_home_chord(&self) -> bool {
+        self.role.is_some() && !self.is_own_line
     }
 
     fn is_riff(&self) -> bool {
@@ -122,22 +131,31 @@ fn clips_of<'s>(
 ) -> Vec<PlayedClip<'s>> {
     let player = style.players.iter().find(|player| player.track == track.name());
     let sound = song.instrument_of(track).and_then(|instrument| instrument.own(&GM_SOUND));
-    let mut seen = BTreeSet::new();
-    let slots = song.scenes().iter().filter_map(|scene| scene.clip_slot(track.id()));
-    let patterns =
-        slots.flat_map(|slot| slot.get(&PATTERNS).into_iter().map(move |name| (slot, name)));
-    let different = patterns.filter(|(_, name)| seen.insert(name.clone()));
-    let played = different.filter_map(|(slot, name)| {
-        Some(PlayedClip {
-            track: track.name(),
-            role: player.map(|player| player.role),
-            is_guitar: sound.is_some_and(|sound| GUITARS.contains(&sound)),
-            pattern: set.pattern(&name)?,
-            pattern_name: name,
-            generators: slot.built_ins_played(track),
-        })
-    });
-    played.collect()
+    let mut clips: Vec<PlayedClip<'s>> = Vec::new();
+    for (scene, held) in song.scenes().iter().enumerate() {
+        let Some(slot) = held.clip_slot(track.id()) else { continue };
+        let own_line = own_line_name(&track.name(), &song.scene_name(scene));
+        let is_new = |name: &String| clips.iter().all(|clip| clip.pattern_name != *name);
+        let names: Vec<String> = slot.get(&PATTERNS).into_iter().filter(is_new).collect();
+        clips.extend(names.into_iter().filter_map(|name| {
+            Some(PlayedClip {
+                track: track.name(),
+                role: player.map(|player| player.role),
+                is_guitar: sound.is_some_and(|sound| GUITARS.contains(&sound)),
+                pattern: set.pattern(&name)?,
+                is_own_line: name == own_line,
+                pattern_name: name,
+                generators: slot.built_ins_played(track),
+            })
+        }));
+    }
+    clips
+}
+
+/// The name of the pattern a track's own line in a scene is written in.
+fn own_line_name(track: &str, scene: &str) -> String {
+    let fills = [(fill::NAME, track.into()), (fill::SCENE, scene.into())];
+    named(MSG_WIZARD_SECTION_PATTERN, &fills)
 }
 
 /// What is wrong with the chords track and with what reads it, in one song.
@@ -150,11 +168,13 @@ fn chords_faults(song: &Song, clips: &[PlayedClip<'_>]) -> Vec<String> {
     for clip in clips {
         let settings = || clip.generators.iter().map(|(_, settings)| settings);
         let reads = |settings: &GeneratorSettings| settings.own(&CHORDS_FROM);
-        let is_a_player = clip.role.is_some();
+        let follows = settings().filter_map(reads).next().is_some();
         if settings().filter_map(reads).any(|track| track != guide.id()) {
             faults.push(format!("{}: reads its chords from another track", clip.pattern_name));
-        } else if is_a_player && settings().filter_map(reads).next().is_none() {
+        } else if clip.is_written_over_the_home_chord() && !follows {
             faults.push(format!("{}: follows no chords", clip.pattern_name));
+        } else if clip.is_own_line && follows {
+            faults.push(format!("{}: its notes are moved onto the chords again", clip.track));
         }
     }
     faults
