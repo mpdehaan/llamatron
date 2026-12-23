@@ -65,3 +65,21 @@ The conventions every page, dialog and message follows. What one page does is in
 
 **MUST**
 - A text the window shows MUST be worded as the texts in `src/strings/src/text/` already are.
+
+## Messages
+
+- A message MUST say what is wrong in one short statement, using the names the window shows.
+- A message MUST follow the pattern for its kind:
+
+| Kind | Pattern | Example |
+| --- | --- | --- |
+| Something is missing | X requires Y | Morph requires another pattern of the same kind |
+| Nothing to act on | No X at Y | No note at the cursor |
+| Wrong place | Invalid location for X | Invalid location for scale |
+| Not allowed now | X cannot be done during Y | Tracks with clips cannot be deleted during playback |
+| Over a limit | Maximum X exceeded: count (maximum N) | Maximum pattern length exceeded: 5000 steps (maximum 4096) |
+| Already taken | X already in use: name | Name already in use: bass |
+
+- A message MUST start with a capital letter and use "All" or a plural, not "every" or "each".
+- A message MUST NOT address the person, give an order, start with "a", "an" or "the", end a sentence with a preposition, or use a contraction, a possessive apostrophe or an idiom.
+- A message MUST NOT repeat its dialog's title or add a remark that does not help explain the problem.
