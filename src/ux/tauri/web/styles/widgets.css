@@ -498,9 +498,12 @@
   right: calc(var(--column-chevron-width) * -1);
 }
 
-/* Clipped and no area that scrolls, so that the names of a tab's items stay in view in the tab box, which scrolls. */
+/* Clipped and no area that scrolls, so that the names of a tab's items stay in view in the tab box, which scrolls; with
+   room for the line at the bottom of a list's box, which takes none in the row. */
 .column-row .columns {
   display: flex;
+  margin-bottom: calc(var(--hairline) * -1);
+  padding-bottom: var(--hairline);
   align-items: flex-start;
   gap: var(--glass-column-gap);
   overflow: clip;

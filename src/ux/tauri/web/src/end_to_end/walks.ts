@@ -234,9 +234,18 @@ function isFieldPlace(element: Element): boolean {
   return element.isConnected && element.matches(FIELD_PLACE);
 }
 
+/** What the words of a row that adds an item to a tab's list start with. */
+const ADDS = '+';
+
+/** Whether a field is the row that adds an item to a tab's list. */
+function isAddRow(field: Element): boolean {
+  return field.querySelector('.label')?.textContent.startsWith(ADDS) ?? false;
+}
+
 /** Each arrow pressed once from each field on the glass, the walk going on from where each lands while that field
- * has an arrow left to press, a field clicked (its dropdown, if it opens one, closed) only where the walk starts
- * anew: the problems found where the cursor lands against the rule of moving by where fields stand. */
+ * has an arrow left to press, a field clicked on its label, which changes no value (its dropdown, if it opens one,
+ * closed), only where the walk starts anew, and never the row that adds an item, whose click adds one: the problems
+ * found where the cursor lands against the rule of moving by where fields are. */
 export async function arrows(): Promise<string[]> {
   const fields = [...(shownGlass()?.querySelectorAll<HTMLElement>(FIELD_PLACE) ?? [])];
   const untried = new Map<Element, string[]>(fields.map((field) => [field, [UP, DOWN, LEFT, RIGHT]]));
@@ -251,7 +260,10 @@ export async function arrows(): Promise<string[]> {
         break;
       }
       if (at !== from) {
-        clickOn(from);
+        if (isAddRow(from)) {
+          break;
+        }
+        clickOn(from.querySelector('.label') ?? from);
         await lastAnswer;
         if (subwindow()) {
           pressKey('Escape');

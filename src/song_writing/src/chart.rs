@@ -333,8 +333,7 @@ impl Chart {
         let song = TuneInputs::new(choices, &form.sections, scale, song_type);
         let tunes = song_tunes(&song, &loops, &draws);
         let written = hook_of(tunes.chorus.as_ref(), &loops, &draws);
-        let hook_for_key = hook_for_key(choices, &draws);
-        let placement = placement_of(&song, (&hook_for_key, &written), &draws);
+        let placement = placement_of(&song, &written, &draws);
         let context = SectionTuneInputs::new(&written, &draws, &tunes, &form.plan);
         let picks = SubgenrePicks::of(choices, placement.key, &draws);
         Chart {
@@ -662,19 +661,15 @@ fn hook_for_key(choices: &WizardChoices, draws: &SeededPicks) -> Hook {
     hook_of(tunes.chorus.as_ref(), &loops, &draws)
 }
 
-/// The key that puts the peak of one hook in the singer's high window, and the octaves the song's own hook moves by in
-/// that key, in the scale a person chose, else the one drawn.
-fn placement_of(
-    song: &TuneInputs<'_>,
-    (hook_for_key, written): (&Hook, &Hook),
-    draws: &SeededPicks,
-) -> KeyPlacement {
+/// The key that puts the peak of the hook it is chosen for in the singer's high window, and the octaves the song's own
+/// hook moves by in that key, in the scale a person chose, else the one drawn.
+fn placement_of(song: &TuneInputs<'_>, written: &Hook, draws: &SeededPicks) -> KeyPlacement {
     let choices = song.choices;
     let peak_of = |hook: &Hook| hook.notes.iter().map(|note| note.step).max().unwrap_or(0);
     let search = KeyChoiceInputs {
         subgenre: choices.subgenre(),
         chosen: choices.own(&KEY).map(RootName::word),
-        peak_for_key: peak_of(hook_for_key),
+        peak_for_key: peak_of(&hook_for_key(choices, draws)),
         peak: peak_of(written),
         shape: choices.scale().map_or(song.scale.shape(), |chosen| chosen.shape()),
     };
