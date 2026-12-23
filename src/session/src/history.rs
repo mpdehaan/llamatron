@@ -118,9 +118,8 @@ impl SetSession {
         Some(changed.label.to_string())
     }
 
-    /// Put the cursor on a field of the object shown, its tab shown on the item that holds it, and the heading More it
-    /// stands under open.
-    fn show_placed_field(&mut self, PlacedField { tab, item, more, field }: PlacedField) {
+    /// Put the cursor on a field of the object shown, its tab shown on the item whose columns contain it.
+    fn show_placed_field(&mut self, PlacedField { tab, item, field }: PlacedField) {
         if let Some(OpenDialog::Settings(dialog)) = &mut self.dialog {
             return dialog.put_on_field(field.setting);
         }
@@ -129,9 +128,6 @@ impl SetSession {
         visit.tab = Some(tab);
         if let Some(item) = item {
             visit.choose_item(item);
-        }
-        if let Some(more) = more {
-            visit.open_more(more);
         }
         visit.cursor = Some(Focus::Field(FieldId::Setting { rows, setting: field.setting }));
     }

@@ -82,15 +82,15 @@ impl PickedFrom<'_> {
     }
 
     /// One of the row's choices as the value from above: marked with where it comes from, after the text the object gives
-    /// beside it where it gives one.
-    fn marked_as_above(&self, listed: PickerChoice) -> PickerChoice {
-        let Some((source, _)) = &self.0.inherited else { return listed };
-        let detail = listed.description.filter(|_| self.0.choice_details.is_some());
+    /// beside it where it gives one; None where a value from there is shown alone.
+    fn marked_as_above(&self, listed: &PickerChoice) -> Option<PickerChoice> {
+        let (source, _) = self.0.inherited.as_ref()?;
+        let detail = listed.description.as_ref().filter(|_| self.0.choice_details.is_some());
         let (name, description) = match detail {
-            Some(detail) => (listed.name, Some(source.marked(&detail))),
-            None => (source.marked(&listed.name), None),
+            Some(detail) => (listed.name.clone(), Some(source.marked(detail)?)),
+            None => (source.marked(&listed.name)?, None),
         };
-        PickerChoice { name, description, ..listed }
+        Some(PickerChoice { name, description, ..listed.clone() })
     }
 
     /// The choices listed before those the row offers, each leaving the setting out: the one that gives it back to the
@@ -111,7 +111,8 @@ impl PickedFrom<'_> {
             offered.iter().any(|choice| choice.value.choice_key().as_ref() == Some(key))
         };
         let above = self.key_above().filter(|key| !is_offered(key));
-        let above = above.map(|key| self.marked_as_above(PickerChoice::from_name(key)));
+        let above = above.map(PickerChoice::from_name);
+        let above = above.map(|listed| self.marked_as_above(&listed).unwrap_or(listed));
         none.into_iter().chain(above).collect()
     }
 
@@ -131,16 +132,21 @@ impl PickedFrom<'_> {
     }
 
     /// Each choice the row offers, in its picker's order. The value from above is at its own place, marked, and
-    /// leaves the setting out, the choice that stores the same value after it where the object has that value of its own.
+    /// leaves the setting out, the choice that stores the same value after it where the object has that value of its own;
+    /// a value from above that is shown alone is one choice, whichever of the two the object has.
     fn offered_choices(&self) -> Vec<ListedChoice> {
         let (above, own) = (self.key_above(), self.0.own.choice_key());
         let listed = |(place, offered): (usize, &LabeledChoice)| {
             let (key, choice) = (offered.value.choice_key(), self.offered_choice(place, offered));
-            let is_above = key.is_some() && key == above;
-            let marked = is_above.then(|| self.marked_as_above(choice.clone()));
+            let (is_above, is_own) = (key.is_some() && key == above, key == own);
+            let marked = is_above.then(|| self.marked_as_above(&choice)).flatten();
             let stored = ListedChoice { key, leaves_out: false, choice };
-            let stored = Some(stored).filter(|stored| !is_above || stored.key == own);
-            marked.map(ListedChoice::leaving_out).into_iter().chain(stored)
+            match marked.map(ListedChoice::leaving_out) {
+                Some(marked) if is_own => vec![marked, stored],
+                Some(marked) => vec![marked],
+                None if is_above && !is_own => vec![ListedChoice::leaving_out(stored.choice)],
+                None => vec![stored],
+            }
         };
         self.ordered_choices().into_iter().flat_map(listed).collect()
     }

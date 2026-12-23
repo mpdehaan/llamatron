@@ -98,7 +98,6 @@ pub const MSG_GROOVE_OFF_SHOWN: &str = "off";
 pub const MSG_FROM_PATTERN_SHOWN: &str = "{value} (from pattern)";
 pub const MSG_FROM_SONG_VALUE_SHOWN: &str = "{value} (from song)";
 pub const MSG_FROM_SET_SHOWN: &str = "{value} (from set)";
-pub const MSG_FROM_SUBGENRE_SHOWN: &str = "{value} (from subgenre)";
 pub const MSG_FROM_ENERGY_CURVE_SHOWN: &str = "{value} (from energy curve)";
 pub const MSG_FROM_ENERGY_SHOWN: &str = "{value} (from energy)";
 pub const MSG_FROM_TYPE_SHOWN: &str = "{value} (from type)";

@@ -30,7 +30,7 @@ use crate::constants::wizard::SongPartWord;
 use crate::new_song::name::{SongName, SongNameContext};
 use crate::new_song::parts::SongPart;
 use crate::traits::given::RhythmPlayer;
-use crate::traits::row_levels::{RowPlace, DRUMMER_ROWS, PLAYER_ROWS};
+use crate::traits::row_levels::{DRUMMER_ROWS, PLAYER_ROWS};
 
 /// The wizard writes every song in four beats a bar.
 const BEATS_IN_A_BAR: i128 = 4;
@@ -118,40 +118,36 @@ struct BandPanel<'p> {
 }
 
 impl BandPanel<'_> {
-    /// The panel under its item's key: its role, the first of the columns its choices place, its rows of traits, the
-    /// other columns, and under More the further rows of traits and the column its choices place there.
+    /// The panel under its item's key: one column of its role, the rows its choices place and its rows of traits.
     fn item(self, key: &str, role: String, columns: Vec<PageColumn>) -> TabItem {
         let name = self.chart.player_name(self.playing).to_uppercase();
-        let is_more =
-            |column: &PageColumn| column.heading.as_deref() == Some(labels::MSG_MORE_HEADING);
-        let (more, shown): (Vec<_>, Vec<_>) = columns.into_iter().partition(is_more);
-        let mut shown = shown.into_iter().map(|column| column.rows);
         let mut rows = vec![PageRow::Fixed { label: labels::MSG_WIZARD_ROLE_LABEL, text: role }];
-        rows.extend(shown.next().unwrap_or_default());
-        rows.extend(self.trait_rows(RowPlace::Shown));
-        rows.extend(shown.flatten());
-        let mut further = self.trait_rows(RowPlace::UnderMore);
-        further.extend(more.into_iter().flat_map(|column| column.rows));
-        let column = PageColumn { more: further, ..PageColumn::new(Some(name.clone()), rows) };
+        rows.extend(columns.into_iter().flat_map(|column| column.rows));
+        rows.extend(self.trait_rows());
         let id = TabItemId { tab: BAND_TAB, key: key.to_string() };
-        TabItem { id, name, target: None, columns: vec![column] }
+        let columns = vec![PageColumn::new(Some(name.clone()), rows)];
+        TabItem { id, name, target: None, columns }
     }
 
-    /// The rows of traits the player has in one place of its panel.
-    fn trait_rows(self, place: RowPlace) -> Vec<PageRow> {
-        let count = match self.playing {
-            RhythmPlayer::Member(_) => PLAYER_ROWS.len(),
-            RhythmPlayer::Drummer => DRUMMER_ROWS.len(),
+    /// The rows of traits the player has, those of one part of what it plays at each level under a heading.
+    fn trait_rows(self) -> Vec<PageRow> {
+        let levels = match self.playing {
+            RhythmPlayer::Member(_) => PLAYER_ROWS.as_slice(),
+            RhythmPlayer::Drummer => DRUMMER_ROWS.as_slice(),
         };
-        let is_placed = |at: &usize| {
-            let row = self.chart.played_row(self.playing, *at);
-            row.is_some_and(|row| row.level.place == place)
-        };
-        let row = |at| {
-            let part = SongPart::Traits(self.playing, at).to_part();
+        let is_played = |at: &usize| self.chart.played_row(self.playing, *at).is_some();
+        let played: Vec<usize> = (0..levels.len()).filter(is_played).collect();
+        let heading = |at: &usize| levels[*at].heading(levels);
+        let row = |at: &usize| {
+            let part = SongPart::Traits(self.playing, *at).to_part();
             PageRow::Setting { rows: (self.rows_of)(part), setting: TRAIT.id() }
         };
-        (0..count).filter(is_placed).map(row).collect()
+        let of_one_part = played.chunk_by(|before, at| heading(before) == heading(at));
+        let headed = |places: &[usize]| {
+            let over = places.first().and_then(heading).map(str::to_string);
+            over.map(PageRow::Heading).into_iter().chain(places.iter().map(row)).collect::<Vec<_>>()
+        };
+        of_one_part.flat_map(headed).collect()
     }
 }
 

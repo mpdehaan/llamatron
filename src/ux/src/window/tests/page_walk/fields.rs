@@ -14,9 +14,8 @@
 //! field is drawn as its setting's kind is (a kind that lists its values a picker of exactly those), every change of
 //! the set changes what the field shows, as every flip and step does unless refused with its reason, and undo gives the
 //! set back after each change. A setting edited on a page of its own shows there is a step once one is put in there,
-//! and none once it is taken back. The heading More is opened by a click and closed by ENTER, with no undo step, and
-//! every field that comes under it entered as every field is. A setting the walk cannot enter, or that keeps its value silently, fails, named by
-//! its object and key.
+//! and none once it is taken back. A setting the walk cannot enter, or whose value stays the same silently, fails, named
+//! by its object and key.
 
 use std::collections::BTreeSet;
 
@@ -150,9 +149,6 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &UiEnteredSettings) {
             (FieldId::Name | FieldId::CurrentSong | FieldId::Size | FieldId::Item(_), _) => {}
             _ if field.control == UiFieldControl::OwnEditor => {
                 open_editor(walk, (&name, &field.label));
-            }
-            _ if field.control == UiFieldControl::Heading => {
-                open_and_close_more(walk, (&name, &field.label), entered);
             }
             _ if matches!(field.control, UiFieldControl::Fixed | UiFieldControl::MultiPicker) => {}
             _ => walk.problem(&format!("nothing changes the field {}", field.label)),
@@ -649,39 +645,6 @@ fn enter_brought(
         }
     }
     walk.take_back(change);
-}
-
-/// A heading More opened by a click, every setting that then stands under it entered as every field is, and the heading
-/// closed by ENTER, which gives the page back; neither is an undo step.
-fn open_and_close_more(
-    walk: &mut UiPageWalk,
-    (name, label): (&FieldId, &str),
-    entered: &UiEnteredSettings,
-) {
-    let change = walk.begin(format!("a click on {label}"));
-    let shown_before = field_names(walk);
-    let place = Focus::Field(name.clone());
-    walk.click_place(&place, UiClickCount::Single);
-    let under: Vec<UiWalkedSetting> = setting_fields(walk)
-        .into_iter()
-        .filter(|shown| !shown_before.contains(&shown.key()))
-        .collect();
-    if under.is_empty() {
-        walk.problem(&format!("{label}: a click shows nothing under it"));
-    }
-    for shown in under {
-        entered.insert(format!("{} {}", walk.at, shown.at()));
-        let control = walk.control(&shown.name);
-        walk_setting(walk, &shown, &control, entered);
-    }
-    walk.window.session.navigation.trail_mut().top_mut().cursor = Some(place);
-    walk.press(Key::Enter);
-    if field_names(walk) != shown_before {
-        walk.problem(&format!("{label}: ENTER does not close it"));
-    }
-    if walk.made(&change) != 0 {
-        walk.problem(&format!("{label}: opening and closing it makes undo steps"));
-    }
 }
 
 /// The fields of the page shown that change a setting, each by its identity.

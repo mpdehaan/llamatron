@@ -122,6 +122,10 @@ pair?: UiPairMeasure, };
 export type UiPairMeasure = { first_cells: number, second_cells: number, };
 export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, 
 /**
+ * The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
+ */
+heading_above?: string, 
+/**
  * The line directly under the field, where its setting declares one.
  */
 remark?: string, 
@@ -136,8 +140,8 @@ second?: UiSecondPlace, };
 export type UiSecondPlace = { field: UiFieldDescription | null, };
 export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, rows: Array<UiFieldTableRow>, };
 export type UiFieldTableRow = { label: string, cells: Array<UiFieldDescription | null>, remark: string | null, };
-export type UiFieldControl = { "kind": "Gauge", lit: Array<boolean>, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "Heading" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;
-export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", Heading: "Heading", MultiPicker: "MultiPicker", Fixed: "Fixed", TextArea: "TextArea", } as const;
+export type UiFieldControl = { "kind": "Gauge", lit: Array<boolean>, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;
+export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", MultiPicker: "MultiPicker", Fixed: "Fixed", TextArea: "TextArea", } as const;
 export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };
 export type UiListHeading = { title: string, cells: number, is_ruled: boolean, };

@@ -67,7 +67,7 @@ fn dialog_fields(object: &SharedPending, scope: ReadScope<'_>) -> Vec<DialogFiel
             let row = rows.row(scope, setting)?;
             Some(DialogField { rows, setting, row })
         }
-        PageRow::Fixed { .. } => None,
+        PageRow::Fixed { .. } | PageRow::Heading(_) => None,
     };
     let columns = object.page_tabs(scope).into_iter().take(1).flat_map(|tab| tab.columns);
     columns.flat_map(|column| column.rows).filter_map(field).collect()

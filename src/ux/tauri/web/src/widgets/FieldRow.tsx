@@ -5,9 +5,9 @@
 // with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
 // whose picker opens on it. A line of two fields has a cell for each, its value and its picker's mark, the cursor's
 // inverted, a longer second value cut with "…", and the source once at the line's end; in a column that has such lines
-// every field's marks stand after its value. The heading More is its label alone, and the fields under it stand in from
-// the others. Text of several lines stands in a box of the glass's characters of its own size, scrolling
-// inside it where it holds more lines than the box shows.
+// every field's marks are after its value. The first field of a group is drawn under the group's heading, a blank line
+// above it. Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it
+// has more lines than the box shows.
 import { CURSOR } from '../classNames';
 import {
   type UiFieldControl,
@@ -18,7 +18,7 @@ import {
 import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
 import { ScrollBox } from './ScrollBox';
-import { FIELD, FIELD_REMARK } from './scrolling';
+import { COLUMN_HEADING, FIELD, FIELD_REMARK } from './scrolling';
 import { Toggle } from './Toggle';
 
 /** The class of a text area's lines, inside the box that scrolls them. */
@@ -51,7 +51,6 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case UiFieldControlKinds.OwnEditor:
     case UiFieldControlKinds.MultiPicker:
     case UiFieldControlKinds.Fixed:
-    case UiFieldControlKinds.Heading:
       return <>{field.value_text}</>;
   }
 }
@@ -142,31 +141,39 @@ export function BlankLines({ count }: { count: number }) {
   );
 }
 
+/** A heading over the fields of a column, or over a group of them. */
+export function ColumnHeading({ heading }: { heading: string }) {
+  return <div class={COLUMN_HEADING}>{heading}</div>;
+}
+
+/** The blank line above a heading that starts a group of a column's fields. */
+const LINES_ABOVE_HEADING = 1;
+
 /** A field, where the page's cursor is, and whether its column has lines of two fields. */
 type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null; isInPairs: boolean };
 
-export function FieldRow({ field, cursor, isInPairs, isUnderMore }: UiFieldShown & { isUnderMore: boolean }) {
+export function FieldRow({ field, cursor, isInPairs }: UiFieldShown) {
   const isCursor = field.target === cursor;
   const isPair = field.second !== undefined;
-  const isHeading = field.control.kind === UiFieldControlKinds.Heading;
   const hasCursorInPair = isPair && (isCursor || (cursor !== null && field.second?.field?.target === cursor));
-  const marks = [
-    !isPair && isCursor && CURSOR,
-    hasCursorInPair && 'holds-cursor',
-    isUnderMore && 'under-more',
-    isHeading && 'more-heading',
-  ].filter(Boolean);
+  const marks = [!isPair && isCursor && CURSOR, hasCursorInPair && 'holds-cursor'].filter(Boolean);
   // Each cell of a line of two is a place of its own, its label the first's.
   const place = isPair ? undefined : field.target;
   return (
     <>
       <BlankLines count={field.blank_lines_above} />
+      {field.heading_above !== undefined && (
+        <>
+          <BlankLines count={LINES_ABOVE_HEADING} />
+          <ColumnHeading heading={field.heading_above} />
+        </>
+      )}
       <div class={[FIELD, ...marks].join(' ')} data-target={place}>
         <span class="cursor-mark" />
         <span class="label" data-target={isPair ? field.target : undefined}>
           {field.label}
         </span>
-        {!isHeading && <FieldValues field={field} cursor={cursor} isInPairs={isInPairs} />}
+        <FieldValues field={field} cursor={cursor} isInPairs={isInPairs} />
       </div>
       {field.remark !== undefined && (
         <div class={FIELD_REMARK} title={field.remark}>

@@ -5,8 +5,8 @@
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{
-    MSG_GENRE_LABEL, MSG_KIND_LABEL, MSG_MORE_HEADING, MSG_SUBGENRE_LABEL, MSG_WIZARD_BAND_TAB,
-    MSG_WIZARD_CAPTION, MSG_WIZARD_DRUMS_NODE, MSG_WIZARD_KICK_LABEL, MSG_WIZARD_PEAK_PART_LABEL,
+    MSG_GENRE_LABEL, MSG_KIND_LABEL, MSG_SUBGENRE_LABEL, MSG_WIZARD_BAND_TAB, MSG_WIZARD_CAPTION,
+    MSG_WIZARD_DRUMS_NODE, MSG_WIZARD_KICK_LABEL, MSG_WIZARD_PEAK_PART_LABEL,
     MSG_WIZARD_STRONG_PART_LABEL,
 };
 use llamatron_strings::text::song_wizard::{MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK};
@@ -34,7 +34,7 @@ pub const HORNS_ITEM: &str = MSG_WIZARD_HORNS_TRACK;
 pub const STRONG_PART_FIELD: &str = MSG_WIZARD_STRONG_PART_LABEL;
 pub const PEAK_PART_FIELD: &str = MSG_WIZARD_PEAK_PART_LABEL;
 pub const KICK_FIELD: &str = MSG_WIZARD_KICK_LABEL;
-pub const MORE_HEADING: &str = MSG_MORE_HEADING;
+
 /// The field of a track's Instrument page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.

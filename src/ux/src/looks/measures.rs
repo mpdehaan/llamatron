@@ -21,8 +21,7 @@ pub const VALUE_GAP_CELLS: u32 = 1;
 /// a longer one cut with "…".
 pub const PAIR_MARK_CELLS: u32 = 3;
 pub const PAIR_SECOND_CELLS: u32 = 20;
-/// How far a field under the heading More stands in from the fields over it.
-pub const MORE_INDENT_CELLS: u32 = 2;
+
 /// The text UI's header over a pattern's drawing: its indent from the drawing's left, and the gap between its columns.
 pub const HEADER_INDENT_CELLS: u32 = 2;
 pub const HEADER_GAP_CELLS: u32 = 3;

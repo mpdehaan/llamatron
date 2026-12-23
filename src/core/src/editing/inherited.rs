@@ -24,32 +24,34 @@ pub enum InheritedFrom {
 }
 
 impl InheritedFrom {
-    /// Where a value comes from as a page shows it apart from the value, such as "(from scene)".
-    pub fn source_text(self) -> String {
-        self.marked("").trim().to_string()
+    /// Where a value comes from as a page shows it apart from the value, such as "(from scene)"; None for a value shown
+    /// alone.
+    pub fn source_text(self) -> Option<String> {
+        Some(self.marked("")?.trim().to_string())
     }
 
-    /// A value from here as a list shows it, such as A Minor (from scene).
-    pub fn marked(self, value: &str) -> String {
+    /// A value from here as a list shows it, such as A Minor (from scene); None for a value shown alone.
+    pub fn marked(self, value: &str) -> Option<String> {
         let mut slots = vec![(fill::VALUE, value.into())];
         if let InheritedFrom::Row(label) = self {
             slots.push((fill::LABEL, label.into()));
         }
-        named(self.template(), &slots)
+        Some(named(self.template()?, &slots))
     }
 
-    /// The template a value from here is shown by.
-    fn template(self) -> &'static str {
+    /// The template a value from here is shown by; None for the subgenre's, which every choice of a new song starts
+    /// with, so that its value is shown alone.
+    fn template(self) -> Option<&'static str> {
         match self {
-            InheritedFrom::EnergyCurve => marks::MSG_FROM_ENERGY_CURVE_SHOWN,
-            InheritedFrom::Energy => marks::MSG_FROM_ENERGY_SHOWN,
-            InheritedFrom::Type => marks::MSG_FROM_TYPE_SHOWN,
-            InheritedFrom::Pattern => marks::MSG_FROM_PATTERN_SHOWN,
-            InheritedFrom::Scene => marks::MSG_FROM_SCENE_SHOWN,
-            InheritedFrom::Song => marks::MSG_FROM_SONG_VALUE_SHOWN,
-            InheritedFrom::Set => marks::MSG_FROM_SET_SHOWN,
-            InheritedFrom::Subgenre => marks::MSG_FROM_SUBGENRE_SHOWN,
-            InheritedFrom::Row(_) => marks::MSG_FROM_ROW_SHOWN,
+            InheritedFrom::EnergyCurve => Some(marks::MSG_FROM_ENERGY_CURVE_SHOWN),
+            InheritedFrom::Energy => Some(marks::MSG_FROM_ENERGY_SHOWN),
+            InheritedFrom::Type => Some(marks::MSG_FROM_TYPE_SHOWN),
+            InheritedFrom::Pattern => Some(marks::MSG_FROM_PATTERN_SHOWN),
+            InheritedFrom::Scene => Some(marks::MSG_FROM_SCENE_SHOWN),
+            InheritedFrom::Song => Some(marks::MSG_FROM_SONG_VALUE_SHOWN),
+            InheritedFrom::Set => Some(marks::MSG_FROM_SET_SHOWN),
+            InheritedFrom::Row(_) => Some(marks::MSG_FROM_ROW_SHOWN),
+            InheritedFrom::Subgenre => None,
         }
     }
 }

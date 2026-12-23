@@ -860,8 +860,7 @@ fn a_patterns_details_show_what_it_leaves_out_from_the_set_and_the_song() {
         let field = reader.field(label);
         field.map(|field| (field.value_text.clone(), field.source_text.clone()))
     };
-    let from =
-        |value: &str, source: InheritedFrom| Some((value.into(), Some(source.source_text())));
+    let from = |value: &str, source: InheritedFrom| Some((value.into(), source.source_text()));
     assert_eq!(shown(MSG_STEP_SIZE_LABEL), from(step_size, InheritedFrom::Set));
     assert_eq!(shown(MSG_TIME_SIGNATURE_LABEL), from(signature, InheritedFrom::Song));
     assert_eq!(shown(MSG_ENTRY_SIZE_LABEL), from(step_size, InheritedFrom::Song));

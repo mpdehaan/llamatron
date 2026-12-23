@@ -28,7 +28,7 @@ use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
-use crate::pages::page_tab::{MoreHeading, PageRow, PageTab, PlacedRow, TabItemId};
+use crate::pages::page_tab::{PageRow, PageTab, PlacedRow, TabItemId};
 
 /// Whether a remark is one of the dialog's main lines, or a detail drawn dim, as the text UI drew what a dialog only
 /// mentions beside its main lines.
@@ -76,12 +76,11 @@ impl Default for AnswerTitles {
 pub type PartRows<'a> = &'a dyn Fn(PendingPart) -> SharedRows;
 
 /// A field of a pending object where its page places it: the tab it stands on, the item of the tab whose columns hold
-/// it and the heading More it stands under, where either does, and itself.
+/// it, where one does, and itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlacedField {
     pub tab: TabName,
     pub item: Option<TabItemId>,
-    pub more: Option<MoreHeading>,
     pub field: PendingField,
 }
 
@@ -245,8 +244,7 @@ impl SharedPending {
         let first = PendingField { part, setting: *setting };
         let second = self.row(first, scope).and_then(|row| row.second_field);
         let second = second.map(|setting| PendingField { part, setting });
-        let (item, more) = (placed.item.cloned(), placed.more.clone());
-        let field = |field| PlacedField { tab, item: item.clone(), more: more.clone(), field };
+        let field = |field| PlacedField { tab, item: placed.item.cloned(), field };
         std::iter::once(first).chain(second).map(field).collect()
     }
 

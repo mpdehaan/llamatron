@@ -71,9 +71,9 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
         MemberChoices { settings, traits: TraitChoices::default() }
     }
 
-    /// A player's choices, as its panel on the Band tab shows them, those a person changes least under More: the
-    /// subgenre's where a person leaves them out, and the Musician's touch the player's type's, or where the type sets
-    /// none, the subgenre's, else what a Musician plays.
+    /// A player's choices, as its panel on the Band tab shows them: the subgenre's where a person leaves them out, and
+    /// the Musician's touch the player's type's, or where the type sets none, the subgenre's, else what a Musician
+    /// plays.
     fn layout() -> ObjectLayout<MemberChoices, WizardChoicesContext<'a>> {
         let mut entries = player_entries();
         entries.extend(touch_entries());
@@ -84,11 +84,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
                     word_or_nothing(at.chart.subgenre_double(at.place))
                 }),
         );
-        let first = vec![PLAYS.id(), TYPE.id(), SOUND.id(), ACTIVITY.id(), LOUDNESS.id()];
-        let more = vec![LOOSENESS.id(), GIVES_WAY.id(), ACCENTS.id(), NOTES.id(), RANGE.id()];
-        let columns =
-            vec![(None, first), (None, vec![DOUBLE.id()]), (Some(labels::MSG_MORE_HEADING), more)];
-        ObjectLayout::filed(entries).tab(BAND_TAB, columns)
+        ObjectLayout::column(BAND_TAB, entries)
     }
 }
 

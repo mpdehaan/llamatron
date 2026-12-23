@@ -528,7 +528,7 @@ fn a_pattern_in_the_songs_time_signature_takes_the_songs_grouping() {
     let mut reader = on_one_bar_patterns(in_song_meter, |_| {}, SONG_GROUPING_CASE.bar_steps);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
     let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
-    let source = Some(InheritedFrom::Song.source_text());
+    let source = InheritedFrom::Song.source_text();
     assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, source));
     assert!(views_held_to(&mut reader, &SONG_GROUPING_CASE) > 0);
 }

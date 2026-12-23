@@ -41,7 +41,10 @@ import {
   SCROLL_AREA,
   SCROLL_FRAME,
   SCROLL_MARK,
+  SET_CLOSER,
+  FIELD_REMARK,
   TAB_ROW,
+  boxOfShown,
   holdsMoreAcross,
   holdsMoreDown,
   lineOf,
@@ -119,6 +122,7 @@ const RULE = {
   SidebarEndsOnWholeRow: 43,
   TopBarIconsOneSize: 44,
   StatusEndsTheStrip: 45,
+  ValuesWholeAcross: 50,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -202,8 +206,7 @@ function parts(column: HTMLElement, part: 'label' | 'value'): HTMLElement[] {
 }
 
 /** Rule 1: every value in a settings page's column starts at the same left edge, every second value of its lines of two
- * the same, and every label the same (those under a heading More stand in from it), as every label of a header's column
- * does. */
+ * the same, and every label the same, as every label of a header's column does. */
 function rowsAlign(glass: HTMLElement): string[] {
   const misaligned = (selector: string, kinds: readonly ('label' | 'value')[]) =>
     all(glass, selector).flatMap((column, at) =>
@@ -271,7 +274,8 @@ function topBarIconsOneSize(bar: HTMLElement): string[] {
     });
 }
 
-/** Rule 2: each settings page's column is as wide as its measure in cells says, and what it holds fits inside. */
+/** Rule 2: each settings page's column is as wide as its measure in cells says, its values no wider where its row is set
+ * closer, and what it contains fits inside. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
   return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
@@ -280,7 +284,9 @@ function columnsMeasure(glass: HTMLElement): string[] {
       const cells = Number(style.getPropertyValue(`--${part}-cells`));
       return lookedAt(RULE.ColumnsMeasure, parts(column, part)).flatMap((element) => {
         const width = element.getBoundingClientRect().width;
-        const isMeasured = Math.abs(width - cells * cell) < SAME_EDGE;
+        const past = width - cells * cell;
+        const isNarrower = part === 'value' && column.closest(`[${SET_CLOSER}]`) !== null;
+        const isMeasured = isNarrower ? past < SAME_EDGE : Math.abs(past) < SAME_EDGE;
         const isFitting = element.scrollWidth <= element.clientWidth + SAME_EDGE;
         return isMeasured && isFitting
           ? []
@@ -749,6 +755,18 @@ function cursorsRowWhole(): string[] {
     const [place, room] = [row.getBoundingClientRect(), area.getBoundingClientRect()];
     const isWhole = place.top >= room.top - ROW_EDGE && place.bottom <= room.bottom + ROW_EDGE;
     return isWhole ? [] : [`40: the cursor's row "${row.textContent}" is cut by the area that scrolls it`];
+  });
+}
+
+/** Rule 50: a value of a settings page's column ends, with its marks, inside the area that scrolls it, so that no value
+ * is cut at the area's right edge. */
+function valuesWholeAcross(glass: HTMLElement): string[] {
+  const lines = all(glass, `${SETTINGS_COLUMNS} > :is(.${FIELD}, .${FIELD_REMARK})`);
+  const shown = lines.filter((line) => line.getClientRects().length > 0);
+  return lookedAt(RULE.ValuesWholeAcross, shown).flatMap((field) => {
+    const area = field.closest<HTMLElement>(`.${SCROLL_AREA}`);
+    const past = area ? boxOfShown([field]).right - area.getBoundingClientRect().right : 0;
+    return past > SAME_EDGE ? [`50: "${field.textContent}" ends ${Math.round(past)}px past the area it is in`] : [];
   });
 }
 
@@ -1413,6 +1431,7 @@ export function brokenRules(): string[] {
     ...everyScrollingBoxHasItsMark(),
     ...scrollBoxesEndOnWholeLines(glass),
     ...cursorsRowWhole(),
+    ...valuesWholeAcross(glass),
     ...sidebarEndsOnWholeRow(sidebar),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),

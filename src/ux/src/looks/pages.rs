@@ -63,8 +63,7 @@ pub fn object_page(
     }
     let tabs = Page::of(object).tabs(object, scope, &visit.preset_choice());
     let chosen_items = visit.chosen_items().to_vec();
-    let opened_more = visit.opened_more().to_vec();
-    Some(UiSourcedPage { color: page_color(object), tabs, chosen_items, opened_more })
+    Some(UiSourcedPage { color: page_color(object), tabs, chosen_items })
 }
 
 #[cfg(test)]

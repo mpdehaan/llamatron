@@ -84,10 +84,9 @@ fn move_of(
             }
         }
         // One click on a heading that opens and closes does so, as ENTER does; the second of a double click is let be.
-        UiPageInput::Click(
-            place @ (Focus::Section(_) | Focus::Field(FieldId::More(_))),
-            UiClickCount::Single,
-        ) => UiPageMove::Act(place.clone(), Command::OpenOrCloseSection),
+        UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
+            UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
+        }
         UiPageInput::Click(place @ Focus::Field(name), UiClickCount::Single) => {
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }

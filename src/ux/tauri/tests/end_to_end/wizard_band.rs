@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song wizard's Band tab on the tour, in three styles, in the pictures' window and in the least: the first player's
-//! panel and the drums', a row's two lists open and the rows under More open, every rule of the layout held at each and the
-//! cursor in view wherever the arrows take it.
+//! panel and the drums', the end of each panel, and a row's two lists open, every rule of the layout applied at each and
+//! the cursor in view wherever the arrows take it.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::song::constants::genres::{
@@ -11,8 +11,8 @@ use llamatron_model::objects::song::constants::genres::{
 };
 use llamatron_ux::actions::hint;
 use llamatron_ux::testing::constants::{
-    BAND_TAB, DRUMS_ITEM, GENRE_FIELD, GUITAR_ITEM, HORNS_ITEM, KICK_FIELD, MORE_HEADING,
-    PEAK_PART_FIELD, STRONG_PART_FIELD, SUBGENRE_FIELD,
+    BAND_TAB, DRUMS_ITEM, GENRE_FIELD, GUITAR_ITEM, HORNS_ITEM, KICK_FIELD, PEAK_PART_FIELD,
+    STRONG_PART_FIELD, SUBGENRE_FIELD,
 };
 use serde_json::Value;
 
@@ -50,22 +50,13 @@ fn click_item(tour: &mut UiTour, item: &str) {
     tour.click(&item.to_uppercase());
 }
 
-/// From the player chosen in the list, Right into the panel and Down to its heading More, which ENTER opens.
-fn open_more(tour: &mut UiTour, item: &str) {
+/// From the player chosen in the list, Right into the panel and Down to its last row.
+fn go_to_last_row(tour: &mut UiTour, item: &str) {
     click_item(tour, item);
     tour.press(&[RIGHT]);
-    let is_on_more = |tour: &mut UiTour| {
-        let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
-        cursor.text.is_some_and(|text| text.contains(MORE_HEADING))
-    };
-    let mut presses = 0;
-    while presses < PAST_THE_LAST && !is_on_more(tour) {
+    for _ in 0..PAST_THE_LAST {
         tour.press(&[DOWN]);
-        presses += 1;
     }
-    let is_reached = is_on_more(tour);
-    tour.expect(is_reached, format!("Down from {item} reaches no heading {MORE_HEADING}"));
-    tour.press(&[ENTER]);
 }
 
 /// Whether a field shows a value.
@@ -139,8 +130,8 @@ fn show_the_band(tour: &mut UiTour, style: &UiWalkedStyle, size: &str) {
     let of_player = |what: &str| named(&format!("{}{what}", style.player));
     tour.click(BAND_TAB);
     hold_and_picture(tour, &of_player(""));
-    open_more(tour, style.player);
-    hold_and_picture(tour, &of_player(" More open"));
+    go_to_last_row(tour, style.player);
+    hold_and_picture(tour, &of_player(" last row"));
     picture_both_lists(tour, style.row, &of_player(" part"));
     walk_the_panel(tour, &of_player(""));
     click_item(tour, DRUMS_ITEM);
@@ -148,8 +139,8 @@ fn show_the_band(tour: &mut UiTour, style: &UiWalkedStyle, size: &str) {
     hold_and_picture(tour, &of_drums(""));
     picture_both_lists(tour, KICK_FIELD, &of_drums(" kick"));
     hold_and_picture(tour, &of_drums(" on a rhythm"));
-    open_more(tour, DRUMS_ITEM);
-    hold_and_picture(tour, &of_drums(" More open"));
+    go_to_last_row(tour, DRUMS_ITEM);
+    hold_and_picture(tour, &of_drums(" last row"));
     walk_the_panel(tour, &of_drums(""));
 }
 

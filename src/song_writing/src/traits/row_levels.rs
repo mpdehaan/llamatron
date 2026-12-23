@@ -11,13 +11,6 @@ use crate::drums::DrumStyle;
 use crate::traits::rhythm::{ByLevel, Rhythm};
 use crate::traits::TraitRow;
 
-/// Whether a row is always on its panel, or under the panel's heading More.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RowPlace {
-    Shown,
-    UnderMore,
-}
-
 /// One row of a panel: a row of the catalog at one level of the band, or at every level for None. A row of a player's
 /// part is one of several rows of the catalog, by what the player plays.
 #[derive(Debug)]
@@ -25,7 +18,6 @@ pub struct RowLevel {
     pub label: &'static str,
     rows: &'static [TraitRow],
     pub level: Option<Intensity>,
-    pub(crate) place: RowPlace,
 }
 
 /// Two are one where they are one row at one level.
@@ -47,59 +39,47 @@ const PERCUSSION: &[TraitRow] = &[TraitRow::Percussion];
 const FEEL: &[TraitRow] = &[TraitRow::DrumFeel];
 const FILLS: &[TraitRow] = &[TraitRow::Fills];
 
-const fn shown(
-    label: &'static str,
-    rows: &'static [TraitRow],
-    level: Option<Intensity>,
-) -> RowLevel {
-    RowLevel { label, rows, level, place: RowPlace::Shown }
-}
-
-const fn under_more(
-    label: &'static str,
-    rows: &'static [TraitRow],
-    level: Option<Intensity>,
-) -> RowLevel {
-    RowLevel { label, rows, level, place: RowPlace::UnderMore }
+const fn row(label: &'static str, rows: &'static [TraitRow], level: Option<Intensity>) -> RowLevel {
+    RowLevel { label, rows, level }
 }
 
 /// The rows of a player of the band; a player has those its style gives a rhythm.
 pub static PLAYER_ROWS: [RowLevel; 13] = [
-    shown(labels::MSG_WIZARD_PART_LABEL, PART, Some(Intensity::Main)),
-    shown(labels::MSG_WIZARD_PEAK_PART_LABEL, PART, Some(Intensity::Peak)),
-    shown(labels::MSG_WIZARD_RESPONSE_LABEL, RESPONSE, Some(Intensity::Main)),
-    shown(labels::MSG_WIZARD_PEAK_RESPONSE_LABEL, RESPONSE, Some(Intensity::Peak)),
-    shown(labels::MSG_WIZARD_VOICING_LABEL, VOICING, Some(Intensity::Main)),
-    under_more(labels::MSG_WIZARD_QUIET_PART_LABEL, PART, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_PART_LABEL, PART, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_QUIET_RESPONSE_LABEL, RESPONSE, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_RESPONSE_LABEL, RESPONSE, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_QUIET_VOICING_LABEL, VOICING, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_VOICING_LABEL, VOICING, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_PEAK_VOICING_LABEL, VOICING, Some(Intensity::Peak)),
-    under_more(labels::MSG_WIZARD_STRUM_LABEL, STRUM, None),
+    row(labels::MSG_WIZARD_STRUM_LABEL, STRUM, None),
+    row(labels::MSG_WIZARD_PART_LABEL, PART, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_PART_LABEL, PART, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_PART_LABEL, PART, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_PART_LABEL, PART, Some(Intensity::Peak)),
+    row(labels::MSG_WIZARD_RESPONSE_LABEL, RESPONSE, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_RESPONSE_LABEL, RESPONSE, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_RESPONSE_LABEL, RESPONSE, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_RESPONSE_LABEL, RESPONSE, Some(Intensity::Peak)),
+    row(labels::MSG_WIZARD_VOICING_LABEL, VOICING, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_VOICING_LABEL, VOICING, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_VOICING_LABEL, VOICING, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_VOICING_LABEL, VOICING, Some(Intensity::Peak)),
 ];
 
 /// The rows of the drummer.
 pub static DRUMMER_ROWS: [RowLevel; 18] = [
-    shown(labels::MSG_WIZARD_FEEL_LABEL, FEEL, None),
-    shown(labels::MSG_WIZARD_KICK_LABEL, KICK, Some(Intensity::Main)),
-    shown(labels::MSG_WIZARD_SNARE_LABEL, SNARE, Some(Intensity::Main)),
-    shown(labels::MSG_WIZARD_CYMBALS_LABEL, CYMBALS, Some(Intensity::Main)),
-    shown(labels::MSG_WIZARD_FILLS_LABEL, FILLS, None),
-    under_more(labels::MSG_WIZARD_QUIET_KICK_LABEL, KICK, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_KICK_LABEL, KICK, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_PEAK_KICK_LABEL, KICK, Some(Intensity::Peak)),
-    under_more(labels::MSG_WIZARD_QUIET_SNARE_LABEL, SNARE, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_SNARE_LABEL, SNARE, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_PEAK_SNARE_LABEL, SNARE, Some(Intensity::Peak)),
-    under_more(labels::MSG_WIZARD_QUIET_CYMBALS_LABEL, CYMBALS, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_CYMBALS_LABEL, CYMBALS, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_PEAK_CYMBALS_LABEL, CYMBALS, Some(Intensity::Peak)),
-    under_more(labels::MSG_WIZARD_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Main)),
-    under_more(labels::MSG_WIZARD_QUIET_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Quiet)),
-    under_more(labels::MSG_WIZARD_STRONG_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Strong)),
-    under_more(labels::MSG_WIZARD_PEAK_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Peak)),
+    row(labels::MSG_WIZARD_FEEL_LABEL, FEEL, None),
+    row(labels::MSG_WIZARD_FILLS_LABEL, FILLS, None),
+    row(labels::MSG_WIZARD_KICK_LABEL, KICK, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_KICK_LABEL, KICK, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_KICK_LABEL, KICK, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_KICK_LABEL, KICK, Some(Intensity::Peak)),
+    row(labels::MSG_WIZARD_SNARE_LABEL, SNARE, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_SNARE_LABEL, SNARE, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_SNARE_LABEL, SNARE, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_SNARE_LABEL, SNARE, Some(Intensity::Peak)),
+    row(labels::MSG_WIZARD_CYMBALS_LABEL, CYMBALS, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_CYMBALS_LABEL, CYMBALS, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_CYMBALS_LABEL, CYMBALS, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_CYMBALS_LABEL, CYMBALS, Some(Intensity::Peak)),
+    row(labels::MSG_WIZARD_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Main)),
+    row(labels::MSG_WIZARD_QUIET_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Quiet)),
+    row(labels::MSG_WIZARD_STRONG_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Strong)),
+    row(labels::MSG_WIZARD_PEAK_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Peak)),
 ];
 
 /// The label of a row of the drummer's, at its first level; empty for a row that is no drummer's.
@@ -125,6 +105,13 @@ impl RowLevel {
     /// The row of the catalog this is for a player; None where the player has no such row.
     pub(crate) fn row_of(&self, player: &impl HasTraitRows) -> Option<TraitRow> {
         self.rows.iter().copied().find(|row| player.rhythms_of(*row).is_some())
+    }
+
+    /// The heading over the row among a panel's rows, the label of the first level of the same row; None for a row of no
+    /// levels.
+    pub(crate) fn heading(&self, panel: &'static [RowLevel]) -> Option<&'static str> {
+        self.level?;
+        panel.iter().find(|level| level.rows == self.rows).map(|level| level.label)
     }
 
     /// Whether this is a row of the catalog, at the row's own level.

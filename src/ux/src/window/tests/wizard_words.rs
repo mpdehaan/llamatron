@@ -11,10 +11,8 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels;
 
-use crate::description::details::UiFieldControl;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::tests::band_tab::open_more;
 use crate::window::tests::choose;
 use crate::window::tests::song_wizard::{open_picker, show_tab, TABS};
 
@@ -86,7 +84,7 @@ const MSG_FORMER_CHOICES: [&str; 46] = [
     "one note",
     "line, raised",
 ];
-const MSG_FORMER_SOURCE: &str = "(from arc)";
+const MSG_FORMER_SOURCES: [&str; 2] = ["(from arc)", "(from subgenre)"];
 /// The least dropdowns the wizard shows in a style, so that a walk that opened none fails.
 const LEAST_DROPDOWNS: usize = 20;
 
@@ -125,21 +123,18 @@ impl UiWizardWords {
         }
     }
 
-    /// Every word the tab shows, More opened, and each of its dropdowns.
+    /// Every word the tab shows, and each of its dropdowns.
     fn read_fields(&mut self, reader: &mut UiDescriptionReader) {
-        open_more(reader);
         let details = reader.details().expect("the wizard's page is shown");
         let columns = details.groups.iter().flat_map(|group| &group.columns);
         self.labels.extend(columns.filter_map(|column| column.heading.clone()));
         let mut places = Vec::new();
         for field in details.fields() {
+            self.labels.extend(field.heading_above.clone());
             self.labels.insert(field.label.clone());
             self.values.insert(field.value_text.clone());
             self.sources.extend(field.source_text.clone());
-            let opens_none = |id: &&FieldId| {
-                matches!(id, FieldId::Item(_)) || field.control == UiFieldControl::Heading
-            };
-            let id = field.id().filter(|id| !opens_none(id));
+            let id = field.id().filter(|id| !matches!(id, FieldId::Item(_)));
             places.extend(id.map(|id| (field.label.clone(), Focus::Field(id.clone()))));
         }
         for (label, place) in places {
@@ -181,7 +176,10 @@ impl UiWizardWords {
         let choices: Vec<&String> =
             self.values.iter().chain(rows).filter(|text| is_former_choice(text)).collect();
         assert!(labels.is_empty() && choices.is_empty(), "{labels:?} {choices:?}");
-        assert!(self.sources.iter().all(|source| !source.contains(MSG_FORMER_SOURCE)));
+        let named = |text: &&String| MSG_FORMER_SOURCES.iter().any(|source| text.contains(source));
+        let cells = self.dropdowns.iter().flat_map(|(_, rows)| rows.iter().flatten());
+        let sources: Vec<&String> = self.sources.iter().chain(cells).filter(named).collect();
+        assert!(sources.is_empty(), "{sources:?}");
     }
 }
 

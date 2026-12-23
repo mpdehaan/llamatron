@@ -24,7 +24,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::open_dialog::OpenDialog;
 
 use crate::description::button_bar::{bar_buttons, UiBarButton};
-use crate::description::details::{UiFieldControl, UiFieldDescription};
+use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::live_page::is_taken_by_field;
@@ -381,16 +381,13 @@ impl UiWindow {
         }
     }
 
-    /// Whether headings that open and close show: the sections or a heading More of the page shown, or the groups'
-    /// headings of the sidebar's list.
+    /// Whether headings that open and close show: the sections of the page shown, or the groups' headings of the
+    /// sidebar's list.
     fn has_sections(&self) -> bool {
-        let has_page_headings = match &*self.describe_page() {
-            UiPageDescription::Details(details) => {
-                !details.sections.is_empty()
-                    || details.fields().any(|field| field.control == UiFieldControl::Heading)
-            }
+        let has_page_sections = match &*self.describe_page() {
+            UiPageDescription::Details(details) => !details.sections.is_empty(),
             _ => false,
         };
-        has_page_headings || self.sidebar().list.rows.iter().any(|row| row.group.is_some())
+        has_page_sections || self.sidebar().list.rows.iter().any(|row| row.group.is_some())
     }
 }

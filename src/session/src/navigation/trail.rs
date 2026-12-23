@@ -17,7 +17,7 @@ use llamatron_model::objects::instrument::pending_preset::PendingPreset;
 use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
-use llamatron_model::pages::page_tab::{MoreHeading, PageListKind, TabItemId};
+use llamatron_model::pages::page_tab::{PageListKind, TabItemId};
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
@@ -44,7 +44,7 @@ pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
-/// the item chosen on each of its tabs that lists items, the headings More that are open, on a tab a person fills in an object on, the object with the steps of filling it in, on a setting's own editor the place its cursor is on, the
+/// the item chosen on each of its tabs that lists items, on a tab a person fills in an object on, the object with the steps of filling it in, on a setting's own editor the place its cursor is on, the
 /// digits being typed into a field or the drag along a gauge going on, where one is, the row of its list picked up,
 /// where one is, and the clip that opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
@@ -55,7 +55,6 @@ pub struct PageVisit {
     pub tab: Option<TabName>,
     pub pattern: PatternView,
     chosen_items: Vec<TabItemId>,
-    open_more: Vec<MoreHeading>,
     tab_object: Option<History<SharedPending>>,
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
@@ -74,7 +73,6 @@ impl PageVisit {
             tab: None,
             pattern: PatternView::default(),
             chosen_items: Vec::new(),
-            open_more: Vec::new(),
             tab_object: None,
             editor_place: StepPlace::from_step(0),
             typed: None,
@@ -174,28 +172,6 @@ impl PageVisit {
     pub fn choose_item(&mut self, item: TabItemId) {
         self.chosen_items.retain(|chosen| chosen.tab != item.tab);
         self.chosen_items.push(item);
-    }
-
-    /// The headings More that are open: each is closed until a person opens it, and stays open while the page is.
-    pub fn opened_more(&self) -> &[MoreHeading] {
-        &self.open_more
-    }
-
-    /// Open a heading More.
-    pub(crate) fn open_more(&mut self, heading: MoreHeading) {
-        if !self.open_more.contains(&heading) {
-            self.open_more.push(heading);
-        }
-    }
-
-    /// Open a heading More, or close it where it is open.
-    pub fn open_or_close_more(&mut self, heading: MoreHeading) {
-        match self.open_more.iter().position(|open| *open == heading) {
-            Some(at) => {
-                self.open_more.remove(at);
-            }
-            None => self.open_more.push(heading),
-        }
     }
 
     /// The tab the page shows: the one chosen, else its first; none for a page of no tabs.

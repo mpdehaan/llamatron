@@ -25,7 +25,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{labels, messages, named};
 
-use crate::description::details::UiFieldDescription;
+use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::constants::{
     EVERY_DIALOG_FOLDER, JUMP_KEY, MUNGE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
     UNDO_FOLDER, UNDO_KEY,
@@ -106,15 +106,17 @@ fn said(message: &str, what: &str) -> String {
     named(message, &[(fill::WHAT, what.into())])
 }
 
-/// A field as the wizard shows it: its tab, its label, its value and where that comes from.
-type UiShownField = (TabName, String, String, Option<String>);
+/// A field as the wizard shows it: its tab, its label, its value, where that comes from, and its control, which says
+/// whether a switch is on.
+type UiShownField = (TabName, String, String, Option<String>, UiFieldControl);
 
 /// Every field the tab shows.
 fn fields_shown(reader: &UiDescriptionReader) -> Vec<UiShownField> {
     let details = reader.details().expect("the wizard's page is shown");
     let tab = details.chosen_tab().and_then(|tab| tab.name).expect("the tab has a name");
     let shown = |field: &UiFieldDescription| {
-        (tab, field.label.clone(), field.value_text.clone(), field.source_text.clone())
+        let (label, value) = (field.label.clone(), field.value_text.clone());
+        (tab, label, value, field.source_text.clone(), field.control.clone())
     };
     details.fields().map(shown).collect()
 }

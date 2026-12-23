@@ -30,9 +30,10 @@ function padding(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
-/** The class of a field, a row of its column, and of the line under one. */
+/** The class of a field, a row of its column, of the line under one, and of the heading over one. */
 export const FIELD = 'field';
 export const FIELD_REMARK = 'field-remark';
+export const COLUMN_HEADING = 'column-heading';
 
 /** How far across an element's own things reach: a field's to the end of what the last of them shows, which its row runs
  * on past. */
@@ -55,25 +56,37 @@ export function boxOfShown(elements: HTMLElement[]): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
+/** The heading over the field an element is of and the line under it, where the field has them. */
+function linesAroundField(element: HTMLElement): HTMLElement[] {
+  const field = element.closest(`.${FIELD}`);
+  const [above, under] = [field?.previousElementSibling, field?.nextElementSibling];
+  const isAround = (line: Element | null | undefined, kind: string): line is HTMLElement =>
+    line instanceof HTMLElement && line.classList.contains(kind);
+  return [isAround(above, COLUMN_HEADING) ? above : null, isAround(under, FIELD_REMARK) ? under : null].filter(
+    (line) => line !== null,
+  );
+}
+
 /** Scroll an area the least that shows the whole of a thing inside it, the elements it is drawn by, inside its borders,
- * by whole pixels. */
+ * by whole pixels; up and down, a field's heading and the line under it with it. */
 function keepInView(area: HTMLElement, elements: HTMLElement[]): void {
   const style = getComputedStyle(area);
   const box = area.getBoundingClientRect();
-  const place = boxOfShown(elements);
+  const { left: start, right: end } = boxOfShown(elements);
+  const lines = boxOfShown([...elements, ...elements.flatMap(linesAroundField)]);
   const top = box.top + padding(style.borderTopWidth) + padding(style.scrollPaddingTop);
   const bottom = box.bottom - padding(style.borderBottomWidth) - padding(style.scrollPaddingBottom);
   const left = box.left + padding(style.scrollPaddingLeft);
-  if (place.top < top) {
-    area.scrollTop -= Math.ceil(top - place.top);
-  } else if (place.bottom > bottom) {
-    area.scrollTop += Math.ceil(place.bottom - bottom);
+  if (lines.top < top) {
+    area.scrollTop -= Math.ceil(top - lines.top);
+  } else if (lines.bottom > bottom) {
+    area.scrollTop += Math.ceil(lines.bottom - bottom);
   }
-  if (place.left < left) {
-    area.scrollLeft -= Math.ceil(left - place.left);
-  } else if (place.right > box.right) {
+  if (start < left) {
+    area.scrollLeft -= Math.ceil(left - start);
+  } else if (end > box.right) {
     // Of a thing wider than the area, its start stays in view.
-    area.scrollLeft += Math.min(Math.ceil(place.right - box.right), Math.floor(place.left - left));
+    area.scrollLeft += Math.min(Math.ceil(end - box.right), Math.floor(start - left));
   }
 }
 
@@ -98,6 +111,9 @@ export const COLUMN_ROW = 'column-row';
 const RUN_AREA = 'data-first-shown';
 /** The mark on a row's area of the room it had when last fitted, in pixels. */
 const FITTED_ROOM = 'data-fitted-room';
+/** The mark on a row's area too narrow for the one item it shows, which is then set closer: smaller gaps, and the second
+ * value of a line of two under its first. */
+export const SET_CLOSER = 'data-set-closer';
 
 /** The items of a row's area, in order. */
 function itemsIn(area: HTMLElement): HTMLElement[] {
@@ -160,6 +176,17 @@ function markShownHeight(area: HTMLElement, shown: HTMLElement[]): void {
   holder.style.setProperty(SHOWN_HEIGHT, `${bottom - holder.getBoundingClientRect().top}px`);
 }
 
+/** Set a row's area closer round the one item it shows, which is wider than the room; one wider all the same is shown
+ * whole: the area runs on past the room, which scrolls across. */
+function setCloser(area: HTMLElement, item: HTMLElement, room: number): void {
+  area.toggleAttribute(SET_CLOSER, true);
+  holdTallestHeight(area);
+  const reach = reachInRow(item);
+  if (reach > room + ROUNDING) {
+    area.style.minWidth = `${Math.ceil(reach)}px`;
+  }
+}
+
 /** Show the run of whole items of a row, a row of tabs or of columns, that fits its area, one item at least: from
  * a first item where one is given; else from the first shown before, where the kept item (the cursor's, or the tab
  * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
@@ -172,6 +199,7 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   if (items.length === 0) {
     return;
   }
+  area.removeAttribute(SET_CLOSER);
   for (const item of items) {
     item.hidden = false;
   }
@@ -216,9 +244,9 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   }
   area.setAttribute(FITTED_ROOM, String(room));
   items.forEach((item, at) => (item.hidden = at < start || at > end));
-  // An item wider than the room is shown whole all the same: the area runs on past the room, which scrolls across.
-  if (!fits(start, end)) {
-    area.style.minWidth = `${Math.ceil(sizes[start]?.reach ?? 0)}px`;
+  const shown = items[start];
+  if (shown && !fits(start, end)) {
+    setCloser(area, shown, room);
   }
   letRemarksRunOn(area);
   markShownHeight(area, items.slice(start, end + 1));

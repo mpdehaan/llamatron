@@ -12,12 +12,14 @@ use crate::addresses::addressed::SharedRows;
 use crate::commands::operation::Target;
 use crate::pages::artwork::PageArtwork;
 
-/// A row of a page's tab: a setting, read and changed through the rows of the object it is of; or a row of no setting, by
-/// its label and its text, such as what plays into a submixer.
+/// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
+/// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
+/// heading, which shows only while one of them does.
 #[derive(Clone, Debug)]
 pub enum PageRow {
     Setting { rows: SharedRows, setting: SettingId },
     Fixed { label: &'static str, text: String },
+    Heading(String),
 }
 
 impl PageRow {
@@ -35,23 +37,13 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// The heading More that a column's further rows stand under, closed until a person opens it: the tab it is on and its
-/// column's own heading.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MoreHeading {
-    pub tab: TabName,
-    pub column: String,
-}
-
-/// A column of a tab: its heading where it has one, its rows, its further rows, which a heading More opens and closes,
-/// the blank lines above it, so that its rows stand beside
+/// A column of a tab: its heading where it has one, its rows, the blank lines above it, so that its rows are beside
 /// those under another column's heading, the fewest lines it takes, its heading's counted, so that a column whose rows
-/// come and go keeps its height, and whether it starts a new row of columns under the row before.
+/// come and go does not change its height, and whether it starts a new row of columns under the row before.
 #[derive(Clone, Debug, Default)]
 pub struct PageColumn {
     pub heading: Option<String>,
     pub rows: Vec<PageRow>,
-    pub more: Vec<PageRow>,
     pub blank_lines_above: u32,
     pub fewest_lines: usize,
     pub is_row_start: bool,
@@ -62,32 +54,21 @@ impl PageColumn {
         PageColumn { heading, rows, ..PageColumn::default() }
     }
 
-    /// The column's heading More on a tab.
-    pub fn more_heading(&self, tab: TabName) -> MoreHeading {
-        MoreHeading { tab, column: self.heading.clone().unwrap_or_default() }
-    }
-
-    /// Every row of the column on a tab, each further one with the heading More it stands under.
-    fn placed_rows(&self, tab: TabName) -> impl Iterator<Item = PlacedRow<'_>> {
-        let under_more = move |row| {
-            let more = Some(self.more_heading(tab));
-            PlacedRow { more, ..PlacedRow::new(row) }
-        };
-        self.rows.iter().map(PlacedRow::new).chain(self.more.iter().map(under_more))
+    /// Every row of the column, as its tab places it.
+    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
+        self.rows.iter().map(PlacedRow::new)
     }
 }
 
-/// A row where its tab places it: the item whose columns hold it, and the heading More it stands under, where either
-/// does.
+/// A row where its tab places it, with the item whose columns contain it, where one does.
 pub struct PlacedRow<'t> {
     pub item: Option<&'t TabItemId>,
-    pub more: Option<MoreHeading>,
     pub row: &'t PageRow,
 }
 
 impl PlacedRow<'_> {
     fn new(row: &PageRow) -> PlacedRow<'_> {
-        PlacedRow { item: None, more: None, row }
+        PlacedRow { item: None, row }
     }
 }
 
@@ -230,18 +211,10 @@ impl PageTab {
     pub fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
         let items = self.items.iter().flat_map(|list| &list.items);
         let of_items = items.flat_map(|item| {
-            let rows = item.columns.iter().flat_map(|column| column.placed_rows(self.name));
+            let rows = item.columns.iter().flat_map(PageColumn::placed_rows);
             rows.map(|row| PlacedRow { item: Some(&item.id), ..row })
         });
         of_items.chain(self.own_rows())
-    }
-
-    /// Every row of columns on the tab, column after column.
-    fn rows_of_columns<'t>(
-        &'t self,
-        columns: &'t [PageColumn],
-    ) -> impl Iterator<Item = PlacedRow<'t>> {
-        columns.iter().flat_map(|column| column.placed_rows(self.name))
     }
 
     /// The rows that show whichever item is chosen, in the order the tab places them.
@@ -249,14 +222,14 @@ impl PageTab {
         let blocks = self.blocks.iter().flat_map(|block| {
             let head = block.head.iter().map(PlacedRow::new);
             let foot = block.foot.iter().map(PlacedRow::new);
-            head.chain(self.rows_of_columns(&block.columns)).chain(foot)
+            head.chain(block.columns.iter().flat_map(PageColumn::placed_rows)).chain(foot)
         });
         let cells = self.table.iter().flat_map(|table| &table.rows).flat_map(|row| &row.cells);
         let lines = self.lines.iter().flatten().map(|field| &field.row);
         lines
             .chain(&self.top)
             .map(PlacedRow::new)
-            .chain(self.rows_of_columns(&self.columns))
+            .chain(self.columns.iter().flat_map(PageColumn::placed_rows))
             .chain(blocks)
             .chain(cells.flatten().map(PlacedRow::new))
     }

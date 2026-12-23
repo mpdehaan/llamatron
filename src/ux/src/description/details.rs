@@ -27,6 +27,9 @@ use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
+/// The lines a heading over a field takes: a blank one, and its own.
+pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
+
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; its tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
@@ -157,11 +160,10 @@ impl UiDetailsDescription {
 
 impl UiColumnDescription {
     /// The line of the column a row of its fields stands on: past the blank lines above, past the heading where the row
-    /// stands under it, past the fields before it, each with the line under it where it has one, and past the blank
-    /// lines above the field.
+    /// is under it, past the fields before it, each with every line it takes, and past the lines above the field.
     pub fn line_of(&self, row: usize) -> u32 {
         let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
-        let above = self.fields.get(row).map_or(0, |field| field.blank_lines_above);
+        let above = self.fields.get(row).map_or(0, UiFieldDescription::lines_above);
         let row = u32::try_from(row).unwrap_or(u32::MAX);
         let is_under_heading = self.heading.is_some() && row >= self.fields_above_heading;
         self.blank_lines_above + before + u32::from(is_under_heading) + above
@@ -184,14 +186,15 @@ impl UiColumnDescription {
         }
     }
 
-    /// Lower the field that stands on a line of the column, or runs on to it, under that line.
+    /// Lower the field that is on a line of the column with the heading over it or the line under it, under that line.
     fn lower_under(&mut self, line: u32) {
+        let first_line = |row: usize| self.line_of(row) - self.fields[row].heading_lines();
         let is_on_line = |row: &usize| {
-            let first = self.line_of(*row);
-            (first..=first + u32::from(self.fields[*row].remark.is_some())).contains(&line)
+            let last = self.line_of(*row) + u32::from(self.fields[*row].remark.is_some());
+            (first_line(*row)..=last).contains(&line)
         };
         if let Some(row) = (0..self.fields.len()).find(is_on_line) {
-            let lowered = line + 1 - self.line_of(row);
+            let lowered = line + 1 - first_line(row);
             self.fields[row].blank_lines_above += lowered;
         }
     }
@@ -331,6 +334,10 @@ pub struct UiFieldDescription {
     pub control: UiFieldControl,
     pub source_text: Option<String>,
     pub is_locked: bool,
+    /// The heading over the field, with a blank line above it, where the field is the first of a group of its column's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub heading_above: Option<String>,
     /// The line directly under the field, where its setting declares one.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -362,9 +369,19 @@ impl UiFieldDescription {
         std::iter::once(self).chain(second)
     }
 
-    /// The lines the field takes: the blank ones above it, its own and the one under it, where it has one.
+    /// The lines the field takes: those above it, its own and the one under it, where it has one.
     pub fn lines(&self) -> u32 {
-        self.blank_lines_above + 1 + u32::from(self.remark.is_some())
+        self.lines_above() + 1 + u32::from(self.remark.is_some())
+    }
+
+    /// The lines between the field and the one before it: the blank ones, then those of the heading over it.
+    fn lines_above(&self) -> u32 {
+        self.blank_lines_above + self.heading_lines()
+    }
+
+    /// The lines the heading over the field takes; none where it has no heading.
+    fn heading_lines(&self) -> u32 {
+        self.heading_above.as_ref().map_or(0, |_| HEADING_ABOVE_LINES)
     }
 
     /// A field that only shows its text, changing nothing, by its identity.
@@ -395,6 +412,7 @@ impl UiFieldDescription {
             is_locked: false,
             remark: None,
             blank_lines_above: 0,
+            heading_above: None,
             second: None,
             subject: Some(subject),
         }
@@ -435,8 +453,6 @@ pub enum UiFieldControl {
     Prompted,
     /// ENTER opens a page of the field's own.
     OwnEditor,
-    /// The heading More, by its label, which ENTER and Space open and close: the column's fields after it stand under it.
-    Heading,
     MultiPicker,
     Fixed,
     /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.

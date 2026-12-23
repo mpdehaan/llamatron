@@ -279,9 +279,6 @@ pub const MSG_WIZARD_TYPE_LEAVES_MOST_OUT: &str = "sparse";
 pub const MSG_WIZARD_TYPE_SHOWS_OFF: &str = "virtuosic";
 /// The roles of a band's players, as the Band panel lists them.
 pub const MSG_WIZARD_ROLE_LABEL: &str = "Role";
-/// The heading a column's further rows stand under, and that heading with how many they are.
-pub const MSG_MORE_HEADING: &str = "More";
-pub const MSG_MORE_HEADING_COUNTED: &str = "{name} ({count})";
 pub const MSG_WIZARD_PLAYER_ROLE_CHORDS: &str = "chords";
 pub const MSG_WIZARD_PLAYER_ROLE_TEXTURE: &str = "texture";
 pub const MSG_WIZARD_PLAYER_ROLE_LEAD_FILLS: &str = "lead fills";

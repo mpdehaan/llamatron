@@ -21,7 +21,6 @@ import {
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
-  UiFieldControlKinds,
   type UiFieldDescription,
   type UiTargetId,
 } from '../generated/descriptions';
@@ -29,7 +28,7 @@ import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
-import { BlankLines, FieldRow } from '../widgets/FieldRow';
+import { BlankLines, ColumnHeading, FieldRow } from '../widgets/FieldRow';
 import { FieldTable } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
@@ -43,19 +42,16 @@ function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTar
   const { label_cells: label, value_cells: value, pair } = column.measure;
   const cells = { '--label-cells': label, '--value-cells': value };
   const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
-  const heading = column.fields.findIndex((each) => each.control.kind === UiFieldControlKinds.Heading);
-  const field = (each: UiFieldDescription, isUnderMore: boolean) => (
-    <FieldRow field={each} cursor={cursor} isInPairs={pair !== undefined} isUnderMore={isUnderMore} />
-  );
+  const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} isInPairs={pair !== undefined} />;
   const above = column.fields_above_heading;
-  const under = heading === -1 ? column.fields.length : heading + 1;
+  const isItems = column.frame === UiColumnFrameValues.Items;
+  const classes = ['column', pair && 'with-pairs', isItems && 'items'].filter(Boolean);
   return (
-    <div class={pair ? 'column with-pairs' : 'column'} style={{ ...cells, ...pairCells }}>
+    <div class={classes.join(' ')} style={{ ...cells, ...pairCells }}>
       <BlankLines count={column.blank_lines_above} />
-      {column.fields.slice(0, above).map((each) => field(each, false))}
-      {column.heading !== null && <div class="column-heading">{column.heading}</div>}
-      {column.fields.slice(above, under).map((each) => field(each, false))}
-      {column.fields.slice(under).map((each) => field(each, true))}
+      {column.fields.slice(0, above).map(field)}
+      {column.heading !== null && <ColumnHeading heading={column.heading} />}
+      {column.fields.slice(above).map(field)}
     </div>
   );
 }

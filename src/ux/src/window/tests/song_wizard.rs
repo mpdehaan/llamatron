@@ -6,7 +6,6 @@
 //! undo step; ESC leaves the set as it was, asking first where something was chosen.
 
 use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_document::history::History;
 use llamatron_document::testing::fixtures::arena_rock;
@@ -171,64 +170,82 @@ fn a_stepped_tempo_is_the_songs_own_until_bksp_gives_it_back_to_the_subgenre() {
     let mut reader = open_wizard();
     let tempo = labels::MSG_TEMPO_LABEL;
     let given = value(&reader, tempo);
-    let from_subgenre = Some(InheritedFrom::Subgenre.source_text());
-    assert_eq!(source(&reader, tempo), from_subgenre);
+    assert_eq!(source(&reader, tempo), None, "the subgenre's value is shown alone");
     raise_tempo(&mut reader);
     let raised = given.parse::<i64>().expect("the tempo is a number") + 1;
     assert_eq!((value(&reader, tempo), source(&reader, tempo)), (raised.to_string(), None));
     raise_tempo(&mut reader);
     reader.press(Key::Backspace);
-    assert_eq!((value(&reader, tempo), source(&reader, tempo)), (given, from_subgenre));
+    assert_eq!(value(&reader, tempo), given);
 }
 
-/// The row of a picker marked as the subgenre's.
-fn marked_row(rows: &[String]) -> String {
-    let source = InheritedFrom::Subgenre.source_text();
-    let marked: Vec<&String> = rows.iter().filter(|row| row.contains(&source)).collect();
-    assert_eq!(marked.len(), 1, "one row is the subgenre's: {rows:?}");
-    marked[0].clone()
-}
-
-/// How a player gives way to the tune stands under More on its panel of the Band tab as the subgenre states it, until a
-/// person chooses, and the picker's marked row gives it back.
+/// How a player gives way to the tune is on its panel of the Band tab as the subgenre states it, until a person chooses,
+/// and choosing the subgenre's again in the picker gives it back.
 #[test]
 fn how_a_player_gives_way_comes_from_the_subgenre_until_it_is_chosen() {
     let mut reader = open_wizard();
     show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
     let label = MSG_GIVES_WAY_LABEL;
     go_to(&mut reader, GUITAR, label);
-    let given = (value(&reader, label), source(&reader, label));
-    assert_eq!(given.1, Some(InheritedFrom::Subgenre.source_text()));
+    let given = value(&reader, label);
     open_picker(&mut reader, label);
     assert!(reader.click_subwindow_row(GivingWay::Often.word()));
-    assert_eq!((value(&reader, label), source(&reader, label)), (OFTEN.to_string(), None));
-    let marked = marked_row(&open_picker(&mut reader, label));
-    assert!(marked.starts_with(&given.0), "the subgenre's way is marked: {marked}");
-    assert!(reader.click_subwindow_row(&marked));
-    assert_eq!((value(&reader, label), source(&reader, label)), given);
+    assert_eq!(value(&reader, label), OFTEN);
+    open_picker(&mut reader, label);
+    assert!(reader.click_subwindow_row(&given));
+    assert_eq!((value(&reader, label), source(&reader, label)), (given, None));
 }
 
-/// A key picked is the song's own, and the picker's marked row gives it back to the subgenre.
+/// A key picked is the song's own, and the subgenre's key picked again gives it back, each key once in the list and at
+/// its place whichever is chosen.
 #[test]
-fn a_picked_key_is_given_back_to_the_subgenre_by_the_marked_row() {
+fn a_picked_key_is_given_back_to_the_subgenre_by_picking_its_key() {
     let mut reader = open_wizard();
     let key = labels::MSG_WIZARD_KEY_LABEL;
-    let given = (value(&reader, key), source(&reader, key));
-    assert_eq!(given.1, Some(InheritedFrom::Subgenre.source_text()));
+    let given = value(&reader, key);
     let rows = open_picker(&mut reader, key);
-    let marked = marked_row(&rows);
-    let picked = rows.iter().find(|row| **row != marked).expect("another key").clone();
+    assert_eq!(reader.list_cursor().as_ref(), Some(&given), "the list opens on the key shown");
+    let picked = rows.iter().find(|row| **row != given).expect("another key").clone();
     assert!(reader.click_subwindow_row(&picked));
-    assert_eq!((value(&reader, key), source(&reader, key)), (picked, None));
+    assert_eq!(value(&reader, key), picked);
     assert_eq!(open_picker(&mut reader, key), rows, "each key stays at its place");
-    assert!(marked.starts_with(&given.0), "the subgenre's key is marked: {marked}");
-    assert!(reader.click_subwindow_row(&marked));
-    assert_eq!((value(&reader, key), source(&reader, key)), given);
+    assert!(reader.click_subwindow_row(&given));
+    assert_eq!((value(&reader, key), source(&reader, key)), (given, None));
+    assert_eq!(open_picker(&mut reader, key), rows);
 }
 
-/// The strengths of a contrast are listed from least to most, the subgenre's at its own place and marked, under the
-/// cursor as the list opens; the brackets step in the list's order; the marked row leaves the choice to the subgenre,
-/// and a choice of the same strength of the song's own is beside it.
+/// Every field of the wizard on each of its tabs, by its label and its value, a genre chosen first.
+fn fields_of_genre(reader: &mut UiDescriptionReader, genre: &str) -> Vec<(String, String)> {
+    open_picker(reader, labels::MSG_GENRE_LABEL);
+    assert!(reader.click_subwindow_row(genre));
+    let mut shown = Vec::new();
+    for title in TABS {
+        show_tab(reader, title);
+        let page = reader.details().expect("the wizard's page is shown");
+        shown.extend(page.fields().map(|field| (field.label.clone(), field.value_text.clone())));
+    }
+    shown
+}
+
+/// Another subgenre fills every field with its own values, those a person changed included.
+#[test]
+fn another_subgenre_changes_the_fields_a_person_changed_too() {
+    let mut changed = open_wizard();
+    raise_tempo(&mut changed);
+    show_tab(&mut changed, labels::MSG_WIZARD_FORM_TAB);
+    open_picker(&mut changed, labels::MSG_WIZARD_ENERGY_CURVE_LABEL);
+    assert!(changed.click_subwindow_row(labels::MSG_WIZARD_ENERGY_CURVE_TWO_DROPS));
+    show_tab(&mut changed, labels::MSG_WIZARD_BAND_TAB);
+    go_to(&mut changed, GUITAR, MSG_GIVES_WAY_LABEL);
+    open_picker(&mut changed, MSG_GIVES_WAY_LABEL);
+    assert!(changed.click_subwindow_row(GivingWay::Often.word()));
+    show_tab(&mut changed, labels::MSG_WIZARD_GENRE_TAB);
+    let untouched = fields_of_genre(&mut open_wizard(), BLUES);
+    assert_eq!(fields_of_genre(&mut changed, BLUES), untouched);
+}
+
+/// The strengths of a contrast are listed from least to most, each once, the subgenre's under the cursor as the list
+/// opens; the brackets step in the list's order, whichever is the subgenre's.
 #[test]
 fn note_density_lists_the_subgenres_strength_at_its_own_place() {
     let mut reader = open_wizard();
@@ -236,27 +253,18 @@ fn note_density_lists_the_subgenres_strength_at_its_own_place() {
     let label = labels::MSG_WIZARD_NOTE_DENSITY_LABEL;
     let (none, low) = (labels::MSG_WIZARD_STRENGTH_NONE, labels::MSG_WIZARD_STRENGTH_LOW);
     let (medium, high) = (labels::MSG_WIZARD_STRENGTH_MEDIUM, labels::MSG_WIZARD_STRENGTH_HIGH);
-    let from_subgenre = Some(InheritedFrom::Subgenre.source_text());
-    let marked = format!("{medium} {}", InheritedFrom::Subgenre.source_text());
-    let listed = [none.to_string(), low.to_string(), marked.clone(), high.to_string()];
+    let listed = [none, low, medium, high];
     assert_eq!(open_picker(&mut reader, label), listed);
-    assert_eq!(reader.list_cursor(), Some(marked.clone()));
+    assert_eq!(reader.list_cursor().as_deref(), Some(medium));
     reader.press(Key::Escape);
-    let steps = [
-        (STEP_UP, high, None),
-        (STEP_DOWN, medium, from_subgenre.clone()),
-        (STEP_DOWN, low, None),
-        (STEP_DOWN, none, None),
-    ];
-    for (key, strength, from) in steps {
+    let steps = [(STEP_UP, high), (STEP_DOWN, medium), (STEP_DOWN, low), (STEP_DOWN, none)];
+    for (key, strength) in steps {
         assert!(reader.move_to(label));
         reader.press(key);
-        assert_eq!((value(&reader, label), source(&reader, label)), (strength.into(), from));
+        assert_eq!((value(&reader, label), source(&reader, label)), (strength.into(), None));
+        assert_eq!(open_picker(&mut reader, label), listed);
+        reader.press(Key::Escape);
     }
-    open_picker(&mut reader, label);
-    assert!(reader.click_subwindow_row(&marked));
-    let shown = (value(&reader, label), source(&reader, label));
-    assert_eq!(shown, (medium.to_string(), from_subgenre));
 }
 
 /// Another genre shows its first subgenre and gives every choice back.
@@ -268,8 +276,11 @@ fn another_genre_shows_its_first_subgenre_and_gives_every_choice_back() {
     assert!(reader.click_subwindow_row(BLUES));
     assert_eq!(value(&reader, labels::MSG_GENRE_LABEL), BLUES);
     assert_eq!(value(&reader, labels::MSG_SUBGENRE_LABEL), SLOW_BLUES);
-    let tempo = source(&reader, labels::MSG_TEMPO_LABEL);
-    assert_eq!(tempo, Some(InheritedFrom::Subgenre.source_text()));
+    let mut untouched = open_wizard();
+    open_picker(&mut untouched, labels::MSG_GENRE_LABEL);
+    assert!(untouched.click_subwindow_row(BLUES));
+    let tempo = labels::MSG_TEMPO_LABEL;
+    assert_eq!(value(&reader, tempo), value(&untouched, tempo), "the raised tempo is given back");
 }
 
 /// A genre is found by typing its name in the Genre field's picker, and ENTER chooses it.
@@ -298,7 +309,6 @@ fn the_genre_and_subgenre_shown_chosen_again_or_cleared_leave_every_choice() {
         reader.press(Key::Backspace);
         assert_eq!(value(&reader, label), shown);
         assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "{label} cleared");
-        assert_eq!(source(&reader, labels::MSG_TEMPO_LABEL), None);
     }
 }
 
@@ -308,6 +318,7 @@ fn the_genre_and_subgenre_shown_chosen_again_or_cleared_leave_every_choice() {
 fn bksp_on_another_subgenre_gives_the_first_back_and_starts_the_choices_again() {
     let mut reader = open_wizard();
     let first = value(&reader, labels::MSG_SUBGENRE_LABEL);
+    let tempo = value(&reader, labels::MSG_TEMPO_LABEL);
     open_picker(&mut reader, labels::MSG_SUBGENRE_LABEL);
     assert!(reader.click_subwindow_row(PUNK));
     raise_tempo(&mut reader);
@@ -315,8 +326,7 @@ fn bksp_on_another_subgenre_gives_the_first_back_and_starts_the_choices_again() 
     reader.press(Key::Escape);
     reader.press(Key::Backspace);
     assert_eq!(value(&reader, labels::MSG_SUBGENRE_LABEL), first);
-    let tempo = source(&reader, labels::MSG_TEMPO_LABEL);
-    assert_eq!(tempo, Some(InheritedFrom::Subgenre.source_text()));
+    assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo);
 }
 
 /// N asks for the song's name on every tab, the tab staying shown, and the name typed is the one the Genre and Apply
