@@ -47,11 +47,13 @@ pub(crate) const MOST_INSTRUMENTS: usize = 1024;
 pub(crate) const MOST_VOICES: usize = 512;
 pub(crate) const MOST_EVENTS: usize = 1 << 16;
 
-/// What the engine counts for playback's timing statistics.
+/// What the engine counts for playback's timing statistics and for an export's report.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Counts {
     pub(crate) late: u64,
     pub(crate) runaways: u64,
+    /// How many times an instrument failed as it was worked out.
+    pub(crate) failures: u64,
     pub(crate) dropped_notes: u64,
     pub(crate) voices: u64,
 }
@@ -84,8 +86,8 @@ pub struct AudioEngine {
     shares: bool,
     /// How long the work has stayed lighter, in seconds.
     light_seconds: f64,
-    /// Whether the instruments are shared by how heavy the work is, as playing must, or always.
-    sharing: Sharing,
+    /// What the engine renders for, a sound card or a file.
+    rendering: Rendering,
     /// The play's seed, mixed into the seeds of every instrument and mixer put in place.
     play_seed: PlaySeed,
     /// The chunk being worked out, which a note taking a voice over plays its instrument up to.
@@ -94,12 +96,20 @@ pub struct AudioEngine {
     worked: WorkedSpan,
 }
 
-/// How a block's instruments are shared among the helper threads: by how heavy the work is, as playing must to keep
-/// time, or always, as a render to a file does, which runs as fast as it can.
+/// What an engine renders for: a sound card, in time, its instruments shared among the helper threads by how heavy the
+/// work is and its lists of events never growing; or a file, as fast as it can, its instruments always shared and its
+/// lists of events as long as the song needs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Sharing {
-    ByLoad,
-    Always,
+enum Rendering {
+    Live,
+    Offline,
+}
+
+impl Rendering {
+    /// Whether a list of events holding some already takes another.
+    fn has_room_after(self, events: usize) -> bool {
+        self == Rendering::Offline || events < MOST_EVENTS
+    }
 }
 
 /// The share of a block's time past which its instruments are shared among the helper threads, how long the work must
@@ -132,7 +142,7 @@ impl AudioEngine {
             handed: Vec::with_capacity(MOST_INSTRUMENTS),
             shares: true,
             light_seconds: 0.0,
-            sharing: Sharing::ByLoad,
+            rendering: Rendering::Live,
             play_seed: PlaySeed::default(),
             chunk: Chunk::default(),
             worked: WorkedSpan::new(SPAN),
@@ -146,10 +156,9 @@ impl AudioEngine {
         self.worked = WorkedSpan::new(frames);
     }
 
-    /// An engine for a render to a file: its instruments always shared among the helper threads, since a render runs
-    /// as fast as it can; the mix is the same as one thread's, the instruments mixed in their order.
+    /// An engine for a render to a file; the mix is the same as a live engine's, the instruments mixed in their order.
     pub(crate) fn offline(rate: f64) -> AudioEngine {
-        AudioEngine { sharing: Sharing::Always, ..AudioEngine::new(rate, None) }
+        AudioEngine { rendering: Rendering::Offline, ..AudioEngine::new(rate, None) }
     }
 
     fn throw_away(&mut self, trash: Trash) {

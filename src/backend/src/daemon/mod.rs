@@ -315,14 +315,15 @@ impl OfflineRenderer {
     /// seed.
     fn render_samples(&mut self, seconds: f64) -> BackendAnswer {
         let answer = render_seconds(&mut self.engine, seconds);
-        self.engine = AudioEngine::new(self.rate, None);
+        self.engine = AudioEngine::offline(self.rate);
         self.engine.set_play_seed(self.hits.seed);
         answer
     }
 }
 
 /// Render everything scheduled in an engine for some seconds, answering with the samples, left and right in turn,
-/// their loudest, the voices and faults the safety guard stopped, and whether it ended muting the output.
+/// their loudest, the voices and faults the safety guard stopped, the instruments that failed, the notes no voice was
+/// left for, and whether it ended muting the output.
 fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
     let (mut left, mut right) = (vec![0.0; frames], vec![0.0; frames]);
@@ -334,6 +335,8 @@ fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
         peak: peak as f64,
         runaways: engine.counts.runaways,
         faults: engine.guard.faults,
+        failures: engine.counts.failures,
+        dropped_notes: engine.counts.dropped_notes,
         is_muted: engine.guard.is_muted(),
         samples,
     })

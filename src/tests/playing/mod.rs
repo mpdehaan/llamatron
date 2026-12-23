@@ -21,6 +21,7 @@ mod glides;
 mod imported_names;
 mod keyswitches;
 mod kits;
+mod long_wav;
 mod looping;
 pub(crate) mod loudness;
 mod mixers;

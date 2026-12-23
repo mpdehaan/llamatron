@@ -456,6 +456,38 @@ fn instruments_shared_among_helpers_sound_the_same_as_on_one_thread() {
     assert_eq!(played(true), alone, "shared among helpers, every sample the same");
 }
 
+/// Give an instrument another buffer to work its block out in, and hand back the one it had.
+fn replace_buffer(engine: &mut AudioEngine, instrument: usize, buffer: Vec<f32>) -> Vec<f32> {
+    let patch = engine.instruments[instrument].as_mut().expect("the instrument is in place");
+    std::mem::replace(&mut patch.buffer, buffer)
+}
+
+/// An instrument that fails as it is worked out, on the engine's own thread or on a helper's, is silent from then on, as
+/// one that ran away is, and is counted, which fails an export; the other instruments sound on.
+#[test]
+fn an_instrument_that_fails_is_silent_and_counted_and_the_others_sound_on() {
+    let (failing, sounding) = (0, 1);
+    for helpers in [0, 1] {
+        let mut engine = AudioEngine::offline(RATE);
+        engine.workers = workers::Workers::with_helpers(MOST_INSTRUMENTS, helpers);
+        for instrument in [failing, sounding] {
+            engine.set_instrument(instrument, basic());
+            engine.schedule(EngineEvent { instrument, ..note(0, NOTE_ON, LOW_C) });
+        }
+        rendered_channel(&mut engine, 0..1, OutputChannel::Left);
+        assert_eq!(engine.counts.failures, 0);
+        // With no room for its block, working it out fails.
+        let room = replace_buffer(&mut engine, failing, Vec::new());
+        rendered_channel(&mut engine, 1..PAIR, OutputChannel::Left);
+        replace_buffer(&mut engine, failing, room);
+        assert_eq!(engine.counts.failures, 1, "{helpers} helpers");
+        assert!(engine.voices_of(failing).next().is_none(), "its notes ended");
+        let after = rendered_channel(&mut engine, PAIR..FORTY_CHUNKS, OutputChannel::Left);
+        assert_eq!(engine.counts.failures, 1, "it fails no more");
+        assert!(energy(&after[after.len() - CHUNK..]) > 0.0, "the other's note sounds on");
+    }
+}
+
 /// An instrument whose every voice is busy takes its oldest for a new note and restarts it in place, as an analog
 /// polysynth reassigns a voice: it never sounds more voices than it may, none fades beside the new note, the new
 /// note rises from where the taken voice was, and the next note takes the next oldest.

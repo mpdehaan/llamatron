@@ -86,14 +86,17 @@ pub(crate) struct PlayStatistics {
     pub(crate) dropped_notes: u64,
 }
 
-/// What a render made: its frames, its loudest sample, the voices and faults the safety guard stopped, whether it
-/// ended with the guard muting the output, and its samples, left and right in turn.
+/// What a render made: its frames, its loudest sample, the voices and faults the safety guard stopped, how many times an
+/// instrument failed and how many notes no voice was left for, whether it ended with the guard muting the output, and
+/// its samples, left and right in turn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RenderReport {
     pub(crate) frames: usize,
     pub(crate) peak: f64,
     pub(crate) runaways: u64,
     pub(crate) faults: u64,
+    pub failures: u64,
+    pub dropped_notes: u64,
     pub is_muted: bool,
     pub(crate) samples: Vec<f32>,
 }

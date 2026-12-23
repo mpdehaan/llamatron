@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering}
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 
-use crate::instrument::patch::Patch;
+use crate::instrument::patch::{BlockOutcome, Patch};
 
 /// The next place a taker would take between blocks: past any place, so that a helper still finishing one block takes
 /// nothing of the next while the engine fills the board, until the block's start and length are set.
@@ -39,7 +39,7 @@ struct Board {
     round: AtomicU64,
     /// Whether the helpers are to end.
     quit: AtomicBool,
-    /// How many instruments a helper's panic left unfinished, which the engine reports.
+    /// How many times an instrument failed as it was worked out, which fails an export.
     failures: AtomicU64,
 }
 
@@ -55,12 +55,17 @@ impl Board {
         let Some(mut place) = self.place(at) else {
             return;
         };
-        let Some(patch) = place.as_mut() else {
-            return;
-        };
-        // A helper's edge: a panic leaves this instrument unfinished, never the thread or the block.
+        if let Some(patch) = place.as_mut() {
+            self.work_out_one(patch, start, frames);
+        }
+    }
+
+    /// Work out an instrument's block, on whichever thread. One that fails (a panic) ends neither the thread nor the
+    /// block: it is counted, and the engine recovers it as it does an instrument that ran away.
+    fn work_out_one(&self, patch: &mut Patch, start: i64, frames: usize) {
         let worked = panic::catch_unwind(AssertUnwindSafe(|| patch.work_out(start, frames)));
         if worked.is_err() {
+            patch.worked = BlockOutcome::RanAway;
             self.failures.fetch_add(1, Ordering::Relaxed);
         }
     }
@@ -121,6 +126,16 @@ impl Workers {
     /// How many helpers there are besides the engine's own thread.
     pub(crate) fn helpers(&self) -> usize {
         self.helpers.len()
+    }
+
+    /// Work out an instrument on the engine's own thread, as a helper works out one handed out.
+    pub(crate) fn work_out_one(&self, patch: &mut Patch, start: i64, frames: usize) {
+        self.board.work_out_one(patch, start, frames);
+    }
+
+    /// How many times an instrument failed as it was worked out, on any thread.
+    pub(crate) fn failures(&self) -> u64 {
+        self.board.failures.load(Ordering::Relaxed)
     }
 
     /// Put an instrument on the board's next place for this block, or hand it back where every place is taken.

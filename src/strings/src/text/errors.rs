@@ -270,6 +270,12 @@ pub static ERR_TRACKS_NEED_DEVICE: &[&str] = &[
 ];
 pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
 pub const ERR_WAV_SILENCED: &str = "the output was silenced because the mix was far too loud, so no file was written";
+/// How many notes a WAV export would leave out, one and more.
+pub static ERR_WAV_NOTES_MISSING: &[&str] = &[
+    "{count} note would be missing from the WAV file, because too many notes sound at once, so no file was written",
+    "{count} notes would be missing from the WAV file, because too many notes sound at once, so no file was written",
+];
+pub const ERR_WAV_SYNTH_FAILED: &str = "a synth stopped working during the export and would be silent in the WAV file, so no file was written";
 pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's Instrument Settings tab";
 pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its name; the ports are: {names}";
 pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels, and the song has {total} tracks: {names}";

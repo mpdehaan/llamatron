@@ -8,7 +8,7 @@ use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
 use super::fading::FadeGain;
 use super::voices::is_busy;
 use super::{
-    AudioEngine, FluidMidiEvent, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
+    AudioEngine, FluidMidiEvent, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
     SHARED_FROM_SHARE,
 };
 use crate::constants::wire::event::NOTE_ON;
@@ -43,6 +43,7 @@ impl AudioEngine {
         self.mix_fluid();
         self.mixers.finish(&mut self.worked.left, &mut self.worked.right);
         self.counts.voices = self.voice_count() as u64;
+        self.counts.failures = self.workers.failures();
         self.guard.guard(&mut self.worked.left, &mut self.worked.right);
     }
 
@@ -101,12 +102,12 @@ impl AudioEngine {
             self.begin(event);
         }
         let busy = self.instruments.iter().flatten().filter(|patch| is_busy(patch)).count();
-        let shares = self.shares || self.sharing == Sharing::Always;
+        let shares = self.shares || self.rendering == Rendering::Offline;
         if shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
             self.work_out_shared(start, frames);
         } else {
             for patch in self.instruments.iter_mut().flatten() {
-                patch.work_out(start, frames);
+                self.workers.work_out_one(patch, start, frames);
             }
         }
         let budget = frames as f64 / self.rate;
@@ -130,14 +131,14 @@ impl AudioEngine {
                 continue;
             };
             if !is_busy(&patch) {
-                patch.work_out(start, frames);
+                self.workers.work_out_one(&mut patch, start, frames);
                 self.instruments[number] = Some(patch);
                 continue;
             }
             match self.workers.hand_out(patch) {
                 Ok(()) => handed.push(number),
                 Err(mut patch) => {
-                    patch.work_out(start, frames);
+                    self.workers.work_out_one(&mut patch, start, frames);
                     self.instruments[number] = Some(patch);
                 }
             }

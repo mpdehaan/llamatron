@@ -7,7 +7,7 @@ use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::PlaySeed;
 
-use super::{AudioEngine, EngineEvent, FluidMidiEvent, Trash, MOST_EVENTS};
+use super::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
@@ -56,7 +56,7 @@ impl AudioEngine {
 
     /// Schedule a MIDI message for FluidSynth at an exact sample.
     pub(crate) fn schedule_midi(&mut self, mut event: FluidMidiEvent) {
-        if self.midi.len() >= MOST_EVENTS {
+        if !self.rendering.has_room_after(self.midi.len()) {
             self.counts.dropped_notes += 1;
             return;
         }
@@ -72,7 +72,7 @@ impl AudioEngine {
 
     /// Schedule an event at an exact sample.
     pub fn schedule(&mut self, mut event: EngineEvent) {
-        if self.events.len() >= MOST_EVENTS {
+        if !self.rendering.has_room_after(self.events.len()) {
             self.counts.dropped_notes += 1;
             self.throw_away_hit(event.hit.take());
             return;
