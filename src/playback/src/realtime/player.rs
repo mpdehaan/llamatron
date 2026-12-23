@@ -25,7 +25,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::engine_setup::start_controls;
 use crate::realtime::clip_notes::{self, NoteId};
-use crate::realtime::score::{PlayableSong, Replay};
+use crate::realtime::score::{PlayableSong, Replay, SceneProgress};
 use crate::realtime::timeline::{
     ClipTag, ControlValue, TimelineEvent, CONTROL_CHANGE, NOTE_OFF, PLAY_STOPPED,
 };
@@ -652,8 +652,8 @@ impl Player {
         (play.scene == scene).then_some(now - play.start)
     }
 
-    /// How far through its length a scene is now, a share from 0 to 1, or None when none of its clips plays.
-    pub(crate) fn scene_progress(&self, now: f64, scene: usize) -> Option<f64> {
+    /// How far through its length a scene is now, or None when none of its clips plays.
+    pub(crate) fn scene_progress(&self, now: f64, scene: usize) -> Option<SceneProgress> {
         self.score.scene_progress(scene, self.scene_elapsed(now, scene)?)
     }
 

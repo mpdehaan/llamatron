@@ -7,10 +7,10 @@
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
 // pattern's to the dot across its drawing; on Arrange, by the share of a scene or a clip its light's reading says has
 // played, the line across a scene's header, the line across a clip once a pass, and a clip's box a pass, written once
-// a pass. Where the
+// a pass; and it writes the time in each scene's header, once a second while the scene plays. Where the
 // report says the drawing scrolled to follow the play head, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
-import { CLOCK } from './classNames';
+import { CLOCK, SCENE_TIME } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
 import {
   PASSED_TOKEN,
@@ -36,14 +36,14 @@ interface UiPlayedPart {
   isPasses: boolean;
   filled: number | null;
 }
-/** Each light's elements on the page and the parts of its box that show how much has played, the drawings' play heads
- * and the clock; the state each light was last given, and the clock's text last written. */
+/** Each light's elements on the page and the parts of its box that show how much has played, the time in each scene's
+ * header by the scene's light, the drawings' play heads and the clock; and the state each light was last given. */
 let elements = new Map<number, HTMLElement[]>();
 let playedParts = new Map<number, UiPlayedPart[]>();
 let drawingPlayHeads: HTMLElement[] = [];
+let sceneTimes = new Map<number, Element>();
 let clock: Element | null = null;
 let lastStates = new Map<number, UiLightState>();
-let lastClock: string | null = null;
 
 /** The elements carrying an attribute that names a light, by the light each names. */
 function byLight(attribute: string): Map<number, HTMLElement[]> {
@@ -74,9 +74,19 @@ function findLights(): void {
   const parts = [...byLight(PLAY_HEAD_LIGHT_ATTRIBUTE)];
   playedParts = new Map(parts.map(([light, elements]) => [light, elements.map(part)]));
   drawingPlayHeads = [...document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)];
+  const times = [...document.querySelectorAll(`.${SCENE_TIME}`)];
+  sceneTimes = new Map(
+    times.map((time) => [Number(time.closest(`[${LIGHT_ATTRIBUTE}]`)?.getAttribute(LIGHT_ATTRIBUTE)), time]),
+  );
   clock = document.querySelector(`.${CLOCK}`);
   lastStates = new Map();
-  lastClock = null;
+}
+
+/** A time shown in an element, left alone where it shows it already. */
+function showTime(element: Element | null | undefined, text: string): void {
+  if (element && element.textContent !== text) {
+    element.textContent = text;
+  }
 }
 
 /** A line of the moment playing slid to where the report places it, by the style sheet's token, shown only while it
@@ -117,11 +127,9 @@ function show(report: UiLightReport): void {
   for (const line of drawingPlayHeads) {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.play_head);
   }
-  if (clock && report.clock_text !== lastClock) {
-    lastClock = report.clock_text;
-    if (clock.textContent !== lastClock) {
-      clock.textContent = lastClock;
-    }
+  showTime(clock, report.clock_text);
+  for (const time of report.scene_times) {
+    showTime(sceneTimes.get(time.light), time.time_text);
   }
   for (const reading of report.lights) {
     for (const part of playedParts.get(reading.light) ?? []) {

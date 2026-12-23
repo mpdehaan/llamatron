@@ -21,7 +21,9 @@ shows the name of the track's instrument, and opens the Instrument page
 ([Track Page](TRACKS.md#track-page)).
 Each scene's row starts with its play button, its number, its name and how
 long it lasts. A scene whose clips all loop shows how long its longest clip lasts
-played once ([Scene Length](SCENES.md#scene-length)).
+played once ([Scene Length](SCENES.md#scene-length)). While a scene plays, this
+time counts down to 0:00, and a scene that loops counts down again from its
+length.
 
 Melodic tracks come first, then drum tracks, and each group ends in a `+`
 column that adds a track of its kind. A line parts the drum tracks from the

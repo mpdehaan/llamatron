@@ -8,7 +8,9 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_drawing::drawn::PlayHeadSpan;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
+use llamatron_playback::clock::clock;
 use llamatron_playback::realtime::player::PlayPlace;
+use llamatron_playback::realtime::score::SceneProgress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::marks;
 use llamatron_strings::{fill, named};
@@ -45,14 +47,15 @@ impl UiLightState {
     }
 }
 
-/// The clock's text, every light's state, whether anything plays or blinks, the dot across the page's drawing, a part of
-/// a dot carried, where its play head stands, and whether the drawing scrolled to follow the play head, so that the
-/// page asks for its description again.
+/// The clock's text, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
+/// across the page's drawing, a part of a dot included, where its play head is, and whether the drawing scrolled to
+/// follow the play head, so that the page asks for its description again.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
     pub clock_text: String,
     pub lights: Vec<UiLightReading>,
+    pub scene_times: Vec<UiSceneTime>,
     pub is_moving: bool,
     pub play_head: Option<f64>,
     pub is_page_scrolled: bool,
@@ -75,11 +78,19 @@ pub struct UiLightReading {
     pub play_head: Option<f64>,
 }
 
+/// The time a scene's header shows, by the scene's light: what is left of the scene while it plays, else its length.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiSceneTime {
+    pub light: UiLightId,
+    pub time_text: String,
+}
+
 impl UiLightReport {
-    /// Every light of Arrange as the session plays, with the play head of each scene and clip playing; the clock:
-    /// where the song is and how long it lasts while it plays, else the song's length; whether anything plays or
-    /// blinks; and where the play head stands across the drawing of the pattern shown, where it plays now, in its Listen
-    /// or in a playing clip.
+    /// Every light of Arrange as the session plays, with the play head of each scene and clip playing, and the time each
+    /// scene's header shows; the clock: where the song is and how long it lasts while it plays, else the song's length;
+    /// whether anything plays or blinks; and where the play head is across the drawing of the pattern shown, where it
+    /// plays now, in its Listen or in a playing clip.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
@@ -94,10 +105,15 @@ impl UiLightReport {
             play_head: None,
         });
         let mut lights: Vec<UiLightReading> = tracks.collect();
+        let mut scene_times = Vec::with_capacity(arrange.scenes.len());
         for (index, row) in arrange.scenes.iter().enumerate() {
-            let scene_state = playing.scene_state(index);
-            let play_head = transport.scene_progress(index);
-            lights.push(UiLightReading { light: row.header.light, state: scene_state, play_head });
+            let light = row.header.light;
+            let progress = transport.scene_progress(index);
+            let play_head = progress.map(SceneProgress::share);
+            lights.push(UiLightReading { light, state: playing.scene_state(index), play_head });
+            let left = progress.map(|progress| clock(Some(progress.seconds_left())));
+            let time_text = left.unwrap_or_else(|| row.header.length_text.clone());
+            scene_times.push(UiSceneTime { light, time_text });
             let clips = arrange.tracks().zip(&row.cells).filter_map(|(header, cell)| {
                 let clip = cell.clip.as_ref()?;
                 let state = playing.clip_state(index, header.id);
@@ -119,7 +135,14 @@ impl UiLightReport {
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
         let is_moving =
             session.playback.is_playing() || lights.iter().any(|reading| reading.state.is_moving());
-        UiLightReport { clock_text, lights, is_moving, play_head, is_page_scrolled: false }
+        UiLightReport {
+            clock_text,
+            lights,
+            scene_times,
+            is_moving,
+            play_head,
+            is_page_scrolled: false,
+        }
     }
 }
 

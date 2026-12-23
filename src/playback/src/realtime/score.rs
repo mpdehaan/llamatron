@@ -57,6 +57,25 @@ pub(crate) struct Replay<'t> {
     pub(crate) after: f64,
 }
 
+/// How far a scene has played: the seconds since it started, or since it started over, and how many it lasts.
+#[derive(Clone, Copy, Debug)]
+pub struct SceneProgress {
+    elapsed: f64,
+    seconds: f64,
+}
+
+impl SceneProgress {
+    /// The share of its length that has played, from 0 to 1.
+    pub fn share(self) -> f64 {
+        self.elapsed / self.seconds
+    }
+
+    /// The seconds left of it.
+    pub fn seconds_left(self) -> f64 {
+        self.seconds - self.elapsed
+    }
+}
+
 /// What the player knows about a song: each scene's length and launch settings, and each clip's events from its
 /// scene's start.
 pub struct PlayableSong {
@@ -437,11 +456,11 @@ impl PlayableSong {
         Some(self.clip_elapsed(scene, track, elapsed)? / seconds)
     }
 
-    /// How far through its length a scene is at a moment counted from its start, a share from 0 to 1, starting over
-    /// where it plays on past its end, for its play head on Arrange; None for a scene of no length.
-    pub(crate) fn scene_progress(&self, scene: usize, elapsed: f64) -> Option<f64> {
+    /// How far through its length a scene is at a moment counted from its start, for its play head on Arrange and the
+    /// time left in its header, starting over where it plays on past its end; None for a scene of no length.
+    pub(crate) fn scene_progress(&self, scene: usize, elapsed: f64) -> Option<SceneProgress> {
         let seconds = self.scene_seconds(scene);
-        (seconds > 0.0).then(|| elapsed.rem_euclid(seconds) / seconds)
+        (seconds > 0.0).then(|| SceneProgress { elapsed: elapsed.rem_euclid(seconds), seconds })
     }
 
     /// How far into a clip's play a moment counted from the scene's start is, in whole notes through its row's tempos;

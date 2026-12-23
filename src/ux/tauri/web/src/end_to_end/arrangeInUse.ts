@@ -4,7 +4,7 @@
 // What the tests read of Arrange while a person uses it: what each box shows as the song plays, which boxes the page
 // changes over some keys and frames, and whether a press marks its box before it is let go.
 import { lastAnswer } from '../bridge';
-import { CURSOR } from '../classNames';
+import { CURSOR, SCENE_TIME } from '../classNames';
 import { CLIP_PICTURE } from '../widgets/ClipPicture';
 import { BOX_PLAY_HEAD_CLASS, PASSED_TOKEN, PASSES_CLASS } from '../widgets/PlayHead';
 import { pointer, pressAll } from './inputs';
@@ -49,7 +49,7 @@ function signColor(box: Element): string | null {
 
 /** Each box of Arrange's grid a drop can land on: its target, its light's state, its name, the light whose color its
  * play sign is in, whether the cursor is on it or a half of it, whether its play head shows, how many of its passes'
- * boxes are filled, and whether it draws a picture. */
+ * boxes are filled, whether it draws a picture, and the time in it, none but in a scene's header. */
 export function boxesShown(): object[] {
   const boxes = [...(shownGlass()?.querySelectorAll<HTMLElement>(`${GRID} > [data-target]`) ?? [])];
   return boxes.map((box) => ({
@@ -61,6 +61,7 @@ export function boxesShown(): object[] {
     is_swept: box.querySelector(`.${BOX_PLAY_HEAD_CLASS}[data-shown]`) !== null,
     passed: Number(box.querySelector<HTMLElement>(`.${PASSES_CLASS}`)?.style.getPropertyValue(PASSED_TOKEN) ?? 0),
     has_picture: box.querySelector(`.${CLIP_PICTURE}`) !== null,
+    time: box.querySelector(`.${SCENE_TIME}`)?.textContent ?? null,
   }));
 }
 

@@ -53,7 +53,7 @@ use crate::description::subwindow::{
 };
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
-use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
+use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState, UiSceneTime};
 use crate::looks::measures::{
     BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
     HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, TOGGLE_CELLS,
@@ -76,7 +76,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 109] = [
+const DECLARATIONS: [fn(&Config) -> String; 110] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -168,6 +168,7 @@ const DECLARATIONS: [fn(&Config) -> String; 109] = [
     UiLightState::decl,
     UiLightReport::decl,
     UiLightReading::decl,
+    UiSceneTime::decl,
     UiTargetId::decl,
     UiUserInput::decl,
     UiKeyStroke::decl,

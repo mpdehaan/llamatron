@@ -49,6 +49,7 @@ mod ramp_lengths;
 mod replacing_files;
 pub(super) mod roll_and_sound;
 mod saving_as;
+mod scene_countdown;
 mod scene_names;
 mod set_page;
 mod sidebar_groups;

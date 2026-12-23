@@ -40,6 +40,7 @@ pub(crate) struct UiBoxShown {
     is_swept: bool,
     passed: u32,
     pub(crate) has_picture: bool,
+    time: Option<String>,
 }
 
 /// The color a play button's sign is drawn in, by what it is for: the lights' green or their amber.
@@ -144,7 +145,8 @@ fn a_move_of_the_cursor_changes_the_two_boxes_alone(tour: &mut UiTour) {
 
 /// A click on a scene's play button starts it, its box and its clips' lit and swept; another's then waits to start and
 /// the first's clips to stop; each frame changes only boxes that play or wait, and the page has no more elements the
-/// longer the song plays; Stop darkens every box.
+/// longer the song plays; the time in its header counts down from its length, which Stop gives it again, darkening
+/// every box.
 fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArrangeDescription) {
     let [first, second] = [&arrange.scenes[0], &arrange.scenes[1]];
     tour.click_place(first.header.play, SINGLE_CLICK);
@@ -159,7 +161,10 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
         let has_pass_boxes = cell.clip.as_ref().is_some_and(|clip| clip.has_pass_boxes);
         tour.expect((shown.passed > 0) == has_pass_boxes, format!("boxes of passes: {shown:?}"));
     }
+    let length = Some(first.header.length_text.as_str());
+    let mut times = BTreeSet::new();
     for _ in 0..STRETCHES {
+        times.extend(box_at(tour, first.header.target).time);
         // What is lit as a stretch starts and as it ends, a scene perhaps following another within it, and the tracks'
         // headers, whose lights go on and off with their notes.
         let mut lit = lit_boxes(tour);
@@ -170,6 +175,8 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
         let is_level = moved.elements_before == moved.elements_after;
         tour.expect(is_level, format!("the page grows as the song plays: {moved:?}"));
     }
+    let has_counted = times.len() > 1 && times.iter().all(|time| Some(time.as_str()) <= length);
+    tour.expect(has_counted, format!("the scene of {length:?} shows {times:?} as it plays"));
     tour.click_place(second.header.play, SINGLE_CLICK);
     changed(tour, &[], FRAMES_TO_LIGHT);
     let waiting = box_at(tour, second.header.target);
@@ -185,6 +192,8 @@ fn a_scene_plays_and_another_waits_to_start(tour: &mut UiTour, arrange: &UiArran
     press_button(tour, Command::Stop);
     let lit = boxes(tour).into_iter().find(|shown| is_playing(shown.state) || shown.is_swept);
     tour.expect(lit.is_none(), format!("Stop leaves {lit:?}"));
+    let stopped = box_at(tour, first.header.target).time;
+    tour.expect(stopped.as_deref() == length, format!("Stop leaves {stopped:?}, not {length:?}"));
 }
 
 /// L on a scene loops it, and Stop ends it; M on a track mutes it, and M again gives it back.

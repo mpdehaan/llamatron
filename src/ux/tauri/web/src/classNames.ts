@@ -6,6 +6,7 @@ export const TOP_BAR = 'top-bar';
 export const STRIPE = 'stripe';
 export const SONG_BUTTON = 'song-button';
 export const CLOCK = 'clock';
+export const SCENE_TIME = 'scene-time';
 export const SIDEBAR_HEADING = 'sidebar-heading';
 export const SIDEBAR_LIST = 'sidebar-list';
 export const FILTER = 'filter';

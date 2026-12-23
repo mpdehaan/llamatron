@@ -41,7 +41,7 @@ use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::{output_port_names, BackendSender};
 use crate::realtime::play_seeds::PlaySeeds;
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
-use crate::realtime::score::PlayableSong;
+use crate::realtime::score::{PlayableSong, SceneProgress};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
@@ -567,8 +567,8 @@ impl Transport {
         self.asking(|player, now| player.is_track_sounding(now, track)) == Some(true)
     }
 
-    /// How far through its length a scene is, a share from 0 to 1, while a clip of it plays.
-    pub fn scene_progress(&self, index: usize) -> Option<f64> {
+    /// How far through its length a scene is, while a clip of it plays.
+    pub fn scene_progress(&self, index: usize) -> Option<SceneProgress> {
         self.asking(|player, now| player.scene_progress(now, index)).flatten()
     }
 

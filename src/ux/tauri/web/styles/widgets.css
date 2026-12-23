@@ -1434,7 +1434,7 @@
 }
 
 .corner > .tempo,
-.scene-header .length,
+.scene-time,
 .track-half .instrument {
   font-size: var(--arrange-word-size);
   line-height: var(--arrange-word-line);

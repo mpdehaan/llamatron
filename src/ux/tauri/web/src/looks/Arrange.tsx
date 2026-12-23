@@ -25,7 +25,7 @@ import {
   type UiTrackHeader,
 } from '../generated/descriptions';
 import { memo } from 'preact/compat';
-import { CURSOR } from '../classNames';
+import { CURSOR, SCENE_TIME } from '../classNames';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ClipPicture } from '../widgets/ClipPicture';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
@@ -235,7 +235,8 @@ function LoopingMark({ text }: { text: string }) {
 /** How many times the line crosses a scene's header as the scene plays: once. */
 const SCENE_PASSES = 1;
 
-/** A scene's header: its play button, its number, and its name over its length. */
+/** A scene's header: its play button, its number, and its name over the time left of it as it plays, else its length,
+ * in room for its length, so that the mark after it stays where it is as the time gets shorter. */
 function SceneHeader({
   header,
   hint,
@@ -253,7 +254,9 @@ function SceneHeader({
       <span class="number">{header.number}</span>
       <Name text={header.name} />
       <span class="line">
-        <span class="length">{header.length_text}</span>
+        <span class={SCENE_TIME} style={{ minWidth: `${header.length_text.length}ch` }}>
+          {header.length_text}
+        </span>
         <LoopingMark text={loopingMark} />
       </span>
       <BoxPlayHead light={header.light} passes={SCENE_PASSES} />
