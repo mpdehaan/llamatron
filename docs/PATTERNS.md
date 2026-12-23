@@ -195,10 +195,16 @@ moment playing. The line sweeps right to left where the pattern plays
 backward. In a direction that chooses its steps as it plays, such as
 brownian, the line jumps to each step played and sweeps it left to right.
 
-Drawing a note inside a note held by [ties](#ties) splits the held note. A note
-made long by its Gate ends where the new note starts. Drawing a note over the
-end of another shortens the earlier note. Drawing on a chord moves the chord
-to the new note.
+Drawing a note inside a note held by [ties](#ties) splits the held note, whose
+rest goes on after the new note. A note made long by its Gate ends where the
+new note starts. Where another note has started between the two, the long note
+sounds on under both. A new note takes away every note that starts on a step it
+covers, on any row. Drawing on the step a chord starts on moves the chord to the
+new row.
+
+A note dragged onto a row outside the scale, such as `D#3`, becomes sharp or
+flat, and dragged off it becomes natural again. The rows stay as they are until
+you let the button go. A chord's note that has no row shows only then.
 
 | Mark | Meaning |
 | --- | --- |

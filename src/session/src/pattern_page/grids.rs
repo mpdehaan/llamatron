@@ -194,7 +194,7 @@ impl<'a> RollCells<'a> {
 
     /// The roll's pitches, from the top.
     fn pitches(&self) -> Vec<i64> {
-        self.roll().rows()
+        self.roll().rows(self.0.view.fixed_rows())
     }
 }
 
@@ -211,9 +211,8 @@ impl Grid for RollCells<'_> {
     }
 
     fn place(&self) -> GridPlace {
-        let roll = self.roll();
-        let pitches = roll.rows();
-        let pitch = roll.cursor_pitch(self.0.view.pitch(), &pitches);
+        let pitches = self.pitches();
+        let pitch = self.roll().cursor_pitch(self.0.view.pitch(), &pitches);
         let line = pitches.iter().position(|each| *each == pitch).unwrap_or(0);
         GridPlace { line, step: self.0.cursor_step() }
     }
@@ -339,10 +338,14 @@ impl<'a> PatternPage<'a> {
 
     /// A press of the pointer on a cell of the grid the page shows, at the cursor's place a front end found under the
     /// pointer, with the level of the gauge it stands at where it found one: the cursor put there, and what the press
-    /// does there, wherever the cursor stood before (3374 A).
+    /// does there, wherever the cursor stood before (3374 A). A click on the piano roll, from which a drag may go on,
+    /// fixes its rows as they stand before the click does anything.
     pub fn press(&self, at: PatternCursor, press: PointerPress, level: Option<i64>) -> CellPress {
         let mut view = self.view.clone();
         view.go_to(at);
+        if press == PointerPress::Click && self.shown() == PatternShown::PianoRoll {
+            view.fix_rows(RollCells(*self).roll().rows(None));
+        }
         let act = PatternPage { view: &view, ..*self }.grid().press(press, level);
         CellPress { view, act }
     }

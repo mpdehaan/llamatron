@@ -12,7 +12,7 @@ use llamatron_model::file::constants::file_format::{
     DRAW_VELOCITY_ROWS, OMITTED_ROLES, STATEMENT_ROWS,
 };
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_model::objects::pattern::gate_dots::GateDot;
+use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track::settings::CC_LANES;
@@ -173,7 +173,7 @@ const PLAYED_ROWS: &[&str] = &[
 pub(crate) struct StepValues {
     pub(super) degree: Option<Data>,
     pub(super) gate: Option<Data>,
-    pub(super) dot: Option<GateDot>,
+    pub(super) dot: Option<StepDot>,
     pub(super) accidental: Option<StepAccidental>,
     pub(super) octave: Option<i64>,
     pub(super) chord: Option<String>,
@@ -268,7 +268,7 @@ impl StepValues {
         match row {
             PatternRowWords::DEGREE => self.degree = (!value.is_null()).then(|| value.clone()),
             PatternRowWords::GATE => self.gate = (!value.is_null()).then(|| value.clone()),
-            PatternRowWords::DOT => self.dot = text(value).as_deref().and_then(GateDot::named),
+            PatternRowWords::DOT => self.dot = text(value).as_deref().and_then(StepDot::from_word),
             PatternRowWords::ACCIDENTAL => self.accidental = StepAccidental::of(value),
             PatternRowWords::OCTAVE => self.octave = value.as_i64(),
             PatternRowWords::CHORD => self.chord = text(value),

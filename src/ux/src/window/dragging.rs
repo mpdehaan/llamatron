@@ -110,9 +110,17 @@ impl UiWindow {
     /// or stretches with the pointer, where it is let go standing; a drag of anything else goes to the page; unmoved and
     /// let go, it is a click let go; called off, nothing. What a drag carries has moved only once the pointer leaves the
     /// target it was pressed on, so that a click whose pointer moves a little on its row, as a hand clicking quickly
-    /// moves it, is still a click. A step with no press before it, such as the letting go of a second click, does
-    /// nothing.
+    /// moves it, is still a click. A step with no press before it, such as the letting go of a second click, only frees
+    /// the rows of the piano roll, as the end of every press does once its last step is made.
     pub(crate) fn drag(&mut self, step: &UiDragStep) {
+        self.make_drag_step(step);
+        if step.phase.ends_press() {
+            self.session.navigation.free_roll_rows();
+        }
+    }
+
+    /// What a step of a drag does by what was pressed; nothing with no press before it.
+    fn make_drag_step(&mut self, step: &UiDragStep) {
         let Some(press) = self.press.as_mut() else {
             return;
         };
@@ -122,7 +130,7 @@ impl UiWindow {
         let had_moved = press.has_moved;
         press.has_moved |= is_moving && has_left;
         let (has_moved, origin) = (press.has_moved, press.origin.clone());
-        if matches!(step.phase, UiDragPhase::End | UiDragPhase::Cancel) {
+        if step.phase.ends_press() {
             self.press = None;
         }
         let is_dragged = has_moved && step.phase != UiDragPhase::Cancel;

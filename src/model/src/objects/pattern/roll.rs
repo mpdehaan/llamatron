@@ -343,8 +343,12 @@ impl<'a> Roll<'a> {
         )
     }
 
-    /// Every row in every octave, and the pitches between them that the pattern has. Highest first.
-    pub fn rows(&self) -> Vec<i64> {
+    /// The pitches of the roll's rows, highest first: those fixed while a note is dragged, where they are, else every
+    /// row in every octave, and the pitches between them that the pattern has.
+    pub fn rows(&self, fixed: Option<&[i64]>) -> Vec<i64> {
+        if let Some(rows) = fixed {
+            return rows.to_vec();
+        }
         let mut pitches: BTreeSet<i64> = BTreeSet::new();
         for octave in 0..=MAX_OCTAVE {
             for step in &self.scale_steps {

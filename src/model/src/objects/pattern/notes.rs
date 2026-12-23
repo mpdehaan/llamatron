@@ -19,11 +19,12 @@ use crate::file::constants::file_format::{
     Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
 };
 use crate::fundamentals::chord_text::{key_letter, ChordScale};
+use crate::objects::choices::step_dot::StepDot;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
-use crate::objects::pattern::gate_dots::{dotted_gate, GateDot};
+use crate::objects::pattern::gate_dots::{dotted_gate, gate_lasting};
 use crate::objects::pattern::rows::MAX_GATE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{KIND, ROOT};
@@ -79,20 +80,23 @@ pub(super) fn note_length(pattern: &Pattern, step: usize, step_size: Rational) -
     let dot = value(pattern, PatternRowWords::DOT, step).and_then(Data::as_str);
     let gate = value(pattern, PatternRowWords::GATE, step);
     let steps_left = (pattern.step_count() as usize).saturating_sub(step);
-    dotted_gate(gate, dot.and_then(GateDot::named), step_size)
+    dotted_gate(gate, dot.and_then(StepDot::from_word), step_size)
         .min(length_of_steps(steps_left, step_size))
 }
 
-/// Make a note that no tie holds last a length, written as its gate, left out where the note lasts one step.
+/// Make a note that no tie holds last a length, written as its gate and its dot, both left out where the note lasts one
+/// step.
 fn set_note_length(
     pattern: &mut Pattern,
     step: usize,
     length: Rational,
     step_size: Rational,
 ) -> EditResult {
-    let gate = (length != step_size).then(|| Data::text(&length.to_string()));
+    let written = (length != step_size).then(|| gate_lasting(length));
+    let gate = written.map(|(gate, _)| Data::text(&gate.to_string()));
+    let dot = written.and_then(|(_, dot)| dot).map(|dot| Data::text(dot.word()));
     set_step_value(pattern, PatternRowWords::GATE, step, gate)?;
-    set_step_value(pattern, PatternRowWords::DOT, step, None)
+    set_step_value(pattern, PatternRowWords::DOT, step, dot)
 }
 
 fn round_up_to_steps(length: Rational, step_size: Rational) -> usize {

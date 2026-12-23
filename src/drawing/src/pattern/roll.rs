@@ -90,7 +90,7 @@ impl<'a> PatternDrawing<'a> {
         laid.cursor.step = self.cursor_step(count);
         let steps_shown = visible_step_count(body.width, laid.label_width(&self.rows(), &roll));
         laid.scroll.first_step = laid.shown_steps(count, steps_shown).0;
-        let rows = roll.rows();
+        let rows = roll.rows(self.fixed_rows);
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
         laid.cursor.pitch = Some(pitch);
         let span = pitch_span(&roll, (&rows, pitch), body.height);
@@ -165,7 +165,7 @@ impl<'a> PatternDrawing<'a> {
     fn roll_drawn(&self, body: Size) -> (Vec<Text>, RollGrid) {
         let Size { width, height } = body;
         let roll = self.roll();
-        let rows = roll.rows();
+        let rows = roll.rows(self.fixed_rows);
         let pitch = roll.cursor_pitch(self.cursor.pitch, &rows);
         let label_width = self.label_width(&self.rows(), &roll);
         let count = roll.pattern.step_count() as usize;

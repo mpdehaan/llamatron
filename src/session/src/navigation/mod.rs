@@ -180,6 +180,12 @@ impl Navigation {
         self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(renames));
     }
 
+    /// The button let go: the rows of the piano roll it went down on follow the pattern's notes again, whichever page is
+    /// on top now.
+    pub fn free_roll_rows(&mut self) {
+        self.trail.pages_mut().for_each(|visit| visit.pattern.free_rows());
+    }
+
     /// Close the pages a change of the set took away (`PageTrail::close_gone`).
     pub(crate) fn close_gone(&mut self, at: usize) {
         self.trail.close_gone(at);

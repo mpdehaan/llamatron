@@ -109,8 +109,15 @@ fn drawing_of<'a>(
     view: &'a PatternView,
     scroll: PatternScroll,
 ) -> PatternDrawing<'a> {
-    let (cursor, open, lanes_voice) = (view.cursor(), view.open_sections(), view.lanes_voice());
-    PatternDrawing { scope: document.scope(), name, cursor, lanes_voice, open, scroll }
+    PatternDrawing {
+        scope: document.scope(),
+        name,
+        cursor: view.cursor(),
+        lanes_voice: view.lanes_voice(),
+        open: view.open_sections(),
+        fixed_rows: view.fixed_rows(),
+        scroll,
+    }
 }
 
 /// The piano roll laid out in the room the glass has from how far it was scrolled, as the page draws it, its cursor's

@@ -29,8 +29,9 @@ const STARTING_VELOCITY: i64 = 100;
 const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
 /// What a pattern's page holds while it is open: its cursor, the velocity the next hit a person puts in a kit's grid
-/// starts at, the kit's voice a hit was last put on, the sections of the steps that are open, and which of its views a
-/// melodic pattern shows.
+/// starts at, the kit's voice a hit was last put on, the sections of the steps that are open, which of its views a
+/// melodic pattern shows, and the pitches of the piano roll's rows as the button went down on it, until it is let go, so
+/// that no row comes or goes under the pointer; none while it is not pressed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
@@ -38,6 +39,7 @@ pub struct PatternView {
     put_voice: Option<usize>,
     open: BTreeSet<RowSection>,
     melodic: MelodicView,
+    fixed_rows: Option<Vec<i64>>,
 }
 
 /// The view a melodic pattern shows: its piano roll, or its steps.
@@ -63,6 +65,7 @@ impl Default for PatternView {
             put_voice: None,
             open: BTreeSet::from(OPEN_AT_START),
             melodic: MelodicView::PianoRoll,
+            fixed_rows: None,
         }
     }
 }
@@ -142,6 +145,21 @@ impl PatternView {
     /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
     pub fn go_to_pitch(&mut self, pitch: Option<i64>) {
         self.cursor.pitch = pitch;
+    }
+
+    /// The pitches of the piano roll's rows while the button is down on it; none while it is not.
+    pub fn fixed_rows(&self) -> Option<&[i64]> {
+        self.fixed_rows.as_deref()
+    }
+
+    /// Fix the piano roll's rows, as the button goes down on it.
+    fn fix_rows(&mut self, rows: Vec<i64>) {
+        self.fixed_rows = Some(rows);
+    }
+
+    /// Let the piano roll's rows follow the pattern's notes again, as the button is let go.
+    pub(crate) fn free_rows(&mut self) {
+        self.fixed_rows = None;
     }
 
     /// Open a section of the steps, or close it where it is open.

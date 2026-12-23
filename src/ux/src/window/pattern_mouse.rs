@@ -321,7 +321,8 @@ impl UiWindow {
             return start;
         }
         let roll = Roll::of(self.session.document.scope(), &shown.name);
-        let pitch = roll.cursor_pitch(shown.view.pitch(), &roll.rows());
+        let rows = roll.rows(shown.view.fixed_rows());
+        let pitch = roll.cursor_pitch(shown.view.pitch(), &rows);
         roll.note_on(pitch, start).map_or(start, RollNote::last_step)
     }
 

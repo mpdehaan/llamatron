@@ -199,7 +199,7 @@ fn named_line((line, text): (u32, &String)) -> Option<(u32, String)> {
 }
 
 /// The rows of the piano roll the page shows, each by its line and its note.
-fn rows_shown(reader: &UiDescriptionReader) -> Vec<(u32, String)> {
+pub(super) fn rows_shown(reader: &UiDescriptionReader) -> Vec<(u32, String)> {
     let drawings = reader.drawings();
     drawings.iter().flat_map(|drawing| (0..).zip(&drawing.lines)).filter_map(named_line).collect()
 }

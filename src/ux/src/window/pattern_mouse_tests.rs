@@ -8,12 +8,16 @@
 //! Chord dialog; a click on a kit's voice puts a hit there as Space does.
 //! On the steps one click, wherever the cursor stood, flips a toggle and opens a row of choices' picker under its cell.
 
+use std::collections::BTreeMap;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::drawn::{DotArea, Role};
 use llamatron_model::commands::dialog::DialogInput;
-use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords};
+use llamatron_model::file::constants::file_format::{
+    Accidental, ChordSymbol, GateModifier, PatternRowWords,
+};
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
@@ -37,14 +41,14 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::constants::BORROWED_SCALES;
 use crate::testing::{box_areas, cell_dropdown, UiDescriptionReader};
 use crate::window::drum_roll_tests;
-use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
+use crate::window::input::{UiDragPhase, UiGlassRoom, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
 use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section};
 use crate::window::roll_keys_tests::{
     is_heard, listened_notes, on_empty_roll, on_roll_of, roll_name, UiSentNote, UiStepValue,
 };
-use crate::window::tests::roll_and_sound::{drawn, heard};
+use crate::window::tests::roll_and_sound::{drawn, heard, TALL_ROOM};
 use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
@@ -53,6 +57,7 @@ const LISTEN_KEY: Key = Key::Character('l');
 const CHORD_KEY: Key = Key::Character('h');
 const SPLIT_KEY: Key = Key::Character('x');
 const LONGER_KEY: Key = Key::Character(']');
+const SHORTER_KEY: Key = Key::Character('[');
 const DOWN_KEY: Key = Key::Down;
 const ENTER_KEY: Key = Key::Enter;
 /// How many steps the tests drag a note along or stretch it by.
@@ -96,13 +101,16 @@ fn click(window: &mut UiWindow, cell: UiGridCell) {
     window.perform(dragged(target, UiDragPhase::End, cell));
 }
 
-/// A press on a character of the page's drawing, moved over others in turn and let go on the last.
+/// A press on a character of the page's drawing, moved over others in turn and let go on the last, the page described
+/// after each, as the window draws it.
 fn drag(window: &mut UiWindow, from: UiGridCell, through: &[UiGridCell]) {
     let target = drawing(window);
     window.perform(pressed(target, from, UiClickCount::Single));
+    let _ = window.description();
     for (place, cell) in through.iter().enumerate() {
         let phase = if place == 0 { UiDragPhase::Start } else { UiDragPhase::Move };
         window.perform(dragged(target, phase, *cell));
+        let _ = window.description();
     }
     let last = through.last().copied().unwrap_or(from);
     window.perform(dragged(target, UiDragPhase::End, last));
@@ -133,6 +141,20 @@ fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
 /// The cell of a step at a pitch, on its body or its right edge.
 fn spot_cell(window: &mut UiWindow, pitch: i64, step: usize, grip: RollGrip) -> UiGridCell {
     cell_where(window, |spot| spot == RollSpot { pitch, step, grip })
+}
+
+/// The first character of the body of each cell the roll draws, by its step and its pitch.
+fn body_cells(window: &mut UiWindow) -> BTreeMap<(usize, i64), UiGridCell> {
+    let _ = drawing(window);
+    let shown = window.shown_pattern().expect("a pattern");
+    let mut cells = BTreeMap::new();
+    for cell in drawn_cells(window) {
+        let spot = window.roll_spot(&shown, cell).filter(|spot| spot.grip == RollGrip::Body);
+        if let Some(spot) = spot {
+            cells.entry((spot.step, spot.pitch)).or_insert(cell);
+        }
+    }
+    cells
 }
 
 /// The first empty step drawn with a step free after it for the tests' drags, and the pitch of the roll's cursor row.
@@ -273,6 +295,146 @@ fn a_note_that_borrows_a_scale_goes_to_the_row_it_is_dragged_to() {
         let roll = Roll::of(window.session.document.scope(), &name);
         let scale = value(roll.pattern, PatternRowWords::CHORD_SCALE, spot.step);
         assert_eq!(scale, Some(&Data::text(kind)), "the scale goes with the note");
+    }
+}
+
+/// A note's degree and its sharp or flat.
+type UiDegree = (i64, Option<&'static str>);
+const FIRST_SHARP: UiDegree = (1, Some(Accidental::SHARP));
+/// A glass of the rows and the steps the drags go over, and few more.
+const NARROW_ROOM: UiGlassRoom = UiGlassRoom { lines: 14, columns: 56 };
+
+/// A note of the first step dragged over rows: its degree, that of the note on `FIRST_LAST`, where there is one, the
+/// cells the pointer goes over, each by its step and how many half steps its row is above the note's own, and the
+/// degree the note then has.
+#[derive(Debug)]
+struct UiRowDragCase {
+    from: UiDegree,
+    beside: Option<UiDegree>,
+    through: &'static [(usize, i64)],
+    ends: UiDegree,
+}
+
+static ROW_DRAG_CASES: [UiRowDragCase; 9] = [
+    // Off the row outside the scale that only the note itself uses, off it and back on, and across it.
+    UiRowDragCase { from: FIRST_SHARP, beside: None, through: &[(0, -1)], ends: (1, None) },
+    UiRowDragCase { from: FIRST_SHARP, beside: None, through: &[(0, 1)], ends: (2, None) },
+    UiRowDragCase {
+        from: FIRST_SHARP,
+        beside: None,
+        through: &[(0, -1), (0, 0)],
+        ends: FIRST_SHARP,
+    },
+    UiRowDragCase {
+        from: FIRST_SHARP,
+        beside: None,
+        through: &[(0, 1), (0, 0), (0, -1)],
+        ends: (1, None),
+    },
+    // Onto a row outside the scale that another note uses, and across it.
+    UiRowDragCase {
+        from: (2, None),
+        beside: Some(FIRST_SHARP),
+        through: &[(0, -1)],
+        ends: FIRST_SHARP,
+    },
+    UiRowDragCase {
+        from: (2, None),
+        beside: Some(FIRST_SHARP),
+        through: &[(0, -1), (0, -2)],
+        ends: (1, None),
+    },
+    // Over that other note, whose place it takes on the way, onto its row and across it.
+    UiRowDragCase {
+        from: (2, None),
+        beside: Some(FIRST_SHARP),
+        through: &[(FIRST_LAST, 0), (FIRST_LAST, -1)],
+        ends: FIRST_SHARP,
+    },
+    UiRowDragCase {
+        from: (2, None),
+        beside: Some(FIRST_SHARP),
+        through: &[(FIRST_LAST, 0), (FIRST_LAST, -2)],
+        ends: (1, None),
+    },
+    // From a row of the scale to another, the other notes of a chord leaving rows outside it.
+    UiRowDragCase { from: (1, None), beside: None, through: &[(0, 2)], ends: (2, None) },
+];
+
+/// What a step holds to play a note of a degree.
+fn degree_values(step: usize, (degree, accidental): UiDegree) -> Vec<UiStepValue> {
+    let mut values = vec![(step, PatternRowWords::DEGREE, Data::whole(degree))];
+    values.extend(accidental.map(|sign| (step, PatternRowWords::ACCIDENTAL, Data::text(sign))));
+    values
+}
+
+/// A note, or a chord that holds a note outside the scale, dragged onto a row outside the scale, off it or across it
+/// ends on the row the pointer is let go on, with the degree and the sharp or flat of that row: the rows stand where
+/// they were when the button went down until it is let go, whichever of them the notes still use. Let go, the Roll
+/// shows a row for each note it plays.
+#[test]
+fn a_note_dragged_over_rows_outside_the_scale_ends_on_the_pointers_row() {
+    // The last one's fifth is outside the scale on its first degree, whichever scale the pattern plays in.
+    for chord in [None, Some(TRIAD), Some(ChordSymbol::DIMINISHED)] {
+        for case in &ROW_DRAG_CASES {
+            let mut values = degree_values(0, case.from);
+            values.extend(chord.map(|chord| (0, PatternRowWords::CHORD, Data::text(chord))));
+            values.extend(case.beside.into_iter().flat_map(|note| degree_values(FIRST_LAST, note)));
+            let mut window = on_roll_of(&values);
+            window.perform(UiUserInput::Room(NARROW_ROOM));
+            let own = pitch_at(&window, 0).expect("the note to drag");
+            let cells = body_cells(&mut window);
+            let mut through = Vec::new();
+            for (step, above) in case.through {
+                let cell = cells[&(*step, own + above)];
+                // The pointer moves on along each row it comes to.
+                through.extend([cell, UiGridCell::new(cell.line, cell.column + 1)]);
+            }
+            drag(&mut window, cells[&(0, own)], &through);
+            let (step, above) = case.through.last().copied().expect("a cell to let go on");
+            let what = (case, chord);
+            assert_eq!(pitch_at(&window, step), Some(own + above), "{what:?}: the pointer's row");
+            let name = roll_name(&window);
+            let (degree, accidental) = case.ends;
+            let held = |row: &str| held(&window, &name, row, step);
+            assert_eq!(held(PatternRowWords::DEGREE), Some(Data::whole(degree)), "{what:?}");
+            assert_eq!(held(PatternRowWords::ACCIDENTAL), accidental.map(Data::text), "{what:?}");
+            assert_eq!(held(PatternRowWords::CHORD), chord.map(Data::text), "{what:?}");
+            window.perform(UiUserInput::Room(TALL_ROOM));
+            let _ = window.description();
+            let heard = heard(&mut window);
+            assert_eq!(drawn(&window), heard, "{what:?}: every note on a row of its own");
+        }
+    }
+}
+
+/// A press and a drag that take the last note off a row outside the scale, each cell by its step and how many half steps
+/// its row is above that one: the note dragged off it, a note drawn over it, and a note put on its step.
+const LAST_NOTE_TAKEN: [[(usize, i64); 2]; 3] =
+    [[(FIRST_LAST, 0), (FIRST_LAST, -1)], [(0, -1), (FIRST_LAST, -1)], [(FIRST_LAST, -1); 2]];
+
+/// The Roll's rows stand still from the button going down on it until it is let go, whatever the press and the drag do
+/// to the notes; let go, a row outside the scale that no note uses is gone.
+#[test]
+fn the_rolls_rows_stand_still_until_the_button_is_let_go() {
+    for [from, to] in LAST_NOTE_TAKEN {
+        let on_sharp_note = || on_roll_of(&degree_values(FIRST_LAST, FIRST_SHARP));
+        let mut window = on_sharp_note();
+        let own = pitch_at(&window, FIRST_LAST).expect("the note outside the scale");
+        let cells = body_cells(&mut window);
+        let target = drawing(&mut window);
+        let cell = |(step, above): (usize, i64)| cells[&(step, own + above)];
+        let mut reader = UiDescriptionReader::of(on_sharp_note());
+        let before = drum_roll_tests::rows_shown(&reader);
+        let own_line = cell((FIRST_LAST, 0)).line;
+        let (_, own_name) = before.iter().find(|(line, _)| *line == own_line).expect("its row");
+        reader.send(pressed(target, cell(from), UiClickCount::Single));
+        assert_eq!(drum_roll_tests::rows_shown(&reader), before, "pressed on {from:?}");
+        reader.send(dragged(target, UiDragPhase::Start, cell(to)));
+        assert_eq!(drum_roll_tests::rows_shown(&reader), before, "dragged to {to:?}");
+        reader.send(dragged(target, UiDragPhase::End, cell(to)));
+        let after = drum_roll_tests::rows_shown(&reader);
+        assert!(after.iter().all(|(_, name)| name != own_name), "{own_name} in {after:?}");
     }
 }
 
@@ -768,6 +930,71 @@ fn a_note_lengthened_past_a_later_one_stops_at_the_longest_gate() {
     }
 }
 
+/// The steps of a half note that the longest gate lasts dotted, six whole notes.
+const LONGEST_DOTTED_STEPS: usize = 12;
+
+/// A note of another pitch on the second step, which the longest note goes on over.
+const LATER_NOTE: &[(usize, i64)] = &[(1, ANOTHER_ROW)];
+
+/// The window on the Roll of a note on the first step that the longest gate, dotted, holds to the pattern's end, with
+/// the notes given after it.
+fn on_longest_note(later: &[(usize, i64)]) -> UiWindow {
+    let mut window = on_short_notes(LONGEST_DOTTED_STEPS, None, later);
+    let half = STEP_SIZE.kind().lengths().into_iter().find(|size| size.to_string() == HALF);
+    change_shown_pattern(&mut window, |pattern| {
+        pattern.set(&STEP_SIZE, half)?;
+        pattern.set_value(PatternRowWords::GATE, 0, Some(Data::whole(MAX_GATE)))?;
+        Ok(pattern.set_value(PatternRowWords::DOT, 0, Some(Data::text(GateModifier::DOTTED)))?)
+    });
+    window
+}
+
+/// The first step's note and the notes after it as the Roll draws them, each by its step and how many steps it lasts.
+fn drawn_spans(window: &mut UiWindow) -> Vec<(usize, usize)> {
+    let _ = window.description();
+    drawn(window).into_keys().collect()
+}
+
+/// A note that lasts longer than the longest gate, which the longest gate dotted makes it, is shortened a step at a
+/// time by `[`, and by its right edge to any step.
+#[test]
+fn a_note_longer_than_the_longest_gate_is_shortened_to_any_step() {
+    let mut by_key = on_longest_note(LATER_NOTE);
+    assert_eq!(drawn_spans(&mut by_key), [(0, LONGEST_DOTTED_STEPS), (1, 1)], "six whole notes");
+    for lasts in (1..LONGEST_DOTTED_STEPS).rev() {
+        press(&mut by_key, &[SHORTER_KEY]);
+        assert_eq!(by_key.session.status().text, "", "{lasts} steps are not refused");
+        assert_eq!(drawn_spans(&mut by_key), [(0, lasts), (1, 1)], "a step shorter");
+        let mut by_edge = on_longest_note(LATER_NOTE);
+        let pitch = pitch_at(&by_edge, 0).expect("the first note");
+        let last = LONGEST_DOTTED_STEPS - 1;
+        let edge = spot_cell(&mut by_edge, pitch, last, RollGrip::RightEdge);
+        let to = spot_cell(&mut by_edge, pitch, lasts - 1, RollGrip::Body);
+        drag(&mut by_edge, edge, &[to]);
+        assert_eq!(drawn_spans(&mut by_edge), [(0, lasts), (1, 1)], "by its right edge");
+    }
+}
+
+/// A note that lasts longer than the longest gate is split at any step no note starts on, and a click that puts a note
+/// inside it ends it there, whatever length is left on either side.
+#[test]
+fn a_note_longer_than_the_longest_gate_is_split_or_ended_at_any_step() {
+    for at in LATER_STEP..LONGEST_DOTTED_STEPS {
+        let mut split = on_longest_note(LATER_NOTE);
+        let pitch = pitch_at(&split, 0).expect("the first note");
+        let cell = spot_cell(&mut split, pitch, at, RollGrip::Body);
+        click(&mut split, cell);
+        press(&mut split, &[SPLIT_KEY]);
+        let left = LONGEST_DOTTED_STEPS - at;
+        assert_eq!(drawn_spans(&mut split), [(0, at), (1, 1), (at, left)], "split");
+        let mut ended = on_longest_note(&[]);
+        let above = cell_where(&mut ended, |spot| spot.pitch > pitch && spot.step == at);
+        click(&mut ended, above);
+        let first = drawn_spans(&mut ended)[0];
+        assert_eq!(first, (0, at), "ended by a note put on step {at}");
+    }
+}
+
 /// A click that puts a note inside one lengthened past it ends the earlier note where the new one starts.
 #[test]
 fn a_click_that_puts_a_note_ends_the_one_lengthened_over_its_step() {
@@ -778,6 +1005,58 @@ fn a_click_that_puts_a_note_ends_the_one_lengthened_over_its_step() {
     click(&mut window, above);
     let spans: Vec<(usize, usize)> = heard(&mut window).into_keys().collect();
     assert_eq!(spans, [(0, LATER_STEP), (LATER_STEP, 1), (FIRST_LAST, 1)], "it ends there");
+}
+
+/// What a note of four steps on the first step is made long by.
+#[derive(Clone, Copy, Debug)]
+enum UiHeldBy {
+    Ties,
+    Gate,
+}
+
+/// A note of one step drawn on the third step over a note of four on the first, with a note of another pitch on the
+/// second step or without: every note then drawn, by its step and how many steps it lasts.
+type UiDrawnOverCase = (UiHeldBy, bool, &'static [(usize, usize)]);
+
+static DRAWN_OVER_CASES: [UiDrawnOverCase; 3] = [
+    // Split, the rest going on after the note drawn.
+    (UiHeldBy::Ties, false, &[(0, LATER_STEP), (LATER_STEP, 1), (FIRST_LAST, 1)]),
+    // Ended where the note drawn starts.
+    (UiHeldBy::Gate, false, &[(0, LATER_STEP), (LATER_STEP, 1)]),
+    // Sounding on under both, the note between having started since.
+    (UiHeldBy::Gate, true, &[(0, QUARTER_STEPS), (STEP_BETWEEN, 1), (LATER_STEP, 1)]),
+];
+
+/// A note drawn inside another splits one held by ties, ends one its Gate makes long, and leaves one sounding on where
+/// a note between the two has started; and a note drawn over the start of another, on any row, takes it away.
+#[test]
+fn a_note_drawn_inside_another_splits_it_ends_it_or_sounds_over_it() {
+    for (held_by, has_note_between, expected) in DRAWN_OVER_CASES {
+        let mut values = degree_values(0, (1, None));
+        values.extend(match held_by {
+            UiHeldBy::Ties => (1..QUARTER_STEPS)
+                .map(|step| (step, PatternRowWords::TIE, Data::Bool(true)))
+                .collect(),
+            UiHeldBy::Gate => vec![(0, PatternRowWords::GATE, Data::text(QUARTER))],
+        });
+        if has_note_between {
+            values.extend(degree_values(STEP_BETWEEN, (ANOTHER_ROW, None)));
+        }
+        let mut window = on_roll_of(&values);
+        let first = pitch_at(&window, 0).expect("the first note");
+        let above = cell_where(&mut window, |spot| spot.pitch > first && spot.step == LATER_STEP);
+        click(&mut window, above);
+        assert_eq!(drawn_spans(&mut window), expected, "{held_by:?}, {has_note_between}");
+    }
+    let mut window = on_roll_of(&degree_values(LATER_STEP, (ANOTHER_ROW, None)));
+    let later = pitch_at(&window, LATER_STEP).expect("the later note");
+    let cells = body_cells(&mut window);
+    let on_row_above = |step: usize| {
+        let mut row = cells.iter().filter(|((at, pitch), _)| *at == step && *pitch > later);
+        *row.next().expect("a row above the note").1
+    };
+    drag(&mut window, on_row_above(0), &[on_row_above(FIRST_LAST)]);
+    assert_eq!(drawn_spans(&mut window), [(0, QUARTER_STEPS)], "the later note is taken away");
 }
 
 /// A click on a note where it sounds on under a later one takes hold of the note and puts none; the Chord dialog and

@@ -27,7 +27,7 @@ impl PatternPage<'_> {
     pub fn note_place(&self) -> NotePlace {
         let step = self.cursor_step();
         let roll = Roll::of(self.document.scope(), self.name);
-        let rows = roll.rows();
+        let rows = roll.rows(self.view.fixed_rows());
         let pitch = roll.cursor_pitch(self.view.pitch(), &rows);
         let drawn = roll.note_on(pitch, step).map(RollNote::first_step);
         let covering = drawn.or_else(|| roll.covering.get(&step).copied());

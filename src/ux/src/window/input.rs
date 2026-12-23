@@ -190,6 +190,13 @@ pub enum UiDragPhase {
     Cancel,
 }
 
+impl UiDragPhase {
+    /// Whether the button is no longer down after it.
+    pub(crate) fn ends_press(self) -> bool {
+        matches!(self, UiDragPhase::End | UiDragPhase::Cancel)
+    }
+}
+
 /// Text typed into a target's text box, taken with ENTER.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
