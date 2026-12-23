@@ -52,7 +52,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - A picker MUST offer a search only where it has 10 or more choices.
 - Two things of a kind that share a name MUST each show their place among them ("bass (1)", "bass (2)").
 - Every name the window makes MUST come from the model's naming (`src/model/src/objects/naming.rs`): at most 30 characters, compared without regard to case, stored as typed.
-- A field taking its value from above MUST show the value and its source; that value MUST be first in its picker, marked, and picking it gives the field back to the level above.
+- A field taking its value from above MUST show the value and its source, and picking that value MUST give the field back to the level above.
 - A field whose ENTER opens a picker MUST show a mark after its value.
 
 ## Dialogs
