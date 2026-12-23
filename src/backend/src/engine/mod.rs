@@ -11,6 +11,7 @@
 
 mod events;
 mod fading;
+mod limiter;
 mod mixing;
 pub(crate) mod safety;
 mod schedule;
@@ -64,7 +65,6 @@ pub struct AudioEngine {
     /// The gain fades set on each built-in instrument, by its number, and on each FluidSynth channel.
     instrument_gains: Vec<FadeGain>,
     fluid_gains: Vec<FadeGain>,
-    pub(crate) right_guard: OutputGuard,
     order: u64,
     next_voice: u64,
     pub(crate) guard: OutputGuard,
@@ -117,7 +117,6 @@ impl AudioEngine {
             fluid_block: FluidBlock::new(llamatron_synthesis::dsp::MOST_FRAMES),
             instrument_gains: (0..MOST_INSTRUMENTS).map(|_| FadeGain::new(rate)).collect(),
             fluid_gains: (0..FLUID_CHANNELS).map(|_| FadeGain::new(rate)).collect(),
-            right_guard: OutputGuard::new(rate),
             order: 0,
             next_voice: 0,
             guard: OutputGuard::new(rate),

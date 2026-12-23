@@ -17,8 +17,8 @@ use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::{BlockOutcome, Chunk};
 
 impl AudioEngine {
-    /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, each
-    /// channel made safe.
+    /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, the
+    /// two made safe together.
     pub fn render(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len().min(right.len()).min(MOST_FRAMES);
         let (left, right) = (&mut left[..frames], &mut right[..frames]);
@@ -29,8 +29,7 @@ impl AudioEngine {
         self.mix_fluid();
         self.mixers.finish(left, right);
         self.counts.voices = self.voice_count() as u64;
-        self.guard.guard(left);
-        self.right_guard.guard(right);
+        self.guard.guard(left, right);
     }
 
     /// FluidSynth's part of the chunk, into its block: rendered up to each MIDI message's sample, the message played
@@ -180,7 +179,7 @@ impl AudioEngine {
     /// Silence a runaway instrument: its notes dropped and its filters and effects back at rest.
     pub(super) fn recover(&mut self, number: usize) {
         self.counts.runaways += 1;
-        self.fault();
+        self.guard.fault();
         self.drop_voices(number);
         if let Some(patch) = self.instruments[number].as_mut() {
             patch.reset();

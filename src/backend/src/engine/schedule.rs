@@ -70,12 +70,6 @@ impl AudioEngine {
         self.midi.retain(|event| event.sample < sample);
     }
 
-    /// Count a fault on both channels' guards, so that the latch holds the whole output.
-    pub(super) fn fault(&mut self) {
-        self.guard.fault();
-        self.right_guard.fault();
-    }
-
     /// Schedule an event at an exact sample.
     pub fn schedule(&mut self, mut event: EngineEvent) {
         if self.events.len() >= MOST_EVENTS {
@@ -119,6 +113,5 @@ impl AudioEngine {
             fluid.silence();
         }
         self.guard.clear();
-        self.right_guard.clear();
     }
 }

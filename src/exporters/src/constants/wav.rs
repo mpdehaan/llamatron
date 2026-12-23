@@ -17,5 +17,6 @@ pub(crate) const PCM_FORMAT: u16 = 1;
 pub(crate) const PCM_BITS: u16 = 16;
 pub(crate) const PCM_BYTES: usize = 2;
 pub(crate) const CHANNELS: usize = 2;
-/// A 16-bit sample's most.
+/// A 16-bit sample's most, and the loudest sample each file is scaled to, 3 dB under full scale.
 pub(crate) const HIGHEST_SAMPLE: f64 = 32767.0;
+pub(crate) const LOUDEST_SAMPLE: f64 = 0.707_945_784_384_137_9;

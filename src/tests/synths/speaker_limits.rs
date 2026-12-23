@@ -151,12 +151,11 @@ fn played(instrument: &Instrument, holding: Holding) -> (Vec<f32>, Vec<f32>) {
 
 /// Every oscillator, filter and effect, each setting its page shows at each end of its range and at each of its
 /// choices, played C1, C2 and C4 two seconds each through the output guard, keeps to a speaker's limits on each side:
-/// a steady level under 0.1 % of full scale, the energy under 10 Hz 50 dB under the whole at any moment, its first
-/// seconds read as fully as the rest, no point between the
-/// samples over -1 dB of full scale, nothing over 20 kHz above -50 dBFS, and, unless an effect holds its sound, its
-/// last 50 ms, two seconds after its last note or when the engine stops playing it if later, 60 dB under its
-/// loudest: a tail that falls away before the engine stops it, and never runs on. The trials are shared
-/// among threads.
+/// a steady level under 0.1 % of full scale, a cone taken at most 1.5 dB further by what is under 10 Hz than by the
+/// sound over it, no point between the samples over -4 dB of full scale, nothing over 20 kHz above -50 dBFS, and,
+/// unless an effect holds its sound, its last 50 ms, two seconds after its last note or when the engine stops playing
+/// it if later, 60 dB under its loudest: a tail that falls away before the engine stops it, and never runs on. The
+/// trials are shared among threads.
 #[test]
 fn every_part_at_its_extremes_keeps_to_a_speakers_limits() {
     let trials: Vec<ExtremeTrial> = part_trials().into_iter().chain(effect_trials()).collect();

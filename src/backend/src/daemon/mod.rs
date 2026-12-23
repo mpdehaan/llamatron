@@ -9,7 +9,7 @@
 //! - Sending: the real-time sender (sending.rs), sending llamatron's events on time through MIDI and the built-in
 //!   synths alike.
 
-use crate::audio::player::{is_muted, AudioStream};
+use crate::audio::player::AudioStream;
 
 pub mod sending;
 
@@ -342,7 +342,7 @@ fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
         peak: peak as f64,
         runaways: engine.counts.runaways,
         faults: engine.guard.faults,
-        is_muted: is_muted(engine),
+        is_muted: engine.guard.is_muted(),
         samples,
     })
 }

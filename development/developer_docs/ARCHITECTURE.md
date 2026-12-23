@@ -546,9 +546,12 @@ turn them off. An instrument that produces a number that is not finite, or a
 level far beyond what a patch makes, is silenced and reset. The whole mix then
 passes through these:
 
-1. A filter removes what is too low or too high to hear.
-2. A limiter keeps every sample under 3 dB below full scale.
-3. A slow guard turns down sound that stays very loud.
+1. The mix is turned down 6 dB, so that the limiter has little to do.
+2. A filter removes what is too low or too high to hear: 12 dB an octave under
+   14.5 Hz and over 18 kHz.
+3. A limiter (`engine/limiter.rs`) keeps every sample 6 dB below full scale, so
+   that a song and the keys played over it add up within full scale. It turns
+   both sides down by the same amount.
 4. A latch fades everything out after repeated faults, until `Ctrl+T`.
 
 The engine ends when its channel closes, which happens when the application ends

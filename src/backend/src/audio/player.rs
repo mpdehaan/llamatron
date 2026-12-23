@@ -644,17 +644,12 @@ impl Callback {
         statistics.dropped.store(counts.dropped_notes, Ordering::Relaxed);
         statistics.voices.store(counts.voices, Ordering::Relaxed);
         statistics.faults.store(self.engine.guard.faults, Ordering::Relaxed);
-        let is_muted = is_muted(&self.engine);
+        let is_muted = self.engine.guard.is_muted();
         let was_muted = statistics.is_muted.swap(is_muted, Ordering::Relaxed);
         if is_muted && !was_muted {
             statistics.mutes.fetch_add(1, Ordering::Relaxed);
         }
     }
-}
-
-/// Whether a side's safety guard has muted an engine's output.
-pub(crate) fn is_muted(engine: &AudioEngine) -> bool {
-    engine.guard.is_muted() || engine.right_guard.is_muted()
 }
 
 #[cfg(test)]
@@ -720,7 +715,7 @@ mod tests {
             }
             commands.push(AudioCommand::Silence).expect("room for the command");
             callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
-            assert!(!is_muted(&callback.engine), "the output sounds again");
+            assert!(!callback.engine.guard.is_muted(), "the output sounds again");
         }
     }
 

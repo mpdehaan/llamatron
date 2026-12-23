@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The WAV export: the current song played offline by playback, written as one 16-bit stereo file and normalized, its
-//! loudest moment at the output's ceiling, 3 dB below full scale, as the demos' WAV files are; one at a time in a
+//! loudest sample 3 dB below full scale, as the demos' WAV files are; one at a time in a
 //! process.
 
 use std::path::Path;
@@ -12,11 +12,10 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_playback::offline::render_song;
 use llamatron_strings::errors::ERR_WAV_EXPORT_RUNNING;
-use llamatron_synthesis::dsp::CEILING;
 
 use crate::constants::wav::{
     CHANNELS, DATA_CHUNK, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, HEADER_BYTES, HIGHEST_SAMPLE,
-    PCM_BITS, PCM_BYTES, PCM_FORMAT, RIFF_CHUNK, WAVE_AND_FORMAT_CHUNK,
+    LOUDEST_SAMPLE, PCM_BITS, PCM_BYTES, PCM_FORMAT, RIFF_CHUNK, WAVE_AND_FORMAT_CHUNK,
 };
 use crate::error::ExportError;
 
@@ -69,7 +68,7 @@ fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError>
     std::fs::rename(&partial, path).map_err(|error| ExportError::of_file(path, &error))
 }
 
-/// Samples in 16 bits, the loudest at the output's ceiling, 3 dB below full scale: all moved by one amount, so that the
+/// Samples in 16 bits, the loudest 3 dB below full scale: all moved by one amount, so that the
 /// quiet and the loud parts keep their difference, and rounded once, after it, so that a quiet song is written as finely
 /// as a loud one. A song too quiet for 16 bits to hold is silence.
 fn normalized(samples: &[f64]) -> Vec<i16> {
@@ -77,6 +76,6 @@ fn normalized(samples: &[f64]) -> Vec<i16> {
     if (loudest * HIGHEST_SAMPLE).round_ties_even() == 0.0 {
         return vec![0; samples.len()];
     }
-    let factor = HIGHEST_SAMPLE * CEILING / loudest;
+    let factor = HIGHEST_SAMPLE * LOUDEST_SAMPLE / loudest;
     samples.iter().map(|sample| (sample * factor).round_ties_even() as i16).collect()
 }

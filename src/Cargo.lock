@@ -2122,7 +2122,6 @@ dependencies = [
  "llamatron-model",
  "llamatron-playback",
  "llamatron-strings",
- "llamatron-synthesis",
 ]
 
 [[package]]

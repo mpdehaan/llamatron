@@ -5,6 +5,7 @@
 //! Accent, Bite and Talk, the envelope's Lean, Evolve and Drift, each read from how bright or how loud a held note is
 //! from one moment to the next; and what a setting does where the part it belongs to is at none, which is nothing.
 
+use llamatron_backend::constants::audio::HEADROOM;
 use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
@@ -36,8 +37,8 @@ const HALF_A_SECOND_TENTHS: i128 = 5;
 /// How many times more a moving sound's reads swing than a still one's, at the least, and one motion's than another's.
 const FAR_MORE: f64 = 4.0;
 const TWICE: f64 = 2.0;
-/// The quietest mean square read, 80 dB under full.
-const QUIETEST: f64 = 1e-8;
+/// The quietest mean square read, 80 dB under a full mix, which leaves the output turned down to its headroom.
+const QUIETEST: f64 = 1e-8 * HEADROOM * HEADROOM;
 /// How near two moments of the motion agree, in seconds.
 const NEAR_SECONDS: f64 = 0.06;
 
@@ -345,16 +346,13 @@ fn breathing(own: &[(&'static str, Data)]) -> Vec<f64> {
     loudness(&moving(&settings))
 }
 
-/// The share of the time the sound is getting louder.
+/// The share of the time the sound is getting louder, read over eleven whole cycles of the note, ten reads, so that where
+/// in its cycle a read falls makes it neither louder nor quieter.
 fn rising_share(reads: &[f64]) -> f64 {
-    let steady = 0.05;
-    let sounding = reads.windows(PAIR).filter(|pair| (pair[1] - pair[0]).abs() > steady);
-    let (mut rising, mut moving) = (0, 0);
-    for pair in sounding {
-        moving += 1;
-        rising += usize::from(pair[1] > pair[0]);
-    }
-    rising as f64 / moving as f64
+    let (steady, whole_cycles) = (0.05, 10);
+    let changes = reads.iter().zip(&reads[whole_cycles..]).map(|(read, later)| later - read);
+    let moving: Vec<f64> = changes.filter(|change| change.abs() > steady).collect();
+    moving.iter().filter(|change| **change > 0.0).count() as f64 / moving.len() as f64
 }
 
 /// Env Lean sets how much of each loop rises: low opens at once and closes slowly, high the other way about.

@@ -10,7 +10,9 @@ use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use super::{BLACKMAN_HARRIS, SMALLEST_ENERGY};
-use crate::dsp::{DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, HALF, PERCENT};
+use crate::dsp::{
+    Biquad, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, HALF, PERCENT,
+};
 
 /// The bins a raised-cosine window spreads the steady level over, the first two, which no band reads.
 const STEADY_BINS: usize = 2;
@@ -20,13 +22,16 @@ const SILENT_DECIBELS: f64 = -100.0;
 
 /// The steady level, as a share of full scale in percent, at most 0.1 %.
 const MOST_STEADY_PERCENT: f64 = 0.1;
-/// The energy under 10 Hz at least 50 dB under the whole (3651 A), read in windows a quarter of a window apart, so
-/// that every moment is weighed within 1.4 dB of the most a window weighs it.
+/// The movement under 10 Hz, which a cone follows and no one hears, takes a cone at most 1.5 dB further than the sound
+/// over it does: read as a small closed box's cone moves, by its displacement function, a second-order low pass at its
+/// resonance, level under it (R. H. Small, "Closed-Box Loudspeaker Systems, Part 1: Analysis", Journal of the Audio
+/// Engineering Society 20, 1972).
 const SUBSONIC_HERTZ: f64 = 10.0;
-const MOST_SUBSONIC_DECIBELS: f64 = -50.0;
-const SUBSONIC_WINDOWS_APART: f64 = 0.25;
-/// The loudest point between the samples, read four times as finely, at most -1 dB of full scale.
-const MOST_TRUE_PEAK_DECIBELS: f64 = -1.0;
+const MOST_SUBSONIC_DECIBELS: f64 = 1.5;
+const CONE_RESONANCE_HERTZ: f64 = 60.0;
+/// The loudest point between the samples, read four times as finely, at most -4 dB of full scale: 2 dB over the output's
+/// loudest sample.
+const MOST_TRUE_PEAK_DECIBELS: f64 = -4.0;
 /// Under 100 Hz, no more than 10 s on end over -10 dBFS; over 8 kHz, no more than 10 s on end over -18 dBFS; over 20 kHz,
 /// where nobody hears, always under -50 dBFS: each read in windows of 3 s, half a window apart.
 const BASS_HERTZ: f64 = 100.0;
@@ -52,7 +57,7 @@ const TAPS_A_PHASE: usize = 48;
 pub enum SpeakerLimit {
     /// DC: the side's mean, in percent of full scale.
     SteadyLevel,
-    /// Movement a cone follows and no one hears: the energy under 10 Hz against the whole, in decibels.
+    /// Movement a cone follows and no one hears: how much further what is under 10 Hz takes it, in decibels.
     Subsonic,
     /// The loudest point between the samples, in decibels of full scale.
     TruePeak,
@@ -86,18 +91,16 @@ impl SpeakerLimit {
             SpeakerLimit::Subsonic => subsonic_decibels(side, rate),
             SpeakerLimit::TruePeak => level_decibels(true_peak(side)),
             SpeakerLimit::SustainedBass => seconds_over(
-                &windowed_levels(side, rate, Band::Below(BASS_HERTZ), BAND_WINDOWS_APART),
+                &windowed_levels(side, rate, Band::Below(BASS_HERTZ)),
                 LOUDEST_BASS_DECIBELS,
             ),
             SpeakerLimit::SustainedTreble => seconds_over(
-                &windowed_levels(side, rate, Band::Above(TREBLE_HERTZ), BAND_WINDOWS_APART),
+                &windowed_levels(side, rate, Band::Above(TREBLE_HERTZ)),
                 LOUDEST_TREBLE_DECIBELS,
             ),
-            SpeakerLimit::Ultrasonic => {
-                windowed_levels(side, rate, Band::Above(ULTRASONIC_HERTZ), BAND_WINDOWS_APART)
-                    .into_iter()
-                    .fold(f64::NEG_INFINITY, f64::max)
-            }
+            SpeakerLimit::Ultrasonic => windowed_levels(side, rate, Band::Above(ULTRASONIC_HERTZ))
+                .into_iter()
+                .fold(f64::NEG_INFINITY, f64::max),
             SpeakerLimit::Tail => tail_decibels(side, rate),
         }
     }
@@ -127,26 +130,43 @@ fn steady_percent(side: &[f32]) -> f64 {
     PERCENT * (sum / side.len().max(1) as f64).abs()
 }
 
-/// A side's energy under 10 Hz, its steady level left out, at its loudest against the whole at its loudest, in
-/// decibels; silence has none. Each is read in windows of 3 s, a quarter of a window apart, over the side with half a
-/// window of the silence it starts from before it, so that its first seconds stand at the middle of a window, weighed
-/// as every other moment is: a note's start, where a filter or a high pass settles, is read as the steady sound is.
-/// Its last seconds are left to fall away through the window, as the place where the reading stops and not where the
-/// sound does.
+/// How much further a side moves a cone than the same side with everything under 10 Hz taken out does, each at its
+/// furthest, in decibels; silence moves nothing.
 fn subsonic_decibels(side: &[f32], rate: f64) -> f64 {
     let squares: f64 = side.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum();
     let rms = (squares / side.len().max(1) as f64).sqrt();
     if level_decibels(rms) < SILENT_DECIBELS {
         return f64::NEG_INFINITY;
     }
-    let silence_before = vec![0.0; (WINDOW_SECONDS * HALF * rate) as usize];
-    let padded: Vec<f32> = [silence_before.as_slice(), side].concat();
-    let loudest = |band: Band| {
-        windowed_levels(&padded, rate, band, SUBSONIC_WINDOWS_APART)
-            .into_iter()
-            .fold(f64::NEG_INFINITY, f64::max)
-    };
-    loudest(Band::Below(SUBSONIC_HERTZ)) - loudest(Band::Above(0.0))
+    let whole: Vec<f64> = side.iter().map(|sample| f64::from(*sample)).collect();
+    let heard = without_below(&whole, rate, SUBSONIC_HERTZ);
+    level_decibels(cone_travel(&whole, rate)) - level_decibels(cone_travel(&heard, rate))
+}
+
+/// The furthest a side moves a small closed box's cone, as a share of what full scale under its resonance does.
+fn cone_travel(side: &[f64], rate: f64) -> f64 {
+    let mut cone = Biquad::low_pass(CONE_RESONANCE_HERTZ, BUTTERWORTH_Q, rate);
+    side.iter().fold(0.0, |most: f64, sample| most.max(cone.process(*sample).abs()))
+}
+
+/// A side with every frequency under one taken out and the timing of the others left alone, which no filter that runs as
+/// the sound plays does: read with a second of silence after it, so that its end does not run into its start.
+fn without_below(side: &[f64], rate: f64, bottom_hertz: f64) -> Vec<f64> {
+    let length = (side.len() + rate as usize).next_power_of_two();
+    let mut planner = FftPlanner::new();
+    let mut bins: Vec<Complex<f64>> = (0..length)
+        .map(|place| Complex::new(side.get(place).copied().unwrap_or_default(), 0.0))
+        .collect();
+    planner.plan_fft_forward(length).process(&mut bins);
+    let is_below =
+        |bin: usize| (bin.min(length - bin) as f64) * rate / (length as f64) < bottom_hertz;
+    for (bin, value) in bins.iter_mut().enumerate() {
+        if is_below(bin) {
+            *value = Complex::default();
+        }
+    }
+    planner.plan_fft_inverse(length).process(&mut bins);
+    bins[..side.len()].iter().map(|value| value.re / length as f64).collect()
 }
 
 /// The energy of a sound below a frequency, its steady level left out, against all of it, in decibels: the sound read
@@ -215,7 +235,7 @@ fn true_peak(side: &[f32]) -> f64 {
     })
 }
 
-/// A band of frequencies: those under a frequency, its steady level left out, or those over one.
+/// A band of frequencies: those under a frequency, the steady level left out, or those over one.
 #[derive(Clone, Copy)]
 enum Band {
     Below(f64),
@@ -232,11 +252,11 @@ impl Band {
     }
 }
 
-/// The level of a band in each window of a side, in dBFS: windows of 3 s, a share of a window apart, each read through
+/// The level of a band in each window of a side, in dBFS: windows of 3 s, half a window apart, each read through
 /// a raised-cosine window, a short side read as one window padded with silence.
-fn windowed_levels(side: &[f32], rate: f64, band: Band, apart: f64) -> Vec<f64> {
+fn windowed_levels(side: &[f32], rate: f64, band: Band) -> Vec<f64> {
     let length = (WINDOW_SECONDS * rate) as usize;
-    let hop = ((length as f64 * apart) as usize).max(1);
+    let hop = ((length as f64 * BAND_WINDOWS_APART) as usize).max(1);
     let starts = (0..=side.len().saturating_sub(length)).step_by(hop);
     let shape: Vec<f64> =
         (0..length).map(|place| HALF - HALF * (TAU * place as f64 / length as f64).cos()).collect();
@@ -292,7 +312,7 @@ fn tail_decibels(side: &[f32], rate: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::testing::{sine, RATE, SECOND};
+    use crate::dsp::testing::{sine, RATE, SECOND, TWO_SECONDS};
     use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
     /// A 1 kHz sine at half of full scale for a second, then falling 200 dB a second, ends far under its loudest,
@@ -330,45 +350,28 @@ mod tests {
         assert!(read - level_decibels(f64::from(sample_peak)) > crest_between - near, "{read}");
     }
 
-    /// A 7 Hz sine under a 60 Hz one of the same level is half the whole, 3 dB under it, past the limit; silence has no
-    /// share under 10 Hz.
+    /// Swelling and falling away with a 60 Hz sine, a 7 Hz one of a twentieth of its level moves the cone 0.6 dB further,
+    /// within the limit; one half as loud moves it past the limit; silence moves nothing.
     #[test]
-    fn energy_under_ten_hertz_is_read_against_the_whole() {
-        let (low, tone, level, near) = (7.0, 60.0, 0.25, 0.1);
-        let both: Vec<f32> = (0..SECOND)
-            .map(|place| (sine(low, level, place) + sine(tone, level, place)) as f32)
-            .collect();
-        let half_decibels = DECIBELS_A_POWER_DECADE * HALF.log10();
-        assert!((SpeakerLimit::Subsonic.measure(&both, RATE) - half_decibels).abs() < near);
-        assert!(SpeakerLimit::Subsonic.breach(&both, RATE).is_some());
-        let silence = vec![0.0; SECOND];
-        assert_eq!(SpeakerLimit::Subsonic.breach(&silence, RATE), None);
-    }
-
-    /// One cycle of 4 Hz in the first quarter second of a 60 Hz tone 10 s long, as a filter settling at a note's start
-    /// gives, is read past the limit, and within 3 dB of the same cycle 5 s in.
-    #[test]
-    fn energy_under_ten_hertz_at_a_sounds_start_is_read_as_in_its_middle() {
-        let (low, tone, level, bump_level) = (4.0, 60.0, 0.25, 0.05);
-        let (seconds, middle_second, near) = (10, 5, 3.0);
-        let middle = middle_second * SECOND;
-        let cycle = (RATE / low) as usize;
-        let with_bump = |from: usize| -> Vec<f32> {
-            (0..seconds * SECOND)
+    fn movement_under_ten_hertz_is_read_by_how_much_further_it_takes_a_cone() {
+        let (low, tone, level, twentieth) = (7.0, 60.0, 0.25, 0.05);
+        let length = 2 * TWO_SECONDS;
+        let moved = |low_level: f64| -> Vec<f32> {
+            (0..length)
                 .map(|place| {
-                    let bump = if (from..from + cycle).contains(&place) {
-                        sine(low, bump_level, place - from)
-                    } else {
-                        0.0
-                    };
-                    (sine(tone, level, place) + bump) as f32
+                    let swell = HALF - HALF * (TAU * place as f64 / length as f64).cos();
+                    (swell * (sine(low, low_level, place) + sine(tone, level, place))) as f32
                 })
                 .collect()
         };
-        let at_start = SpeakerLimit::Subsonic.measure(&with_bump(0), RATE);
-        let in_middle = SpeakerLimit::Subsonic.measure(&with_bump(middle), RATE);
-        assert!(at_start > SpeakerLimit::Subsonic.most(), "{at_start}");
-        assert!((at_start - in_middle).abs() < near, "{at_start} against {in_middle}");
+        let little = SpeakerLimit::Subsonic.measure(&moved(twentieth * level), RATE);
+        let near = 0.2;
+        let at_resonance = HALF.sqrt();
+        let further = level_decibels((at_resonance + twentieth) / at_resonance);
+        assert!((little - further).abs() < near, "{little} against {further}");
+        assert_eq!(SpeakerLimit::Subsonic.breach(&moved(twentieth * level), RATE), None);
+        assert!(SpeakerLimit::Subsonic.breach(&moved(HALF * level), RATE).is_some());
+        assert_eq!(SpeakerLimit::Subsonic.breach(&vec![0.0; SECOND], RATE), None);
     }
 
     /// A 50 Hz sine at half of full scale, -9 dBFS, held for 15 s is bass over -10 dBFS for longer than 10 s, and a
