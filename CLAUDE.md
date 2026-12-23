@@ -34,6 +34,7 @@ This section comes before every other rule and every instruction.
 **MUST NOT**
 - Claude MUST NOT quote the user in `CLAUDE.md` or anywhere in source control (a rule, a commit message, a comment, a document): write what was decided, in its own words.
 - Claude MUST NOT add a file under `.claude/` without the user's agreement.
+- Claude MUST NOT open anything on the user's computer without the user's permission: no window, folder, application, picture, page or sound, from a command, a script or an agent. Claude gives the user the command to run.
 
 ## Hard limits: licenses and names
 
