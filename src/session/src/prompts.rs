@@ -341,7 +341,7 @@ impl SetSession {
         let names = songs.into_iter().chain([MSG_WINDOW_ADD_ROW.to_string()]);
         let choices = names.map(PickerChoice::from_name).collect();
         let current = current.unwrap_or_default();
-        let choices = FieldPicker { title: None, choices, current, keys: Vec::new() };
+        let choices = FieldPicker { title: None, choices, current, keys: Vec::new(), above: None };
         self.ask_in_dropdown(Dropdown::Songs, None, &choices);
     }
 

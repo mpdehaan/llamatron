@@ -291,7 +291,7 @@ pub struct UiColumnDescription {
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source and the marks
-/// after it; in a header, the widest label and whole field shown now of its fields that are not their line's last.
+/// after it; in a header, its widest label, and the rest of its widest field, whose value starts right after its label.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnMeasure {

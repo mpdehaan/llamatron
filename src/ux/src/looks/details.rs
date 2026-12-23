@@ -53,7 +53,7 @@ fn song_choices(document: &Document) -> FieldPicker {
     let keys = songs.iter().cloned().map(Some).chain(std::iter::once(None)).collect();
     let rows = songs.into_iter().chain(std::iter::once(MSG_WINDOW_NEW_SONG_ROW.to_string()));
     let choices = rows.map(PickerChoice::from_name).collect();
-    FieldPicker { title: None, choices, current: current.unwrap_or_default(), keys }
+    FieldPicker { title: None, choices, current: current.unwrap_or_default(), keys, above: None }
 }
 
 /// How many place numbers the page has given out, from the first of its range.
@@ -269,14 +269,13 @@ fn line_fields(
     fields
 }
 
-/// Lines of fields as the text UI's header stood them: each column the fields at one place of every line, so that the
-/// columns line up the lines' words, measured as the header measures it.
+/// Lines of fields over a pattern's drawing: each column the fields at one place of every line, so that the fields of
+/// every line start at the columns' starts.
 pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDescription {
     let widest = lines.iter().map(Vec::len).max().unwrap_or(0);
     let column = |place: usize| {
-        let fields = lines.iter().filter_map(|line| line.get(place).cloned()).collect();
-        let padded = lines.iter().filter(|line| place + 1 < line.len()).map(|line| &line[place]);
-        let measure = header_measure(padded);
+        let fields: Vec<_> = lines.iter().filter_map(|line| line.get(place).cloned()).collect();
+        let measure = header_measure(&fields);
         UiColumnDescription { measure, ..column_of(None, fields, UiColumnFrame::Unboxed) }
     };
     UiColumnGroupDescription {
@@ -286,12 +285,22 @@ pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDe
     }
 }
 
-/// The room a header's column takes, as the text UI padded its cells: the widest of the fields given, those that are
-/// not their line's last, by what each shows (its label, then its value with its source), so that a line's last field
-/// runs on past its column.
-fn header_measure<'a>(fields: impl Iterator<Item = &'a UiFieldDescription>) -> UiColumnMeasure {
+/// The cells a header's field's value takes at its widest: a choice's the widest of all it can show, a value from above
+/// that another field changes too.
+fn widest_header_value(field: &UiFieldDescription) -> u32 {
+    let choices = match &field.control {
+        UiFieldControl::Choice { choices } => choices.as_ref(),
+        _ => None,
+    };
+    let texts = choices.into_iter().flat_map(FieldPicker::shown_texts);
+    texts.map(|text| cells(&text)).max().unwrap_or(0).max(widest_value(field))
+}
+
+/// The room a header's column takes: the widest of its fields, its label then the widest value it can show, so that a
+/// column stays where it is whatever value is chosen.
+fn header_measure(fields: &[UiFieldDescription]) -> UiColumnMeasure {
     let widths: Vec<(u32, u32)> =
-        fields.map(|field| (cells(&field.label), shown_value_cells(field))).collect();
+        fields.iter().map(|field| (cells(&field.label), widest_header_value(field))).collect();
     let label_cells = widths.iter().map(|(label, _)| *label).max().unwrap_or(0);
     let whole = widths.iter().map(|(label, value)| label + value).max().unwrap_or(0);
     UiColumnMeasure { label_cells, value_cells: whole - label_cells, pair: None }

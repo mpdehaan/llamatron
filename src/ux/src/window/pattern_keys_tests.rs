@@ -38,7 +38,9 @@ use super::pattern_edits_tests::{
 };
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
-use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSection};
+use crate::description::details::{
+    UiColumnDescription, UiFieldDescription, UiGroupStyle, UiPageSection,
+};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::looks::details::cells;
@@ -64,6 +66,8 @@ const ENTER_KEY: Key = Key::Enter;
 const SPACE_KEY: Key = Key::Space;
 const MORE_KEY: Key = Key::Character(']');
 const LESS_KEY: Key = Key::Character('[');
+/// The values a test steps each field over a drawing through.
+const STEPPED_VALUES: usize = 8;
 /// A number far past the end of any row's range either way.
 const FAR_PAST: i64 = 1_000_000;
 const LISTEN_KEY: Key = Key::Character('l');
@@ -232,26 +236,35 @@ fn shown_cells(field: &UiFieldDescription) -> u32 {
     cells(&field.label) + cells(&field.value_text) + source
 }
 
-/// Over every drawing each column of fields is as wide as the widest field it shows that is not its line's last, as
-/// the text UI padded its header's cells, so that a line's last field (Direction, Entry) runs on past its column and
-/// widens nothing.
+/// The widths of the columns of fields over a drawing, none of their fields wider than its column.
+fn header_widths(reader: &UiDescriptionReader) -> Vec<u32> {
+    let groups = reader.details().map(|details| details.groups.clone()).unwrap_or_default();
+    let [group] = groups.as_slice() else { panic!("one header over a drawing") };
+    let width = |column: &UiColumnDescription| {
+        let width = column.measure.label_cells + column.measure.value_cells;
+        let widest = column.fields.iter().map(shown_cells).max().unwrap_or(0);
+        assert!(widest <= width, "{widest} cells of a field in a column of {width}");
+        width
+    };
+    group.columns.iter().map(width).collect()
+}
+
+/// Over every drawing the columns of fields stay as wide as they are, and so every field where it is, whatever value a
+/// person steps a field to, a line's last field too.
 #[test]
-fn over_each_drawing_a_lines_last_field_does_not_widen_its_column() {
+fn over_each_drawing_the_fields_stay_in_place_as_their_values_change() {
     for (tab, window) in on_every_drawing() {
-        let page = window.live_page().expect("the pattern's page");
-        let [group] = page.groups.as_slice() else { panic!("one header over {tab:?}") };
-        let lines = group.header_lines();
-        let mut runs_on = false;
-        for (place, column) in group.columns.iter().enumerate() {
-            let padded =
-                lines.iter().filter(|line| place + 1 < line.len()).map(|line| &line[place]);
-            let widest = padded.map(shown_cells).max().unwrap_or(0);
-            let width = column.measure.label_cells + column.measure.value_cells;
-            assert_eq!(width, widest, "column {place} over {tab:?}");
-            let last = lines.iter().filter(|line| line.len() == place + 1).map(|line| &line[place]);
-            runs_on |= last.map(shown_cells).any(|shown| shown > width);
+        let mut reader = UiDescriptionReader::of(window);
+        let opened = header_widths(&reader);
+        let fields = [MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL];
+        for label in fields.into_iter().chain([MSG_DIRECTION_SHORT_LABEL]) {
+            assert!(click_field(&mut reader, label), "{label} on {tab:?}");
+            close_picker(&mut reader);
+            for _ in 0..STEPPED_VALUES {
+                reader.press(MORE_KEY);
+                assert_eq!(header_widths(&reader), opened, "] on {label} over {tab:?}");
+            }
         }
-        assert!(runs_on, "a line's last field runs on past its column over {tab:?}");
     }
 }
 

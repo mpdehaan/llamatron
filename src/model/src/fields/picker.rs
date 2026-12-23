@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 
@@ -30,13 +31,15 @@ impl PickerChoice {
 }
 
 /// A choice field's picker: the title over its list where it has one, its choices in order, the place of the one it
-/// opens on, and the key each stores, none for one that leaves the setting out.
+/// opens on, the key each stores, none for one that leaves the setting out, and where the setting left out takes its
+/// value from, where that is from above.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FieldPicker {
     pub title: Option<String>,
     pub choices: Vec<PickerChoice>,
     pub current: usize,
     pub keys: Vec<Option<String>>,
+    pub above: Option<InheritedFrom>,
 }
 
 /// A choice as a picker lists it: the key it stores, none for no value, and whether it leaves the setting out.
@@ -171,7 +174,16 @@ impl FieldPicker {
             current: current.unwrap_or_default(),
             keys: listed.iter().map(|each| each.key.clone()).collect(),
             choices: listed.into_iter().map(|each| each.choice).collect(),
+            above: row.inherited.as_ref().map(|(source, _)| *source),
         }
+    }
+
+    /// Every text the field can show: each choice's name, and each choice a value is stored for as it reads where the
+    /// value from above is that one.
+    pub fn shown_texts(&self) -> impl Iterator<Item = String> + '_ {
+        let stored = self.choices.iter().zip(&self.keys).filter(|(_, key)| key.is_some());
+        let from_above = stored.filter_map(|(choice, _)| self.above?.marked(&choice.name));
+        self.choices.iter().map(|choice| choice.name.clone()).chain(from_above)
     }
 
     /// The key of the choice a step moves to from the one the picker opens on, in its order, past the choices that

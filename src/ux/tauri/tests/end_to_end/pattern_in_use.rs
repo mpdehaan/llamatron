@@ -5,12 +5,15 @@
 //! move the Roll's cursor and its rows by an octave, and the Grid to the section before and after; the wheel and the
 //! Roll's bar scroll its rows, the cursor staying until a key moves it.
 
+use std::collections::BTreeMap;
+
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::window::keyboard_keys::KeyMessage;
 use serde::Deserialize;
 
-use crate::constants::{ARRANGE_KEY, ENTER, JUMP, SINGLE_CLICK};
+use crate::constants::{ARRANGE_KEY, ENTER, ESCAPE, JUMP, SINGLE_CLICK};
+use crate::details::UiFieldBoxes;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::wizard_steps::LEAST_SIZE;
 use crate::UiDoorStep;
@@ -27,6 +30,15 @@ const STRUCK: u8 = 100;
 const SPACE: &str = " ";
 const RIGHT: &str = "ArrowRight";
 const LEFT: &str = "ArrowLeft";
+const STEP_UP: &str = "]";
+/// The fields over the drawing, each of the upper line with the one under it, those the test steps, and how many values
+/// it steps each through.
+const FIELD_COLUMNS: [(&str, &str); 3] =
+    [("Steps", TIME_FIELD), ("Step size", "Scale"), ("Kind", ENTRY_FIELD)];
+const TIME_FIELD: &str = "Time";
+const ENTRY_FIELD: &str = "Entry";
+const DIRECTION_FIELD: &str = "Direction";
+const STEPPED_VALUES: usize = 4;
 /// The tab of a pattern's page that draws the piano roll.
 const ROLL_TAB: &str = "Roll";
 /// More presses than a pattern's Roll has octaves.
@@ -158,6 +170,40 @@ fn a_patterns_page_is_used_as_a_person_uses_it(tour: &mut UiTour, size: &str) {
     a_key_played_scrolls_its_row_onto_the_roll(tour, size);
     tour.click(STEPS_TAB);
     page_keys_move_the_grid_by_a_section(tour, size);
+    tour.click(ROLL_TAB);
+    the_fields_over_the_drawing_are_in_columns(tour, size);
+}
+
+/// Where each field over the drawing starts, by its label, those of a narrow window's hidden columns left out.
+fn field_starts(tour: &mut UiTour) -> BTreeMap<String, f64> {
+    let boxes: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
+    let shown = boxes.fields.into_iter().filter(|(_, place)| place.left > 0.0);
+    shown.map(|(label, place)| (label, place.left)).collect()
+}
+
+/// Each field of the lower line starts where the one over it starts, Direction in a column of its own after them; and a
+/// value stepped, however long it is, moves no field.
+fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
+    let opened = field_starts(tour);
+    for (upper, lower) in FIELD_COLUMNS {
+        let (above, below) = (opened.get(upper), opened.get(lower));
+        let is_lined_up = above == below;
+        tour.expect(is_lined_up, format!("{upper} starts at {above:?}, {lower} at {below:?}"));
+    }
+    let is_apart = opened.get(DIRECTION_FIELD) != opened.get(ENTRY_FIELD);
+    tour.expect(is_apart || size == LEAST_SIZE, format!("Direction has no column: {opened:?}"));
+    for label in [TIME_FIELD, ENTRY_FIELD] {
+        tour.click(label);
+        tour.press(&[ESCAPE]);
+        let clicked = field_starts(tour);
+        for _ in 0..STEPPED_VALUES {
+            tour.press(&[STEP_UP]);
+            let stepped = field_starts(tour);
+            let is_in_place = clicked == stepped;
+            tour.expect(is_in_place, format!("{label} stepped moves {clicked:?} to {stepped:?}"));
+        }
+    }
+    tour.picture_named(&format!("roll with its fields stepped{size}"));
 }
 
 /// PgUp puts the cursor on the same note an octave higher and the rows on screen climb as far, the cursor's row staying

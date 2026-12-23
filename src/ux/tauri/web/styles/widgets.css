@@ -564,7 +564,7 @@
 
 /* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
    a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
-   each column as wide as its measure and a line's last field running on past it, with no rule, mark or blank line;
+   each column as wide as its measure, with no rule, mark or blank line;
    the cursor's field inverted. */
 .column-row.header {
   padding-left: var(--header-indent);
