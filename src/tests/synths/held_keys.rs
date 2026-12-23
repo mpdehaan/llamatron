@@ -1,42 +1,48 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A MIDI keyboard's key held on a built-in instrument, as playback sounds it: the sound and the key it sends, played
-//! by the backend's renderer, sound for as long as the key is held and end once it is let go, louder struck harder.
+//! A MIDI keyboard's key held on a built-in instrument, as playback sounds it: what playback sends the engine for it,
+//! played by the backend's renderer, sounds for as long as the key is held and ends once it is let go, louder struck
+//! harder, at the song's tempo, and with random choices of its own each time an instrument is taken up.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::protocol::answers::BackendAnswer;
-use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote};
+use llamatron_backend::protocol::offline::RenderRequest;
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::found::track_named;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::LEAD;
 use llamatron_document::Document;
+use llamatron_engine::realizer::TEST_SEED;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::PREVIEW_WORDS;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
-use llamatron_model::objects::song::NewTrack;
+use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
-use llamatron_playback::realtime::transport::fluid_channels;
-use llamatron_playback::sound_spec::mixers_spec;
-use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
-use llamatron_synthesis::synth::note_details::NoteDetails;
+use llamatron_playback::realtime::test_clock::TestClock;
+use llamatron_synthesis::constants::spec as sound_words;
+use llamatron_synthesis::dsp::{FIRST_TEMPO, SECONDS_A_MINUTE, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
-use llamatron_tests::scenarios::pattern_of;
-use llamatron_tests::sounds::speech;
-use llamatron_tests::test_names::TUNE;
+use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
+use llamatron_tests::sounds::{built_in, list, speech};
+use llamatron_tests::test_names::{AFTER, TUNE};
+use llamatron_tests::track_id;
 
-use super::testing::{energy_of, power_at, RATE};
+use super::testing::{energy_of, energy_of_bin, power_at, route, sound, typed, RATE};
 
 /// The key struck, middle C, and the C over it; how long a key is held, longer than any step, and how long it rings
 /// after.
@@ -57,39 +63,36 @@ fn held_key(velocity: u8) -> Vec<f32> {
     held_on_lead(&document, SoundingKey { note: NOTE, velocity })
 }
 
-/// What a key held on the lead's built-in synth of a set plays, left and right in turn: the key struck through
-/// playback, and the sound and the note it sends played by the renderer, held for its time and then let go.
-fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
-    let song = document.song();
-    let lead = track_named(song, LEAD).expect("the lead");
-    let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
-    let lead_synth = KeysInstrument { listened: ListenInstrument::Held(key), preset: None };
+/// The instrument of a set's lead, as a MIDI keyboard's keys sound it.
+fn lead_synth(document: &Document) -> KeysInstrument {
+    let track = track_named(document.song(), LEAD).expect("the lead");
+    let key = InstrumentOwner { song: document.current_song_name(), track }.key();
+    KeysInstrument { listened: ListenInstrument::Held(key), preset: None }
+}
+
+/// Playback on a clock that stands still until it is moved on, each play's seed drawn from the tests' own.
+fn playback_on(clock: &TestClock) -> Playback {
     let mut playback = Playback::default();
-    playback.press_key(document, &lead_synth, struck).expect("the lead's synth sounds");
-    let [sounding] = playback.held_keys().sounding()[..] else {
-        panic!("one key sounds");
-    };
-    let sound = HeldKeys::sound(document, &lead_synth).expect("a built-in sound");
-    let mixers = mixers_spec(song, &fluid_channels(song, &[])).expect("the song's mixers");
-    let words_line = playback.held_keys().said_lines().first().copied();
-    let note = |seconds: f64, kind: i64, velocity: u8| ScheduledNote {
-        seconds,
-        kind,
-        instrument: 0,
-        pitch: f64::from(sounding.note),
-        velocity: f64::from(velocity),
-        details: NoteDetails { words_line, ..NoteDetails::default() },
-    };
-    let requests = [
-        RenderRequest::Mixers(mixers),
-        RenderRequest::Instrument { number: 0, sound },
-        RenderRequest::Notes(vec![
-            note(0.0, NOTE_ON, sounding.velocity),
-            note(HELD_SECONDS, NOTE_OFF, 0),
-        ]),
-        RenderRequest::Render { seconds: HELD_SECONDS + RINGING_SECONDS },
-        RenderRequest::Close,
-    ];
+    playback.use_test_clock(clock);
+    playback.seed_plays(TEST_SEED);
+    playback
+}
+
+/// What a key held on the lead's built-in synth of a set plays, left and right in turn: the key struck through
+/// playback, held for its time and then let go.
+fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
+    let clock = TestClock::default();
+    let mut playback = playback_on(&clock);
+    playback.press_key(document, &lead_synth(document), struck).expect("the lead's synth sounds");
+    clock.advance(Duration::from_secs_f64(HELD_SECONDS));
+    playback.release_key(struck.note);
+    rendered_keys(playback.held_keys(), HELD_SECONDS + RINGING_SECONDS)
+}
+
+/// What the engine plays of everything the keys sent it, for so many seconds, left and right in turn.
+fn rendered_keys(keys: &HeldKeys, seconds: f64) -> Vec<f32> {
+    let mut requests = keys.sent_requests();
+    requests.extend([RenderRequest::Render { seconds }, RenderRequest::Close]);
     let (to_renderer, inbox) = std::sync::mpsc::channel();
     for request in requests {
         to_renderer.send(request).expect("the renderer takes the request");
@@ -137,6 +140,109 @@ fn a_key_struck_harder_sounds_louder() {
     let hard = energy_before(&held_key(HARD), HELD_SECONDS);
     let soft = energy_before(&held_key(SOFT), HELD_SECONDS);
     assert!(hard > soft, "struck hard {hard}, softly {soft}");
+}
+
+/// The song's tempo, and those of its two scenes, in quarter notes a minute, none the tempo an instrument starts at.
+const SONG_TEMPO: i128 = 90;
+const FIRST_SCENE_TEMPO: i128 = 60;
+const SECOND_SCENE_TEMPO: i128 = 240;
+/// Every tempo a key could sound at here, that of an instrument told none among them.
+const TEMPOS: [i128; 4] = [FIRST_SCENE_TEMPO, SONG_TEMPO, FIRST_TEMPO as i128, SECOND_SCENE_TEMPO];
+/// How long a scene lasts, a bar at the first tempo and four at the second, and each stretch the loudness is measured
+/// over.
+const SCENE_SECONDS: f64 = 4.0;
+const SECOND_SCENE_BARS: i64 = 4;
+const LOUDNESS_SECONDS: f64 = 0.01;
+/// The time between two ticks of playback.
+const TICK: Duration = Duration::from_millis(30);
+
+/// A set whose lead's level an LFO moves in time with the tempo, a quarter note a cycle, playing two scenes, each at a
+/// tempo of its own.
+fn trembling_in_time() -> Document {
+    let (first_lfo, half_way) = ("lfo1", 50);
+    let in_time = [(sound_words::ON, Data::Bool(true)), (sound_words::SYNC, Data::Bool(true))];
+    let trembling = built_in(sound(&[
+        (sound_words::OSCILLATORS, typed(sound_words::BASIC)),
+        (sound_words::LFOS, list(vec![sound(&in_time)])),
+        (sound_words::MATRIX, list(vec![route(first_lfo, sound_words::AMP, half_way)])),
+    ]));
+    let mut set = song_of_pattern(pattern_of(&REST_BAR, &[]), TrackType::Normal, trembling);
+    let song = set.song_mut(spec::SONG).expect("the song");
+    song.set(&song::TEMPO, Some(Rational::whole(SONG_TEMPO))).expect("a tempo");
+    let second_scene = 1;
+    song.add_scene(second_scene, AFTER);
+    let mut clip = ClipSlot::playing(LEAD).expect("a clip plays a pattern");
+    clip.set_repeat(Some(SECOND_SCENE_BARS)).expect("a count");
+    song.replace_or_add_clip(second_scene, track_id(song, LEAD), clip);
+    for (place, tempo) in [FIRST_SCENE_TEMPO, SECOND_SCENE_TEMPO].into_iter().enumerate() {
+        let scene = song.scene_mut(place).expect("the scene");
+        scene.set(&scene::TEMPO, Some(Rational::whole(tempo))).expect("a tempo");
+    }
+    Document::new(set, None)
+}
+
+/// The tempo the level of a sound moves in time with, of those a key could sound at: the one whose cycle its loudness
+/// follows the most.
+fn heard_tempo(samples: &[f32]) -> i128 {
+    let stretch = (LOUDNESS_SECONDS * RATE) as usize * CHANNELS;
+    let loudness: Vec<f64> = samples.chunks(stretch).map(|part| energy_of(part).sqrt()).collect();
+    let mean = loudness.iter().sum::<f64>() / loudness.len() as f64;
+    let about_mean: Vec<f64> = loudness.iter().map(|level| level - mean).collect();
+    // The loudness has a sample a stretch, and energy_of_bin counts its frequency at RATE samples a second.
+    let followed = |tempo: i128| {
+        let hertz = tempo as f64 / SECONDS_A_MINUTE;
+        energy_of_bin(&about_mean, hertz * LOUDNESS_SECONDS * RATE)
+    };
+    let most = |one: &i128, other: &i128| followed(*one).total_cmp(&followed(*other));
+    TEMPOS.into_iter().max_by(most).expect("a tempo")
+}
+
+/// A key held while the song does not play sounds at the song's written tempo.
+#[test]
+fn a_key_sounds_at_the_songs_written_tempo_while_it_does_not_play() {
+    let struck = SoundingKey { note: NOTE, velocity: HARD };
+    let samples = held_on_lead(&trembling_in_time(), struck);
+    let held = (HELD_SECONDS * RATE) as usize * CHANNELS;
+    assert_eq!(heard_tempo(&samples[..held]), SONG_TEMPO);
+}
+
+/// A key held while the song plays sounds at the tempo the song plays at, and follows it as the next scene changes it.
+#[test]
+fn a_key_held_while_the_song_plays_follows_its_tempo_into_the_next_scene() {
+    let document = trembling_in_time();
+    let clock = TestClock::default();
+    let mut playback = playback_on(&clock);
+    playback.play_from_scene(&document, 0).expect("the song plays");
+    clock.advance(TICK);
+    let struck = SoundingKey { note: NOTE, velocity: HARD };
+    playback.press_key(&document, &lead_synth(&document), struck).expect("the synth sounds");
+    while clock.seconds() < SCENE_SECONDS + SCENE_SECONDS {
+        clock.advance(TICK);
+        playback.tick(&document);
+    }
+    let samples = rendered_keys(playback.held_keys(), SCENE_SECONDS + SCENE_SECONDS);
+    let scene = (SCENE_SECONDS * RATE) as usize * CHANNELS;
+    let (first, second) = samples.split_at(scene);
+    assert_eq!(heard_tempo(first), FIRST_SCENE_TEMPO);
+    assert_eq!(heard_tempo(second), SECOND_SCENE_TEMPO);
+}
+
+/// The keys make random choices of their own each time an instrument is taken up, as each play of a song does.
+#[test]
+fn the_keys_taken_up_again_make_other_random_choices() {
+    let document = Document::new(read_set("pages/listening.yml"), None);
+    let struck = SoundingKey { note: NOTE, velocity: HARD };
+    let clock = TestClock::default();
+    let mut playback = playback_on(&clock);
+    let mut played = || {
+        playback.press_key(&document, &lead_synth(&document), struck).expect("the synth sounds");
+        let samples = rendered_keys(playback.held_keys(), HELD_SECONDS);
+        playback.stop_keys_sender();
+        samples
+    };
+    let (first, second) = (played(), played());
+    assert!(energy_of(&first) > 0.0, "the key is heard");
+    assert_ne!(first, second, "each time with choices of its own");
 }
 
 /// A bar of steps that play nothing.

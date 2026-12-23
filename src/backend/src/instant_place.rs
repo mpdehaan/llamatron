@@ -45,15 +45,15 @@ mod tests {
     use llamatron_midi::{CONTROL_CHANGE, DATA_TOP};
 
     use super::InstantPlace;
-    use crate::sender::outputs::controller_event;
+    use crate::built_in_event::BuiltInEvent;
 
     /// Every CC stands in the same place among an instant's events as the sender sends it and as the engine plays it.
     #[test]
     fn a_cc_stands_in_one_place_for_the_sender_and_the_engine() {
         for number in 0..=DATA_TOP {
-            let (kind, ..) = controller_event(number, 0);
+            let played = BuiltInEvent::from_midi(CONTROL_CHANGE, number, 0).expect("an event");
             let sent = InstantPlace::from_midi(CONTROL_CHANGE, number);
-            assert_eq!(InstantPlace::from_engine_kind(kind), sent, "controller {number}");
+            assert_eq!(InstantPlace::from_engine_kind(played.kind), sent, "controller {number}");
         }
     }
 }

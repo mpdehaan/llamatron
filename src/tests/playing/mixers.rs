@@ -13,7 +13,8 @@ use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
 use llamatron_playback::constants::spec::SONG;
-use llamatron_playback::realtime::transport::{fluid_channels, routes};
+use llamatron_playback::engine_setup::{fluid_channels, routed_instruments};
+use llamatron_playback::realtime::transport::routes;
 use llamatron_playback::sound_spec::{mixers_spec, FluidChannels};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
@@ -71,7 +72,7 @@ fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose()
         let (_, route) = routes.iter().find(|(id, _)| *id == track).expect("the track's route");
         usize::try_from(route.channel).expect("a channel")
     };
-    let submixers = fluid_channels(song, &routes).submixers;
+    let submixers = fluid_channels(&routed_instruments(&document, &routes)).submixers;
     let (third, first) = (3, FIRST_SUBMIXER);
     assert_eq!(submixers[channel_of(CHOSEN)], third);
     assert_eq!(submixers[channel_of(LEFT_ALONE)], first);

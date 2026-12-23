@@ -322,6 +322,16 @@ impl PlayableSong {
         (place, &rows[place])
     }
 
+    /// The tempo a scene plays at, at a moment counted from its start, in quarter notes a minute; none for a scene with no
+    /// rows.
+    pub(crate) fn tempo_at(&self, scene: usize, elapsed: f64) -> Option<f64> {
+        if self.rows[scene].is_empty() {
+            return None;
+        }
+        let (_, row) = self.row_at(scene, elapsed);
+        Some(row.clock.tempo_at(elapsed - row.start))
+    }
+
     /// Where a track's clip stands in its scene at a moment counted from the scene's start: the scene's row playing then
     /// and how long the clip lasts in it; none for a scene with no rows, a slot with no clip or a clip of no length.
     pub(crate) fn clip_position(

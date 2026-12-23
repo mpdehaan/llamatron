@@ -23,10 +23,11 @@ use llamatron_model::file::constants::file_format::{FollowActionWords, LiveRespo
 use llamatron_model::objects::ids::TrackId;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
+use crate::engine_setup::start_controls;
 use crate::realtime::clip_notes::{self, NoteId};
 use crate::realtime::score::{PlayableSong, Replay};
 use crate::realtime::timeline::{
-    ClipTag, TimelineEvent, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
+    ClipTag, ControlValue, TimelineEvent, CONTROL_CHANGE, NOTE_OFF, PLAY_STOPPED,
 };
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
@@ -267,37 +268,37 @@ impl Player {
         }
     }
 
-    /// Tell every built-in instrument of the score's routes, at a moment, that playback starts from silence or stops: a
-    /// controller of the timeline's, so that its modulators run only while it plays.
-    fn mark_playback(&mut self, sender: &mut dyn Sender, number: i64, at: f64) {
-        let marks: Vec<TimelineEvent> = self
-            .score
-            .routes()
-            .iter()
-            .filter(|(_, route)| route.sound.is_some())
-            .map(|(track, route)| TimelineEvent {
+    /// Tell every built-in instrument of the score's routes some controllers of the timeline's at a moment.
+    fn tell_built_ins(&mut self, sender: &mut dyn Sender, controls: &[ControlValue], at: f64) {
+        let mut told = Vec::new();
+        let routes = self.score.routes().iter().filter(|(_, route)| route.sound.is_some());
+        for (track, route) in routes {
+            told.extend(controls.iter().map(|control| TimelineEvent {
                 whole: Rational::ZERO,
                 seconds: at,
                 port: route.port.clone(),
                 channel: route.channel,
                 kind: CONTROL_CHANGE,
-                number,
-                value: 0,
+                number: control.number,
+                value: control.value,
                 tag: ClipTag { scene: FIRST_SCENE, track: *track, play: 0 },
                 switch: false,
                 details: NoteDetails::default(),
-            })
-            .collect();
-        if !marks.is_empty() {
-            sender.add(marks);
+            }));
+        }
+        if !told.is_empty() {
+            sender.add(told);
         }
     }
 
-    /// Playback starting from silence at a moment, told to the built-in instruments once.
-    fn start_running(&mut self, sender: &mut dyn Sender, at: f64) {
-        if !self.running {
+    /// Playback starting from silence with a scene at a moment, told to the built-in instruments once.
+    fn start_running(&mut self, sender: &mut dyn Sender, scene: usize, at: f64) {
+        if self.running {
+            return;
+        }
+        if let Some(tempo) = self.score.tempo_at(scene, 0.0) {
             self.running = true;
-            self.mark_playback(sender, PLAY_STARTED, at);
+            self.tell_built_ins(sender, &start_controls(tempo), at);
         }
     }
 
@@ -305,7 +306,7 @@ impl Player {
     fn stop_running(&mut self, sender: &mut dyn Sender, at: f64) {
         if self.running {
             self.running = false;
-            self.mark_playback(sender, PLAY_STOPPED, at);
+            self.tell_built_ins(sender, &[ControlValue::new(PLAY_STOPPED)], at);
         }
     }
 
@@ -674,6 +675,14 @@ impl Player {
         self.score.pattern_place((scene, track), elapsed, pattern)
     }
 
+    /// The tempo the music plays at now, in quarter notes a minute: that of the clip started last among those playing;
+    /// none while nothing plays.
+    pub(crate) fn tempo(&self, now: f64) -> Option<f64> {
+        let playing = self.plays.iter().filter(|play| play.is_running(now));
+        let last = playing.max_by(|one, other| one.start.total_cmp(&other.start))?;
+        self.score.tempo_at(last.scene, now - last.start)
+    }
+
     /// Where the song is, in seconds from its top, by the earliest scene playing, or None when nothing plays.
     pub(crate) fn song_position(&self, now: f64) -> Option<f64> {
         let scene = *self.playing_scenes(now).first()?;
@@ -830,7 +839,7 @@ impl Player {
             }
             place += 1;
         }
-        self.start_running(out.sender, at);
+        self.start_running(out.sender, scene, at);
         self.play_count += 1;
         let end = at + self.score.scene_seconds(scene);
         let loops = forever || self.score.loops(scene, track);

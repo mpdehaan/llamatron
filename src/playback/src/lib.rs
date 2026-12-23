@@ -6,6 +6,7 @@
 
 pub mod clock;
 pub mod constants;
+pub mod engine_setup;
 pub mod error;
 pub mod launches;
 pub mod offline;

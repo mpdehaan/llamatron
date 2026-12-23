@@ -8,23 +8,20 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use llamatron_backend::built_in_event::BuiltInEvent;
 use llamatron_backend::constants::audio::STEREO;
-use llamatron_backend::constants::wire::event::{
-    ALL_OFF, CONTROL, FADE_COARSE, FADE_FINE, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED,
-    TEMPO_COARSE, TEMPO_FINE,
-};
+use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF, NOTE_ON};
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::protocol::answers::{BackendAnswer, BackendError};
 use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote, TimedMidi};
 use llamatron_backend::protocol::FluidSetup;
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::saving::HOME;
 use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
-    control, ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, NOTE_OFF as NOTE_OFF_STATUS,
+    ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
 use llamatron_model::objects::ids::TrackId;
@@ -32,15 +29,16 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, named};
-use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::constants::environment;
+use crate::engine_setup::{routed_instruments, start_controls, EngineSetup, RoutedInstrument};
 use crate::error::PlaybackError;
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
-use crate::realtime::timeline::{fade_parts, tempo_parts, TrackOutput};
-use crate::realtime::transport::{fluid_channels, fluidsynth_port, routes};
-use crate::sound_spec::{mixers_spec, sound_seed, synth_spec, SetGiven};
+use crate::realtime::timeline::{
+    gain_controls, tempo_controls, ControlValue, TrackOutput, SCENE_STARTED,
+};
+use crate::realtime::transport::{built_in_route, fluidsynth_port, routes};
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -103,30 +101,31 @@ pub fn render_song(
     grid: &ExportedSong,
     seed: i64,
 ) -> Result<RenderedSound, PlaybackError> {
-    let setlist = document.setlist();
-    let instrument_of = |track: TrackId| instrument_of(document, track);
     let sounding: Vec<TrackId> =
         grid.columns.iter().filter(|column| !column.mute).map(|column| column.id).collect();
     let on_fluidsynth: Vec<TrackId> =
         sounding.iter().copied().filter(|track| plays_on_fluidsynth(document, *track)).collect();
     let is_installed = fluidsynth_installed();
     check_heard(document, &playing_clips(grid, &sounding), is_installed)?;
+    // Each built-in track that sounds plays a synth of its own, numbered in the tracks' order.
+    let mut played = Vec::new();
     let mut built_in = Vec::new();
     for track in sounding.iter().copied() {
-        let Some(instrument) = instrument_of(track) else {
+        let Some(instrument) = instrument_of(document, track).filter(|held| held.is_built_in())
+        else {
             continue;
         };
-        if !instrument.is_built_in() {
-            continue;
-        }
-        let given = SetGiven::of(setlist, instrument);
-        let spec = synth_spec(instrument, given)?;
         if let Some(timed) = timed_track(grid, track)? {
-            built_in.push((spec, timed));
+            let name = document.song().track_name(track);
+            let route = built_in_route(&name, built_in.len());
+            played.push(RoutedInstrument { route, instrument });
+            built_in.push(timed);
         }
     }
     // The FluidSynth tracks take the channels, submixers and effects that playing the song gives them.
-    let routes = routes(document);
+    let mut routes = routes(document);
+    routes.retain(|(_, route)| route.port == fluidsynth_port());
+    played.extend(routed_instruments(document, &routes));
     let library = fluidsynth_library().filter(|_| is_installed && !on_fluidsynth.is_empty());
     let fluid = match library {
         Some(library) => {
@@ -135,15 +134,13 @@ pub fn render_song(
         None => None,
     };
     let song_seconds = song_seconds(grid)?;
-    let mixers = mixers_spec(document.song(), &fluid_channels(document.song(), &routes));
     let song = OfflineSong {
-        seed: sound_seed(seed),
+        setup: EngineSetup::new(document, &played, seed)?,
         built_in,
         fluid,
-        mixers: mixers?,
         seconds: song_seconds + TAIL_SECONDS,
     };
-    let mut samples = render_offline(&song)?;
+    let mut samples = render_offline(song)?;
     end_tail_gently(&mut samples, SAMPLE_RATE, song_seconds);
     Ok(RenderedSound { rate: SAMPLE_RATE, samples })
 }
@@ -232,13 +229,12 @@ fn check_heard(
     Ok(())
 }
 
-/// What the WAV export plays, as the backend's renderer takes it: the seed of its sound, the built-in tracks' sounds and
-/// notes, the FluidSynth tracks' MIDI, the song's mixers and how long to render.
+/// What the WAV export plays, as the backend's renderer takes it: what the engine is told before the first note, the
+/// notes of the built-in tracks, each by its synth's number, the FluidSynth tracks' MIDI and how long to render.
 struct OfflineSong {
-    seed: PlaySeed,
-    built_in: Vec<(Data, TimedTrack)>,
+    setup: EngineSetup,
+    built_in: Vec<TimedTrack>,
     fluid: Option<FluidPart>,
-    mixers: Data,
     seconds: f64,
 }
 
@@ -248,22 +244,20 @@ struct FluidPart {
     midi: Vec<TimedMidi>,
 }
 
-/// The requests that tell the backend's renderer the song and render it: the mixers, each built-in track's sound and
+/// The requests that tell the backend's renderer the song and render it: the engine's setup, each built-in track's
 /// notes, FluidSynth with its SoundFont and MIDI, then the render.
-fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
-    let mut requests =
-        vec![RenderRequest::PlaySeed(song.seed), RenderRequest::Mixers(song.mixers.clone())];
-    for (number, (sound, timed)) in song.built_in.iter().enumerate() {
-        requests.push(RenderRequest::Instrument { number, sound: sound.clone() });
+fn offline_requests(song: OfflineSong) -> Vec<RenderRequest> {
+    let mut requests = song.setup.into_requests();
+    for (number, timed) in song.built_in.iter().enumerate() {
         requests.push(RenderRequest::Notes(offline_notes(number, timed)));
     }
-    if let Some(fluid) = &song.fluid {
+    if let Some(fluid) = song.fluid {
         requests.push(RenderRequest::SoundFont(FluidSetup {
             library: fluid.library.display().to_string(),
             soundfont: soundfont_path().display().to_string(),
             gain: FLUIDSYNTH_GAIN,
         }));
-        requests.push(RenderRequest::Midi(fluid.midi.clone()));
+        requests.push(RenderRequest::Midi(fluid.midi));
     }
     requests.push(RenderRequest::Render { seconds: song.seconds });
     requests.push(RenderRequest::Close);
@@ -273,7 +267,7 @@ fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
 /// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
 /// right in turn; refused if the renderer answers that anything failed, or that the safety guard ended muting the
 /// output of a mix far too loud.
-fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
+fn render_offline(song: OfflineSong) -> Result<Vec<f64>, PlaybackError> {
     let failed = |answer: &str| {
         PlaybackError::new(named(
             errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
@@ -370,9 +364,8 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
         midi.push(at(*seconds, CONTROL_CHANGE, all_notes_off, 0));
     }
     for (seconds, gain) in &timed.gains {
-        let (coarse, fine) = fade_parts(*gain);
-        midi.push(at(*seconds, CONTROL_CHANGE, i64::from(control::FADE_COARSE), coarse));
-        midi.push(at(*seconds, CONTROL_CHANGE, i64::from(control::FADE_FINE), fine));
+        let told = gain_controls(*gain);
+        midi.extend(told.map(|told| at(*seconds, CONTROL_CHANGE, told.number, told.value)));
     }
     midi
 }
@@ -388,28 +381,33 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
         velocity: velocity as f64,
         details: NoteDetails::default(),
     };
-    let song_start = 0.0;
-    let mut notes = vec![note(song_start, PLAY_STARTED, 0, 0)];
-    notes.extend(timed.scene_starts.iter().map(|when| note(*when, SCENE_STARTED, 0, 0)));
+    // One of llamatron's own controllers, as the live sender's MIDI tells it.
+    let told = |seconds: f64, controls: &[ControlValue]| -> Vec<ScheduledNote> {
+        let event = |ControlValue { number, value }: &ControlValue| {
+            let played = BuiltInEvent::from_midi(CONTROL_CHANGE, *number as u8, *value as u8)?;
+            let BuiltInEvent { kind, pitch, velocity } = played;
+            Some(ScheduledNote { pitch, velocity, ..note(seconds, kind, 0, 0) })
+        };
+        controls.iter().filter_map(event).collect()
+    };
+    let mut notes = Vec::new();
+    if let Some(((song_start, tempo), changes)) = timed.tempos.split_first() {
+        notes.extend(told(*song_start, &start_controls(*tempo)));
+        notes.extend(changes.iter().flat_map(|(when, tempo)| told(*when, &tempo_controls(*tempo))));
+    }
+    let scene_start = [ControlValue::new(SCENE_STARTED)];
+    notes.extend(timed.scene_starts.iter().flat_map(|when| told(*when, &scene_start)));
     for timed_note in &timed.notes {
         let kind = if timed_note.velocity == 0 { NOTE_OFF } else { NOTE_ON };
         let struck = note(timed_note.seconds, kind, timed_note.pitch, timed_note.velocity);
         notes.push(ScheduledNote { details: timed_note.details, ..struck });
     }
-    notes.extend(timed.endings.iter().map(|when| note(*when, ALL_OFF, 0, 0)));
+    let ending = [ControlValue::new(i64::from(ALL_NOTES_OFF))];
+    notes.extend(timed.endings.iter().flat_map(|when| told(*when, &ending)));
     notes.extend(
         timed.controls.iter().map(|(when, number, value)| note(*when, CONTROL, *number, *value)),
     );
-    for (when, tempo) in &timed.tempos {
-        let (coarse, fine) = tempo_parts(*tempo);
-        notes.push(note(*when, TEMPO_COARSE, 0, coarse));
-        notes.push(note(*when, TEMPO_FINE, 0, fine));
-    }
-    for (when, gain) in &timed.gains {
-        let (coarse, fine) = fade_parts(*gain);
-        notes.push(note(*when, FADE_COARSE, 0, coarse));
-        notes.push(note(*when, FADE_FINE, 0, fine));
-    }
+    notes.extend(timed.gains.iter().flat_map(|(when, gain)| told(*when, &gain_controls(*gain))));
     notes
 }
 

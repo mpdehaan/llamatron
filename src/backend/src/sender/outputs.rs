@@ -16,14 +16,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use llamatron_midi::{
-    control, CHANNEL_MASK, CONTROL_CHANGE, ENDING_CONTROLS, KIND_MASK, NOTE_OFF, NOTE_ON,
-};
+use llamatron_midi::{CHANNEL_MASK, KIND_MASK};
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
 use crate::audio::player::{self, AudioCommand, Commands};
+use crate::built_in_event::BuiltInEvent;
 use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
 use crate::daemon::{DrumHitRequest, HitStore};
 use crate::sender::engine::TimedEvent;
@@ -202,52 +201,22 @@ struct BuiltInMessage<'a> {
     details: NoteDetails,
 }
 
-/// A MIDI message as the built-in instruments take a note: a start, an end, every note of the instrument ending, its
-/// clip starting, a part of the tempo or of a fade's gain, or a CC's value; any other message, such as a program
-/// change, they do not play. A note carries its details.
+/// Send a MIDI message to a built-in instrument as the event it makes (`BuiltInEvent`), a note carrying its details; a
+/// message that makes none is not sent.
 fn built_in_note(first: usize, shared: &Shared, message: BuiltInMessage<'_>, at: f64) {
     let BuiltInMessage { bytes, details } = message;
     let [status, number, value] = padded(bytes);
-    let kind = status & KIND_MASK;
     let instrument = first + (status & CHANNEL_MASK) as usize;
     let when = at - shared.delay;
-    let (engine_kind, pitch, velocity) = match kind {
-        NOTE_ON if value > 0 => (event::NOTE_ON, number as f64, value as f64),
-        NOTE_ON | NOTE_OFF => (event::NOTE_OFF, number as f64, 0.0),
-        CONTROL_CHANGE => controller_event(number, value),
-        _ => return,
+    let Some(event) = BuiltInEvent::from_midi(status & KIND_MASK, number, value) else {
+        return;
     };
-    let hit = (engine_kind == event::NOTE_ON)
+    let BuiltInEvent { kind, pitch, velocity } = event;
+    let hit = (kind == event::NOTE_ON)
         .then(|| shared.drum_hit(&DrumHitRequest { instrument, pitch, velocity }))
         .flatten();
     // A note's end carries its line too, so that an instrument that says no Words passes it over as it did the start.
-    shared.send(AudioCommand::Note {
-        when,
-        kind: engine_kind,
-        instrument,
-        pitch,
-        velocity,
-        hit,
-        details,
-    });
-}
-
-/// A CC as the built-in instruments take it: one that ends every note as that; one of llamatron's own controllers as
-/// its event, carrying its value where it has one; any other CC a value the Mod Matrix's CC sources may read. Each as
-/// its kind, pitch and velocity.
-pub(crate) fn controller_event(number: u8, value: u8) -> (i64, f64, f64) {
-    let value = f64::from(value);
-    match number {
-        _ if ENDING_CONTROLS.contains(&number) => (event::ALL_OFF, 0.0, 0.0),
-        control::SCENE_STARTED => (event::SCENE_STARTED, 0.0, 0.0),
-        control::TEMPO_COARSE => (event::TEMPO_COARSE, 0.0, value),
-        control::TEMPO_FINE => (event::TEMPO_FINE, 0.0, value),
-        control::FADE_COARSE => (event::FADE_COARSE, 0.0, value),
-        control::FADE_FINE => (event::FADE_FINE, 0.0, value),
-        control::PLAY_STARTED => (event::PLAY_STARTED, 0.0, 0.0),
-        control::PLAY_STOPPED => (event::PLAY_STOPPED, 0.0, 0.0),
-        _ => (event::CONTROL, f64::from(number), value),
-    }
+    shared.send(AudioCommand::Note { when, kind, instrument, pitch, velocity, hit, details });
 }
 
 /// A message's three bytes, a two-byte one, such as a program change, given a zero third.

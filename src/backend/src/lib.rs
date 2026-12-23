@@ -5,6 +5,7 @@
 //! which llamatron runs on threads of its own.
 
 pub mod audio;
+pub mod built_in_event;
 pub mod constants;
 pub mod daemon;
 pub mod engine;

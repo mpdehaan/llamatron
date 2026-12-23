@@ -17,6 +17,7 @@ use llamatron_engine::row_clock::RowClock;
 use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::song_events::{control_events, row_starts};
 use llamatron_engine::timing::{keyswitch_events, timed_events, NoteEvent};
+use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
@@ -50,26 +51,53 @@ const QUIETEST_FADE_DECIBELS: f64 = wire::QUIETEST_FADE_DECIBELS as f64;
 /// The least value a gain that is not silence is sent as, 0 meaning silence.
 const LEAST_HEARD_VALUE: i64 = 1;
 
+/// A controller's number and the value it is sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ControlValue {
+    pub(crate) number: i64,
+    pub(crate) value: i64,
+}
+
+impl ControlValue {
+    /// A controller that says something by its number alone, such as that playback starts.
+    pub(crate) fn new(number: i64) -> ControlValue {
+        ControlValue { number, value: 0 }
+    }
+}
+
 /// A value as its two parts, coarse and fine, each a MIDI value, held to what two parts carry.
 fn value_parts(value: i64) -> (i64, i64) {
     let value = value.clamp(0, MOST_VALUE);
     (value / VALUE_PART, value % VALUE_PART)
 }
 
-/// A tempo in quarter notes a minute as its two parts, coarse and fine, each a MIDI value.
-pub(crate) fn tempo_parts(tempo: f64) -> (i64, i64) {
-    value_parts((tempo * TEMPO_TENTHS).round() as i64)
+/// The two controllers that tell a tempo in quarter notes a minute, coarse and fine.
+pub(crate) fn tempo_controls(tempo: f64) -> [ControlValue; PAIR] {
+    let (coarse, fine) = value_parts((tempo * TEMPO_TENTHS).round() as i64);
+    [
+        ControlValue { number: TEMPO_COARSE, value: coarse },
+        ControlValue { number: TEMPO_FINE, value: fine },
+    ]
 }
 
-/// A fade's gain as its two parts, coarse and fine, each a MIDI value: its hundredths of a decibel above the quietest
-/// gain carried, or 0 for silence.
-pub(crate) fn fade_parts(gain: f64) -> (i64, i64) {
+/// The two controllers that tell a fade's gain, coarse and fine.
+pub(crate) fn gain_controls(gain: f64) -> [ControlValue; PAIR] {
+    let (coarse, fine) = value_parts(gain_value(gain));
+    [
+        ControlValue { number: FADE_COARSE, value: coarse },
+        ControlValue { number: FADE_FINE, value: fine },
+    ]
+}
+
+/// The value a fade's gain is told as: its hundredths of a decibel above the quietest gain carried, or 0 for silence.
+fn gain_value(gain: f64) -> i64 {
     if gain <= 0.0 {
-        return value_parts(0);
+        return 0;
     }
     let above_quietest = DECIBELS_A_DECADE * gain.log10() - QUIETEST_FADE_DECIBELS;
-    value_parts(((above_quietest * FADE_HUNDREDTHS).round() as i64).max(LEAST_HEARD_VALUE))
+    ((above_quietest * FADE_HUNDREDTHS).round() as i64).max(LEAST_HEARD_VALUE)
 }
+
 /// The velocity a note's end is sent with.
 const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 
@@ -218,9 +246,8 @@ pub(crate) fn clip_timeline(
             if start > Rational::ZERO && start >= clip_length {
                 continue;
             }
-            let (coarse, fine) = tempo_parts(*tempo);
-            events.push(at(start, CONTROL_CHANGE, TEMPO_COARSE, coarse));
-            events.push(at(start, CONTROL_CHANGE, TEMPO_FINE, fine));
+            let told = tempo_controls(*tempo);
+            events.extend(told.map(|told| at(start, CONTROL_CHANGE, told.number, told.value)));
         }
     }
     // Keyswitches go to a plugin through a MIDI port, never to FluidSynth, which would sound each as a note, and come
@@ -283,9 +310,7 @@ fn fade_controls(
     }
     let mut controls = Vec::new();
     for (time, gain) in gain_changes(&clip.fades, clip_length) {
-        let (coarse, fine) = fade_parts(gain);
-        controls.push((time, FADE_COARSE, coarse));
-        controls.push((time, FADE_FINE, fine));
+        controls.extend(gain_controls(gain).map(|told| (time, told.number, told.value)));
     }
     controls
 }

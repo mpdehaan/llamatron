@@ -7,8 +7,12 @@
 
 use llamatron_backend::constants::wire;
 use llamatron_backend::protocol::live::OpenedPort;
+#[cfg(feature = "testing")]
+use llamatron_backend::protocol::offline::RenderRequest;
+#[cfg(feature = "testing")]
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::Document;
 use llamatron_math::Rational;
 use llamatron_midi::PAN_CONTROL;
@@ -20,22 +24,25 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_synthesis::dsp::FIRST_TEMPO;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
 use llamatron_synthesis::synth::presets::SoundPreset;
 
+use crate::engine_setup::{start_controls, EngineSetup, RoutedInstrument};
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::BackendSender;
+use crate::realtime::play_seeds::PlaySeeds;
 use crate::realtime::player::Sender as _;
 use crate::realtime::preview::outside_route;
+#[cfg(feature = "testing")]
+use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{
-    ClipTag, TimelineEvent, TrackOutput, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
+    tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput, CONTROL_CHANGE, NOTE_OFF,
+    NOTE_ON, PLAY_STOPPED, PROGRAM_CHANGE,
 };
-use crate::realtime::transport::{
-    built_in_route, fluid_channels, instrument, opened_port, PlaybackEnd,
-};
-use crate::sound_spec::{mixers_spec, synth_spec, SetGiven};
+use crate::realtime::transport::{built_in_route, instrument, opened_port, PlaybackEnd};
 
 /// The scene the keys' events are tagged with, which no clip's play has.
 const KEYS_SCENE: usize = usize::MAX - 1;
@@ -87,16 +94,29 @@ struct KeyEvent {
     words_line: Option<SaidLine>,
 }
 
-/// What a key is sounded through: the route, the track whose instrument it is where it has one, the built-in sound
-/// the route's synth plays, none for an instrument outside llamatron, the instrument with the kind of track it
-/// plays on, which say the note each key plays on it, and the Words the keys say, where it says any.
+impl KeyEvent {
+    /// A controller sent its value.
+    fn from_control(ControlValue { number, value }: ControlValue) -> KeyEvent {
+        KeyEvent { kind: CONTROL_CHANGE, number, value, words_line: None }
+    }
+}
+
+/// What a key is sounded through: the route, the instrument with the kind of track it plays on, which say the note each
+/// key plays on it, and the Words the keys say, where it says any.
 struct KeyRoute {
     route: TrackOutput,
-    track: Option<TrackId>,
-    sound: Option<Data>,
     instrument: Instrument,
     kind: TrackType,
     words: Option<KeyWords>,
+}
+
+impl KeyRoute {
+    /// What the sound engine is told before a key sounds, from a play's seed; refused where the instrument's sound cannot
+    /// be compiled.
+    fn engine_setup(&self, document: &Document, seed: i64) -> Result<EngineSetup, ValueError> {
+        let routed = RoutedInstrument { route: self.route.clone(), instrument: &self.instrument };
+        EngineSetup::new(document, &[routed], seed)
+    }
 }
 
 /// The Words the keys on an instrument say: what cues their pieces, the pieces, and the place of the first among every
@@ -139,7 +159,8 @@ struct SaidWords {
 
 /// The keys sounding, the sender they sound on while it is open, the port it is open on, the route they last sounded
 /// through, the instrument they last sounded, the Words they last said, and the revision of the set whose sound it was
-/// last given.
+/// last given; and the song's tempo, in quarter notes a minute, and the seed the instrument plays from, drawn afresh
+/// each time the keys take one up.
 #[derive(Default)]
 pub struct HeldKeys {
     sender: Option<BackendSender>,
@@ -149,6 +170,12 @@ pub struct HeldKeys {
     listened: Option<KeysInstrument>,
     said: Option<SaidWords>,
     heard: Option<u64>,
+    tempo: Option<f64>,
+    seed: i64,
+    seeds: PlaySeeds,
+    /// The clock a test runs every sender the keys start on, in place of the real one.
+    #[cfg(feature = "testing")]
+    test_clock: Option<TestClock>,
 }
 
 impl HeldKeys {
@@ -165,13 +192,11 @@ impl HeldKeys {
         let found = key_route(document, listened)?;
         let note = found.instrument.key_note(i64::from(key.note), found.kind, document.setlist());
         let Some(note) = note.and_then(|note| u8::try_from(note).ok()) else { return Ok(()) };
-        self.open_on(&found.route)?;
-        if self.route.as_ref() != Some(&found.route) {
-            self.release_all();
-            self.route = Some(found.route.clone());
-            self.choose_program_and_pan(&found.route);
+        if self.is_open_through(&found.route) {
+            self.set_up_sender(&found.engine_setup(document, self.seed)?);
+        } else {
+            self.take_up(document, &found)?;
         }
-        self.ready_sound(document, &found)?;
         self.listened = Some(listened.clone());
         self.heard = Some(document.revision());
         self.release(key.note);
@@ -181,6 +206,54 @@ impl HeldKeys {
         self.send(held.note(NOTE_ON, i64::from(key.velocity)));
         self.sounding.push(held);
         Ok(())
+    }
+
+    /// Whether the keys' sender runs and they last sounded through a route.
+    fn is_open_through(&self, route: &TrackOutput) -> bool {
+        let is_running = self.sender.as_ref().is_some_and(BackendSender::is_running);
+        is_running && self.route.as_ref() == Some(route)
+    }
+
+    /// Take up an instrument the keys did not sound last: every key let go, the instrument before told that playing it
+    /// stopped, and this one given all an engine is told before its first note, from a seed of its own.
+    fn take_up(&mut self, document: &Document, found: &KeyRoute) -> Result<(), PlaybackError> {
+        let seed = self.seeds.draw();
+        let setup = found.engine_setup(document, seed)?;
+        self.open_on(&found.route)?;
+        self.release_all();
+        self.tell_built_in(&[ControlValue::new(PLAY_STOPPED)]);
+        self.seed = seed;
+        self.set_up_sender(&setup);
+        self.route = Some(found.route.clone());
+        let tempo = self.tempo.unwrap_or(FIRST_TEMPO);
+        self.tell_built_in(&start_controls(tempo));
+        self.choose_program_and_pan(&found.route);
+        Ok(())
+    }
+
+    /// Give the keys' sender what an engine is told before its first note, sending only what changed.
+    fn set_up_sender(&mut self, setup: &EngineSetup) {
+        if let Some(sender) = self.sender.as_mut() {
+            sender.set_up(setup);
+        }
+    }
+
+    /// Follow the song's tempo, in quarter notes a minute: the built-in instrument the keys sound is told it wherever it
+    /// changed.
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
+        if self.tempo.replace(tempo) != Some(tempo) {
+            self.tell_built_in(&tempo_controls(tempo));
+        }
+    }
+
+    /// Tell the built-in instrument the keys sound some controllers of the timeline's now; nothing where the keys sound
+    /// none.
+    fn tell_built_in(&mut self, controls: &[ControlValue]) {
+        if self.route.as_ref().is_some_and(|route| route.sound.is_some()) {
+            for control in controls {
+                self.send(KeyEvent::from_control(*control));
+            }
+        }
     }
 
     /// The piece of an instrument's Words the next key says, counted as said; the first where the keys last said other
@@ -218,9 +291,12 @@ impl HeldKeys {
         else {
             return;
         };
-        if self.route.as_ref() == Some(&found.route) {
-            // A sound that cannot be readied now plays on as it was, as a key that cannot sound says nothing.
-            self.ready_sound(document, &found).ok();
+        if self.route.as_ref() != Some(&found.route) {
+            return;
+        }
+        // A sound that cannot be compiled now plays on as it was, as a key that cannot sound says nothing.
+        if let Ok(setup) = found.engine_setup(document, self.seed) {
+            self.set_up_sender(&setup);
         }
     }
 
@@ -291,7 +367,27 @@ impl HeldKeys {
     /// for an instrument outside llamatron or one that cannot sound.
     #[cfg(feature = "testing")]
     pub fn sound(document: &Document, listened: &KeysInstrument) -> Option<Data> {
-        key_route(document, listened).ok()?.sound
+        let setup = key_route(document, listened).ok()?.engine_setup(document, 0).ok()?;
+        setup.sounds.into_iter().next().map(|(_, sound)| sound)
+    }
+
+    /// Draw each new play's seed from one seeded from this, so that a test of a random outcome plays the same each time.
+    #[cfg(feature = "testing")]
+    pub(crate) fn seed_plays(&mut self, seed: i64) {
+        self.seeds.draw_from(seed);
+    }
+
+    /// Run every sender the keys start from now on on a test's clock.
+    #[cfg(feature = "testing")]
+    pub(crate) fn use_test_clock(&mut self, clock: &TestClock) {
+        self.test_clock = Some(clock.clone());
+    }
+
+    /// What the keys' sender was given, as the offline renderer plays it, for a test of what the keys sound: what the
+    /// engine is told before the first key, and every event sent since.
+    #[cfg(feature = "testing")]
+    pub fn sent_requests(&self) -> Vec<RenderRequest> {
+        self.sender.as_ref().map(BackendSender::sent_requests).unwrap_or_default()
     }
 
     /// The sender open on a route's port, started afresh where it is open on another or has stopped; a sender started
@@ -306,9 +402,19 @@ impl HeldKeys {
             self.sounding.clear();
             self.route = None;
             self.sender = Some(BackendSender::start(std::slice::from_ref(&port))?);
+            #[cfg(feature = "testing")]
+            self.give_sender_test_clock();
             self.port = Some(port);
         }
         Ok(())
+    }
+
+    /// The sender just started given the test's clock, where a test gave one.
+    #[cfg(feature = "testing")]
+    fn give_sender_test_clock(&mut self) {
+        if let (Some(sender), Some(clock)) = (self.sender.as_mut(), &self.test_clock) {
+            sender.use_test_clock(clock.clone());
+        }
     }
 
     /// Stop the keys' sender as the backend's thread stops when it fails, for a test that the next key starts it again.
@@ -335,29 +441,14 @@ impl HeldKeys {
 
     /// The program and the pan a route chooses, sent before its first key.
     fn choose_program_and_pan(&mut self, route: &TrackOutput) {
-        let event = |kind, number, value| KeyEvent { kind, number, value, words_line: None };
         if let Some(program) = route.program {
-            self.send(event(PROGRAM_CHANGE, program, NO_VELOCITY));
+            let (kind, value) = (PROGRAM_CHANGE, NO_VELOCITY);
+            self.send(KeyEvent { kind, number: program, value, words_line: None });
         }
         if let Some(pan) = route.pan {
-            self.send(event(CONTROL_CHANGE, i64::from(PAN_CONTROL), pan));
+            let pan = ControlValue { number: i64::from(PAN_CONTROL), value: pan };
+            self.send(KeyEvent::from_control(pan));
         }
-    }
-
-    /// The sender given the route's built-in sound and the song's mixers, each sent only where it changed.
-    fn ready_sound(&mut self, document: &Document, found: &KeyRoute) -> Result<(), PlaybackError> {
-        let song = document.song();
-        let routes: Vec<(TrackId, TrackOutput)> =
-            found.track.map(|track| (track, found.route.clone())).into_iter().collect();
-        let mixers = mixers_spec(song, &fluid_channels(song, &routes));
-        let mixers = mixers?;
-        let sender =
-            self.sender.as_mut().ok_or_else(|| PlaybackError::not_found(&found.route.port))?;
-        if let Some(sound) = &found.sound {
-            sender.set_sounds(&[((found.route.port.clone(), found.route.channel), sound.clone())]);
-        }
-        sender.set_mixers(&mixers);
-        Ok(())
     }
 
     /// Send one event of the keys at once, on the route they sound through.
@@ -399,9 +490,9 @@ fn keys_track() -> TrackId {
 /// takes outside llamatron; a new track's instrument, where the instrument is one, through its kind's starting sound;
 /// the one a MIDI input is tried on through FluidSynth's piano where FluidSynth is installed, else Basic (3640 A).
 /// What the keys sound is a copy of it, ready to be tried (`Instrument::prepare_to_try`). Refused, by the instrument's
-/// key, where the set holds no such instrument, and where its sound cannot be compiled.
+/// key, where the set holds no such instrument.
 fn key_route(document: &Document, keys: &KeysInstrument) -> Result<KeyRoute, PlaybackError> {
-    let (mut held, name, track, kind) = match &keys.listened {
+    let (mut held, name, kind) = match &keys.listened {
         ListenInstrument::Held(key) => {
             let track = InstrumentOwner::of_key(key).map(|owner| owner.track);
             let song = document.song();
@@ -410,18 +501,17 @@ fn key_route(document: &Document, keys: &KeysInstrument) -> Result<KeyRoute, Pla
                 .map_or(TrackType::Normal, |held| held.get(&TRACK_TYPE));
             let held =
                 instrument(document, key).cloned().ok_or_else(|| PlaybackError::not_found(key))?;
-            (held, key.clone(), track, kind)
+            (held, key.clone(), kind)
         }
-        ListenInstrument::New(kind) => (Instrument::starting(*kind), String::new(), None, *kind),
-        ListenInstrument::Trial => (trial_instrument(), String::new(), None, TrackType::Normal),
+        ListenInstrument::New(kind) => (Instrument::starting(*kind), String::new(), *kind),
+        ListenInstrument::Trial => (trial_instrument(), String::new(), TrackType::Normal),
     };
     held.prepare_to_try(keys.preset);
     if !held.is_built_in() {
         let route = outside_route(Some(&held), kind.is_drum());
-        return Ok(KeyRoute { route, track, sound: None, instrument: held, kind, words: None });
+        return Ok(KeyRoute { route, instrument: held, kind, words: None });
     }
-    let sound = Some(synth_spec(&held, SetGiven::of(document.setlist(), &held))?);
     let route = built_in_route(&name, KEYS_SYNTH);
     let words = KeyWords::of(document.setlist(), &held);
-    Ok(KeyRoute { route, track, sound, instrument: held, kind, words })
+    Ok(KeyRoute { route, instrument: held, kind, words })
 }

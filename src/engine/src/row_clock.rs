@@ -73,12 +73,22 @@ impl RowClock {
         self.seconds_at(time.to_float())
     }
 
+    /// The tempo a moment in seconds from the row's start plays at, in quarter notes a minute.
+    pub fn tempo_at(&self, seconds: f64) -> f64 {
+        self.tempos[self.tempo_place(seconds)].1
+    }
+
+    /// Which of the row's tempos a moment in seconds from the row's start plays at, the first before the row starts.
+    fn tempo_place(&self, seconds: f64) -> usize {
+        self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0)
+    }
+
     /// How many whole notes into the row a moment in seconds falls.
     pub fn whole_at(&self, seconds: f64) -> f64 {
         if self.starts.len() == 1 {
             return seconds / self.wholes[0];
         }
-        let place = self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0);
+        let place = self.tempo_place(seconds);
         self.starts[place] + (seconds - self.seconds[place]) / self.wholes[place]
     }
 }

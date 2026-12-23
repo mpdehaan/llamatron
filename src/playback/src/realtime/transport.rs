@@ -7,26 +7,21 @@
 //! and answers the lights' questions.
 
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
-use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
+#[cfg(feature = "testing")]
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::pattern_plays::PlayingPlace;
-use llamatron_engine::realizer::draw_seed;
-use llamatron_math::mersenne_twister::MersenneTwister;
-#[cfg(feature = "testing")]
-use llamatron_math::mersenne_twister::Seed;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
-use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER};
+use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::music::SetMusic;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
@@ -36,22 +31,20 @@ use llamatron_strings::{errors, fill, marks, messages, named};
 #[cfg(feature = "testing")]
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
-use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clock::clock;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
+use crate::engine_setup::{routed_instruments, EngineSetup};
 use crate::error::{cannot_play, PlaybackError};
 use crate::offline::fluidsynth_installed;
-use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
+use crate::realtime::backend::{output_port_names, BackendSender};
+use crate::realtime::play_seeds::PlaySeeds;
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
 use crate::realtime::score::PlayableSong;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
-use crate::sound_spec::{
-    fluid_channel_effects, mixers_spec, sound_seed, synth_spec, FluidChannels, SetGiven,
-};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
@@ -66,8 +59,8 @@ pub struct Transport {
     song_name: String,
     previewing: bool,
     seed: Option<i64>,
-    /// What each new play's seed is drawn from, seeded from the clock at the first play unless a test seeds it.
-    seeds: Option<MersenneTwister>,
+    /// What each new play's seed is drawn from.
+    seeds: PlaySeeds,
     /// What plays was made from, for hearing an edit made while it plays.
     following: Option<ScoreInputs>,
     /// How many scores this transport has made, for a test of whether an edit rendered the song again.
@@ -312,8 +305,8 @@ impl Transport {
         let new_routes = self.routes_now(document);
         if self.is_sound_edit(document, revision, &new_routes) {
             self.follows_revision(revision);
-            let sender = self.sender.as_mut()?;
-            return send_sounds(sender, document, &new_routes).err().map(ValueError::into_message);
+            let sent = self.set_up_sender(document, &new_routes);
+            return sent.err().map(PlaybackError::into_message);
         }
         if self.is_edit_stable(revision) {
             return self.follow(document, revision, new_routes);
@@ -377,7 +370,7 @@ impl Transport {
         match self.render(document, &new_routes) {
             Ok(score) => {
                 let taken = self.take_edited_song(document, score, new_routes);
-                taken.err().map(ValueError::into_message)
+                taken.err().map(PlaybackError::into_message)
             }
             Err(problem) => {
                 let problem = problem.to_string();
@@ -410,15 +403,18 @@ impl Transport {
         document: &Document,
         score: PlayableSong,
         new_routes: Vec<(TrackId, TrackOutput)>,
-    ) -> Result<(), ValueError> {
+    ) -> Result<(), PlaybackError> {
+        let Some(following) = self.following.as_mut() else {
+            return Ok(());
+        };
+        following.music = document.setlist().music();
+        self.set_up_sender(document, &new_routes)?;
         let (Some(following), Some(sender), Some(player)) =
             (self.following.as_mut(), self.sender.as_mut(), self.player.as_mut())
         else {
             return Ok(());
         };
         let song = document.song();
-        following.music = document.setlist().music();
-        send_sounds(sender, document, &new_routes)?;
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
         if !changes.is_empty() {
@@ -438,6 +434,20 @@ impl Transport {
         player.update_score(sender, now, update);
         following.routes = new_routes;
         following.scenes = new_scenes;
+        Ok(())
+    }
+
+    /// Give the sender what the sound engine is told before the first note for playing a document's song through some
+    /// routes, or as an edit left it, from this play's seed; refused where a sound or the mixers cannot be compiled.
+    fn set_up_sender(
+        &mut self,
+        document: &Document,
+        routes: &[(TrackId, TrackOutput)],
+    ) -> Result<(), PlaybackError> {
+        let (Some(sender), Some(seed)) = (self.sender.as_mut(), self.seed) else {
+            return Err(sender_gone());
+        };
+        sender.set_up(&EngineSetup::new(document, &routed_instruments(document, routes), seed)?);
         Ok(())
     }
 
@@ -466,7 +476,7 @@ impl Transport {
     /// Draw each new play's seed from one seeded from this, so that a test of a random outcome plays the same each time.
     #[cfg(feature = "testing")]
     pub fn seed_plays(&mut self, seed: i64) {
-        self.seeds = Some(MersenneTwister::new(Seed::Whole(seed.into())));
+        self.seeds.draw_from(seed);
     }
 
     /// Run every sender this transport starts from now on on a test's clock, so that where a play head stands repeats
@@ -580,6 +590,11 @@ impl Transport {
         .flatten()
     }
 
+    /// The tempo the song plays at now, in quarter notes a minute; none while it does not play.
+    pub(crate) fn tempo(&self) -> Option<f64> {
+        self.asking(Player::tempo).flatten()
+    }
+
     pub(crate) fn song_position(&self) -> Option<f64> {
         self.asking(|player, now| player.song_position(now)).flatten()
     }
@@ -663,7 +678,7 @@ impl Transport {
         let playing = self.is_playing();
         let seed = match self.seed {
             Some(seed) if playing => seed,
-            _ => draw_seed(self.seeds.get_or_insert_with(MersenneTwister::unseeded)),
+            _ => self.seeds.draw(),
         };
         self.seed = Some(seed);
         let mut ports: Vec<OpenedPort> = Vec::new();
@@ -680,10 +695,8 @@ impl Transport {
             self.take_edited_song(document, score, routes)?;
             return self.sender.as_ref().map(BackendSender::now).ok_or_else(sender_gone);
         }
-        let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
-        sender.set_play_seed(sound_seed(seed));
-        send_sounds(sender, document, &routes)?;
-        let now = sender.now();
+        self.set_up_sender(document, &routes)?;
+        let now = self.sender.as_ref().map(BackendSender::now).ok_or_else(sender_gone)?;
         self.song_name = document.current_song_name().to_string();
         self.following = Some(ScoreInputs {
             revision: document.revision(),
@@ -851,32 +864,13 @@ fn melodic_number(route: &TrackOutput) -> Option<usize> {
 
 /// Which of the built-in synths, counted from 0, a route plays through; none for another route.
 fn built_in_number(route: &TrackOutput) -> Option<usize> {
-    let PortKind::BuiltIn { group } = opened_port(&route.port).kind else { return None };
-    Some(group * INSTRUMENTS_PER_PORT + usize::try_from(route.channel).ok()?)
+    built_in_place(&route.port, route.channel)
 }
 
-/// What each FluidSynth channel, counted from 0, plays into: the submixer its track's instrument chose, counted from
-/// 1, and that instrument's effect blocks; the first submixer and no effects for a channel no track plays.
-pub fn fluid_channels(song: &Song, routes: &[(TrackId, TrackOutput)]) -> FluidChannels {
-    let port = fluidsynth_port();
-    let mut channels = FluidChannels {
-        submixers: vec![FIRST_SUBMIXER; FLUID_CHANNELS],
-        effects: vec![Data::List(Vec::new()); FLUID_CHANNELS],
-    };
-    for (track, route) in routes {
-        let Some(instrument) = song.track_instrument(*track) else {
-            continue;
-        };
-        let Some(place) = usize::try_from(route.channel).ok() else {
-            continue;
-        };
-        if route.port != port || place >= FLUID_CHANNELS {
-            continue;
-        }
-        channels.submixers[place] = instrument.get(&MIXER);
-        channels.effects[place] = fluid_channel_effects(instrument);
-    }
-    channels
+/// Which of the built-in synths, counted from 0, a port's channel plays; none for a port that is not built in.
+pub(crate) fn built_in_place(port: &str, channel: i64) -> Option<usize> {
+    let PortKind::BuiltIn { group } = opened_port(port).kind else { return None };
+    Some(group * INSTRUMENTS_PER_PORT + usize::try_from(channel).ok()?)
 }
 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
@@ -921,38 +915,6 @@ pub(crate) fn built_in_route(name: &str, number: usize) -> TrackOutput {
         sound: Some(name.to_string()),
         early: 0.0,
     }
-}
-
-/// The sound each built-in route's port and channel plays, as the backend compiles it; refused where a sound's spec is.
-fn sounds(
-    document: &Document,
-    routes: &[(TrackId, TrackOutput)],
-) -> Result<Vec<RouteSound>, ValueError> {
-    let mut found = Vec::new();
-    for (_, route) in routes {
-        let Some(name) = &route.sound else { continue };
-        let Some(held) = instrument(document, name) else {
-            continue;
-        };
-        let key = (route.port.clone(), route.channel);
-        if !found.iter().any(|(held_key, _): &RouteSound| *held_key == key) {
-            found.push((key, synth_spec(held, SetGiven::of(document.setlist(), held))?));
-        }
-    }
-    Ok(found)
-}
-
-/// Give a sender the sounds of a document's built-in routes and its song's mixers as the set holds them, sending only
-/// what changed; refused where a sound's spec or the mixers' is.
-fn send_sounds(
-    sender: &mut BackendSender,
-    document: &Document,
-    routes: &[(TrackId, TrackOutput)],
-) -> Result<(), ValueError> {
-    sender.set_sounds(&sounds(document, routes)?);
-    let song = document.song();
-    sender.set_mixers(&mixers_spec(song, &fluid_channels(song, routes))?);
-    Ok(())
 }
 
 /// The port and channel pairs the set's instruments use on the devices connected now, each once.
@@ -1022,6 +984,7 @@ fn program_changes(
 mod tests {
     use llamatron_document::testing::sets::read_set;
     use llamatron_document::testing::test_names::LEAD;
+    use llamatron_engine::realizer::TEST_SEED;
     use llamatron_model::addresses::addressed::SettingRows as _;
     use llamatron_model::addresses::TrackRef;
     use llamatron_model::fields::field_edits::FieldEdit;
@@ -1057,7 +1020,9 @@ mod tests {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let document = Document::new(set, None);
         let routes = routes(&document);
-        let sounds = sounds(&document, &routes).expect("the set's sounds are valid");
+        let played = routed_instruments(&document, &routes);
+        let setup = EngineSetup::new(&document, &played, TEST_SEED);
+        let sounds = setup.expect("the set's sounds are valid").sounds;
         let [(owners_place, owners_sound), (users_place, users_sound), (_, _)] = &sounds[..] else {
             panic!("expected three synths, got {}", sounds.len());
         };

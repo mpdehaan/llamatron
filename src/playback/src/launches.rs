@@ -7,6 +7,7 @@
 //! `Playback` holds the song's transport, the pattern preview and the keys held, reading the open set and never
 //! changing it.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
@@ -15,6 +16,7 @@ use llamatron_model::objects::instrument::listened_instrument::{instrument_key, 
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_model::objects::song::TEMPO;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
@@ -58,8 +60,16 @@ impl Playback {
         let held = instrument.listened.key();
         match held.and_then(|held| PatternPreview::instrument_refusal(document, held)) {
             Some(refusal) => Err(refusal),
-            None => Ok(self.keys.press(document, instrument, key)?),
+            None => {
+                self.keys.set_tempo(self.song_tempo(document));
+                Ok(self.keys.press(document, instrument, key)?)
+            }
         }
+    }
+
+    /// The tempo the song plays at now, or the tempo it is written at while it does not play, in quarter notes a minute.
+    fn song_tempo(&self, document: &Document) -> f64 {
+        self.transport.tempo().unwrap_or_else(|| document.song().get(&TEMPO).to_float())
     }
 
     /// Let a key of a MIDI keyboard go, where it sounds.
@@ -77,20 +87,23 @@ impl Playback {
         &self.preview
     }
 
-    /// Draw each new play's seed, the song's and the preview's, from one seeded from this, so that a test of a random
-    /// outcome plays the same each time.
+    /// Draw each new play's seed, the song's, the preview's and the keys', from one seeded from this, so that a test of a
+    /// random outcome plays the same each time.
     #[cfg(feature = "testing")]
     pub fn seed_plays(&mut self, seed: i64) {
         self.transport.seed_plays(seed);
         self.preview.seed_plays(seed);
+        self.keys.seed_plays(seed);
     }
 
-    /// Run what plays, the song and the pattern preview, on a test's clock from now on, which stands still until the
-    /// test moves it on, so that where a play head stands repeats exactly from run to run (3917 A).
+    /// Run what plays, the song, the pattern preview and a MIDI keyboard's keys, on a test's clock from now on, which
+    /// stands still until the test moves it on, so that where a play head stands repeats exactly from run to run
+    /// (3917 A).
     #[cfg(feature = "testing")]
     pub fn use_test_clock(&mut self, clock: &TestClock) {
         self.transport.use_test_clock(clock);
         self.preview.use_test_clock(clock);
+        self.keys.use_test_clock(clock);
     }
 
     /// Whether anything plays: the song, a clip or the pattern preview.
@@ -415,11 +428,12 @@ impl Playback {
     }
 
     /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, and give the MIDI keyboard's
-    /// keys the sound as edited; what to say of an output the safety guard has muted or of an edit that cannot be
-    /// heard, if anything.
+    /// keys the sound as edited and the song's tempo; what to say of an output the safety guard has muted or of an edit
+    /// that cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let song_message = self.transport.tick(document);
         let preview_message = self.preview.tick(document);
+        self.keys.set_tempo(self.song_tempo(document));
         self.keys.follow(document);
         let muted_message =
             self.take_newly_muted().then(|| messages::MSG_OUTPUT_SILENCED.to_string());

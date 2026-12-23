@@ -20,6 +20,8 @@ use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
     LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
 };
+#[cfg(feature = "testing")]
+use llamatron_backend::protocol::offline::RenderRequest;
 use llamatron_backend::protocol::FluidSetup;
 use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_backend::sender::engine::TimedEvent;
@@ -28,6 +30,7 @@ use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::constants::{environment, playback};
+use crate::engine_setup::{EngineSetup, RouteSound};
 use crate::error::PlaybackError;
 use crate::offline::{fluidsynth_path, soundfont_path};
 use crate::realtime::player::Sender;
@@ -36,9 +39,6 @@ use crate::realtime::sent_events::SentEvents;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
-
-/// A built-in route's port and channel, with the sound it plays as the backend compiles it.
-pub(crate) type RouteSound = ((String, i64), Data);
 
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -276,9 +276,16 @@ impl BackendSender {
         self.test_clock = Some(clock);
     }
 
+    /// Give the sound engine what it is told before the first note, or as an edit left it, sending only what changed.
+    pub(crate) fn set_up(&mut self, setup: &EngineSetup) {
+        self.set_play_seed(setup.seed);
+        self.set_sounds(&setup.sounds);
+        self.set_mixers(&setup.mixers);
+    }
+
     /// Give a new play's seed to the sound, so that every sound and the mixers given after it are sent again, seeded
     /// with it; the seed sent last is sent no more.
-    pub fn set_play_seed(&mut self, seed: PlaySeed) {
+    fn set_play_seed(&mut self, seed: PlaySeed) {
         if self.play_seed == Some(seed) {
             return;
         }
@@ -306,8 +313,22 @@ impl BackendSender {
         self.sent_events.as_slice()
     }
 
+    /// Everything it was given that has not been told to be forgotten, as the offline renderer plays it, for a test of
+    /// how it sounds: the seed, the sounds, the mixers, and each event to a built-in instrument at its seconds.
+    #[cfg(feature = "testing")]
+    pub(crate) fn sent_requests(&self) -> Vec<RenderRequest> {
+        let (Some(seed), Some(mixers)) = (self.play_seed, self.mixers.clone()) else {
+            return Vec::new();
+        };
+        let sounds = self.sounds.iter().map(|(place, sound)| (place.clone(), sound.clone()));
+        let setup = EngineSetup { seed, sounds: sounds.collect(), mixers };
+        let mut requests = setup.into_requests();
+        requests.push(RenderRequest::Notes(self.sent_events.to_scheduled_notes()));
+        requests
+    }
+
     /// Give the built-in ports' channels their sounds, sending only what changed.
-    pub fn set_sounds(&mut self, sounds: &[RouteSound]) {
+    fn set_sounds(&mut self, sounds: &[RouteSound]) {
         let mut changed = Vec::new();
         for ((port, channel), spec) in sounds {
             let Some(place) = self.places.get(port) else {
@@ -328,7 +349,7 @@ impl BackendSender {
     }
 
     /// Give the song's mixers their settings, sending them only where they changed.
-    pub fn set_mixers(&mut self, mixers: &Data) {
+    fn set_mixers(&mut self, mixers: &Data) {
         if self.mixers.as_ref() == Some(mixers) {
             return;
         }

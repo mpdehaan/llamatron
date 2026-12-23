@@ -823,7 +823,7 @@ mod tests {
     use crate::launches::Playback;
     use crate::realtime::score::PlayableSong;
     use crate::realtime::timeline::{
-        fade_parts, TimelineEvent, CONTROL_CHANGE, FADE_COARSE, FADE_FINE, NOTE_ON,
+        gain_controls, ControlValue, TimelineEvent, CONTROL_CHANGE, FADE_COARSE, FADE_FINE, NOTE_ON,
     };
 
     /// G, and G major's notes on the way up from the G above middle C, as MIDI numbers.
@@ -1165,18 +1165,18 @@ mod tests {
                 .expect("the copy renders");
             let is_fade = |event: &&TimelineEvent| [FADE_COARSE, FADE_FINE].contains(&event.number);
             let events = score.clip_events(PREVIEW_SCENE, track);
-            let parts: Vec<i64> = events
+            let parts: Vec<ControlValue> = events
                 .iter()
                 .filter(|event| event.kind == CONTROL_CHANGE)
                 .filter(is_fade)
-                .map(|event| event.value)
+                .map(|event| ControlValue { number: event.number, value: event.value })
                 .collect();
             let coarse_and_fine = 2;
-            parts.chunks(coarse_and_fine).map(|pair| (pair[0], pair[1])).collect::<Vec<_>>()
+            parts.chunks(coarse_and_fine).map(|pair| [pair[0], pair[1]]).collect::<Vec<_>>()
         };
         let faded = gains_heard(Some(over));
-        let silence = fade_parts(0.0);
-        let full_gain = fade_parts(1.0);
+        let silence = gain_controls(0.0);
+        let full_gain = gain_controls(1.0);
         assert_eq!(faded.first(), Some(&silence), "the fade starts silent: {faded:?}");
         assert_eq!(faded.last(), Some(&full_gain), "the fade ends full: {faded:?}");
         assert_eq!(gains_heard(None), [full_gain], "no fade: full gain from the start");
