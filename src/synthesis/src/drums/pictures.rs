@@ -33,7 +33,7 @@ pub(crate) const HIT: PictureEntry = PictureEntry {
 pub(crate) const PLAN: PicturePlan = PicturePlan::Pictures(&[HIT]);
 
 /// The hit of a drum voice at its own pitch and at full velocity, its noise the same in every drawing.
-pub(crate) fn hit_of(voice: &impl HasSettings, inputs: &PictureInputs<'_>) -> HitSamples {
+fn hit_of(voice: &impl HasSettings, inputs: &PictureInputs<'_>) -> HitSamples {
     let knobs: Vec<f64> = voice.get(&KNOBS).into_iter().map(|knob| knob as f64).collect();
     render_hit(&DrumNote {
         machine: recipe_of(voice),

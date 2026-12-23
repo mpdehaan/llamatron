@@ -31,10 +31,12 @@ mod opening;
 pub mod own_editor_keys;
 pub mod page_lists;
 pub mod page_moves;
+mod part_pictures;
 pub mod pattern_edits;
 pub mod pattern_keys;
 pub mod pattern_mouse;
 pub mod picker;
+mod picture_worker;
 mod play_head;
 pub mod playing;
 mod prompts;
@@ -174,6 +176,7 @@ use crate::window::input::{
 };
 use crate::window::live_page::{perform_on_live, show_tab_round};
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
+use crate::window::part_pictures::{UiPartPictures, UiPicturesByPart};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// A step to the sidebar's region above, or below.
@@ -228,6 +231,7 @@ pub struct UiWindow {
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
     drawn_clip_pictures: UiClipPictures,
     clip_pictures_cache: UiDescriptionCache<(), BTreeMap<String, ClipPicture>>,
+    part_pictures: UiPartPictures,
     foot_buttons_cache: UiDescriptionCache<UiFootShown, Vec<UiBarButton>>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
@@ -278,6 +282,7 @@ impl UiWindow {
             arrangement_cache: UiDescriptionCache::default(),
             drawn_clip_pictures: UiClipPictures::default(),
             clip_pictures_cache: UiDescriptionCache::default(),
+            part_pictures: UiPartPictures::default(),
             foot_buttons_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
@@ -371,6 +376,7 @@ impl UiWindow {
         self.store_context();
         let (page, page_cursor) = self.described_page();
         let clip_pictures = self.changed_clip_pictures();
+        let part_pictures = self.changed_part_pictures();
         let sidebar = self.sidebar();
         let sidebar_cursor = self.sidebar_cursor(&sidebar);
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
@@ -392,6 +398,7 @@ impl UiWindow {
             path: changed(&mut described.path, path),
             page,
             clip_pictures,
+            part_pictures,
             page_cursor,
             legend: changed(&mut described.legend, legend),
             subwindow: changed(&mut described.subwindow, subwindow),
@@ -426,6 +433,21 @@ impl UiWindow {
         }
         let changed = now.iter().filter(|(name, picture)| is_new(name, picture));
         changed.map(|(name, picture)| (name.clone(), picture.clone())).collect()
+    }
+
+    /// The pictures of the parts of the instrument whose page is shown that are other than when last described; none on
+    /// any other page, where none is made.
+    fn changed_part_pictures(&mut self) -> UiPicturesByPart {
+        let document = &self.session.document;
+        let object = self.session.navigation.trail().top().address.page_object(document.scope());
+        let instrument = object.and_then(|object| object.instrument_key(document.scope()));
+        match instrument {
+            Some(name) => self.part_pictures.describe_changed(document, &name),
+            None => {
+                self.part_pictures.leave();
+                UiPicturesByPart::new()
+            }
+        }
     }
 
     /// The page as described, with what the window adds to it, built again only once the page laid out or what is

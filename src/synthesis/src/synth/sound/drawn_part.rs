@@ -5,13 +5,14 @@
 //! sound gives its pictures.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess};
 use llamatron_core::editing::setting::SettingId;
 
 use super::settings::DISCONNECT_FILTER;
 use super::{component_in, SynthSound, VOICE_PARTS};
+use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
-use crate::pictures::{HeadedPicture, PictureInputs, PicturePlan};
+use crate::pictures::{DrawnAt, HeadedPicture, PictureEntry, PictureInputs, PicturePlan};
 use crate::synth::oscillators::kit::pictures::VOICE_PLAN;
 use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
 
@@ -25,14 +26,6 @@ pub struct DrawnPart {
     sweep: f64,
 }
 
-/// What every picture of a sound is worked out at: the sample rate it plays at and the song's tempo, in quarter notes a
-/// minute.
-#[derive(Clone, Copy)]
-pub struct DrawnAt {
-    pub rate: f64,
-    pub tempo: f64,
-}
-
 impl DrawnPart {
     /// The component in a slot by its part's data, a filter's as Env 2 sweeps it at its highest; none for a slot with
     /// no registered component.
@@ -44,8 +37,10 @@ impl DrawnPart {
         Some(DrawnPart { component: component.name(), plan, settings, part, sweep: 1.0 })
     }
 
-    /// A voice of a kit by its data.
-    pub(super) fn from_kit_voice(part: Data) -> DrawnPart {
+    /// A voice of a kit by its data, as its object saves it, so that a value written out and the same one left to its
+    /// default are the same data.
+    pub(super) fn from_kit_voice(part: &Data) -> DrawnPart {
+        let part = KitVoiceSettings::from_data(part).to_data();
         let settings = shown_settings(SavedObjectAccess::of::<KitVoiceSettings>(), &part);
         DrawnPart { component: spec::KIT_VOICES, plan: VOICE_PLAN, settings, part, sweep: 0.0 }
     }
@@ -60,6 +55,21 @@ impl DrawnPart {
         self.plan
     }
 
+    /// The highest level that Env 2 sends to it, where it is the filter.
+    pub(super) fn sweep(&self) -> f64 {
+        self.sweep
+    }
+
+    /// Its data without the settings that do not move an entry of its pictures, of which the entry makes the same
+    /// pictures as of the whole.
+    pub(super) fn moving_data(&self, entry: &PictureEntry) -> Data {
+        let mut data = self.part.clone();
+        for setting in self.settings.iter().filter(|setting| !entry.moved_by.includes(**setting)) {
+            data.remove(setting.name());
+        }
+        data
+    }
+
     /// Whether a setting is one of the component's that moves any of its pictures.
     pub fn is_moved_by(&self, setting: SettingId) -> bool {
         let entries = self.plan.entries();
@@ -69,8 +79,7 @@ impl DrawnPart {
 
     /// What its pictures are worked out from.
     pub fn inputs(&self, at: DrawnAt) -> PictureInputs<'_> {
-        let DrawnAt { rate, tempo } = at;
-        PictureInputs { part: &self.part, rate, tempo, sweep: self.sweep }
+        PictureInputs::new(&self.part, at, self.sweep)
     }
 
     /// Its pictures; none for a part drawn as its values or not at all.
@@ -87,10 +96,13 @@ fn shown_settings(editor: SavedObjectAccess, part: &Data) -> Vec<SettingId> {
 }
 
 impl SynthSound {
-    /// One of the parts of its voices as it is drawn; none for a word that names no part.
+    /// One of the parts of its voices as it is drawn, its filter as its own Env 2 sweeps it; none for a word that names
+    /// no part.
     pub fn drawn_part(&self, part: &str) -> Option<DrawnPart> {
         let named = VOICE_PARTS.contains(&part).then(|| self.played_part(part))?;
-        Some(DrawnPart { sweep: self.filter_sweep(), ..DrawnPart::from_data(part, named)? })
+        let drawn = DrawnPart::from_data(part, named)?;
+        let sweep = if part == SoundWords::FILTER { self.filter_sweep() } else { drawn.sweep };
+        Some(DrawnPart { sweep, ..drawn })
     }
 
     /// An item of one of its lists of effects and modulators as it is drawn, by its number from 1; none for an empty
@@ -105,8 +117,8 @@ impl SynthSound {
         if self.part_type(spec::OSCILLATORS) != spec::KIT {
             return None;
         }
-        let part = Kit::of(&kit).voices_data().as_list()?.get(number.checked_sub(1)?)?.clone();
-        Some(DrawnPart::from_kit_voice(part))
+        let voices = Kit::of(&kit).voices_data();
+        Some(DrawnPart::from_kit_voice(voices.as_list()?.get(number.checked_sub(1)?)?))
     }
 
     /// Every part of it as it is drawn: its voices' parts, its kit's voices, its effects and its modulators.

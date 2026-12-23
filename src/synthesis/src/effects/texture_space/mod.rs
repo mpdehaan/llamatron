@@ -18,6 +18,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_strings::synths::MSG_SECONDS_SHOWN;
 use llamatron_strings::template::{named, TemplateValue};
 use llamatron_strings::text::fill;
 
@@ -105,7 +106,7 @@ fn decay_shown(value: i64) -> String {
         swell if swell < MIDDLE => {
             named(text::MSG_SWELL_SECONDS_SHOWN, &[(fill::NUMBER, seconds_of(-swell))])
         }
-        decay => named(text::MSG_DECAY_SECONDS_SHOWN, &[(fill::NUMBER, seconds_of(decay))]),
+        decay => named(MSG_SECONDS_SHOWN, &[(fill::NUMBER, seconds_of(decay))]),
     }
 }
 

@@ -13,6 +13,9 @@ use llamatron_drawing::drawn::{
     CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun,
     ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
 };
+use llamatron_drawing::part_picture::{
+    PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureMark,
+};
 use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
@@ -76,7 +79,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 112] = [
+const DECLARATIONS: [fn(&Config) -> String; 117] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -106,6 +109,11 @@ const DECLARATIONS: [fn(&Config) -> String; 112] = [
     ClipPicture::decl,
     PictureBox::decl,
     ClipPictureKind::decl,
+    PartPicture::decl,
+    PartPictureMark::decl,
+    PartCurve::decl,
+    PartCurveRole::decl,
+    PartCurveShape::decl,
     UiSubwindowDescription::decl,
     UiSubwindowStyle::decl,
     UiDropdownAnchor::decl,

@@ -43,6 +43,7 @@ mod lost_outputs;
 mod on_a_clock;
 mod page_walk;
 mod pages;
+mod part_pictures;
 mod path;
 mod picker_search;
 mod play_buttons;

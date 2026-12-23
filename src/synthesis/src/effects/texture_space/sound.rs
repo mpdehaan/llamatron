@@ -134,7 +134,7 @@ const TOP_HERTZ: f64 = 20_000.0;
 /// frequency's tail in its network, with nothing held.
 pub(super) fn tail_of(effect: &TextureSpaceEffect, inputs: &PictureInputs<'_>) -> Picture {
     let mut space = TextureSpace::compiled(effect, inputs.rate);
-    space.set_tempo(inputs.tempo);
+    space.set_tempo(inputs.tempo());
     let swells = space.swell.as_ref().map_or(0.0, Swell::seconds);
     let pre_delay = effect.get(&PRE_DELAY) as f64 / MILLISECONDS_A_SECOND as f64;
     let bounds = TailBounds { begins: pre_delay + swells, top_hertz: TOP_HERTZ };

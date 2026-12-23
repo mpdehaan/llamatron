@@ -36,9 +36,10 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
 
 fn echoes(inputs: &PictureInputs<'_>) -> Picture {
     let delay = MultiTap::compiled(&MultiTapEffect::from_data(inputs.part), inputs.rate);
-    let seconds = DRAWN_TRIPS * delay.longest_tap_seconds(inputs.tempo);
+    let tempo = inputs.tempo();
+    let seconds = DRAWN_TRIPS * delay.longest_tap_seconds(tempo);
     let sound = PictureCurve::bars(text::MSG_SOUND_ITSELF, vec![(0.0, 1.0)]);
-    let echoes = PictureCurve::bars(text::MSG_ECHOES, delay.echoes(inputs.tempo, seconds));
+    let echoes = PictureCurve::bars(text::MSG_ECHOES, delay.echoes(tempo, seconds));
     Picture::new(PictureAxis::time(seconds), PictureAxis::level(0.0, 1.0), vec![sound, echoes])
 }
 
@@ -68,7 +69,7 @@ mod tests {
         let inputs = PictureInputs::testing(&data);
         let picture = PLAN.entries()[0].pictures(&inputs).remove(0).picture;
         let mut delay = MultiTap::compiled(&MultiTapEffect::from_data(&data), inputs.rate);
-        delay.set_tempo(inputs.tempo);
+        delay.set_tempo(inputs.tempo());
         let (burst_seconds, edge_share) = (0.001, 4);
         let burst = (inputs.rate * burst_seconds) as usize;
         let edge = burst / edge_share;

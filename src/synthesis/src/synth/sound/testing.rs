@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
+use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
@@ -54,7 +54,8 @@ impl TriedComponent {
             })
         };
         let voices = Kit::of(&Data::Null).voices_data();
-        let voice = voices.as_list().and_then(<[Data]>::first).cloned();
+        let voice = voices.as_list().and_then(<[Data]>::first);
+        let voice = voice.map(|voice| KitVoiceSettings::from_data(voice).to_data());
         let kit_voice = TriedComponent {
             slot: spec::KIT_VOICES,
             name: spec::KIT_VOICES,
@@ -72,7 +73,7 @@ impl TriedComponent {
     /// It with some data of its own, as it is drawn.
     pub fn drawn(&self, part: Data) -> Option<DrawnPart> {
         match self.slot {
-            spec::KIT_VOICES => Some(DrawnPart::from_kit_voice(part)),
+            spec::KIT_VOICES => Some(DrawnPart::from_kit_voice(&part)),
             slot => DrawnPart::from_data(slot, part),
         }
     }
@@ -94,6 +95,10 @@ impl TriedComponent {
     pub fn stored(&self, part: &Data, tried: &TriedSetting, value: &PlainValue) -> Option<Data> {
         let stored = (self.editor?.store)(part, &Data::Null, tried.row, value).ok()?;
         let mut typed = stored;
+        if self.slot == spec::EFFECTS {
+            // An effect's block names it under a word of the block's own, in place of the effect's.
+            typed.remove(spec::TYPE);
+        }
         if self.slot != spec::KIT_VOICES {
             typed.set(type_word(self.slot), Data::text(self.name));
         }

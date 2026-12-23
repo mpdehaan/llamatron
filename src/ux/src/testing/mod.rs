@@ -15,6 +15,8 @@ mod tests;
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::thread::sleep;
+use std::time::Duration;
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
@@ -22,6 +24,7 @@ use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
 use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_DOWN};
+use llamatron_drawing::part_picture::PartPicture;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
@@ -62,6 +65,9 @@ use crate::window::UiWindow;
 
 /// What stands between the values of a field's line as it reads.
 const LINE_GAP: &str = "  ";
+/// The time between two frames of the screen, and the most of them that a wait for pictures takes.
+const FRAME: Duration = Duration::from_millis(16);
+const MOST_FRAMES: usize = 1_000;
 /// The most rows a move to a named row passes before it gives up.
 const MOST_ROWS: usize = 200;
 
@@ -103,6 +109,7 @@ pub struct UiDescriptionReader {
     scroll: Option<UiScroll>,
     clip_pictures: BTreeMap<String, ClipPicture>,
     brought_pictures: Vec<String>,
+    part_pictures: BTreeMap<String, Vec<PartPicture>>,
 }
 
 impl UiDescriptionReader {
@@ -126,6 +133,7 @@ impl UiDescriptionReader {
             scroll: None,
             clip_pictures: BTreeMap::new(),
             brought_pictures: Vec::new(),
+            part_pictures: BTreeMap::new(),
         };
         reader.read();
         reader
@@ -151,6 +159,7 @@ impl UiDescriptionReader {
         self.scroll = described.scroll;
         self.brought_pictures = described.clip_pictures.keys().cloned().collect();
         self.clip_pictures.extend(described.clip_pictures);
+        self.part_pictures.extend(described.part_pictures);
     }
 
     /// The picture Arrange's clips show of a pattern, as last brought.
@@ -161,6 +170,27 @@ impl UiDescriptionReader {
     /// The patterns whose pictures the last description alone brought.
     pub fn brought_pictures(&self) -> &[String] {
         &self.brought_pictures
+    }
+
+    /// The pictures of the parts of the instrument shown, by the parts' keys, as last brought.
+    pub fn part_pictures(&self) -> &BTreeMap<String, Vec<PartPicture>> {
+        &self.part_pictures
+    }
+
+    /// Frames of the screen, as the page asks for them, until nothing on the page moves and no picture is still to
+    /// arrive, and what it then shows read; false where that takes too long.
+    pub fn wait_for_pictures(&mut self) -> bool {
+        for _ in 0..MOST_FRAMES {
+            let report = self.window.frame();
+            if report.is_page_changed {
+                self.read();
+            }
+            if !report.is_moving {
+                return true;
+            }
+            sleep(FRAME);
+        }
+        false
     }
 
     /// The way the page is told to scroll by the last description, where it is told to.

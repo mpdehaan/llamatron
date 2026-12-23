@@ -11,6 +11,7 @@ pub(crate) mod text;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_strings::synths::MSG_SECONDS_SHOWN;
 use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::SnailModulator;
@@ -36,7 +37,7 @@ pub(crate) static SLOW: Setting<WholeKind> =
 pub(crate) static SLOWER: Setting<WholeKind> =
     declared::signed_percent(spec::SLOWER, text::MSG_SLOWER).short(text::MSG_SHORT_SLOWER);
 pub(crate) static SLOW_SPEED: Setting<WholeKind> =
-    declared::bounded(spec::SLOW_SPEED, text::MSG_SLOW_SPEED, SLOW_SECONDS, text::MSG_SECONDS)
+    declared::bounded(spec::SLOW_SPEED, text::MSG_SLOW_SPEED, SLOW_SECONDS, MSG_SECONDS_SHOWN)
         .defaulting_to(STARTING_SLOW_SECONDS)
         .short(text::MSG_SHORT_SLOW_SPEED);
 pub(crate) static SLOWER_SPEED: Setting<WholeKind> = declared::bounded(

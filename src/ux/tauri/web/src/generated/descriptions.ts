@@ -17,6 +17,10 @@ sidebar_cursor: UiSidebarCursor | null, path: UiPathDescription | null, page: Ui
  */
 clip_pictures: { [key in string]: ClipPicture }, 
 /**
+ * The pictures of the parts of the instrument shown that the page has not been given, by the parts' keys.
+ */
+part_pictures: { [key in string]: Array<PartPicture> }, 
+/**
  * The page's cursor where it alone moved, the page left out.
  */
 page_cursor: UiPageCursor | null, legend: UiLegendDescription | null, subwindow: UiSubwindowDescription | null, status: StatusMessage | null, system_items_taken: Array<Command>, 
@@ -81,6 +85,13 @@ export type ClipPicture = { kind: ClipPictureKind, steps: number, rows: number, 
 export type PictureBox = [left: number, top: number, width: number, height: number];
 export type ClipPictureKind = "Notes" | "Strikes";
 export const ClipPictureKindValues = { Notes: "Notes", Strikes: "Strikes", } as const;
+export type PartPicture = { heading: string, base: number, marks: Array<PartPictureMark>, curves: Array<PartCurve>, };
+export type PartPictureMark = { across: number, text: string, };
+export type PartCurve = { role: PartCurveRole, shape: PartCurveShape, points: Array<[number, number]>, };
+export type PartCurveRole = "Own" | "Compared";
+export const PartCurveRoleValues = { Own: "Own", Compared: "Compared", } as const;
+export type PartCurveShape = "Line" | "FilledToFoot" | "FilledToBase" | "Bars" | "Marks";
+export const PartCurveShapeValues = { Line: "Line", FilledToFoot: "FilledToFoot", FilledToBase: "FilledToBase", Bars: "Bars", Marks: "Marks", } as const;
 export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, leaving_closes: Command | null, title?: string, foot?: UiDropdownFoot, };
 export const UiSubwindowDescriptionStates = { Closed: "Closed", Open: "Open", Dropdown: "Dropdown", } as const;
 export type UiSubwindowStyle = "Plain" | "Wide";
@@ -179,7 +190,7 @@ export type UiClipSummary = { name: string, more_patterns: string, marks: string
 export type UiLightId = number;
 export type UiLightState = "Playing" | "Looping" | "QueuedToStart" | "QueuedToStop" | "Stopped" | "Muted" | "Soloed";
 export const UiLightStateValues = { Playing: "Playing", Looping: "Looping", QueuedToStart: "QueuedToStart", QueuedToStop: "QueuedToStop", Stopped: "Stopped", Muted: "Muted", Soloed: "Soloed", } as const;
-export type UiLightReport = { clock_text: string, lights: Array<UiLightReading>, scene_times: Array<UiSceneTime>, is_moving: boolean, play_head: number | null, overview_play_head: number | null, is_page_scrolled: boolean, };
+export type UiLightReport = { clock_text: string, lights: Array<UiLightReading>, scene_times: Array<UiSceneTime>, is_moving: boolean, play_head: number | null, overview_play_head: number | null, is_page_changed: boolean, };
 export type UiLightReading = { light: UiLightId, state: UiLightState, play_head: number | null, };
 export type UiSceneTime = { light: UiLightId, time_text: string, };
 export type UiTargetId = number;

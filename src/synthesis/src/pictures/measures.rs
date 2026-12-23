@@ -109,23 +109,20 @@ pub(crate) fn wave_curve(label: &'static str, samples: &[f64], rate: f64) -> Pic
     PictureCurve::line(label, points.collect())
 }
 
-/// The picture of a long sound's outline, to its end.
+/// The picture of a long sound's outline, to its end: the highest and the lowest sample of each of CURVE_POINTS
+/// columns.
 pub(crate) fn outline_picture(samples: &[f64], rate: f64) -> Picture {
     let highest = samples.iter().map(|sample| sample.abs()).fold(1.0, f64::max);
-    let across = PictureAxis::time(samples.len() as f64 / rate);
-    Picture::new(across, PictureAxis::wave(highest), outline_curves(samples, rate, CURVE_POINTS))
-}
-
-/// The outline of a long sound: the highest and the lowest sample of each of a number of columns.
-pub(crate) fn outline_curves(samples: &[f64], rate: f64, count: usize) -> Vec<PictureCurve> {
-    let ends: Vec<(f64, [usize; POINTS_A_COLUMN])> = columns(samples.len(), count)
+    let ends: Vec<(f64, [usize; POINTS_A_COLUMN])> = columns(samples.len(), CURVE_POINTS)
         .map(|column| (column.start as f64 / rate, extremes(samples, column)))
         .collect();
     let edge = |label: &'static str, which: usize| {
         let points = ends.iter().map(|(time, places)| (*time, samples[places[which]]));
         PictureCurve::line(label, points.collect())
     };
-    vec![edge(text::MSG_HIGHEST, HIGHEST), edge(text::MSG_LOWEST, LOWEST)]
+    let curves = vec![edge(text::MSG_HIGHEST, HIGHEST), edge(text::MSG_LOWEST, LOWEST)];
+    let across = PictureAxis::time(samples.len() as f64 / rate);
+    Picture::new(across, PictureAxis::wave(highest), curves)
 }
 
 /// The ranges of samples of a number of even columns, each with at least one sample, fewer columns where there are

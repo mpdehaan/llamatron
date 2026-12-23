@@ -31,7 +31,6 @@ pub(crate) const MSG_INTERVAL_SHOWN: &str = "Interval";
 pub(crate) const MSG_HOLD_SHOWN: &str = "Hold";
 pub(crate) const MSG_KILL_SHOWN: &str = "Kill";
 /// A Decay as its picker shows it: a decay's seconds, a swell's seconds or division of the beat, and the middle.
-pub(crate) const MSG_DECAY_SECONDS_SHOWN: &str = "{number} s";
 pub(crate) const MSG_SWELL_SECONDS_SHOWN: &str = "swell {number} s";
 pub(crate) const MSG_SWELL_DIVISION_SHOWN: &str = "swell {name}";
 pub(crate) const MSG_DECAY_MIDDLE_SHOWN: &str = "middle";

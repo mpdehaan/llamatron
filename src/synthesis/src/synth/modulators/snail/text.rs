@@ -13,7 +13,6 @@ pub(crate) const MSG_SLOWER_SPEED: &str = "LFO {number} slower speed";
 pub(crate) const MSG_SHORT_SLOWER_SPEED: &str = "Slower speed";
 pub(crate) const MSG_SLOWEST_SPEED: &str = "LFO {number} slowest speed";
 pub(crate) const MSG_SHORT_SLOWEST_SPEED: &str = "Slowest speed";
-pub(crate) const MSG_SECONDS: &str = "{number} s";
 pub(crate) const MSG_TENTH_MINUTES: &str = "{number:.1f} min";
 pub(crate) const MSG_MINUTES: &str = "{number} min";
 /// What the Snail offers the Mod Matrix, after its slot's name: its outputs and its weightings.

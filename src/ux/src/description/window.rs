@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_drawing::clip_picture::ClipPicture;
+use llamatron_drawing::part_picture::PartPicture;
 use llamatron_model::commands::command::Command;
 use llamatron_session::status::StatusMessage;
 use serde::Serialize;
@@ -46,8 +47,8 @@ impl UiScroll {
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
 /// window turns on, and the description after PgUp or PgDn alone the way what is shown scrolls. The drag under way
-/// comes whole every time. The pictures of the patterns Arrange's clips show come once each, and again only as each
-/// changes.
+/// comes whole every time. The pictures of the patterns Arrange's clips show and of the parts of the
+/// instrument shown come once each, and again only as each changes.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiWindowDescription {
     /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
@@ -61,6 +62,8 @@ pub struct UiWindowDescription {
     pub page: Option<UiPageDescription>,
     /// The pictures Arrange's clips name that the page has not been given, by their patterns' names.
     pub clip_pictures: BTreeMap<String, ClipPicture>,
+    /// The pictures of the parts of the instrument shown that the page has not been given, by the parts' keys.
+    pub part_pictures: BTreeMap<String, Vec<PartPicture>>,
     /// The page's cursor where it alone moved, the page left out.
     pub page_cursor: Option<UiPageCursor>,
     pub legend: Option<UiLegendDescription>,

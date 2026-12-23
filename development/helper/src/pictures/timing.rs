@@ -13,9 +13,9 @@ use llamatron_document::Document;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_synthesis::pictures::PointsSource;
+use llamatron_synthesis::pictures::{DrawnAt, PointsSource};
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::sound::drawn_part::{DrawnAt, DrawnPart};
+use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use super::{drawn_at, RATE};

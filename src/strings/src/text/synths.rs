@@ -90,6 +90,11 @@ pub const MSG_TENTH_MILLISECONDS_SHOWN: &str = "{number:.1f} ms";
 pub const MSG_TENTH_SECONDS_SHOWN: &str = "{number:.1f} s";
 pub const MSG_NUMBER_SHOWN: &str = "{number}";
 pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
+pub const MSG_SECONDS_SHOWN: &str = "{number} s";
+/// The marks along the foot of a picture over frequency.
+pub const MSG_HUNDRED_HERTZ_MARK: &str = "100";
+pub const MSG_THOUSAND_HERTZ_MARK: &str = "1k";
+pub const MSG_TEN_KILOHERTZ_MARK: &str = "10k";
 pub const MSG_TENTH_CENTS_SHOWN: &str = "{number:+.1f} c";
 pub const MSG_SID_RATE_SHOWN: &str = "{number} ({milliseconds} ms)";
 pub const MSG_HERTZ_SHOWN: &str = "{number} Hz";

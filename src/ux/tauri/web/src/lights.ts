@@ -8,7 +8,8 @@
 // pattern's to the dot across its drawing; on Arrange, by the share of a scene or a clip its light's reading says has
 // played, the line across a scene's header, the line across a clip once a pass, and a clip's box a pass, written once
 // a pass; and it writes the time in each scene's header, once a second while the scene plays. Where the
-// report says the drawing scrolled to follow the play head, it asks for the description again first.
+// report says that what the page shows changed, as where its drawing scrolled to follow the play head or a picture
+// arrived, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
 import { CLOCK, SCENE_TIME } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
@@ -29,6 +30,8 @@ import {
 const LIGHT_ATTRIBUTE = 'data-light';
 
 let isRunning = false;
+/** Whether the loop was asked for since its last report, which may be of before what was asked, so that it goes on. */
+let isAskedAgain = false;
 /** Whether what was drawn since the table was made may have drawn the lights again. */
 let isTableOld = true;
 /** A part of a box on Arrange that shows how much of it has played: its element, the passes it plays, and whether it
@@ -159,7 +162,7 @@ function show(report: UiLightReport): void {
 /** Shows the lights as Rust reports them now; whether anything goes on moving. */
 async function showLights(): Promise<boolean> {
   const report = await lights();
-  if (report.is_page_scrolled) {
+  if (report.is_page_changed) {
     await describeAgain();
   }
   show(report);
@@ -169,7 +172,9 @@ async function showLights(): Promise<boolean> {
 /** One frame of the loop, which ends where nothing moves and where a call to Rust fails, the next description
  * starting it again. */
 async function frame(): Promise<void> {
-  isRunning = await showLights().catch(() => false);
+  isAskedAgain = false;
+  const isMoving = await showLights().catch(() => false);
+  isRunning = isMoving || isAskedAgain;
   if (isRunning) {
     requestAnimationFrame(() => {
       void frame();
@@ -184,6 +189,7 @@ export function watchLights(): void {
     findLights();
   }
   if (isRunning) {
+    isAskedAgain = true;
     return;
   }
   isRunning = true;

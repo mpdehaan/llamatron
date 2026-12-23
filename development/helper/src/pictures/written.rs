@@ -25,9 +25,9 @@ use llamatron_model::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::{spec, tabs};
 use llamatron_synthesis::instrument_spec::{MIXER, PAN, WAY_OUT_PICTURE_PLAN};
-use llamatron_synthesis::pictures::{HeadedPicture, PictureAxis, PicturePlan};
+use llamatron_synthesis::pictures::{DrawnAt, HeadedPicture, PictureAxis, PicturePlan};
 use llamatron_synthesis::synth::matrix;
-use llamatron_synthesis::synth::sound::drawn_part::{DrawnAt, DrawnPart};
+use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
 use llamatron_synthesis::synth::sound::settings::VOLUME;
 use llamatron_synthesis::synth::sound::{SynthSound, ENVELOPE_PARTS};
 
@@ -370,7 +370,7 @@ fn picture_data(headed: &HeadedPicture) -> Data {
     let point = |(across, up): &(f64, f64)| Data::List(vec![number(*across), number(*up)]);
     let curves = picture.curves.iter().map(|curve| {
         Data::map_of(vec![
-            (keys::LABEL, Data::text(&curve.label)),
+            (keys::LABEL, Data::text(curve.label)),
             (keys::DRAWN_AS, Data::text(curve.marks.word())),
             (
                 keys::POINTS,

@@ -12,6 +12,8 @@ pub mod drawn;
 pub mod geometry;
 pub mod keyboard;
 pub mod map;
+pub mod part_picture;
+pub mod part_picture_request;
 pub mod pattern;
 pub mod pattern_grid;
 pub mod roll_grid;

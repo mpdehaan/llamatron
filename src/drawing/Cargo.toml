@@ -18,6 +18,7 @@ llamatron-math = { path = "../math" }
 llamatron-model = { path = "../model" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-strings = { path = "../strings" }
+llamatron-synthesis = { path = "../synthesis" }
 serde = { version = "1", features = ["derive"] }
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
 unicode-width = "0.2"

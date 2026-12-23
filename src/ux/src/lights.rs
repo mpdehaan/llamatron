@@ -49,8 +49,8 @@ impl UiLightState {
 
 /// The clock's text, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
 /// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
-/// small where that one's is, and whether the drawing scrolled to follow the play head, so that the page asks for its
-/// description again.
+/// small where that one's is, and whether what the page shows changed with no input, as where the drawing scrolled to
+/// follow the play head or a picture arrived, so that the page asks for its description again.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -60,7 +60,7 @@ pub struct UiLightReport {
     pub is_moving: bool,
     pub play_head: Option<f64>,
     pub overview_play_head: Option<f64>,
-    pub is_page_scrolled: bool,
+    pub is_page_changed: bool,
 }
 
 /// The pattern a page shows, where it shows one, and where the play head can be in its drawing and in the whole pattern
@@ -147,7 +147,7 @@ impl UiLightReport {
             is_moving,
             play_head,
             overview_play_head,
-            is_page_scrolled: false,
+            is_page_changed: false,
         }
     }
 }

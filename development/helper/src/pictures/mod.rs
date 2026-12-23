@@ -23,9 +23,9 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
+use llamatron_synthesis::pictures::DrawnAt;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::presets::SoundPreset;
-use llamatron_synthesis::synth::sound::drawn_part::DrawnAt;
 
 pub(crate) use self::timing::show_picture_times;
 use self::written::instrument_data;

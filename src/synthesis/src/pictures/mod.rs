@@ -11,7 +11,7 @@ pub(crate) mod measures;
 pub(crate) mod responses;
 pub mod text;
 
-use std::borrow::Cow;
+use std::cell::Cell;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::Growth;
@@ -122,22 +122,48 @@ impl MovedBy {
     }
 }
 
-/// What a picture is worked out from: the component's data, the sample rate it would play at, the song's tempo in
-/// quarter notes a minute, and the highest level that Env 2 sends to the filter, none where nothing sweeps it.
+/// What every picture of a sound is worked out at: the sample rate it plays at and the song's tempo, in quarter notes a
+/// minute.
 #[derive(Clone, Copy)]
+pub struct DrawnAt {
+    pub rate: f64,
+    pub tempo: f64,
+}
+
+/// What a picture is worked out from: the component's data, the sample rate it would play at, the song's tempo, with
+/// whether the picture asked for it, and the highest level that Env 2 sends to the filter, none where nothing sweeps it.
 pub struct PictureInputs<'a> {
     pub part: &'a Data,
     pub rate: f64,
-    pub tempo: f64,
     pub sweep: f64,
+    tempo: f64,
+    is_tempo_read: Cell<bool>,
+}
+
+impl PictureInputs<'_> {
+    pub(crate) fn new(part: &Data, at: DrawnAt, sweep: f64) -> PictureInputs<'_> {
+        let DrawnAt { rate, tempo } = at;
+        PictureInputs { part, rate, sweep, tempo, is_tempo_read: Cell::new(false) }
+    }
+
+    /// The song's tempo, in quarter notes a minute, of which the picture is then made.
+    pub(crate) fn tempo(&self) -> f64 {
+        self.is_tempo_read.set(true);
+        self.tempo
+    }
+
+    /// Whether a picture worked out from these asked for the tempo.
+    pub(crate) fn is_tempo_read(&self) -> bool {
+        self.is_tempo_read.get()
+    }
 }
 
 #[cfg(test)]
 impl PictureInputs<'_> {
     /// What the tests draw a component's data from: the tests' rate, a new song's tempo and Env 2 at its highest.
     pub(crate) fn testing(part: &Data) -> PictureInputs<'_> {
-        let (rate, tempo) = (crate::dsp::testing::RATE, crate::dsp::FIRST_TEMPO);
-        PictureInputs { part, rate, tempo, sweep: 1.0 }
+        let at = DrawnAt { rate: crate::dsp::testing::RATE, tempo: crate::dsp::FIRST_TEMPO };
+        PictureInputs::new(part, at, 1.0)
     }
 }
 
@@ -192,7 +218,7 @@ impl AxisUnit {
 /// each a place across and a place up.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureCurve {
-    pub label: Cow<'static, str>,
+    pub label: &'static str,
     pub marks: CurveMarks,
     pub points: Vec<(f64, f64)>,
 }
@@ -285,6 +311,15 @@ impl PictureAxis {
         })
     }
 
+    /// How far along the axis a value on it is, from 0 at its low end to 1 at its high.
+    pub fn share(&self, value: f64) -> f64 {
+        let PictureAxis { low, high, growth, .. } = *self;
+        match growth {
+            Growth::Even => (value - low) / (high - low),
+            Growth::Logarithmic => (value / low).ln() / (high / low).ln(),
+        }
+    }
+
     /// Whether a value is on the axis.
     pub fn contains(&self, value: f64) -> bool {
         (self.low..=self.high).contains(&value)
@@ -306,12 +341,7 @@ impl Picture {
 impl PictureCurve {
     /// A line through some points.
     pub(crate) fn line(label: &'static str, points: Vec<(f64, f64)>) -> PictureCurve {
-        PictureCurve { label: Cow::Borrowed(label), marks: CurveMarks::Line, points }
-    }
-
-    /// The curve under another name.
-    pub(crate) fn named(self, label: String) -> PictureCurve {
-        PictureCurve { label: Cow::Owned(label), ..self }
+        PictureCurve { label, marks: CurveMarks::Line, points }
     }
 
     /// A line through what a function gives at a number of places spread evenly on an axis.

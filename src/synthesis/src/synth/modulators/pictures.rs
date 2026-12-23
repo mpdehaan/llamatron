@@ -35,7 +35,7 @@ pub(crate) const fn cycles(moved_by: MovedBy) -> PictureEntry {
 fn lfo_picture(inputs: &PictureInputs<'_>) -> Picture {
     let modulator = LfoModulator::from_data(inputs.part);
     let lfo = modulator.compiled();
-    let cycles_a_second = lfo.cycles_a_second(inputs.tempo);
+    let cycles_a_second = lfo.cycles_a_second(inputs);
     let depth = if modulator.get(&ON) { 1.0 } else { 0.0 };
     let seconds = lfo.fade.clamp(DRAWN_CYCLES / cycles_a_second, MOST_CYCLES / cycles_a_second);
     let mut held = vec![0.0; HELD_VALUES];
@@ -50,11 +50,12 @@ fn lfo_picture(inputs: &PictureInputs<'_>) -> Picture {
 }
 
 impl CompiledLfo {
-    /// How many cycles it runs in a second at a tempo: its hertz free, or synced by its division of the beat. One that
-    /// follows the key is drawn at its Rate, as it has no speed of its own.
-    fn cycles_a_second(&self, tempo: f64) -> f64 {
+    /// How many cycles it runs in a second: its hertz free, or, synced, by its division of the beat at the tempo. One
+    /// that follows the key is drawn at its Rate, as it has no speed of its own.
+    fn cycles_a_second(&self, inputs: &PictureInputs<'_>) -> f64 {
         let one_second = 1.0;
-        self.quarters.map_or(self.hertz, |quarters| tempo_step(tempo, quarters, one_second))
+        let synced = |quarters| tempo_step(inputs.tempo(), quarters, one_second);
+        self.quarters.map_or(self.hertz, synced)
     }
 }
 

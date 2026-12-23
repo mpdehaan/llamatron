@@ -90,7 +90,7 @@ const CRATES: [(&str, Uses); 19] = [
     ),
     (
         DRAWING,
-        Uses::Crates(&[MODEL, MUSIC_THEORY, CORE, MATH, STRINGS]),
+        Uses::Crates(&[MODEL, SYNTHESIS, MUSIC_THEORY, CORE, MATH, STRINGS]),
     ),
     (
         DOCUMENT,
