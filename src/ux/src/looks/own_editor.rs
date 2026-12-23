@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page a setting is edited on of its own: in the group of the page its field stands on, the row it edits drawn
-//! as every front end draws it at the glass's width, the cursor in it; and the step and the gauge's level drawn under
-//! the pointer.
+//! A setting's own editor on a page: the row it edits drawn as every front end draws it at the glass's width, under a
+//! page's settings, or as a page of its own in the group of the page its field is on, the cursor in it; and the step
+//! and the gauge's level drawn under the pointer.
 
 use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
@@ -22,7 +22,7 @@ use crate::looks::pages::UiShownVisit;
 use crate::window::input::{UiGlassRoom, UiGridCell};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The target the editor's drawing stands for, the page's only one.
+/// The target of the drawing of an editor that is a page of its own, the page's only one.
 const DRAWING: UiTargetId = UiTargetId(UiTargetRange::Page.first());
 
 /// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the group of the
@@ -37,13 +37,24 @@ pub fn describe_own_editor(
     if !object.exists(document.scope()) {
         return None;
     }
-    let color = page_color(object);
-    let page = EditorPage { document, edited, place: shown.visit.editor_place };
-    let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
-    let mut described = drawn_page(color, UiDrawing::new(Some(DRAWING), drawing));
+    let row = edited_row(document, edited, shown, DRAWING)?;
+    let mut described = drawn_page(page_color(object), row);
     described.cursor = Some(DRAWING);
     described.artwork = body_artwork(object, &shown.visit.address);
     Some(described)
+}
+
+/// The row a setting is edited as, its cursor on the place its visit has, drawn in the room the glass has, under a
+/// target; none where the set has no such setting.
+pub fn edited_row(
+    document: &Document,
+    edited: &EditedSetting,
+    shown: &UiShownVisit,
+    target: UiTargetId,
+) -> Option<UiDrawing> {
+    let page = EditorPage { document, edited, place: shown.visit.editor_place };
+    let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
+    Some(UiDrawing::new(Some(target), drawing))
 }
 
 /// The picture of the object's page where the editor is that page's body, as a groove's cells are its page; none for
@@ -53,19 +64,18 @@ fn body_artwork(object: &PageObject, address: &PageAddress) -> Option<PageArtwor
     Page::of(object).artwork().filter(|_| is_page_body).cloned()
 }
 
-/// The place of an editor's row drawn at a character of a target, and the level of its gauge there; none off the
-/// row's cells or off its drawing.
+/// The place of an editor's row drawn at a character of its drawing, and the level of its gauge there; none off the
+/// row's cells.
 pub(crate) fn place_on_cell(
     page: &EditorPage<'_>,
     room: Option<UiGlassRoom>,
-    target: UiTargetId,
     cell: UiGridCell,
 ) -> Option<(StepPlace, Option<i64>)> {
     let (line, column) = (cell.line as usize, cell.column as usize);
     let found = with_drawing(page, room, |drawing| {
         Some((drawing.place_on_cell(line, column)?, drawing.level_on_line(line)))
     });
-    found.flatten().filter(|_| target == DRAWING)
+    found.flatten()
 }
 
 /// The level of an editor's gauge a drag stands at on a character, held to the gauge's top and bottom; none on a row

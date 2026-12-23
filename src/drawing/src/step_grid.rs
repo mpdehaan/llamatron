@@ -11,7 +11,7 @@ use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
     line_middle, row_lines, step_numbers_line, LabelKind, PatternGridWidths, RowLines,
-    RuledLineKind, StepColumns, StepSpan,
+    RuledLineKind, StepColumns, StepSpan, EDGE_WIDTH,
 };
 use crate::text::Text;
 use crate::vertical_gauge::bar_box;
@@ -209,8 +209,9 @@ impl StepGrid {
             .collect()
     }
 
-    /// The row and step of the cell drawn at a line of the grid, from its top, and a column, from its left: the row
-    /// counted among the grid's rows, from its first; none on a rule, a heading, a label or an edge.
+    /// The row and step of the cell drawn at a line of the grid, from its top, and a column, from its left, the line at a
+    /// step's left counted as the step's: the row counted among the grid's rows, from its first; none on a rule, a
+    /// heading or a label.
     pub fn cell_at(&self, line: usize, column: usize) -> Option<(usize, usize)> {
         let (row, (_, lines)) = self
             .rows()
@@ -234,10 +235,10 @@ impl StepGrid {
         })
     }
 
-    /// Whether a step's cell is drawn across a column.
+    /// Whether a step's cell, or the line at its left, is drawn across a column.
     fn is_cell_at(&self, step: usize, column: usize) -> bool {
         let left = self.widths.cell_column(self.first, step);
-        left.is_some_and(|left| (left..left + self.widths.cell).contains(&column))
+        left.is_some_and(|left| (left - EDGE_WIDTH..left + self.widths.cell).contains(&column))
     }
 
     fn part_lines(&self, part: &StepGridPart) -> Vec<Text> {

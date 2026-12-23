@@ -6,7 +6,6 @@
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 
 pub mod constants;
-#[cfg(test)]
 pub mod live_pages;
 #[cfg(test)]
 pub(crate) mod record;

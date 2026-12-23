@@ -5,31 +5,36 @@
 //! next tick, the song not rendered again; an edit of the music once the set has stayed unchanged for the settle.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use llamatron_document::testing::found::track_named;
+use llamatron_midi::NOTE_ON;
 use llamatron_model::addresses::SongRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::{scene, song};
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::timeline::{
-    CONTROL_CHANGE, FADE_COARSE, FADE_FINE, TEMPO_COARSE, TEMPO_FINE,
+    TimelineEvent, CONTROL_CHANGE, FADE_COARSE, FADE_FINE, TEMPO_COARSE, TEMPO_FINE,
 };
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::{synth_spec, SetGiven};
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::MSG_MUTE_LABEL;
 use llamatron_strings::messages::MSG_LIVE_EDIT_NOT_HEARD;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::testing::constants::TEST_TRACK;
-use crate::testing::{test_window, UiDescriptionReader};
-use crate::window::input::UiClickCount;
+use crate::testing::{key_stroke, test_window, window_of, UiDescriptionReader};
+use crate::window::input::{UiClickCount, UiUserInput};
 use crate::window::keyboard_keys_tests::{on_filter_gauge, step_up};
 use crate::window::tests::on_a_clock::{
-    edit, play_on, playing_on_clock, FIRST, FIRST_SCENE, SECOND,
+    edit, play_on, playing_on_clock, start_on_clock, FIRST, FIRST_SCENE, SECOND,
 };
 use crate::window::tests::{choose, settle, without_its_scales};
 use crate::window::UiWindow;
@@ -51,6 +56,12 @@ fn scores_made(reader: &UiDescriptionReader) -> usize {
 /// first is heard.
 const IN_THE_FIRST_BAR: usize = 10;
 const TO_THE_THIRD_BAR: usize = 25;
+/// An example whose song counts in by a draw, a note a bar; that draw, whose slots are 0, 1, 2 and 3; and clock steps
+/// from its first bar into its third.
+const DRAWS_SET: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/learning/28_draws.yml");
+const COUNTING_DRAW: &str = "DD";
+const TO_THE_THIRD_COUNT: usize = 40;
 /// The bars the first scene fades in over, from silence.
 const FADE_BARS: &str = "8";
 const SILENCE: &str = "0";
@@ -204,6 +215,39 @@ fn an_edit_that_cannot_be_heard_while_playing_says_the_plain_reason() {
     settle(&mut window);
     let said = named(MSG_LIVE_EDIT_NOT_HEARD, &[(fill::PROBLEM, reason.as_str().into())]);
     assert_eq!(window.session.status().text, said);
+}
+
+/// The pitches of the notes sent so far, in order.
+fn pitches_sent((window, clock): &(UiWindow, TestClock)) -> Vec<i64> {
+    let is_sent = |event: &&TimelineEvent| {
+        event.kind == i64::from(NOTE_ON) && event.seconds <= clock.seconds()
+    };
+    let transport = window.session.playback.transport();
+    transport.sent_events().iter().filter(is_sent).map(|event| event.number).collect()
+}
+
+/// A draw's third slot typed on its page while the song counts in, a note a bar, each raised by the draw's next slot,
+/// is heard in the third bar, the notes already played staying.
+#[test]
+fn a_slot_of_a_draw_typed_while_the_song_plays_is_heard_at_its_next_note() {
+    let start = || start_on_clock(window_of(Path::new(DRAWS_SET)));
+    let (mut plain, mut typed) = (start(), start());
+    play_on(&mut plain, IN_THE_FIRST_BAR);
+    play_on(&mut typed, IN_THE_FIRST_BAR);
+    let window = &mut typed.0;
+    let address = PageAddress::Item { mode: SidebarMode::Draws, name: COUNTING_DRAW.to_string() };
+    assert!(window.open(address), "the draw's page opens");
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::GridCell);
+    let (nine, raise, third) = ('9', 7, 2);
+    for key in [Key::Right, Key::Right, Key::Character(nine)] {
+        window.perform(UiUserInput::Key(key_stroke(key)));
+    }
+    settle(window);
+    play_on(&mut plain, TO_THE_THIRD_COUNT);
+    play_on(&mut typed, TO_THE_THIRD_COUNT);
+    let (plain, typed) = (pitches_sent(&plain), pitches_sent(&typed));
+    assert_eq!(typed[..third], plain[..third], "the first two notes: {typed:?}");
+    assert_eq!(typed[third], plain[third] + raise, "9 in place of 2 raises the third note by 7");
 }
 
 /// The track's Mute stepped while the song plays, an edit of the music, is not taken at the next tick but once the set

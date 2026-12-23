@@ -16,12 +16,10 @@ use crate::drawn::{Drawing, LineKind};
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text};
-use crate::pattern::scroll::{
-    scroll_top_pitch, visible_pitches, visible_step_count, PitchSpan, RollTop,
-};
+use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, PitchSpan, RollTop};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
-    CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLineKind, CELL_DOTS,
+    CellEdge, CellKind, LabelKind, PatternGridWidths, RollCell, RollRow, RuledLineKind, CELL_DOTS,
 };
 use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
@@ -88,8 +86,8 @@ impl<'a> PatternDrawing<'a> {
         let count = roll.pattern.step_count() as usize;
         let mut laid = *self;
         laid.cursor.step = self.cursor_step(count);
-        let steps_shown = visible_step_count(body.width, laid.label_width(&self.rows(), &roll));
-        laid.scroll.first_step = laid.shown_steps(count, steps_shown).0;
+        let widths = PatternGridWidths::with_label(laid.label_width(&self.rows(), &roll));
+        laid.scroll.first_step = laid.shown_steps(count, widths.steps_across(body.width)).0;
         let rows = roll.rows(self.fixed_rows);
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
         laid.cursor.pitch = Some(pitch);
@@ -169,7 +167,8 @@ impl<'a> PatternDrawing<'a> {
         let pitch = roll.cursor_pitch(self.cursor.pitch, &rows);
         let label_width = self.label_width(&self.rows(), &roll);
         let count = roll.pattern.step_count() as usize;
-        let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
+        let shown = PatternGridWidths::with_label(label_width).steps_across(width);
+        let (first, last) = self.shown_steps(count, shown);
         let span = pitch_span(&roll, (&rows, pitch), height);
         let pitches = visible_pitches(self.scroll.roll_top, &span);
         let beats = BeatSteps::of(roll.pattern, self.scope);

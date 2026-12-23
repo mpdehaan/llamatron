@@ -300,7 +300,10 @@ each stop (text inside its lines, nothing cut, the cursor visible). A rule that
 looked at nothing at every stop of the main path that shows pages at every size
 fails it, so that a renamed class cannot silence a rule. Four of the tours walk
 Arrange by the arrows on every set and demo, each taking every fourth set found
-in their folders, so that a set added later is walked too.
+in their folders, so that a set added later is walked too. Others open every
+page a set has, by the model's own list of pages, and press each place of it in
+its middle, at both window sizes; and change a value of every kind by keys and
+by the pointer, every setting edited as a row of cells in each of its cells.
 
 `llamatron-helper record-window FOLDER` records the application: each of
 those tests' lights and requests, and a picture of each look the tours

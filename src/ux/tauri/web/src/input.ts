@@ -38,7 +38,7 @@ import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
 
 /** The pointer's main button and the one that opens a menu, as the web engine numbers them. */
 const MAIN_BUTTON = 0;
-const SECONDARY_BUTTON = 2;
+export const SECONDARY_BUTTON = 2;
 const DOUBLE_CLICK = 2;
 
 function modifiers(event: KeyboardEvent | PointerEvent): UiModifiers {

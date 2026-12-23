@@ -43,10 +43,11 @@ use llamatron_synthesis::dsp::threads::{map_on_threads, thread_count};
 use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{TEST_SET, WIZARD_SEED};
-use crate::testing::live_pages::{live_addresses, new_song_address, with_every_generator};
+use crate::testing::live_pages::{live_addresses, with_every_generator};
 use crate::testing::{click_inputs, gauge_drag_inputs, held_stroke, key_stroke};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiUserInput};
 use crate::window::targets::{UiTargetId, UiTargetTable};
+use crate::window::tests::new_song_address;
 use crate::window::UiWindow;
 
 /// The keys this file presses, each by what it does here.

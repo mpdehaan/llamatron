@@ -6,7 +6,7 @@
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 
-use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_DOWN};
+use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
@@ -44,19 +44,27 @@ impl RollNoteBox {
         }
     }
 
-    /// The dots across a drag of the note's length starts from: a reach either side of its right edge.
-    fn drag_span(&self, reach: u32) -> std::ops::Range<u32> {
-        self.right.saturating_sub(reach)..self.right + reach
+    /// The dots across a drag of the note's length starts from: a reach either side of its right edge, inside the grid.
+    fn drag_span(&self, reach: DragReach) -> std::ops::Range<u32> {
+        self.right.saturating_sub(reach.dots)..(self.right + reach.dots).min(reach.grid_end)
     }
 
     /// The note's drag handle on a row drawn at a line: its drag area, the row's height.
-    fn handle(&self, line: u32, reach: u32) -> Primitive {
+    fn handle(&self, line: u32, reach: DragReach) -> Primitive {
         let span = self.drag_span(reach);
         let top = line * DOTS_DOWN;
         let area =
             DotArea { left: span.start, top, width: span.end - span.start, height: DOTS_DOWN };
         Primitive::Handle { area }
     }
+}
+
+/// The dots either side of a note's right edge that a drag of its length starts from, and the last dot of the grid's
+/// frame, which no drag area goes past, so that a grid as wide as its room is no wider with a note at its end.
+#[derive(Clone, Copy)]
+struct DragReach {
+    dots: u32,
+    grid_end: u32,
 }
 
 /// A line of the piano roll: a rule, drawn as a shape over a blank line; the step numbers; or a pitch's row.
@@ -130,9 +138,13 @@ impl RollGrid {
         Some(RollSpot { pitch: row.pitch, step, grip: RollGrip::Body })
     }
 
-    /// The dots either side of a note's right edge a drag of its length starts from: a quarter step (3288).
-    fn drag_reach(&self) -> u32 {
-        self.columns().step_dots() / QUARTERS_OF_A_STEP
+    /// How far a drag of a note's length reaches from its right edge: a quarter step (3288).
+    fn drag_reach(&self) -> DragReach {
+        let columns = self.columns();
+        DragReach {
+            dots: columns.step_dots() / QUARTERS_OF_A_STEP,
+            grid_end: (columns.right_column() as u32 + 1) * DOTS_ACROSS - 1,
+        }
     }
 
     /// Where the grid's steps stand across.
@@ -533,10 +545,26 @@ mod tests {
             .collect();
         assert_eq!(handles.len(), 1);
         let area = handles[0];
-        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach());
+        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach().dots);
         assert_eq!(reach, grid.columns().step_dots() / QUARTERS);
         assert_eq!((area.left, area.left + area.width), (edge - reach, edge + reach));
         assert_eq!(area.height, DOTS_DOWN, "the area down the note's row");
+    }
+
+    /// A grid is as wide with a note at the end of its last step on screen as without one.
+    #[test]
+    fn a_note_on_the_last_step_leaves_the_grid_as_wide_as_it_is() {
+        let mut grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
+        grid.last = AFTER_NOTE;
+        for part in &mut grid.parts {
+            if let RollPart::Pitch(row) = part {
+                row.steps.retain(|(step, ..)| *step < AFTER_NOTE);
+            }
+        }
+        let drawing = shapes_of(&grid);
+        assert!(drawing.primitives.iter().any(|shape| shape.role() == Role::DragHandle));
+        let widest = drawing.lines.iter().map(|line| line.chars().count()).max();
+        assert_eq!(widest, Some(grid.columns().right_column() + 1), "{:#?}", drawing.lines);
     }
 
     /// The pointer inside a note's drag area is on its last cell's right edge, either side of the edge; just outside
@@ -544,7 +572,7 @@ mod tests {
     #[test]
     fn a_point_inside_a_notes_drag_area_is_its_right_edge_and_outside_it_a_cells_body() {
         let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
-        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach());
+        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach().dots);
         let last = AFTER_NOTE - 1;
         let spot = |x: u32| grid.cell_at(PITCH_LINE, x).map(|spot| (spot.step, spot.grip));
         assert_eq!(spot(edge + reach - 1), Some((last, RollGrip::RightEdge)), "just past the edge");

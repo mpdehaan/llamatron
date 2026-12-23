@@ -5,9 +5,7 @@
 
 use std::ops::Range;
 
-use crate::pattern_grid::CELL_WIDTH;
 use crate::viewport::ScrollingList;
-use crate::LABEL_GAP;
 
 /// Where the piano roll's highest row on screen stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -29,11 +27,6 @@ pub struct PitchSpan<'a> {
     pub pitch: i64,
     pub room: usize,
     pub opening: Option<i64>,
-}
-
-/// How many steps fit across a width beside labels of a width.
-pub fn visible_step_count(width: usize, label_width: usize) -> usize {
-    (width.saturating_sub(label_width + LABEL_GAP) / (CELL_WIDTH + 1)).max(1)
 }
 
 /// The steps on screen of a count with room for a number of them, scrolled from the first shown before only as far as

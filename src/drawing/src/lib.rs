@@ -17,7 +17,6 @@ pub mod pattern_grid;
 pub mod roll_grid;
 pub mod row_grid;
 pub mod scale_keyboard;
-pub mod slot_strip;
 pub mod step_grid;
 pub mod step_row;
 pub mod style;
@@ -97,7 +96,6 @@ impl Styles {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Align {
     Left,
-    Right,
     Center,
 }
 
@@ -117,7 +115,6 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
     }
     let room = width - characters.len();
     match align {
-        Align::Right => format!("{}{text}", " ".repeat(room)),
         // Python's str.center puts the odd space on the right, unless the text's length is odd and the room odd too.
         Align::Center => {
             let left = room / 2 + (room & width & 1);

@@ -5,6 +5,7 @@
 //! a gauge.
 
 use llamatron_document::history::GestureStart;
+use llamatron_model::pages::own_editors::MINUS;
 
 use crate::navigation::focus::Focus;
 
@@ -48,6 +49,12 @@ impl TypedDigits {
     /// The digits typed so far.
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// Whether what is typed on the same place now is the number typed so far continued: a digit after it, or its sign
+    /// turned; not where a digit that does not fit begins another number.
+    pub fn is_continued_by(&self, text: &str) -> bool {
+        text.trim_start_matches(MINUS).starts_with(self.text.trim_start_matches(MINUS))
     }
 
     /// Where the gesture of typing them began.

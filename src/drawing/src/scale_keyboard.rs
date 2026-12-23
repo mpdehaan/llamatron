@@ -17,8 +17,8 @@ use crate::keyboard::{Keyboard, KeyboardView};
 use crate::text::Text;
 use crate::{Styles, INDENT};
 
-/// The lines under a scale's settings: its root, kind and notes, what uses it, a blank, and its keyboard.
-pub fn scale_remarks(setlist: &Setlist, name: &str) -> Vec<Text> {
+/// The lines under a scale's settings: its root, kind and notes, what uses it, a blank, and its keyboard across a width.
+pub fn scale_remarks(setlist: &Setlist, name: &str, width: usize) -> Vec<Text> {
     let (root, kind) = match setlist.named_scale(name) {
         Some(found) => (found.get(&ROOT), found.get(&KIND)),
         None => (String::new(), String::new()),
@@ -38,7 +38,7 @@ pub fn scale_remarks(setlist: &Setlist, name: &str) -> Vec<Text> {
         Text::default(),
     ];
     let keyboard = Keyboard { root, half_steps, chord: Vec::new() };
-    lines.extend(KeyboardView { rows: keyboard.plain_rows() }.lines());
+    lines.extend(KeyboardView { rows: keyboard.plain_rows(width) }.lines());
     lines
 }
 

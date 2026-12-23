@@ -51,7 +51,8 @@ button, plays the scale once on the way up.
 
 The keyboard under the settings shows three octaves, each starting at C. The
 notes of the scale are dark in the middle octave only. The root is in
-brackets, once, in the middle octave, such as `[G]`.
+brackets, once, in the middle octave, such as `[G]`. A window too narrow for
+three octaves shows the scale's own and the one above it.
 
 A scale with a flat root is spelled with flats.
 

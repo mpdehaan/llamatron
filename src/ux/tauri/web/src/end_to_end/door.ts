@@ -55,6 +55,7 @@ import {
   subwindow,
   topBarShown,
 } from './reading';
+import { clickDrawing, drawing, places } from './places';
 import { press } from './timing';
 import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
 
@@ -73,6 +74,9 @@ const STEP = {
   DragRowOver: 'DragRowOver',
   LetGo: 'LetGo',
   DragDrawing: 'DragDrawing',
+  ClickDrawing: 'ClickDrawing',
+  Drawing: 'Drawing',
+  Places: 'Places',
   ClickRowCell: 'ClickRowCell',
   Boxes: 'Boxes',
   Cursor: 'Cursor',
@@ -133,6 +137,9 @@ type DoorStep =
   | { step: typeof STEP.DragRowOver; from: string; onto: string }
   | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
+  | { step: typeof STEP.ClickDrawing; at: [number, number]; is_second: boolean }
+  | { step: typeof STEP.Drawing }
+  | { step: typeof STEP.Places }
   | { step: typeof STEP.PointOver; at: [number, number] }
   | { step: typeof STEP.ClickRowCell; label: string }
   | { step: typeof STEP.Boxes }
@@ -210,6 +217,8 @@ const POINTER_STEPS = [
   STEP.DragRowOver,
   STEP.LetGo,
   STEP.DragDrawing,
+  STEP.ClickDrawing,
+  STEP.Places,
   STEP.ClickRowCell,
   STEP.DoubleClick,
   STEP.ClickToggle,
@@ -250,6 +259,10 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return letGo();
     case STEP.DragDrawing:
       return dragDrawing(step.from, step.to);
+    case STEP.ClickDrawing:
+      return clickDrawing(step.at, step.is_second);
+    case STEP.Places:
+      return places();
     case STEP.ClickRowCell:
       return clickRowCell(step.label);
     case STEP.DoubleClick:
@@ -285,6 +298,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return pressAll(step.keys);
     case STEP.KeyUntilStopped:
       return pressUntilStopped(step.key);
+    case STEP.Drawing:
+      return drawing();
     case STEP.Boxes:
       return fieldBoxes();
     case STEP.Cursor:

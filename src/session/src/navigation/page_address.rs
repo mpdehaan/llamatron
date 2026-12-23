@@ -153,16 +153,20 @@ impl PageAddress {
         }
     }
 
-    /// The setting edited on the page where its body is that setting's own editor: the setting a field's ENTER opened,
-    /// or the one a groove's page edits; none for any other page.
+    /// The setting whose own editor is on the page: the setting a field's ENTER opened, a groove's cells, or a draw's
+    /// slots, under the draw's settings; none for any other page.
     pub fn edited_setting(&self) -> Option<EditedSetting> {
-        match self {
-            PageAddress::OwnEditor(edited) => Some(edited.clone()),
+        let object = match self {
+            PageAddress::OwnEditor(edited) => return Some(edited.clone()),
             PageAddress::Item { mode: SidebarMode::Grooves, name } => {
-                PageObject::Groove(GrooveRef { name: name.clone() }).own_editor()
+                PageObject::Groove(GrooveRef { name: name.clone() })
             }
-            _ => None,
-        }
+            PageAddress::Item { mode: SidebarMode::Draws, name } => {
+                PageObject::Draw(DrawRef { name: name.clone() })
+            }
+            _ => return None,
+        };
+        object.own_editor()
     }
 
     /// Whether the page is a pattern's.

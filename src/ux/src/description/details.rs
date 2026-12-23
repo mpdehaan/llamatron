@@ -24,7 +24,7 @@ use ts_rs::TS;
 use crate::description::button_bar::UiBarButton;
 use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading};
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
@@ -122,6 +122,12 @@ impl UiDetailsDescription {
         let drawn = grids.filter(|grid| is_only || grid.drawing.has_cursor());
         places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::GridCell))));
         places
+    }
+
+    /// The first target after that of every place on the page.
+    pub fn next_target(&self) -> UiTargetId {
+        let last = self.places().iter().map(|(target, _)| target.0).max();
+        UiTargetId(last.map_or(UiTargetRange::Page.first(), |last| last + 1))
     }
 
     /// The steps a pattern's drawing has on screen, from the first to before the last, as the first of its grids where

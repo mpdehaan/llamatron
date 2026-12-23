@@ -151,15 +151,19 @@ Its page's tabs, Genre, Form, Band, Composition and Apply, are pages of fields, 
 ## Own Editors
 
 A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets, an Accompaniment's bar and a
-Chords generator's progression, opened by `ENTER` on their fields, and a groove's page, its cells.
+Chords generator's progression, opened by `ENTER` on their fields, a groove's page, its cells, and the row of slots
+under a draw's settings, where Down from Conditions redraw and a click on a slot go.
 
 - Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
-- Switches: `Space` or `ENTER` flips · offsets: digits type a number, `[` and `]` step it, `Space` or `ENTER` switches
-  it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents it, `S` Cell length
-  (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen written whole)
-- A groove's cells: `[` and `]` step the amount, digits type it · `S` Cell length, after the longest the shortest ·
-  `Bksp` puts the cell length back · a factory groove takes no edit
+- Switches: `Space` or `ENTER` flips · offsets: digits type a number, `-` turns its sign, `[` and `]` step it, `Space`
+  or `ENTER` switches it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents
+  it, `S` Cell length (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen
+  written whole)
+- A draw's slots: as offsets, `Space` or `ENTER` switching a slot between empty and the number nearest 0 its Value Min
+  and Value Max allow, and Insert step putting in an empty one
+- A groove's cells: `[` and `]` step the amount, digits type it, `-` turns its sign · `S` Cell length, after the
+  longest the shortest · `Bksp` puts the cell length back · a factory groove takes no edit
 - A Chords generator's progression (`ENTER` on Chords): Up and Down move between its lines (Degree, `#/b`, Quality,
   Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·
   digits type a degree or an inversion (`0` none) · `Space` steps the accidental, inversion, quality, tensions or scale on · `ENTER` on Quality,

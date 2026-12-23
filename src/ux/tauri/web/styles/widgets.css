@@ -285,10 +285,19 @@
   --grid-line: var(--note-row-line);
 }
 
-/* A drawing of the row a setting is edited as, such as a groove's cells, in type as large as a setting's value. */
+/* A drawing of the row a setting is edited as, such as a groove's cells, in type as large as a setting's value, its
+   frame's left side whole, at the left edge of the boxes over it; as wide as the cells the glass has room for, it never
+   scrolls. Under a page's settings it is as far from them as one of them is tall, the drawing's own first line blank. */
 .character-grid.lines-EditedRow {
   --grid-size: var(--glass-size);
   --grid-line: var(--glass-line);
+
+  margin-left: calc(var(--hairline) / 2);
+  overflow: visible;
+}
+
+.tab-box > .tab-body + .character-grid.lines-EditedRow {
+  margin-top: var(--setting-line);
 }
 
 /* A drawing whose lines are chosen for the room takes the room under what is over it. */
@@ -611,19 +620,20 @@
   top: 0;
 }
 
-/* A row too narrow for the box it shows, as in the smallest window: smaller gaps, and the box as wide as the room, a
-   longer text on as many lines as it needs. */
+/* A row too narrow for the box it shows, as in the smallest window: smaller gaps, and the box as wide as the room, its
+   columns side by side sharing it, a longer text on as many lines as it needs. */
 [data-set-closer] > .column-run {
   flex: 1;
   min-width: 0;
   gap: calc(var(--glass-column-gap) / 2);
 }
 
-[data-set-closer] > :is(.column, .column-run) {
+[data-set-closer] > :is(.column, .column-run, .column-box) {
   --box-paddings: 2ch;
 }
 
 [data-set-closer] > .column,
+[data-set-closer] > .column-box > .column,
 [data-set-closer] > .column-run > .column:not(.items) {
   --label-value-gap: 1ch;
   flex: 0 1 auto;
@@ -656,6 +666,7 @@
 .column-box {
   display: flex;
   flex: none;
+  box-sizing: border-box;
   max-width: 100%;
 }
 

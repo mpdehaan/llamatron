@@ -138,19 +138,27 @@ pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Opt
 
 /// The area of the cursor's outline on a line of a grid, around the dots across from a left to a right and into the
 /// lines between cells beside them, as far as the drawing's left edge.
-fn outline_area((left, right): (u32, u32), line: u32) -> DotArea {
+fn outline_area(across: (u32, u32), line: u32) -> DotArea {
+    cell_area(across, (line * DOTS_DOWN, (line + 1) * DOTS_DOWN))
+}
+
+/// The area of a cell between the dots across from a left to a right and down from a top to a bottom, and into the lines
+/// between cells beside it, as far as the drawing's left edge.
+fn cell_area((left, right): (u32, u32), (top, bottom): (u32, u32)) -> DotArea {
     let outer_left = left.saturating_sub(HALF_EDGE_DOTS);
-    DotArea {
-        left: outer_left,
-        top: line * DOTS_DOWN,
-        width: right + HALF_EDGE_DOTS - outer_left,
-        height: DOTS_DOWN,
-    }
+    let width = right + HALF_EDGE_DOTS - outer_left;
+    DotArea { left: outer_left, top, width, height: bottom - top }
 }
 
 /// The cursor's outline on a line of a grid, around the dots across from a left to a right.
 pub fn outline(across: (u32, u32), line: u32) -> Primitive {
     Primitive::Box { area: outline_area(across, line), role: Role::Cursor }
+}
+
+/// The cursor's outline as a cell's own four sides, around the dots across from a left to a right and down from a top to
+/// a bottom.
+pub fn cell_outline(across: (u32, u32), down: (u32, u32)) -> Primitive {
+    Primitive::Box { area: cell_area(across, down), role: Role::Cursor }
 }
 
 /// The spans down from a dot to a dot that leave out each of some lines, given in order from the top.
@@ -192,25 +200,26 @@ pub fn frame((left, right): (usize, usize), (top, bottom): (u32, u32)) -> Primit
     Primitive::Box { area, role: Role::GridFrame }
 }
 
-/// A grid's frame from its rules on their lines and the columns of its bars, left to right: each rule across from the
-/// first bar to the last, and down from the top rule to the bottom one, the first and last bars as its sides and the
-/// rest as the lines between its cells.
-pub fn ruled_frame(rules: &[(u32, RuledLineKind)], bars: &[usize]) -> Vec<Primitive> {
+/// A grid's frame from its rules on their lines and the dots across its bars are at, left to right: each rule across
+/// from the first bar to the last, and down from the top rule to the bottom one, the first and last bars as its sides
+/// and the rest as the lines between its cells.
+pub fn ruled_frame(rules: &[(u32, RuledLineKind)], bars: &[u32]) -> Vec<Primitive> {
     let (Some(&left), Some(&right)) = (bars.first(), bars.last()) else { return Vec::new() };
     let across = rules.iter().map(|(line, kind)| {
         let y = line_middle(*line);
-        let (from, to) = (Dot { x: column_middle(left), y }, Dot { x: column_middle(right), y });
+        let (from, to) = (Dot { x: left, y }, Dot { x: right, y });
         Primitive::Line { from, to, role: kind.role() }
     });
     let mut primitives: Vec<Primitive> = across.collect();
     let top = rule_middle(rules, RuledLineKind::Top);
     let bottom = rule_middle(rules, RuledLineKind::Bottom);
     let (Some(top), Some(bottom)) = (top, bottom) else { return primitives };
-    let inner = bars[1..bars.len() - 1].iter().map(|column| (*column, Role::GridLine));
+    let inner = bars[1..bars.len() - 1].iter().map(|bar| (*bar, Role::GridLine));
     let sides = [(left, Role::GridFrame), (right, Role::GridFrame)];
-    let down = sides.into_iter().chain(inner).map(|(column, role)| {
-        let x = column_middle(column);
-        Primitive::Line { from: Dot { x, y: top }, to: Dot { x, y: bottom }, role }
+    let down = sides.into_iter().chain(inner).map(|(x, role)| Primitive::Line {
+        from: Dot { x, y: top },
+        to: Dot { x, y: bottom },
+        role,
     });
     primitives.extend(down);
     primitives

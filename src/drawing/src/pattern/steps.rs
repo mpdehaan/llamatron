@@ -17,7 +17,6 @@ use llamatron_strings::{fill, marks, named};
 use crate::drawn::Drawing;
 use crate::map::Map;
 use crate::pattern::header::{places_line, steps_shown_text};
-use crate::pattern::scroll::visible_step_count;
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{LabelKind, PatternGridWidths, RowLines, RuledLineKind, StepSpan};
 use crate::step_grid::{StepGrid, StepGridPart, GAUGE_RULE_LINES};
@@ -413,7 +412,8 @@ impl PatternDrawing<'_> {
         let roll = self.roll();
         let label_width = self.label_width(rows, &roll);
         let count = roll.pattern.step_count() as usize;
-        let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
+        let shown = PatternGridWidths::with_label(label_width).steps_across(width);
+        let (first, last) = self.shown_steps(count, shown);
         let (_, cursor) = rows.reachable_row(self.cursor.row);
         let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let beats = BeatSteps::of(roll.pattern, self.scope);

@@ -28,13 +28,15 @@ use crate::window::pattern_mouse::pointer_press;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The setting edited on the page on top, where its body is a setting's own editor.
+    /// The setting whose own editor the page's cursor is in: on a page that is the editor alone, always; on a page of
+    /// settings over a row, such as a draw's, where the cursor is on a step of the row.
     pub(crate) fn own_editor(&self) -> Option<EditedSetting> {
-        self.page_address().edited_setting()
+        let edited = self.page_address().edited_setting()?;
+        (self.page_cursor_place() == Some(Focus::GridCell)).then_some(edited)
     }
 
-    /// Whether the page is a setting's own editor whose setting is locked, such as a factory groove's cells, so that
-    /// none of its edits is offered.
+    /// Whether the cursor is in a setting's own editor whose setting is locked, such as a factory groove's cells, so
+    /// that none of its edits is offered.
     pub(crate) fn is_own_editor_locked(&self) -> bool {
         let Some(edited) = self.own_editor() else { return false };
         let row = edited.rows.row(self.session.document.scope(), edited.setting);
@@ -49,8 +51,8 @@ impl UiWindow {
         page.act(key, "").is_some()
     }
 
-    /// What a key does on a setting's own editor; false where the page on top is none, or where the key does nothing
-    /// there and goes on, as from a page's edge.
+    /// What a key does on a setting's own editor; false where the cursor is in none, or where the key does nothing
+    /// there and continues to the page, as from a page's edge.
     pub(crate) fn press_on_own_editor(&mut self, key: Key) -> bool {
         let Some(edited) = self.own_editor() else { return false };
         let visit = self.session.navigation.trail().top();
@@ -76,14 +78,17 @@ impl UiWindow {
     /// press does there done, a click on a gauge beginning what a drag along it continues; false for a press anywhere
     /// else.
     pub(crate) fn click_on_own_editor(&mut self, press: &UiPointerPress) -> bool {
-        let Some(edited) = self.own_editor() else { return false };
+        let Some(edited) = self.page_address().edited_setting() else { return false };
+        if self.page_place(press.target) != Some(Focus::GridCell) {
+            return false;
+        }
         let visit = self.session.navigation.trail().top();
         let page = EditorPage {
             document: &self.session.document,
             edited: &edited,
             place: visit.editor_place,
         };
-        let found = press.cell.and_then(|cell| place_on_cell(&page, self.room, press.target, cell));
+        let found = press.cell.and_then(|cell| place_on_cell(&page, self.room, cell));
         let Some((place, level)) = found else { return false };
         let pressed = page.press(place, level, pointer_press(press));
         let gesture = self.session.document.gesture_start();
@@ -186,7 +191,7 @@ impl UiWindow {
         let visit = self.session.navigation.trail_mut().top_mut();
         let before = visit.typed.take().filter(|typed| typed.text_on(&Focus::GridCell).is_some());
         if let Some(text) = typed {
-            let continues = before.filter(|before| text.len() > before.text().len());
+            let continues = before.filter(|before| before.is_continued_by(&text));
             let start = continues.map_or(now, |before| before.start());
             visit.typed = Some(TypedDigits::on(Focus::GridCell, text, start));
             self.session.document.continue_gesture(start);

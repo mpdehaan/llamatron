@@ -22,7 +22,7 @@ use crate::{fit_aligned, Align};
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_KEY_AFTER: [(i64, i64); 5] = [(0, 1), (2, 3), (5, 6), (7, 8), (9, 10)];
 const OCTAVES: usize = 2;
-/// The octaves a scale's page draws, and the scale's own among them by its place from 0.
+/// The octaves a scale's page draws where they fit, and the scale's own among them by its place from 0.
 const SCALE_OCTAVES: i64 = 3;
 const SCALE_OCTAVE: i64 = 1;
 const KEY_WIDTH: usize = 3;
@@ -156,9 +156,15 @@ impl Keyboard {
         KeySpan { lowest: 0, highest: KEY_COUNT - 1 }
     }
 
-    /// The scale's page's three octaves, each from C: an octave before and one after the scale's own.
-    fn scale_octaves() -> KeySpan {
-        KeySpan { lowest: 0, highest: SCALE_OCTAVES * HALF_STEPS_PER_OCTAVE - 1 }
+    /// The scale's page's octaves, each from C, whole across a width: an octave before and one after the scale's own;
+    /// where three do not fit the scale's own and the one after it, and where two do not its own alone.
+    fn scale_octaves(width: usize) -> KeySpan {
+        let octave_width = WHITE_KEYS.len() * KEY_STRIDE;
+        let fitting = ((width + KEY_GAP).saturating_sub(WHITE_ROW_INDENT) / octave_width) as i64;
+        let first = if fitting < SCALE_OCTAVES { SCALE_OCTAVE } else { 0 };
+        let count = fitting.clamp(1, SCALE_OCTAVES);
+        let lowest = first * HALF_STEPS_PER_OCTAVE;
+        KeySpan { lowest, highest: lowest + count * HALF_STEPS_PER_OCTAVE - 1 }
     }
 
     /// The scale's own octave, the middle of the three, whose keys alone are lit and whose root alone is named so.
@@ -251,10 +257,10 @@ impl Keyboard {
         characters.into_iter().collect::<String>().trim_end().to_string()
     }
 
-    /// The scale's three octaves, as a scale's page draws them, without the kinds' styles: only the middle octave's
-    /// keys of the scale lit, and its root alone named as the root.
-    pub fn plain_rows(&self) -> Vec<KeyRow> {
-        let (span, lit) = (Keyboard::scale_octaves(), Keyboard::scale_octave());
+    /// The scale's octaves across a width, as a scale's page draws them, without the kinds' styles: only the scale's own
+    /// octave's keys of the scale lit, and its root alone named as the root.
+    pub fn plain_rows(&self, width: usize) -> Vec<KeyRow> {
+        let (span, lit) = (Keyboard::scale_octaves(width), Keyboard::scale_octave());
         [self.black_row(span, lit), self.white_row(span, lit), self.names_row(span, lit)]
             .into_iter()
             .map(|line| vec![(line, None)])
@@ -391,7 +397,7 @@ mod tests {
     fn a_keyboard_is_three_lines() {
         let keyboard = c_major_with_triad();
         let lines = 3;
-        for rows in [keyboard.plain_rows(), keyboard.rows()] {
+        for rows in [keyboard.plain_rows(WIDE), keyboard.rows()] {
             let view = KeyboardView { rows };
             assert_eq!(view.lines().len(), lines);
         }
@@ -409,7 +415,7 @@ mod tests {
         let by_kind = styles(keyboard.rows());
         assert!(by_kind.contains(&role(Role::ChordKey)));
         assert!(by_kind.contains(&role(Role::ScaleKey)));
-        let plain = styles(keyboard.plain_rows());
+        let plain = styles(keyboard.plain_rows(WIDE));
         assert!(plain.iter().all(|style| *style == role(Role::Plain)));
     }
 
@@ -432,7 +438,7 @@ mod tests {
     /// A scale's page draws three octaves, each from C: an octave before and one after the scale's own.
     #[test]
     fn a_scales_keyboard_is_three_octaves_each_from_c() {
-        let rows = major_on(G).plain_rows();
+        let rows = major_on(G).plain_rows(WIDE);
         let whites = keys(&rows, WHITE_ROW);
         assert_eq!(whites.len(), WHITE_KEYS.len() * SCALE_OCTAVES as usize, "{whites:?}");
         let names = keys(&rows, NAMES_ROW);
@@ -447,7 +453,7 @@ mod tests {
     fn only_the_scales_own_octave_is_lit() {
         let octave = WHITE_KEYS.len();
         for root in [C, G] {
-            let rows = major_on(root).plain_rows();
+            let rows = major_on(root).plain_rows(WIDE);
             let whites = keys(&rows, WHITE_ROW);
             let lit =
                 |keys: &[String]| keys.iter().filter(|key| *key == marks::MSG_KEY_IN_SCALE).count();
@@ -457,7 +463,7 @@ mod tests {
             let shown = lit(&whites) + lit(&blacks);
             assert_eq!(shown, WHITE_KEYS.len(), "{root}: {whites:?} {blacks:?}");
         }
-        let blacks_of_g = keys(&major_on(G).plain_rows(), BLACK_ROW);
+        let blacks_of_g = keys(&major_on(G).plain_rows(WIDE), BLACK_ROW);
         let black_lit = blacks_of_g.iter().position(|key| key == marks::MSG_KEY_IN_SCALE);
         let f_sharp_of_the_middle_octave = BLACK_KEYS + F_SHARP_AMONG_BLACK_KEYS;
         assert_eq!(black_lit, Some(f_sharp_of_the_middle_octave), "{blacks_of_g:?}");
@@ -467,11 +473,29 @@ mod tests {
     #[test]
     fn the_root_is_named_once() {
         for root in [G, C_SHARP] {
-            let rows = major_on(root).plain_rows();
+            let rows = major_on(root).plain_rows(WIDE);
             let names = line(&rows, NAMES_ROW);
             let root_name =
                 named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, SHARP_NAMES[root].into())]);
             assert_eq!(names.matches(&root_name).count(), 1, "{names}");
+        }
+    }
+
+    /// A width three octaves fit in.
+    const WIDE: usize = 100;
+
+    /// The keyboard is whole in every width: as many octaves as fit, the scale's own, with its root, always among them.
+    #[test]
+    fn a_scales_keyboard_draws_the_whole_octaves_that_fit() {
+        let octave = WHITE_KEYS.len();
+        let widths_and_octaves = [(100, 3), (87, 3), (86, 2), (65, 2), (59, 2), (58, 1)];
+        for (width, octaves) in widths_and_octaves {
+            let rows = major_on(G).plain_rows(width);
+            assert_eq!(keys(&rows, WHITE_ROW).len(), octave * octaves, "{width}");
+            let widest = (0..rows.len()).map(|row| line(&rows, row).chars().count()).max();
+            assert!(widest <= Some(width), "{widest:?} in {width}");
+            let lit = keys(&rows, WHITE_ROW).iter().any(|key| key == marks::MSG_KEY_IN_SCALE);
+            assert!(lit, "the scale's own octave in {width}");
         }
     }
 

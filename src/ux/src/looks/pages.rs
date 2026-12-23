@@ -28,23 +28,25 @@ pub struct UiShownVisit {
     pub scroll: PatternScroll,
 }
 
-/// The page a visit shows as the open set shows it, of the one object its address names: a setting's own editor where
-/// that is the page's body, else the drawing of a sidebar's row where it has one, else the page on the tab it names,
-/// else its first, a row of its list picked up standing where it is carried; None on Arrange, the stress table, and a page of something the set does not hold.
+/// The page a visit shows as the open set shows it, of the one object its address names: the drawing of a sidebar's row
+/// where it has one, such as a draw's settings over its slots; else a setting's own editor where that is the page's
+/// body; else the page on the tab it names, else its first, a row of its list picked up drawn where the keys took it;
+/// none on Arrange, the stress table, and a page of something the set does not have.
 pub fn describe_live_page(
     document: &Document,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;
     let object = visit.address.page_object(document.scope())?;
-    if let Some(edited) = visit.address.edited_setting() {
+    let bespoke = bespoke_page(&visit.address);
+    if let (None, Some(edited)) = (&bespoke, visit.address.edited_setting()) {
         return describe_own_editor(document, &object, &edited, shown);
     }
     let mut page = object_page(&object, document, visit)?;
     if let Some(carried) = visit.carried_row {
         place_carried_row(&mut page.tabs, carried, visit.movable_items(document.scope()).first());
     }
-    match bespoke_page(&visit.address) {
+    match bespoke {
         Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
         None => describe_sourced_page(&page, visit.tab, document),
     }

@@ -60,8 +60,15 @@ const DRAG_START = 0.1;
 /** A double click's count of presses, which the second press's events carry. */
 const DOUBLE_CLICK = 2;
 
-export function pointer(type: string, element: EventTarget, clientX: number, clientY: number, detail = 1): void {
-  const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail };
+/** An event of the pointer at a point: the first press of a click by its main button, unless told otherwise. */
+export function pointer(
+  type: string,
+  element: EventTarget,
+  clientX: number,
+  clientY: number,
+  { detail = 1, button = 0 } = {},
+): void {
+  const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button, buttons: 1, detail };
   element.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
 }
 
@@ -70,8 +77,8 @@ export function pointer(type: string, element: EventTarget, clientX: number, cli
 function clickTimes(element: HTMLElement, count: number): void {
   const [x, y] = middle(element);
   for (let detail = 1; detail <= count; detail += 1) {
-    pointer('pointerdown', element, x, y, detail);
-    pointer('pointerup', element, x, y, detail);
+    pointer('pointerdown', element, x, y, { detail });
+    pointer('pointerup', element, x, y, { detail });
   }
 }
 
@@ -385,8 +392,8 @@ export async function open(text: string): Promise<object> {
     return { error: `nothing on the glass or in the sidebar is named ${text}` };
   }
   const [x, y] = middle(element);
-  pointer('pointerdown', element, x, y, DOUBLE_CLICK);
-  pointer('pointerup', element, x, y, DOUBLE_CLICK);
+  pointer('pointerdown', element, x, y, { detail: DOUBLE_CLICK });
+  pointer('pointerup', element, x, y, { detail: DOUBLE_CLICK });
   await lastAnswer;
   await painted();
   await settled();

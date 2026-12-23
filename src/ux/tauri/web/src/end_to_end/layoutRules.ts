@@ -1246,8 +1246,9 @@ function isOffItsPlace(placed: PlacedText, { box, across, down }: LayerCells): b
   return Math.abs(drawn.top + drawn.height * HALF - (box.top + (line + HALF) * down)) > 1 || Math.abs(offAcross) > 1;
 }
 
-/** The problems of a drawing's cursor outlines: a text on an outline's line inside its span across whose middle down is
- * not the outline's, such as a value the outline stands half a line below. */
+/** The problems of a drawing's cursor outlines: a text on an outline's line inside its span across whose whole line is
+ * not inside the outline, such as a value the outline is half a line below; an outline may reach past the line, to the
+ * rules over and under its cell. */
 function cursorOutlineProblems(layer: SVGSVGElement, placed: PlacedText[], { box, down }: LayerCells): string[] {
   const outlines = [...layer.querySelectorAll(`.${roleClass(RoleValues.Cursor)}`)].map((outline) =>
     outline.getBoundingClientRect(),
@@ -1258,8 +1259,11 @@ function cursorOutlineProblems(layer: SVGSVGElement, placed: PlacedText[], { box
       const middle = text.drawn.left + text.drawn.width * HALF;
       return text.line === line && middle > outline.left && middle < outline.right;
     };
-    const middleOf = (area: DOMRect) => area.top + area.height * HALF;
-    const outside = placed.filter(inSpan).filter((text) => Math.abs(middleOf(text.drawn) - middleOf(outline)) > 1);
+    const isOutside = ({ drawn }: PlacedText) => {
+      const middle = drawn.top + drawn.height * HALF;
+      return middle - down * HALF < outline.top - 1 || middle + down * HALF > outline.bottom + 1;
+    };
+    const outside = placed.filter(inSpan).filter(isOutside);
     return outside.map((text) => `30: the cursor's outline on a drawing's line ${line + 1} misses "${text.text}"`);
   });
 }

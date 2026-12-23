@@ -12,7 +12,7 @@ use llamatron_model::objects::generators::progression::ChordPart;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::own_editors::{
-    EditedSetting, HeldSteps, OwnEditor, StepPlace, StepRowEdit,
+    EditedSetting, HeldSteps, OwnEditor, StepPlace, StepRowEdit, MINUS,
 };
 use llamatron_model::pages::pattern_rows::edits::RowAct;
 
@@ -25,6 +25,8 @@ use crate::set_session::SetSession;
 /// Whether an editor's row is a drum's, whose keys put its notes: never, so that its keys are a switch row's or a
 /// number row's.
 const IS_DRUM: bool = false;
+/// The key that types the sign of a number below zero.
+const MINUS_KEY: Key = Key::Character(MINUS);
 /// The base a typed digit is read in.
 const DECIMAL: u32 = 10;
 
@@ -47,9 +49,10 @@ pub enum EditorAct {
 }
 
 /// An editor's row with its cursor on a place, its lines taking the keys and clicks a pattern's row of their kind
-/// takes: a switch row's; a number row's with Space and ENTER switching a step between blank and none; a number row's
-/// never blank, whose `Bksp` puts its cells' length back; a guitar's bar, a switch row's whose Space and ENTER accent a
-/// cell and whose `[` and `]` step its stroke; or a progression, each line its chord part's row of a pattern's.
+/// takes: a switch row's; a number row's with Space and ENTER switching a step between blank and none, such as a
+/// draw's slots; a number row's never blank, whose `Bksp` puts its cells' length back; a guitar's bar, a switch row's
+/// whose Space and ENTER accent a cell and whose `[` and `]` step its stroke; or a progression, each line its chord
+/// part's row of a pattern's.
 struct EditorCells<'a> {
     edited: &'a EditedSetting,
     editor: &'a OwnEditor,
@@ -84,20 +87,22 @@ impl EditorCells<'_> {
             (HeldSteps::Switches(_) | HeldSteps::Bar(_), Some(RowAct::Toggle)) => {
                 plain(StepRowEdit::Flip(place))
             }
-            (HeldSteps::Numbers(_), _) if matches!(key, Key::Space | Key::Enter) => {
+            (HeldSteps::Numbers(_) | HeldSteps::Slots(_), _)
+                if matches!(key, Key::Space | Key::Enter) =>
+            {
                 plain(StepRowEdit::Flip(place))
             }
             (_, Some(RowAct::Less)) => plain(StepRowEdit::Step(place, -1)),
             (_, Some(RowAct::More)) => plain(StepRowEdit::Step(place, 1)),
-            (HeldSteps::Numbers(_) | HeldSteps::Progression(_), Some(RowAct::Clear)) => {
-                plain(StepRowEdit::Set(place, None))
-            }
+            (
+                HeldSteps::Numbers(_) | HeldSteps::Slots(_) | HeldSteps::Progression(_),
+                Some(RowAct::Clear),
+            ) => plain(StepRowEdit::Set(place, None)),
             (HeldSteps::Amounts(_), Some(RowAct::Clear)) => plain(StepRowEdit::ClearCellLength),
-            (HeldSteps::Numbers(_) | HeldSteps::Amounts(_), Some(RowAct::Digit)) => {
-                let digit = key.character()?;
-                let number = self.held.number(place.step)?;
-                let (text, number) = self.editor.typed(number, typed, digit)?;
-                let edit = StepRowEdit::Set(place, Some(number));
+            _ if act == Some(RowAct::Digit) || key == MINUS_KEY => {
+                let typing = (typed, key.character()?);
+                let (text, number) = self.editor.typed(&self.held, place.step, typing)?;
+                let edit = StepRowEdit::Set(place, number);
                 Some(EditorAct::Edit { edit, typed: Some(text) })
             }
             _ => None,
@@ -108,7 +113,7 @@ impl EditorCells<'_> {
     fn kind(&self) -> RowKind {
         match self.held {
             HeldSteps::Switches(_) | HeldSteps::Bar(_) => RowKind::Toggle,
-            HeldSteps::Numbers(_) | HeldSteps::Amounts(_) => RowKind::Number,
+            HeldSteps::Numbers(_) | HeldSteps::Slots(_) | HeldSteps::Amounts(_) => RowKind::Number,
             HeldSteps::Progression(_) => {
                 ChordPart::on_line(self.cursor().line).map_or(RowKind::Number, part_kind)
             }

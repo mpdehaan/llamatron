@@ -45,8 +45,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, PASTE,
-    PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
+    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, NOTHING,
+    PASTE, PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiGlassType, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
@@ -59,8 +59,6 @@ use crate::{least_window, status, UiDoorStep, UiPageBox};
 const ENTER: &str = "Enter";
 const ESC: &str = "Escape";
 const SPACE: &str = " ";
-/// A key that does nothing, pressed so that the page shows what an input from outside it changed.
-const NOTHING: &str = "Shift";
 const KEYS_LIST: &str = "F1";
 pub(crate) const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.

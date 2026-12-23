@@ -22,6 +22,7 @@ use crate::objects::groove::CELLS;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::preset_choice::PresetChoice;
 use crate::objects::pattern::notes::shown_pattern_name;
+use crate::objects::song::draw_settings::slot_values_setting;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page_tab::PageTab;
 use crate::pages::sound_tabs::instrument_tabs;
@@ -107,12 +108,15 @@ impl PageObject {
         }
     }
 
-    /// The setting whose own editor is its page, below its stripe: a groove's cells; none for an object whose page
-    /// shows tabs.
+    /// The setting whose own editor is on its page: a groove's cells, the whole of its page, and a draw's slots, under
+    /// its settings; none for any other object.
     pub fn own_editor(&self) -> Option<EditedSetting> {
         match self {
             PageObject::Groove(groove) => {
                 Some(EditedSetting { rows: groove.shared(), setting: CELLS.id() })
+            }
+            PageObject::Draw(draw) => {
+                Some(EditedSetting { rows: draw.shared(), setting: slot_values_setting() })
             }
             _ => None,
         }

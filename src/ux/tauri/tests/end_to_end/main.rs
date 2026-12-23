@@ -25,6 +25,10 @@ mod details;
 #[cfg(test)]
 mod dialog_tabs;
 #[cfg(test)]
+mod edits;
+#[cfg(test)]
+mod every_page;
+#[cfg(test)]
 mod joined_tabs;
 #[cfg(test)]
 mod keyboard;
@@ -265,7 +269,9 @@ pub fn least_window() -> (u32, u32) {
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
 /// less than nothing) and say which columns show whole and which texts a chevron stands over; double-click a named
 /// thing and say what the glass shows; press the glass's drawing on a
-/// character, move to another and let go there, and say the drawing's lines; say
+/// character, move to another and let go there, and say the drawing's lines; press one character of it by either
+/// button, or press nothing, and say its lines and where its cursor is; press every place of the glass a cursor can be
+/// on in its middle and say what is wrong with any; say
 /// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
 /// caption, and say what the cursor is on; walk the arrows over every control on the glass and say which were not
 /// reached or not led back from; say what the box's boot is doing, stop its clock at a time into what it plays, or let
@@ -306,6 +312,9 @@ pub enum UiDoorStep {
     DragRowOver { from: String, onto: String },
     LetGo,
     DragDrawing { from: (u32, u32), to: (u32, u32) },
+    ClickDrawing { at: (u32, u32), is_second: bool },
+    Drawing,
+    Places,
     PointOver { at: (u32, u32) },
     ClickRowCell { label: String },
     Boxes,
@@ -470,14 +479,14 @@ pub struct UiPageDoor {
 
 #[cfg(test)]
 impl UiPageDoor {
-    /// The built page run headless on Arrange.
-    pub fn headless() -> UiPageDoor {
+    /// The built page run headless on a window, at Arrange.
+    pub fn headless(window: UiWindow) -> UiPageDoor {
         let mut command = Command::new(NODE);
         let (width, height) = PICTURES_WINDOW;
         command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
         command.arg(width.to_string()).arg(height.to_string());
         command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
-        UiPageDoor::start(command, Some(common::program(test_window())))
+        UiPageDoor::start(command, Some(common::program(window)))
     }
 
     /// What `read` reads of the window the headless page's calls reach, as it stands now.

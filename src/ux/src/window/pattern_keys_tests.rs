@@ -723,7 +723,7 @@ fn press_of(target: UiTargetId) -> UiPointerPress {
 fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool {
     let page = window.live_page().expect("the pattern's page");
     let section = page.sections.iter().find(|section| section.title == title);
-    let (top, across) = (line * DOTS_DOWN, column * DOTS_ACROSS);
+    let (top, across) = (line * DOTS_DOWN, column * DOTS_ACROSS + DOTS_ACROSS / 2);
     section.is_some_and(|section| {
         section.grid.drawing.primitives.iter().any(|primitive| match primitive {
             Primitive::Box { area, role: Role::Cursor } => {

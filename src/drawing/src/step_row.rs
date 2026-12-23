@@ -6,8 +6,8 @@
 //! what the cursor's step plays with which steps show where not all fit; then the steps' numbers over the row, as many
 //! as fit, those around the cursor's step, the cursor's step outlined; a row of switches as a line of them, a row
 //! of numbers as a vertical gauge rising or falling from its zero line over the line of the numbers, numbers never
-//! blank as a line of them, a guitar's bar as its strokes' marks over their accents, a progression as a gauge of its
-//! degrees over a line for each part of its chords, the cursor's part's line drawn with the cursor.
+//! blank and a draw's slots as a line of them, a guitar's bar as its strokes' marks over their accents, a progression
+//! as a gauge of its degrees over a line for each part of its chords, the cursor's part's line drawn with the cursor.
 
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::fundamentals::chord_text::in_title_case;
@@ -180,6 +180,10 @@ impl StepRowDrawing<'_> {
                 vec![self.row(StepLine::Own, |step| switch_text(switches[step]))]
             }
             HeldSteps::Numbers(numbers) => self.gauge(numbers),
+            HeldSteps::Slots(slots) => {
+                let shown = |step: usize| slots.values[step].map(|value| value.to_string());
+                vec![self.row(StepLine::Own, |step| shown(step).unwrap_or_default())]
+            }
             HeldSteps::Amounts(held) => {
                 vec![self.row(StepLine::Own, |step| held.amounts[step].to_string())]
             }

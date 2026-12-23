@@ -71,6 +71,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_document::history::History;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
@@ -78,6 +79,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS, PRESETS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -89,6 +91,8 @@ use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
+use llamatron_song_writing::choices::WizardChoices;
+use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::labels::MSG_NAME_LABEL;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
@@ -270,6 +274,11 @@ pub(super) fn scene_id(window: &UiWindow, name: &str) -> SceneId {
 /// A button pressed, or a menu item chosen.
 pub(super) fn choose(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
+}
+
+/// The song wizard's page on a new song of some choices.
+fn new_song_address(choices: WizardChoices) -> PageAddress {
+    PageAddress::Pending(History::new(SharedPending::new(NewSong::new(choices))))
 }
 
 /// The names of the rows of the dropdown open, and what it stands under; none where no dropdown is open.

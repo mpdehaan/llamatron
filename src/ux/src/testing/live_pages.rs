@@ -7,13 +7,14 @@
 use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_document::history::History;
+use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
-use llamatron_model::commands::pending_object::SharedPending;
+use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::chords::MSG_MODE_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::pages::own_editors::OwnEditor;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -21,28 +22,26 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
-use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::labels::PageName;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
 use crate::testing::{click_on, test_window, UiDescriptionReader};
-use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
+use crate::window::input::{UiChosenAction, UiClickCount, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
 
 /// The details page shown; none on any other page.
-fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
+pub fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
     match &*window.describe_page() {
         UiPageDescription::Details(details) => Some(UiDetailsDescription::clone(details)),
         _ => None,
     }
 }
 
-/// Every page drawn from the set a fixture holds: the set's page, each scene's, each track's Track and Instrument
-/// pages, each clip's, each
-/// scale's and each draw's, the Mixers page, each named generator's and each pattern's.
+/// Every page drawn from the set a fixture has: the set's page, each scene's, each track's Track and Instrument
+/// pages, each clip's, each scale's, each groove's and each draw's, the Mixers page, each named generator's and each
+/// pattern's.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
     let tracks = song.track_ids();
@@ -55,10 +54,13 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
         let clips = tracks.iter().filter(|track| scene.clip_slot(**track).is_some());
         addresses.extend(clips.map(|track| PageAddress::Clip { track: *track, scene: scene.id() }));
     }
-    let scales = document.setlist().names_of(SetSectionWords::SCALES);
-    addresses.extend(
-        scales.into_iter().map(|name| PageAddress::Item { mode: SidebarMode::Scales, name }),
-    );
+    for (mode, section) in [
+        (SidebarMode::Scales, SetSectionWords::SCALES),
+        (SidebarMode::Grooves, SetSectionWords::GROOVES),
+    ] {
+        let names = document.setlist().names_of(section);
+        addresses.extend(names.into_iter().map(|name| PageAddress::Item { mode, name }));
+    }
     let draw = |name: &&str| PageAddress::Item { mode: SidebarMode::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
     // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
@@ -69,11 +71,6 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
     addresses.extend(patterns.iter().map(|name| PageAddress::pattern(name)));
     addresses
-}
-
-/// The song wizard's page on a new song of some choices.
-pub fn new_song_address(choices: WizardChoices) -> PageAddress {
-    PageAddress::Pending(History::new(SharedPending::new(NewSong::new(choices))))
 }
 
 /// The first page of each kind a set holds: a track's two apart, and each of the sidebar's modes' items'.
@@ -95,6 +92,7 @@ pub fn address_of_each_kind(document: &Document) -> Vec<PageAddress> {
 
 /// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on each page drawn from the
 /// set, each by its name, the set's file read once.
+#[expect(clippy::expect_used, reason = "the tests' set opens")]
 pub fn every_page_window() -> Vec<(String, UiWindow)> {
     let mut sidebar = test_window();
     sidebar.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
@@ -121,10 +119,45 @@ pub fn on_first_mixer() -> UiDescriptionReader {
 }
 
 /// Open the mixers' page on the first submixer's tab.
+#[expect(clippy::expect_used, reason = "every set has a mixer")]
 pub fn open_first_mixer(reader: &mut UiDescriptionReader) {
     assert!(reader.click_mode(PageName::MIXERS), "the Mixers mode is shown");
     let first = reader.sidebar_rows().first().cloned().expect("the sidebar lists the mixers");
     assert!(reader.click(&first, UiClickCount::Single), "the first mixer's page opens");
+}
+
+/// The tests' set with a named generator of every kind added, what it draws at random the same in every run.
+#[expect(clippy::expect_used, reason = "the tests' set opens")]
+fn test_set_with_every_generator() -> Document {
+    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    with_fixed_random(with_every_generator(document))
+}
+
+/// The window as it starts on the tests' set with a named generator of every kind added, on Arrange.
+pub fn window_with_every_generator() -> UiWindow {
+    UiWindow::new(SetSession::new(test_set_with_every_generator()))
+}
+
+/// The address of every page of that set: each drawn from the set, and the song wizard's on the song it starts with.
+pub fn every_page_address() -> Vec<PageAddress> {
+    let document = test_set_with_every_generator();
+    let mut addresses = live_addresses(&document);
+    let mut window = UiWindow::new(SetSession::new(document));
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::SongWizard }));
+    addresses.push(window.page_address().clone());
+    addresses
+}
+
+/// The editor of the setting the page shown edits as a row of its own; none for any other page.
+pub fn shown_editor(window: &UiWindow) -> Option<&'static OwnEditor> {
+    window.page_address().edited_setting()?.editor()
+}
+
+/// Open a page of the window's set over Arrange, the keys on it.
+pub fn open_page(window: &mut UiWindow, address: &PageAddress) {
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::BackToArrange }));
+    assert!(window.open(address.clone()), "{address:?} opens");
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
 }
 
 /// The key that steps a Chords' Mode from the one it starts in to Progression.
@@ -149,6 +182,7 @@ pub fn reader_on_progression(document: Document) -> UiDescriptionReader {
 }
 
 /// A fixture with a named generator of every kind added, as the sidebar's Generators adds one.
+#[expect(clippy::expect_used, reason = "a set takes a generator of every kind")]
 pub fn with_every_generator(mut document: Document) -> Document {
     for entry in GENERATOR_REGISTRY {
         let name = added_generator_name(entry.name);
@@ -159,7 +193,9 @@ pub fn with_every_generator(mut document: Document) -> Document {
     document
 }
 
-/// A tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that tab, never Arrange in its place (a track's Instrument page once closed its page on any set but the tests' own).
+/// A tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that tab, never
+/// Arrange in its place (a track's Instrument page once closed its page on any set but the tests' own).
+#[expect(clippy::expect_used, clippy::panic, reason = "a test names a tab the page shows")]
 pub fn click_tab(window: &mut UiWindow, title: &str) {
     let address = window.page_address().clone();
     let page = details(window).unwrap_or_else(|| panic!("{address:?} is drawn from the set"));

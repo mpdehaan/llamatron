@@ -4,8 +4,8 @@
 //! Draws the grid of a one-row editor, such as a groove's cells or an arpeggiator's offsets: its labels and cells as
 //! text, and its frame, the lines between its cells, its gauge's bars and its cursor as shapes under the text.
 
-use crate::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
-use crate::pattern_grid::{outline, ruled_frame, RuledLineKind};
+use crate::drawn::{Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
+use crate::pattern_grid::{cell_outline, column_middle, line_middle, ruled_frame, RuledLineKind};
 use crate::text::{cell_width, Text};
 use crate::theme::style_of;
 use crate::vertical_gauge::{bar_box, GaugeFill};
@@ -150,8 +150,9 @@ impl RowGrid {
                 let place = cells.iter().position(|(step, _)| step == selected);
                 let dots = |place| (self.cell_left(place) * DOTS_ACROSS as usize) as u32;
                 let cell_dots = self.cell_width as u32 * DOTS_ACROSS;
+                let down = self.cell_down(line);
                 place
-                    .map(|place| outline((dots(place), dots(place) + cell_dots), line))
+                    .map(|place| cell_outline((dots(place), dots(place) + cell_dots), down))
                     .into_iter()
                     .collect()
             }
@@ -159,8 +160,19 @@ impl RowGrid {
         }
     }
 
+    /// The dots a cell on a line of the grid reaches down from and to: the rules over and under it, and where it has
+    /// another line of the row there, the line's own edge.
+    fn cell_down(&self, line: u32) -> (u32, u32) {
+        let is_rule = |at: u32| matches!(self.lines.get(at as usize), Some(RowGridLine::Rule(_)));
+        let over = line.checked_sub(1).filter(|over| is_rule(*over));
+        let under = Some(line + 1).filter(|under| is_rule(*under));
+        let top = over.map_or(line * DOTS_DOWN, line_middle);
+        (top, under.map_or((line + 1) * DOTS_DOWN, line_middle))
+    }
+
     /// The rules across the grid, and the frame's sides and the lines after the label and between the cells down
-    /// from the top rule to the bottom one.
+    /// from the top rule to the bottom one; the frame's left side is at the drawing's own edge, one edge with the
+    /// text and the boxes over it.
     fn add_frame(&self, drawing: &mut Drawing) {
         let rules: Vec<(u32, RuledLineKind)> = (0..)
             .zip(&self.lines)
@@ -169,8 +181,8 @@ impl RowGrid {
                 _ => None,
             })
             .collect();
-        let inner = (0..=self.count).map(|place| self.cell_left(place) - BAR_WIDTH);
-        let bars: Vec<usize> = std::iter::once(0).chain(inner).collect();
+        let inner = (0..=self.count).map(|place| column_middle(self.cell_left(place) - BAR_WIDTH));
+        let bars: Vec<u32> = std::iter::once(0).chain(inner).collect();
         drawing.primitives.extend(ruled_frame(&rules, &bars));
     }
 }
@@ -190,9 +202,6 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::drawn::DOTS_DOWN;
-    use crate::pattern_grid::line_middle;
-
     const VALUE: &str = "5";
     const STEPS_SHOWN: &str = "1-3 of 3";
     const CURSOR_STEP: usize = 1;
@@ -237,7 +246,9 @@ mod tests {
         let covered: String =
             drawing.lines[ROW_LINE as usize].chars().skip(left).take(CELL_WIDTH).collect();
         assert_eq!(covered.trim(), VALUE);
-        assert_eq!(cursor.top, ROW_LINE * DOTS_DOWN);
+        let [over, under] = [ROW_LINE - 1, ROW_LINE + 1].map(line_middle);
+        assert_eq!(cursor.top, over, "from the rule over the cell");
+        assert_eq!(cursor.top + cursor.height, under - DOTS_DOWN / 2, "to the gauge under it");
         assert!(cursor.left < left as u32 * DOTS_ACROSS, "{cursor:?}");
         assert!(cursor.left + cursor.width > left as u32 * DOTS_ACROSS + cell, "{cursor:?}");
         let heading = &drawing.lines[0];

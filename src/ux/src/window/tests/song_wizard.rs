@@ -41,14 +41,13 @@ use llamatron_strings::{labels, messages, named, synths};
 
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{ADD_KEY, NEW_SONG, SONG_WIZARD_FOLDER, UNDO_KEY};
-use crate::testing::live_pages::new_song_address;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::band_tab::{go_to, GUITAR};
-use crate::window::tests::choose;
 use crate::window::tests::import_midi::import_dialog;
 use crate::window::tests::path::test_names::{PATTERN, PATTERN_PART};
 use crate::window::tests::undoing_choices::{choose_last, every_field};
+use crate::window::tests::{choose, new_song_address};
 use crate::window::UiWindow;
 
 /// The key that opens the song wizard wherever the cursor is.

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key or a click does on a page drawn from the open set, the page's tab kept on its visit: from a field the
-//! arrows move by where the fields stand, Up from one with nothing above it going to the tab shown; elsewhere Up and Down
+//! arrows move by where the fields are, Up from one with nothing above it going to the tab shown, and Down from one
+//! with nothing under it into the row edited under the fields; elsewhere Up and Down
 //! move along the page's places, and Left and Right along its row of tabs, showing each, as Next tab's Tab and
 //! Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
@@ -223,6 +224,7 @@ fn press(
         ) => match field_toward(details, place, key) {
             Some(reached) => UiPageMove::Cursor(reached),
             None if key == Key::Up => tab_shown(details),
+            None if key == Key::Down => row_under(details),
             None => UiPageMove::Nothing,
         },
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
@@ -236,6 +238,13 @@ fn press(
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,
     }
+}
+
+/// The cursor in the row a setting is edited as under the page's fields, such as a draw's slots, where Down from the
+/// lowest field goes; nothing on a page with none.
+fn row_under(details: &UiDetailsDescription) -> UiPageMove {
+    let mut places = details.places().into_iter().map(|(_, place)| place);
+    places.find(|place| *place == Focus::GridCell).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
 /// Show a tab by its name, the visit remembering it; false where the page has none by that name.

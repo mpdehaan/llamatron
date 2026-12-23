@@ -7,12 +7,14 @@
 use std::ops::RangeInclusive;
 
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, labels};
@@ -121,17 +123,34 @@ fn slot_counts(_draw: &Draw, _around: &()) -> RangeInclusive<i64> {
     MIN_DRAW_SLOTS..=MAX_DRAW_SLOTS
 }
 
-/// A draw's settings in the file's order, which is the order its page's one tab shows them in, above the strip of its
-/// slots.
-pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
-    ObjectLayout::column(
-        tabs::NO_TAB,
-        vec![
-            ObjectSetting::of(&DIRECTION),
-            ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
-            ObjectSetting::of(&LOWEST),
-            ObjectSetting::of(&HIGHEST),
-            ObjectSetting::of(&CONDITIONS_REDRAW),
-        ],
+/// The slots' own values, each a number or blank, the blank slots a draw starts with where it has none of its own.
+fn slot_values() -> ValueAccess<Draw> {
+    let plain = |slots: Vec<Option<i64>>| SLOTS.kind().to_plain(&slots);
+    ValueAccess::plain(
+        move |draw: &Draw| draw.own(&SLOTS).map_or(PlainValue::Nothing, plain),
+        |draw, values| draw.set(&SLOTS, SLOTS.kind().value_of(values)),
+        move |draw| plain(draw.slots()),
     )
+}
+
+/// The setting of the slots' own values, which the editor of its slots on a draw's page changes, beside the setting
+/// that shows their count.
+pub fn slot_values_setting() -> SettingId {
+    SLOTS.id().again()
+}
+
+/// A draw's settings in the file's order, which is the order its page's one tab shows them in, above the row of its
+/// slots, whose values no field shows.
+pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
+    let fields =
+        vec![DIRECTION.id(), SLOTS.id(), LOWEST.id(), HIGHEST.id(), CONDITIONS_REDRAW.id()];
+    let filed = vec![
+        ObjectSetting::of(&DIRECTION),
+        ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
+        ObjectSetting::with_access(&SLOTS, slot_values).again(),
+        ObjectSetting::of(&LOWEST),
+        ObjectSetting::of(&HIGHEST),
+        ObjectSetting::of(&CONDITIONS_REDRAW),
+    ];
+    ObjectLayout::filed(filed).tab(tabs::NO_TAB, vec![(None, fields)])
 }

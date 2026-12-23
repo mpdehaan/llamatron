@@ -30,9 +30,21 @@ Press `ENTER` on one, or click it, to open its page.
 | Value Max | 99 | The highest number allowed. Higher ones are lowered to it. |
 | Conditions redraw | off | Whether a condition takes a new number. See [Draws in Conditions](#draws-in-conditions). |
 
-The page shows the draw's numbers in a row of slots under its settings.
-Editing the slots: (not available in the application yet, porting in
-progress)
+The page shows the draw's numbers in a row of slots under its settings. Press
+Down from Conditions redraw to go to them, or click one.
+
+| Key | What it does |
+| --- | --- |
+| Left, Right, `Home`, `End` | Move along the slots |
+| Digits | Type the slot's number |
+| `-` | Makes the number negative, or positive again |
+| `[`, `]` | Step the number down or up |
+| `Space`, `ENTER` | Switch the slot between empty and 0, or the number nearest 0 that Value Min and Value Max allow |
+| `Bksp` | Empties the slot. A right click does also. |
+| `I` | Inserts an empty slot, up to 64 slots |
+| `D` | Removes a slot, down to 1 |
+
+A number stays between Value Min and Value Max. Each edit is one undo step.
 
 ## How a Draw Moves
 

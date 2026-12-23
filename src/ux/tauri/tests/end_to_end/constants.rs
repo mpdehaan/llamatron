@@ -57,6 +57,8 @@ pub(crate) const MOST_ANSWERS: usize = 100;
 pub(crate) const ENTER: &str = "Enter";
 /// ESC, by the web engine's name, which puts a drag back.
 pub(crate) const ESCAPE: &str = "Escape";
+/// A key that does nothing, pressed so that the page shows what an input from outside it changed.
+pub(crate) const NOTHING: &str = "Shift";
 /// The arrows that move the cursor, by the web engine's names.
 pub(crate) const UP: &str = "ArrowUp";
 pub(crate) const DOWN: &str = "ArrowDown";

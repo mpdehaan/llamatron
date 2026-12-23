@@ -9,6 +9,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
+use crate::looks::bespoke::pattern::drawing_room;
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
@@ -19,9 +20,10 @@ fn describe(
     document: &Document,
     name: &str,
     page: &UiSourcedPage,
-    _: &UiShownVisit,
+    shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let mut described = describe_sourced_page(page, None, document)?;
-    described.grid = Some(UiDrawing::from_lines(&scale_remarks(document.setlist(), name)));
+    let width = drawing_room(shown.room).width;
+    described.grid = Some(UiDrawing::from_lines(&scale_remarks(document.setlist(), name, width)));
     Some(described)
 }

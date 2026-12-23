@@ -12,7 +12,10 @@ use llamatron_strings::text::labels::{
     MSG_WIZARD_STRONG_PART_LABEL,
 };
 use llamatron_strings::text::song_wizard::{MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK};
-use llamatron_strings::text::synths::{MSG_ENGINE_LABEL, MSG_PRESET_LABEL};
+use llamatron_strings::text::synths::{
+    MSG_ARPEGGIO_LABEL, MSG_ENGINE_LABEL, MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL,
+    MSG_PRESET_LABEL,
+};
 use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
 /// The set the window's tests open: an example of four tracks with clips, patterns, draws, mixers and generators.
@@ -48,6 +51,13 @@ pub const KICK_FIELD: &str = MSG_WIZARD_KICK_LABEL;
 
 /// The field of a track's Instrument page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
+/// The tab of an instrument's oscillators, the field of one that chooses its type, and the field of one type that opens
+/// its arpeggio.
+pub const OSCILLATORS_TAB: &str = MSG_OSCILLATORS_TAB;
+pub const OSCILLATOR_TYPE_FIELD: &str = MSG_PART_TYPE_LABEL;
+pub const ARPEGGIO_FIELD: &str = MSG_ARPEGGIO_LABEL;
+/// The tab of an instrument's table of fields.
+pub const MATRIX_TAB: &str = MSG_MATRIX_TAB;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
 pub const KIND_FIELD: &str = MSG_KIND_LABEL;
 /// The field of an instrument's Presets tab that chooses the preset.

@@ -6,10 +6,12 @@
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
 //! rule of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was
 //! found at. On every tab of the first page of each kind each choice field's dropdown is opened and closed and each
-//! arrow pressed from each field. A record of the window (`pictures.rs`) pictures a look once a tour: each tab of a page
-//! walked whole, by its kind, side, tab and labels, and each stop or picture named for the state it shows; every other
-//! stop, and every stop of any other run, holds the rules alone. While iterating, `TOUR_PAGES=words make -f Makefile.dev
-//! test-page` walks whole only the pages whose names hold the words.
+//! arrow pressed from each field. Every page a set has is opened and every place on it pressed (`every_page.rs`), and a
+//! value of every kind changed by keys and by the pointer (`edits.rs`). A record of the window (`pictures.rs`) pictures
+//! a look once a tour: each tab of a page walked whole, by its kind, side, tab and labels, and each stop or picture
+//! named for the state it shows; every other stop, and every stop of any other run, checks the rules alone. While
+//! iterating, `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names contain the
+//! words.
 
 use std::collections::BTreeSet;
 use std::env;
@@ -18,6 +20,8 @@ use std::fmt::Display;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_model::pages::PATTERN_DRAWINGS;
+use llamatron_ux::testing::live_pages::window_with_every_generator;
+use llamatron_ux::testing::test_window;
 use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
@@ -32,8 +36,8 @@ use crate::constants::{
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, arrange_in_use, boot, components, details, joined_tabs, keyboard, lists, main_paths,
-    menus, page_buttons, roll, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    arrange, arrange_in_use, boot, components, details, edits, every_page, joined_tabs, keyboard,
+    lists, main_paths, menus, page_buttons, roll, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -96,13 +100,18 @@ pub(crate) fn kind_of(caption: &str) -> String {
 impl UiTour {
     /// The headless page started on Arrange, its boot skipped, its first stop the baseline.
     fn start() -> UiTour {
-        UiTour::start_after(boot::skip_the_boot)
+        UiTour::start_after(test_window(), boot::skip_the_boot)
+    }
+
+    /// The headless page started on Arrange on the tests' set with a named generator of every kind, its boot skipped.
+    fn start_with_every_generator() -> UiTour {
+        UiTour::start_after(window_with_every_generator(), boot::skip_the_boot)
     }
 
     /// The headless page started on Arrange once its boot has played as a walk of it plays it, its first stop the
     /// baseline.
-    fn start_after(boot: fn(&mut UiPageDoor)) -> UiTour {
-        let mut door = UiPageDoor::headless();
+    fn start_after(window: UiWindow, boot: fn(&mut UiPageDoor)) -> UiTour {
+        let mut door = UiPageDoor::headless(window);
         boot(&mut door);
         let first: UiStopReport = door.ask(&UiDoorStep::Stop);
         let (baseline, problems) = UiBaseline::of(&first);
@@ -121,7 +130,7 @@ impl UiTour {
     }
 
     /// Every control the page shows reached by the arrows from where its cursor opened, and the cursor led back there.
-    fn reach(&mut self) {
+    pub(crate) fn reach(&mut self) {
         let reached: UiReached = self.ask(&UiDoorStep::Reach);
         for control in reached.missing {
             self.fault(format!(
@@ -135,7 +144,7 @@ impl UiTour {
 
     /// Every control reached by the arrows from where the page's cursor opened; on a pattern's page, which opens in the
     /// drawing of its first tab, whose keys its kind decides (2935 A), from its first tab of settings.
-    fn reach_from_settings(&mut self, opened: &UiStopReport) {
+    pub(crate) fn reach_from_settings(&mut self, opened: &UiStopReport) {
         let is_drawing = |title: &String| PATTERN_DRAWINGS.iter().any(|tab| tab.label() == *title);
         if opened.shown.chosen.as_ref().is_some_and(is_drawing) {
             if let Some(settings) = opened.tabs.iter().find(|tab| !is_drawing(tab)) {
@@ -273,6 +282,17 @@ impl UiTour {
             preview: window.availability(Command::PreviewPattern),
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
+            self.fault(problem);
+        }
+        report
+    }
+
+    /// The page as it is, checked against the layout's rules alone, in a window of any size, whose regions the pictures'
+    /// window has in other places; the tour's place named after it.
+    pub(crate) fn stop_in_any_size(&mut self) -> UiStopReport {
+        let report = self.read_stop();
+        self.place = self.place_name(&report);
+        for problem in report.layout_problems() {
             self.fault(problem);
         }
         report
@@ -470,7 +490,8 @@ fn a_patterns_page_takes_keys_and_clicks_on_its_drawings_and_in_its_dialogs() {
 /// beside the main paths leave it out.
 #[test]
 fn the_boot_left_alone_draws_each_frame_within_its_budget() {
-    let timed = UiTour::start_after(boot::the_boot_left_alone_plays_smoothly_into_the_window);
+    let smooth = boot::the_boot_left_alone_plays_smoothly_into_the_window;
+    let timed = UiTour::start_after(test_window(), smooth);
     timed.finish();
 }
 
@@ -480,7 +501,8 @@ fn the_boot_left_alone_draws_each_frame_within_its_budget() {
 #[test]
 fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_until_a_click_or_a_key()
 {
-    let mut tour = UiTour::start_after(boot::the_boot_plays_each_stage_into_the_window);
+    let stages = boot::the_boot_plays_each_stage_into_the_window;
+    let mut tour = UiTour::start_after(test_window(), stages);
     let cell = crate::test_arrange().tracks().next().map(|track| track.name.clone());
     let cell = cell.unwrap_or_default();
     boot::the_power_button_plays_the_shutdown_and_a_click_or_a_key_brings_the_box_back(
@@ -657,6 +679,47 @@ fn a_tour_of_the_tabs_of_a_clip_and_of_an_instrument_finds_their_buttons_in_plac
 fn a_tour_of_a_patterns_tabs_finds_each_as_a_card_before_the_next() {
     let mut tour = UiTour::start();
     joined_tabs::each_tab_continues_into_the_corner_cut_from_the_next(&mut tour);
+    tour.finish();
+}
+
+/// Every page of a set, by the model's own list of them, in the pictures' window.
+#[test]
+fn every_place_of_every_page_is_seen_whole_and_takes_a_click() {
+    let mut tour = UiTour::start_with_every_generator();
+    every_page::every_page_takes_the_pointer_in_every_place(&mut tour);
+    tour.finish();
+}
+
+/// Every page of a set, by the model's own list of them, in the window's least size.
+#[test]
+fn every_place_of_every_page_is_seen_whole_and_takes_a_click_in_the_least_window() {
+    let mut tour = UiTour::start_with_every_generator();
+    tour.at_least_size(every_page::every_page_takes_the_pointer_in_every_place);
+    tour.finish();
+}
+
+#[test]
+fn every_setting_edited_as_a_row_takes_keys_and_the_pointer_in_every_cell() {
+    let mut tour = UiTour::start_with_every_generator();
+    edits::every_row_takes_keys_and_the_pointer(&mut tour);
+    tour.at_least_size(edits::every_row_takes_keys_and_the_pointer);
+    tour.finish();
+}
+
+#[test]
+fn every_kind_of_field_takes_a_value_by_keys_and_one_by_the_pointer() {
+    let mut tour = UiTour::start_with_every_generator();
+    edits::every_kind_of_field_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_step_of_the_grid_and_a_cell_of_a_table_take_a_value_by_keys_and_one_by_the_pointer() {
+    let mut tour = UiTour::start_with_every_generator();
+    edits::a_step_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    tour.at_least_size(edits::a_step_is_changed_by_keys_and_by_the_pointer);
+    tour.at_least_size(edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer);
     tour.finish();
 }
 

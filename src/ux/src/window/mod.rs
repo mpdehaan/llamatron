@@ -55,6 +55,8 @@ mod cursor_lines_tests;
 #[cfg(test)]
 mod dragging_tests;
 #[cfg(test)]
+mod draw_slots_tests;
+#[cfg(test)]
 mod drum_roll_tests;
 #[cfg(test)]
 mod groove_editor_tests;

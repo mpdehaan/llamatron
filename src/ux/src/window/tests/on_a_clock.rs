@@ -26,9 +26,14 @@ const CLOCK_STEP: Duration = Duration::from_millis(100);
 /// The tests' set changed as given, its song played on a clock moved on by hand.
 pub(super) fn playing_on_clock(change: impl FnOnce(&mut UiWindow)) -> (UiWindow, TestClock) {
     let mut window = test_window();
+    change(&mut window);
+    start_on_clock(window)
+}
+
+/// A window's song played on a clock moved on by hand.
+pub(super) fn start_on_clock(mut window: UiWindow) -> (UiWindow, TestClock) {
     let clock = TestClock::default();
     window.session.playback.use_test_clock(&clock);
-    change(&mut window);
     window.perform(choose(Command::Play));
     (window, clock)
 }
