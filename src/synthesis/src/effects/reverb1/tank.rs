@@ -10,6 +10,8 @@ use super::machine_settings::Reverb1Values;
 use super::programs::{HalfLengths, Input, Reverb1Structure, DIFFUSERS, HALVES, TAPS};
 use super::INNER_RATE;
 use crate::dsp::delay_line::ReadPoint;
+use crate::dsp::energy_tail::{EnergyAllpass, EnergyDelay, EnergySteps};
+use crate::dsp::response::{fall_seconds, LoopTrip, Response};
 use crate::dsp::smoother::{EditShare, GlidingValue};
 
 /// How many of the tank's words glide at an edit: its diffusion and its near and far gains.
@@ -295,6 +297,104 @@ impl Reverb1Tank {
     }
 }
 
+impl Half {
+    /// What a trip through the half returns of a steady sine of a frequency, its all-passes left out, which return all.
+    fn trip_response(&self, hertz: f64) -> Response {
+        let bass = self.crossover.response(hertz);
+        let (bass_gain, mid_gain) = (share_of(self.bass_gain), share_of(self.mid_gain));
+        self.treble.response(hertz) * (bass * (bass_gain - mid_gain) + mid_gain)
+    }
+}
+
+/// How a frequency's energy goes through one half: its all-passes and delays, where each delay is heard, and the share
+/// that its filters leave.
+struct EnergyHalf {
+    first_allpass: EnergyAllpass,
+    first_delay: EnergyDelay,
+    second_allpass: EnergyAllpass,
+    second_delay: EnergyDelay,
+    near: [usize; TAPS],
+    far: [usize; TAPS],
+    returned: f64,
+}
+
+impl EnergyHalf {
+    /// The energy heard from the half, its near and its far places each at a share.
+    fn heard(&self, near_share: f64, far_share: f64) -> f64 {
+        let near: f64 = self.near.iter().map(|steps| self.first_delay.ago(*steps)).sum();
+        let far: f64 = self.far.iter().map(|steps| self.second_delay.ago(*steps)).sum();
+        near * near_share + far * far_share
+    }
+
+    /// Takes a step's energy in.
+    fn push(&mut self, energy: f64) {
+        let fallen = self.first_delay.end() * self.returned;
+        self.first_delay.push(self.first_allpass.process(energy));
+        self.second_delay.push(self.second_allpass.process(fallen));
+    }
+}
+
+/// A word that is a share of a whole, as one.
+fn share_of(word: i32) -> f64 {
+    f64::from(word) / f64::from(ONE)
+}
+
+impl Reverb1Tank {
+    /// How long after a click a frequency of it is 60 dB under its loudest, in seconds.
+    pub(super) fn tail_seconds(&self, hertz: f64) -> f64 {
+        let lengths = &self.program.halves;
+        let shortest = lengths.iter().map(HalfLengths::shortest_allpass).min().unwrap_or(1);
+        let steps = EnergySteps::new(shortest, INNER_RATE);
+        let mut diffusers = self.program.diffusers.map(|side| {
+            side.map(|samples| EnergyAllpass::new(steps.count(samples), share_of(self.diffusion)))
+        });
+        let mut halves: [EnergyHalf; HALVES] =
+            std::array::from_fn(|index| self.energy_half(index, hertz, steps));
+        let energy_share = |gain: i32| share_of(gain) * share_of(gain);
+        let (near, far) = (energy_share(self.near_gain), energy_share(self.far_gain));
+        let trip = lengths.iter().map(HalfLengths::total).sum();
+        steps.fallen_seconds(trip, self.fall_seconds(hertz), |click| {
+            let ends = [halves[0].second_delay.end(), halves[1].second_delay.end()];
+            let heard = halves.iter().map(|half| half.heard(near, far)).sum();
+            for (index, half) in halves.iter_mut().enumerate() {
+                let through = |energy, diffuser: &mut EnergyAllpass| diffuser.process(energy);
+                let fed = diffusers[index].iter_mut().fold(click, through);
+                half.push(fed + ends[HALVES - 1 - index]);
+            }
+            heard
+        })
+    }
+
+    /// How a frequency's energy goes through a half, in steps.
+    fn energy_half(&self, index: usize, hertz: f64, steps: EnergySteps) -> EnergyHalf {
+        let (program, lengths) = (self.program, &self.program.halves[index]);
+        let taps = |shares: [f64; TAPS], length: usize| {
+            shares.map(|share| steps.count((length as f64 * share) as usize))
+        };
+        let allpass = |samples: usize, diffusion: i32| {
+            EnergyAllpass::new(steps.count(samples), share_of(diffusion))
+        };
+        EnergyHalf {
+            first_allpass: allpass(lengths.first_all_pass, program.first_diffusion),
+            first_delay: EnergyDelay::new(steps.count(lengths.first_delay)),
+            second_allpass: allpass(lengths.second_all_pass, program.second_diffusion),
+            second_delay: EnergyDelay::new(steps.count(lengths.second_delay)),
+            near: taps(program.near, lengths.first_delay),
+            far: taps(program.far, lengths.second_delay),
+            returned: self.halves[index].trip_response(hertz).norm_sqr(),
+        }
+    }
+
+    /// How long a steady sine of a frequency takes to fall 60 dB round the tank, in seconds.
+    fn fall_seconds(&self, hertz: f64) -> f64 {
+        let trips = self.halves.iter().zip(&self.program.halves).map(|(half, lengths)| LoopTrip {
+            response: half.trip_response(hertz),
+            samples: lengths.total() as f64,
+        });
+        fall_seconds(trips, INNER_RATE)
+    }
+}
+
 /// Give the halves the gains whose product, once round, is nearest each band's decay.
 fn set_gains(halves: &mut [Half; HALVES], program: &Reverb1Structure, settings: &Reverb1Values) {
     let round = program.halves.iter().map(HalfLengths::total).sum::<usize>() as f64;
@@ -311,6 +411,10 @@ fn set_gains(halves: &mut [Half; HALVES], program: &Reverb1Structure, settings: 
 impl HalfLengths {
     fn total(&self) -> usize {
         self.first_all_pass + self.first_delay + self.second_all_pass + self.second_delay
+    }
+
+    fn shortest_allpass(&self) -> usize {
+        self.first_all_pass.min(self.second_all_pass)
     }
 }
 

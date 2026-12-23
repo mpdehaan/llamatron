@@ -328,6 +328,12 @@ impl ClockedLine {
         self.delay_step = (target - self.delay) / self.clock.control_samples;
     }
 
+    /// Move the delay the whole way to where the clock leaves it, and give it, in samples.
+    pub(crate) fn step_delay(&mut self) -> f64 {
+        self.delay += self.delay_step * self.clock.control_samples;
+        self.delay
+    }
+
     /// The delay the line reads at now, in samples.
     #[cfg(test)]
     pub(crate) fn delay(&self) -> f64 {

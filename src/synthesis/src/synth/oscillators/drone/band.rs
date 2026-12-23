@@ -73,6 +73,18 @@ pub(super) struct BandSetting {
     pub(super) closed: f64,
 }
 
+impl BandSetting {
+    /// The low-pass's cutoff, in hertz.
+    pub(super) fn low_pass_hertz(&self) -> f64 {
+        LOW_PASS_OPEN * (-self.closed * LOW_PASS_OCTAVES).exp2()
+    }
+
+    /// The band's second peak, in hertz.
+    pub(super) fn second_hertz(&self) -> f64 {
+        self.hertz * self.spacing.exp2()
+    }
+}
+
 /// One peak of the band over a span: its center in hertz, its clean filter's coefficients and its level.
 #[derive(Clone, Copy, Default)]
 struct BandPeak {
@@ -140,8 +152,7 @@ impl BandPath {
     pub(super) fn controls(&self, setting: BandSetting) -> BandControls {
         let bias = DIRT_BIAS * setting.dirt;
         let damping = 1.0 / (Q_LEAST * (Q_MOST / Q_LEAST).powf(setting.reso));
-        let closed = (-setting.closed * LOW_PASS_OCTAVES).exp2();
-        let low = integrator_gain(LOW_PASS_OPEN * closed, self.rate);
+        let low = integrator_gain(setting.low_pass_hertz(), self.rate);
         BandControls {
             drive: 1.0 + DIRT_MOST * setting.dirt,
             bias,
@@ -166,8 +177,7 @@ impl BandPath {
             let gain = integrator_gain(hertz, self.band_rate());
             BandPeak { hertz, coefficients: SvfCoefficients::new(gain, damping), level }
         };
-        let above = setting.hertz * setting.spacing.exp2();
-        [peak(setting.hertz, 1.0 / whole), peak(above, second / whole)]
+        [peak(setting.hertz, 1.0 / whole), peak(setting.second_hertz(), second / whole)]
     }
 }
 

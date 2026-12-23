@@ -7,6 +7,7 @@
 use std::f64::consts::{PI, TAU};
 
 use crate::dsp::flushed;
+use crate::dsp::response::{sample_delay, Response, UNCHANGED};
 
 /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `OnePoleFilter` in HIGHPASS mode.
 /// A one-pole high-pass, as Open303 makes one: its coefficients and what it keeps.
@@ -22,6 +23,12 @@ impl OnePoleHighpass {
     pub(crate) fn new(cutoff: f64, rate: f64) -> OnePoleHighpass {
         let pole = (-TAU * cutoff / rate).exp();
         OnePoleHighpass { gain: 0.5 * (1.0 + pole), pole, last_in: 0.0, last_out: 0.0 }
+    }
+
+    /// What the high-pass does to a steady sine of a frequency, at the rate that it was made for.
+    pub(crate) fn response(&self, hertz: f64, rate: f64) -> Response {
+        let delay = sample_delay(hertz, rate);
+        (UNCHANGED - delay) * self.gain / (UNCHANGED - delay * self.pole)
     }
 
     pub(crate) fn reset(&mut self) {

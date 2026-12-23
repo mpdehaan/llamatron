@@ -28,6 +28,7 @@ mod held_kick;
 mod karplus_drum;
 mod kick;
 pub mod machines;
+pub(crate) mod pictures;
 mod rim;
 mod snare;
 mod synth_kick;
@@ -101,78 +102,97 @@ pub static REGISTRY: &[RegistryEntry<Build>] = &[
         name: spec::KICK,
         file: "kick.rs",
         build: |strike, noise| kick::kick(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::HARD_KICK,
         file: "hard_kick.rs",
         build: |strike, noise| hard_kick::hard_kick(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::SYNTH_KICK,
         file: "synth_kick.rs",
         build: |strike, _noise| synth_kick::synth_kick(strike),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::SNARE,
         file: "snare.rs",
         build: |strike, noise| snare::snare(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::CLAP,
         file: "clap.rs",
         build: |strike, noise| clap::clap(strike, noise),
+        pictures: pictures::PLAN,
     },
-    RegistryEntry { name: spec::RIM, file: "rim.rs", build: |strike, _noise| rim::rim(strike) },
+    RegistryEntry {
+        name: spec::RIM,
+        file: "rim.rs",
+        build: |strike, _noise| rim::rim(strike),
+        pictures: pictures::PLAN,
+    },
     RegistryEntry {
         name: spec::HATS,
         file: "hats.rs",
         build: |strike, noise| hats::hats(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::COWBELL,
         file: "cowbell.rs",
         build: |strike, _noise| cowbell::cowbell(strike),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::ACOUSTIC_TOM,
         file: "acoustic_tom.rs",
         build: |strike, noise| acoustic_tom::acoustic_tom(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::KARPLUS_DRUM,
         file: "karplus_drum.rs",
         build: |strike, noise| karplus_drum::karplus_drum(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::HELD_KICK,
         file: "held_kick.rs",
         build: |strike, noise| held_kick::held_kick(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::GATED_SNARE,
         file: "gated_snare.rs",
         build: |strike, noise| gated_snare::gated_snare(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::EVEN_CLAP,
         file: "even_clap.rs",
         build: |strike, noise| even_clap::even_clap(strike, noise),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::CLIPPED_RIM,
         file: "clipped_rim.rs",
         build: |strike, _noise| clipped_rim::clipped_rim(strike),
+        pictures: pictures::PLAN,
     },
     RegistryEntry {
         name: spec::TRIANGLE_TOM,
         file: "triangle_tom.rs",
         build: |strike, noise| triangle_tom::triangle_tom(strike, noise),
+        pictures: pictures::PLAN,
     },
 ];
 
 /// The files of the drums' folder that are no machine of their own, besides its shared mod.rs.
 #[cfg(test)]
-pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs", "text.rs"];
+pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs", "pictures.rs", "text.rs"];
 
 /// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, the sample rate and
 /// the play's seed.

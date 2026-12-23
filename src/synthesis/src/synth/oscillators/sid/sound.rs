@@ -33,13 +33,43 @@ pub(crate) fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillat
         ring: settings.get(&RING_ON),
         sync: settings.get(&SYNC_ON),
         interval: settings.get(&INTERVAL) as f64,
-        arpeggio: settings
-            .own(&ARPEGGIO)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|step| step.map(|step| step as f64))
-            .collect(),
-        arpeggio_rate: settings.get(&FRAME_RATE) as f64 / settings.get(&ARPEGGIO_SPEED) as f64,
+        arpeggio: Arpeggio::compiled(settings),
+    }
+}
+
+/// The arpeggio: its steps in half steps, a blank step silent, and how many of them play in a second.
+pub struct Arpeggio {
+    steps: Vec<Option<f64>>,
+    steps_a_second: f64,
+}
+
+impl Arpeggio {
+    pub(super) fn compiled(settings: &SidOscillators) -> Arpeggio {
+        let steps = settings.own(&ARPEGGIO).unwrap_or_default();
+        Arpeggio {
+            steps: steps.into_iter().map(|step| step.map(|step| step as f64)).collect(),
+            steps_a_second: settings.get(&FRAME_RATE) as f64 / settings.get(&ARPEGGIO_SPEED) as f64,
+        }
+    }
+
+    /// How far it moves the note some seconds into it, in half steps; none on a blank step, which is silent for its
+    /// turn, as an Arp's blank step is for its step.
+    #[inline]
+    pub(super) fn step(&self, seconds: f64) -> Option<f64> {
+        if self.steps.is_empty() {
+            return Some(0.0);
+        }
+        self.steps[(seconds * self.steps_a_second) as usize % self.steps.len()]
+    }
+
+    /// Its highest step, or the note where none is higher.
+    pub(crate) fn highest(&self) -> f64 {
+        self.steps.iter().flatten().copied().fold(0.0, f64::max)
+    }
+
+    /// How long one pass of its steps lasts, in seconds; one step's time where it has none.
+    pub(super) fn pass_seconds(&self) -> f64 {
+        self.steps.len().max(1) as f64 / self.steps_a_second
     }
 }
 
@@ -47,27 +77,15 @@ impl CompiledOscillators {
     #[inline]
     pub(crate) fn sid_sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
         let SampledNote { pitch, seconds, moves, rate, .. } = note;
-        let CompiledOscillators::Sid {
-            wave,
-            pulse_width,
-            ring,
-            sync,
-            interval,
-            arpeggio,
-            arpeggio_rate,
-            ..
-        } = self
+        let CompiledOscillators::Sid { wave, pulse_width, ring, sync, interval, arpeggio, .. } =
+            self
         else {
             return 0.0;
         };
-        let mut base = pitch + moves.pitch;
-        if !arpeggio.is_empty() {
-            // A blank step is silent for its turn, as an Arp's blank step is for its step.
-            let Some(step) = arpeggio[(seconds * arpeggio_rate) as usize % arpeggio.len()] else {
-                return 0.0;
-            };
-            base += step;
-        }
+        let Some(step) = arpeggio.step(seconds) else {
+            return 0.0;
+        };
+        let base = pitch + moves.pitch + step;
         let step_of = |pitch: f64| (frequency_of(pitch) / rate).min(MOST_STEP);
         let apart = base + interval + moves.interval;
         // A synced wave repeats at the second oscillator's period, so the second runs at the note, and the wave heard,

@@ -18,7 +18,9 @@ use llamatron_strings::{marks, synths};
 
 pub(crate) use self::settings::{HallDiffusion, Reverb2Effect, Reverb2Program};
 pub(crate) use self::sound::*;
+use crate::effects::pictures::tail;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers, Unit};
 
 const START_MIX: i64 = 30;
@@ -101,6 +103,12 @@ pub(crate) static HIGH_ROLLOFF: Setting<WholeKind> = declared::gauge(
 .short(text::MSG_HIGH_ROLLOFF_SHOWN);
 pub(crate) static MIX: Setting<WholeKind> = mix(START_MIX);
 
+/// How it is drawn.
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[tail(
+    MovedBy::EveryBut(const { &[HALL_POSITION.id(), POSITION.id(), MIX.id()] }),
+    |inputs| tail_of(&Reverb2Effect::from_data(inputs.part)),
+)]);
+
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
@@ -108,6 +116,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<Reverb2Effect>(),
     compiled,
+    pictures: PICTURES,
     gain_decibels: 2.1,
 };
 

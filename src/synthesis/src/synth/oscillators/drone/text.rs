@@ -102,3 +102,8 @@ pub(crate) const MSG_PULSING_DRONE_PRESET: &str = "Pulsing drone";
 pub(crate) const MSG_TALKING_DRONE_PRESET: &str = "Talking drone";
 pub(crate) const MSG_SLOW_DRONE_PRESET: &str = "Slow drone";
 pub(crate) const MSG_CHORD_DRONE_PRESET: &str = "Chord drone";
+/// Its picture of its motion, and the names of its curves.
+pub(crate) const MSG_MOTION_PICTURE: &str = "Band";
+pub(crate) const MSG_BAND_CURVE: &str = "Band";
+pub(crate) const MSG_SECOND_BAND_CURVE: &str = "Second band";
+pub(crate) const MSG_LOW_PASS_CURVE: &str = "Low-pass";

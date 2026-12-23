@@ -28,3 +28,5 @@ pub(crate) const MSG_SAW_PRESET: &str = "Saw";
 pub(crate) const MSG_TRIANGLE_PRESET: &str = "Triangle";
 pub(crate) const MSG_NOISE_PRESET: &str = "Noise";
 pub(crate) const MSG_PULSE_ARPEGGIO_PRESET: &str = "Pulse arpeggio";
+/// Its picture of the arpeggio.
+pub(crate) const MSG_ARPEGGIO_PICTURE: &str = "Arpeggio";

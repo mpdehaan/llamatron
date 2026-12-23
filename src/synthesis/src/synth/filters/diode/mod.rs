@@ -13,7 +13,9 @@ use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::DiodeFilter;
 pub(crate) use self::sound::*;
+use super::{pictures, KEY_TRACK, USUAL_STARTS};
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
 use crate::synth::text as synth_text;
@@ -34,6 +36,14 @@ pub(crate) static CIRCUIT: Setting<ChoiceKind<CircuitRevision>> = Setting::new(
 .defaulting_to(CircuitRevision::Stock);
 pub(crate) static FILTER_FM: Setting<WholeKind> =
     declared::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
+
+/// Filter FM moves the cutoff by the sound itself, which a quiet sine does not.
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[
+    pictures::response(MovedBy::EveryBut(
+        const { &[CIRCUIT.id(), FILTER_FM.id(), KEY_TRACK.id(), USUAL_STARTS.drive.id()] },
+    )),
+    pictures::saw(MovedBy::EveryBut(const { &[KEY_TRACK.id()] })),
+]);
 
 pub(crate) static DIODE: Part = Part {
     name: spec::DIODE,

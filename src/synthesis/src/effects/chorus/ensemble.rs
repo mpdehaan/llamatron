@@ -214,8 +214,16 @@ impl Ensemble {
         }
     }
 
+    /// Move the lines on by a control step at once, and give the delays they then read at, in samples.
+    pub(super) fn step_delays(&mut self) -> [f64; LINES] {
+        self.move_lines();
+        for line in &mut self.lines {
+            line.delay += line.delay_step * CONTROL_SAMPLES as f64;
+        }
+        self.delays()
+    }
+
     /// The delays each line reads at now, in samples.
-    #[cfg(test)]
     pub(super) fn delays(&self) -> [f64; LINES] {
         std::array::from_fn(|line| self.lines[line].delay)
     }

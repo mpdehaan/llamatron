@@ -20,12 +20,14 @@ use llamatron_strings::synths;
 use self::settings::{Percussion, PercussionDecay, PercussionHarmonic, PercussionVolume, Scanner};
 pub use self::sound::KeysDown;
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     built, tuned, type_move, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony,
     Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::sound::settings::DISCONNECT_AMP;
@@ -140,5 +142,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[note(MovedBy::Every)]),
     gain_decibels: -0.5,
 };

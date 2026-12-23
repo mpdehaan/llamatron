@@ -22,3 +22,6 @@ pub(crate) static MSG_MACHINE_NAMES: &[(&str, &str)] = &[
     (constants::CASSETTE, "Cassette"),
     (constants::PORTABLE, "Portable"),
 ];
+/// Its picture: its heading and its axis of pitch.
+pub(crate) const MSG_PITCH_PICTURE: &str = "Pitch";
+pub(crate) const MSG_PITCH_AXIS: &str = "Pitch";

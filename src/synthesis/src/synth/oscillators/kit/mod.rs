@@ -4,6 +4,7 @@
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
 pub(crate) mod part_config;
+pub mod pictures;
 mod presets;
 mod settings;
 pub mod text;
@@ -161,6 +162,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&part_config::PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: pictures::PLAN,
     gain_decibels: 6.1,
 };
 

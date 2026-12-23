@@ -10,7 +10,9 @@ use llamatron_core::editing::word::ClosedSet;
 use super::*;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::spectrum::harmonic_share;
-use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+use crate::dsp::testing::{
+    decibels, measured_decay, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND,
+};
 use crate::dsp::{Random, DECIBELS_A_POWER_DECADE, DECIBEL_BASE, HALF, PERCENT};
 use crate::effects::knobs::{Knob, KNOB_COUNT};
 use crate::effects::{reverb1, reverb2, REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
@@ -24,11 +26,8 @@ const BURST_HERTZ: f64 = 1_000.0;
 /// The tones a test plays: the A under middle C's octave, and the A above it.
 const LOW_TONE_HERTZ: f64 = 220.0;
 const TONE_HERTZ: f64 = 440.0;
-/// The decibels a decay is measured by, and the share of what is set a measure may stray by.
-const DECAY_DECIBELS: f64 = 60.0;
+/// The share of what is set a measure may stray by.
 const NEAR_SHARE: f64 = 0.1;
-/// Below this a frame is silence, left out of a measure.
-const SILENT_DECIBELS: f64 = -150.0;
 /// A short Decay and the longest, in milliseconds; the least Size and full Shimmer, in percent.
 const SHORT_DECAY: i64 = 3_000;
 const LONGEST_DECAY: i64 = 120_000;
@@ -115,24 +114,6 @@ fn loudest(levels: &[f64]) -> f64 {
     levels.iter().copied().fold(f64::MIN, f64::max)
 }
 
-/// The decay a stretch of frame levels falls at, in seconds to fall 60 dB, by the straight line through them, the
-/// frames from the first of silence on left out.
-fn measured_decay(levels: &[f64]) -> f64 {
-    let levels: Vec<f64> =
-        levels.iter().copied().take_while(|level| *level > SILENT_DECIBELS).collect();
-    let count = levels.len() as f64;
-    let times: Vec<f64> = (0..levels.len()).map(|frame| (frame * FRAME) as f64 / RATE).collect();
-    let mean_time = times.iter().sum::<f64>() / count;
-    let mean_level = levels.iter().sum::<f64>() / count;
-    let rise: f64 = times
-        .iter()
-        .zip(&levels)
-        .map(|(time, level)| (time - mean_time) * (level - mean_level))
-        .sum();
-    let run: f64 = times.iter().map(|time| (time - mean_time) * (time - mean_time)).sum();
-    -DECAY_DECIBELS / (rise / run)
-}
-
 /// The time from the start to the middle of the loudest frame, in seconds.
 fn peak_seconds(levels: &[f64]) -> f64 {
     let loudest = levels
@@ -169,7 +150,7 @@ fn a_decay_measures_as_set() {
     for (milliseconds, seconds) in [(five_seconds, shorter_run), (sixty_seconds, longer_run)] {
         let mut space = space(&[decay(milliseconds), (constants::DAMPING, Data::whole(0))]);
         let playing = played(&mut space, seconds * SECOND, noise(FRAME, 1.0));
-        let measured = measured_decay(&window_levels(&playing, FRAME)[FRAMES_A_SECOND..]);
+        let measured = measured_decay(&window_levels(&playing, FRAME)[FRAMES_A_SECOND..], FRAME);
         let set = milliseconds as f64 / MILLISECONDS_A_SECOND as f64;
         assert!((measured / set - 1.0).abs() < NEAR_SHARE, "{set} s set, {measured:.2} s measured");
     }
@@ -380,7 +361,8 @@ fn it_is_unlike_the_other_reverbs() {
     let seconds = 4;
     let run = seconds * SECOND;
     let mut space = space(&[]);
-    let own = measured_decay(&frame_levels(&played(&mut space, run, burst))[FRAMES_A_SECOND..]);
+    let own =
+        measured_decay(&frame_levels(&played(&mut space, run, burst))[FRAMES_A_SECOND..], FRAME);
     for name in [reverb1::constants::NAME, reverb2::constants::NAME] {
         let mut reverb =
             crate::effects::compiled_effect(&[(crate::constants::spec::EFFECT, Data::from(name))]);
@@ -389,7 +371,7 @@ fn it_is_unlike_the_other_reverbs() {
         reverb.apply_stereo(&mut left, &mut right);
         let playing: Vec<StereoPair> =
             left.iter().map(|sample| StereoPair { left: *sample as f64, right: 0.0 }).collect();
-        let theirs = measured_decay(&frame_levels(&playing)[FRAMES_A_SECOND..]);
+        let theirs = measured_decay(&frame_levels(&playing)[FRAMES_A_SECOND..], FRAME);
         let times = 2.0;
         assert!(own > theirs * times, "{name}: {own:.1} s against {theirs:.1} s");
     }

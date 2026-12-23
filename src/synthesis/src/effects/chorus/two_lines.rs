@@ -148,6 +148,12 @@ impl TwoLines {
         }
     }
 
+    /// Move the lines on by a control step at once, and give the delays they then read at, in samples.
+    pub(super) fn step_delays(&mut self) -> [f64; LINES] {
+        self.move_lines();
+        self.lines.each_mut().map(ClockedLine::step_delay)
+    }
+
     /// The delays each line reads at now, in samples.
     #[cfg(test)]
     pub(super) fn delays(&self) -> [f64; LINES] {

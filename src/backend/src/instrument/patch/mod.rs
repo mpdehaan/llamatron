@@ -39,7 +39,7 @@ use llamatron_synthesis::synth::amp::{AmpLevel, AmpState};
 use llamatron_synthesis::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_synthesis::synth::filters::{FilterModulation, ENVELOPE_OCTAVES};
+use llamatron_synthesis::synth::filters::FilterModulation;
 use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValues};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
@@ -1094,7 +1094,7 @@ fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, sweep: Env2Sweep) -> f64 
     };
     let mut octaves = 0.0;
     if modular.env2_to_filter {
-        octaves += sweep.env2 * filter.amount(sweep.edit_left) * ENVELOPE_OCTAVES;
+        octaves += filter.swept_octaves(sweep.env2, sweep.edit_left);
     }
     if filter.tracks_key() {
         let key_track = filter.key_track(sweep.edit_left);

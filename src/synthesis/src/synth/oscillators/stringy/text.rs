@@ -24,3 +24,5 @@ pub(crate) const MSG_LOW_STRINGS_PRESET: &str = "Low strings";
 pub(crate) const MSG_BRASS_PRESET: &str = "Brass";
 pub(crate) const MSG_STRINGS_AND_BRASS_PRESET: &str = "Strings and brass";
 pub(crate) const MSG_SLOW_STRINGS_PRESET: &str = "Slow strings";
+/// Its picture of a note's swell.
+pub(crate) const MSG_SWELL_PICTURE: &str = "Swell";

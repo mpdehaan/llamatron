@@ -17,11 +17,13 @@ use llamatron_core::editing::setting::Setting;
 
 use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
     OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -102,5 +104,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Offered,
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(const { &[CHORUS.id()] }))]),
     gain_decibels: -1.7,
 };

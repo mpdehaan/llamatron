@@ -19,12 +19,14 @@ use llamatron_strings::{marks, synths};
 
 use self::settings::WaveShape;
 pub(crate) use self::sound::*;
-use super::chip::SweepDirection;
+use super::chip::{SweepDirection, DUTY, NOISE};
+use super::pictures::{note, sweep};
 use super::{
     built, text as shared, tuned, Aliasing, ChipChannel, GlideSupport, OscillatorCount,
     OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::{declared, MatrixOffers, Part};
 
@@ -88,5 +90,9 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[
+        note(MovedBy::Every),
+        sweep(MovedBy::EveryBut(const { &[DUTY.id(), WAVE_SHAPE.id(), NOISE.id()] }), sweep_drawn),
+    ]),
     gain_decibels: 0.2,
 };

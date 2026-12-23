@@ -4,6 +4,7 @@
 //! Wow & Flutter: the pitch of an unsteady tape machine.
 
 pub(crate) mod constants;
+mod pictures;
 mod settings;
 mod sound;
 pub(crate) mod text;
@@ -60,6 +61,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<WowFlutterEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: 0.1,
 };
 

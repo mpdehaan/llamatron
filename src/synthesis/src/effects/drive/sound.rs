@@ -141,6 +141,15 @@ impl Drive {
         }
     }
 
+    /// The level that a level comes out at, its loudness matched, before the oversampling's filters and Warm's DC
+    /// blocker.
+    pub(crate) fn level_out(&self, level: f64) -> f64 {
+        if self.bypassed {
+            return level;
+        }
+        self.shaped(level * self.gain) * self.level
+    }
+
     /// The curve's antiderivative at a driven input, each continuous, so that its difference over a span is the curve's
     /// area there.
     #[inline]

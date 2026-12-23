@@ -6,6 +6,7 @@
 //! squares through fixed formants. A new instrument made with it starts with the Chorus in Ensemble 1.
 
 pub mod constants;
+mod pictures;
 mod presets;
 pub(crate) mod settings;
 mod sound;
@@ -16,6 +17,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     built, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
     Polyphony, Suitability, Tracking,
@@ -23,6 +25,7 @@ use super::{
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::effects::chorus;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::sound::settings::DISCONNECT_AMP;
 use crate::{declared, MatrixOffers, Part, PartConfig, Unit};
 
@@ -108,5 +111,9 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[
+        note(MovedBy::EveryBut(const { &[CRESCENDO.id(), SUSTAIN.id()] })),
+        pictures::SWELL,
+    ]),
     gain_decibels: -1.2,
 };

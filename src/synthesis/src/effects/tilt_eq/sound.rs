@@ -11,7 +11,8 @@ use llamatron_core::editing::described::HasSettings;
 
 use super::settings::TiltEqEffect;
 use super::{MOST_DECIBELS, PIVOT, PIVOT_STEPS, STEPS_A_DECIBEL, TILT};
-use crate::dsp::svf::{integrator_gain, OnePoleSplit};
+use crate::dsp::response::Response;
+use crate::dsp::svf::{integrator_gain, OnePoleResponse, OnePoleSplit};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 
@@ -64,6 +65,12 @@ impl TiltEq {
         }
         let split = self.split.process(input, self.corner);
         self.gain * split.high + split.low / self.gain
+    }
+
+    /// What the effect does to a steady sine of a frequency.
+    pub(crate) fn response(&self, hertz: f64) -> Response {
+        let split = OnePoleResponse::new(self.corner, hertz, self.rate);
+        split.high * self.gain + split.low / self.gain
     }
 
     /// Move the Tilt and the Pivot by what the Mod Matrix moves them by, a share of their whole turn.

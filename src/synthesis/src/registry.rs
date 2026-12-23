@@ -9,6 +9,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObjectAccess;
 
 use crate::constants::spec;
+use crate::pictures::PicturePlan;
 use crate::{MatrixOffers, Part};
 
 /// What a part's data starts with, before its settings: its type's word.
@@ -16,7 +17,8 @@ pub(crate) fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
     vec![(spec::TYPE, Data::text(kind))]
 }
 
-/// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
+/// One registered component: the name a spec gives it, the file in its kind's folder that holds it, how it is built,
+/// and how it is drawn.
 pub struct RegistryEntry<Build: 'static> {
     pub name: &'static str,
     #[cfg_attr(
@@ -28,6 +30,7 @@ pub struct RegistryEntry<Build: 'static> {
     )]
     pub(crate) file: &'static str,
     pub(crate) build: Build,
+    pub pictures: PicturePlan,
 }
 
 /// One registered choice of a setting that is no component of its own, such as an LFO's shape or a drum's model: the name
@@ -51,6 +54,10 @@ impl<Value> Registered for RegisteredChoice<Value> {
     fn shown_name(&self) -> &'static str {
         self.shown
     }
+
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        None
+    }
 }
 
 /// What a registry of choices holds under a name, if any.
@@ -63,11 +70,13 @@ pub(crate) fn named<Value: Copy>(
 
 /// What every kind's registry entry answers: the name a spec gives it; its description beside its sound, none for a
 /// choice that is no part of its own, such as the empty filter slot or an envelope that is Off; its name as a picker
-/// shows it; and what it gives the Mod Matrix, nothing for a choice that is no part.
+/// shows it; how it is drawn, none for a choice that is no component; and what it gives the Mod Matrix, nothing for a
+/// choice that is no part.
 pub(crate) trait Registered {
     fn name(&self) -> &'static str;
     fn part(&self) -> Option<&'static Part>;
     fn shown_name(&self) -> &'static str;
+    fn picture_plan(&self) -> Option<PicturePlan>;
 
     fn offers(&self) -> Vec<MatrixOffers> {
         self.part().map(|part| part.offers).into_iter().collect()
@@ -92,6 +101,10 @@ impl<Build> Registered for RegistryEntry<Build> {
 
     fn shown_name(&self) -> &'static str {
         self.name
+    }
+
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
     }
 }
 

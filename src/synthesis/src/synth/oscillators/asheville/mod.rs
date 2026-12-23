@@ -19,11 +19,13 @@ use llamatron_core::editing::setting::Setting;
 use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
     Polyphony, Suitability, Tracking, FOOTAGES,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part};
@@ -184,5 +186,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[note(MovedBy::Every)]),
     gain_decibels: 4.9,
 };

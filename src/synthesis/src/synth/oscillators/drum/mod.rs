@@ -16,7 +16,7 @@ use super::{
     Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
-use crate::{MatrixOffers, Part};
+use crate::{drums, MatrixOffers, Part};
 
 pub(crate) static DRUM: Part = Part {
     name: spec::DRUM,
@@ -40,5 +40,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&part_config::PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: drums::pictures::PLAN,
     gain_decibels: -0.6,
 };

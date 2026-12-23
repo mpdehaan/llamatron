@@ -7,6 +7,7 @@
 
 pub(crate) mod bucket_brigade;
 pub mod constants;
+mod pictures;
 mod settings;
 mod sound;
 pub mod text;
@@ -179,6 +180,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<MultiTapEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: -1.7,
 };
 

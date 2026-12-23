@@ -38,3 +38,5 @@ pub(crate) const MSG_HIP_HOP_KIT_PRESET: &str = "Hip hop kit";
 pub(crate) const MSG_POP_KIT_PRESET: &str = "Pop kit";
 pub(crate) const MSG_SOFT_KIT_PRESET: &str = "Soft kit";
 pub(crate) const MSG_GLITCH_KIT_PRESET: &str = "Glitch kit";
+/// The picture of every voice's hit.
+pub(crate) const MSG_KIT_PICTURE: &str = "Hit";

@@ -16,8 +16,10 @@
 
 use std::f64::consts::TAU;
 
+use super::DIODE_PUSH;
 use crate::dsp::one_pole::{OnePoleAllpass, OnePoleHighpass};
 use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::response::{sample_delay, Response, UNCHANGED};
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{flushed, Biquad, HIGHEST_SHARE, OCTAVE};
 
@@ -158,6 +160,25 @@ impl AcidFilterState {
         let out = self.allpass.process(out);
         let out = self.highpass.process(out);
         self.notch.process(out)
+    }
+
+    /// What the filter does to a quiet steady sine of a frequency at the coefficients last prepared and no Drive: the
+    /// push it has even then, whose curve is a straight line for a quiet sound; the ladder's own equations solved
+    /// backward from its last stage, each stage before from the one after it, to the input that would give it, and
+    /// then the filters after the ladder, the all-pass, which leaves every level as it is, left out.
+    pub(crate) fn quiet_response(&self, hertz: f64, rate: f64) -> Response {
+        let fast = rate * OVERSAMPLING as f64;
+        let delay = sample_delay(hertz, fast);
+        let own = UNCHANGED - delay * (1.0 - 2.0 * self.b0);
+        let fourth = UNCHANGED;
+        let third = own / self.b0;
+        let second = own * third / self.b0 - delay * fourth;
+        let first = own * second / self.b0 - delay * third;
+        let entered = own * first / (2.0 * self.b0) - delay * second;
+        let fed_back = self.feedback_highpass.response(hertz, fast) * delay * self.k;
+        let ladder = fourth * 2.0 * self.g / (entered + fed_back);
+        let pushed = DIODE_PUSH / DIODE_PUSH.tanh();
+        ladder * pushed * self.highpass.response(hertz, rate) * self.notch.response(hertz, rate)
     }
 
     #[inline]

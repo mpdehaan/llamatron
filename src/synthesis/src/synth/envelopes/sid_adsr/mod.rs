@@ -13,8 +13,9 @@ use llamatron_strings::marks;
 
 pub(crate) use self::settings::SidAdsrEnvelope;
 pub(crate) use self::sound::*;
-use super::text as shared;
+use super::{pictures, text as shared};
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
 
@@ -61,6 +62,8 @@ pub(crate) static SUSTAIN: Setting<WholeKind> = declared::bounded(
 pub(crate) static RELEASE: Setting<WholeKind> =
     declared::rate_step(spec::RELEASE, shared::MSG_RELEASE, &FALL_MILLISECONDS)
         .defaulting_to(STARTING_FALL);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub(crate) static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,

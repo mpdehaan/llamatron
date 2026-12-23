@@ -72,6 +72,11 @@ pub fn model_of(voice: &impl HasSettings) -> &'static str {
     model.map_or("", |model| voice.get(model))
 }
 
+/// The recipe of a voice's machine and its model, or none for a machine there is not.
+pub fn recipe_of(voice: &impl HasSettings) -> &'static str {
+    machine(voice.get(&MACHINE)).map_or("", |machine| machine.recipe(model_of(voice)))
+}
+
 /// A drum voice's entries in its file's order, for a drum track's voice and each of a kit's: its Machine, the Model of
 /// each machine with one, shown while that machine is chosen, its Choke, its Overlap, and a gauge for each knob.
 pub(crate) fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {

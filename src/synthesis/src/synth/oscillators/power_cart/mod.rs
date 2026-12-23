@@ -19,12 +19,14 @@ use llamatron_strings::{marks, synths};
 
 use self::settings::{CartChannel, Channel};
 pub(crate) use self::sound::*;
-use super::chip::SweepDirection;
+use super::chip::{SweepDirection, DUTY, NOISE};
+use super::pictures::{note, sweep};
 use super::{
     built, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
     Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
@@ -87,6 +89,13 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[
+        note(MovedBy::Every),
+        sweep(
+            MovedBy::EveryBut(const { &[DUTY.id(), CONSOLE_TONE.id(), NOISE.id()] }),
+            sweep_drawn,
+        ),
+    ]),
     gain_decibels: 0.3,
 };
 

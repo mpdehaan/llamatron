@@ -9,6 +9,7 @@
 
 use std::f64::consts::PI;
 
+use super::response::{integrator_inverse, Response, UNCHANGED};
 use super::{flushed, HIGHEST_SHARE};
 
 /// The integrators' gain at a frequency, the tangent of its share of the rate, held under the top of the band, so that
@@ -29,6 +30,21 @@ pub(crate) struct OnePoleSplit {
 pub(crate) struct OnePoleOutputs {
     pub(crate) low: f64,
     pub(crate) high: f64,
+}
+
+/// What a one-pole's two outputs do to a steady sine.
+pub(crate) struct OnePoleResponse {
+    pub(crate) low: Response,
+    pub(crate) high: Response,
+}
+
+impl OnePoleResponse {
+    /// A one-pole's at a frequency, its corner's integrator gain as `OnePoleSplit::process` takes it.
+    pub(crate) fn new(gain: f64, hertz: f64, rate: f64) -> OnePoleResponse {
+        let s = integrator_inverse(hertz, rate) / gain;
+        let low = UNCHANGED / (UNCHANGED + s);
+        OnePoleResponse { low, high: low * s }
+    }
 }
 
 impl OnePoleSplit {
@@ -61,6 +77,29 @@ impl SvfCoefficients {
         let first = 1.0 / (1.0 + gain * (gain + damping));
         let second = gain * first;
         SvfCoefficients { first, second, third: gain * second, damping }
+    }
+
+    /// What the filter's outputs do to a steady sine of a frequency at a rate: the integrators' gain, which the
+    /// coefficients were worked out from, is the second's ratio to the first.
+    pub(crate) fn response(&self, hertz: f64, rate: f64) -> SvfResponse {
+        SvfResponse::new(integrator_inverse(hertz, rate) * (self.first / self.second), self.damping)
+    }
+}
+
+/// What a state-variable filter's outputs do to a steady sine.
+#[derive(Clone, Copy)]
+pub(crate) struct SvfResponse {
+    pub(crate) low: Response,
+    pub(crate) band: Response,
+    pub(crate) high: Response,
+}
+
+impl SvfResponse {
+    /// The outputs' at a value of the analog filter's s, 1 in size at its corner, and a damping.
+    pub(crate) fn new(s: Response, damping: f64) -> SvfResponse {
+        let low = UNCHANGED / (s * s + s * damping + UNCHANGED);
+        let band = low * s;
+        SvfResponse { low, band, high: band * s }
     }
 }
 

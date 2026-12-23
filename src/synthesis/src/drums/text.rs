@@ -24,3 +24,5 @@ pub(crate) const MSG_MODEL_PLAIN: &str = "Plain";
 pub(crate) const MSG_MODEL_CLIPPED: &str = "Clipped";
 pub(crate) const MSG_MODEL_SKIN: &str = "Skin";
 pub(crate) const MSG_MODEL_TRIANGLE: &str = "Triangle";
+/// The picture of a drum's hit.
+pub(crate) const MSG_HIT_PICTURE: &str = "Hit";

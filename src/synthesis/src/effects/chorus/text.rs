@@ -18,3 +18,7 @@ pub(crate) const MSG_WIDTH_LABEL: &str = "FX {number} width";
 pub(crate) const MSG_WIDTH_SHOWN: &str = "Width";
 pub(crate) static MSG_CIRCUIT_NAMES: &[(&str, &str)] =
     &[(constants::ENSEMBLE_1, "Ensemble"), (constants::SLOW, "Slow")];
+/// Its picture: its heading, its axis of delay, and its lines' names.
+pub(crate) const MSG_DELAYS_PICTURE: &str = "Delay of each line";
+pub(crate) const MSG_DELAY_AXIS: &str = "Delay";
+pub(crate) const MSG_LINES: [&str; 3] = ["Line 1", "Line 2", "Line 3"];

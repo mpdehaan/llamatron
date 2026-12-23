@@ -6,12 +6,15 @@
 use std::f64::consts::TAU;
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::edited::SavedObject;
 
 use super::settings::{CartChannel, Channel, PowerCartOscillators};
 use super::{CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOICE};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
+use crate::pictures::{Picture, PictureInputs};
 use crate::synth::oscillators::chip::{nearest_clock, NoiseLength, SweepDirection, DUTY, NOISE};
+use crate::synth::oscillators::pictures::{drawn_pitch, sweep_picture};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
     free_phase, frequency_of, read, CompiledOscillators, OscillatorState, SampledNote, Sweep,
@@ -178,6 +181,28 @@ fn triangle_chip_frequency(frequency: f64) -> f64 {
     CPU_CLOCK / (TRIANGLE_CLOCKS * (held + 1) as f64)
 }
 
+/// The picture of how the sweep moves a note's pitch: the pulse's alone, as the chip has no other.
+pub(super) fn sweep_drawn(inputs: &PictureInputs<'_>) -> Picture {
+    let pitch = drawn_pitch(inputs);
+    let part = compiled(&PowerCartOscillators::from_data(inputs.part), inputs.rate);
+    let mut state = OscillatorState::default();
+    part.retune(&mut state, pitch, Sweep::Restarts);
+    let state = &mut state.power_cart;
+    sweep_picture(pitch, |seconds| match &part {
+        CompiledOscillators::PowerCart(cart) => match cart.voice {
+            CompiledCartChannel::Pulse { .. } => {
+                let is_over = cart.step_sweep(state, seconds);
+                (!is_over).then(|| cart.swept_frequency(state, frequency_of(pitch)))
+            }
+            CompiledCartChannel::Triangle { .. } => {
+                Some(cart.triangle_frequency(frequency_of(pitch)))
+            }
+            CompiledCartChannel::Noise { .. } => Some(frequency_of(pitch)),
+        },
+        _ => None,
+    })
+}
+
 impl PowerCart {
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         state.power_cart.phase = free_phase(random, 0);
@@ -208,10 +233,7 @@ impl PowerCart {
                 (level, is_over)
             }
             CompiledCartChannel::Triangle { tables } => {
-                let played = match self.tuning {
-                    PitchTable::Chip => triangle_chip_frequency(frequency),
-                    PitchTable::Exact => frequency,
-                };
+                let played = self.triangle_frequency(frequency);
                 let position = state.phase * TABLE_SIZE as f64;
                 let next = state.phase + played / self.rate;
                 state.phase = next - next.floor();
@@ -245,19 +267,33 @@ impl PowerCart {
 
     #[inline]
     fn pulse_sample(&self, state: &mut PowerCartState, frequency: f64, width: f64) -> f64 {
-        let swept = (state.start_period + 1) as f64 / (state.period + 1) as f64;
-        let wanted = frequency * swept;
-        let played = match self.tuning {
-            PitchTable::Chip => pulse_frequency(pulse_period(wanted)),
-            PitchTable::Exact => {
-                wanted.clamp(frequency_of(LOWEST_PITCH), frequency_of(HIGHEST_PITCH))
-            }
-        };
-        let step = (played / self.rate).min(MOST_STEP);
+        let step = (self.swept_frequency(state, frequency) / self.rate).min(MOST_STEP);
         let phase = state.phase;
         let next = phase + step;
         state.phase = next - next.floor();
         pulse(phase, step, width) * PULSE_LEVEL
+    }
+
+    /// The frequency that the pulse plays for a note's, moved as far as the sweep has gone.
+    #[inline]
+    fn swept_frequency(&self, state: &PowerCartState, frequency: f64) -> f64 {
+        let swept = (state.start_period + 1) as f64 / (state.period + 1) as f64;
+        let wanted = frequency * swept;
+        match self.tuning {
+            PitchTable::Chip => pulse_frequency(pulse_period(wanted)),
+            PitchTable::Exact => {
+                wanted.clamp(frequency_of(LOWEST_PITCH), frequency_of(HIGHEST_PITCH))
+            }
+        }
+    }
+
+    /// The frequency that the triangle plays for a note's.
+    #[inline]
+    fn triangle_frequency(&self, frequency: f64) -> f64 {
+        match self.tuning {
+            PitchTable::Chip => triangle_chip_frequency(frequency),
+            PitchTable::Exact => frequency,
+        }
     }
 
     /// The average of what the register holds through a sample.

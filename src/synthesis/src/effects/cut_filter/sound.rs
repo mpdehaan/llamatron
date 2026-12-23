@@ -9,8 +9,9 @@ use llamatron_core::editing::described::HasSettings;
 
 use super::settings::CutFilterEffect;
 use super::{HIGH_FREQ, HIGH_SLOPE, HIGH_STEPS, LOW_FREQ, LOW_SLOPE, LOW_STEPS};
+use crate::dsp::response::{Response, UNCHANGED};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
-use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients, SvfOutputs};
+use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients, SvfOutputs, SvfResponse};
 use crate::dsp::{BUTTERWORTH_FOUR_Q, BUTTERWORTH_Q};
 use crate::effects::frequency_steps::FrequencySteps;
 
@@ -28,6 +29,14 @@ impl KeptBand {
         match self {
             KeptBand::Over => outputs.high,
             KeptBand::Under => outputs.low,
+        }
+    }
+
+    /// The same part of a section's responses.
+    fn of_response(self, response: SvfResponse) -> Response {
+        match self {
+            KeptBand::Over => response.high,
+            KeptBand::Under => response.low,
         }
     }
 }
@@ -107,6 +116,17 @@ impl CutEdge {
         input + (filtered - input) * self.on.value()
     }
 
+    /// What the side does to a steady sine of a frequency.
+    fn response(&self, hertz: f64, rate: f64) -> Response {
+        let kept =
+            |section: &SvfCoefficients| self.keeps.of_response(section.response(hertz, rate));
+        let gentle = kept(&self.gentle_coefficients);
+        let [first, second] = &self.steep_coefficients;
+        let steep = kept(first) * kept(second);
+        let filtered = gentle + (steep - gentle) * self.steep.value();
+        UNCHANGED + (filtered - UNCHANGED) * self.on.value()
+    }
+
     /// Go on from the side an edit replaces: its sections' memory, and its frequency, on and slope gliding from where
     /// they stood.
     fn carry(&mut self, from: &CutEdge, rate: f64) {
@@ -134,6 +154,11 @@ pub(crate) struct CutFilter {
 }
 
 impl CutFilter {
+    /// What the effect does to a steady sine of a frequency.
+    pub(crate) fn response(&self, hertz: f64) -> Response {
+        self.low.response(hertz, self.rate) * self.high.response(hertz, self.rate)
+    }
+
     /// The Cut Filter from its object, at a sample rate.
     pub(crate) fn compiled(effect: &CutFilterEffect, rate: f64) -> CutFilter {
         let low = CompiledCutEdge {

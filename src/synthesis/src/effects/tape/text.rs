@@ -20,3 +20,5 @@ pub(crate) const MSG_DROPOUTS_SHOWN: &str = "Dropouts";
 pub(crate) const MSG_BUMP_SHOWN: &str = "Bump";
 pub(crate) static MSG_SPEED_NAMES: &[(&str, &str)] =
     &[(constants::IPS_7, "7.5 IPS"), (constants::IPS_15, "15 IPS"), (constants::IPS_30, "30 IPS")];
+/// Its picture of a sine.
+pub(crate) const MSG_SINE_PICTURE: &str = "Sine through tape";

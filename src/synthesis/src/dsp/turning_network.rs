@@ -18,7 +18,9 @@
 use std::f64::consts::{LN_10, PI};
 
 use super::delay_line::{DelayLine, ReadPoint, MOSTLY_LEFT};
+use super::energy_tail::{EnergyAllpass, EnergyDelay, EnergyLine, EnergyNetwork, EnergySteps};
 use super::pitch_shifter::PitchShifter;
+use super::response::{fall_seconds, one_pole_low, LoopTrip, UNCHANGED};
 use super::smoother::{GlidingValue, ALL_LEFT, SETTLED};
 use super::wander::Wander;
 use super::{flushed, Random, GOLDEN_GAMMA, HALF};
@@ -182,6 +184,7 @@ struct NetworkLine {
     length: usize,
     end: ReadPoint,
     inside: ReadPoint,
+    inside_length: usize,
     read: Option<MovingRead>,
     /// Its whole decay's exponent, the natural logarithm of its gain at the set decay, gliding from the one an edit
     /// replaced.
@@ -276,10 +279,27 @@ impl TurningNetwork {
         network
     }
 
+    /// How long after a click a frequency of it is 60 dB under its loudest, in seconds, round the lines as their losses
+    /// now are and with no shimmer moving it: the click's energy followed for the first few trips round the lines, and
+    /// from there, where more is left, the fall of a steady sine.
+    pub(crate) fn tail_seconds(&self, hertz: f64) -> f64 {
+        let shortest = self.lines.iter().map(|line| line.allpass.length).min().unwrap_or(1);
+        let steps = EnergySteps::new(shortest, self.rate);
+        let lines = self.lines.iter().map(|line| line.energy_line(hertz, steps, self)).collect();
+        let mut network = EnergyNetwork { lines };
+        let trips = self.lines.iter().map(|line| line.trip(hertz, self.low_share, self.rate));
+        let steady = fall_seconds(trips, self.rate);
+        steps.fallen_seconds(self.longest_trip(), steady, |fed| network.next_heard(|_| fed))
+    }
+
+    /// The longest a line's sound takes to come round, in samples, all-pass included.
+    fn longest_trip(&self) -> usize {
+        self.lines.iter().map(|line| line.length + line.allpass.length).max().unwrap_or(0)
+    }
+
     /// The longest a line's sound takes to come round, in seconds, all-pass included.
     pub(crate) fn longest_trip_seconds(&self) -> f64 {
-        let longest = self.lines.iter().map(|line| line.length + line.allpass.length).max();
-        longest.unwrap_or(0) as f64 / self.rate
+        self.longest_trip() as f64 / self.rate
     }
 
     /// Whether it holds its sound, or is on its way to holding it.
@@ -596,6 +616,7 @@ impl NetworkLine {
             length: length.length,
             end: ReadPoint::new(length.length - 1),
             inside: ReadPoint::new(inside),
+            inside_length: inside,
             read,
             exponent: GlidingValue::new(sample_exponent * (length.length + allpass_length) as f64),
             gain: 1.0,
@@ -649,6 +670,23 @@ impl NetworkLine {
             Some(read) => read.output(&self.delay, edit_left),
             None => self.end.at(&self.delay, 0, edit_left),
         }
+    }
+
+    /// How the energy of a frequency goes through the line, in steps.
+    fn energy_line(&self, hertz: f64, steps: EnergySteps, network: &TurningNetwork) -> EnergyLine {
+        EnergyLine {
+            allpass: EnergyAllpass::new(steps.count(self.allpass.length), self.allpass.sine),
+            delay: EnergyDelay::new(steps.count(self.length)),
+            heard_at: vec![steps.count(self.length), steps.count(self.inside_length)],
+            returned: self.trip(hertz, network.low_share, network.rate).response.norm_sqr(),
+        }
+    }
+
+    /// A trip through the line of a steady sine of a frequency, its all-pass returning all of it.
+    fn trip(&self, hertz: f64, low_share: f64, rate: f64) -> LoopTrip {
+        let damped = one_pole_low(1.0 - self.damping_pole, hertz, rate) * self.gain;
+        let shelved = UNCHANGED - one_pole_low(low_share, hertz, rate) * self.low_cut;
+        LoopTrip { response: damped * shelved, samples: (self.length + self.allpass.length) as f64 }
     }
 
     /// What the line hands on: its highs damped, its gain, and its lows shelved.

@@ -100,3 +100,7 @@ pub(crate) const MSG_LOW_RANGE_SHOWN: &str = "LO";
 pub(crate) const MSG_SUB_OCTAVE_SHOWN: &str = "-{number} octave";
 pub(crate) const MSG_SUB_OCTAVES_SHOWN: &str = "-{number} octaves";
 pub const MSG_RATE_OFF_SHOWN: &str = "off";
+
+/// Why an instrument's way out is drawn as its values.
+pub const MSG_WAY_OUT_AS_VALUES: &str =
+    "The Volume, the Pan and the submixer are shown by their values.";

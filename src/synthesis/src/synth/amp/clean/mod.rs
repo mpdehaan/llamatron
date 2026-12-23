@@ -12,7 +12,9 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::CleanAmp;
+use super::pictures;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
 
@@ -21,6 +23,11 @@ pub(crate) static RESPONSE: Setting<WholeKind> =
     declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, 0);
 pub(crate) static AMP_CHARACTER: Setting<WholeKind> =
     declared::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[
+    pictures::opening(MovedBy::Only(const { &[RESPONSE.id()] })),
+    pictures::sine(MovedBy::Only(const { &[AMP_CHARACTER.id()] })),
+]);
 
 pub static CLEAN: Part = Part {
     name: spec::CLEAN,

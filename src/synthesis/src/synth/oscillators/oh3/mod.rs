@@ -16,11 +16,13 @@ use llamatron_strings::marks;
 
 use self::settings::AcidWave;
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     built, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony, Suitability,
     Tracking,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers, Part};
 
 /// How far the Tuning reaches either way, in half steps: an octave.
@@ -61,5 +63,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[note(MovedBy::Every)]),
     gain_decibels: 0.6,
 };

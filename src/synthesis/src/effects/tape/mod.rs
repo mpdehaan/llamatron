@@ -6,6 +6,7 @@
 mod bump;
 pub(crate) mod constants;
 mod magnetic;
+mod pictures;
 mod settings;
 mod side;
 mod sound;
@@ -70,6 +71,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<TapeEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: 0.0,
 };
 

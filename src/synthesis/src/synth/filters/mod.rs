@@ -21,6 +21,7 @@ pub(crate) mod diode;
 pub mod growl;
 pub mod ladder;
 pub(crate) mod multimode;
+pub(crate) mod pictures;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
@@ -40,9 +41,11 @@ use self::multimode::{CompiledMultimode, MultimodeFilter, MultimodeState};
 use crate::constants::{spec, tabs};
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
+use crate::dsp::response::Response;
 use crate::dsp::saturation::Push;
 use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
+use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -59,7 +62,8 @@ pub(crate) const OFFERS: MatrixOffers = MatrixOffers {
     ],
 };
 
-pub const ENVELOPE_OCTAVES: f64 = 4.0;
+/// How far Env 2 at its top moves a filter's cutoff at the full Env amount, in octaves.
+const ENVELOPE_OCTAVES: f64 = 4.0;
 const MOST_DRIVE: f64 = 10.0;
 /// The Filter slot's name when it holds no filter.
 pub const NO_FILTER: &str = spec::NONE;
@@ -120,12 +124,13 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 }
 
 /// One filter as the program knows it: its name, its description beside its sound (none for the empty slot), what it
-/// is, and its editor (none for the empty slot).
+/// is, its editor (none for the empty slot), and how it is drawn.
 pub struct FilterEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
     pub(crate) build: FilterChoice,
     pub(crate) editor: Option<SavedObjectAccess>,
+    pub(crate) pictures: PicturePlan,
 }
 
 impl Registered for FilterEntry {
@@ -141,6 +146,10 @@ impl Registered for FilterEntry {
         self.part.map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
     }
 
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
+    }
+
     fn editor(&self) -> Option<SavedObjectAccess> {
         self.editor
     }
@@ -148,30 +157,40 @@ impl Registered for FilterEntry {
 
 /// Every filter, the one list of them, the empty slot first.
 pub static REGISTRY: &[FilterEntry] = &[
-    FilterEntry { name: NO_FILTER, part: None, build: FilterChoice::Empty, editor: None },
+    FilterEntry {
+        name: NO_FILTER,
+        part: None,
+        build: FilterChoice::Empty,
+        editor: None,
+        pictures: PicturePlan::Nothing(text::MSG_NO_FILTER_DRAWN),
+    },
     FilterEntry {
         name: diode::DIODE.name,
         part: Some(&diode::DIODE),
         build: FilterChoice::Filter(FilterType::Diode),
         editor: Some(SavedObjectAccess::of::<DiodeFilter>()),
+        pictures: diode::PICTURES,
     },
     FilterEntry {
         name: growl::GROWL.name,
         part: Some(&growl::GROWL),
         build: FilterChoice::Filter(FilterType::Growl),
         editor: Some(SavedObjectAccess::of::<GrowlFilter>()),
+        pictures: growl::PICTURES,
     },
     FilterEntry {
         name: ladder::LADDER.name,
         part: Some(&ladder::LADDER),
         build: FilterChoice::Filter(FilterType::Ladder),
         editor: Some(SavedObjectAccess::of::<LadderFilter>()),
+        pictures: ladder::PICTURES,
     },
     FilterEntry {
         name: multimode::MULTIMODE.name,
         part: Some(&multimode::MULTIMODE),
         build: FilterChoice::Filter(FilterType::Multimode),
         editor: Some(SavedObjectAccess::of::<MultimodeFilter>()),
+        pictures: multimode::PICTURES,
     },
 ];
 
@@ -436,10 +455,10 @@ impl CompiledFilter {
         self.growl.glide_from(&old.growl, left);
     }
 
-    /// Its Env amount, with an edit's move left as given.
+    /// How far Env 2 at a level moves the cutoff through the Env amount, in octaves, with an edit's move left as given.
     #[inline]
-    pub fn amount(&self, edit_left: f64) -> f64 {
-        self.amount.value(edit_left)
+    pub fn swept_octaves(&self, env2: f64, edit_left: f64) -> f64 {
+        env2 * self.amount.value(edit_left) * ENVELOPE_OCTAVES
     }
 
     /// Its Key track, with an edit's move left as given.
@@ -458,15 +477,38 @@ impl CompiledFilter {
         !self.amount.is_zero()
     }
 
+    /// The cutoff and the resonance as a sample's modulation moves them.
+    #[inline]
+    fn tuned(&self, moves: FilterModulation) -> CutoffAndResonance {
+        let left = moves.edit_left;
+        CutoffAndResonance {
+            cutoff: self.cutoff.value(left) * octaves_ratio(moves.octaves),
+            resonance: (self.resonance.value(left) + moves.resonance).clamp(0.0, 1.0),
+        }
+    }
+
+    /// What the filter does to a steady sine of a frequency, so quiet that nothing in the circuit saturates and the
+    /// oscillator does not move the cutoff, with what Drive pushes into the filter and turns down after it left out.
+    pub(crate) fn quiet_response(&self, moves: FilterModulation, hertz: f64) -> Response {
+        let (tuned, rate) = (self.tuned(moves), self.rate);
+        match self.kind {
+            FilterType::Ladder => self.ladder.quiet_response(tuned, hertz, rate),
+            FilterType::Diode => {
+                let mut acid = AcidFilterState::new(rate);
+                acid.prepare(tuned.cutoff, tuned.resonance, rate);
+                acid.quiet_response(hertz, rate)
+            }
+            FilterType::Growl => self.growl.quiet_response(tuned, hertz, rate),
+            FilterType::Multimode => multimode::quiet_response(self.mode, tuned, hertz, rate),
+        }
+    }
+
     /// One sample through the filter, its coefficients worked out for it.
     #[inline]
     pub fn process(&self, state: &mut FilterState, input: f64, moves: FilterModulation) -> f64 {
         let left = moves.edit_left;
         let octaves = moves.octaves + self.fm.value(left) * input;
-        let tuned = CutoffAndResonance {
-            cutoff: self.cutoff.value(left) * octaves_ratio(octaves),
-            resonance: (self.resonance.value(left) + moves.resonance).clamp(0.0, 1.0),
-        };
+        let tuned = self.tuned(FilterModulation { octaves, ..moves });
         let rate = self.rate;
         let sample = FilterInput { input, rate, edit_left: left };
         match self.kind {

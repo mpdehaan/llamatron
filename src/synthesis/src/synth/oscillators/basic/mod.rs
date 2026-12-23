@@ -16,11 +16,13 @@ use llamatron_core::editing::setting::Setting;
 
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     detuning, offers, text as shared, untuned, Aliasing, GlideSupport, OscillatorCount,
     OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -82,5 +84,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Offered,
     part_config: Some(&part_config::PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[note(MovedBy::Every)]),
     gain_decibels: -3.8,
 };

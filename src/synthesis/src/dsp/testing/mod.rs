@@ -88,6 +88,85 @@ pub(crate) fn level_change(hertz: f64, level: f64, mut process: impl FnMut(f64) 
     super::DECIBELS_A_POWER_DECADE * (after / before).log10()
 }
 
+/// The decibels a decay is measured by, and the level under which a frame is silence, left out of a measure.
+#[cfg(test)]
+const DECAY_DECIBELS: f64 = 60.0;
+#[cfg(test)]
+const SILENT_DECIBELS: f64 = -150.0;
+
+/// The values up to some places before and after one of them.
+#[cfg(test)]
+pub(crate) fn around<Value>(values: &[Value], place: usize, reach: usize) -> &[Value] {
+    &values[place.saturating_sub(reach)..(place + reach + 1).min(values.len())]
+}
+
+/// From the lowest of some values to the highest, and a margin further each way.
+#[cfg(test)]
+pub(crate) fn span_of(
+    values: impl IntoIterator<Item = f64>,
+    margin: f64,
+) -> std::ops::RangeInclusive<f64> {
+    let whole = (f64::INFINITY, f64::NEG_INFINITY);
+    let (lowest, highest) = values
+        .into_iter()
+        .fold(whole, |(lowest, highest), value| (lowest.min(value), highest.max(value)));
+    lowest - margin..=highest + margin
+}
+
+/// The decay that a stretch of levels in decibels falls at, each a frame of some samples, in seconds to fall 60 dB, by
+/// the straight line through them, the frames from the first of silence on left out.
+#[cfg(test)]
+pub(crate) fn measured_decay(levels: &[f64], frame: usize) -> f64 {
+    let levels: Vec<f64> =
+        levels.iter().copied().take_while(|level| *level > SILENT_DECIBELS).collect();
+    let count = levels.len() as f64;
+    let times: Vec<f64> = (0..levels.len()).map(|place| (place * frame) as f64 / RATE).collect();
+    let mean_time = times.iter().sum::<f64>() / count;
+    let mean_level = levels.iter().sum::<f64>() / count;
+    let rise: f64 = times
+        .iter()
+        .zip(&levels)
+        .map(|(time, level)| (time - mean_time) * (level - mean_level))
+        .sum();
+    let run: f64 = times.iter().map(|time| (time - mean_time) * (time - mean_time)).sum();
+    -DECAY_DECIBELS / (rise / run)
+}
+
+/// The two parts of a sound turned down to nothing hertz, and how many times each is smoothed.
+#[cfg(test)]
+const TURNED_PARTS: usize = 2;
+#[cfg(test)]
+const SMOOTHINGS: usize = 2;
+
+/// The level in decibels of each frame of some samples in a band about a third of an octave wide round a frequency:
+/// the sound turned down to nothing hertz from the frequency and smoothed twice.
+#[cfg(test)]
+pub(crate) fn band_levels(samples: &[f64], hertz: f64, frame: usize) -> Vec<f64> {
+    let third_of_an_octave = 0.23;
+    let share = 1.0 - (-TAU * hertz * third_of_an_octave / 2.0 / RATE).exp();
+    let mut smoothed = [[0.0; TURNED_PARTS]; SMOOTHINGS];
+    let powers: Vec<f64> = samples
+        .iter()
+        .enumerate()
+        .map(|(place, sample)| {
+            let (turned, across) = (TAU * hertz * place as f64 / RATE).sin_cos();
+            let mut entering = [sample * turned, sample * across];
+            for stage in &mut smoothed {
+                for (state, input) in stage.iter_mut().zip(&mut entering) {
+                    *state += (*input - *state) * share;
+                    *input = *state;
+                }
+            }
+            entering.iter().map(|part| part * part).sum()
+        })
+        .collect();
+    let level = |frame: &[f64]| {
+        let power = frame.iter().sum::<f64>() / frame.len() as f64;
+        super::DECIBELS_A_POWER_DECADE * power.log10()
+    };
+    powers.chunks(frame).map(level).collect()
+}
+
 /// A naive saw at a frequency and a level, at a sample of the tests' rate, rich in harmonics for a filter to work on.
 pub fn saw(hertz: f64, level: f64, place: usize) -> f64 {
     let phase = (hertz * place as f64 / RATE).fract();

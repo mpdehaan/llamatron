@@ -4,6 +4,7 @@
 //! Rotary: a speaker cabinet with a turning horn and a turning drum, heard by two microphones.
 
 pub mod constants;
+mod pictures;
 mod settings;
 mod sound;
 pub(crate) mod text;
@@ -62,6 +63,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<RotaryEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: 3.6,
 };
 

@@ -6,6 +6,7 @@
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
+use llamatron_synthesis::pictures::PicturePlan;
 
 use crate::file::constants::file_format::SoundEngineWords;
 
@@ -47,6 +48,19 @@ pub static SOUND_ENGINE_NAMES: &[(&str, &str)] = &[
 ];
 
 impl SoundEngine {
+    /// How the engine itself is drawn; the built-in synth by the pictures of its parts.
+    pub const fn picture_plan(self) -> PicturePlan {
+        match self {
+            SoundEngine::Off => PicturePlan::Nothing(labels::MSG_OFF_ENGINE_NOT_DRAWN),
+            SoundEngine::Midi => PicturePlan::Values(labels::MSG_MIDI_ENGINE_AS_VALUES),
+            SoundEngine::Fluidsynth => PicturePlan::Values(labels::MSG_FLUIDSYNTH_ENGINE_AS_VALUES),
+            SoundEngine::Synth => PicturePlan::Nothing(labels::MSG_BUILT_IN_SYNTH_ENGINE_NOT_DRAWN),
+            SoundEngine::OtherTrack => {
+                PicturePlan::Values(labels::MSG_OTHER_TRACK_ENGINE_AS_VALUES)
+            }
+        }
+    }
+
     /// The heading over the settings the engine adds; None for an engine that adds none.
     pub fn heading(self) -> Option<&'static str> {
         match self {

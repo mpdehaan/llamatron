@@ -26,6 +26,7 @@ use crate::dsp::cutoff::prewarped;
 use crate::dsp::four_stages::{draw, fast_tanh};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::{StackedHalfbands, MOST_HALFBANDS};
+use crate::dsp::response::{integrator_inverse, Response};
 use crate::dsp::{flushed, GOLDEN_GAMMA, LOWEST_CUTOFF};
 use crate::synth::filters::{CutoffAndResonance, DriveGain, DriveLevels, FilterInput, FilterMode};
 
@@ -183,6 +184,34 @@ impl CompiledGrowl {
     pub(crate) fn with_halfbands(mut self, halfbands: usize) -> CompiledGrowl {
         self.halfbands = halfbands.min(MOST_HALFBANDS);
         self
+    }
+
+    /// What the circuit does to a steady sine of a frequency, so quiet that each input stage is its slope at rest,
+    /// the rails and the clamping diodes do not conduct, and Drive's gains are left out; the crossover step, which a
+    /// sound of an ordinary level passes nearly whole, is left out too.
+    pub(crate) fn quiet_response(
+        &self,
+        tuned: CutoffAndResonance,
+        hertz: f64,
+        rate: f64,
+    ) -> Response {
+        let cutoff = tuned.held(rate);
+        let fast = rate * (1usize << self.halfbands) as f64;
+        let warped = prewarped(cutoff / fast);
+        let integrator = integrator_inverse(hertz, fast);
+        let [band_slope, low_slope] = self.unit.rests.map(|rest| 1.0 - rest * rest);
+        let [band_speed, low_speed] = self.unit.speeds;
+        let GrowlDamping { through_stage, after_stage } =
+            GrowlDamping::new(cutoff, tuned.resonance);
+        let low_of_band = Response::from(warped * low_speed * low_slope) / integrator;
+        let band = Response::from(band_slope)
+            / (integrator / (warped * band_speed)
+                + (low_of_band + through_stage) * band_slope
+                + after_stage);
+        let coupled = OnePoleHighpass::new(COUPLING_HERTZ, rate).response(hertz, rate);
+        let output =
+            if self.mode == FilterMode::Band { band * BAND_GAIN } else { band * low_of_band };
+        output * coupled
     }
 
     /// Seed the unit by a number, such as the instrument's.

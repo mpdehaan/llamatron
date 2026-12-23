@@ -18,8 +18,9 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::LfoModulator;
-use super::{constants, text as shared, LfoRestart};
+use super::{constants, pictures, text as shared, LfoRestart};
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
 use crate::synth::{speeds as speed, text as synth_text};
@@ -73,6 +74,12 @@ pub(crate) static RESTART: Setting<ChoiceKind<LfoRestart>> =
     Setting::new(spec::RESTART, text::MSG_RESTART, ChoiceKind::named(text::MSG_RESTART_NAMES))
         .defaulting_to(LfoRestart::OnPlay)
         .short(text::MSG_SHORT_RESTART);
+
+/// A Key LFO has a speed only once a note plays, so its Key and its Ratio move no picture; and its Restart says when a
+/// cycle starts, not what it is.
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::cycles(
+    MovedBy::EveryBut(const { &[KEY.id(), RATIO.id(), RESTART.id()] }),
+)]);
 
 pub(crate) static LFO: Part = Part {
     name: spec::LFO,

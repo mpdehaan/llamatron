@@ -10,8 +10,9 @@ use llamatron_core::editing::setting::Setting;
 
 use super::adsr::EnvelopeStages;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
-use super::RELEASE;
+use super::{pictures, RELEASE};
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::Part;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,6 +25,8 @@ impl TwoStageKind for Ar {
 }
 
 pub(crate) type ArEnvelope = TwoStageEnvelope<Ar>;
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub(crate) static AR: Part =
     Part { name: spec::AR, shown_name: text::MSG_AR_NAME, offers: super::OFFERS, unhooks: &[] };

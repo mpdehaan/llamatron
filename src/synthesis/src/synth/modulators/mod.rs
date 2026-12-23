@@ -12,6 +12,7 @@
 pub(crate) mod constants;
 pub mod controls;
 pub(crate) mod lfo;
+pub(crate) mod pictures;
 pub mod snail;
 #[cfg(test)]
 mod tests;
@@ -34,6 +35,7 @@ use crate::constants::{spec, tabs};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE, UNSEEDED};
+use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered, RegisteredChoice};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
 use crate::synth::sound::PartType;
@@ -168,11 +170,12 @@ fn switched_on<O: HasLayout>(slot: &Data) -> bool {
     O::from_data(slot).get(&ON)
 }
 
-/// One type a Modulators slot may hold: its description, which type it is, and its editor.
+/// One type a Modulators slot may hold: its description, which type it is, its editor, and how it is drawn.
 pub struct ModulatorEntry {
     pub part: &'static Part,
     pub(crate) kind: ModulatorType,
     pub(crate) editor: SavedObjectAccess,
+    pub(crate) pictures: PicturePlan,
 }
 
 impl Registered for ModulatorEntry {
@@ -188,6 +191,10 @@ impl Registered for ModulatorEntry {
         self.part.shown_name
     }
 
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
+    }
+
     fn editor(&self) -> Option<SavedObjectAccess> {
         Some(self.editor)
     }
@@ -199,11 +206,13 @@ pub static REGISTRY: &[ModulatorEntry] = &[
         part: &lfo::LFO,
         kind: ModulatorType::Lfo,
         editor: SavedObjectAccess::of::<LfoModulator>(),
+        pictures: lfo::PICTURES,
     },
     ModulatorEntry {
         part: &snail::SNAIL,
         kind: ModulatorType::Snail,
         editor: SavedObjectAccess::of::<SnailModulator>(),
+        pictures: PicturePlan::Values(text::MSG_SNAIL_AS_VALUES),
     },
 ];
 

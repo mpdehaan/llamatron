@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drive: a saturating curve, its amount set by how hard the sound is pushed into it.
 
+mod pictures;
 mod settings;
 mod sound;
 pub(crate) mod text;
@@ -42,12 +43,17 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<DriveEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: 3.8,
 };
 
 /// Drive as a block plays it: its Curve, pushed as hard as its Amount says.
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::Drive(Box::new(compiled_drive(data, rate)))
+}
+
+fn compiled_drive(data: &Data, rate: f64) -> Drive {
     let effect = DriveEffect::from_data(data);
     let amount = effect.get(&AMOUNT) as f64 / FULL_PERCENT as f64;
-    CompiledEffect::Drive(Box::new(Drive::new(effect.get(&CURVE), amount, rate)))
+    Drive::new(effect.get(&CURVE), amount, rate)
 }

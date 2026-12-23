@@ -16,6 +16,7 @@ pub(crate) mod fade;
 pub(crate) mod frequency_steps;
 pub mod knobs;
 pub mod multitap;
+pub(crate) mod pictures;
 pub mod program_eq;
 pub mod reverb1;
 pub(crate) mod reverb2;
@@ -52,6 +53,7 @@ use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::smoother::{TwoPoleSmoother, GLIDE_SECONDS};
+use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
 use crate::synth::sound::block::{BYPASS, EFFECT};
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
@@ -123,8 +125,8 @@ pub(crate) const EMPTY: &str = spec::NONE;
 /// One effect as the program knows it, declared once in its own folder: its name, its name shown, what it offers the
 /// Mod Matrix, its Mix where one blends it with the sound it takes (None for an effect always heard whole, as an
 /// equalizer is, whose blend with the dry sound would only partly undo it), its object's editor, the effect a block's
-/// data holds, as the block plays it at a sample rate, and its make-up gain in decibels, which leaves what comes in as
-/// loud when it goes out with the effect at its defaults (the user's level match, 1495 B).
+/// data holds, as the block plays it at a sample rate, how it is drawn, and its make-up gain in decibels, which leaves
+/// what comes in as loud when it goes out with the effect at its defaults (the user's level match, 1495 B).
 pub struct EffectEntry {
     pub name: &'static str,
     pub(crate) shown_name: &'static str,
@@ -132,6 +134,7 @@ pub struct EffectEntry {
     pub(crate) mix: Option<&'static Setting<WholeKind>>,
     pub(crate) editor: SavedObjectAccess,
     pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
+    pub(crate) pictures: PicturePlan,
     pub(crate) gain_decibels: f64,
 }
 
@@ -146,6 +149,10 @@ impl Registered for EffectEntry {
 
     fn shown_name(&self) -> &'static str {
         self.shown_name
+    }
+
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
     }
 
     fn offers(&self) -> Vec<MatrixOffers> {

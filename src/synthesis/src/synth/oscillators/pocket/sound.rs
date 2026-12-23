@@ -7,19 +7,22 @@
 use std::sync::Arc;
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::settings::PocketOscillators;
 use super::{noise, CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::dsp::steps::StepKernel;
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
+use crate::pictures::{Picture, PictureInputs};
 use crate::synth::oscillators::chip::{nearest_clock, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::phases::{Paces, PhaseEdge, Phases};
+use crate::synth::oscillators::pictures::{drawn_pitch, sweep_picture};
 use crate::synth::oscillators::wave_tables::WaveTables;
 use crate::synth::oscillators::{
     frequency_of, tables, wrapped, ChipChannel, CompiledOscillators, OscillatorState, SampledNote,
-    HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE, PERIODS, SWEEP_TICKS,
-    TABLE_SIZE,
+    Sweep, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE, PERIODS,
+    SWEEP_TICKS, TABLE_SIZE,
 };
 
 /// How often the pulse's cycle and the wave's repeat at the shortest period, in hertz: for one period the wave, of twice
@@ -53,10 +56,46 @@ pub(crate) fn compiled(settings: &PocketOscillators, rate: f64) -> CompiledOscil
             ChipChannel::Pulse | ChipChannel::Noise => PULSE_CLOCK,
             ChipChannel::Wave => WAVE_CLOCK,
         },
-        sweep_pace: settings.get(&SWEEP_PACE),
-        sweep_up: settings.get(&SWEEP_DIRECTION) == SweepDirection::Up,
-        sweep_step: settings.get(&SWEEP_STEP),
+        sweep: PocketSweep {
+            pace: settings.get(&SWEEP_PACE),
+            up: settings.get(&SWEEP_DIRECTION) == SweepDirection::Up,
+            step: settings.get(&SWEEP_STEP),
+        },
     }
+}
+
+/// The chip's sweep: how many ticks of its clock pass from one step to the next, none for a sweep that is off; which
+/// way it goes; and how many halvings of the register's value each step moves it by.
+#[derive(Clone, Copy)]
+pub struct PocketSweep {
+    pace: i64,
+    up: bool,
+    step: i64,
+}
+
+impl PocketSweep {
+    /// Step a note's register through the sweeps due by some seconds into the note; whether the chip has silenced it.
+    #[inline]
+    fn move_register(self, state: &mut OscillatorState, seconds: f64) -> bool {
+        // The clock ticks with the sweep off too, so that a sweep switched on, or its pace changed, goes on from here.
+        let now = (seconds * SWEEP_TICKS) as i64;
+        let ticked = state.ticks.replace(now).unwrap_or(now);
+        for _ in sweeps_due(ticked, now, self.pace) {
+            let change = state.period >> self.step;
+            let period = if self.up { state.period + change } else { state.period - change };
+            if period > LONGEST_PERIOD {
+                return true;
+            }
+            state.period = period.max(0);
+        }
+        false
+    }
+}
+
+/// The frequency that a register plays on a clock, in hertz.
+#[inline]
+pub(crate) fn hertz_of(clock: f64, period: i64) -> f64 {
+    clock / (PERIODS - period as f64)
 }
 
 /// The register that plays a pitch on a clock.
@@ -67,6 +106,21 @@ pub(crate) fn register_of(clock: f64, pitch: f64) -> i64 {
 /// The nearest value the register can take.
 fn nearest_register(period: f64) -> i64 {
     (period.round() as i64).clamp(0, LONGEST_PERIOD)
+}
+
+/// The picture of how the sweep moves a note's pitch.
+pub(super) fn sweep_drawn(inputs: &PictureInputs<'_>) -> Picture {
+    let pitch = drawn_pitch(inputs);
+    let part = compiled(&PocketOscillators::from_data(inputs.part), inputs.rate);
+    let mut state = OscillatorState::default();
+    part.retune(&mut state, pitch, Sweep::Restarts);
+    sweep_picture(pitch, |seconds| match &part {
+        CompiledOscillators::Pocket { clock, sweep, .. } => {
+            let silent = sweep.move_register(&mut state, seconds);
+            (!silent).then(|| hertz_of(*clock, state.period))
+        }
+        _ => None,
+    })
 }
 
 impl CompiledOscillators {
@@ -97,25 +151,12 @@ impl CompiledOscillators {
         note: SampledNote,
     ) -> (f64, bool) {
         let SampledNote { seconds, moves, rate, .. } = note;
-        let CompiledOscillators::Pocket { voice, clock, sweep_pace, sweep_up, sweep_step } = self
-        else {
+        let CompiledOscillators::Pocket { voice, clock, sweep } = self else {
             return (0.0, false);
         };
-        let mut silent = false;
-        // The clock ticks with the sweep off too, so that a sweep switched on, or its pace changed, goes on from here.
-        let now = (seconds * SWEEP_TICKS) as i64;
-        let ticked = state.ticks.replace(now).unwrap_or(now);
-        for _ in sweeps_due(ticked, now, *sweep_pace) {
-            let change = state.period >> sweep_step;
-            let period = if *sweep_up { state.period + change } else { state.period - change };
-            if period > LONGEST_PERIOD {
-                silent = true;
-                break;
-            }
-            state.period = period.max(0);
-        }
-        let unheld = clock / (PERIODS - state.period as f64)
-            * OCTAVE.powf(moves.pitch / SEMITONES_AN_OCTAVE);
+        let silent = sweep.move_register(state, seconds);
+        let unheld =
+            hertz_of(*clock, state.period) * OCTAVE.powf(moves.pitch / SEMITONES_AN_OCTAVE);
         let frequency = unheld.clamp(frequency_of(LOWEST_PITCH), frequency_of(HIGHEST_PITCH));
         let level = match voice {
             PocketVoice::Cycle(tables) => {

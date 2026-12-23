@@ -8,6 +8,7 @@
 mod adaptors;
 pub(crate) mod constants;
 mod network;
+mod pictures;
 mod settings;
 mod sound;
 mod steps;
@@ -73,6 +74,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<ProgramEqEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: 0.3,
 };
 

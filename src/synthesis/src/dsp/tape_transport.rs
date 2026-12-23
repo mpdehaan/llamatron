@@ -237,6 +237,25 @@ impl Transports {
     }
 }
 
+/// How far a moving tape bends the pitch over a number of moments at a rate, each as the ratio of the pitch heard to
+/// the pitch recorded: one less how far the head's delay moves in a sample.
+pub(crate) fn pitch_ratios(
+    machine: &TransportRates,
+    movement: &MotionAmounts,
+    rate: f64,
+    count: usize,
+) -> Vec<f64> {
+    let mut path = TapePath::new(machine, movement, Passing::Never, rate);
+    let mut last = path.delay();
+    let ratio = |_| {
+        let delay = path.delay();
+        let moved = delay - last;
+        last = delay;
+        1.0 - moved
+    };
+    (0..count).map(ratio).collect()
+}
+
 impl TapePath {
     fn new(
         machine: &TransportRates,

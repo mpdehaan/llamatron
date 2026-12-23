@@ -12,8 +12,9 @@ use llamatron_core::editing::setting::Setting;
 
 pub use self::settings::AdsrEnvelope;
 pub(crate) use self::sound::*;
-use super::{text as shared, LONGEST_DECAY};
+use super::{pictures, text as shared, LONGEST_DECAY};
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
 
@@ -30,6 +31,8 @@ pub(crate) static DECAY: Setting<WholeKind> =
 pub(crate) static SNAP: Setting<WholeKind> = declared::percent(spec::SNAP, text::MSG_SNAP, 0);
 pub(crate) static SUSTAIN: Setting<WholeKind> =
     declared::percent(spec::SUSTAIN, shared::MSG_SUSTAIN, STARTING_SUSTAIN);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub static ADSR: Part =
     Part { name: spec::ADSR, shown_name: text::MSG_ADSR_NAME, offers: super::OFFERS, unhooks: &[] };

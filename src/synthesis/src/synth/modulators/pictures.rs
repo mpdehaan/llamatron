@@ -1,0 +1,101 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The picture of an LFO over a note: two of its cycles, or as many as its Fade in lasts, each point from the functions
+//! that the sound calls for each sample.
+
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::SavedObject;
+
+use super::lfo::LfoModulator;
+use super::{draw_held, faded_in, shaped, tempo_step, text, CompiledLfo, HELD_VALUES, ON};
+use crate::dsp::UNSEEDED;
+use crate::pictures::text::MSG_ONLY_CURVE;
+use crate::pictures::{
+    DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
+    PointsSource, CURVE_POINTS,
+};
+
+/// How many cycles an LFO is drawn over, and the most that its Fade in's time is drawn with, past which its cycles
+/// would be closer together than the picture's points can show.
+const DRAWN_CYCLES: f64 = 2.0;
+const MOST_CYCLES: f64 = 24.0;
+
+/// The picture of an LFO's value over a note.
+pub(crate) const fn cycles(moved_by: MovedBy) -> PictureEntry {
+    PictureEntry {
+        heading: text::MSG_CYCLES_PICTURE,
+        source: PointsSource::Formula,
+        moved_by,
+        draw: DrawFunction::Curves(lfo_picture),
+    }
+}
+
+/// An LFO over a note, a level line at nothing where its slot is off.
+fn lfo_picture(inputs: &PictureInputs<'_>) -> Picture {
+    let modulator = LfoModulator::from_data(inputs.part);
+    let lfo = modulator.compiled();
+    let cycles_a_second = lfo.cycles_a_second(inputs.tempo);
+    let depth = if modulator.get(&ON) { 1.0 } else { 0.0 };
+    let seconds = lfo.fade.clamp(DRAWN_CYCLES / cycles_a_second, MOST_CYCLES / cycles_a_second);
+    let mut held = vec![0.0; HELD_VALUES];
+    draw_held(&mut held, UNSEEDED);
+    let step = cycles_a_second / inputs.rate;
+    let value = |age: f64| {
+        depth * shaped(lfo.shape, age * cycles_a_second, step, &held) * faded_in(age, lfo.fade)
+    };
+    let across = PictureAxis::time(seconds);
+    let curve = PictureCurve::along(MSG_ONLY_CURVE, &across, CURVE_POINTS, value);
+    Picture::new(across, PictureAxis::wave(1.0), vec![curve])
+}
+
+impl CompiledLfo {
+    /// How many cycles it runs in a second at a tempo: its hertz free, or synced by its division of the beat. One that
+    /// follows the key is drawn at its Rate, as it has no speed of its own.
+    fn cycles_a_second(&self, tempo: f64) -> f64 {
+        let one_second = 1.0;
+        self.quarters.map_or(self.hertz, |quarters| tempo_step(tempo, quarters, one_second))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::constants::spec;
+    use crate::dsp::testing::{around, span_of};
+    use crate::synth::modulators::controls::ControlBank;
+    use crate::synth::modulators::snail::WEIGHTED_COUNT;
+    use crate::synth::modulators::{LfoBank, LFO_COUNT, SHAPES};
+    use crate::synth::testing::part_of;
+
+    /// Every shape is drawn as the bank that voices read plays it.
+    #[test]
+    fn every_shape_is_drawn_as_the_bank_plays_it() {
+        let (nearest, chunk, reach) = (0.02, 64, 2);
+        for shape in SHAPES {
+            let part = part_of(spec::LFO, &[(spec::SHAPE, Data::text(shape.name))]);
+            let inputs = PictureInputs::testing(&part);
+            let picture = lfo_picture(&inputs);
+            let samples = (picture.across.high * inputs.rate) as usize;
+            let mut bank = LfoBank::compiled(std::slice::from_ref(&part), inputs.rate);
+            let still = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
+            let controls = ControlBank::compiled(&[], inputs.rate);
+            let mut played = Vec::new();
+            while played.len() < samples {
+                bank.advance(0..chunk, &controls, &still);
+                played.extend_from_slice(&bank.now[0][..chunk]);
+            }
+            for (time, value) in &picture.curves[0].points {
+                let place = (time * inputs.rate) as usize;
+                let played = span_of(around(&played, place, reach).iter().copied(), nearest);
+                assert!(
+                    played.contains(value),
+                    "{} at {time}: {value} not in {played:?}",
+                    shape.name
+                );
+            }
+        }
+    }
+}

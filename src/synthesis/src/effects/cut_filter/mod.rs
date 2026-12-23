@@ -21,6 +21,8 @@ pub(crate) use self::settings::CutFilterEffect;
 pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
 use crate::effects::{text as shared, CompiledEffect, EffectEntry};
+use crate::pictures::responses::{self, FILTERED};
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
@@ -52,6 +54,13 @@ pub(crate) static HIGH_SLOPE: Setting<ListedNumberKind> =
         .defaulting_to(HIGH_SLOPE_START)
         .short(shared::MSG_SLOPE_SHOWN);
 
+/// How it is drawn.
+pub(crate) const PICTURES: PicturePlan =
+    PicturePlan::Pictures(&[responses::entry(MovedBy::Every, |inputs| {
+        let filter = CutFilter::compiled(&CutFilterEffect::from_data(inputs.part), inputs.rate);
+        responses::picture(FILTERED, |hertz| filter.response(hertz))
+    })]);
+
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
@@ -59,6 +68,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: None,
     editor: SavedObjectAccess::of::<CutFilterEffect>(),
     compiled,
+    pictures: PICTURES,
     gain_decibels: 0.1,
 };
 

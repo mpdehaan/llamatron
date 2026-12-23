@@ -17,6 +17,7 @@ use super::settings::{ShelfBand, ShelfEqEffect};
 use super::{
     FIRM_SLOPE, HIGH_BAND, HIGH_STEPS, LOW_BAND, LOW_STEPS, MOST_DECIBELS, STEPS_A_DECIBEL,
 };
+use crate::dsp::response::Response;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
 use crate::dsp::{BUTTERWORTH_Q, DECIBEL_BASE};
@@ -137,6 +138,15 @@ impl Shelf {
         gentle + (firm - gentle) * self.firm_share.value()
     }
 
+    /// What the shelf does to a steady sine of a frequency.
+    fn response(&self, hertz: f64, rate: f64) -> Response {
+        let mix = &self.firm_mix;
+        let outputs = mix.coefficients.response(hertz, rate);
+        let firm = outputs.band * mix.band + outputs.low * mix.low + mix.input;
+        let gentle = self.gentle.response(hertz, rate);
+        gentle + (firm - gentle) * self.firm_share.value()
+    }
+
     fn carry(&mut self, from: &Shelf) {
         self.gentle = from.gentle;
         self.firm = from.firm;
@@ -189,6 +199,11 @@ impl ShelfEq {
         }
         let low = self.low.process(input);
         self.high.process(low)
+    }
+
+    /// What the effect does to a steady sine of a frequency.
+    pub(crate) fn response(&self, hertz: f64) -> Response {
+        self.low.response(hertz, self.rate) * self.high.response(hertz, self.rate)
     }
 
     /// Move the gains and the frequencies by what the Mod Matrix moves them by, a share of their whole turn.

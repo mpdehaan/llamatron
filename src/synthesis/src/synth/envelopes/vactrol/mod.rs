@@ -14,7 +14,9 @@ use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::VactrolEnvelope;
 pub(crate) use self::sound::*;
+use super::pictures;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::photocell::CellLighting;
 use crate::synth::text as synth_text;
 use crate::{declared, Part, Unit};
@@ -47,6 +49,8 @@ pub(crate) static MEMORY: Setting<WholeKind> =
 pub(crate) static AGE: Setting<WholeKind> = declared::percent(spec::AGE, synth_text::MSG_AGE, 0);
 pub(crate) static STABILITY: Setting<WholeKind> =
     declared::percent(spec::STABILITY, synth_text::MSG_STABILITY, STARTING_STABILITY);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub(crate) static VACTROL: Part = Part {
     name: spec::VACTROL,

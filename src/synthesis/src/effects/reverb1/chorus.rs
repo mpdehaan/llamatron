@@ -57,6 +57,11 @@ impl Reverb1Chorus {
         }
     }
 
+    /// How long after a sound its last voice plays it, in seconds, each voice at the farthest of its swing.
+    pub(super) fn tail_seconds(&self) -> f64 {
+        (FARTHEST as f64 + f64::from(self.swing) / f64::from(ONE)) / super::INNER_RATE
+    }
+
     /// Go on from the chorus an edit replaces: its memory's words taken over, the other taking this one's, each
     /// side's voices and treble where they stood, its swing gliding from the other's, and its pre-delay's read fading
     /// from where the other's read.

@@ -18,7 +18,8 @@ use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::hiss::Hiss;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::smoother::GlidingValue;
+use crate::dsp::response::{one_pole_low, Response};
+use crate::dsp::smoother::{GlidingValue, SETTLED};
 use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, PERCENT};
 use crate::effects::sides::Side;
 
@@ -256,14 +257,8 @@ impl TapeSide {
     /// One sample through the side, with an edit's move left as given.
     #[inline]
     pub(super) fn process(&mut self, input: f64, edit_left: f64) -> TapeSample {
-        let drive = self.drive.value(edit_left);
-        let lifted = self.treble.process(self.bass.process(input)) * drive;
-        let taped = self.saturated(lifted);
-        let restored = self.bass_undone.process(self.treble_undone.process(taped));
-        let played = self.blocker.process(restored) / drive;
-        let bumped = self.bump.process(played, edit_left);
-        self.top = flushed(self.top + (bumped - self.top) * self.top_share);
-        let level = self.matched.process(input, self.top);
+        let recorded = self.recorded_at(input, edit_left);
+        let level = self.matched.process(input, recorded);
         let rough = self.asperity.process(level);
         let worn = self.wear.process(rough, edit_left);
         let heard = (worn + self.hiss.process(input)) * self.sensitivity;
@@ -276,6 +271,33 @@ impl TapeSide {
                 None => input,
             },
         }
+    }
+
+    /// One sample recorded and played back, before its loudness is matched and anything wears or hisses, with an edit's
+    /// move left as given.
+    #[inline]
+    fn recorded_at(&mut self, input: f64, edit_left: f64) -> f64 {
+        let drive = self.drive.value(edit_left);
+        let lifted = self.treble.process(self.bass.process(input)) * drive;
+        let taped = self.saturated(lifted);
+        let restored = self.bass_undone.process(self.treble_undone.process(taped));
+        let played = self.blocker.process(restored) / drive;
+        let bumped = self.bump.process(played, edit_left);
+        self.top = flushed(self.top + (bumped - self.top) * self.top_share);
+        self.top
+    }
+
+    /// One sample recorded and played back, before its loudness is matched and anything wears or hisses.
+    pub(super) fn recorded(&mut self, input: f64) -> f64 {
+        self.recorded_at(input, SETTLED)
+    }
+
+    /// What the tape does to a steady sine of a frequency, so quiet that it does not saturate, its own loudness left
+    /// out: the shelves before the tape are undone after it.
+    pub(super) fn quiet_response(&self, hertz: f64) -> Response {
+        self.blocker.response(hertz, self.rate)
+            * self.bump.response(hertz, self.rate)
+            * one_pole_low(self.top_share, hertz, self.rate)
     }
 
     /// The magnetism, at four times the rate.

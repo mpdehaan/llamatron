@@ -25,7 +25,9 @@ use llamatron_strings::synths;
 
 pub(crate) use self::settings::{Reverb1Effect, Reverb1Program};
 pub(crate) use self::sound::*;
+use crate::effects::pictures::tail;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers, Unit};
 
 /// The machine's own rate.
@@ -91,6 +93,12 @@ pub(crate) static DECAY_OPTIMUM: Setting<FlagKind> =
         .short(text::MSG_DECAY_OPTIMUM_SHOWN);
 pub(crate) static MIX: Setting<WholeKind> = mix(START_MIX);
 
+/// How it is drawn.
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[tail(
+    MovedBy::EveryBut(const { &[MODE_ENHANCE.id(), DECAY_OPTIMUM.id(), MIX.id()] }),
+    |inputs| tail_of(&Reverb1Effect::from_data(inputs.part)),
+)]);
+
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
@@ -98,6 +106,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<Reverb1Effect>(),
     compiled,
+    pictures: PICTURES,
     gain_decibels: 3.1,
 };
 

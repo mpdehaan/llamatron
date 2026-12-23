@@ -17,9 +17,13 @@ use super::{
     HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
 };
 use crate::dsp::delay_line::{DelayLine, ReadPoint};
+use crate::dsp::energy_tail::{EnergyAllpass, EnergyDelay, EnergyLine, EnergyNetwork, EnergySteps};
 use crate::dsp::resample::{Resampler, StereoPair};
+use crate::dsp::response::{fall_seconds, one_pole_low, LoopTrip, UNCHANGED};
 use crate::dsp::smoother::{EditShare, GlidingValue, SETTLED};
 use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
+use crate::effects::pictures::{tail_picture, TailBounds};
+use crate::pictures::Picture;
 
 const INNER_RATE: f64 = 40_000.0;
 const BAND_HERTZ: f64 = 16_000.0;
@@ -202,6 +206,35 @@ fn diffusion_of(diffusion: HallDiffusion) -> f64 {
         HallDiffusion::Medium => MEDIUM_DIFFUSION,
         HallDiffusion::High => HIGH_DIFFUSION,
     }
+}
+
+/// The picture of a Reverb 2's tail: its pre-delay, then each frequency's fall round its lines.
+pub(super) fn tail_of(effect: &Reverb2Effect) -> Picture {
+    let tuning = ProgramValues::compiled(effect);
+    let lines: [FeedbackDelay; LINES] =
+        std::array::from_fn(|index| FeedbackDelay::new(&tuning, index));
+    let bounds = TailBounds { begins: tuning.pre_delay, top_hertz: BAND_HERTZ };
+    tail_picture(bounds, |hertz| tail_seconds(&tuning, &lines, hertz))
+}
+
+/// How long after a click a frequency of it is 60 dB under its loudest, in seconds.
+fn tail_seconds(tuning: &ProgramValues, lines: &[FeedbackDelay; LINES], hertz: f64) -> f64 {
+    let program = tuning.program;
+    let spreads = lines.iter().filter_map(|line| line.diffuser.as_ref());
+    let shortest = spreads.map(|diffuser| diffuser.length).chain(program.diffusers_left).min();
+    let steps = EnergySteps::new(shortest.unwrap_or(1), INNER_RATE);
+    let mut diffusers = [program.diffusers_left, program.diffusers_right]
+        .map(|side| side.map(|samples| EnergyAllpass::new(steps.count(samples), tuning.diffusion)));
+    let energy_line = |line: &FeedbackDelay| line.energy_line(hertz, steps, program.line_diffusion);
+    let mut network = EnergyNetwork { lines: lines.iter().map(energy_line).collect() };
+    let trips = || lines.iter().map(|line| line.trip(hertz));
+    let longest = trips().map(|trip| trip.samples).fold(0.0, f64::max) as usize;
+    steps.fallen_seconds(longest, fall_seconds(trips(), INNER_RATE), |click| {
+        let through = |energy, diffuser: &mut EnergyAllpass| diffuser.process(energy);
+        let fed: [f64; SIDES] =
+            std::array::from_fn(|side| diffusers[side].iter_mut().fold(click, through));
+        network.next_heard(|line| fed[line % SIDES])
+    })
 }
 
 impl Reverb2 {
@@ -472,6 +505,29 @@ impl FeedbackDelay {
         self.under_high = 0.0;
         if let Some(diffuser) = self.diffuser.as_mut() {
             diffuser.line.reset();
+        }
+    }
+
+    /// A trip through the line of a steady sine of a frequency, its diffuser returning all of it.
+    fn trip(&self, hertz: f64) -> LoopTrip {
+        let under = |share: &GlidingValue| one_pole_low(share.value(SETTLED), hertz, INNER_RATE);
+        let (low, under_high) = (under(&self.low_share), under(&self.high_share));
+        let response = low * self.low_gain.value(SETTLED)
+            + (under_high - low) * self.middle_gain.value(SETTLED)
+            + (UNCHANGED - under_high) * self.high_gain.value(SETTLED);
+        let spread = self.diffuser.as_ref().map_or(0, |diffuser| diffuser.length);
+        LoopTrip { response, samples: (self.length + spread) as f64 }
+    }
+
+    /// How a frequency's energy goes through the line, in steps, its diffuser of a diffusion where it has one.
+    fn energy_line(&self, hertz: f64, steps: EnergySteps, diffusion: f64) -> EnergyLine {
+        let (spread, coefficient) =
+            self.diffuser.as_ref().map_or((1, 1.0), |diffuser| (diffuser.length, diffusion));
+        EnergyLine {
+            allpass: EnergyAllpass::new(steps.count(spread), coefficient),
+            delay: EnergyDelay::new(steps.count(self.length)),
+            heard_at: vec![steps.count(self.length)],
+            returned: self.trip(hertz).response.norm_sqr(),
         }
     }
 

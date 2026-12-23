@@ -10,8 +10,9 @@ use llamatron_core::editing::setting::Setting;
 
 use super::adsr::EnvelopeStages;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
-use super::{LONGEST_STAGE, STARTING_FALL};
+use super::{pictures, LONGEST_STAGE, STARTING_FALL};
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
 
@@ -29,6 +30,8 @@ pub(crate) type AdEnvelope = TwoStageEnvelope<Ad>;
 pub(crate) static DECAY: Setting<WholeKind> =
     declared::milliseconds(spec::DECAY, synth_text::MSG_DECAY, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_FALL);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub(crate) static AD: Part =
     Part { name: spec::AD, shown_name: text::MSG_AD_NAME, offers: super::OFFERS, unhooks: &[] };

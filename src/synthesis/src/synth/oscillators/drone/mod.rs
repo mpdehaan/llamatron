@@ -13,6 +13,7 @@ mod drift;
 mod edit_fade;
 mod gauges;
 mod motion;
+mod pictures;
 mod presets;
 pub(crate) mod settings;
 mod sound;
@@ -28,12 +29,14 @@ pub(crate) use self::edit_fade::{Drone, DroneState};
 use self::gauges::DroneGauge;
 pub(crate) use self::gauges::MATRIX_GAUGES;
 use self::settings::{DroneAccent, DroneBand, DroneDirt, DroneTuning, SubOctaves};
+use super::pictures::long_note;
 use super::{
     built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
     Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part, PartConfig, Unit};
@@ -265,5 +268,9 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[
+        long_note(MovedBy::EveryBut(const { &[GLIDE.id()] })),
+        pictures::MOTION,
+    ]),
     gain_decibels: 3.7,
 };

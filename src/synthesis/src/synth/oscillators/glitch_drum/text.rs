@@ -44,3 +44,5 @@ pub(crate) const MSG_FLAM_PRESET: &str = "Flam";
 pub(crate) const MSG_ROLL_PRESET: &str = "Roll";
 pub(crate) const MSG_ZAP_PRESET: &str = "Zap";
 pub(crate) const MSG_NOISE_HIT_PRESET: &str = "Noise hit";
+/// Its picture.
+pub(crate) const MSG_HIT_PICTURE: &str = "Hit";

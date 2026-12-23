@@ -16,7 +16,7 @@ use llamatron_math::constants::units::PAIR;
 use super::band::{BandControls, BandPath, BandSetting, DroneChannel, SideInput, OVERSAMPLING};
 use super::drift::{DriftReach, DriftState, DriftUnit, Drifted, Roughness};
 use super::gauges::{DroneGauge, DroneGauges, GaugeValues};
-use super::motion::{MotionSettings, MotionState};
+use super::motion::{MotionSettings, MotionState, MotionValues};
 use super::settings::{DroneAccent, DroneOscillators};
 use super::swarm::{group, slot, StereoLevels, Swarm, COMPANION_SLOT, MOST_VOICES, OSC2_GROUP};
 use super::{
@@ -100,6 +100,21 @@ struct Controls {
     band: BandControls,
     howl_step: f64,
     sub_level: f64,
+}
+
+/// A span that the motion moves on by: when it starts, in seconds into the note, and how long it lasts.
+#[derive(Clone, Copy)]
+struct MotionSpan {
+    from: f64,
+    lasts: f64,
+}
+
+/// The gauges over a span with the motion's values, Evolve's path scaled by its gauge, and Drift's own share.
+struct SpanGauges<'a> {
+    gauges: DroneGauges<'a>,
+    values: MotionValues,
+    evolve: f64,
+    drift: f64,
 }
 
 /// A voice of Drone from sample to sample: the ring's phases and what each is owed of a nudge, the howl's likewise, and
@@ -229,6 +244,36 @@ impl DroneSound {
     /// Work out what the moved settings, the drift and the motion come to for the span ahead, and move the motion on by
     /// it.
     fn update_controls(&self, drone: &mut DroneVoice, moves: &OscillatorModulation, seconds: f64) {
+        let span = MotionSpan { from: seconds, lasts: f64::from(CONTROL_SPAN) / self.rate };
+        let moved = self.moved_gauges(drone, moves, span);
+        let mut controls = self.ring_controls(&moved.gauges, moved.evolve);
+        controls.roughness.drift = moved.drift;
+        controls.band = self.path.controls(self.band_setting(&moved));
+        // The band stays within hearing and under half the rate, as every oscillator does, so the howl at it does too.
+        controls.howl_step = controls.band.hertz().min(HIGHEST_SHARE * self.rate) / self.rate;
+        drone.controls = controls;
+    }
+
+    /// Where the band and the low-pass are set at each of a number of steps of a note that nothing moves, each some
+    /// seconds long, the note drawing its own numbers from one.
+    pub(super) fn band_settings(&self, random: f64, lasts: f64, steps: usize) -> Vec<BandSetting> {
+        let mut drone = self.begin(random);
+        let moves = OscillatorModulation::default();
+        let setting = |step: usize| {
+            let span = MotionSpan { from: step as f64 * lasts, lasts };
+            self.band_setting(&self.moved_gauges(&mut drone, &moves, span))
+        };
+        (0..steps).map(setting).collect()
+    }
+
+    /// The gauges as the moves and the drift leave them over a span, with the motion's values, the motion moved on by
+    /// it.
+    fn moved_gauges<'a>(
+        &'a self,
+        drone: &mut DroneVoice,
+        moves: &'a OscillatorModulation,
+        span: MotionSpan,
+    ) -> SpanGauges<'a> {
         let gauges = |drifted: Drifted| DroneGauges {
             values: &self.gauges,
             of_type: &moves.of_type,
@@ -237,7 +282,7 @@ impl DroneSound {
         // Drift does not stray itself, so that how far it reaches is read before where it stands.
         let drift = gauges(Drifted::default()).share(DroneGauge::Drift);
         let reach = DriftReach::new(drift, &self.swarm);
-        let gauges = gauges(drone.drift.drifted(seconds, reach, &self.unit));
+        let gauges = gauges(drone.drift.drifted(span.from, reach, &self.unit));
         let motion = MotionSettings {
             sweep_seconds: gauges.time(DroneGauge::Speed),
             sweep_shape: gauges.share(DroneGauge::SweepShape),
@@ -248,10 +293,15 @@ impl DroneSound {
             envelope_lean: gauges.share(DroneGauge::EnvLean),
             drift,
         };
-        let values = drone.motion.advance(&motion, f64::from(CONTROL_SPAN) / self.rate);
+        let values = drone.motion.advance(&motion, span.lasts);
         let evolve = gauges.share(DroneGauge::Evolve) * values.evolve;
-        let mut controls = self.ring_controls(&gauges, evolve);
-        controls.roughness.drift = drift;
+        SpanGauges { gauges, values, evolve, drift }
+    }
+
+    /// Where the gauges and the motion set the band and the low-pass.
+    fn band_setting(&self, moved: &SpanGauges<'_>) -> BandSetting {
+        let SpanGauges { gauges, values, evolve, .. } = moved;
+        let evolve = *evolve;
         // Evolve moves Spacing by a share of itself, so that one band stays one band.
         let spacing = (gauges.share(DroneGauge::Spacing) * (1.0 + evolve)).min(1.0);
         let octaves = (FREQ_HERTZ.0 as f64).log2()
@@ -260,7 +310,7 @@ impl DroneSound {
             + gauges.signed_share(DroneGauge::Sweep) * SWEEP_OCTAVES * values.sweep
             + gauges.share(DroneGauge::PulseAmount) * PULSE_OCTAVES * values.pulse
             + evolve * EVOLVE_OCTAVES;
-        controls.band = self.path.controls(BandSetting {
+        BandSetting {
             dirt: gauges.share(DroneGauge::Dirt) + gauges.share(DroneGauge::Bite) * values.pulse,
             hertz: octaves.exp2(),
             spacing: spacing * SPACING_OCTAVES
@@ -268,10 +318,7 @@ impl DroneSound {
             reso: gauges.share(DroneGauge::Reso),
             howl: gauges.share(DroneGauge::Howl),
             closed: (1.0 - values.envelope) * gauges.share(DroneGauge::EnvAmount),
-        });
-        // The band stays within hearing and under half the rate, as every oscillator does, so the howl at it does too.
-        controls.howl_step = controls.band.hertz().min(HIGHEST_SHARE * self.rate) / self.rate;
-        drone.controls = controls;
+        }
     }
 
     /// What the ring's own gauges come to over a span, their drift and Evolve's path included, and the sub's.
@@ -471,7 +518,10 @@ fn advance_phase(phase: &mut f64, owed: &mut f64, step: &mut f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::swarm::FEWEST_VOICES;
-    use super::super::{DRIFT, LEAN, PULL, RASP, SHAPE1, SHAPE2, STARTING_INTERVAL, TANGLE};
+    use super::super::{
+        DRIFT, ENV_AMOUNT, EVOLVE, LEAN, PULL, PULSE_AMOUNT, RASP, SHAPE1, SHAPE2, SPACING,
+        STARTING_INTERVAL, SWEEP, TALK, TANGLE,
+    };
     use super::*;
     use crate::dsp::testing::RATE;
     use crate::dsp::SEMITONES_AN_OCTAVE;
@@ -520,6 +570,40 @@ mod tests {
     /// A Drone of a number of voices at a Pull and an Interval.
     fn a_swarm(voices: usize, pull: i64, interval: i64) -> DroneSound {
         a_drone(&[(&VOICES, voices as i64), (&PULL, pull), (&INTERVAL, interval)])
+    }
+
+    /// The band moves through a playing note as it is drawn to: by its envelope, its sweep and its pulses, the note's
+    /// drift the one that its own number draws.
+    #[test]
+    fn the_band_moves_through_a_note_as_it_is_drawn() {
+        let (steps, lasts, nearest) = (2_000, 0.002, 0.05);
+        let [draw, ..] = NOTE_DRAWS;
+        let settings: &[&[Own]] = &[
+            &[],
+            &[(&PULSES, 4), (&PULSE_AMOUNT, FULL), (&SWEEP, 60), (&TALK, FULL)],
+            &[(&ENV_AMOUNT, FULL), (&EVOLVE, FULL), (&DRIFT, FULL), (&SPACING, 50)],
+        ];
+        for own in settings {
+            let drone = a_drone(own);
+            let drawn = drone.band_settings(draw, lasts, steps);
+            let mut voice = drone.begin(draw);
+            let samples = (lasts * RATE) as usize;
+            for (step, setting) in drawn.iter().enumerate() {
+                for at in step * samples..(step + 1) * samples {
+                    drone
+                        .sample(&mut voice, &SampledNote::unmoved(RING_PITCH).at(at as f64 / RATE));
+                }
+                let next = &drawn[(step + 1).min(steps - 1)];
+                let hertz = voice.controls.band.hertz();
+                let (low, high) = (setting.hertz.min(next.hertz), setting.hertz.max(next.hertz));
+                let apart = (hertz / high).log2().max((low / hertz).log2());
+                let seconds = step as f64 * lasts;
+                assert!(
+                    apart < nearest,
+                    "{seconds:.3} s: {hertz:.0} Hz, {low:.0} to {high:.0} drawn"
+                );
+            }
+        }
     }
 
     /// Each oscillator's cycles counted from the note's start, read every few samples from the reading's first second.

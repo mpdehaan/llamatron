@@ -14,7 +14,9 @@ use llamatron_strings::synths;
 
 pub(crate) use self::settings::ChipFallEnvelope;
 pub(crate) use self::sound::*;
+use super::pictures;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
 
@@ -29,6 +31,8 @@ pub(crate) static PACE: Setting<WholeKind> = declared::bounded(
 )
 .defaulting_to(SLOWEST_PACE);
 pub(crate) static LOOP: Setting<FlagKind> = Setting::new(spec::LOOP, text::MSG_LOOP, FlagKind);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub(crate) static CHIP_FALL: Part = Part {
     name: spec::CHIP_FALL,

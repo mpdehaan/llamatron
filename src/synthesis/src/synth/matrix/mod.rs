@@ -31,6 +31,7 @@ use self::source_kind::RouteSourceKind;
 use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::effects::knobs::{Knob, KnobModulation};
+use crate::pictures::PicturePlan;
 use crate::synth::envelopes::ENVELOPE_COUNT;
 use crate::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::synth::modulators::LFO_COUNT;
@@ -40,6 +41,9 @@ use crate::synth::oscillators::{type_move, OWN_OSCILLATORS};
 pub const MOST_AMOUNT: i64 = 100;
 /// How many routes the Mod Matrix offers.
 pub const MATRIX_SLOTS: i64 = 6;
+
+/// How the Mod Matrix is drawn: as its table of routes.
+pub const PICTURE_PLAN: PicturePlan = PicturePlan::Values(text::MSG_MATRIX_AS_VALUES);
 
 /// What the route reads: none, an envelope, a modulator, the oscillators, the note, or a MIDI CC.
 pub static SOURCE: Setting<RouteSourceKind> =

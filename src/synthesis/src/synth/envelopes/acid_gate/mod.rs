@@ -14,7 +14,9 @@ use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::AcidGateEnvelope;
 pub(crate) use self::sound::*;
+use super::pictures;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
 use crate::synth::text as synth_text;
@@ -59,6 +61,11 @@ pub(crate) static SOFT_ATTACK: Setting<WholeKind> = declared::gauge(
     Unit::TenthMilliseconds,
 )
 .defaulting_to(STARTING_SOFT_ATTACK);
+
+pub(crate) const PICTURES: PicturePlan =
+    PicturePlan::Pictures(&[pictures::plain_and_accented_notes(MovedBy::EveryBut(
+        const { &[ACCENT_THRESHOLD.id()] },
+    ))]);
 
 pub(crate) static ACID_GATE: Part = Part {
     name: spec::ACID_GATE,

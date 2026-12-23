@@ -18,6 +18,8 @@ use super::{INNER_RATE, PROGRAM};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, StereoPair};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
+use crate::effects::pictures::{tail_picture, TailBounds};
+use crate::pictures::Picture;
 
 /// The sample the converter's top stands for.
 const FULL_SCALE: f64 = 2.0;
@@ -68,6 +70,27 @@ impl SideFilters {
 /// The program a name stands for; the Chorus program is none of them.
 fn program_of(chosen: Reverb1Program) -> Option<&'static Reverb1Structure> {
     PROGRAMS.iter().find(|program| program.name == chosen.word())
+}
+
+/// The highest frequency that its converters pass whole, in hertz: past it their filters fall steeply.
+const TOP_HERTZ: f64 = 7_000.0;
+
+/// The picture of a Reverb 1's tail: its pre-delay, then each frequency's fall round its tank, or the Chorus program's
+/// last voice.
+pub(super) fn tail_of(effect: &Reverb1Effect) -> Picture {
+    let settings = Reverb1Values::of(effect);
+    let bounds =
+        TailBounds { begins: settings.pre_delay as f64 / INNER_RATE, top_hertz: TOP_HERTZ };
+    match program_of(effect.get(&PROGRAM)) {
+        Some(program) => {
+            let tank = Reverb1Tank::new(program, &settings);
+            tail_picture(bounds, |hertz| tank.tail_seconds(hertz))
+        }
+        None => {
+            let ended = Reverb1Chorus::new(&settings).tail_seconds();
+            tail_picture(bounds, |_| ended)
+        }
+    }
 }
 
 impl Reverb1 {

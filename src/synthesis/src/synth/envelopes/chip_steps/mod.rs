@@ -17,7 +17,9 @@ use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::{ChipStepDirection, ChipStepsEnvelope};
 pub(crate) use self::sound::*;
+use super::pictures;
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, Part};
 
 /// The Chip steps' loudest level, where it starts, and its slowest pace, at whose zero it holds its level.
@@ -43,6 +45,8 @@ pub(crate) static LEVEL_DIRECTION: Setting<ChoiceKind<ChipStepDirection>> = Sett
     ChoiceKind::named(text::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES),
 )
 .defaulting_to(ChipStepDirection::Down);
+
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[pictures::note(MovedBy::Every)]);
 
 pub(crate) static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,

@@ -11,6 +11,7 @@ pub(crate) mod cutoff;
 pub(crate) mod delay_line;
 pub(crate) mod ear;
 pub(crate) mod edited_filter;
+pub(crate) mod energy_tail;
 pub(crate) mod first_order_shelf;
 pub(crate) mod four_stages;
 pub(crate) mod halfband;
@@ -20,6 +21,7 @@ pub(crate) mod one_pole;
 pub(crate) mod oversample;
 pub(crate) mod pitch_shifter;
 pub(crate) mod resample;
+pub(crate) mod response;
 pub(crate) mod saturation;
 pub mod smoother;
 pub(crate) mod steps;
@@ -43,6 +45,8 @@ use llamatron_math::constants::units;
 use llamatron_math::constants::units::PAIR;
 use llamatron_midi::{MAX_CC_NUMBER, MAX_MIDI_NUMBER};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+
+use self::response::Response;
 
 /// A hundred percent, the seconds of a minute and the quarter notes of a whole note, as the synthesis reckons them.
 pub const PERCENT: f64 = units::PERCENT as f64;
@@ -199,6 +203,14 @@ impl Biquad {
         self.s1 = self.b1 * input - self.a1 * out + self.s2;
         self.s2 = self.b2 * input - self.a2 * out;
         out
+    }
+
+    /// What the section does to a steady sine of a frequency.
+    pub(crate) fn response(&self, hertz: f64, rate: f64) -> Response {
+        let delay = response::sample_delay(hertz, rate);
+        let forward = (delay * self.b2 + self.b1) * delay + self.b0;
+        let back = (delay * self.a2 + self.a1) * delay + 1.0;
+        forward / back
     }
 
     /// Flush a state too small to hear, and clear one not finite.

@@ -5,6 +5,7 @@
 
 mod converter;
 pub(crate) mod noise;
+mod pictures;
 mod presets;
 pub(crate) mod settings;
 mod sound;
@@ -22,11 +23,13 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{errors, marks, shown, synths};
 
 pub(crate) use self::sound::*;
+use super::pictures::note;
 use super::{
     built, offers, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony,
     SidWave, Suitability, Tracking,
 };
 use crate::constants::spec;
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -114,5 +117,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
+    pictures: PicturePlan::Pictures(&[note(MovedBy::Every), pictures::ARPEGGIO_STEPS]),
     gain_decibels: -5.5,
 };

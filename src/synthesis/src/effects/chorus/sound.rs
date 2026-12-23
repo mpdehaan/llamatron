@@ -86,6 +86,14 @@ impl Chorus {
         Chorus { lines, width, tail: (TAIL_SECONDS * rate) as usize }
     }
 
+    /// Move the circuit's lines on by a control step, and give the delay that each then reads at, in samples.
+    pub(super) fn step_delays(&mut self) -> Vec<f64> {
+        match &mut self.lines {
+            ChorusLines::Ensemble(ensemble) => ensemble.step_delays().to_vec(),
+            ChorusLines::Slow(lines) => lines.step_delays().to_vec(),
+        }
+    }
+
     /// Draw what strays and hisses in each line for an instrument, so that two instruments' choruses differ.
     pub(crate) fn seed(&mut self, number: u64) {
         match &mut self.lines {
@@ -200,6 +208,34 @@ mod tests {
     fn crossings_of(side: &[f32]) -> usize {
         let pair = 2;
         side[TENTH_SECOND..].windows(pair).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count()
+    }
+
+    /// A click comes back from every circuit's lines as long after it as the delays that the picture draws, within what
+    /// the filters round a line add.
+    #[test]
+    fn a_click_comes_back_as_late_as_the_lines_are_drawn() {
+        let (settling, filters_seconds, dry_gone) = (SECOND, 0.001, 24);
+        for circuit in constants::CIRCUITS {
+            let pairs = [(constants::CIRCUIT, Data::text(circuit))];
+            let mut drawn = chorus(&pairs);
+            for _ in 0..settling / CONTROL_SAMPLES {
+                let _ = drawn.step_delays();
+            }
+            let delays = drawn.step_delays();
+            let mut signal = vec![0.0; settling + TENTH_SECOND];
+            signal[settling] = 1.0;
+            let played = through(&mut chorus(&pairs), &signal);
+            let copies = &played[settling + dry_gone..];
+            let level = |pair: &StereoPair| pair.left.abs().max(pair.right.abs());
+            let loudest = (0..copies.len())
+                .max_by(|one, other| level(&copies[*one]).total_cmp(&level(&copies[*other])))
+                .map_or(0, |place| place + dry_gone);
+            let late = |delay: &f64| (loudest as f64 - delay) / RATE;
+            assert!(
+                delays.iter().any(|delay| (0.0..filters_seconds).contains(&late(delay))),
+                "{circuit}: {loudest} against {delays:?}"
+            );
+        }
     }
 
     /// Each circuit's pitch is centered: over seconds, each side of a 1 kHz tone crosses zero as often as the tone

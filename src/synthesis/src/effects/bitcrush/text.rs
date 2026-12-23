@@ -13,3 +13,6 @@ pub(crate) const MSG_EFFECT_DITHER_SHOWN: &str = "Dither";
 pub(crate) const MSG_EFFECT_RATE_SHOWN: &str = "Rate";
 /// The effect's name as the effect picker shows it.
 pub(crate) const MSG_NAME_SHOWN: &str = "Bitcrush";
+/// Its pictures: what each level is rounded to, and a sine through it.
+pub(crate) const MSG_STEPS_PICTURE: &str = "Level in, level out";
+pub(crate) const MSG_SINE_PICTURE: &str = "Sine through effect";

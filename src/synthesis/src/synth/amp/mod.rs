@@ -9,6 +9,7 @@
 
 pub mod clean;
 pub(crate) mod ota_vca;
+pub(crate) mod pictures;
 pub(crate) mod saturating;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -29,6 +30,7 @@ use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
 use crate::dsp::smoother::{GlidingValue, SETTLED};
 use crate::dsp::HALF;
+use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -186,13 +188,14 @@ impl AmpType {
 
 /// One Amp type as the program knows it: its name, its description, which type it is, and those of its settings that
 /// act on a mixer, whose Character offers every type and holds the Amp open: all but its Response, which shapes how a
-/// note opens it.
+/// note opens it; and how it is drawn.
 pub struct AmpEntry {
     pub name: &'static str,
     pub part: &'static Part,
     pub(crate) amp_type: AmpType,
     pub(crate) held_open: &'static [SettingId],
     pub(crate) editor: SavedObjectAccess,
+    pub(crate) pictures: PicturePlan,
 }
 
 impl Registered for AmpEntry {
@@ -208,6 +211,10 @@ impl Registered for AmpEntry {
         self.part.shown_name
     }
 
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
+    }
+
     fn editor(&self) -> Option<SavedObjectAccess> {
         Some(self.editor)
     }
@@ -221,6 +228,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         amp_type: AmpType::Clean,
         editor: SavedObjectAccess::of::<CleanAmp>(),
         held_open: &[clean::AMP_CHARACTER.id()],
+        pictures: clean::PICTURES,
     },
     AmpEntry {
         name: transistor::TRANSISTOR.name,
@@ -228,6 +236,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         amp_type: AmpType::Transistor,
         editor: SavedObjectAccess::of::<TransistorAmp>(),
         held_open: &[transistor::DRIVE.id()],
+        pictures: transistor::PICTURES,
     },
     AmpEntry {
         name: ota_vca::OTA.name,
@@ -235,6 +244,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         amp_type: AmpType::Ota,
         editor: SavedObjectAccess::of::<OtaAmp>(),
         held_open: &[ota_vca::DRIVE.id()],
+        pictures: ota_vca::PICTURES,
     },
 ];
 

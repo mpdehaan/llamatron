@@ -292,6 +292,44 @@ pub(crate) struct Rotary {
     diffuse_share: Smoother,
 }
 
+/// How fast the horn and the drum turn as the speed goes from slow to fast and, halfway, back to slow, without the
+/// wander that each play draws anew, and how fast the horn turns at the speed its setting names, in turns a second.
+pub(super) struct RotorTurns {
+    pub(super) horn: Vec<f64>,
+    pub(super) drum: Vec<f64>,
+    pub(super) horn_set: f64,
+}
+
+/// The rate that the rotors' speeds are worked out for, in hertz: a control step of it is still far shorter than the
+/// quickest change of speed.
+const FOLLOWED_RATE: f64 = 6_000.0;
+
+impl RotorTurns {
+    /// A Rotary's over some seconds, at a number of moments evenly apart.
+    pub(super) fn of(effect: &RotaryEffect, seconds: f64, moments: usize) -> RotorTurns {
+        let Rotary { mut horn, mut drum, drum_speed, speed, .. } =
+            Rotary::compiled(effect, FOLLOWED_RATE);
+        let horn_set = HORN.turns_a_second(speed);
+        horn.turns_a_second = HORN.turns_a_second(RotorSpeed::Slow);
+        drum.turns_a_second = DRUM.turns_a_second(drum_speed.of(RotorSpeed::Slow));
+        let steps_a_moment =
+            seconds * FOLLOWED_RATE / CONTROL_SAMPLES as f64 / moments.saturating_sub(1) as f64;
+        let mut turns = RotorTurns { horn: Vec::new(), drum: Vec::new(), horn_set };
+        let mut step = 0;
+        for moment in 0..moments {
+            let head = if moment < moments / 2 { RotorSpeed::Fast } else { RotorSpeed::Slow };
+            while (step as f64) < moment as f64 * steps_a_moment {
+                horn.turn_steadily(head);
+                drum.turn_steadily(drum_speed.of(head));
+                step += 1;
+            }
+            turns.horn.push(horn.turns_a_second);
+            turns.drum.push(drum.turns_a_second);
+        }
+        turns
+    }
+}
+
 /// A split into two bands, 12 dB an octave, sharing the octave round its point.
 struct Crossover {
     low: [Biquad; SPLIT_SECTIONS],
@@ -922,12 +960,17 @@ impl Rotor {
         self.right.angle.advance();
     }
 
-    /// Turn the rotor, which takes its time to change speed: no faster than its torque allows, then easing in; its
-    /// speed wandering a little and rippling once a turn, more while it changes speed; a stopping rotor coasting, then
-    /// creeping round to rest facing forward.
+    /// Turn the rotor, its speed wandering a little.
     fn turn(&mut self, speed: RotorSpeed) {
-        let passed = CONTROL_SAMPLES as f64 / self.rate;
         self.wander += WANDER_STEP * self.random.normal() - WANDER_PULL * self.wander;
+        self.turn_steadily(speed);
+    }
+
+    /// Turn the rotor, which takes its time to change speed: no faster than its torque allows, then easing in; its
+    /// speed rippling once a turn, more while it changes speed; a stopping rotor coasting, then creeping round to rest
+    /// facing forward.
+    fn turn_steadily(&mut self, speed: RotorSpeed) {
+        let passed = CONTROL_SAMPLES as f64 / self.rate;
         let target = self.target(speed);
         let seconds = self.seconds_to_change(target);
         let most = self.torque() * passed;
@@ -1649,6 +1692,29 @@ mod tests {
         assert!((drum_turns(constants::WITH_HORN) / fast - 1.0).abs() < near);
         assert!((drum_turns(constants::DRUM_SLOW) / slow - 1.0).abs() < near);
         assert_eq!(drum_turns(constants::DRUM_STOPPED), 0.0);
+    }
+
+    /// The rotors' drawn speeds are those that a playing Rotary's rotors reach, slow at first and told to turn fast,
+    /// the wander that each play draws anew taken out of both.
+    #[test]
+    fn the_rotors_turn_as_fast_as_they_are_drawn() {
+        let (seconds, moments, nearest) = (12.0, 241, 0.03);
+        let fast = [(constants::SPEED, constants::FAST.into())];
+        let mut playing = rotary(&fast);
+        playing.carry(&mut rotary(&[]));
+        let effect = RotaryEffect::from_data(&Data::map_of(fast.to_vec()));
+        let drawn = RotorTurns::of(&effect, seconds, moments);
+        for moment in 0..moments / 2 {
+            let apart = [
+                playing.horn.turns_a_second - drawn.horn[moment],
+                playing.drum.turns_a_second - drawn.drum[moment],
+            ];
+            assert!(apart.iter().all(|apart| apart.abs() < nearest), "{moment}: {apart:?}");
+            for _ in 0..(seconds * RATE) as usize / (moments - 1) {
+                (playing.horn.wander, playing.drum.wander) = (0.0, 0.0);
+                let _ = playing.process(StereoPair::default());
+            }
+        }
     }
 
     /// Acceleration scales how quickly the rotors change speed: at its top the drum gets further toward fast in a

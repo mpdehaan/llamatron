@@ -35,3 +35,5 @@ pub(crate) const MSG_VELOCITY: &str = "Velocity";
 pub(crate) const MSG_ACCENT: &str = "Accent";
 pub(crate) const MSG_GLIDE: &str = "Glide";
 pub(crate) const MSG_RANDOM: &str = "Per Note S&H";
+/// Why the Mod Matrix is drawn as its values.
+pub(super) const MSG_MATRIX_AS_VALUES: &str = "The Mod Matrix is shown as the table of its routes.";

@@ -24,11 +24,13 @@ pub(crate) mod glitch_computer;
 pub(crate) mod glitch_drum;
 pub mod grain;
 pub mod growl;
+pub(crate) mod key_run;
 pub mod kit;
 pub(crate) mod offers;
 pub(crate) mod oh3;
 pub mod organ;
 pub(crate) mod phases;
+pub(crate) mod pictures;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
 pub mod sid;
@@ -60,6 +62,7 @@ use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
+use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
 use crate::synth::presets::SoundPreset;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -199,18 +202,13 @@ pub enum CompiledOscillators {
         ring: bool,
         sync: bool,
         interval: f64,
-        /// The arpeggio's steps in half steps, a blank step silent.
-        arpeggio: Vec<Option<f64>>,
-        /// The arpeggio's steps a second.
-        arpeggio_rate: f64,
+        arpeggio: sid::Arpeggio,
     },
     Pocket {
         voice: pocket::PocketVoice,
         /// How often its cycle repeats at the chip's shortest period, in hertz.
         clock: f64,
-        sweep_pace: i64,
-        sweep_up: bool,
-        sweep_step: i64,
+        sweep: pocket::PocketSweep,
     },
     /// Asheville: three free-running oscillators into an overloading mixer (asheville.rs).
     Asheville(Box<asheville::Asheville>),
@@ -384,6 +382,8 @@ pub struct OscillatorEntry {
     pub(crate) part_config: Option<&'static PartConfig>,
     /// Its named sounds, its plain sound first.
     pub presets: &'static [SoundPreset],
+    /// How its Oscillators part is drawn.
+    pub pictures: PicturePlan,
     pub(crate) gain_decibels: f64,
 }
 
@@ -434,6 +434,10 @@ impl Registered for OscillatorEntry {
 
     fn shown_name(&self) -> &'static str {
         self.part.shown_name
+    }
+
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
     }
 
     /// What every voice offers, its one oscillator beside it where it has one, and what the type offers of its own.
@@ -756,6 +760,13 @@ impl CompiledOscillators {
         }
     }
 
+    /// End the swell that a type starts each note with, where it has one, so that the note is at its full level.
+    pub(crate) fn end_swell(&self, state: &mut OscillatorState) {
+        if let CompiledOscillators::Stringy(_) = self {
+            stringy::Stringy::end_swell(state);
+        }
+    }
+
     /// Tell a voice's oscillators, as its note begins, whether the other keys were all up, which strikes the Organ's
     /// percussion.
     pub fn begin_among(&self, state: &mut OscillatorState, keys: organ::KeysDown) {
@@ -859,14 +870,12 @@ impl CompiledOscillators {
     /// modulated up fast, as analog-style FM does, reads a table cut low enough not to fold its harmonics back down.
     pub fn choose_band(&self, state: &mut OscillatorState, pitch: f64, reach: f64) {
         let highest_step = match self {
-            CompiledOscillators::Sid { arpeggio, .. } => {
-                arpeggio.iter().flatten().copied().fold(0.0, f64::max)
-            }
+            CompiledOscillators::Sid { arpeggio, .. } => arpeggio.highest(),
             _ => 0.0,
         };
         let frequency = match self {
             CompiledOscillators::Pocket { clock, .. } => {
-                clock / (PERIODS - state.period as f64) * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE)
+                pocket::hertz_of(*clock, state.period) * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE)
             }
             _ => frequency_of(pitch + reach + highest_step),
         };

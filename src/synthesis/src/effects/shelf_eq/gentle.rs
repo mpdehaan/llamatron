@@ -6,6 +6,7 @@
 
 use std::f64::consts::TAU;
 
+use crate::dsp::response::{sample_delay, Response};
 use crate::dsp::{flushed, DECIBELS_A_DECADE, DECIBEL_BASE, HIGHEST_SHARE};
 
 /// The circuit's level and the matched filter's: the quadratic's four, and the smallest outer coefficient divided by,
@@ -94,6 +95,12 @@ impl GentleShelf {
         self.forward = (at_bottom + at_top) / 2.0;
         self.forward_last = (at_bottom - at_top) / 2.0;
         self.back = back;
+    }
+
+    /// What the shelf does to a steady sine of a frequency at the rate that it was set for.
+    pub(super) fn response(&self, hertz: f64, rate: f64) -> Response {
+        let delay = sample_delay(hertz, rate);
+        (delay * self.forward_last + self.forward) / (delay * self.back + 1.0)
     }
 
     /// One sample through the shelf.

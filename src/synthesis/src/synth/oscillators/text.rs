@@ -57,3 +57,6 @@ pub(crate) const MSG_GRAIN_OFFER: &str = "Osc / Grain";
 pub(crate) const MSG_SPREAD_OFFER: &str = "Osc / Spread";
 pub(crate) const MSG_SUB_OFFER: &str = "Osc / Sub";
 pub(crate) const MSG_DRIFT_OFFER: &str = "Osc / Drift";
+/// The picture of a chip's sweep, and its axis of pitch.
+pub(crate) const MSG_SWEEP_PICTURE: &str = "Sweep";
+pub(crate) const MSG_PITCH_AXIS: &str = "Pitch";

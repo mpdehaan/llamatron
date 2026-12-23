@@ -22,3 +22,9 @@ pub(crate) const MSG_BALANCE_SHOWN: &str = "Balance";
 pub(crate) const MSG_STOP_SHOWN: &str = "Stop";
 pub(crate) const MSG_SLOW_SHOWN: &str = "Slow";
 pub(crate) const MSG_FAST_SHOWN: &str = "Fast";
+/// Its picture: its heading, its axis of speed, and its curves' names.
+pub(crate) const MSG_TURNS_PICTURE: &str = "Rotor speed";
+pub(crate) const MSG_TURNS_AXIS: &str = "Turns a second";
+pub(crate) const MSG_HORN: &str = "Horn";
+pub(crate) const MSG_DRUM: &str = "Drum";
+pub(crate) const MSG_HORN_SET: &str = "Horn at this Speed";

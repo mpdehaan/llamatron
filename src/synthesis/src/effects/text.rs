@@ -6,6 +6,10 @@
 
 pub const MSG_EFFECT_BLOCK_LABEL: &str = "FX {number}";
 pub const MSG_EFFECT_MIX_LABEL: &str = "FX {number} mix";
+/// The reverbs' picture: its heading, and the names of its curves.
+pub(crate) const MSG_TAIL_PICTURE: &str = "Tail";
+pub(crate) const MSG_TAIL_BEGINS: &str = "Begins";
+pub(crate) const MSG_TAIL_ENDS: &str = "60 dB down";
 /// A knob a block's effect offers the Mod Matrix, as the Moves picker names it, and the names of the knobs no setting's
 /// short label names.
 pub(crate) const MSG_BLOCK_KNOB: &str = "FX {number} / {name}";

@@ -6,6 +6,7 @@
 
 pub mod constants;
 mod ensemble;
+mod pictures;
 mod settings;
 mod sound;
 pub(crate) mod text;
@@ -57,6 +58,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<ChorusEffect>(),
     compiled,
+    pictures: pictures::PLAN,
     gain_decibels: 0.5,
 };
 

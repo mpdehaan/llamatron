@@ -20,3 +20,5 @@ pub(crate) static MSG_CURVE_NAMES: &[(&str, &str)] = &[
 ];
 /// The effect's name as the effect picker shows it.
 pub(crate) const MSG_NAME_SHOWN: &str = "Drive";
+/// Its picture.
+pub(crate) const MSG_CURVE_PICTURE: &str = "Level in, level out";

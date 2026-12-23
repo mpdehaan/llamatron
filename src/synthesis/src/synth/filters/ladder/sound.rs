@@ -28,7 +28,8 @@ use super::super::{CutoffAndResonance, DriveGain, DriveLevels, FilterInput, ROOT
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::four_stages::{draw, fast_tanh, StageEquations, StageSpread, StageUnit, STAGES};
 use crate::dsp::oversample::StackedHalfbands;
-use crate::dsp::smoother::GlidingValue;
+use crate::dsp::response::{integrator_inverse, sample_delay, Response, UNCHANGED};
+use crate::dsp::smoother::{GlidingValue, SETTLED};
 use crate::dsp::{
     flushed, HIGHEST_SHARE, LOWEST_CUTOFF, NOISE_SEED_SCALE, TWICE, UNIFORM_VARIANCE_DIVISOR,
 };
@@ -63,6 +64,12 @@ pub(crate) static SPREAD: StageSpread =
 const DRIFT_DEPTH: f64 = 0.001;
 const DRIFT_HERTZ: f64 = 0.05;
 const CONVERTER_CENTER_HERTZ: f64 = 500.0;
+
+/// The pole of the output's coupling capacitor at a rate.
+#[inline]
+fn coupling_pole(rate: f64) -> f64 {
+    1.0 - TAU * COUPLING_HERTZ / rate
+}
 
 /// A Ladder's own settings, shared by every note: its unit, Drive and Bass compensation from 0 to 1, and the stage
 /// read, 1 to 4.
@@ -99,6 +106,35 @@ impl CompiledLadder {
     pub(crate) fn glide_from(&mut self, old: &CompiledLadder, left: f64) {
         self.gain.glide_from(&old.gain, left);
         self.compensation.glide_from(old.compensation, left);
+    }
+
+    /// What the ladder does to a steady sine of a frequency, so quiet that each stage's tanh is its slope at rest,
+    /// Drive's gains left out: each stage's one-pole at its own capacitor, the loop closed from the last stage to the
+    /// first, the bass given back, and the coupling capacitor.
+    pub(crate) fn quiet_response(
+        &self,
+        tuned: CutoffAndResonance,
+        hertz: f64,
+        rate: f64,
+    ) -> Response {
+        let fast = FAST * rate;
+        let warped = prewarped(tuned.held(rate) / fast);
+        let integrator = integrator_inverse(hertz, fast);
+        let (mut passed, mut tapped) = (UNCHANGED, UNCHANGED);
+        for (stage, (rest, inverse)) in
+            self.unit.rests.iter().zip(self.unit.capacitor_inverses).enumerate()
+        {
+            let slope = 1.0 - rest * rest;
+            passed = passed * slope / (integrator / (warped * inverse) + UNCHANGED);
+            if stage + 1 == self.poles {
+                tapped = passed;
+            }
+        }
+        let feedback = MOST_FEEDBACK * tuned.resonance;
+        let given_back = 1.0 + self.compensation.value(SETTLED) * feedback;
+        let delay = sample_delay(hertz, rate);
+        let coupled = (UNCHANGED - delay) / (UNCHANGED - delay * coupling_pole(rate));
+        tapped * given_back / (passed * feedback + UNCHANGED) * coupled
     }
 
     /// The same settings with Newton's method run until it moves no more than a stage's precision allows: for the
@@ -181,8 +217,7 @@ impl LadderState {
     /// The output through its coupling capacitor, which takes away any steady level.
     #[inline]
     fn coupled(&mut self, input: f64, rate: f64) -> f64 {
-        let pole = 1.0 - TAU * COUPLING_HERTZ / rate;
-        let out = input - self.coupled_in + pole * self.coupled_out;
+        let out = input - self.coupled_in + coupling_pole(rate) * self.coupled_out;
         self.coupled_in = input;
         self.coupled_out = flushed(out);
         self.coupled_out

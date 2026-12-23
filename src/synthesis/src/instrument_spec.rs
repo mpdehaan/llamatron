@@ -21,11 +21,15 @@ use llamatron_strings::{errors, synths};
 
 use crate::constants::spec;
 use crate::mixers::{FIRST_SUBMIXER, SUBMIXERS};
+use crate::pictures::PicturePlan;
 
 /// Where an instrument stands between the speakers: hard left, the middle, hard right.
 const LEFTMOST_PAN: i64 = 0;
 pub const CENTER_PAN: i64 = 50;
 pub const RIGHTMOST_PAN: i64 = 100;
+
+/// How an instrument's way out, its Volume, its Pan and the submixer that it plays into, is drawn: as those values.
+pub const WAY_OUT_PICTURE_PLAN: PicturePlan = PicturePlan::Values(synths::MSG_WAY_OUT_AS_VALUES);
 
 /// Where an instrument stands in the stereo field, from hard left to hard right.
 pub static PAN: Setting<WholeKind> =

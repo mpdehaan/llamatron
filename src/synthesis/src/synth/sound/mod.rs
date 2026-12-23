@@ -6,6 +6,7 @@
 //! the words of its settings and the editor of its object.
 
 pub mod block;
+pub mod drawn_part;
 mod kind;
 pub mod list_item;
 pub mod modulator_slot;
@@ -13,6 +14,8 @@ pub(crate) mod offers;
 mod part_types;
 mod played;
 pub mod settings;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 #[cfg(test)]
 mod tests;
 

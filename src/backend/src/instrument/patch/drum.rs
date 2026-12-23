@@ -4,8 +4,7 @@
 //! A drum instrument: its machine and knobs, its choke group, and the pitch its recipes are played at.
 
 use llamatron_core::editing::described::HasSettings;
-use llamatron_synthesis::drums::machines::machine;
-use llamatron_synthesis::synth::oscillators::drum_voice::{model_of, CHOKE, MACHINE, OVERLAP};
+use llamatron_synthesis::synth::oscillators::drum_voice::{recipe_of, CHOKE, OVERLAP};
 
 const RECIPES_TUNED_AT: f64 = 60.0;
 
@@ -20,18 +19,13 @@ pub(crate) struct Drum {
     tuned_from: f64,
 }
 
-/// The recipe of a voice's machine and its model, or none for a machine there is not.
-fn recipe(voice: &impl HasSettings) -> &'static str {
-    machine(voice.get(&MACHINE)).map_or("", |machine| machine.recipe(model_of(voice)))
-}
-
 impl Drum {
     /// The drum a voice describes, with the knobs its hits play, playing at its own pitch on a note.
     pub(super) fn compiled(voice: &impl HasSettings, knobs: Vec<i64>, tuned_from: f64) -> Drum {
         // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
         let choke = Some(voice.get(&CHOKE)).filter(|group| *group != 0);
         Drum {
-            recipe: recipe(voice),
+            recipe: recipe_of(voice),
             // A hit falls back to the middle of a knob left out, and seeds its noise from these.
             knobs: knobs.into_iter().map(|knob| knob as f64).collect(),
             choke,

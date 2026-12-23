@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The play head's bump: a lift of the bass with a dip on each side of it, at the tape's speed.
 
-use crate::dsp::smoother::GlidingValue;
+use crate::dsp::response::{Response, UNCHANGED};
+use crate::dsp::smoother::{GlidingValue, SETTLED};
 use crate::dsp::{Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
 
 const MOST_DECIBELS: f64 = 6.0;
@@ -58,6 +59,13 @@ impl Bump {
         self.dip.reset();
         self.ripple.reset();
         self.floor.reset();
+    }
+
+    /// What the bump does to a steady sine of a frequency at a rate.
+    pub(super) fn response(&self, hertz: f64, rate: f64) -> Response {
+        let contour = self.lift.response(hertz, rate) - self.dip.response(hertz, rate) * DIP_SHARE
+            + self.ripple.response(hertz, rate) * RIPPLE_SHARE;
+        self.floor.response(hertz, rate) * (contour * self.amount.value(SETTLED) + UNCHANGED)
     }
 
     /// One sample through the bump, with an edit's move left as given.

@@ -42,7 +42,7 @@ impl SynthSound {
 
     /// A part of a voice as it plays: its type, then each of its type's settings, its own else its part config's, those
     /// both leave out left for its type's object to play at their defaults.
-    fn played_part(&self, part: &str) -> Data {
+    pub(super) fn played_part(&self, part: &str) -> Data {
         let kind = self.part_type(part);
         let editor = super::editor(part, &kind);
         let played =

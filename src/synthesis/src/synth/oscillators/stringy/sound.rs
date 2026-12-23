@@ -493,11 +493,33 @@ impl Stringy {
             sounded += filters.process(input, &section.formant);
         }
         let released = note.released.is_some_and(|released| note.seconds >= released);
-        let (target, share) =
-            if released { (0.0, self.fall_share) } else { (1.0, self.rise_share) };
-        voice.contour += (target - voice.contour) * share;
+        voice.contour = self.next_contour(voice.contour, released);
         let is_over = released && voice.contour < SILENT;
         OscillatorSample::ending((sounded * voice.contour * LEVEL, is_over))
+    }
+
+    /// A key's level a sample on: toward full while it is down, and toward nothing once it is let go.
+    #[inline]
+    fn next_contour(&self, contour: f64, released: bool) -> f64 {
+        let (target, share) =
+            if released { (0.0, self.fall_share) } else { (1.0, self.rise_share) };
+        contour + (target - contour) * share
+    }
+
+    /// A key's level at each sample of a note let go after some samples, until it is silent, up to a number of them.
+    pub(super) fn contour_over(&self, key_down: usize, most: usize) -> Vec<f64> {
+        let mut contour = 0.0;
+        let level = |place: usize| {
+            let released = place >= key_down;
+            contour = self.next_contour(contour, released);
+            (!released || contour >= SILENT).then_some(contour)
+        };
+        (0..most).map_while(level).collect()
+    }
+
+    /// A key's level at full at once, as its swell leaves it.
+    pub(crate) fn end_swell(state: &mut OscillatorState) {
+        state.stringy.contour = 1.0;
     }
 }
 
@@ -506,9 +528,11 @@ mod tests {
     use llamatron_core::data::Data;
     use llamatron_core::editing::edited::SavedObject;
 
+    use super::super::pictures::{KEY_DOWN_SECONDS, SWELL};
     use super::*;
-    use crate::dsp::testing::{QUARTER_SECOND, RATE, SECOND, TENTH_SECOND};
+    use crate::dsp::testing::{around, rms, span_of, QUARTER_SECOND, RATE, SECOND, TENTH_SECOND};
     use crate::dsp::SEMITONES_AN_OCTAVE;
+    use crate::pictures::PictureInputs;
     use crate::synth::oscillators::OscillatorModulation;
 
     /// How near two worked-out values must be to count as one, the notes the tests play, and the ratio of an octave.
@@ -690,6 +714,46 @@ mod tests {
         let ended = heard[0].1.expect("the key ends") as f64 / RATE;
         let slack = 1.1;
         assert!(ended > released && ended < released + sustain_seconds * slack, "{ended}");
+    }
+
+    /// A key's level rises while it is down and falls once it is let go as its picture draws it, read against the same
+    /// key with no swell, and it ends where the picture does.
+    #[test]
+    fn a_key_swells_and_ends_as_it_is_drawn() {
+        let (milliseconds, near, window) = ([(40, 200), (900, 1_500)], 0.02, 960);
+        let reach = 2;
+        for (crescendo, sustain) in milliseconds {
+            let settings = [
+                (CRESCENDO.name(), Data::whole(crescendo)),
+                (SUSTAIN.name(), Data::whole(sustain)),
+            ];
+            let part = Data::map_of(settings.to_vec());
+            let picture = SWELL.pictures(&PictureInputs::testing(&part)).remove(0).picture;
+            let (drawn, seconds) = (&picture.curves[0].points, picture.across.high);
+            let samples = (seconds * RATE) as usize + SECOND;
+            let key = Held { released: Some(KEY_DOWN_SECONDS), ..Held::from(MIDDLE_C, 0) };
+            let swelling = played(&mut stringy(&settings), &[key], samples).remove(0);
+            let ended = swelling.1.expect("the key ends") as f64 / RATE;
+            assert!((ended - seconds).abs() < near, "{ended:.3} s played, {seconds:.3} s drawn");
+            let mut built = stringy(&settings);
+            built.rise_share = 1.0;
+            let whole = played(&mut built, &[Held::from(MIDDLE_C, 0)], samples).remove(0);
+            for from in (0..(seconds * RATE) as usize - window).step_by(window) {
+                let level = |out: &[f64]| {
+                    let heard = out[from..from + window].iter().map(|sample| *sample as f32);
+                    rms(&heard.collect::<Vec<f32>>())
+                };
+                let middle = (from + window / 2) as f64 / RATE;
+                let after = drawn.iter().position(|(time, _)| *time >= middle).expect("a point");
+                let nearby = around(drawn, after, reach).iter().map(|point| point.1);
+                let nearby = span_of(nearby, near);
+                let heard = level(&swelling.0) / level(&whole.0);
+                assert!(
+                    nearby.contains(&heard),
+                    "{middle:.2} s: {heard:.3} played, {nearby:?} drawn"
+                );
+            }
+        }
     }
 
     /// The shape of a section's spectrum alone at full, the rest at none: a second of the keys given held together,

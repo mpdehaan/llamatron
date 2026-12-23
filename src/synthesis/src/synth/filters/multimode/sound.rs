@@ -8,7 +8,9 @@
 use crate::dsp::cutoff::prewarped;
 use crate::dsp::flushed;
 use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::response::{integrator_inverse, Response};
 use crate::dsp::saturation::{DrivenInput, PushNow};
+use crate::dsp::svf::SvfResponse;
 use crate::synth::filters::{CutoffAndResonance, FilterInput, FilterMode};
 
 const HALFBANDS: usize = 2;
@@ -43,6 +45,33 @@ struct MultimodeCircuit {
     damping: f64,
 }
 
+/// The integrators' gain and the damping of the circuit at a cutoff and a resonance.
+#[inline]
+fn gain_and_damping(tuned: CutoffAndResonance, rate: f64) -> (f64, f64) {
+    let fast = rate * (1usize << HALFBANDS) as f64;
+    (prewarped(tuned.held(rate) / fast), 1.0 / (LOWEST_Q + Q_SPAN * tuned.resonance))
+}
+
+/// What a mode does to a steady sine of a frequency, so quiet that the peak adds nothing to the damping, what Drive
+/// pushes in left out.
+pub(crate) fn quiet_response(
+    mode: FilterMode,
+    tuned: CutoffAndResonance,
+    hertz: f64,
+    rate: f64,
+) -> Response {
+    let (gain, damping) = gain_and_damping(tuned, rate);
+    let fast = rate * (1usize << HALFBANDS) as f64;
+    let SvfResponse { low, band, high } =
+        SvfResponse::new(integrator_inverse(hertz, fast) / gain, damping);
+    match mode {
+        FilterMode::Low => low,
+        FilterMode::Band => band * damping,
+        FilterMode::High => high,
+        FilterMode::Notch => high + low,
+    }
+}
+
 impl MultimodeState {
     #[inline]
     pub(crate) fn process(
@@ -51,10 +80,7 @@ impl MultimodeState {
         tuned: CutoffAndResonance,
         sample: FilterInput,
     ) -> f64 {
-        let rate = sample.rate;
-        let fast = rate * (1usize << HALFBANDS) as f64;
-        self.circuit.gain = prewarped(tuned.held(rate) / fast);
-        self.circuit.damping = 1.0 / (LOWEST_Q + Q_SPAN * tuned.resonance);
+        (self.circuit.gain, self.circuit.damping) = gain_and_damping(tuned, sample.rate);
         let MultimodeState { halfbands, drive, circuit } = self;
         halfbands.run(HALFBANDS, sample.input, &mut |input| {
             circuit.step(settings.mode, drive.process(input, settings.push))

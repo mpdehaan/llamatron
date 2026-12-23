@@ -133,6 +133,10 @@ fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapSettings, synced: 
     tap.on = effect.get(&keys.on);
 }
 
+/// The quietest trip whose echoes are listed, 40 dB under the sound, and the most echoes listed.
+const QUIETEST_ECHO: f64 = 0.01;
+const MOST_ECHOES: usize = 240;
+
 impl MultiTap {
     /// MultiTap from its object: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
@@ -205,6 +209,34 @@ impl MultiTap {
             };
             (seconds * self.rate).clamp(SHORTEST_DELAY, longest)
         })
+    }
+
+    /// The longest time of a tap that sounds at a tempo, in seconds; the longest of all where none sounds.
+    pub(super) fn longest_tap_seconds(&self, tempo: f64) -> f64 {
+        let times = self.targets(tempo);
+        let sounding = self.taps.iter().zip(times).filter(|(tap, _)| tap.on);
+        let longest_sounding = sounding.map(|(_, time)| time).reduce(f64::max);
+        let longest = longest_sounding.unwrap_or_else(|| times.into_iter().fold(0.0, f64::max));
+        longest / self.rate
+    }
+
+    /// The echoes of a sound at a tempo within some seconds of it, each its time in seconds and its level: every
+    /// sounding tap's, and theirs again for each trip through the feedback.
+    pub(super) fn echoes(&self, tempo: f64, seconds: f64) -> Vec<(f64, f64)> {
+        let times = self.targets(tempo).map(|samples| samples / self.rate);
+        let trip = times[self.feedback_from];
+        let returned = if self.taps[self.feedback_from].on { self.feedback } else { 0.0 };
+        let mut echoes = Vec::new();
+        let (mut started, mut level) = (0.0, 1.0);
+        while started < seconds && level > QUIETEST_ECHO && echoes.len() < MOST_ECHOES {
+            for (tap, time) in self.taps.iter().zip(times).filter(|(tap, _)| tap.on) {
+                echoes.push((started + time, tap.level * level));
+            }
+            started += trip;
+            level *= returned;
+        }
+        echoes.retain(|(time, _)| *time <= seconds);
+        echoes
     }
 
     /// Stand every tap at its time, with no move to it under way or waiting.

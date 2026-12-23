@@ -111,7 +111,26 @@ impl Bitcrush {
         } else {
             sample * self.levels
         };
-        shaken.round().clamp(-self.levels, self.levels - 1.0) / self.levels
+        self.nearest_code(shaken)
+    }
+
+    /// The level of the code nearest a sample scaled to the codes.
+    #[inline]
+    fn nearest_code(&self, scaled: f64) -> f64 {
+        scaled.round().clamp(-self.levels, self.levels - 1.0) / self.levels
+    }
+
+    /// The level that a level is rounded to with no dither, or itself with no Bits set.
+    pub(crate) fn coded(&self, level: f64) -> f64 {
+        if self.levels <= 0.0 {
+            return level;
+        }
+        self.nearest_code(level * self.levels)
+    }
+
+    /// The effect with its dither off.
+    pub(crate) fn without_dither(self) -> Bitcrush {
+        Bitcrush { dither: false, ..self }
     }
 
     /// Back to rest.

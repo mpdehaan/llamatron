@@ -14,6 +14,7 @@ pub mod adsr;
 pub(crate) mod ar;
 pub(crate) mod chip_fall;
 pub(crate) mod chip_steps;
+pub(crate) mod pictures;
 pub(crate) mod sid_adsr;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -46,6 +47,7 @@ use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::{spec, tabs};
 use crate::dsp::smoother::SETTLED;
+use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
 use crate::synth::matrix::offered::SourceOffer;
 use crate::synth::matrix::Source;
@@ -281,12 +283,13 @@ pub(crate) static ATTACK_CURVE: Setting<WholeKind> = declared::bounded(
 pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 
 /// One envelope type as the program knows it: its name, its description beside its sound (none for Off), which type it
-/// is, and its editor (none for Off).
+/// is, its editor (none for Off), and how it is drawn.
 pub struct EnvelopeEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
     pub(crate) kind: EnvelopeType,
     pub(crate) editor: Option<SavedObjectAccess>,
+    pub(crate) pictures: PicturePlan,
 }
 
 impl Registered for EnvelopeEntry {
@@ -302,6 +305,10 @@ impl Registered for EnvelopeEntry {
         self.part.map_or(text::MSG_OFF_NAME, |part| part.shown_name)
     }
 
+    fn picture_plan(&self) -> Option<PicturePlan> {
+        Some(self.pictures)
+    }
+
     fn editor(&self) -> Option<SavedObjectAccess> {
         self.editor
     }
@@ -314,49 +321,63 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
         part: Some(&acid_gate::ACID_GATE),
         kind: EnvelopeType::AcidGate,
         editor: Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
+        pictures: acid_gate::PICTURES,
     },
     EnvelopeEntry {
         name: ad::AD.name,
         part: Some(&ad::AD),
         kind: EnvelopeType::Ad,
         editor: Some(SavedObjectAccess::of::<AdEnvelope>()),
+        pictures: ad::PICTURES,
     },
     EnvelopeEntry {
         name: adsr::ADSR.name,
         part: Some(&adsr::ADSR),
         kind: EnvelopeType::Adsr,
         editor: Some(SavedObjectAccess::of::<AdsrEnvelope>()),
+        pictures: adsr::PICTURES,
     },
     EnvelopeEntry {
         name: ar::AR.name,
         part: Some(&ar::AR),
         kind: EnvelopeType::Ar,
         editor: Some(SavedObjectAccess::of::<ArEnvelope>()),
+        pictures: ar::PICTURES,
     },
     EnvelopeEntry {
         name: chip_fall::CHIP_FALL.name,
         part: Some(&chip_fall::CHIP_FALL),
         kind: EnvelopeType::ChipFall,
         editor: Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
+        pictures: chip_fall::PICTURES,
     },
     EnvelopeEntry {
         name: chip_steps::CHIP_STEPS.name,
         part: Some(&chip_steps::CHIP_STEPS),
         kind: EnvelopeType::ChipSteps,
         editor: Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
+        pictures: chip_steps::PICTURES,
     },
-    EnvelopeEntry { name: OFF, part: None, kind: EnvelopeType::Off, editor: None },
+    EnvelopeEntry {
+        name: OFF,
+        part: None,
+        kind: EnvelopeType::Off,
+        editor: None,
+        pictures: PicturePlan::Nothing(text::MSG_OFF_NOT_DRAWN),
+    },
     EnvelopeEntry {
         name: sid_adsr::SID_ADSR.name,
         part: Some(&sid_adsr::SID_ADSR),
         kind: EnvelopeType::SidAdsr,
         editor: Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
+        pictures: sid_adsr::PICTURES,
     },
     EnvelopeEntry {
         name: vactrol::VACTROL.name,
         part: Some(&vactrol::VACTROL),
         kind: EnvelopeType::Vactrol,
         editor: Some(SavedObjectAccess::of::<VactrolEnvelope>()),
+        pictures: vactrol::PICTURES,
     },
 ];
 

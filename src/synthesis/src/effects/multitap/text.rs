@@ -59,3 +59,7 @@ pub(crate) static MSG_DELAY_DIVISION_NAMES: &[(&str, &str)] = &[
 ];
 /// The effect's name as the effect picker shows it.
 pub(crate) const MSG_NAME_SHOWN: &str = "MultiTap";
+/// Its picture: its heading, and the names of the sound and of its echoes.
+pub(crate) const MSG_ECHOES_PICTURE: &str = "Echoes";
+pub(crate) const MSG_SOUND_ITSELF: &str = "The sound";
+pub(crate) const MSG_ECHOES: &str = "Echoes";

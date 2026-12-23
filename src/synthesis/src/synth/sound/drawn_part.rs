@@ -1,0 +1,312 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A part of a sound as it is drawn: how its component is drawn, with the data that it plays and what the rest of the
+//! sound gives its pictures.
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::setting::SettingId;
+
+use super::settings::DISCONNECT_FILTER;
+use super::{component_in, SynthSound, VOICE_PARTS};
+use crate::constants::spec;
+use crate::pictures::{HeadedPicture, PictureInputs, PicturePlan};
+use crate::synth::oscillators::kit::pictures::VOICE_PLAN;
+use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
+
+/// A part of a sound as it is drawn: how its component is drawn, the component's settings that its page shows, its
+/// data, and the highest level that Env 2 sends to the filter.
+pub struct DrawnPart {
+    component: &'static str,
+    plan: PicturePlan,
+    settings: Vec<SettingId>,
+    part: Data,
+    sweep: f64,
+}
+
+/// What every picture of a sound is worked out at: the sample rate it plays at and the song's tempo, in quarter notes a
+/// minute.
+#[derive(Clone, Copy)]
+pub struct DrawnAt {
+    pub rate: f64,
+    pub tempo: f64,
+}
+
+impl DrawnPart {
+    /// The component in a slot by its part's data, a filter's as Env 2 sweeps it at its highest; none for a slot with
+    /// no registered component.
+    pub fn from_data(slot: &str, part: Data) -> Option<DrawnPart> {
+        let component = component_in(slot, &part)?;
+        let settings = component.editor().map(|editor| shown_settings(editor, &part));
+        let plan = component.picture_plan()?;
+        let settings = settings.unwrap_or_default();
+        Some(DrawnPart { component: component.name(), plan, settings, part, sweep: 1.0 })
+    }
+
+    /// A voice of a kit by its data.
+    pub(super) fn from_kit_voice(part: Data) -> DrawnPart {
+        let settings = shown_settings(SavedObjectAccess::of::<KitVoiceSettings>(), &part);
+        DrawnPart { component: spec::KIT_VOICES, plan: VOICE_PLAN, settings, part, sweep: 0.0 }
+    }
+
+    /// The name of its component in its registry.
+    pub fn component(&self) -> &'static str {
+        self.component
+    }
+
+    /// How it is drawn.
+    pub fn plan(&self) -> PicturePlan {
+        self.plan
+    }
+
+    /// Whether a setting is one of the component's that moves any of its pictures.
+    pub fn is_moved_by(&self, setting: SettingId) -> bool {
+        let entries = self.plan.entries();
+        self.settings.contains(&setting)
+            && entries.iter().any(|entry| entry.moved_by.includes(setting))
+    }
+
+    /// What its pictures are worked out from.
+    pub fn inputs(&self, at: DrawnAt) -> PictureInputs<'_> {
+        let DrawnAt { rate, tempo } = at;
+        PictureInputs { part: &self.part, rate, tempo, sweep: self.sweep }
+    }
+
+    /// Its pictures; none for a part drawn as its values or not at all.
+    pub fn pictures(&self, at: DrawnAt) -> Vec<HeadedPicture> {
+        let inputs = self.inputs(at);
+        self.plan.entries().iter().flat_map(|entry| entry.pictures(&inputs)).collect()
+    }
+}
+
+/// The settings of a component that its page shows for some data of its own.
+fn shown_settings(editor: SavedObjectAccess, part: &Data) -> Vec<SettingId> {
+    let columns = (editor.columns)(part, &Data::Null);
+    columns.into_iter().flat_map(|column| column.rows).map(|row| row.id).collect()
+}
+
+impl SynthSound {
+    /// One of the parts of its voices as it is drawn; none for a word that names no part.
+    pub fn drawn_part(&self, part: &str) -> Option<DrawnPart> {
+        let named = VOICE_PARTS.contains(&part).then(|| self.played_part(part))?;
+        Some(DrawnPart { sweep: self.filter_sweep(), ..DrawnPart::from_data(part, named)? })
+    }
+
+    /// An item of one of its lists of effects and modulators as it is drawn, by its number from 1; none for an empty
+    /// block.
+    pub fn drawn_item(&self, list: &str, number: usize) -> Option<DrawnPart> {
+        DrawnPart::from_data(list, self.item(list, number))
+    }
+
+    /// A voice of its kit as it is drawn, by its number from 1; none for a sound with no such voice.
+    pub fn drawn_kit_voice(&self, number: usize) -> Option<DrawnPart> {
+        let kit = self.part(spec::OSCILLATORS);
+        if self.part_type(spec::OSCILLATORS) != spec::KIT {
+            return None;
+        }
+        let part = Kit::of(&kit).voices_data().as_list()?.get(number.checked_sub(1)?)?.clone();
+        Some(DrawnPart::from_kit_voice(part))
+    }
+
+    /// Every part of it as it is drawn: its voices' parts, its kit's voices, its effects and its modulators.
+    pub fn drawn_parts(&self) -> Vec<DrawnPart> {
+        let voices = (1..).map_while(|number| self.drawn_kit_voice(number));
+        let items = [spec::EFFECTS, spec::LFOS].into_iter().flat_map(|list| {
+            (1..=self.items(list).len()).filter_map(move |number| self.drawn_item(list, number))
+        });
+        let parts = VOICE_PARTS.iter().filter_map(|part| self.drawn_part(part));
+        parts.chain(voices).chain(items).collect()
+    }
+
+    /// The highest level that Env 2 sends to the filter: its peak, or nothing where it does not reach the filter.
+    fn filter_sweep(&self) -> f64 {
+        let reaches = self.has_envelopes()
+            && self.reaches_filter()
+            && !self.connection_off(&DISCONNECT_FILTER);
+        if reaches {
+            1.0
+        } else {
+            0.0
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::editing::plain::PlainValue;
+
+    use super::super::testing::{TriedComponent, TriedSetting};
+    use super::*;
+    use crate::dsp::testing::RATE;
+    use crate::dsp::FIRST_TEMPO;
+    use crate::pictures::PictureEntry;
+    use crate::synth::oscillators;
+
+    const AT: DrawnAt = DrawnAt { rate: RATE, tempo: FIRST_TEMPO };
+
+    /// What is wrong with a part's pictures: one with no curve or no points, or a point that is not on its axes.
+    fn faults(name: &str, part: &DrawnPart) -> Vec<String> {
+        let mut faults = Vec::new();
+        for HeadedPicture { heading, picture, .. } in part.pictures(AT) {
+            let points: Vec<_> = picture.curves.iter().flat_map(|curve| &curve.points).collect();
+            if points.is_empty() {
+                faults.push(format!("{name}, {heading}: no point"));
+            }
+            let is_off = |point: &&&(f64, f64)| {
+                !picture.across.contains(point.0) || !picture.up.contains(point.1)
+            };
+            if let Some(point) = points.iter().find(is_off) {
+                faults.push(format!("{name}, {heading}: {point:?} is off its axes"));
+            }
+        }
+        faults
+    }
+
+    /// The faults of a component's pictures with each of its settings at each value it is tried at, a value that it
+    /// refuses among them.
+    fn moved_faults(component: &TriedComponent) -> Vec<String> {
+        let starting = component.starting();
+        let mut faults_found = Vec::new();
+        for tried in component.settings(starting) {
+            for value in &tried.values {
+                let named =
+                    format!("{} with {} at {value:?}", component.name, tried.setting.name());
+                let Some(moved) = component.stored(starting, &tried, value) else {
+                    faults_found.push(format!("{named} is refused"));
+                    continue;
+                };
+                let drawn = component.drawn(moved).expect("a registered component");
+                faults_found.extend(faults(&named, &drawn));
+            }
+        }
+        faults_found
+    }
+
+    /// Every component drawn by pictures has one, each of them of finite points on its axes, at its starting settings
+    /// and with each of its settings at each value it is tried at; and every other says why it has none.
+    #[test]
+    fn every_component_is_drawn_on_its_axes_or_says_why_it_is_not() {
+        let mut wrong = Vec::new();
+        for component in TriedComponent::every() {
+            let name = component.name;
+            let starting = component.starting().clone();
+            let part = component.drawn(starting).expect("a registered component");
+            match part.plan() {
+                PicturePlan::Pictures(entries) => assert!(!entries.is_empty(), "{name}"),
+                PicturePlan::Values(reason) | PicturePlan::Nothing(reason) => {
+                    assert!(!reason.is_empty(), "{name}");
+                }
+            }
+            wrong.extend(faults(name, &part));
+            wrong.extend(moved_faults(&component));
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// Every preset of every type gives each part of its sound its pictures, every point finite and on its axes.
+    #[test]
+    fn every_preset_gives_every_part_its_pictures() {
+        let mut wrong = Vec::new();
+        for entry in oscillators::REGISTRY {
+            for preset in oscillators::presets(entry.name) {
+                for part in preset.sound().drawn_parts() {
+                    wrong.extend(faults(&format!("{} {}", entry.name, preset.name()), &part));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// The data that a component's settings are moved from: its start; and every other setting, those that show only at
+    /// another's value among them, at its highest with each choice and switch its last, and then with each its first.
+    fn moved_from(component: &TriedComponent) -> Vec<Data> {
+        let far = |picked: fn(&[PlainValue]) -> Option<&PlainValue>| {
+            let passes = 2;
+            let mut far = component.starting().clone();
+            for _ in 0..passes {
+                for tried in component.settings(&far) {
+                    let value = match tried.values.as_slice() {
+                        [_, high, PlainValue::Whole(_)] => Some(high),
+                        values => picked(values),
+                    };
+                    let stored = value.and_then(|value| component.stored(&far, &tried, value));
+                    far = stored.unwrap_or(far);
+                }
+            }
+            far
+        };
+        vec![component.starting().clone(), far(<[PlainValue]>::last), far(<[PlainValue]>::first)]
+    }
+
+    /// Data with any one of its settings at each of its values.
+    fn moved_once(component: &TriedComponent, from: &Data) -> Vec<Data> {
+        let settings = component.settings(from);
+        let moved = settings.iter().flat_map(|tried| {
+            tried.values.iter().filter_map(|value| component.stored(from, tried, value))
+        });
+        moved.collect()
+    }
+
+    /// Whether a setting's values change what an entry draws of any of the data given.
+    fn moves(
+        component: &TriedComponent,
+        entry: &PictureEntry,
+        tried: &TriedSetting,
+        from: &[Data],
+    ) -> bool {
+        let drawn = |data: &Data| {
+            let part = component.drawn(data.clone()).expect("a registered component");
+            entry.pictures(&part.inputs(AT)).into_iter().map(|one| one.picture).collect::<Vec<_>>()
+        };
+        from.iter().any(|data| {
+            let before = drawn(data);
+            let moved =
+                tried.values.iter().filter_map(|value| component.stored(data, tried, value));
+            moved.into_iter().any(|data| drawn(&data) != before)
+        })
+    }
+
+    /// Each setting that a component shows with any of the data given, once.
+    fn settings_of(component: &TriedComponent, from: &[Data]) -> Vec<TriedSetting> {
+        let mut settings: Vec<TriedSetting> = Vec::new();
+        for tried in from.iter().flat_map(|data| component.settings(data)) {
+            if settings.iter().all(|known| known.setting != tried.setting) {
+                settings.push(tried);
+            }
+        }
+        settings
+    }
+
+    /// Each setting of a component that moves a picture it is not said to move, or does not move one it is said to.
+    fn wrongly_said(component: &TriedComponent) -> Vec<String> {
+        let from = moved_from(component);
+        let part = component.drawn(from[0].clone()).expect("a registered component");
+        let settings = settings_of(component, &from);
+        let mut wrong = Vec::new();
+        for entry in part.plan().entries() {
+            for tried in &settings {
+                let is_said = entry.moved_by.includes(tried.setting);
+                let moves_beside =
+                    |base: &Data| moves(component, entry, tried, &moved_once(component, base));
+                let is_moved = moves(component, entry, tried, &from)
+                    || is_said && from.iter().any(moves_beside);
+                if is_said != is_moved {
+                    let named =
+                        format!("{}, {}: {}", component.name, entry.heading, tried.setting.name());
+                    wrong.push(format!("{named} said {is_said}, found {is_moved}"));
+                }
+            }
+        }
+        wrong
+    }
+
+    /// Each setting that a component says moves one of its pictures moves it from its start, from its other settings at
+    /// their far ends, or from one of these with one other setting moved; and each other leaves the picture exactly as
+    /// it was from the start and the far ends.
+    #[test]
+    fn each_picture_is_moved_by_the_settings_its_component_says_and_by_no_other() {
+        let wrong: Vec<String> = TriedComponent::every().iter().flat_map(wrongly_said).collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+}

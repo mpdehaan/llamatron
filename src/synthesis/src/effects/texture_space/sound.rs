@@ -24,6 +24,8 @@ use crate::dsp::{
     SECONDS_A_MINUTE,
 };
 use crate::effects::knobs::{Knob, KNOB_COUNT};
+use crate::effects::pictures::{tail_picture, TailBounds};
+use crate::pictures::{Picture, PictureInputs};
 
 const SIDES: usize = 2;
 /// Below this the sound is cut before it enters, so that nothing steady can enter a loop that may never forget.
@@ -123,6 +125,20 @@ pub(crate) struct TextureSpace {
     kill_moved: f64,
     /// What it sounds on after its input falls silent and it no longer holds, in samples.
     tail: usize,
+}
+
+/// The highest frequency that its tail is drawn at, in hertz: all that is heard.
+const TOP_HERTZ: f64 = 20_000.0;
+
+/// The picture of a Texture Space's tail: its pre-delay, with the time that a swell takes to its peak, then each
+/// frequency's tail in its network, with nothing held.
+pub(super) fn tail_of(effect: &TextureSpaceEffect, inputs: &PictureInputs<'_>) -> Picture {
+    let mut space = TextureSpace::compiled(effect, inputs.rate);
+    space.set_tempo(inputs.tempo);
+    let swells = space.swell.as_ref().map_or(0.0, Swell::seconds);
+    let pre_delay = effect.get(&PRE_DELAY) as f64 / MILLISECONDS_A_SECOND as f64;
+    let bounds = TailBounds { begins: pre_delay + swells, top_hertz: TOP_HERTZ };
+    tail_picture(bounds, |hertz| space.network.tail_seconds(hertz))
 }
 
 impl TextureSpace {

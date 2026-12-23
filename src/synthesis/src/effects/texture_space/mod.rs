@@ -24,7 +24,9 @@ use llamatron_strings::text::fill;
 pub(crate) use self::settings::{ShimmerInterval, TextureSpaceEffect};
 pub(crate) use self::sound::*;
 use crate::effects::knobs::Knob;
+use crate::effects::pictures::tail;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
+use crate::pictures::{MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers, Unit};
 
 /// How much of the space a new Texture Space mixes in.
@@ -180,6 +182,26 @@ pub(crate) static KILL: Setting<FlagKind> =
     Setting::new(constants::KILL, text::MSG_KILL_LABEL, FlagKind).short(text::MSG_KILL_SHOWN);
 pub(crate) static MIX: Setting<WholeKind> = mix(START_MIX);
 
+/// How it is drawn.
+pub(crate) const PICTURES: PicturePlan = PicturePlan::Pictures(&[tail(
+    MovedBy::EveryBut(
+        const {
+            &[
+                LOW.id(),
+                HIGH.id(),
+                MOTION.id(),
+                PACE.id(),
+                SHIMMER.id(),
+                INTERVAL.id(),
+                HOLD.id(),
+                KILL.id(),
+                MIX.id(),
+            ]
+        },
+    ),
+    |inputs| tail_of(&TextureSpaceEffect::from_data(inputs.part), inputs),
+)]);
+
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
@@ -187,6 +209,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<TextureSpaceEffect>(),
     compiled,
+    pictures: PICTURES,
     gain_decibels: 3.0,
 };
 

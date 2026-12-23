@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The arithmetic and the delay memory: sixteen-bit words in one memory of 16,384, and coefficients of thirty-seconds.
 
+use super::INNER_RATE;
+use crate::dsp::response::{one_pole_low, Response};
+
 /// How many words the memory holds.
 pub(super) const WORDS: usize = 16_384;
 const MASK: usize = WORDS - 1;
@@ -105,6 +108,11 @@ pub(super) struct LowPass {
 impl LowPass {
     pub(super) fn new(share: i32) -> LowPass {
         LowPass { share, state: 0 }
+    }
+
+    /// What the low pass does to a steady sine of a frequency.
+    pub(super) fn response(&self, hertz: f64) -> Response {
+        one_pole_low(f64::from(self.share) / f64::from(ONE), hertz, INNER_RATE)
     }
 
     pub(super) fn reset(&mut self) {
