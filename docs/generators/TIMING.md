@@ -27,7 +27,7 @@ describes how to edit them.
 
 ![The Timing tab of a track](../screenshots/timing.png)
 
-Restart stands at the left. Each row has a column of its own at the right,
+Restart is at the top, below Enabled. Under it each row has a column of its own,
 headed by its name, such as RUSH. The arrow at the right edge shows the next
 row's column, and the arrow at the left edge the one before.
 

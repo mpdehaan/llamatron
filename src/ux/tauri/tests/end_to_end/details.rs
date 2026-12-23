@@ -39,13 +39,15 @@ const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
-/// The tab of a track's page whose fourth column runs past the glass at the window's least size, and that column's
-/// first label.
+/// The tab of a track's page whose last column runs past the glass, that column's heading and its first label; and the
+/// headings of the columns the pictures' window shows whole beside each other.
 const WIDE_TAB: &str = "Timing";
-const PAST_THE_EDGE: &str = "Shorten step";
+const LAST_COLUMN: &str = "Glide";
+const PAST_THE_EDGE: &str = "Glide step";
+const WHOLE_BESIDE_EACH_OTHER: [&str; 3] = ["Rush", "Drag", "Shorten"];
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
-/// The wide tab's columns before its last, in the row its first field stands in.
+/// The wide tab's columns before its last.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
@@ -382,8 +384,21 @@ fn move_columns(tour: &mut UiTour, chevrons: i32) -> Vec<UiColumnRow> {
 fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(
     tour: &mut UiTour,
 ) {
+    the_wide_tab_shows_three_columns_whole_in_the_pictures_window(tour);
     tour.at_least_size(the_wide_tabs_columns_move_in_blocks_to_the_last);
     tour.stop();
+}
+
+fn the_wide_tab_shows_three_columns_whole_in_the_pictures_window(tour: &mut UiTour) {
+    tour.click(WIDE_TAB);
+    let rows = move_columns(tour, 0);
+    let whole: Vec<&str> = rows
+        .iter()
+        .flat_map(|row| &row.columns)
+        .filter(|column| column.is_shown && column.is_whole)
+        .map(|column| column.name.as_str())
+        .collect();
+    tour.expect(whole == WHOLE_BESIDE_EACH_OTHER, format!("{WIDE_TAB} shows whole: {whole:?}"));
 }
 
 /// In the window's least size, where the wide tab's columns do not all fit.
@@ -398,11 +413,11 @@ fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     tour.expect(to_the_last.iter().all(|row| !row.more_after), format!("{to_the_last:#?}"));
     let back_again = move_columns(tour, -CHEVRON_CLICKS);
     tour.expect(back_again.iter().all(|row| !row.more_before), format!("{back_again:#?}"));
-    // A click on Restart, a choice field, opens its dropdown too, pictured; ESC closes it, the cursor
-    // staying on the field.
+    // A click on Restart, a choice field over the columns, opens its dropdown too, pictured; ESC closes it, the cursor
+    // staying on the field, from where Down goes to the first column.
     tour.click("Restart");
     tour.picture_named("a choice field's dropdown at the least size");
-    tour.press(&["Escape"]);
+    tour.press(&["Escape", DOWN]);
     tour.press(&[RIGHT; COLUMNS_BEFORE_THE_LAST]);
     let cursor: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(
@@ -411,8 +426,8 @@ fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     );
     let reached = move_columns(tour, 0);
     let mut columns = reached.iter().flat_map(|row| &row.columns);
-    let shorten = columns.find(|column| column.name.starts_with("Shorten"));
-    let is_whole = shorten.is_some_and(|column| column.is_shown && column.is_whole);
+    let last = columns.find(|column| column.name.starts_with(LAST_COLUMN));
+    let is_whole = last.is_some_and(|column| column.is_shown && column.is_whole);
     tour.expect(is_whole, format!("the cursor's column is not shown whole: {reached:#?}"));
 }
 

@@ -1,10 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields above a settings page's labeled columns (a scene's and a track's Name, an instrument's Engine): their
-//! values start where the first column's values start.
+//! The fields above a settings page's labeled columns (a scene's and a track's Name, an instrument's Engine, a Timing's
+//! Restart): their values start where the first column's values start, and the arrows go through them to the columns.
 
-use llamatron_strings::labels::MSG_NAME_LABEL;
+use llamatron_model::objects::generators::timing;
+use llamatron_session::input::key::Key;
+use llamatron_strings::labels::{MSG_ENABLED_LABEL, MSG_NAME_LABEL, MSG_RESTART_LABEL};
 use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 
 use crate::description::details::UiColumnMeasure;
@@ -53,6 +55,28 @@ fn a_tracks_name_starts_its_value_where_the_first_columns_values_start() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
     assert_value_starts_with_first_columns(&reader, MSG_NAME_LABEL);
+}
+
+/// On a clip's and on a track's Timing tab, Down goes from Enabled to Restart and from there to Rush, the first of the
+/// columns, and Up back the same way.
+#[test]
+fn a_timings_restart_is_right_below_enabled_over_the_columns() {
+    let mut on_clip = UiDescriptionReader::new();
+    on_clip.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    let mut on_track = UiDescriptionReader::new();
+    assert!(on_track.click(TEST_TRACK, UiClickCount::Double), "the track opens");
+    for mut reader in [on_clip, on_track] {
+        assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
+        assert!(reader.move_to(MSG_ENABLED_LABEL), "the cursor reaches Enabled");
+        for label in [MSG_RESTART_LABEL, timing::MSG_RUSH_STEP_LABEL] {
+            reader.press(Key::Down);
+            assert_eq!(reader.cursor_name().as_deref(), Some(label));
+        }
+        for label in [MSG_RESTART_LABEL, MSG_ENABLED_LABEL] {
+            reader.press(Key::Up);
+            assert_eq!(reader.cursor_name().as_deref(), Some(label));
+        }
+    }
 }
 
 /// On an instrument's Settings tab, Engine's value starts where the engine's column's values start.

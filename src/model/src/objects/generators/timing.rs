@@ -8,7 +8,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
@@ -236,8 +236,8 @@ fn glide_choices(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<Lab
     GLIDE_AMOUNTS.iter().map(choice).collect()
 }
 
-/// A Timing's settings in its file's order, each part's row, step and amount; its page showing its Restart, then each
-/// part under its heading, its step and amount above its row.
+/// A Timing's settings in its file's order, each part's row, step and amount; its page showing its Restart over the
+/// columns, and in them each part under its heading, its step and amount above its row.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let parts = [
         (
@@ -274,11 +274,12 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ),
     ];
     let mut entries = vec![enabled_entry()];
-    let mut columns = vec![(None, vec![RESTART.id()])];
+    let mut columns = Vec::new();
     for (heading, steps, step, amount) in parts {
         columns.push((Some(heading), vec![step.id(), amount.id(), steps.id()]));
         entries.extend([steps, step, amount]);
     }
     entries.push(ObjectSetting::of(&RESTART));
-    ObjectLayout::filed(entries).tab(tabs::TIMING, columns)
+    let shown = SettingsTab { top: vec![RESTART.id()], ..SettingsTab::new(tabs::TIMING, columns) };
+    ObjectLayout::filed(entries).with_tab(shown)
 }
