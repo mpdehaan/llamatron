@@ -7,12 +7,12 @@
 //! it writes.
 
 pub mod chord_lock;
-pub mod expectation;
 pub mod lines;
 pub(crate) mod mixed;
+pub mod note_by_note;
 pub mod operations;
-pub mod plans;
-pub mod stock;
+pub mod phrase_based;
+pub mod phrase_structures;
 pub mod twelve_bar;
 pub mod writer;
 
@@ -21,35 +21,32 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_strings::labels;
 
-use crate::chorus_methods::expectation::ExpectationWriter;
 use crate::chorus_methods::mixed::MixedWriter;
-use crate::chorus_methods::stock::StockWriter;
+use crate::chorus_methods::note_by_note::NoteByNoteWriter;
+use crate::chorus_methods::phrase_based::PhraseBasedWriter;
 use crate::chorus_methods::writer::Writer;
 
-/// The writer a subgenre's choruses are written by.
+/// The method a subgenre's choruses are written by: which writer writes them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChorusWriter {
-    StockFigures,
-    Expectation,
-    /// The hook from the stock figures, the other lines from expectation.
-    StockHookExpectedRest,
+pub enum MelodyMethod {
+    PhraseBased,
+    NoteByNote,
+    /// The hook phrase-based, the other lines note by note.
+    Mixed,
 }
 
-/// The writers, in the order a person is offered them, each by the name a person sees.
-impl ClosedSet for ChorusWriter {
-    const ALL: &'static [ChorusWriter] = &[
-        ChorusWriter::StockFigures,
-        ChorusWriter::Expectation,
-        ChorusWriter::StockHookExpectedRest,
-    ];
+/// The methods, in the order a person is offered them, each by the name a person sees.
+impl ClosedSet for MelodyMethod {
+    const ALL: &'static [MelodyMethod] =
+        &[MelodyMethod::PhraseBased, MelodyMethod::NoteByNote, MelodyMethod::Mixed];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_WRITER_STOCK_FIGURES,
-        labels::MSG_WIZARD_WRITER_EXPECTATION,
-        labels::MSG_WIZARD_WRITER_MIXED,
+        labels::MSG_WIZARD_MELODY_METHOD_PHRASE_BASED,
+        labels::MSG_WIZARD_MELODY_METHOD_NOTE_BY_NOTE,
+        labels::MSG_WIZARD_MELODY_METHOD_MIXED,
     ];
 }
 
-impl ChorusWriter {
+impl MelodyMethod {
     /// The writer for one chorus on a scale, with whatever it draws for itself drawn.
     pub(crate) fn writer(
         self,
@@ -57,9 +54,9 @@ impl ChorusWriter {
         generator: &mut MersenneTwister,
     ) -> Box<dyn Writer> {
         match self {
-            ChorusWriter::StockFigures => Box::new(StockWriter::on(scale)),
-            ChorusWriter::Expectation => Box::new(ExpectationWriter::drawn(scale, generator)),
-            ChorusWriter::StockHookExpectedRest => Box::new(MixedWriter::drawn(scale, generator)),
+            MelodyMethod::PhraseBased => Box::new(PhraseBasedWriter::on(scale)),
+            MelodyMethod::NoteByNote => Box::new(NoteByNoteWriter::drawn(scale, generator)),
+            MelodyMethod::Mixed => Box::new(MixedWriter::drawn(scale, generator)),
         }
     }
 }

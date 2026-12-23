@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Each section's Energy, 1 to 10 (WIZ-47): the subgenre's level for each kind of section, shaped over the song by an
-//! arc and stretched or squeezed about its middle by Contrast. The peak is planned first, at the last chorus, with a
-//! valley at least three steps under it just before, and the first chorus kept two or more steps under the peak
+//! energy curve and stretched or squeezed about its middle by Contrast. The peak is planned first, at the last chorus,
+//! with a valley at least three steps under it just before, and the first chorus kept two or more steps under the peak
 //! (WIZ-47.13). No player reads Energy directly: each player turns it into a state of its own.
 
 use llamatron_core::editing::word::ClosedSet;
@@ -15,7 +15,7 @@ use crate::form::FormSection;
 /// The least and the most Energy a section has.
 pub const LEAST_ENERGY: i64 = 1;
 pub const MOST_ENERGY: i64 = 10;
-/// The Contrast at which an arc is played as written.
+/// The Contrast at which an energy curve is played as written.
 pub(crate) const PLAIN_CONTRAST: i64 = 5;
 /// The least and the most Contrast a person may give a song.
 pub(crate) const LEAST_CONTRAST: i64 = 1;
@@ -23,9 +23,9 @@ pub(crate) const MOST_CONTRAST: i64 = 10;
 /// How far under the peak the valley before it falls, and the first chorus stays.
 const VALLEY_UNDER_PEAK: i64 = 3;
 const FIRST_CHORUS_UNDER_PEAK: i64 = 2;
-/// How much each return of a kind of section adds, in an arc that rises in steps.
+/// How much each return of a kind of section adds, in a stepped rise.
 const STEP_UP: i64 = 1;
-/// The Energy of a quiet close and of a long breakdown's middle.
+/// The Energy of a quiet ending and of an extended breakdown's middle.
 const QUIET: i64 = 3;
 const BREAKDOWN: i64 = 2;
 
@@ -58,76 +58,77 @@ impl SectionEnergy {
 
 /// The shape of a song's Energy (WIZ-47.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Arc {
-    RisingInSteps,
-    OneLongClimb,
-    BigStart,
-    LoudChoruses,
-    PlayerEachSection,
-    BuildAndDropTwice,
-    OneLongBreakdown,
-    PeakAndQuietClose,
+pub enum EnergyCurve {
+    SteppedRise,
+    GradualBuild,
+    StrongOpening,
+    HighEnergyChoruses,
+    LayeredBuild,
+    TwoDrops,
+    ExtendedBreakdown,
+    PeakAndQuietEnding,
     SwellAndFade,
-    Level,
+    Steady,
 }
 
-impl ClosedSet for Arc {
-    const ALL: &'static [Arc] = &[
-        Arc::RisingInSteps,
-        Arc::OneLongClimb,
-        Arc::BigStart,
-        Arc::LoudChoruses,
-        Arc::PlayerEachSection,
-        Arc::BuildAndDropTwice,
-        Arc::OneLongBreakdown,
-        Arc::PeakAndQuietClose,
-        Arc::SwellAndFade,
-        Arc::Level,
+impl ClosedSet for EnergyCurve {
+    const ALL: &'static [EnergyCurve] = &[
+        EnergyCurve::SteppedRise,
+        EnergyCurve::GradualBuild,
+        EnergyCurve::StrongOpening,
+        EnergyCurve::HighEnergyChoruses,
+        EnergyCurve::LayeredBuild,
+        EnergyCurve::TwoDrops,
+        EnergyCurve::ExtendedBreakdown,
+        EnergyCurve::PeakAndQuietEnding,
+        EnergyCurve::SwellAndFade,
+        EnergyCurve::Steady,
     ];
-    /// Each arc by the name a person sees, which is its only word: a wizard's choice is never written to a file.
+    /// Each energy curve by the name a person sees, which is its only word: a wizard's choice is never written to a
+    /// file.
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_ARC_RISING_IN_STEPS,
-        labels::MSG_WIZARD_ARC_ONE_LONG_CLIMB,
-        labels::MSG_WIZARD_ARC_BIG_START,
-        labels::MSG_WIZARD_ARC_LOUD_CHORUSES,
-        labels::MSG_WIZARD_ARC_PLAYER_EACH_SECTION,
-        labels::MSG_WIZARD_ARC_BUILD_AND_DROP_TWICE,
-        labels::MSG_WIZARD_ARC_ONE_LONG_BREAKDOWN,
-        labels::MSG_WIZARD_ARC_PEAK_AND_QUIET_CLOSE,
-        labels::MSG_WIZARD_ARC_SWELL_AND_FADE,
-        labels::MSG_WIZARD_ARC_LEVEL,
+        labels::MSG_WIZARD_ENERGY_CURVE_STEPPED_RISE,
+        labels::MSG_WIZARD_ENERGY_CURVE_GRADUAL_BUILD,
+        labels::MSG_WIZARD_ENERGY_CURVE_STRONG_OPENING,
+        labels::MSG_WIZARD_ENERGY_CURVE_HIGH_ENERGY_CHORUSES,
+        labels::MSG_WIZARD_ENERGY_CURVE_LAYERED_BUILD,
+        labels::MSG_WIZARD_ENERGY_CURVE_TWO_DROPS,
+        labels::MSG_WIZARD_ENERGY_CURVE_EXTENDED_BREAKDOWN,
+        labels::MSG_WIZARD_ENERGY_CURVE_PEAK_AND_QUIET_ENDING,
+        labels::MSG_WIZARD_ENERGY_CURVE_SWELL_AND_FADE,
+        labels::MSG_WIZARD_ENERGY_CURVE_STEADY,
     ];
 }
 
-/// What an Energy plan is made from: the form, the subgenre's levels, the arc and the Contrast.
+/// What an Energy plan is made from: the form, the subgenre's levels, the energy curve and the Contrast.
 pub(crate) struct EnergyInputs<'p> {
     pub(crate) form: &'p [FormSection],
     pub(crate) levels: &'p SectionEnergy,
-    pub(crate) arc: Arc,
+    pub(crate) energy_curve: EnergyCurve,
     pub(crate) contrast: i64,
 }
 
 impl EnergyInputs<'_> {
     /// Each section's Energy, in the form's order.
     pub(crate) fn energies(&self) -> Vec<i64> {
-        let shaped = match self.arc {
-            Arc::RisingInSteps => self.rising_in_steps(),
-            Arc::OneLongClimb => self.climb(0, self.form.len()),
-            Arc::BigStart => self.big_start(),
-            Arc::LoudChoruses => self.loud_choruses(),
-            Arc::PlayerEachSection => self.player_each_section(),
-            Arc::BuildAndDropTwice => self.build_and_drop_twice(),
-            Arc::OneLongBreakdown => self.long_breakdown(),
-            Arc::PeakAndQuietClose => self.quiet_close(),
-            Arc::SwellAndFade => self.swell_and_fade(),
-            Arc::Level => self.level(),
+        let shaped = match self.energy_curve {
+            EnergyCurve::SteppedRise => self.stepped_rise(),
+            EnergyCurve::GradualBuild => self.climb(0, self.form.len()),
+            EnergyCurve::StrongOpening => self.strong_opening(),
+            EnergyCurve::HighEnergyChoruses => self.high_energy_choruses(),
+            EnergyCurve::LayeredBuild => self.layered_build(),
+            EnergyCurve::TwoDrops => self.two_drops(),
+            EnergyCurve::ExtendedBreakdown => self.extended_breakdown(),
+            EnergyCurve::PeakAndQuietEnding => self.quiet_ending(),
+            EnergyCurve::SwellAndFade => self.swell_and_fade(),
+            EnergyCurve::Steady => self.steady(),
         };
         contrasted(&shaped, self.contrast)
     }
 
     /// Each section at its kind's level, a step higher at each return, the last chorus the peak and the section
     /// before it the valley, the first chorus kept under the peak.
-    fn rising_in_steps(&self) -> Vec<i64> {
+    fn stepped_rise(&self) -> Vec<i64> {
         let mut energies: Vec<i64> =
             (0..self.form.len()).map(|place| self.level_with_returns(place)).collect();
         self.place_peak(&mut energies);
@@ -170,8 +171,8 @@ impl EnergyInputs<'_> {
     }
 
     /// The intro at the peak's level, dropping to the verse, then rising in steps.
-    fn big_start(&self) -> Vec<i64> {
-        let mut energies = self.rising_in_steps();
+    fn strong_opening(&self) -> Vec<i64> {
+        let mut energies = self.stepped_rise();
         if self.form.first().is_some_and(|section| section.part == SectionKind::Intro) {
             energies[0] = self.levels.peak - 1;
         }
@@ -179,7 +180,7 @@ impl EnergyInputs<'_> {
     }
 
     /// Every chorus at the peak and every other section at its kind's level.
-    fn loud_choruses(&self) -> Vec<i64> {
+    fn high_energy_choruses(&self) -> Vec<i64> {
         self.form
             .iter()
             .map(|section| match section.part {
@@ -190,12 +191,12 @@ impl EnergyInputs<'_> {
     }
 
     /// One step more each section, from the verse's level, so that a player enters at each.
-    fn player_each_section(&self) -> Vec<i64> {
+    fn layered_build(&self) -> Vec<i64> {
         (0..self.form.len()).map(|place| clamped(self.levels.verse - 1 + place as i64)).collect()
     }
 
     /// A climb to a peak at the middle chorus, a drop, and a second climb to the last.
-    fn build_and_drop_twice(&self) -> Vec<i64> {
+    fn two_drops(&self) -> Vec<i64> {
         let middle = self.middle_chorus().unwrap_or(self.form.len() / 2);
         let mut energies = self.climb(0, middle + 1);
         energies.extend(self.climb(middle + 1, self.form.len()));
@@ -203,16 +204,16 @@ impl EnergyInputs<'_> {
     }
 
     /// Rising in steps, with the middle of the song broken down to almost nothing.
-    fn long_breakdown(&self) -> Vec<i64> {
-        let mut energies = self.rising_in_steps();
+    fn extended_breakdown(&self) -> Vec<i64> {
+        let mut energies = self.stepped_rise();
         let middle = self.middle_section().unwrap_or(self.form.len() / 2);
         energies[middle] = BREAKDOWN;
         energies
     }
 
     /// Rising in steps, then quiet after the last chorus.
-    fn quiet_close(&self) -> Vec<i64> {
-        let mut energies = self.rising_in_steps();
+    fn quiet_ending(&self) -> Vec<i64> {
+        let mut energies = self.stepped_rise();
         if let Some(last) = self.last_of(SectionKind::Chorus) {
             energies[last + 1..].iter_mut().for_each(|energy| *energy = QUIET);
         }
@@ -229,7 +230,7 @@ impl EnergyInputs<'_> {
     }
 
     /// Every section near the chorus's level, the chorus a step above the rest.
-    fn level(&self) -> Vec<i64> {
+    fn steady(&self) -> Vec<i64> {
         let ground = self.levels.chorus - 1;
         self.form
             .iter()

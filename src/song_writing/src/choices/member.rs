@@ -22,7 +22,7 @@ use llamatron_model::objects::instrument::gm_sounds::{gm_families, gm_sound_choi
 use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND};
 use llamatron_strings::{labels, messages, synths};
 
-use crate::band::{Job, MemberType};
+use crate::band::{MemberType, PlayerRole};
 use crate::band_choices::{BandMember, TouchSetting};
 use crate::choices::{word_or_nothing, WizardChoicesContext};
 use crate::constants::tabs::BAND_TAB;
@@ -134,7 +134,7 @@ fn touch_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext<
 
 /// Whether the player is the lead of a song with a last chorus, which the lead may double.
 fn has_last_chorus(_: &MemberChoices, at: &WizardChoicesContext<'_>) -> bool {
-    let is_lead = at.member().is_some_and(|member| member.style.job == Job::Lead);
+    let is_lead = at.member().is_some_and(|member| member.style.role == PlayerRole::LeadFills);
     is_lead && at.chart.subgenre_double(at.place).is_some()
 }
 

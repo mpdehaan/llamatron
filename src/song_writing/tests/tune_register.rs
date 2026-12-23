@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tune sounds where the key places it, in a singer's register: in made songs of every subgenre, the tune's track
-//! moves no note by its Transpose, and the main idea's highest note sounds no higher than E5, as arena rock's once did
+//! moves no note by its Transpose, and the hook's highest note sounds no higher than E5, as arena rock's once did
 //! an octave up on an overdriven guitar.
 
 use llamatron_core::editing::described::HasSettings as _;
@@ -18,11 +18,11 @@ const SEEDS: std::ops::Range<i64> = 1..5;
 /// The highest note of a singer's window for the peak, as a MIDI note number: E5.
 const PEAK_HIGHEST: i64 = 76;
 
-/// The MIDI note a chart's main idea peaks on.
+/// The MIDI note a chart's hook peaks on.
 fn peak_midi(chart: &Chart) -> i64 {
     let frame = chart.frame;
     let pitches = Pitches::of(frame.key, frame.shape());
-    let peak = chart.main_idea.notes.iter().map(|note| note.step).max().unwrap_or(0);
+    let peak = chart.hook.notes.iter().map(|note| note.step).max().unwrap_or(0);
     pitches.midi_of(peak)
 }
 

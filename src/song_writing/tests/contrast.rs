@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Each subgenre's contrast between verse and chorus, as its four strengths set it: the verse stays as far under the
-//! chorus as the height says, its last note aside, which may rise to hand off; a style whose pre-chorus is never has none, and one whose pre-chorus comes often has one
-//! in many songs; and a style whose chorus is mostly long notes writes hooks of longer notes than one whose chorus has
-//! none.
+//! chorus as the register says, its last note aside, which may rise to hand off; a style whose pre-chorus is never has
+//! none, and one whose pre-chorus comes often has one in many songs; and a style whose chorus is mostly long notes
+//! writes hooks of longer notes than one whose chorus has none.
 
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, FUNK, FUNK_GENRE, PUNK, ROCK};
 use llamatron_music_theory::tune::{eighths, TuneNote};
@@ -33,7 +33,7 @@ fn has_a_pre_chorus(chart: &Chart) -> bool {
 }
 
 /// The highest step of a song's verse before its hand-off, and the verse's ceiling under its chorus by the subgenre's
-/// height, where the song has a verse written against its chorus.
+/// register, where the song has a verse written against its chorus.
 fn verse_height(subgenre: &Subgenre, chart: &Chart) -> Option<(i64, i64)> {
     let (verse, chorus) = (chart.verse.as_ref()?, chart.chorus.as_ref()?);
     let ceiling = peak_of(&chorus.notes).min(peak_of(&chorus.hook))
@@ -48,7 +48,7 @@ fn verse_heights(subgenre: &'static Subgenre) -> Vec<(i64, i64)> {
 }
 
 #[test]
-fn a_verse_stays_as_far_under_its_chorus_as_the_height_says() {
+fn a_verse_stays_as_far_under_its_chorus_as_the_register_says() {
     for subgenre in SUBGENRES {
         for (highest, ceiling) in verse_heights(subgenre) {
             assert!(highest <= ceiling, "{}: {highest} over {ceiling}", subgenre.name);
@@ -83,7 +83,7 @@ fn a_style_whose_pre_chorus_is_never_has_none() {
 fn a_style_whose_pre_chorus_comes_often_has_one_in_many_songs() {
     let punk = presets_of(ROCK, PUNK).expect("the wizard writes punk");
     let with_a_chorus: Vec<Chart> =
-        charts_of(punk).into_iter().filter(|chart| chart.kind.has_chorus()).collect();
+        charts_of(punk).into_iter().filter(|chart| chart.song_type.has_chorus()).collect();
     let with_one = with_a_chorus.iter().filter(|chart| has_a_pre_chorus(chart)).count();
     let share = with_one as f64 / with_a_chorus.len().max(1) as f64;
     assert!(share >= LEAST_PUNK_SHARE, "{with_one} of {}", with_a_chorus.len());

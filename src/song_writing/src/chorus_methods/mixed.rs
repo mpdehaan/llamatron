@@ -9,28 +9,28 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::chorus_methods::expectation::ExpectationWriter;
-use crate::chorus_methods::stock::StockWriter;
+use crate::chorus_methods::note_by_note::NoteByNoteWriter;
+use crate::chorus_methods::phrase_based::PhraseBasedWriter;
 use crate::chorus_methods::writer::{NewLineInputs, Writer};
 
-/// The hook from the stock figures, the rest from expectation.
+/// The hook phrase-based, the rest note by note.
 pub(crate) struct MixedWriter {
-    stock: StockWriter,
-    expected: ExpectationWriter,
+    phrase_based: PhraseBasedWriter,
+    expected: NoteByNoteWriter,
 }
 
 impl MixedWriter {
     pub(crate) fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> MixedWriter {
         MixedWriter {
-            stock: StockWriter::on(scale),
-            expected: ExpectationWriter::drawn(scale, generator),
+            phrase_based: PhraseBasedWriter::on(scale),
+            expected: NoteByNoteWriter::drawn(scale, generator),
         }
     }
 }
 
 impl Writer for MixedWriter {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
-        self.stock.hook(chords, generator)
+        self.phrase_based.hook(chords, generator)
     }
 
     fn answer(

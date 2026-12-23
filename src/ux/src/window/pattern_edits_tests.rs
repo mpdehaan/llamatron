@@ -4,6 +4,8 @@
 //! A pattern's page's whole-pattern edits by keys on the wizard's song: every munge, compared with the session's own, and
 //! Size and Load over, each read back from the set and undone as one step.
 
+use std::slice::from_ref;
+
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
@@ -12,6 +14,8 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::uses::clips_playing;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::input::key::Key;
@@ -36,16 +40,19 @@ pub(super) fn wizard_song() -> Document {
     fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
 }
 
-/// A melodic pattern of the wizard's song that has more steps than the step the tests' cursor goes to, and another
-/// of its kind.
+/// A melodic pattern of the wizard's song that more than one clip plays, that has a note on the step the tests'
+/// cursor goes to and more steps than that, and another of its kind.
 pub(super) fn melodic_pattern(document: &Document) -> String {
     let setlist = document.setlist();
     let names = patterns_for_track(document.scope(), melodic_track(document));
-    let long = names.into_iter().find(|name| {
+    let is_long = |pattern: &Pattern| pattern.step_count() as usize > MUNGED_STEP + 1;
+    let has_note = |pattern: &Pattern| note_steps(pattern).contains(&MUNGED_STEP);
+    let found = names.into_iter().find(|name| {
         let pattern = setlist.pattern(name);
-        pattern.is_some_and(|pattern| pattern.step_count() as usize > MUNGED_STEP + 1)
+        pattern.is_some_and(|pattern| is_long(pattern) && has_note(pattern))
+            && clips_playing(setlist, from_ref(name)) > 1
     });
-    long.expect("the wizard's song has a long melodic pattern")
+    found.expect("the wizard's song has a long melodic pattern with a note there")
 }
 
 fn melodic_track(document: &Document) -> TrackId {

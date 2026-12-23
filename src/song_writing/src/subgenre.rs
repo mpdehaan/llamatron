@@ -1,20 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A subgenre's presets: one style's tempos, keys, the chord loops of each kind of section in each scale it uses,
-//! its forms, its Energy and arcs, its drummer and its band, each list with its shares. A subgenre has no variants
+//! A subgenre's presets: one style's tempos, keys, the chord loops of each kind of section in each scale it uses, its
+//! forms, its Energy and energy curves, its drummer and its band, each list with its shares. A subgenre has no variants
 //! inside it; two styles that differ are two subgenres (WIZ-63.12).
 
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::eighths;
 
 use crate::band::MemberStyle;
-use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
-use crate::chorus_methods::ChorusWriter;
+use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare};
 use crate::drums::DrumStyle;
-use crate::energy::{Arc, SectionEnergy};
+use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::Form;
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
@@ -22,9 +22,9 @@ use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::RiffStyle;
 use crate::shares::WeightedChoices;
 use crate::solo::SoloStyle;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::swing::Swing;
-use crate::verse_tune::HookBorrowing;
+use crate::verse_tune::VerseLink;
 
 /// The eighth notes of a bar in four, the grid of a drum bar and of every one-bar way of playing.
 pub const EIGHTHS_IN_A_BAR: usize = 8;
@@ -60,16 +60,16 @@ pub struct Subgenre {
     pub keys: WeightedChoices<&'static str>,
     /// The scales the style's songs are in, each with its chords, shared by how often each is used.
     pub harmony: WeightedChoices<ScaleHarmony>,
-    /// The kinds of song the style's songs are, shared by how often each is (WIZ-59.51).
-    pub kinds: WeightedChoices<SongKind>,
-    /// The writer of the style's choruses, and the plans of their lines, shared by how often each is used.
-    pub chorus_writer: ChorusWriter,
-    pub chorus_plans: WeightedChoices<LinePlan>,
-    /// The plans of the style's verses that carry a refrain, where a song is a verse with a refrain.
-    pub(crate) refrain_plans: WeightedChoices<LinePlan>,
-    /// The plans of the style's verses written against a chorus, and the one thread a verse borrows from the hook.
-    pub(crate) verse_plans: WeightedChoices<LinePlan>,
-    pub(crate) thread: HookBorrowing,
+    /// The types of song the style's songs are, shared by how often each is (WIZ-59.51).
+    pub song_types: WeightedChoices<SongType>,
+    /// The melody method of the style's choruses, and their phrase structures, shared by how often each is used.
+    pub melody_method: MelodyMethod,
+    pub chorus_structures: WeightedChoices<PhraseStructure>,
+    /// The phrase structures of the style's verses that carry a refrain, where a song is a verse and refrain.
+    pub(crate) refrain_structures: WeightedChoices<PhraseStructure>,
+    /// The phrase structures of the style's verses written against a chorus, and the one link a verse has to the hook.
+    pub(crate) verse_structures: WeightedChoices<PhraseStructure>,
+    pub(crate) verse_link: VerseLink,
     /// How the style writes a pre-chorus's tune, where its songs have one.
     pub(crate) pre_chorus_tune: Option<&'static PreChorusStyle>,
     /// How strongly the style's chorus stands apart from its verse, and how often a pre-chorus comes before it.
@@ -89,7 +89,7 @@ pub struct Subgenre {
     pub(crate) riff: Option<RiffStyle>,
     pub forms: WeightedChoices<Form>,
     pub(crate) energy: SectionEnergy,
-    pub arcs: WeightedChoices<Arc>,
+    pub energy_curves: WeightedChoices<EnergyCurve>,
     pub drums: DrumStyle,
     /// The melodic players, in the order their tracks stand: the chords first, then the lead and the backing, then
     /// the bass (SW11).
@@ -108,12 +108,12 @@ impl Subgenre {
             .find(|harmony| harmony.scale == scale)
     }
 
-    /// The commonest arc of the style.
-    pub(crate) fn usual_arc(&self) -> Arc {
-        self.arcs
+    /// The commonest energy curve of the style.
+    pub(crate) fn usual_energy_curve(&self) -> EnergyCurve {
+        self.energy_curves
             .entries()
             .iter()
             .max_by(|one, other| one.weight.total_cmp(&other.weight))
-            .map_or(Arc::RisingInSteps, |share| share.value)
+            .map_or(EnergyCurve::SteppedRise, |share| share.value)
     }
 }

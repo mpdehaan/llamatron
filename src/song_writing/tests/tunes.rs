@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tune a chart holds: every chorus states the main idea wherever its line plan puts the hook unchanged, its last
-//! note lands on the home degree, the verse stays a third or more under the main idea's peak, the main idea's long note stands on a tone
-//! of the chord under it, and different seeds give different main ideas.
+//! The tune a chart holds: every chorus states the song's hook wherever its phrase structure puts it unchanged, its
+//! last note lands on the home degree, the verse stays a third or more under the hook's peak, the hook's long note
+//! stands on a tone of the chord under it, and different seeds give different hooks.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
@@ -15,7 +15,7 @@ use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, KEY};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 use llamatron_strings::utils::pairs::lookup;
@@ -23,10 +23,10 @@ use llamatron_strings::utils::pairs::lookup;
 use crate::lines::hook_lines;
 
 const SEEDS: [i64; 8] = [1, 2, 3, 5, 8, 13, 21, 34];
-/// The scale steps under the main idea's peak that the verse stays at least: a third.
+/// The scale steps under the hook's peak that the verse stays at least: a third.
 const VERSE_UNDER_PEAK: i64 = 2;
 const HOME_DEGREE: i64 = 1;
-/// The singer's high window for the main idea's peak, as MIDI note numbers: C5 to E5 in standard pitch names.
+/// The singer's high window for the hook's peak, as MIDI note numbers: C5 to E5 in standard pitch names.
 const PEAK_LOWEST: i64 = 72;
 const PEAK_HIGHEST: i64 = 76;
 /// A key a person might choose, which none of the subgenre's keys is.
@@ -43,7 +43,7 @@ fn sections_of(chart: &Chart, part: SectionKind) -> Vec<&Section> {
     chart.sections.iter().filter(|section| section.part == part).collect()
 }
 
-/// The notes of a tune from a tick on, as many as the main idea has, placed from that tick.
+/// The notes of a tune from a tick on, as many as the hook has, placed from that tick.
 #[cfg(test)]
 fn statement_at(tune: &[TuneNote], from: usize, count: usize) -> Vec<TuneNote> {
     tune.iter()
@@ -67,21 +67,26 @@ fn all_but_the_ending(notes: &[TuneNote]) -> Vec<TuneNote> {
 fn every_chorus_states_the_main_idea_wherever_its_plan_puts_the_hook() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        let idea = &chart.main_idea.notes;
-        let plan = chart.chorus.as_ref().map(|tune| tune.plan).expect("arena rock has a chorus");
-        assert!(!idea.is_empty(), "seed {seed}: a main idea");
+        let idea = &chart.hook.notes;
+        let structure =
+            chart.chorus.as_ref().map(|tune| tune.structure).expect("arena rock has a chorus");
+        assert!(!idea.is_empty(), "seed {seed}: a hook");
         for chorus in sections_of(&chart, SectionKind::Chorus) {
-            assert_hook_stated(&chorus.tune, idea, plan);
+            assert_hook_stated(&chorus.tune, idea, structure);
         }
     }
 }
 
-/// Holds that a chorus's tune states the main idea at each line its plan states the hook unchanged.
+/// Holds that a chorus's tune states the hook at each line its structure states the hook unchanged.
 #[cfg(test)]
-fn assert_hook_stated(tune: &[TuneNote], idea: &[TuneNote], plan: LinePlan) {
-    for line in hook_lines(plan) {
+fn assert_hook_stated(tune: &[TuneNote], idea: &[TuneNote], structure: PhraseStructure) {
+    for line in hook_lines(structure) {
         let stated = statement_at(tune, line * LINE_TICKS, idea.len());
-        assert_eq!(all_but_the_ending(&stated), all_but_the_ending(idea), "{plan:?}, line {line}");
+        assert_eq!(
+            all_but_the_ending(&stated),
+            all_but_the_ending(idea),
+            "{structure:?}, line {line}"
+        );
     }
 }
 
@@ -97,10 +102,10 @@ fn every_chorus_lands_on_the_home_degree() {
 }
 
 #[test]
-fn every_verse_stays_a_third_under_the_main_ideas_peak() {
+fn every_verse_stays_a_third_under_the_hooks_peak() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        let peak = chart.main_idea.notes.iter().map(|note| note.step).max().expect("a peak");
+        let peak = chart.hook.notes.iter().map(|note| note.step).max().expect("a peak");
         for verse in sections_of(&chart, SectionKind::Verse) {
             let highest =
                 verse.tune.iter().map(|note| note.step).max().expect("the verse has a tune");
@@ -110,21 +115,21 @@ fn every_verse_stays_a_third_under_the_main_ideas_peak() {
 }
 
 #[test]
-fn the_main_ideas_long_note_stands_on_its_chord() {
+fn the_hooks_long_note_stands_on_its_chord() {
     for seed in SEEDS {
         let chart = chart_of(seed);
         let chorus = sections_of(&chart, SectionKind::Chorus)[0];
-        let longest = longest_note(&chart.main_idea.notes).expect("a long note");
+        let longest = longest_note(&chart.hook.notes).expect("a long note");
         let chord = chorus.chords[longest.start / TICKS_IN_A_BAR];
         assert!(chord.tones_in_key().contains(&longest.degree()), "seed {seed}");
     }
 }
 
 #[test]
-fn the_main_ideas_peak_lands_in_the_singers_high_window() {
+fn the_hooks_peak_lands_in_the_singers_high_window() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        let peak = chart.main_idea.notes.iter().map(|note| note.step).max().expect("a peak");
+        let peak = chart.hook.notes.iter().map(|note| note.step).max().expect("a peak");
         let tonic = lookup(SEMITONES_ABOVE_C, &chart.frame.key).copied().expect("a known key");
         let midi = midi_of(peak, tonic, chart.frame.shape());
         assert!(
@@ -147,13 +152,13 @@ fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
 }
 
 #[test]
-fn different_seeds_give_different_main_ideas() {
+fn different_seeds_give_different_hooks() {
     let mut ideas: Vec<Vec<TuneNote>> =
-        SEEDS.iter().map(|seed| chart_of(*seed).main_idea.notes).collect();
+        SEEDS.iter().map(|seed| chart_of(*seed).hook.notes).collect();
     ideas.sort_by_key(|notes| {
         notes.iter().map(|note| (note.start, note.length, note.step)).collect::<Vec<_>>()
     });
     ideas.dedup();
     let least_different = SEEDS.len() / 2;
-    assert!(ideas.len() >= least_different, "only {} different main ideas", ideas.len());
+    assert!(ideas.len() >= least_different, "only {} different hooks", ideas.len());
 }

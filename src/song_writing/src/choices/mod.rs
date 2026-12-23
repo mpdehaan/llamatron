@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person chose in the song wizard, or left to the subgenre: the song's own choices, each a declared setting
-//! reached through its declaration (`choices.own(&TEMPO)`, `choices.set(&ARC, value)`), left out where the subgenre's
-//! stands; and the choices of its form's sections, its players, its drummer and its composition, each an object of its
-//! own. Nothing here is written to a file.
+//! reached through its declaration (`choices.own(&TEMPO)`, `choices.set(&ENERGY_CURVE, value)`), left out where the
+//! subgenre's stands; and the choices of its form's sections, its players, its drummer and its composition, each an
+//! object of its own. Nothing here is written to a file.
 
 pub mod composition;
 pub mod drummer;
@@ -43,10 +43,10 @@ use crate::choices::section::ChosenSection;
 use crate::constants::tabs::{FORM_TAB, GENRE_TAB};
 use crate::constants::wizard::ChoiceWord;
 use crate::contrast::{ContrastStrengths, Strength};
-use crate::energy::{Arc, LEAST_CONTRAST, MOST_CONTRAST};
+use crate::energy::{EnergyCurve, LEAST_CONTRAST, MOST_CONTRAST};
 use crate::genres::{presets_of, SUBGENRES};
 use crate::own_chords::{BarChord, ChosenChords};
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::Subgenre;
 
 /// Whether a person chose that the last chorus rises a whole step, or keeps the song's key.
@@ -87,19 +87,22 @@ pub(crate) static TEMPO: Setting<WholeKind> = Setting::optional(
 pub static SCALE: Setting<CheckedKind<String>> =
     Setting::optional(ChoiceWord::SCALE, labels::MSG_SCALE_LABEL, SCALE_TYPE_KIND);
 /// The shape of the song's Energy.
-pub static ARC: Setting<ChoiceKind<Arc>> =
-    Setting::optional(ChoiceWord::ARC, labels::MSG_WIZARD_ARC_LABEL, ChoiceKind::as_written());
-/// How far the arc's Energy is stretched about its middle.
+pub static ENERGY_CURVE: Setting<ChoiceKind<EnergyCurve>> = Setting::optional(
+    ChoiceWord::ENERGY_CURVE,
+    labels::MSG_WIZARD_ENERGY_CURVE_LABEL,
+    ChoiceKind::as_written(),
+);
+/// How far the energy curve's Energy is stretched about its middle.
 pub static CONTRAST: Setting<WholeKind> = Setting::optional(
     ChoiceWord::CONTRAST,
     labels::MSG_WIZARD_CONTRAST_LABEL,
     WholeKind::between(LEAST_CONTRAST, MOST_CONTRAST),
 )
 .drawn(GAUGED);
-/// The kind of song.
-pub(crate) static KIND: Setting<ChoiceKind<SongKind>> = Setting::optional(
-    ChoiceWord::KIND,
-    labels::MSG_WIZARD_KIND_OF_SONG_LABEL,
+/// The type of song.
+pub(crate) static SONG_TYPE: Setting<ChoiceKind<SongType>> = Setting::optional(
+    ChoiceWord::SONG_TYPE,
+    labels::MSG_WIZARD_SONG_TYPE_LABEL,
     ChoiceKind::as_written(),
 );
 /// Whether the last chorus rises a whole step.
@@ -109,33 +112,34 @@ pub(crate) static KEY_CHANGE: Setting<ChoiceKind<ChosenLift>> = Setting::optiona
     ChoiceKind::as_written(),
 );
 /// How far the chorus's tune stands above the verse's.
-pub(crate) static HEIGHT: Setting<ChoiceKind<Strength>> = Setting::optional(
-    ChoiceWord::HEIGHT,
-    labels::MSG_WIZARD_HEIGHT_LABEL,
+pub(crate) static REGISTER: Setting<ChoiceKind<Strength>> = Setting::optional(
+    ChoiceWord::REGISTER,
+    labels::MSG_WIZARD_REGISTER_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much busier the verse's tune is than the chorus's.
-pub(crate) static BUSYNESS: Setting<ChoiceKind<Strength>> = Setting::optional(
-    ChoiceWord::BUSYNESS,
-    labels::MSG_WIZARD_BUSYNESS_LABEL,
+pub(crate) static NOTE_DENSITY: Setting<ChoiceKind<Strength>> = Setting::optional(
+    ChoiceWord::NOTE_DENSITY,
+    labels::MSG_WIZARD_NOTE_DENSITY_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much more the chorus's tune holds long notes.
-pub(crate) static LONG_NOTES: Setting<ChoiceKind<Strength>> = Setting::optional(
-    ChoiceWord::LONG_NOTES,
-    labels::MSG_WIZARD_LONG_NOTES_LABEL,
+pub(crate) static SUSTAINED_NOTES: Setting<ChoiceKind<Strength>> = Setting::optional(
+    ChoiceWord::SUSTAINED_NOTES,
+    labels::MSG_WIZARD_SUSTAINED_NOTES_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much more of the band plays in the chorus.
-pub(crate) static BAND: Setting<ChoiceKind<Strength>> = Setting::optional(
-    ChoiceWord::BAND,
-    labels::MSG_WIZARD_BAND_CONTRAST_LABEL,
+pub(crate) static INSTRUMENTATION: Setting<ChoiceKind<Strength>> = Setting::optional(
+    ChoiceWord::INSTRUMENTATION,
+    labels::MSG_WIZARD_INSTRUMENTATION_LABEL,
     ChoiceKind::as_written(),
 );
 
 /// Where the wizard's choices stand: the song as written from them, the songs the subgenre would write for the key and
-/// tempo and for the scale where a person leaves each to it, the song it would write for the composition's writer and plans, the
-/// place of the section or player a row is of, and the node of the chain a composition's row is of.
+/// tempo and for the scale where a person leaves each to it, the song it would write for the composition's melody
+/// method and structures, the place of the section or player a row is of, and the node of the chain a composition's row
+/// is of.
 pub struct WizardChoicesContext<'a> {
     pub chart: &'a Chart,
     pub drawn_key: &'a Chart,
@@ -210,19 +214,19 @@ fn style_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<
     ]
 }
 
-/// The choices of the song as a whole: its arc and Contrast, its kind and its key change.
+/// The choices of the song as a whole: its energy curve and Contrast, its type and its key change.
 fn song_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
     vec![
-        ObjectSetting::of(&ARC).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            ARC.kind().to_plain(&choices.subgenre.usual_arc())
+        ObjectSetting::of(&ENERGY_CURVE).inherited_from(InheritedFrom::Subgenre, |choices, _| {
+            ENERGY_CURVE.kind().to_plain(&choices.subgenre.usual_energy_curve())
         }),
         ObjectSetting::of(&CONTRAST).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             PlainValue::Whole(choices.subgenre.contrast.energy_contrast())
         }),
-        ObjectSetting::of(&KIND)
-            .offering(subgenre_kinds)
+        ObjectSetting::of(&SONG_TYPE)
+            .offering(subgenre_song_types)
             .inherited_from(InheritedFrom::Subgenre, |_, at| {
-                KIND.kind().to_plain(&at.chart.subgenre_draws.kind)
+                SONG_TYPE.kind().to_plain(&at.chart.subgenre_draws.song_type)
             }),
         ObjectSetting::of(&KEY_CHANGE).inherited_from(InheritedFrom::Subgenre, |_, at| {
             KEY_CHANGE.kind().to_plain(&at.chart.subgenre_draws.key_change)
@@ -233,18 +237,24 @@ fn song_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'
 /// The four strengths of contrast between verse and chorus.
 fn contrast_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
     vec![
-        ObjectSetting::of(&HEIGHT).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            HEIGHT.kind().to_plain(&choices.subgenre.contrast.height)
+        ObjectSetting::of(&REGISTER).inherited_from(InheritedFrom::Subgenre, |choices, _| {
+            REGISTER.kind().to_plain(&choices.subgenre.contrast.register)
         }),
-        ObjectSetting::of(&BUSYNESS).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            BUSYNESS.kind().to_plain(&choices.subgenre.contrast.busyness)
+        ObjectSetting::of(&NOTE_DENSITY).inherited_from(InheritedFrom::Subgenre, |choices, _| {
+            NOTE_DENSITY.kind().to_plain(&choices.subgenre.contrast.note_density)
         }),
-        ObjectSetting::of(&LONG_NOTES).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            LONG_NOTES.kind().to_plain(&choices.subgenre.contrast.long_notes)
-        }),
-        ObjectSetting::of(&BAND).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            BAND.kind().to_plain(&choices.subgenre.contrast.band)
-        }),
+        ObjectSetting::of(&SUSTAINED_NOTES).inherited_from(
+            InheritedFrom::Subgenre,
+            |choices, _| {
+                SUSTAINED_NOTES.kind().to_plain(&choices.subgenre.contrast.sustained_notes)
+            },
+        ),
+        ObjectSetting::of(&INSTRUMENTATION).inherited_from(
+            InheritedFrom::Subgenre,
+            |choices, _| {
+                INSTRUMENTATION.kind().to_plain(&choices.subgenre.contrast.instrumentation)
+            },
+        ),
     ]
 }
 
@@ -294,10 +304,15 @@ fn seven_note_scales(_: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<Lab
     ScaleType::seven_note_types().into_iter().map(scale).collect()
 }
 
-/// The kinds of song the subgenre writes.
-fn subgenre_kinds(choices: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
-    let kinds = choices.subgenre.kinds.entries().iter().map(|share| share.value);
-    kinds.map(|kind| LabeledChoice::word(kind.word(), kind.word().to_string())).collect()
+/// The types of song the subgenre writes.
+fn subgenre_song_types(
+    choices: &WizardChoices,
+    _: &WizardChoicesContext<'_>,
+) -> Vec<LabeledChoice> {
+    let song_types = choices.subgenre.song_types.entries().iter().map(|share| share.value);
+    song_types
+        .map(|song_type| LabeledChoice::word(song_type.word(), song_type.word().to_string()))
+        .collect()
 }
 
 /// A closed set's value as a row takes it, by its word; nothing for none.
@@ -427,10 +442,10 @@ impl WizardChoices {
     pub(crate) fn contrast_strengths(&self) -> ContrastStrengths {
         let given = self.subgenre.contrast;
         ContrastStrengths {
-            height: self.own(&HEIGHT).unwrap_or(given.height),
-            busyness: self.own(&BUSYNESS).unwrap_or(given.busyness),
-            long_notes: self.own(&LONG_NOTES).unwrap_or(given.long_notes),
-            band: self.own(&BAND).unwrap_or(given.band),
+            register: self.own(&REGISTER).unwrap_or(given.register),
+            note_density: self.own(&NOTE_DENSITY).unwrap_or(given.note_density),
+            sustained_notes: self.own(&SUSTAINED_NOTES).unwrap_or(given.sustained_notes),
+            instrumentation: self.own(&INSTRUMENTATION).unwrap_or(given.instrumentation),
         }
     }
 

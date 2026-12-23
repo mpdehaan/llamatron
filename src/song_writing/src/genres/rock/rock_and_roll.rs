@@ -16,14 +16,14 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_PIANO_TRACK,
 };
 
-use crate::band::{BarRouting, GuitarStyle, Job, KeysBandStyle, MemberStyle, MemberType};
+use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
-use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
-use crate::chorus_methods::ChorusWriter;
+use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
-use crate::energy::{Arc, SectionEnergy};
+use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{BOOGIE_CHUG, EIGHTH_DOWNS, HALF_STRUMS, QUARTER_DOWNS};
@@ -35,11 +35,11 @@ use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
 use crate::touch::{L, N, P, S};
-use crate::verse_tune::HookBorrowing;
+use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const OVERDRIVEN_GUITAR: i64 = 30;
@@ -120,7 +120,8 @@ static WITH_A_VERSE: [FormSection; 8] = [
 static FORMS: [Weighted<Form>; 3] =
     [share(&CHORUSES_IN_A_ROW, 45.0), share(&WITH_A_BRIDGE, 30.0), share(&WITH_A_VERSE, 25.0)];
 
-static ARCS: [Weighted<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::Level, 40.0)];
+static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
+    [share(EnergyCurve::SteppedRise, 60.0), share(EnergyCurve::Steady, 40.0)];
 
 /// The drummer: the hats in quarters, then the ride in eighths over a soft kick on every beat with the hat pedal
 /// closing on two and four (the drumming styles' early rock and roll), then the hats half open, then the ride with
@@ -192,7 +193,7 @@ static BASS_FIGURES: KeysBandStyle =
 
 static PLAYERS: [MemberStyle; 4] = [
     MemberStyle {
-        job: Job::Chords,
+        role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: OVERDRIVEN_GUITAR,
         musician: BandPlayer::RhythmGuitarist,
@@ -208,7 +209,7 @@ static PLAYERS: [MemberStyle; 4] = [
         accompaniment: BarRouting::Guitar(&GUITAR),
     },
     MemberStyle {
-        job: Job::Color,
+        role: PlayerRole::Texture,
         track: MSG_WIZARD_PIANO_TRACK,
         sound: PIANO,
         musician: BandPlayer::BackingPiano,
@@ -224,7 +225,7 @@ static PLAYERS: [MemberStyle; 4] = [
         accompaniment: BarRouting::KeysBand(&PIANO_FIGURES),
     },
     MemberStyle {
-        job: Job::Lead,
+        role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: SAXOPHONE,
         musician: BandPlayer::AnsweringPlayer,
@@ -235,7 +236,7 @@ static PLAYERS: [MemberStyle; 4] = [
         accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
-        job: Job::Bass,
+        role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
         musician: BandPlayer::Bassist,
@@ -252,23 +253,24 @@ static PLAYERS: [MemberStyle; 4] = [
     },
 ];
 
-/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Weighted<SongKind>; 2] =
-    [share(SongKind::TwelveBar, 60.0), share(SongKind::VerseWithRefrain, 40.0)];
+/// The types of song the style's songs are, with shares (judgment, from the subgenre research).
+static SONG_TYPES: [Weighted<SongType>; 2] =
+    [share(SongType::TwelveBar, 60.0), share(SongType::VerseAndRefrain, 40.0)];
 
-/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Weighted<LinePlan>; 1] =
-    [share(LinePlan::StatementRestatementDepartureReturn, 100.0)];
+/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructure::Aaba, 100.0)];
 
-/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::EndsOnRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::SungLines, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
 
-/// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
+/// The structures of the style's verses, with shares (judgment, from the subgenre research).
+static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::VerseAbab, 100.0)];
 
 pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
@@ -276,18 +278,18 @@ pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     tempo: TempoLimits { slowest: 150, fastest: 180 },
     keys: WeightedChoices::new(&GUITAR_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
-    kinds: WeightedChoices::new(&KINDS),
-    chorus_writer: ChorusWriter::StockFigures,
-    chorus_plans: WeightedChoices::new(&CHORUS_PLANS),
-    refrain_plans: WeightedChoices::new(&REFRAIN_PLANS),
-    verse_plans: WeightedChoices::new(&VERSE_PLANS),
-    thread: HookBorrowing::SameFigureThinner,
+    song_types: WeightedChoices::new(&SONG_TYPES),
+    melody_method: MelodyMethod::PhraseBased,
+    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
+    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
+    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
+    verse_link: VerseLink::SimplifiedHook,
     pre_chorus_tune: None,
     contrast: ContrastStrengths {
-        height: Strength::None,
-        busyness: Strength::None,
-        long_notes: Strength::None,
-        band: Strength::Slight,
+        register: Strength::None,
+        note_density: Strength::None,
+        sustained_notes: Strength::None,
+        instrumentation: Strength::Low,
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: RhythmGrid::Sixteenths,
@@ -307,7 +309,7 @@ pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
         ending: 8,
         peak: 9,
     },
-    arcs: WeightedChoices::new(&ARCS),
+    energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: OVERDRIVEN_GUITAR,

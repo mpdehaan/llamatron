@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The hook of a chorus drawn from expectation: its long note is chosen first, a tone of its chord near the top of the
+//! The hook of a chorus drawn note by note: its long note is chosen first, a tone of its chord near the top of the
 //! tune's range, and the notes before it are drawn plainly until the one surprise, a leap of a fourth to a sixth up
 //! into the long note, can be made from where they arrive. Nothing but the note's length follows the leap, so nothing
 //! softens it (Huron's contrastive valence: the surprise lands on a welcome, held note).
@@ -9,9 +9,9 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
 
-use crate::chorus_methods::expectation::line::{HOOK_LEAD_BITS, TRIES};
-use crate::chorus_methods::expectation::weights::{LineWeighingInputs, RANGE};
-use crate::main_idea::shape::nearest_tone;
+use crate::chorus_methods::note_by_note::line::{HOOK_LEAD_BITS, TRIES};
+use crate::chorus_methods::note_by_note::weights::{LineWeighingInputs, RANGE};
+use crate::hook::shape::nearest_tone;
 
 /// The leaps into the long note, in scale steps: a fourth, a fifth and a sixth.
 const HOOK_LEAPS: [i64; 3] = [3, 4, 5];

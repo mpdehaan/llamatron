@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A writer that draws a tune from a listener's expectations (Huron, *Sweet Anticipation*; Narmour; Temperley;
-//! Pearce): a middle note the tune keeps returning to, each note drawn by how strongly a listener expects it, and each
-//! line drawn again until it is as surprising as a plain line or a hook should be. Its hook's one surprise is the leap
-//! into the hook's long note. Its answer takes another rhythm of the hook's family and starts inside the range, near
-//! the hook's last note. Which line is which, and how each ends, is the line plan's.
+//! A writer that draws a tune note by note from a listener's expectations (Huron, *Sweet Anticipation*; Narmour;
+//! Temperley; Pearce): a middle note the tune keeps returning to, each note drawn by how strongly a listener expects
+//! it, and each line drawn again until it is as surprising as a plain line or a hook should be. Its hook's one surprise
+//! is the leap into the hook's long note. Its answer takes another rhythm of the hook's family and starts inside the
+//! range, near the hook's last note. Which line is which, and how each ends, is the phrase structure's.
 
 pub(crate) mod hook;
 pub(crate) mod line;
@@ -15,30 +15,30 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::chorus_methods::expectation::hook::hook_of;
-use crate::chorus_methods::expectation::weights::{
+use crate::chorus_methods::lines::home_step;
+use crate::chorus_methods::note_by_note::hook::hook_of;
+use crate::chorus_methods::note_by_note::weights::{
     DegreeWeights, LineWeighingInputs, MAJOR_DEGREE_WEIGHTS, MINOR_DEGREE_WEIGHTS, RANGE,
 };
-use crate::chorus_methods::lines::home_step;
 use crate::chorus_methods::writer::{NewLineInputs, Writer};
-use crate::main_idea::rhythm::{Row, RHYTHM_FAMILIES};
+use crate::hook::rhythm::{Row, RHYTHM_FAMILIES};
 
 /// The degrees the tune's middle note may be.
 const MIDDLE_DEGREES: [i64; 2] = [3, 5];
 /// How an answer may start against the hook's last note, in scale steps: on it, or a third away.
 const ANSWER_STARTS: [i64; 3] = [0, -2, 2];
 
-/// The expectation writer for one chorus: its middle note, and the rhythms of its hook and its answer.
-pub struct ExpectationWriter {
+/// The note-by-note writer for one chorus: its middle note, and the rhythms of its hook and its answer.
+pub struct NoteByNoteWriter {
     middle: i64,
     degree_weights: &'static DegreeWeights,
     hook_row: Row,
     answer_row: Row,
 }
 
-impl ExpectationWriter {
+impl NoteByNoteWriter {
     /// A writer with its middle note and its rhythms drawn: the hook's and the answer's two rows of one family.
-    pub fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> ExpectationWriter {
+    pub fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> NoteByNoteWriter {
         let family = *generator.choice(&RHYTHM_FAMILIES);
         let rows = family.rows(generator);
         let hook_place = generator.choice_place(rows.len());
@@ -47,7 +47,7 @@ impl ExpectationWriter {
             KeyScale::Major => &MAJOR_DEGREE_WEIGHTS,
             KeyScale::Minor => &MINOR_DEGREE_WEIGHTS,
         };
-        ExpectationWriter {
+        NoteByNoteWriter {
             middle: home_step(*generator.choice(&MIDDLE_DEGREES)),
             degree_weights,
             hook_row: rows.get(hook_place).cloned().unwrap_or_default(),
@@ -65,7 +65,7 @@ impl ExpectationWriter {
     }
 }
 
-impl Writer for ExpectationWriter {
+impl Writer for NoteByNoteWriter {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         hook_of(&self.context(chords, &self.hook_row), generator)
     }

@@ -33,7 +33,7 @@ fn one_bar_with_second_note_at(ticks: usize) -> Section {
         energy: 1,
         plays: Vec::new(),
         drums: None,
-        enters: None,
+        transition: None,
         fade: Fade::Not,
     }
 }

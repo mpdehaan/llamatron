@@ -2,5 +2,5 @@
 # The list of dead code fails on any other item nothing uses, outside those it lists apart and those legacy_uses.txt
 # lists, and on a line here whose item something uses again or that is no longer defined.
 src/drawing/src/text.rs is_empty clippy's len_without_is_empty asks for it beside the public len
-src/song_writing/src/chorus_methods/plans.rs name the wizard's Composition tab, not yet in the window, shows a line by it
+src/song_writing/src/chorus_methods/phrase_structures.rs name the wizard's Composition tab, not yet in the window, shows a line by it
 src/ux/tauri/src/constants.rs READY_ANSWER the end-to-end feature's test door reads it, and the index is made without that feature

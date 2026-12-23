@@ -18,66 +18,66 @@ use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The major pentatonic's degrees, which sit over any of the key's chords without a clash.
 const PENTATONIC: [i64; 5] = [1, 2, 3, 5, 6];
-/// How far a sequence may move the line, in scale steps, nearest first; and a sequence that must climb.
-const SEQUENCE_MOVES: [i64; 5] = [0, 1, -1, 2, -2];
-const SEQUENCE_UP_MOVES: [i64; 3] = [1, 2, 3];
+/// How far a transposition may move the line, in scale steps, nearest first; and one that must climb.
+const TRANSPOSED_MOVES: [i64; 5] = [0, 1, -1, 2, -2];
+const TRANSPOSED_UP_MOVES: [i64; 3] = [1, 2, 3];
 /// How much higher each statement of the cut-short head climbs, in scale steps.
 const CLIMB: i64 = 1;
 /// The scale steps of an octave.
 const OCTAVE_STEPS: i64 = 7;
-/// How far above the line's highest note the peak lift looks for a tone of its chord, in scale steps.
+/// How far above the line's highest note a higher peak looks for a tone of its chord, in scale steps.
 const LIFT_REACH: i64 = 4;
 
 /// A way of making a line from the hook.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineOperation {
     /// Nothing changes.
-    Exact,
+    Repeated,
     /// The whole line moved by scale steps to sit on its chords; rhythm and shape exact.
-    Sequence,
+    Transposed,
     /// The whole line moved up by the fewest scale steps that sit it on its chords.
-    SequenceUp,
-    /// Nothing changes while the chords change under it, where every note is pentatonic; a sequence otherwise.
-    StayPut,
+    TransposedUp,
+    /// Nothing changes while the chords change under it, where every note is pentatonic; the line transposed otherwise.
+    SameNotes,
     /// Every note new, the rhythm exact.
     SameRhythmNewNotes,
     /// The first bar kept, the second bar new.
-    HeadKeptNewTail,
+    NewSecondBar,
     /// The line's highest note raised to the next tone of its chord up.
-    PeakLift,
+    HigherPeak,
     /// The first half bar said again and again, each time a step higher.
-    CutShortAndRepeated,
+    ShortenedAndRising,
     /// The last note held to the line's end.
-    HeldLonger,
+    LongerLastNote,
     /// The whole line an octave up.
-    OctaveUp,
+    OctaveHigher,
 }
 
 /// Each operation, by the name a person sees on the wizard's Composition tab.
 impl ClosedSet for LineOperation {
     const ALL: &'static [LineOperation] = &[
-        LineOperation::Exact,
-        LineOperation::Sequence,
-        LineOperation::SequenceUp,
-        LineOperation::StayPut,
+        LineOperation::Repeated,
+        LineOperation::Transposed,
+        LineOperation::TransposedUp,
+        LineOperation::SameNotes,
         LineOperation::SameRhythmNewNotes,
-        LineOperation::HeadKeptNewTail,
-        LineOperation::PeakLift,
-        LineOperation::CutShortAndRepeated,
-        LineOperation::HeldLonger,
-        LineOperation::OctaveUp,
+        LineOperation::NewSecondBar,
+        LineOperation::HigherPeak,
+        LineOperation::ShortenedAndRising,
+        LineOperation::LongerLastNote,
+        LineOperation::OctaveHigher,
     ];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_OPERATION_EXACT,
-        labels::MSG_WIZARD_OPERATION_SEQUENCE,
-        labels::MSG_WIZARD_OPERATION_SEQUENCE_UP,
-        labels::MSG_WIZARD_OPERATION_STAY_PUT,
+        labels::MSG_WIZARD_OPERATION_REPEATED,
+        labels::MSG_WIZARD_OPERATION_TRANSPOSED,
+        labels::MSG_WIZARD_OPERATION_TRANSPOSED_UP,
+        labels::MSG_WIZARD_OPERATION_SAME_NOTES,
         labels::MSG_WIZARD_OPERATION_NEW_NOTES,
-        labels::MSG_WIZARD_OPERATION_NEW_TAIL,
-        labels::MSG_WIZARD_OPERATION_PEAK_LIFT,
-        labels::MSG_WIZARD_OPERATION_CUT_SHORT,
-        labels::MSG_WIZARD_OPERATION_HELD_LONGER,
-        labels::MSG_WIZARD_OPERATION_OCTAVE_UP,
+        labels::MSG_WIZARD_OPERATION_NEW_SECOND_BAR,
+        labels::MSG_WIZARD_OPERATION_HIGHER_PEAK,
+        labels::MSG_WIZARD_OPERATION_SHORTENED,
+        labels::MSG_WIZARD_OPERATION_LONGER_LAST_NOTE,
+        labels::MSG_WIZARD_OPERATION_OCTAVE_HIGHER,
     ];
 }
 
@@ -96,17 +96,17 @@ impl LineOperation {
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
         match self {
-            LineOperation::Exact => source.hook.to_vec(),
-            LineOperation::Sequence => sequenced(source, &SEQUENCE_MOVES),
-            LineOperation::SequenceUp => sequenced(source, &SEQUENCE_UP_MOVES),
-            LineOperation::StayPut if is_pentatonic(source.hook) => source.hook.to_vec(),
-            LineOperation::StayPut => sequenced(source, &SEQUENCE_MOVES),
+            LineOperation::Repeated => source.hook.to_vec(),
+            LineOperation::Transposed => transposed(source, &TRANSPOSED_MOVES),
+            LineOperation::TransposedUp => transposed(source, &TRANSPOSED_UP_MOVES),
+            LineOperation::SameNotes if is_pentatonic(source.hook) => source.hook.to_vec(),
+            LineOperation::SameNotes => transposed(source, &TRANSPOSED_MOVES),
             LineOperation::SameRhythmNewNotes => renoted(source, generator),
-            LineOperation::HeadKeptNewTail => with_new_tail(source, generator),
-            LineOperation::PeakLift => peak_lifted(source),
-            LineOperation::CutShortAndRepeated => cut_short_and_repeated(source.hook),
-            LineOperation::HeldLonger => held_longer(source.hook),
-            LineOperation::OctaveUp => moved_by(source.hook, OCTAVE_STEPS),
+            LineOperation::NewSecondBar => with_new_second_bar(source, generator),
+            LineOperation::HigherPeak => with_higher_peak(source),
+            LineOperation::ShortenedAndRising => shortened_and_rising(source.hook),
+            LineOperation::LongerLastNote => with_longer_last_note(source.hook),
+            LineOperation::OctaveHigher => moved_by(source.hook, OCTAVE_STEPS),
         }
     }
 }
@@ -121,7 +121,7 @@ fn moved_by(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
 
 /// The hook moved, among some moves taken nearest first, by the one that puts the most of its strong-beat notes on its
 /// chords' tones.
-fn sequenced(source: &OperationInputs<'_>, moves: &[i64]) -> Vec<TuneNote> {
+fn transposed(source: &OperationInputs<'_>, moves: &[i64]) -> Vec<TuneNote> {
     let mut best = source.hook.to_vec();
     let mut best_fit = None;
     for steps in moves.iter().copied() {
@@ -152,7 +152,10 @@ fn renoted(source: &OperationInputs<'_>, generator: &mut MersenneTwister) -> Vec
 }
 
 /// The hook's first bar, then new notes on the hook's second-bar rhythm, starting near the first bar's last note.
-fn with_new_tail(source: &OperationInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+fn with_new_second_bar(
+    source: &OperationInputs<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let (head, tail): (Vec<TuneNote>, Vec<TuneNote>) =
         source.hook.iter().partition(|note| note.start < TICKS_IN_A_BAR);
     let from = head.last().map_or(0, |note| note.step);
@@ -163,7 +166,7 @@ fn with_new_tail(source: &OperationInputs<'_>, generator: &mut MersenneTwister) 
     notes
 }
 
-fn peak_lifted(source: &OperationInputs<'_>) -> Vec<TuneNote> {
+fn with_higher_peak(source: &OperationInputs<'_>) -> Vec<TuneNote> {
     let mut notes = source.hook.to_vec();
     let Some(peak) = notes.iter_mut().max_by_key(|note| note.step) else {
         return notes;
@@ -176,7 +179,7 @@ fn peak_lifted(source: &OperationInputs<'_>) -> Vec<TuneNote> {
 }
 
 /// The hook's first half bar said at each half bar of the line, each a step higher, its last note held to the end.
-fn cut_short_and_repeated(hook: &[TuneNote]) -> Vec<TuneNote> {
+fn shortened_and_rising(hook: &[TuneNote]) -> Vec<TuneNote> {
     let unit: Vec<TuneNote> =
         hook.iter().filter(|note| note.start < STRONG_BEAT_TICKS).copied().collect();
     let statements = LINE_TICKS / STRONG_BEAT_TICKS;
@@ -189,10 +192,10 @@ fn cut_short_and_repeated(hook: &[TuneNote]) -> Vec<TuneNote> {
             ..*note
         }));
     }
-    held_longer(&notes)
+    with_longer_last_note(&notes)
 }
 
-fn held_longer(notes: &[TuneNote]) -> Vec<TuneNote> {
+fn with_longer_last_note(notes: &[TuneNote]) -> Vec<TuneNote> {
     let mut held = notes.to_vec();
     if let Some(last) = held.last_mut() {
         last.length = LINE_TICKS.saturating_sub(last.start).max(last.length);

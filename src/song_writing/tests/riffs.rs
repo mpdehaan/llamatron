@@ -9,10 +9,10 @@
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::objects::song::constants::genres::{FUNK, FUNK_GENRE, HARD_ROCK, ROCK};
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_song_writing::band::{HitTone, Job};
+use llamatron_song_writing::band::{HitTone, PlayerRole};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::riff::{drawn_riff, RiffKind, RiffStyle};
 use llamatron_song_writing::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
@@ -27,7 +27,7 @@ const STEP: i64 = 30;
 fn every_riff_starts_on_the_one_with_its_root_struck_hardest_and_leaves_gaps() {
     for kind in KINDS {
         for seed in SEEDS {
-            let style = RiffStyle { job: Job::Chords, kind };
+            let style = RiffStyle { role: PlayerRole::Chords, kind };
             let riff = drawn_riff(style, &mut MersenneTwister::new(Seed::Whole(seed)));
             let first = riff.hits.first().expect("a riff has hits");
             assert_eq!(
@@ -43,7 +43,7 @@ fn every_riff_starts_on_the_one_with_its_root_struck_hardest_and_leaves_gaps() {
 
 #[test]
 fn a_tune_note_on_a_riff_hit_moves_into_a_gap_of_its_half_bar() {
-    let style = RiffStyle { job: Job::Chords, kind: RiffKind::GuitarRiff };
+    let style = RiffStyle { role: PlayerRole::Chords, kind: RiffKind::GuitarRiff };
     let riff = drawn_riff(style, &mut MersenneTwister::new(Seed::Whole(SEEDS[0])));
     let on_the_one = TuneNote { start: 0, length: TICKS_IN_A_BAR, step: STEP };
     let moved = riff.tune_in_gaps(&[on_the_one]);
@@ -62,7 +62,7 @@ fn in_a_hard_rock_song_the_guitar_carries_the_riff_in_verses_and_choruses_not_in
         let carrier = chart
             .band
             .iter()
-            .position(|member| member.style.job == Job::Chords)
+            .position(|member| member.style.role == PlayerRole::Chords)
             .expect("hard rock has a guitar");
         assert!(chart.riff_of(carrier).is_some(), "seed {seed}");
         for section in &chart.sections {
@@ -81,9 +81,9 @@ fn a_funk_songs_chorus_is_a_chant_over_its_bass_groove() {
     let subgenre = presets_of(FUNK_GENRE, FUNK).expect("the wizard writes funk");
     for seed in SEEDS {
         let chart = Chart::write(&WizardChoices::new(subgenre, seed as i64));
-        let plan = chart.chorus.as_ref().map(|tune| tune.plan);
-        assert_eq!(plan, Some(LinePlan::Chant), "seed {seed}");
-        let bass = chart.band.iter().position(|member| member.style.job == Job::Bass);
+        let structure = chart.chorus.as_ref().map(|tune| tune.structure);
+        assert_eq!(structure, Some(PhraseStructure::Chant), "seed {seed}");
+        let bass = chart.band.iter().position(|member| member.style.role == PlayerRole::Bass);
         assert!(bass.and_then(|place| chart.riff_of(place)).is_some(), "seed {seed}");
     }
 }

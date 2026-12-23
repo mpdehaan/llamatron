@@ -19,15 +19,15 @@ use llamatron_strings::song_wizard::{
 };
 
 use crate::band::{
-    hit, BarRouting, GuitarStyle, HitTone, Job, KeysBandStyle, MemberStyle, MemberType, Way,
+    hit, BarRouting, GuitarStyle, HitTone, KeysBandStyle, MemberStyle, MemberType, PlayerRole, Way,
 };
 use crate::chart::SectionKind;
-use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
-use crate::chorus_methods::ChorusWriter;
+use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
-use crate::energy::{Arc, SectionEnergy};
+use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
 use crate::genres::soul_funk::{PRE_CHORUS, TWO_CHORD_BRIDGE, TWO_CHORD_VAMP};
@@ -42,11 +42,11 @@ use crate::pre_chorus_styles::LOOP_POP;
 use crate::riff::{RiffKind, RiffStyle};
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
 use crate::touch::{Touch, G, L, N, P, S};
-use crate::verse_tune::HookBorrowing;
+use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const MUTED_GUITAR: i64 = 29;
@@ -169,8 +169,8 @@ static LONG: [FormSection; 10] = [
 
 static FORMS: [Weighted<Form>; 2] = [share(&WITH_A_BREAK, 60.0), share(&LONG, 40.0)];
 
-static ARCS: [Weighted<Arc>; 2] =
-    [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongBreakdown, 40.0)];
+static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
+    [share(EnergyCurve::SteppedRise, 60.0), share(EnergyCurve::ExtendedBreakdown, 40.0)];
 
 /// The drummer: the hats closed on the beat and open on every offbeat in every state, the style's mark; the kick on
 /// every beat at one loudness (the drumming styles' disco); the clap, then the snare, on two and four; and a tambourine over it at the fullest.
@@ -215,7 +215,7 @@ const DRUMS: DrumStyle = DrumStyle {
     enters: [1, 4, 6, 9],
     feel: DrumFeel::OnTheBeat,
     second_bar: &[],
-    fills: FillStyle::KickKeepsGoing,
+    fills: FillStyle::WithSteadyKick,
 };
 
 /// The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up on the
@@ -237,7 +237,7 @@ static BASS_FIGURES: KeysBandStyle =
 
 static PLAYERS: [MemberStyle; 5] = [
     MemberStyle {
-        job: Job::Chords,
+        role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: MUTED_GUITAR,
         musician: BandPlayer::RhythmGuitarist,
@@ -248,7 +248,7 @@ static PLAYERS: [MemberStyle; 5] = [
         accompaniment: BarRouting::Guitar(&GUITAR_STROKES),
     },
     MemberStyle {
-        job: Job::Chords,
+        role: PlayerRole::Chords,
         track: MSG_WIZARD_KEYS_TRACK,
         sound: ELECTRIC_PIANO,
         musician: BandPlayer::BackingPiano,
@@ -264,7 +264,7 @@ static PLAYERS: [MemberStyle; 5] = [
         accompaniment: BarRouting::KeysBand(&PIANO_FIGURES),
     },
     MemberStyle {
-        job: Job::Color,
+        role: PlayerRole::Texture,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
         musician: BandPlayer::HornSection,
@@ -275,7 +275,7 @@ static PLAYERS: [MemberStyle; 5] = [
         accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
-        job: Job::Voices,
+        role: PlayerRole::BackingHarmony,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
         musician: BandPlayer::BackupSingers,
@@ -286,7 +286,7 @@ static PLAYERS: [MemberStyle; 5] = [
         accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
-        job: Job::Bass,
+        role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
         musician: BandPlayer::Bassist,
@@ -303,27 +303,29 @@ static PLAYERS: [MemberStyle; 5] = [
     },
 ];
 
-/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Weighted<SongKind>; 2] = [
-    share(SongKind::ContrastingVerseAndChorus, 60.0),
-    share(SongKind::VerseAndChorusOnOneLoop, 40.0),
+/// The types of song the style's songs are, with shares (judgment, from the subgenre research).
+static SONG_TYPES: [Weighted<SongType>; 2] = [
+    share(SongType::ContrastingVerseAndChorus, 60.0),
+    share(SongType::VerseAndChorusOneProgression, 40.0),
 ];
 
-/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Weighted<LinePlan>; 3] = [
-    share(LinePlan::HookEveryLine, 50.0),
-    share(LinePlan::QuestionAndAnswerTwice, 30.0),
-    share(LinePlan::Chant, 20.0),
+/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
+    share(PhraseStructure::Aaaa, 50.0),
+    share(PhraseStructure::Abab, 30.0),
+    share(PhraseStructure::Chant, 20.0),
 ];
 
-/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::EndsOnRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
-/// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
+/// The structures of the style's verses, with shares (judgment, from the subgenre research).
+static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::VerseAbab, 100.0)];
 
 pub(crate) static DISCO_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
@@ -331,18 +333,18 @@ pub(crate) static DISCO_PRESETS: Subgenre = Subgenre {
     tempo: TempoLimits { slowest: 112, fastest: 128 },
     keys: WeightedChoices::new(&PIANO_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
-    kinds: WeightedChoices::new(&KINDS),
-    chorus_writer: ChorusWriter::Expectation,
-    chorus_plans: WeightedChoices::new(&CHORUS_PLANS),
-    refrain_plans: WeightedChoices::new(&REFRAIN_PLANS),
-    verse_plans: WeightedChoices::new(&VERSE_PLANS),
-    thread: HookBorrowing::OppositeShape,
+    song_types: WeightedChoices::new(&SONG_TYPES),
+    melody_method: MelodyMethod::NoteByNote,
+    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
+    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
+    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
+    verse_link: VerseLink::InvertedContour,
     pre_chorus_tune: Some(&LOOP_POP),
     contrast: ContrastStrengths {
-        height: Strength::Clear,
-        busyness: Strength::Clear,
-        long_notes: Strength::Strong,
-        band: Strength::Strong,
+        register: Strength::Medium,
+        note_density: Strength::Medium,
+        sustained_notes: Strength::High,
+        instrumentation: Strength::High,
     },
     pre_chorus_share: PreChorusShare::Often,
     grid: RhythmGrid::Sixteenths,
@@ -350,7 +352,7 @@ pub(crate) static DISCO_PRESETS: Subgenre = Subgenre {
     swing: Swing::Straight,
     solo: SoloStyle::Soul,
     twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
-    riff: Some(RiffStyle { job: Job::Bass, kind: RiffKind::OctaveBass }),
+    riff: Some(RiffStyle { role: PlayerRole::Bass, kind: RiffKind::OctaveBass }),
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {
         intro: 4,
@@ -362,7 +364,7 @@ pub(crate) static DISCO_PRESETS: Subgenre = Subgenre {
         ending: 7,
         peak: 9,
     },
-    arcs: WeightedChoices::new(&ARCS),
+    energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: TUNE_GUITAR,

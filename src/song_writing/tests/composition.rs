@@ -1,26 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Composition tab's choices, as the song is written from them: another take of the chorus keeps the main idea
-//! and draws its other lines again, another take of the main idea draws a new hook, and another take of the verse
-//! leaves the chorus alone; a chosen writer and plans are the ones written to; notes written by hand stand as written,
-//! and a hook written by hand is the chorus's hook; and a node's later nodes written by hand are the ones a change
-//! would leave standing.
+//! The Composition tab's choices, as the song is written from them: another take of the chorus keeps the hook and draws
+//! its other lines again, another take of the hook draws a new hook, and another take of the verse leaves the chorus
+//! alone; a chosen melody method and structures are the ones written to; notes written by hand stand as written, and a
+//! hook written by hand is the chorus's hook; and a node's later nodes written by hand are the ones a change would
+//! leave standing.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::composition::{
-    Composition, TuneNode, CHORUS_PLAN, PRE_CHORUS_PLAN, THREAD, VERSE_PLAN, WRITER,
+    Composition, TuneNode, CHORUS_STRUCTURE, MELODY_METHOD, PRE_CHORUS_STRUCTURE, VERSE_LINK,
+    VERSE_STRUCTURE,
 };
 use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
-use llamatron_song_writing::chorus_methods::ChorusWriter;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
+use llamatron_song_writing::chorus_methods::MelodyMethod;
 use llamatron_song_writing::genres::presets_of;
-use llamatron_song_writing::pre_chorus_tune::PreChorusPlan;
+use llamatron_song_writing::pre_chorus_tune::PreChorusStructure;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
-use llamatron_song_writing::verse_tune::HookBorrowing;
+use llamatron_song_writing::verse_tune::VerseLink;
 
 const SEED: i64 = 3;
 const HAND_STEP: i64 = 26;
@@ -65,8 +66,8 @@ fn another_take_of_the_chorus_keeps_the_main_idea_and_draws_its_other_lines_agai
 #[test]
 fn another_take_of_the_main_idea_draws_a_new_hook() {
     let first = song_with(Composition::default()).expect(WRITES_ARENA_ROCK);
-    let again = song_with(another_take_of(TuneNode::MainIdea)).expect(WRITES_ARENA_ROCK);
-    assert_ne!(first.main_idea.notes, again.main_idea.notes);
+    let again = song_with(another_take_of(TuneNode::Hook)).expect(WRITES_ARENA_ROCK);
+    assert_ne!(first.hook.notes, again.hook.notes);
 }
 
 #[test]
@@ -81,18 +82,21 @@ fn another_take_of_the_verse_leaves_the_chorus_alone() {
 fn the_chosen_writer_and_plans_are_the_ones_written_to() {
     let mut composition = Composition::default();
     let chosen = [
-        composition.set(&WRITER, Some(ChorusWriter::Expectation)),
-        composition.set(&CHORUS_PLAN, Some(LinePlan::QuestionAndAnswerTwice)),
-        composition.set(&VERSE_PLAN, Some(LinePlan::VerseOneLineTurning)),
-        composition.set(&THREAD, Some(HookBorrowing::OppositeShape)),
-        composition.set(&PRE_CHORUS_PLAN, Some(PreChorusPlan::LineAndLineRaised)),
+        composition.set(&MELODY_METHOD, Some(MelodyMethod::NoteByNote)),
+        composition.set(&CHORUS_STRUCTURE, Some(PhraseStructure::Abab)),
+        composition.set(&VERSE_STRUCTURE, Some(PhraseStructure::VerseAaaaVariedEnding)),
+        composition.set(&VERSE_LINK, Some(VerseLink::InvertedContour)),
+        composition.set(&PRE_CHORUS_STRUCTURE, Some(PreChorusStructure::RisingPhrase)),
     ];
     assert!(chosen.iter().all(Result::is_ok));
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
-    assert_eq!(chart.chorus.map(|tune| tune.plan), Some(LinePlan::QuestionAndAnswerTwice));
-    assert_eq!(chart.verse.map(|tune| tune.plan), Some(LinePlan::VerseOneLineTurning));
+    assert_eq!(chart.chorus.map(|tune| tune.structure), Some(PhraseStructure::Abab));
+    assert_eq!(
+        chart.verse.map(|tune| tune.structure),
+        Some(PhraseStructure::VerseAaaaVariedEnding)
+    );
     if let Some(pre_chorus) = chart.pre_chorus {
-        assert_eq!(pre_chorus.choices.plan, PreChorusPlan::LineAndLineRaised);
+        assert_eq!(pre_chorus.choices.structure, PreChorusStructure::RisingPhrase);
     }
 }
 
@@ -102,7 +106,7 @@ fn notes_written_by_hand_stand_and_a_hook_by_hand_is_the_chorus_hook() {
     let hook_bars = 2;
     let mut composition = Composition::default();
     composition.set_by_hand(TuneNode::Verse, Some(notes_by_hand(verse_bars)));
-    composition.set_by_hand(TuneNode::MainIdea, Some(notes_by_hand(hook_bars)));
+    composition.set_by_hand(TuneNode::Hook, Some(notes_by_hand(hook_bars)));
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
     assert_eq!(chart.verse.map(|tune| tune.notes), Some(notes_by_hand(verse_bars)));
     let hook = chart.chorus.map(|tune| tune.hook).unwrap_or_default();
@@ -110,7 +114,7 @@ fn notes_written_by_hand_stand_and_a_hook_by_hand_is_the_chorus_hook() {
     assert_eq!(all_but_the_last(&hook), all_but_the_last(&written));
 }
 
-/// Each note's start and step but the last's, which a line's plan ends as it has it.
+/// Each note's start and step but the last's, which a line's structure ends as it has it.
 fn all_but_the_last(notes: &[TuneNote]) -> Vec<(usize, i64)> {
     notes.iter().take(notes.len().saturating_sub(1)).map(|note| (note.start, note.step)).collect()
 }

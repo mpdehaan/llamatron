@@ -21,7 +21,7 @@ use llamatron_model::objects::generators::constants::generators::{
 use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_song_writing::band::{BarRouting, Intensity, Job};
+use llamatron_song_writing::band::{BarRouting, Intensity, PlayerRole};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, CONTRAST};
@@ -81,11 +81,11 @@ fn style_in(member: &BandMember, section: &Section) -> Option<AccompanimentStyle
     let BarRouting::KeysBand(keys_band) = member.style.accompaniment else {
         return None;
     };
-    let solo = section.part == SectionKind::Solo && member.style.job == Job::Lead;
+    let solo = section.part == SectionKind::Solo && member.style.role == PlayerRole::LeadFills;
     if section.part == SectionKind::Ending || solo {
         return None;
     }
-    let state = member.style.state_at(section.energy).unwrap_or(Intensity::Light);
+    let state = member.style.state_at(section.energy).unwrap_or(Intensity::Quiet);
     member.style.way_in(state)?;
     keys_band.style_in(state)
 }

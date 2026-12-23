@@ -13,7 +13,7 @@ use crate::choices::{WizardChoices, WizardChoicesContext, KEY, SCALE, TEMPO};
 use crate::new_song::parts::SongPart;
 
 /// The chart of the song as chosen; that with its key and tempo left to the subgenre; that with its scale left to it;
-/// and that with its tunes' writer and plans left to it.
+/// and that with its tunes' melody method and structures left to it.
 #[derive(Clone)]
 pub(super) struct SongCharts {
     chosen: Arc<Chart>,

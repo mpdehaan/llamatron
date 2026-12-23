@@ -87,11 +87,11 @@ pub(crate) enum LastChorusLeadIn {
     Other,
 }
 
-/// How the band crosses into a section: straight in, on a fill of a beat, two beats or a bar, on the stop, or on a
+/// How the band crosses into a section: directly, on a fill of a beat, two beats or a bar, on the stop, or on a
 /// build, the drums of the section before building through its last two bars.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SectionEntry {
-    StraightIn,
+pub enum SectionTransition {
+    Direct,
     OneBeatFill,
     TwoBeatFill,
     OneBarFill,
@@ -99,46 +99,46 @@ pub enum SectionEntry {
     Build,
 }
 
-/// Every way of entering, in the order a person picks among them, each by the name a person sees.
-impl ClosedSet for SectionEntry {
-    const ALL: &'static [SectionEntry] = &[
-        SectionEntry::StraightIn,
-        SectionEntry::OneBeatFill,
-        SectionEntry::TwoBeatFill,
-        SectionEntry::OneBarFill,
-        SectionEntry::Stop,
-        SectionEntry::Build,
+/// Every transition, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for SectionTransition {
+    const ALL: &'static [SectionTransition] = &[
+        SectionTransition::Direct,
+        SectionTransition::OneBeatFill,
+        SectionTransition::TwoBeatFill,
+        SectionTransition::OneBarFill,
+        SectionTransition::Stop,
+        SectionTransition::Build,
     ];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_ENTRY_STRAIGHT_IN,
-        labels::MSG_WIZARD_ENTRY_ONE_BEAT,
-        labels::MSG_WIZARD_ENTRY_TWO_BEAT,
-        labels::MSG_WIZARD_ENTRY_ONE_BAR,
-        labels::MSG_WIZARD_ENTRY_STOP,
-        labels::MSG_WIZARD_ENTRY_BUILD,
+        labels::MSG_WIZARD_TRANSITION_DIRECT,
+        labels::MSG_WIZARD_TRANSITION_ONE_BEAT,
+        labels::MSG_WIZARD_TRANSITION_TWO_BEAT,
+        labels::MSG_WIZARD_TRANSITION_ONE_BAR,
+        labels::MSG_WIZARD_TRANSITION_STOP,
+        labels::MSG_WIZARD_TRANSITION_BUILD,
     ];
 }
 
-impl SectionEntry {
-    /// The entry a join's fill makes: straight in where it asks for none.
-    pub(crate) fn of_fill(size: Option<FillSize>) -> SectionEntry {
+impl SectionTransition {
+    /// The transition a join's fill makes: direct where it asks for none.
+    pub(crate) fn of_fill(size: Option<FillSize>) -> SectionTransition {
         match size {
-            None => SectionEntry::StraightIn,
-            Some(FillSize::OneBeat) => SectionEntry::OneBeatFill,
-            Some(FillSize::TwoBeats) => SectionEntry::TwoBeatFill,
-            Some(FillSize::OneBar) => SectionEntry::OneBarFill,
-            Some(FillSize::Stop) => SectionEntry::Stop,
+            None => SectionTransition::Direct,
+            Some(FillSize::OneBeat) => SectionTransition::OneBeatFill,
+            Some(FillSize::TwoBeats) => SectionTransition::TwoBeatFill,
+            Some(FillSize::OneBar) => SectionTransition::OneBarFill,
+            Some(FillSize::Stop) => SectionTransition::Stop,
         }
     }
 
-    /// The fill the section before plays into it; none for straight in or a build.
+    /// The fill the section before plays into it; none for a direct transition or a build.
     pub(crate) fn fill_size(self) -> Option<FillSize> {
         match self {
-            SectionEntry::StraightIn | SectionEntry::Build => None,
-            SectionEntry::OneBeatFill => Some(FillSize::OneBeat),
-            SectionEntry::TwoBeatFill => Some(FillSize::TwoBeats),
-            SectionEntry::OneBarFill => Some(FillSize::OneBar),
-            SectionEntry::Stop => Some(FillSize::Stop),
+            SectionTransition::Direct | SectionTransition::Build => None,
+            SectionTransition::OneBeatFill => Some(FillSize::OneBeat),
+            SectionTransition::TwoBeatFill => Some(FillSize::TwoBeats),
+            SectionTransition::OneBarFill => Some(FillSize::OneBar),
+            SectionTransition::Stop => Some(FillSize::Stop),
         }
     }
 }
@@ -251,11 +251,11 @@ impl Fill {
         style: FillStyle,
         size: FillSize,
     ) -> Fill {
-        if style == FillStyle::OneBeatOfSnare {
+        if style == FillStyle::OneBeatSnare {
             return Fill::SnareAlone;
         }
         let one_beat = size == FillSize::OneBeat;
-        if style == FillStyle::BeatOfSilence && one_beat && scene.is_multiple_of(FILLS.len()) {
+        if style == FillStyle::OneBeatRest && one_beat && scene.is_multiple_of(FILLS.len()) {
             return Fill::Silence;
         }
         if part == SectionKind::PreChorus {
@@ -388,7 +388,7 @@ impl PlayedFill {
 impl FillStyle {
     /// How long a drummer of this style fills where a join asks for a fill: funk a beat at most, its stop kept.
     pub(crate) fn sized(self, size: FillSize) -> FillSize {
-        let barely = self == FillStyle::OneBeatOfSnare && size != FillSize::Stop;
+        let barely = self == FillStyle::OneBeatSnare && size != FillSize::Stop;
         if barely {
             FillSize::OneBeat
         } else {
@@ -399,9 +399,9 @@ impl FillStyle {
     /// Whether a track plays its groove on through a fill: the dance floor's kick, the sixties' tambourine.
     fn keeps_playing(self, track: DrumTrack) -> bool {
         match self {
-            FillStyle::KickKeepsGoing => track == DrumTrack::Kick,
-            FillStyle::TambourineKeepsGoing => track == DrumTrack::Tambourine,
-            FillStyle::DownTheKit | FillStyle::OneBeatOfSnare | FillStyle::BeatOfSilence => false,
+            FillStyle::WithSteadyKick => track == DrumTrack::Kick,
+            FillStyle::WithSteadyTambourine => track == DrumTrack::Tambourine,
+            FillStyle::DownTheKit | FillStyle::OneBeatSnare | FillStyle::OneBeatRest => false,
         }
     }
 }

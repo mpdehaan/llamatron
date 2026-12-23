@@ -16,14 +16,14 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_PIANO_TRACK,
 };
 
-use crate::band::{BarRouting, Job, KeysBandStyle, MemberStyle, MemberType};
+use crate::band::{BarRouting, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
-use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
-use crate::chorus_methods::ChorusWriter;
+use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
-use crate::energy::{Arc, SectionEnergy};
+use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, SLOW_CHANGE, TWELVE_BAR};
 use crate::genres::keys::GUITAR_KEYS;
@@ -35,11 +35,11 @@ use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
 use crate::touch::{G, L, N, P, S};
-use crate::verse_tune::HookBorrowing;
+use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const PIANO: i64 = 1;
@@ -88,7 +88,8 @@ static TWO_SOLOS_TOGETHER: [FormSection; 7] = [
 
 static FORMS: [Weighted<Form>; 2] = [share(&ONE_SOLO, 50.0), share(&TWO_SOLOS_TOGETHER, 50.0)];
 
-static ARCS: [Weighted<Arc>; 2] = [share(Arc::OneLongClimb, 55.0), share(Arc::RisingInSteps, 45.0)];
+static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
+    [share(EnergyCurve::GradualBuild, 55.0), share(EnergyCurve::SteppedRise, 45.0)];
 
 /// The drummer: the template's slow and sparse bar, then its slow twelve-eight with the hats three to a beat on the
 /// triplets (WIZ-26.18), then the ride three to a beat with a rim click and ghost notes, then the ride with the snare
@@ -145,7 +146,7 @@ static BASS_FIGURES: KeysBandStyle =
 
 static PLAYERS: [MemberStyle; 3] = [
     MemberStyle {
-        job: Job::Chords,
+        role: PlayerRole::Chords,
         track: MSG_WIZARD_PIANO_TRACK,
         sound: PIANO,
         musician: BandPlayer::BackingPiano,
@@ -161,7 +162,7 @@ static PLAYERS: [MemberStyle; 3] = [
         accompaniment: BarRouting::KeysBand(&PIANO_FIGURES),
     },
     MemberStyle {
-        job: Job::Lead,
+        role: PlayerRole::LeadFills,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: LEAD_GUITAR,
         musician: BandPlayer::LeadGuitarist,
@@ -172,7 +173,7 @@ static PLAYERS: [MemberStyle; 3] = [
         accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
-        job: Job::Bass,
+        role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
         musician: BandPlayer::Bassist,
@@ -184,21 +185,22 @@ static PLAYERS: [MemberStyle; 3] = [
     },
 ];
 
-/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Weighted<SongKind>; 1] = [share(SongKind::TwelveBar, 100.0)];
+/// The types of song the style's songs are, with shares (judgment, from the subgenre research).
+static SONG_TYPES: [Weighted<SongType>; 1] = [share(SongType::TwelveBar, 100.0)];
 
-/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Weighted<LinePlan>; 1] =
-    [share(LinePlan::StatementRestatementDepartureReturn, 100.0)];
+/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructure::Aaba, 100.0)];
 
-/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::EndsOnRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
-/// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
+/// The structures of the style's verses, with shares (judgment, from the subgenre research).
+static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::VerseAbab, 100.0)];
 
 pub(crate) static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
@@ -206,18 +208,18 @@ pub(crate) static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
     tempo: TempoLimits { slowest: 54, fastest: 70 },
     keys: WeightedChoices::new(&GUITAR_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
-    kinds: WeightedChoices::new(&KINDS),
-    chorus_writer: ChorusWriter::StockFigures,
-    chorus_plans: WeightedChoices::new(&CHORUS_PLANS),
-    refrain_plans: WeightedChoices::new(&REFRAIN_PLANS),
-    verse_plans: WeightedChoices::new(&VERSE_PLANS),
-    thread: HookBorrowing::SameFigureThinner,
+    song_types: WeightedChoices::new(&SONG_TYPES),
+    melody_method: MelodyMethod::PhraseBased,
+    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
+    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
+    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
+    verse_link: VerseLink::SimplifiedHook,
     pre_chorus_tune: None,
     contrast: ContrastStrengths {
-        height: Strength::None,
-        busyness: Strength::None,
-        long_notes: Strength::None,
-        band: Strength::Slight,
+        register: Strength::None,
+        note_density: Strength::None,
+        sustained_notes: Strength::None,
+        instrumentation: Strength::Low,
     },
     pre_chorus_share: PreChorusShare::Never,
     grid: RhythmGrid::Triplets,
@@ -237,7 +239,7 @@ pub(crate) static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
         ending: 7,
         peak: 9,
     },
-    arcs: WeightedChoices::new(&ARCS),
+    energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: TUNE_GUITAR,

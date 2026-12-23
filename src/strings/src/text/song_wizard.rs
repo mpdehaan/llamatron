@@ -25,10 +25,10 @@ pub const MSG_WIZARD_KEYS_TRACK: &str = "keys";
 pub const MSG_WIZARD_STRINGS_TRACK: &str = "strings";
 pub const MSG_WIZARD_HORNS_TRACK: &str = "horns";
 pub const MSG_WIZARD_STATE_PATTERN: &str = "{name} {state}";
-pub const MSG_WIZARD_LIGHT_STATE: &str = "light";
-pub const MSG_WIZARD_MEDIUM_STATE: &str = "medium";
+pub const MSG_WIZARD_QUIET_STATE: &str = "quiet";
+pub const MSG_WIZARD_MAIN_STATE: &str = "main";
 pub const MSG_WIZARD_STRONG_STATE: &str = "strong";
-pub const MSG_WIZARD_FULL_STATE: &str = "full";
+pub const MSG_WIZARD_PEAK_STATE: &str = "peak";
 pub const MSG_WIZARD_LAST_CHORD_PATTERN: &str = "{name} last chord";
 pub const MSG_WIZARD_SCALE: &str = "{root}_{kind}";
 /// Each swing groove the wizard plays a song in, named as the factory grooves are: its pairs of eighths, or of

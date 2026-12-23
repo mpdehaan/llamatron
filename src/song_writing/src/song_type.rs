@@ -1,0 +1,66 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The types of song (Covach, "Form in Rock Music: A Primer"; de Clercq 2012; Danielsen, *Presence and Pleasure*;
+//! Butler, *Unlocking the Groove*): what a song's sections are and where its hook lives. A subgenre names the types
+//! its songs are, with shares, and the writers ask for the type, never the genre (WIZ-59.51).
+
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
+/// A type of song.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SongType {
+    /// A verse and a chorus with chords of their own; the hook in the chorus, most often its first line.
+    ContrastingVerseAndChorus,
+    /// A verse and a chorus over one progression of chords, set apart by the tune, its register and the band alone.
+    VerseAndChorusOneProgression,
+    /// One main section whose last line, or first, is the refrain and the hook; a bridge the far contrast.
+    VerseAndRefrain,
+    /// Three lines of four bars, over and over; the hook the third line, or a riff through all twelve bars.
+    TwelveBar,
+    /// One or two chords; the groove is the hook, and the tune a chant set in its gaps.
+    GrooveAndChant,
+    /// Layers entering and leaving over a loop, built toward a drop.
+    BuildAndDrop,
+    /// Steady layers with small changes, with no great arrival.
+    SteadyLayers,
+    /// Loops of unequal length evolving under a still harmony, with no blocks and no hook.
+    EvolvingLoops,
+}
+
+/// Every type of song, each by the name a person sees.
+impl ClosedSet for SongType {
+    const ALL: &'static [SongType] = &[
+        SongType::ContrastingVerseAndChorus,
+        SongType::VerseAndChorusOneProgression,
+        SongType::VerseAndRefrain,
+        SongType::TwelveBar,
+        SongType::GrooveAndChant,
+        SongType::BuildAndDrop,
+        SongType::SteadyLayers,
+        SongType::EvolvingLoops,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_SONG_TYPE_VERSE_AND_CHORUS,
+        labels::MSG_WIZARD_SONG_TYPE_ONE_PROGRESSION,
+        labels::MSG_WIZARD_SONG_TYPE_VERSE_AND_REFRAIN,
+        labels::MSG_WIZARD_SONG_TYPE_TWELVE_BAR,
+        labels::MSG_WIZARD_SONG_TYPE_GROOVE,
+        labels::MSG_WIZARD_SONG_TYPE_BUILD_AND_DROP,
+        labels::MSG_WIZARD_SONG_TYPE_STEADY_LAYERS,
+        labels::MSG_WIZARD_SONG_TYPE_EVOLVING_LOOPS,
+    ];
+}
+
+impl SongType {
+    /// Whether the song's hook is a refrain at the end of its verse, with no chorus of its own.
+    pub(crate) fn has_refrain(self) -> bool {
+        self == SongType::VerseAndRefrain
+    }
+
+    /// Whether the song has a chorus section of its own, apart from its verse.
+    pub fn has_chorus(self) -> bool {
+        matches!(self, SongType::ContrastingVerseAndChorus | SongType::VerseAndChorusOneProgression)
+    }
+}

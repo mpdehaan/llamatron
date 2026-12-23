@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A subgenre's drummer: a bar for each of four states, light to full, each a different thing to strike (WIZ-26.4),
+//! A subgenre's drummer: a bar for each of four states, quiet to peak, each a different thing to strike (WIZ-26.4),
 //! and the Energy at which the drummer enters each. Each piece of the kit plays on a track of its own (SW13).
 
 use llamatron_core::editing::word::ClosedSet;
@@ -119,27 +119,27 @@ pub struct DrumStyle {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FillStyle {
     DownTheKit,
-    OneBeatOfSnare,
-    KickKeepsGoing,
-    TambourineKeepsGoing,
-    BeatOfSilence,
+    OneBeatSnare,
+    WithSteadyKick,
+    WithSteadyTambourine,
+    OneBeatRest,
 }
 
 /// Every fill style, in the order a person picks among them, each by the name a person sees.
 impl ClosedSet for FillStyle {
     const ALL: &'static [FillStyle] = &[
         FillStyle::DownTheKit,
-        FillStyle::OneBeatOfSnare,
-        FillStyle::KickKeepsGoing,
-        FillStyle::TambourineKeepsGoing,
-        FillStyle::BeatOfSilence,
+        FillStyle::OneBeatSnare,
+        FillStyle::WithSteadyKick,
+        FillStyle::WithSteadyTambourine,
+        FillStyle::OneBeatRest,
     ];
     const WORDS: &'static [&'static str] = &[
         labels::MSG_WIZARD_FILLS_DOWN_THE_KIT,
-        labels::MSG_WIZARD_FILLS_SNARE_ALONE,
-        labels::MSG_WIZARD_FILLS_KICK_GOES_ON,
-        labels::MSG_WIZARD_FILLS_TAMBOURINE_GOES_ON,
-        labels::MSG_WIZARD_FILLS_BEAT_OF_SILENCE,
+        labels::MSG_WIZARD_FILLS_ONE_BEAT_SNARE,
+        labels::MSG_WIZARD_FILLS_WITH_STEADY_KICK,
+        labels::MSG_WIZARD_FILLS_WITH_STEADY_TAMBOURINE,
+        labels::MSG_WIZARD_FILLS_ONE_BEAT_REST,
     ];
 }
 
@@ -205,14 +205,14 @@ impl DrumFeel {
 }
 
 impl DrumStyle {
-    /// The state the drummer plays at an Energy: the lightest below its entry, since the drums keep time throughout.
+    /// The state the drummer plays at an Energy: the quietest below its entry, since the drums keep time throughout.
     pub(crate) fn state_at(&self, energy: i64) -> Intensity {
         STATES
             .iter()
             .rev()
             .find(|state| energy >= self.enters[state.index()])
             .copied()
-            .unwrap_or(Intensity::Light)
+            .unwrap_or(Intensity::Quiet)
     }
 
     /// The bar the drummer plays in a state.

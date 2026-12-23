@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a chorus's writer supplies: the hook, an answer to it, and new notes on a given rhythm. The line plan decides
-//! which line is which and how each ends; the writer only invents notes. Each line's notes start at the line's first
-//! eighth.
+//! What a chorus's writer supplies: the hook, an answer to it, and new notes on a given rhythm. The phrase structure
+//! decides which line is which and how each ends; the writer only invents notes. Each line's notes start at the line's
+//! first eighth.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
@@ -25,7 +25,7 @@ pub trait Writer {
     /// The hook, over a line's chords.
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote>;
 
-    /// A line answering the hook, differing from it in where it starts, its direction, its busyness or its height.
+    /// A line answering the hook, differing from it in where it starts, its direction, its note density or its height.
     fn answer(
         &self,
         hook: &[TuneNote],

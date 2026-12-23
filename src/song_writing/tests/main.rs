@@ -4,7 +4,6 @@
 //! Every test of the song writing crate's tests/ folder, one program, each file a module.
 
 mod chord_lock;
-mod chorus_plans;
 mod composition;
 mod contrast;
 mod doubles;
@@ -15,6 +14,7 @@ mod last_chorus;
 mod lines;
 mod made_song;
 mod own_chords;
+mod phrase_structures;
 mod pre_choruses;
 mod refrains;
 mod returns;

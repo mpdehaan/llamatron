@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song's one main tune, the section that carries its hook (WIZ-59.42 to WIZ-59.46, WIZ-59.52): written once,
-//! eight bars of four lines, by the subgenre's chorus writer. In a song with a chorus it is the chorus, to a plan
-//! drawn from the subgenre's chorus plans, the arriving plans alone when a pre-chorus leads into the chorus; in a
-//! verse with a refrain it is the verse, ending on its refrain, to a plan drawn from the subgenre's refrain plans.
-//! Each section of its part lays the tune over its own length: eight bars as written, sixteen as the eight twice with
-//! the first time's last line ending half, four as its first two lines with the second closing. A song of another
-//! kind has none.
+//! The song's one main tune, the section that carries its hook (WIZ-59.42 to WIZ-59.46, WIZ-59.52): written once, eight
+//! bars of four lines, by the subgenre's melody method. In a song with a chorus it is the chorus, to a structure drawn
+//! from the subgenre's chorus structures, the arriving structures alone when a pre-chorus leads into the chorus; in a
+//! verse and refrain it is the verse, ending on its refrain, to a structure drawn from the subgenre's refrain
+//! structures. Each section of its part lays the tune over its own length: eight bars as written, sixteen as the eight
+//! twice with the first time's last line ending partly resolved, four as its first two lines with the second resolved.
+//! A song of another type has none.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -15,25 +15,27 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chart::SectionKind;
-use crate::choices::composition::{Composition, TuneNode, CHORUS_PLAN, VERSE_PLAN, WRITER};
+use crate::choices::composition::{
+    Composition, TuneNode, CHORUS_STRUCTURE, MELODY_METHOD, VERSE_STRUCTURE,
+};
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
 use crate::chorus_methods::operations::LineOperation;
-use crate::chorus_methods::plans::{
-    written_chorus_on, written_hook, ChorusInputs, ComposedChorus, LinePlan,
+use crate::chorus_methods::phrase_structures::{
+    written_chorus_on, written_hook, ChorusInputs, ComposedChorus, PhraseStructure,
 };
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarInputs, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
-use crate::chorus_methods::ChorusWriter;
+use crate::chorus_methods::MelodyMethod;
 use crate::contrast::Strength;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::riff::Riff;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::{Subgenre, TICKS_IN_A_BAR};
 
 /// The bars of the chorus tune as written: four lines of two bars.
 pub const CHORUS_TUNE_BARS: usize = LINES * LINE_BARS;
-/// The plans of a chorus that arrives after a pre-chorus, landing at once and staying (Nobile).
-const ARRIVING_PLANS: [LinePlan; 2] = [LinePlan::ThreeHooksAndATail, LinePlan::HookEveryLine];
+/// The structures of a chorus that arrives after a pre-chorus, landing at once and staying (Nobile).
+const ARRIVING_STRUCTURES: [PhraseStructure; 2] = [PhraseStructure::Aaab, PhraseStructure::Aaaa];
 /// The lines of a four-bar chorus: the hook and its restatement.
 const SHORT_CHORUS_LINES: usize = 2;
 
@@ -44,13 +46,13 @@ pub(crate) enum ChorusLeadIn {
     FromTheVerse,
 }
 
-/// The song's main tune: the part it is laid over, its plan, its bars (eight, or twelve in a twelve-bar), its notes,
-/// and its hook line placed from the line's start. A twelve-bar's plan is the statement, restatement, departure,
-/// return that its form stands in for.
+/// The song's main tune: the part it is laid over, its structure, its bars (eight, or twelve in a twelve-bar), its
+/// notes, and its hook line placed from the line's start. A twelve-bar's structure is the statement, restatement,
+/// departure, return that its form stands in for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChorusTune {
     pub part: SectionKind,
-    pub plan: LinePlan,
+    pub structure: PhraseStructure,
     pub bars: usize,
     pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
@@ -60,57 +62,56 @@ pub struct ChorusTune {
     pub operations: [Option<LineOperation>; LINES],
 }
 
-/// What the main tune is written from: the subgenre and the Composition tab's choices, the song's kind and scale, the
+/// What the main tune is written from: the subgenre and the Composition tab's choices, the song's type and scale, the
 /// chords of its part over its eight bars, and how the chorus is reached.
 pub(crate) struct MainTuneInputs<'a> {
     pub(crate) subgenre: &'static Subgenre,
     pub(crate) composition: &'a Composition,
-    pub(crate) kind: SongKind,
+    pub(crate) song_type: SongType,
     pub(crate) scale: KeyScale,
     pub(crate) chords: &'a [Numeral],
     pub(crate) arrival: ChorusLeadIn,
     /// How much of the chorus's hook is long notes, as the song's contrast says.
-    pub(crate) long_notes: Strength,
+    pub(crate) sustained_notes: Strength,
 }
 
 /// The part a song's main tune is laid over: the chorus where it has one, is a twelve-bar, or is a groove whose chant is
 /// its chorus; the verse where it has a refrain.
-pub(crate) fn main_tune_part(kind: SongKind) -> Option<SectionKind> {
-    let chorus_kinds = [SongKind::TwelveBar, SongKind::GrooveAndChant];
-    if kind.has_chorus() || chorus_kinds.contains(&kind) {
+pub(crate) fn main_tune_part(song_type: SongType) -> Option<SectionKind> {
+    let chorus_types = [SongType::TwelveBar, SongType::GrooveAndChant];
+    if song_type.has_chorus() || chorus_types.contains(&song_type) {
         return Some(SectionKind::Chorus);
     }
-    kind.has_refrain().then_some(SectionKind::Verse)
+    song_type.has_refrain().then_some(SectionKind::Verse)
 }
 
 /// The bars of a song's main tune as written: twelve for a twelve-bar, eight otherwise.
-pub(crate) fn main_tune_bars(kind: SongKind) -> usize {
-    if kind == SongKind::TwelveBar {
+pub(crate) fn main_tune_bars(song_type: SongType) -> usize {
+    if song_type == SongType::TwelveBar {
         TWELVE_BARS
     } else {
         CHORUS_TUNE_BARS
     }
 }
 
-/// The song's main tune, where its kind has a chorus or a refrain.
-/// The hook is drawn in the main idea's take, or written by hand; the other lines in the take of the main tune's own
+/// The song's main tune, where its type has a chorus or a refrain.
+/// The hook is drawn in the hook's take, or written by hand; the other lines in the take of the main tune's own
 /// node (the chorus, or the verse that carries a refrain), or written by hand.
 pub(crate) fn written_chorus_tune(
     frame: &MainTuneInputs<'_>,
     draws: &SeededPicks,
 ) -> Option<ChorusTune> {
-    let part = main_tune_part(frame.kind)?;
+    let part = main_tune_part(frame.song_type)?;
     let composition = frame.composition;
-    let mut generator =
-        draws.for_take(DrawSource::ChorusTune, composition.take(TuneNode::MainIdea));
-    let writer = writer_choice(frame.subgenre, composition).writer(frame.scale, &mut generator);
-    if frame.kind == SongKind::TwelveBar {
+    let mut generator = draws.for_take(DrawSource::ChorusTune, composition.take(TuneNode::Hook));
+    let writer = melody_method(frame.subgenre, composition).writer(frame.scale, &mut generator);
+    if frame.song_type == SongType::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
-    let plan = plan_of(frame, part, &mut generator);
-    let request =
-        ChorusInputs::new(frame.chords, writer.as_ref(), plan).with_long_notes(frame.long_notes);
-    let hook = match composition.by_hand(TuneNode::MainIdea) {
+    let structure = structure_of(frame, part, &mut generator);
+    let request = ChorusInputs::new(frame.chords, writer.as_ref(), structure)
+        .with_sustained_notes(frame.sustained_notes);
+    let hook = match composition.by_hand(TuneNode::Hook) {
         Some(notes) => notes.to_vec(),
         None => written_hook(&request, &mut generator),
     };
@@ -120,12 +121,12 @@ pub(crate) fn written_chorus_tune(
         Some(notes) => ComposedChorus::by_hand(notes),
         None => written_chorus_on(&request, hook, &mut lines),
     };
-    Some(ChorusTune::of(part, plan, written))
+    Some(ChorusTune::of(part, structure, written))
 }
 
-/// The writer a song's tunes are written by: the person's choice, else the subgenre's.
-pub(crate) fn writer_choice(subgenre: &Subgenre, composition: &Composition) -> ChorusWriter {
-    composition.own(&WRITER).unwrap_or(subgenre.chorus_writer)
+/// The melody method a song's tunes are written by: the person's choice, else the subgenre's.
+pub(crate) fn melody_method(subgenre: &Subgenre, composition: &Composition) -> MelodyMethod {
+    composition.own(&MELODY_METHOD).unwrap_or(subgenre.melody_method)
 }
 
 /// The Composition tab's node a main tune of a part is: the chorus, or the verse that carries a refrain.
@@ -138,12 +139,12 @@ fn own_node(part: SectionKind) -> TuneNode {
 }
 
 impl ChorusTune {
-    /// An eight-bar main tune of a part, written to a plan, its hook line taken from where the plan puts it.
-    fn of(part: SectionKind, plan: LinePlan, written: ComposedChorus) -> ChorusTune {
-        let hook = line_of(&written.notes, plan.hook_line());
+    /// An eight-bar main tune of a part, written to a structure, its hook line taken from where the structure puts it.
+    fn of(part: SectionKind, structure: PhraseStructure, written: ComposedChorus) -> ChorusTune {
+        let hook = line_of(&written.notes, structure.hook_line());
         ChorusTune {
             part,
-            plan,
+            structure,
             bars: CHORUS_TUNE_BARS,
             notes: written.notes,
             hook,
@@ -170,7 +171,7 @@ fn twelve_bar_main_tune(
     let tune = twelve_bar_tune(&request, generator);
     Some(ChorusTune {
         part: SectionKind::Chorus,
-        plan: LinePlan::StatementRestatementDepartureReturn,
+        structure: PhraseStructure::Aaba,
         bars: TWELVE_BARS,
         notes: tune.notes,
         hook: tune.hook,
@@ -179,31 +180,31 @@ fn twelve_bar_main_tune(
     })
 }
 
-/// The main tune's plan: a verse's drawn from the subgenre's refrain plans; a chorus's from its chorus plans, the
-/// arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those.
-fn plan_of(
+/// The main tune's structure: a verse's drawn from the subgenre's refrain structures; a chorus's from its chorus
+/// structures, the arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those.
+fn structure_of(
     frame: &MainTuneInputs<'_>,
     part: SectionKind,
     generator: &mut MersenneTwister,
-) -> LinePlan {
+) -> PhraseStructure {
     let chosen = match part {
-        SectionKind::Verse => frame.composition.own(&VERSE_PLAN),
-        _ => frame.composition.own(&CHORUS_PLAN),
+        SectionKind::Verse => frame.composition.own(&VERSE_STRUCTURE),
+        _ => frame.composition.own(&CHORUS_STRUCTURE),
     };
-    if let Some(plan) = chosen {
-        return plan;
+    if let Some(structure) = chosen {
+        return structure;
     }
     if part == SectionKind::Verse {
-        return *frame.subgenre.refrain_plans.draw(generator);
+        return *frame.subgenre.refrain_structures.draw(generator);
     }
-    let plans = &frame.subgenre.chorus_plans;
+    let structures = &frame.subgenre.chorus_structures;
     if frame.arrival == ChorusLeadIn::FromTheVerse {
-        return *plans.draw(generator);
+        return *structures.draw(generator);
     }
-    plans
-        .draw_among(|plan| ARRIVING_PLANS.contains(plan), generator)
+    structures
+        .draw_among(|structure| ARRIVING_STRUCTURES.contains(structure), generator)
         .copied()
-        .unwrap_or(LinePlan::HookEveryLine)
+        .unwrap_or(PhraseStructure::Aaaa)
 }
 
 /// One line of the tune, its notes placed from the line's start.
@@ -252,7 +253,7 @@ impl ChorusTune {
             .collect()
     }
 
-    /// The first two lines, the second ending closed.
+    /// The first two lines, the second ending resolved.
     fn short(&self) -> Vec<TuneNote> {
         let mut notes: Vec<TuneNote> = self
             .notes
@@ -260,11 +261,12 @@ impl ChorusTune {
             .filter(|note| note.start / LINE_TICKS < SHORT_CHORUS_LINES)
             .copied()
             .collect();
-        end(&mut notes, Ending::Closed);
+        end(&mut notes, Ending::Resolved);
         notes
     }
 
-    /// One of several statements of the tune, placed after those before it: every one but the last ends half.
+    /// One of several statements of the tune, placed after those before it: every one but the last ends partly
+    /// resolved.
     fn stated(&self, time: usize, times: usize) -> Vec<TuneNote> {
         let mut notes: Vec<TuneNote> = self
             .notes
@@ -272,7 +274,7 @@ impl ChorusTune {
             .map(|note| TuneNote { start: note.start + time * self.bars * TICKS_IN_A_BAR, ..*note })
             .collect();
         if time + 1 < times && self.bars == CHORUS_TUNE_BARS {
-            end(&mut notes, Ending::Half);
+            end(&mut notes, Ending::PartlyResolved);
         }
         notes
     }

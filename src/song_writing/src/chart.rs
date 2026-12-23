@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chart: one plan of the song that every player reads (WIZ-56). It is written in one order, each step reading only
-//! the steps before it: the scale and the form, the loops of each kind of section, the main idea over the chorus's
-//! first chords, the key chosen for the main idea's peak, each section's Energy from the arc, then each section with
-//! its chords, a chord to a bar, and its tune, and last the band and the tempo.
+//! the steps before it: the scale and the form, the loops of each kind of section, the hook over the chorus's first
+//! chords, the key chosen for the hook's peak, each section's Energy from the energy curve, then each section with its
+//! chords, a chord to a bar, and its tune, and last the band and the tempo.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
@@ -20,7 +20,7 @@ use crate::band_choices::BandMember;
 use crate::choices::composition::TuneNode;
 use crate::choices::section::{self, ChosenSection};
 use crate::choices::{
-    drummer, ChosenLift, WizardChoices, ARC, CONTRAST, KEY, KEY_CHANGE, KIND, TEMPO,
+    drummer, ChosenLift, WizardChoices, CONTRAST, ENERGY_CURVE, KEY, KEY_CHANGE, SONG_TYPE, TEMPO,
 };
 use crate::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
 use crate::draws::{DrawSource, SeededPicks};
@@ -29,25 +29,25 @@ use crate::energy::EnergyInputs;
 use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::grid::RhythmGrid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopPick, Loops};
+use crate::hook::{choose_hook, Hook};
 use crate::key_choice::{place_peak, KeyChoiceInputs, KeyPlacement};
 use crate::last_chorus::{fitting_double, whole_step_above, LeadDouble, Pitches};
-use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, SectionTuneInputs};
 use crate::own_chords::ChosenChords;
 use crate::pre_chorus_tune::PreChorusTune;
 use crate::returns::{VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
 use crate::solo::SoloInputs;
-use crate::song_kind::SongKind;
 use crate::song_tunes::{song_tunes, TuneInputs};
+use crate::song_type::SongType;
 use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
 use crate::swing::Swing;
 use crate::verse_tune::VerseTune;
-use crate::writing::fills::SectionEntry;
+use crate::writing::fills::SectionTransition;
 use crate::writing::section_drums::DrumShape;
 
-/// The bars the main idea spans.
-const MAIN_IDEA_BARS: usize = 2;
+/// The bars the hook spans.
+const HOOK_BARS: usize = 2;
 
 /// The kind of a section of the song, which says the section's job.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -132,8 +132,8 @@ pub struct Section {
     pub plays: Vec<Option<bool>>,
     /// How a person chose that the drums shape the section, where chosen.
     pub drums: Option<DrumShape>,
-    /// How a person chose that the band enters the section, where chosen.
-    pub enters: Option<SectionEntry>,
+    /// The transition into the section a person chose, where chosen.
+    pub transition: Option<SectionTransition>,
     /// Whether the section fades.
     pub fade: Fade,
 }
@@ -187,25 +187,25 @@ impl RhythmFeel {
     }
 }
 
-/// What the subgenre draws for the song where a person chooses nothing: the kind of song, whether its last chorus
+/// What the subgenre draws for the song where a person chooses nothing: the song's type, whether its last chorus
 /// rises, and how the drums start its pre-choruses. A page marks these as the subgenre's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SubgenrePicks {
-    pub(crate) kind: SongKind,
+    pub(crate) song_type: SongType,
     pub(crate) key_change: ChosenLift,
     pub pre_chorus_drums: PreChorusDrums,
 }
 
-/// The kind of song the subgenre draws by its kinds' shares.
-fn drawn_kind(choices: &WizardChoices, draws: &SeededPicks) -> SongKind {
-    *choices.subgenre().kinds.draw(&mut draws.from(DrawSource::Kind))
+/// The type of song the subgenre draws by its types' shares.
+fn drawn_song_type(choices: &WizardChoices, draws: &SeededPicks) -> SongType {
+    *choices.subgenre().song_types.draw(&mut draws.from(DrawSource::SongType))
 }
 
 impl SubgenrePicks {
     fn of(choices: &WizardChoices, key: &'static str, draws: &SeededPicks) -> SubgenrePicks {
         let rises = choices.subgenre().key_change.drawn(key, draws).is_some();
         SubgenrePicks {
-            kind: drawn_kind(choices, draws),
+            song_type: drawn_song_type(choices, draws),
             pre_chorus_drums: PreChorusDrums::drawn(draws),
             key_change: if rises { ChosenLift::Rises } else { ChosenLift::Kept },
         }
@@ -247,9 +247,9 @@ impl TempoAndKey {
 /// The song's plan.
 pub struct Chart {
     pub subgenre: &'static Subgenre,
-    /// The kind of song this one is: a person's where chosen, else drawn from the subgenre's kinds by their shares.
-    pub kind: SongKind,
-    /// The song's one chorus tune, in the scale's steps before the key places it, where its kind has a chorus.
+    /// The type of song this one is: a person's where chosen, else drawn from the subgenre's types by their shares.
+    pub song_type: SongType,
+    /// The song's one chorus tune, in the scale's steps before the key places it, where its type has a chorus.
     pub chorus: Option<ChorusTune>,
     /// The song's riff, written first, where its style's first hook is a riff or a groove.
     pub(crate) riff: Option<Riff>,
@@ -261,13 +261,13 @@ pub struct Chart {
     /// The scale steps the key's placement moved every tune by, so that notes read back from the song can be put back
     /// in the steps the tunes are written in.
     pub placed_by: i64,
-    pub main_idea: MainIdea,
+    pub hook: Hook,
     pub sections: Vec<Section>,
     /// The band as the song plays it, in the subgenre's order.
     pub band: Vec<BandMember>,
     /// What the subgenre drew where a person chose nothing.
     pub subgenre_draws: SubgenrePicks,
-    /// The changes each returning verse takes, as drawn and as a person chose.
+    /// The variations each returning verse takes, as drawn and as a person chose.
     pub(crate) verse_returns: VerseReturns,
 }
 
@@ -285,11 +285,11 @@ impl Chart {
         })
     }
 
-    /// Whether a node of the chain writes a tune of the song: the main idea always, the verse where it carries the main
+    /// Whether a node of the chain writes a tune of the song: the hook always, the verse where it carries the main
     /// tune or has one of its own, the others where the song has theirs.
     pub(crate) fn has_tune(&self, node: TuneNode) -> bool {
         let has_own = match node {
-            TuneNode::MainIdea => true,
+            TuneNode::Hook => true,
             TuneNode::Chorus => false,
             TuneNode::Verse => self.verse.is_some(),
             TuneNode::PreChorus => self.pre_chorus.is_some(),
@@ -301,24 +301,24 @@ impl Chart {
     pub fn write(choices: &WizardChoices) -> Chart {
         let draws = SeededPicks::new(choices.seed());
         let harmony = harmony_of(choices, &draws);
-        let kind = choices.own(&KIND).unwrap_or(drawn_kind(choices, &draws));
-        let loops = loops_of(harmony, kind, &draws, choices.chords());
-        let form = form_of(choices, kind, harmony.scale, &draws);
-        let song = TuneInputs::new(choices, &form.sections, harmony.scale, kind);
+        let song_type = choices.own(&SONG_TYPE).unwrap_or(drawn_song_type(choices, &draws));
+        let loops = loops_of(harmony, song_type, &draws, choices.chords());
+        let form = form_of(choices, song_type, harmony.scale, &draws);
+        let song = TuneInputs::new(choices, &form.sections, harmony.scale, song_type);
         let tunes = song_tunes(&song, &loops, &draws);
-        let written = main_idea_of(tunes.chorus.as_ref(), &loops, &draws);
+        let written = hook_of(tunes.chorus.as_ref(), &loops, &draws);
         let placement = placement_of(choices, harmony.scale, &written, &draws);
         let context = SectionTuneInputs::new(&written, &draws, &tunes, &form.plan);
         Chart {
             subgenre: choices.subgenre(),
-            kind,
+            song_type,
             chorus: tunes.chorus.clone(),
             riff: tunes.riff.clone(),
             verse: tunes.verse.clone(),
             pre_chorus: tunes.pre_chorus.clone(),
             frame: frame_of(choices, harmony.scale, placement.key, &draws),
             placed_by: placement.steps(),
-            main_idea: placed_main_idea(&written, placement.steps()),
+            hook: placed_hook(&written, placement.steps()),
             sections: song_sections(&song, &loops, &context, placement),
             band: band_of(choices),
             subgenre_draws: SubgenrePicks::of(choices, placement.key, &draws),
@@ -353,11 +353,11 @@ impl Chart {
         self.sections.iter().map(Section::bars).sum()
     }
 
-    /// The riff a member of the band plays: the song's riff, where the member is the first of the job the style gives
+    /// The riff a member of the band plays: the song's riff, where the member is the first of the role the style gives
     /// its riff to.
     pub fn riff_of(&self, place: usize) -> Option<&Riff> {
         let style = self.subgenre.riff?;
-        let carrier = self.band.iter().position(|member| member.style.job == style.job)?;
+        let carrier = self.band.iter().position(|member| member.style.role == style.role)?;
         (carrier == place).then_some(self.riff.as_ref()?)
     }
 
@@ -394,12 +394,12 @@ fn harmony_of(choices: &WizardChoices, draws: &SeededPicks) -> &'static ScaleHar
 /// where the song has a chorus of its own, the style writes a pre-chorus's tune, and the form has none.
 fn pre_choruses_given(
     subgenre: &Subgenre,
-    kind: SongKind,
+    song_type: SongType,
     drawn: &[FormSection],
     draws: &SeededPicks,
 ) -> Vec<FormSection> {
     let has_one = drawn.iter().any(|each| each.part == SectionKind::PreChorus);
-    let may_have_one = kind.has_chorus() && subgenre.pre_chorus_tune.is_some() && !has_one;
+    let may_have_one = song_type.has_chorus() && subgenre.pre_chorus_tune.is_some() && !has_one;
     let drawn_one =
         draws.from(DrawSource::PreChorusChance).random() < subgenre.pre_chorus_share.chance();
     if may_have_one && drawn_one {
@@ -417,10 +417,10 @@ fn nearest_family(scale: ScaleType) -> KeyScale {
 }
 
 /// A person's own form, else one of the subgenre's drawn by its share and shortened where a verse returns at half
-/// length; with the changes each returning verse takes.
+/// length; with the variations each returning verse takes.
 fn form_of(
     choices: &WizardChoices,
-    kind: SongKind,
+    song_type: SongType,
     scale: KeyScale,
     draws: &SeededPicks,
 ) -> PlannedForm {
@@ -431,10 +431,10 @@ fn form_of(
         return PlannedForm { sections: own.to_vec(), plan: SectionPlan { returns, solo } };
     }
     let drawn = subgenre.forms.draw(&mut draws.from(DrawSource::Form));
-    let (sections, length) = if kind.has_refrain() {
+    let (sections, length) = if song_type.has_refrain() {
         (refrain_form(drawn), VerseLength::Kept)
     } else {
-        let given = pre_choruses_given(subgenre, kind, drawn, draws);
+        let given = pre_choruses_given(subgenre, song_type, drawn, draws);
         (given, VerseLength::MayHalve)
     };
     let sections: Vec<ChosenSection> = sections.into_iter().map(ChosenSection::of_form).collect();
@@ -448,14 +448,14 @@ struct PlannedForm {
     plan: SectionPlan,
 }
 
-/// Each section's Energy: a person's where chosen, else the arc's.
+/// Each section's Energy: a person's where chosen, else the energy curve's.
 fn energies_of(choices: &WizardChoices, form: &[ChosenSection]) -> Vec<i64> {
     let subgenre = choices.subgenre();
     let sections: Vec<FormSection> = form.iter().map(ChosenSection::section).collect();
     let plan = EnergyInputs {
         form: &sections,
         levels: &subgenre.energy,
-        arc: choices.own(&ARC).unwrap_or_else(|| subgenre.usual_arc()),
+        energy_curve: choices.own(&ENERGY_CURVE).unwrap_or_else(|| subgenre.usual_energy_curve()),
         contrast: choices.own(&CONTRAST).unwrap_or(choices.contrast_strengths().energy_contrast()),
     };
     plan.energies()
@@ -465,12 +465,12 @@ fn energies_of(choices: &WizardChoices, form: &[ChosenSection]) -> Vec<i64> {
         .collect()
 }
 
-/// The key, and the octaves the tune moves by, that put the main idea's peak in the singer's high window, in the
+/// The key, and the octaves the tune moves by, that put the hook's peak in the singer's high window, in the
 /// scale a person chose, else the one drawn.
 fn placement_of(
     choices: &WizardChoices,
     drawn_scale: KeyScale,
-    written: &MainIdea,
+    written: &Hook,
     draws: &SeededPicks,
 ) -> KeyPlacement {
     let shape = choices.scale().map_or(drawn_scale.shape(), |chosen| chosen.shape());
@@ -482,14 +482,14 @@ fn placement_of(
 
 /// The loops of each kind of section, drawn from the scale's, and the chord that sets a chorus up. In a song with a
 /// chorus of its own, the verse's, pre-chorus's and chorus's loops are drawn by how well each fits its section's job
-/// (WIZ-59.60); other kinds of song keep their loops' own weights.
+/// (WIZ-59.60); other types of song keep their loops' own weights.
 fn loops_of(
     harmony: &'static ScaleHarmony,
-    kind: SongKind,
+    song_type: SongType,
     draws: &SeededPicks,
     own: &ChosenChords,
 ) -> Loops {
-    let drawn = LoopPick::for_kind(kind);
+    let drawn = LoopPick::for_song_type(song_type);
     let verse = harmony
         .verse
         .draw_by_fit(|chords| drawn.fit(verse_fit, chords), &mut draws.from(DrawSource::VerseLoop));
@@ -539,12 +539,12 @@ fn moved(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
     notes.iter().map(|note| TuneNote { step: note.step + steps, ..*note }).collect()
 }
 
-/// The main idea as written, moved by the steps that place its peak.
-fn placed_main_idea(written: &MainIdea, steps: i64) -> MainIdea {
-    MainIdea { notes: moved(&written.notes, steps) }
+/// The hook as written, moved by the steps that place its peak.
+fn placed_hook(written: &Hook, steps: i64) -> Hook {
+    Hook { notes: moved(&written.notes, steps) }
 }
 
-/// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the main idea's peak.
+/// The song's sections: the form's, each with its chords, tune and Energy, the tunes placed for the hook's peak.
 fn song_sections(
     song: &TuneInputs<'_>,
     loops: &Loops,
@@ -587,15 +587,15 @@ fn raised_key_of(
     }
 }
 
-/// The main idea: the chorus tune's hook where the song has one, else chosen over the chorus's first two chords.
-fn main_idea_of(chorus: Option<&ChorusTune>, loops: &Loops, draws: &SeededPicks) -> MainIdea {
+/// The song's hook: the chorus tune's where the song has one, else one chosen over the chorus's first two chords.
+fn hook_of(chorus: Option<&ChorusTune>, loops: &Loops, draws: &SeededPicks) -> Hook {
     match chorus {
-        Some(tune) => MainIdea { notes: tune.hook.clone() },
-        None => choose_main_idea(&loops.chorus[..MAIN_IDEA_BARS], draws),
+        Some(tune) => Hook { notes: tune.hook.clone() },
+        None => choose_hook(&loops.chorus[..HOOK_BARS], draws),
     }
 }
 
-/// Each section given its Energy, and its tune and solo moved by the steps that place the main idea's peak.
+/// Each section given its Energy, and its tune and solo moved by the steps that place the hook's peak.
 fn place_sections(sections: &mut [Section], energies: &[i64], steps: i64) {
     for (section, energy) in sections.iter_mut().zip(energies) {
         section.energy = *energy;
@@ -628,9 +628,9 @@ fn sections_of(
             solo,
             chords,
             energy: 0,
-            plays: own.get(&section::WHO_PLAYS),
+            plays: own.get(&section::PLAYERS),
             drums: own.own(&section::DRUMS),
-            enters: own.own(&section::ENTERS),
+            transition: own.own(&section::TRANSITION),
             fade: own.get(&section::FADE),
         });
     }

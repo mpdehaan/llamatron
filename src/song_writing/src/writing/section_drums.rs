@@ -28,7 +28,7 @@ impl ClosedSet for DrumShape {
         DrumShape::Build,
         DrumShape::DropThenBuild,
         DrumShape::HalfTime,
-        DrumShape::LayeredIntro,
+        DrumShape::StaggeredEntry,
         DrumShape::SoloStages,
     ];
     const WORDS: &'static [&'static str] = &[
@@ -36,7 +36,7 @@ impl ClosedSet for DrumShape {
         labels::MSG_WIZARD_DRUMS_BUILD,
         labels::MSG_WIZARD_DRUMS_DROP_THEN_BUILD,
         labels::MSG_WIZARD_DRUMS_HALF_TIME,
-        labels::MSG_WIZARD_DRUMS_LAYERED,
+        labels::MSG_WIZARD_DRUMS_STAGGERED_ENTRY,
         labels::MSG_WIZARD_DRUMS_SOLO_STAGES,
     ];
 }
@@ -52,7 +52,7 @@ const BUILD_BARS: usize = 2;
 const PHRASE_BARS: usize = 4;
 /// The bars each layer of an intro lasts, and the fewest bars of an intro that adds its pieces in layers.
 const LAYER_BARS: usize = 2;
-const LAYERED_INTRO_BARS: usize = 4;
+const STAGGERED_ENTRY_BARS: usize = 4;
 /// The intro's layers, counted from 0: the kick joins the riding cymbal at the second, every piece at the third.
 const KICK_LAYER: usize = 1;
 const EVERY_PIECE_LAYER: usize = 2;
@@ -63,7 +63,7 @@ const HALF_TIME_KICK: [usize; 3] = [0, 3, 7];
 const SECOND_TOM_EIGHTHS: [usize; 2] = [3, 7];
 /// The hat pedal's eighths in a tom groove: every beat.
 const PEDAL_EIGHTHS: [usize; 4] = [0, 2, 4, 6];
-const LOUD_STATES: [Intensity; 2] = [Intensity::Strong, Intensity::Full];
+const LOUD_STATES: [Intensity; 2] = [Intensity::Strong, Intensity::Peak];
 /// The half-time shuffle's triplets: the backbeat, the ghost notes around it, and the kick's pickup.
 const SHUFFLE_BACKBEAT: usize = 6;
 const SHUFFLE_GHOSTS: [usize; 4] = [1, 4, 7, 10];
@@ -81,7 +81,7 @@ pub enum DrumShape {
     Build,
     DropThenBuild,
     HalfTime,
-    LayeredIntro,
+    StaggeredEntry,
     SoloStages,
 }
 
@@ -101,7 +101,7 @@ impl DrumShape {
             SectionKind::PreChorus => DrumShape::Build,
             SectionKind::Bridge => DrumShape::HalfTime,
             SectionKind::Solo => DrumShape::SoloStages,
-            SectionKind::Intro if bars >= LAYERED_INTRO_BARS => DrumShape::LayeredIntro,
+            SectionKind::Intro if bars >= STAGGERED_ENTRY_BARS => DrumShape::StaggeredEntry,
             _ => DrumShape::Plain,
         }
     }
@@ -123,7 +123,7 @@ impl DrumShape {
             DrumShape::DropThenBuild if index < bars / 2 => SectionBar::silent(plain),
             DrumShape::DropThenBuild => plain.building(),
             DrumShape::HalfTime => plain.half_time(),
-            DrumShape::LayeredIntro => plain.layered(index / LAYER_BARS),
+            DrumShape::StaggeredEntry => plain.layered(index / LAYER_BARS),
             DrumShape::SoloStages if index < bars / SOLO_STATEMENT_SHARE => plain.on_the_beats(),
             DrumShape::SoloStages if index >= bars / SOLO_CLIMB_FROM => plain.on_the_ride(),
             DrumShape::SoloStages => plain.clone(),

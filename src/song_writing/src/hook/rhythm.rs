@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The main idea's rhythm, written first (WIZ-28.24): six families of two-bar rows, each note a start and a length
+//! The hook's rhythm, written first (WIZ-28.24): six families of two-bar rows, each note a start and a length
 //! in eighths, every row ending on a long note. Each family has two rows, and each row is also tried with one of its
 //! shorter notes split in two, the note drawn by the song's seed: four rows a family, twenty-four in all.
 

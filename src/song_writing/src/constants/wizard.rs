@@ -7,7 +7,8 @@
 /// What stands between a song's seed and a source's word in the text a source is seeded from.
 pub(crate) const SEED_JOIN: &str = ":";
 
-/// The words of the sources a song's draws come from, one each, so that drawing one again leaves the rest alone.
+/// The words of the sources a song's draws come from, one each, so that drawing one again leaves the rest alone. A
+/// song's draws follow from these words, so another word for a source would give every song other notes.
 pub(crate) struct SourceWord;
 
 impl SourceWord {
@@ -17,7 +18,7 @@ impl SourceWord {
     pub(crate) const CHORUS_LOOP: &'static str = "chorus loop";
     pub(crate) const SCALE: &'static str = "scale";
     pub(crate) const FORM: &'static str = "form";
-    pub(crate) const KIND: &'static str = "kind of song";
+    pub(crate) const SONG_TYPE: &'static str = "kind of song";
     pub(crate) const RIFF: &'static str = "riff";
     pub(crate) const PRE_CHORUS_LOOP: &'static str = "pre-chorus loop";
     pub(crate) const PRE_CHORUS_CHANCE: &'static str = "pre-chorus chance";
@@ -57,21 +58,23 @@ impl ChoiceWord {
     pub(crate) const KEY: &'static str = "key";
     pub(crate) const TEMPO: &'static str = "tempo";
     pub(crate) const SCALE: &'static str = "scale";
-    pub(crate) const ARC: &'static str = "arc";
+    pub(crate) const ENERGY_CURVE: &'static str = "energy_curve";
     pub(crate) const CONTRAST: &'static str = "contrast";
     pub(crate) const KIND: &'static str = "kind";
+    pub(crate) const SONG_TYPE: &'static str = "song_type";
     pub(crate) const KEY_CHANGE: &'static str = "key_change";
-    pub(crate) const HEIGHT: &'static str = "height";
-    pub(crate) const BUSYNESS: &'static str = "busyness";
-    pub(crate) const LONG_NOTES: &'static str = "long_notes";
-    pub(crate) const BAND: &'static str = "band";
+    pub(crate) const REGISTER: &'static str = "register";
+    pub(crate) const NOTE_DENSITY: &'static str = "note_density";
+    pub(crate) const SUSTAINED_NOTES: &'static str = "sustained_notes";
+    pub(crate) const INSTRUMENTATION: &'static str = "instrumentation";
     pub(crate) const BARS: &'static str = "bars";
     pub(crate) const ENERGY: &'static str = "energy";
     pub(crate) const DRUMS: &'static str = "drums";
-    pub(crate) const ENTERS: &'static str = "enters";
+    pub(crate) const TRANSITION: &'static str = "transition";
     pub(crate) const FADE: &'static str = "fade";
-    pub(crate) const CHANGE: &'static str = "change";
-    pub(crate) const SECOND_CHANGE: &'static str = "second_change";
+    pub(crate) const VARIATION: &'static str = "variation";
+    pub(crate) const SECOND_VARIATION: &'static str = "second_variation";
+    pub(crate) const PLAYERS: &'static str = "players";
     pub(crate) const PLAYS: &'static str = "plays";
     pub(crate) const TYPE: &'static str = "type";
     pub(crate) const SOUND: &'static str = "sound";
@@ -80,11 +83,11 @@ impl ChoiceWord {
     pub(crate) const SWING: &'static str = "swing";
     pub(crate) const FEEL: &'static str = "feel";
     pub(crate) const FILLS: &'static str = "fills";
-    pub(crate) const WRITER: &'static str = "writer";
-    pub(crate) const CHORUS_PLAN: &'static str = "chorus_plan";
-    pub(crate) const VERSE_PLAN: &'static str = "verse_plan";
-    pub(crate) const THREAD: &'static str = "thread";
-    pub(crate) const PRE_CHORUS_PLAN: &'static str = "pre_chorus_plan";
+    pub(crate) const MELODY_METHOD: &'static str = "melody_method";
+    pub(crate) const CHORUS_STRUCTURE: &'static str = "chorus_structure";
+    pub(crate) const VERSE_STRUCTURE: &'static str = "verse_structure";
+    pub(crate) const VERSE_LINK: &'static str = "verse_link";
+    pub(crate) const PRE_CHORUS_STRUCTURE: &'static str = "pre_chorus_structure";
     pub(crate) const CHORDS: &'static str = "chords";
 }
 
@@ -106,22 +109,22 @@ impl ChordWord {
     pub(crate) const FLAT_VII: &'static str = "flat_vii";
 }
 
-/// The word of each plan of a chorus's or a verse's lines, by which a person's choice of plan is held: two plans are
-/// shown by one name, so a plan's name cannot be its word.
-pub(crate) struct LinePlanWord;
+/// The word of each phrase structure of a chorus or a verse, by which a person's choice of one is held: a chorus's and
+/// a verse's may be shown by one name, so a structure's name cannot be its word.
+pub(crate) struct PhraseStructureWord;
 
-impl LinePlanWord {
-    pub(crate) const OUT_AND_BACK: &'static str = "out_and_back";
-    pub(crate) const HOOK_EVERY_LINE: &'static str = "hook_every_line";
-    pub(crate) const THREE_HOOKS: &'static str = "three_hooks";
-    pub(crate) const ASK_AND_ANSWER: &'static str = "ask_and_answer";
-    pub(crate) const HOOK_AND_ANSWER: &'static str = "hook_and_answer";
-    pub(crate) const TWO_PAIRS: &'static str = "two_pairs";
+impl PhraseStructureWord {
+    pub(crate) const AABA: &'static str = "aaba";
+    pub(crate) const AAAA: &'static str = "aaaa";
+    pub(crate) const AAAB: &'static str = "aaab";
+    pub(crate) const ABAB: &'static str = "abab";
+    pub(crate) const ABAC: &'static str = "abac";
+    pub(crate) const AABB: &'static str = "aabb";
     pub(crate) const BUILD_TO_HOOK: &'static str = "build_to_hook";
     pub(crate) const CHANT: &'static str = "chant";
     pub(crate) const ENDS_ON_REFRAIN: &'static str = "ends_on_refrain";
-    pub(crate) const REFRAIN_TWICE: &'static str = "refrain_twice";
-    pub(crate) const LINE_AND_ANSWER: &'static str = "line_and_answer";
-    pub(crate) const VERSE_TWO_PAIRS: &'static str = "verse_two_pairs";
-    pub(crate) const ONE_LINE_TURNS: &'static str = "one_line_turns";
+    pub(crate) const ALTERNATING_REFRAIN: &'static str = "alternating_refrain";
+    pub(crate) const VERSE_ABAB: &'static str = "verse_abab";
+    pub(crate) const VERSE_AABB: &'static str = "verse_aabb";
+    pub(crate) const VERSE_AAAA_VARIED_ENDING: &'static str = "verse_aaaa_varied_ending";
 }

@@ -11,7 +11,7 @@ use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, eighths, TICKS_IN_AN_EIGHTH};
 
 use crate::chorus_methods::lines::{tones_at, STRONG_BEAT_TICKS};
-use crate::main_idea::rhythm::Row;
+use crate::hook::rhythm::Row;
 
 /// How far the tune goes either side of its middle note, in scale steps.
 pub(crate) const RANGE: i64 = 4;

@@ -3,17 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A verse with a refrain: its form keeps no chorus or pre-chorus, has at least three verses and a bridge before the
 //! last; and in a song that is a verse with a refrain, as most of the British Invasion's are, every verse states the
-//! refrain, the song's main idea, wherever its plan puts it, and ends home.
+//! refrain, which is the song's hook, wherever its structure puts it, and ends home.
 
 use llamatron_model::objects::song::constants::genres::{BRITISH_INVASION, ROCK};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::form::{refrain_form, section, FormSection};
 use llamatron_song_writing::genres::presets_of;
-use llamatron_song_writing::song_kind::SongKind;
+use llamatron_song_writing::song_type::SongType;
 
 use crate::lines::hook_lines;
 
@@ -58,7 +58,7 @@ fn refrain_charts() -> Vec<(i64, Chart)> {
     };
     SEEDS
         .map(|seed| (seed, Chart::write(&WizardChoices::new(british_invasion, seed))))
-        .filter(|(_, chart)| chart.kind == SongKind::VerseWithRefrain)
+        .filter(|(_, chart)| chart.song_type == SongType::VerseAndRefrain)
         .collect()
 }
 
@@ -79,17 +79,17 @@ fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
         assert_eq!(tune.part, SectionKind::Verse, "seed {seed}");
         assert!(chart.sections.iter().all(|each| each.part != SectionKind::Chorus), "seed {seed}");
         for verse in chart.sections.iter().filter(|each| each.part == SectionKind::Verse) {
-            assert_refrain_stated(&verse.tune, &chart.main_idea.notes, tune.plan);
+            assert_refrain_stated(&verse.tune, &chart.hook.notes, tune.structure);
         }
     }
 }
 
-/// Holds that a verse states the refrain's rhythm in every line its plan puts the refrain, and ends home.
-fn assert_refrain_stated(tune: &[TuneNote], refrain: &[TuneNote], plan: LinePlan) {
+/// Holds that a verse states the refrain's rhythm in every line its structure puts the refrain, and ends home.
+fn assert_refrain_stated(tune: &[TuneNote], refrain: &[TuneNote], structure: PhraseStructure) {
     let rhythm: Vec<(usize, usize)> =
         refrain.iter().map(|note| (note.start, note.length)).collect();
-    for line in hook_lines(plan) {
-        assert_eq!(rhythm_of_line(tune, line), rhythm, "{plan:?}, line {line}");
+    for line in hook_lines(structure) {
+        assert_eq!(rhythm_of_line(tune, line), rhythm, "{structure:?}, line {line}");
     }
-    assert_eq!(tune.last().map(|note| note.degree()), Some(HOME_DEGREE), "{plan:?}");
+    assert_eq!(tune.last().map(|note| note.degree()), Some(HOME_DEGREE), "{structure:?}");
 }

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song's key, chosen for the main idea's peak (WIZ-16.17, WIZ-28.13): the tune is written in degrees, and the
+//! The song's key, chosen for the hook's peak (WIZ-16.17, WIZ-28.13): the tune is written in degrees, and the
 //! key, with the octave the tune sits in, is then chosen among the subgenre's keys so that the peak lands in the
 //! singer's high window, a starting window of C5 to E5 in standard pitch names, to be corrected by listening. A key a
 //! person chose is never moved: only the tune's octave is.
@@ -35,7 +35,7 @@ impl KeyPlacement {
     }
 }
 
-/// What a key is chosen for: the subgenre's keys, the key a person chose if any, the main idea's peak as a scale
+/// What a key is chosen for: the subgenre's keys, the key a person chose if any, the hook's peak as a scale
 /// step, and the half steps of each degree of the scale the song is in.
 pub(crate) struct KeyChoiceInputs<'s> {
     pub(crate) subgenre: &'s Subgenre,

@@ -24,10 +24,10 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::ARRANGE_PLACE;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::set_session::SetSession;
-use llamatron_song_writing::choices::composition::CHORUS_PLAN;
+use llamatron_song_writing::choices::composition::CHORUS_STRUCTURE;
 use llamatron_song_writing::choices::member::PLAYS;
 use llamatron_song_writing::choices::{WizardChoices, KEY};
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::new_song::NewSong;
@@ -508,11 +508,11 @@ fn the_song_applied_after_changes_by_keys_and_clicks_is_the_one_written_from_the
         assert!(member.set(&PLAYS, Some(false)).is_ok());
 
         show_tab(&mut reader, labels::MSG_WIZARD_COMPOSITION_TAB);
-        let plan = reader.field_place(Some(&chorus), labels::MSG_WIZARD_LINE_PLAN_LABEL);
+        let plan = reader.field_place(Some(&chorus), labels::MSG_WIZARD_PHRASE_STRUCTURE_LABEL);
         assert!(reader.click_place(&plan, UiClickCount::Single));
-        assert!(reader.click_subwindow_row(labels::MSG_WIZARD_PLAN_TWO_PAIRS));
+        assert!(reader.click_subwindow_row(labels::MSG_WIZARD_STRUCTURE_AABB));
         let composition = choices.composition_mut();
-        assert!(composition.set(&CHORUS_PLAN, Some(LinePlan::TwoPairs)).is_ok());
+        assert!(composition.set(&CHORUS_STRUCTURE, Some(PhraseStructure::Aabb)).is_ok());
 
         assert_applies(reader, &set, &choices);
     }

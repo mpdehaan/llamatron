@@ -5,7 +5,7 @@
 //! weight (judgment): new pickups rising into its lines, the longest note of each line split in two, two short notes
 //! joined, the lead filling the breath at each line's end, or, where the wizard drew the form and the verse is whole
 //! statements of its tune, half its length. A verse that carries the song's main tune keeps its notes, since the hook's
-//! rhythm never changes. A person may pick a returning verse's first change and its second, or no second.
+//! rhythm never changes. A person may pick a returning verse's first variation and its second, or no second.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
@@ -20,75 +20,79 @@ use crate::chorus_methods::lines::LINE_TICKS;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::shares::{share, Weighted, WeightedChoices};
 
-/// A change a returning verse takes.
+/// A variation a returning verse takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VerseChange {
+pub enum VerseVariation {
     NewPickups,
-    SplitNote,
+    SplitNotes,
     JoinedNotes,
     Fills,
     HalfLength,
 }
 
-/// The changes a person picks among for a returning verse: every change but half its length, which a verse's bars
+/// The variations a person picks among for a returning verse: every variation but half length, which a verse's bars
 /// make.
-pub const PICKED_CHANGES: [VerseChange; 4] =
-    [VerseChange::NewPickups, VerseChange::SplitNote, VerseChange::JoinedNotes, VerseChange::Fills];
+pub const PICKED_VARIATIONS: [VerseVariation; 4] = [
+    VerseVariation::NewPickups,
+    VerseVariation::SplitNotes,
+    VerseVariation::JoinedNotes,
+    VerseVariation::Fills,
+];
 
-/// Every change, each by the name a person sees.
-impl ClosedSet for VerseChange {
-    const ALL: &'static [VerseChange] = &[
-        VerseChange::NewPickups,
-        VerseChange::SplitNote,
-        VerseChange::JoinedNotes,
-        VerseChange::Fills,
-        VerseChange::HalfLength,
+/// Every variation, each by the name a person sees.
+impl ClosedSet for VerseVariation {
+    const ALL: &'static [VerseVariation] = &[
+        VerseVariation::NewPickups,
+        VerseVariation::SplitNotes,
+        VerseVariation::JoinedNotes,
+        VerseVariation::Fills,
+        VerseVariation::HalfLength,
     ];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_CHANGE_PICKUPS,
-        labels::MSG_WIZARD_CHANGE_SPLIT,
-        labels::MSG_WIZARD_CHANGE_JOINED,
-        labels::MSG_WIZARD_CHANGE_FILLS,
-        labels::MSG_WIZARD_CHANGE_HALF,
+        labels::MSG_WIZARD_VARIATION_PICKUPS,
+        labels::MSG_WIZARD_VARIATION_SPLIT_NOTES,
+        labels::MSG_WIZARD_VARIATION_JOINED_NOTES,
+        labels::MSG_WIZARD_VARIATION_LEAD_FILLS,
+        labels::MSG_WIZARD_VARIATION_HALF_LENGTH,
     ];
 }
 
-/// A person's second change for a returning verse: another change, or none.
+/// A person's second variation for a returning verse: another variation, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SecondChange {
-    Also(VerseChange),
+pub(crate) enum SecondVariation {
+    Also(VerseVariation),
     Nothing,
 }
 
-/// The second changes a person picks among, none first, each by the name a person sees.
-impl ClosedSet for SecondChange {
-    const ALL: &'static [SecondChange] = &[
-        SecondChange::Nothing,
-        SecondChange::Also(VerseChange::NewPickups),
-        SecondChange::Also(VerseChange::SplitNote),
-        SecondChange::Also(VerseChange::JoinedNotes),
-        SecondChange::Also(VerseChange::Fills),
+/// The second variations a person picks among, none first, each by the name a person sees.
+impl ClosedSet for SecondVariation {
+    const ALL: &'static [SecondVariation] = &[
+        SecondVariation::Nothing,
+        SecondVariation::Also(VerseVariation::NewPickups),
+        SecondVariation::Also(VerseVariation::SplitNotes),
+        SecondVariation::Also(VerseVariation::JoinedNotes),
+        SecondVariation::Also(VerseVariation::Fills),
     ];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_CHANGE_NONE,
-        labels::MSG_WIZARD_CHANGE_PICKUPS,
-        labels::MSG_WIZARD_CHANGE_SPLIT,
-        labels::MSG_WIZARD_CHANGE_JOINED,
-        labels::MSG_WIZARD_CHANGE_FILLS,
+        labels::MSG_WIZARD_VARIATION_NONE,
+        labels::MSG_WIZARD_VARIATION_PICKUPS,
+        labels::MSG_WIZARD_VARIATION_SPLIT_NOTES,
+        labels::MSG_WIZARD_VARIATION_JOINED_NOTES,
+        labels::MSG_WIZARD_VARIATION_LEAD_FILLS,
     ];
 }
 
-/// How often each change is drawn (judgment).
-static CHANGE_SHARES: [Weighted<VerseChange>; 5] = [
-    share(VerseChange::NewPickups, 25.0),
-    share(VerseChange::SplitNote, 20.0),
-    share(VerseChange::JoinedNotes, 15.0),
-    share(VerseChange::Fills, 25.0),
-    share(VerseChange::HalfLength, 15.0),
+/// How often each variation is drawn (judgment).
+static VARIATION_SHARES: [Weighted<VerseVariation>; 5] = [
+    share(VerseVariation::NewPickups, 25.0),
+    share(VerseVariation::SplitNotes, 20.0),
+    share(VerseVariation::JoinedNotes, 15.0),
+    share(VerseVariation::Fills, 25.0),
+    share(VerseVariation::HalfLength, 15.0),
 ];
-const CHANGES: WeightedChoices<VerseChange> = WeightedChoices::new(&CHANGE_SHARES);
-/// The chance a returning verse takes a second change (judgment).
-const SECOND_CHANGE_CHANCE: f64 = 0.4;
+const VARIATIONS: WeightedChoices<VerseVariation> = WeightedChoices::new(&VARIATION_SHARES);
+/// The chance a returning verse takes a second variation (judgment).
+const SECOND_VARIATION_CHANCE: f64 = 0.4;
 /// The number of the first verse that returns, counted from 1.
 const SECOND_VERSE: i64 = 2;
 /// The bars of one statement of the verse's tune: a verse of whole statements may return at half its length.
@@ -111,16 +115,16 @@ pub(crate) enum VerseLength {
     Kept,
 }
 
-/// The changes each returning verse of a song takes, the second verse's first: as drawn, and as taken, a person's
+/// The variations each returning verse of a song takes, the second verse's first: as drawn, and as taken, a person's
 /// choices over the drawn ones.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct VerseReturns {
-    drawn: Vec<Vec<VerseChange>>,
-    changes: Vec<Vec<VerseChange>>,
+    drawn: Vec<Vec<VerseVariation>>,
+    variations: Vec<Vec<VerseVariation>>,
 }
 
 impl VerseReturns {
-    /// The changes of every verse after the first in a form, drawn.
+    /// The variations of every verse after the first in a form, drawn.
     pub(crate) fn drawn(
         form: &[ChosenSection],
         length: VerseLength,
@@ -129,20 +133,24 @@ impl VerseReturns {
         let mut generator = draws.from(DrawSource::VerseReturns);
         let verses: Vec<&ChosenSection> =
             form.iter().filter(|own| own.section().part == SectionKind::Verse).collect();
-        let drawn: Vec<Vec<VerseChange>> = verses
+        let drawn: Vec<Vec<VerseVariation>> = verses
             .iter()
             .skip(1)
             .map(|own| {
-                own.kept_or(drawn_changes(may_halve(length, own.section().bars), &mut generator))
+                own.kept_or(drawn_variations(may_halve(length, own.section().bars), &mut generator))
             })
             .collect();
-        let changes =
-            verses.iter().skip(1).zip(&drawn).map(|(own, drawn)| own.changes_over(drawn)).collect();
-        VerseReturns { drawn, changes }
+        let variations = verses
+            .iter()
+            .skip(1)
+            .zip(&drawn)
+            .map(|(own, drawn)| own.variations_over(drawn))
+            .collect();
+        VerseReturns { drawn, variations }
     }
 
-    /// The changes the wizard drew for a section: a verse's by its number, none for any other section.
-    pub(crate) fn drawn_of(&self, section: &Section) -> &[VerseChange] {
+    /// The variations the wizard drew for a section: a verse's by its number, none for any other section.
+    pub(crate) fn drawn_of(&self, section: &Section) -> &[VerseVariation] {
         if section.part == SectionKind::Verse {
             self.drawn_of_verse(section.number)
         } else {
@@ -150,16 +158,16 @@ impl VerseReturns {
         }
     }
 
-    /// The changes the wizard drew for a verse, by its number among the verses, counted from 1: none for the first.
-    pub(crate) fn drawn_of_verse(&self, number: i64) -> &[VerseChange] {
+    /// The variations the wizard drew for a verse, by its number among the verses, counted from 1: none for the first.
+    pub(crate) fn drawn_of_verse(&self, number: i64) -> &[VerseVariation] {
         let returns = usize::try_from(number - SECOND_VERSE).ok();
         returns.and_then(|place| self.drawn.get(place)).map_or(&[], Vec::as_slice)
     }
 
-    /// The changes a verse takes, by its number among the verses, counted from 1: none for the first.
-    pub(crate) fn of_verse(&self, number: i64) -> &[VerseChange] {
+    /// The variations a verse takes, by its number among the verses, counted from 1: none for the first.
+    pub(crate) fn of_verse(&self, number: i64) -> &[VerseVariation] {
         let returns = usize::try_from(number - SECOND_VERSE).ok();
-        returns.and_then(|place| self.changes.get(place)).map_or(&[], Vec::as_slice)
+        returns.and_then(|place| self.variations.get(place)).map_or(&[], Vec::as_slice)
     }
 
     /// A form with each verse that returns at half length halved.
@@ -175,7 +183,7 @@ impl VerseReturns {
 
     /// A verse's bars as it returns: half where it returns at half length.
     fn bars_of(&self, number: i64, bars: usize) -> usize {
-        if self.of_verse(number).contains(&VerseChange::HalfLength) {
+        if self.of_verse(number).contains(&VerseVariation::HalfLength) {
             bars / 2
         } else {
             bars
@@ -189,48 +197,49 @@ fn may_halve(length: VerseLength, bars: usize) -> bool {
     length == VerseLength::MayHalve && bars.is_multiple_of(VERSE_TUNE_BARS)
 }
 
-/// One change or two for a returning verse, half length only where the verse may be halved.
-fn drawn_changes(halves: bool, generator: &mut MersenneTwister) -> Vec<VerseChange> {
-    let allowed = |change: &VerseChange| halves || *change != VerseChange::HalfLength;
-    let first = *CHANGES.draw_among(allowed, generator).unwrap_or(&VerseChange::NewPickups);
-    let mut changes = vec![first];
-    if generator.random() < SECOND_CHANGE_CHANCE {
-        let other = |change: &VerseChange| allowed(change) && *change != first;
-        changes.extend(CHANGES.draw_among(other, generator).copied());
+/// One variation or two for a returning verse, half length only where the verse may be halved.
+fn drawn_variations(halves: bool, generator: &mut MersenneTwister) -> Vec<VerseVariation> {
+    let allowed = |variation: &VerseVariation| halves || *variation != VerseVariation::HalfLength;
+    let first = *VARIATIONS.draw_among(allowed, generator).unwrap_or(&VerseVariation::NewPickups);
+    let mut variations = vec![first];
+    if generator.random() < SECOND_VARIATION_CHANCE {
+        let other = |variation: &VerseVariation| allowed(variation) && *variation != first;
+        variations.extend(VARIATIONS.draw_among(other, generator).copied());
     }
-    changes
+    variations
 }
 
-/// A returning verse's notes with its changes of notes made. Where the verse keeps its length and the changes drawn
-/// find nothing to change in its notes, the first change of notes that does, so that it never returns the same: the
-/// lead's fills may find no breath to fill.
-pub(crate) fn changed_verse(notes: &[TuneNote], changes: &[VerseChange]) -> Vec<TuneNote> {
-    if changes.is_empty() {
+/// A returning verse's notes with its variations of notes made. Where the verse keeps its length and the variations
+/// drawn find nothing to change in its notes, the first variation of notes that does, so that it never returns the
+/// same: the lead's fills may find no breath to fill.
+pub(crate) fn varied_verse(notes: &[TuneNote], variations: &[VerseVariation]) -> Vec<TuneNote> {
+    if variations.is_empty() {
         return notes.to_vec();
     }
-    let changed = changes.iter().fold(notes.to_vec(), |changed, change| change.applied(&changed));
-    if changed != notes || changes.contains(&VerseChange::HalfLength) {
+    let changed =
+        variations.iter().fold(notes.to_vec(), |changed, variation| variation.applied(&changed));
+    if changed != notes || variations.contains(&VerseVariation::HalfLength) {
         return changed;
     }
-    NOTE_CHANGES
+    NOTE_VARIATIONS
         .iter()
-        .map(|change| change.applied(notes))
+        .map(|variation| variation.applied(notes))
         .find(|fallback| fallback != notes)
         .unwrap_or(changed)
 }
 
-/// The changes made to a verse's own notes, in the order a verse that finds nothing to change tries them.
-const NOTE_CHANGES: [VerseChange; 3] =
-    [VerseChange::NewPickups, VerseChange::SplitNote, VerseChange::JoinedNotes];
+/// The variations made to a verse's own notes, in the order a verse that finds nothing to change tries them.
+const NOTE_VARIATIONS: [VerseVariation; 3] =
+    [VerseVariation::NewPickups, VerseVariation::SplitNotes, VerseVariation::JoinedNotes];
 
-impl VerseChange {
-    /// A verse's notes with this change made, where it changes the notes.
+impl VerseVariation {
+    /// A verse's notes with this variation made, where it changes the notes.
     fn applied(self, notes: &[TuneNote]) -> Vec<TuneNote> {
         match self {
-            VerseChange::NewPickups => with_pickups(notes),
-            VerseChange::SplitNote => by_line(notes, split_longest),
-            VerseChange::JoinedNotes => by_line(notes, join_shortest),
-            VerseChange::Fills | VerseChange::HalfLength => notes.to_vec(),
+            VerseVariation::NewPickups => with_pickups(notes),
+            VerseVariation::SplitNotes => by_line(notes, split_longest),
+            VerseVariation::JoinedNotes => by_line(notes, join_shortest),
+            VerseVariation::Fills | VerseVariation::HalfLength => notes.to_vec(),
         }
     }
 }

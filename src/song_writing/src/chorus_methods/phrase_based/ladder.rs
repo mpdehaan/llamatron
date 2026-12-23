@@ -12,7 +12,7 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 
 use crate::chorus_methods::lines::TUNE_OCTAVE;
-use crate::chorus_methods::stock::figures::MelodicFigure;
+use crate::chorus_methods::phrase_based::figures::MelodicFigure;
 
 /// A scale's pentatonic: its degrees, a rung each from the home note, and each degree a long note avoids over a
 /// chord holding the tone a half step under it.

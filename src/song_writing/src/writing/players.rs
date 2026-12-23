@@ -7,7 +7,7 @@
 
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::band::{Hit, HitTone, Job, MemberStyle, Way};
+use crate::band::{Hit, HitTone, MemberStyle, PlayerRole, Way};
 use crate::grid::RhythmGrid;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::writing::figure::{StepFigure, StepSound, Stroke};
@@ -75,9 +75,12 @@ fn tone_sound(tone: HitTone, octave: i64) -> StepSound {
 pub(crate) fn last_chord(style: &MemberStyle, grid: RhythmGrid) -> StepFigure {
     let fullest = style.ways.iter().rev().flatten().next();
     let opening = fullest.and_then(|way| way.hits.first()).map(|hit| hit.tone);
-    let tone = match style.job {
-        Job::Bass => HitTone::Root,
-        Job::Chords | Job::Color | Job::Lead | Job::Voices => opening.unwrap_or(HitTone::Triad),
+    let tone = match style.role {
+        PlayerRole::Bass => HitTone::Root,
+        PlayerRole::Chords
+        | PlayerRole::Texture
+        | PlayerRole::LeadFills
+        | PlayerRole::BackingHarmony => opening.unwrap_or(HitTone::Triad),
     };
     let mut figure = StepFigure::silent(grid, 1);
     figure.steps[0] = Some(Stroke {

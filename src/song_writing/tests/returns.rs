@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A returning verse changes (WIZ-59.49): in songs of every subgenre, the second verse is never the first again, in its
+//! A returning verse varies (WIZ-59.49): in songs of every subgenre, the second verse is never the first again, in its
 //! notes, its length or the lead's fills; a verse at half length has half the first verse's bars; and the lead's fills
 //! sound only in the tune's breaths.
 

@@ -104,7 +104,7 @@ fn a_solo_is_busier_than_its_hook() {
         if chart.subgenre.solo == SoloStyle::Ballad {
             continue;
         }
-        let hook = &chart.main_idea.notes;
+        let hook = &chart.hook.notes;
         let hook_bars = hook.last().map_or(1, |note| note.end().div_ceil(TICKS_IN_A_BAR));
         let hook_rate = hook.len() as f64 / hook_bars.max(1) as f64;
         let middle = in_quarters(&solo, DEVELOPMENT, CLIMB);

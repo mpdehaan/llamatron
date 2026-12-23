@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A subgenre's band (WIZ-21): each melodic player's job, track, sound and kind of Musician, and its four states,
+//! A subgenre's band (WIZ-21): each melodic player's role, track, sound and kind of Musician, and its four states,
 //! light, medium, strong and full, each a different way of playing drawn from the style, never one figure played
 //! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
 //! (WIZ-21.3), and is out below the first.
@@ -11,24 +11,24 @@ use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_strings::labels;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
+    MSG_WIZARD_MAIN_STATE, MSG_WIZARD_PEAK_STATE, MSG_WIZARD_QUIET_STATE, MSG_WIZARD_STRONG_STATE,
 };
 
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 
-/// A player's states, from the lightest to the fullest.
+/// A player's states, from the quietest to the peak.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Intensity {
-    Light,
-    Medium,
+    Quiet,
+    Main,
     Strong,
-    Full,
+    Peak,
 }
 
 /// The states in order, each at its index in a player's ways and entries.
 pub const STATES: [Intensity; 4] =
-    [Intensity::Light, Intensity::Medium, Intensity::Strong, Intensity::Full];
+    [Intensity::Quiet, Intensity::Main, Intensity::Strong, Intensity::Peak];
 pub(crate) const STATE_COUNT: usize = STATES.len();
 
 impl Intensity {
@@ -40,37 +40,43 @@ impl Intensity {
     /// The state's word, in a pattern's name and on the wizard's Band tab.
     pub fn word(self) -> &'static str {
         match self {
-            Intensity::Light => MSG_WIZARD_LIGHT_STATE,
-            Intensity::Medium => MSG_WIZARD_MEDIUM_STATE,
+            Intensity::Quiet => MSG_WIZARD_QUIET_STATE,
+            Intensity::Main => MSG_WIZARD_MAIN_STATE,
             Intensity::Strong => MSG_WIZARD_STRONG_STATE,
-            Intensity::Full => MSG_WIZARD_FULL_STATE,
+            Intensity::Peak => MSG_WIZARD_PEAK_STATE,
         }
     }
 }
 
-/// A player's one job in the band (WIZ-21.1).
+/// A player's one role in the band (WIZ-21.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Job {
+pub enum PlayerRole {
     /// Plays the chords: a guitar, a piano.
     Chords,
-    /// A second chord part, or a color held under the band: an organ, a pad.
-    Color,
+    /// A second chord part, or a texture held under the band: an organ, a pad.
+    Texture,
     /// Answers the tune in its gaps and takes the solo.
-    Lead,
+    LeadFills,
     /// Backing voices in harmony.
-    Voices,
+    BackingHarmony,
     Bass,
 }
 
-/// Each job, by the name a person sees on the wizard's Band tab.
-impl ClosedSet for Job {
-    const ALL: &'static [Job] = &[Job::Chords, Job::Color, Job::Lead, Job::Voices, Job::Bass];
+/// Each role, by the name a person sees on the wizard's Band tab.
+impl ClosedSet for PlayerRole {
+    const ALL: &'static [PlayerRole] = &[
+        PlayerRole::Chords,
+        PlayerRole::Texture,
+        PlayerRole::LeadFills,
+        PlayerRole::BackingHarmony,
+        PlayerRole::Bass,
+    ];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_JOB_CHORDS,
-        labels::MSG_WIZARD_JOB_COLOR,
-        labels::MSG_WIZARD_JOB_LEAD,
-        labels::MSG_WIZARD_JOB_VOICES,
-        labels::MSG_WIZARD_JOB_BASS,
+        labels::MSG_WIZARD_PLAYER_ROLE_CHORDS,
+        labels::MSG_WIZARD_PLAYER_ROLE_TEXTURE,
+        labels::MSG_WIZARD_PLAYER_ROLE_LEAD_FILLS,
+        labels::MSG_WIZARD_PLAYER_ROLE_BACKING_HARMONY,
+        labels::MSG_WIZARD_PLAYER_ROLE_BASS,
     ];
 }
 
@@ -184,7 +190,7 @@ impl ClosedSet for MemberType {
 /// One melodic player of a subgenre's band.
 #[derive(Debug)]
 pub struct MemberStyle {
-    pub job: Job,
+    pub role: PlayerRole,
     /// The player's track's name, a text of the strings crate.
     pub track: &'static str,
     /// The General MIDI sound, counted from 1.
@@ -194,7 +200,7 @@ pub struct MemberStyle {
     pub(crate) player_type: MemberType,
     /// The octave the ways are written in, as llamatron counts octaves.
     pub(crate) octave: i64,
-    /// The way of each state, light to full; None where the state plays nothing.
+    /// The way of each state, quiet to peak; None where the state plays nothing.
     pub(crate) ways: [Option<&'static Way>; STATE_COUNT],
     /// The Energy, 1 to 10, at which the player enters each state.
     pub enters: [i64; STATE_COUNT],

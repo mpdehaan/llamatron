@@ -41,7 +41,7 @@ const BEAT_FOUR: usize = 3;
 const BEATS_IN_A_BAR: usize = 4;
 const PICKUP_STEPS: usize = 2;
 const PHRASE_BARS: usize = 4;
-const LAYERED_INTRO_BARS: usize = 4;
+const STAGGERED_ENTRY_BARS: usize = 4;
 
 #[expect(clippy::expect_used, reason = "a helper of the tests: its failure is the test's report")]
 fn arena_rock() -> &'static Subgenre {
@@ -326,7 +326,7 @@ fn a_bridge_plays_half_time_the_snare_on_beat_three_alone() {
 #[test]
 fn an_intro_adds_the_riding_cymbal_then_the_kick_then_the_rest() {
     for (song, place) in first_scenes_of(SectionKind::Intro) {
-        if song.chart.sections[place].bars() < LAYERED_INTRO_BARS {
+        if song.chart.sections[place].bars() < STAGGERED_ENTRY_BARS {
             continue;
         }
         let name = song.chart.subgenre.name;

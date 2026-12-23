@@ -11,7 +11,7 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::{held_to_next, TuneNote, TICKS_IN_AN_EIGHTH};
 
-use crate::band::{Hit, HitTone, Job};
+use crate::band::{Hit, HitTone, PlayerRole};
 use crate::chart::SectionKind;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::touch::Touch;
@@ -36,7 +36,7 @@ pub enum RiffKind {
 /// A style's riff: the player who carries it, and its kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RiffStyle {
-    pub job: Job,
+    pub role: PlayerRole,
     pub kind: RiffKind,
 }
 

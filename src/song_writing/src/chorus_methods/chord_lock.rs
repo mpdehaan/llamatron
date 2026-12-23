@@ -4,7 +4,7 @@
 //! A chorus locks onto its chords (WIZ-59.61; Temperley, "The Melodic-Harmonic 'Divorce' in Rock": the verse floats,
 //! the chorus locks back on): each long note of a chorus line, a beat or longer, is a tone of the chord under it. The
 //! line is chosen so as it is written, among the operations its role offers or by drawing it again, and is never
-//! nudged afterward. A line's last note is left to its ending, which its plan sets.
+//! nudged afterward. A line's last note is left to its ending, which its structure sets.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
@@ -17,7 +17,7 @@ const LONG_NOTE: usize = eighths(2);
 /// How many times a new line is drawn at most to find one whose long notes lie on its chords.
 const MOST_DRAWS: usize = 16;
 
-/// Whether a plan's lines lock onto their chords or float over them.
+/// Whether a structure's lines lock onto their chords or float over them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChordLock {
     Locked,
@@ -37,7 +37,7 @@ pub fn long_notes_off_chords(line: &[TuneNote], chords: &[Numeral]) -> usize {
 }
 
 impl ChordLock {
-    /// A new line, where its plan locks onto the chords the best of a few draws by how many of its long notes miss
+    /// A new line, where its structure locks onto the chords the best of a few draws by how many of its long notes miss
     /// (fewest first, the earliest among equals), stopping at one that misses none; the first draw where it floats.
     pub fn drawn(
         self,

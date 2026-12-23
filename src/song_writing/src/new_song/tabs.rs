@@ -101,7 +101,7 @@ fn band_columns(chart: &Chart, rows_of: PartRows<'_>) -> Vec<PageColumn> {
 /// The name of a node of the chain the song's tunes are written in.
 fn node_name(node: TuneNode) -> &'static str {
     match node {
-        TuneNode::MainIdea => labels::MSG_WIZARD_MAIN_IDEA_NODE,
+        TuneNode::Hook => labels::MSG_WIZARD_HOOK_NODE,
         TuneNode::Chorus => labels::MSG_WIZARD_CHORUS_NODE,
         TuneNode::Verse => labels::MSG_WIZARD_VERSE_NODE,
         TuneNode::PreChorus => labels::MSG_WIZARD_PRE_CHORUS_NODE,

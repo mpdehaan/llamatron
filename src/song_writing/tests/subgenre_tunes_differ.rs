@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tunes of every subgenre differ where their kinds of song and their weights say they should (WIZ-59.57): over a
-//! run of songs, each subgenre's tunes are measured (the kinds of song drawn, the main tune's plans and bars, the
+//! The tunes of every subgenre differ where their types of song and their weights say they should (WIZ-59.57): over a
+//! run of songs, each subgenre's tunes are measured (the types of song drawn, the main tune's structures and bars, the
 //! chorus's notes a bar and span, and how far the verse sits under the chorus), and any two subgenres whose settings
 //! for the tune differ measure differently.
 
@@ -11,12 +11,12 @@ use std::collections::BTreeSet;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::WizardChoices;
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::chorus_methods::twelve_bar::TwelveBarForm;
-use llamatron_song_writing::chorus_methods::ChorusWriter;
+use llamatron_song_writing::chorus_methods::MelodyMethod;
 use llamatron_song_writing::contrast::ContrastStrengths;
 use llamatron_song_writing::genres::SUBGENRES;
-use llamatron_song_writing::song_kind::SongKind;
+use llamatron_song_writing::song_type::SongType;
 use llamatron_song_writing::subgenre::Subgenre;
 
 const SEEDS: std::ops::Range<i64> = 1..17;
@@ -26,8 +26,8 @@ const TENTHS: f64 = 10.0;
 /// What a subgenre's run of songs measures.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct SubgenreMetrics {
-    kinds: BTreeSet<SongKind>,
-    plans: BTreeSet<LinePlan>,
+    song_types: BTreeSet<SongType>,
+    structures: BTreeSet<PhraseStructure>,
     bars: BTreeSet<usize>,
     notes_a_bar: i64,
     span: i64,
@@ -62,8 +62,8 @@ fn measures_of(subgenre: &'static Subgenre) -> SubgenreMetrics {
     let spans: Vec<f64> = tunes.iter().map(|tune| span_of(&tune.notes) as f64).collect();
     let unders: Vec<f64> = charts.iter().filter_map(verse_under).collect();
     SubgenreMetrics {
-        kinds: charts.iter().map(|chart| chart.kind).collect(),
-        plans: tunes.iter().map(|tune| tune.plan).collect(),
+        song_types: charts.iter().map(|chart| chart.song_type).collect(),
+        structures: tunes.iter().map(|tune| tune.structure).collect(),
         bars: tunes.iter().map(|tune| tune.bars).collect(),
         notes_a_bar: mean_in_tenths(&notes_a_bar),
         span: mean_in_tenths(&spans),
@@ -71,22 +71,22 @@ fn measures_of(subgenre: &'static Subgenre) -> SubgenreMetrics {
     }
 }
 
-/// What a subgenre sets that shapes its tunes: its kinds of song, its writer, its plans, its twelve-bar forms and its
-/// contrast.
+/// What a subgenre sets that shapes its tunes: its types of song, its melody method, its phrase structures, its
+/// twelve-bar forms and its contrast.
 #[derive(PartialEq)]
 struct TuneSettings {
-    kinds: Vec<SongKind>,
-    writer: ChorusWriter,
-    plans: Vec<LinePlan>,
+    song_types: Vec<SongType>,
+    writer: MelodyMethod,
+    structures: Vec<PhraseStructure>,
     forms: Vec<TwelveBarForm>,
     contrast: ContrastStrengths,
 }
 
 fn tune_settings(subgenre: &Subgenre) -> TuneSettings {
     TuneSettings {
-        kinds: subgenre.kinds.entries().iter().map(|share| share.value).collect(),
-        writer: subgenre.chorus_writer,
-        plans: subgenre.chorus_plans.entries().iter().map(|share| share.value).collect(),
+        song_types: subgenre.song_types.entries().iter().map(|share| share.value).collect(),
+        writer: subgenre.melody_method,
+        structures: subgenre.chorus_structures.entries().iter().map(|share| share.value).collect(),
         forms: subgenre.twelve_bar_forms.entries().iter().map(|share| share.value).collect(),
         contrast: subgenre.contrast,
     }

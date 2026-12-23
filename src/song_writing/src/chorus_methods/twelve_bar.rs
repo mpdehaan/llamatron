@@ -43,7 +43,7 @@ pub struct TwelveBarInputs<'a> {
     pub form: TwelveBarForm,
 }
 
-/// A twelve-bar's tune, its hook (the line the song's main idea is), and the answering instrument's answers in the
+/// A twelve-bar's tune, its hook (the line that is the song's), and the answering instrument's answers in the
 /// room the tune leaves.
 pub struct TwelveBarTune {
     pub notes: Vec<TuneNote>,
@@ -57,7 +57,7 @@ pub fn twelve_bar_tune(
     generator: &mut MersenneTwister,
 ) -> TwelveBarTune {
     let mut line = request.writer.hook(bars_from(request.chords, 0), generator);
-    end(&mut line, Ending::Open);
+    end(&mut line, Ending::Unresolved);
     match request.form {
         TwelveBarForm::SungLines => sung_lines(request, &line, generator),
         TwelveBarForm::RiffChorus => riff_chorus(request, &line, generator),
@@ -97,7 +97,7 @@ fn riff_chorus(
     }
     for statement in 0..STATEMENTS_IN_A_LINE {
         let bar = BARS_IN_A_LINE + statement * RIFF_BARS;
-        let remade = LineRemake { line: &riff, bar, operation: LineOperation::Sequence };
+        let remade = LineRemake { line: &riff, bar, operation: LineOperation::Transposed };
         let fitted = made(request, &remade, generator);
         notes.extend(moved(&fitted, bar * TICKS_IN_A_BAR, 0));
     }
@@ -129,7 +129,7 @@ fn stop_time(
 }
 
 /// The answering instrument's answer in each line's last two bars: the writer's answer to the line over those bars'
-/// chords, ending open so that it leads on, the last one round to the next chorus.
+/// chords, ending unresolved so that it leads on, the last one round to the next chorus.
 fn answers(
     request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
@@ -139,7 +139,7 @@ fn answers(
     for place in 0..LINES_OF_A_TWELVE_BAR {
         let bar = place * BARS_IN_A_LINE + ANSWER_FROM_BAR;
         let mut answer = request.writer.answer(line, bars_from(request.chords, bar), generator);
-        end(&mut answer, Ending::Open);
+        end(&mut answer, Ending::Unresolved);
         notes.extend(moved(&answer, bar * TICKS_IN_A_BAR, 0));
     }
     notes
@@ -159,7 +159,7 @@ fn staying(
     bar: usize,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let remade = LineRemake { line, bar, operation: LineOperation::StayPut };
+    let remade = LineRemake { line, bar, operation: LineOperation::SameNotes };
     made(request, &remade, generator)
 }
 
@@ -185,7 +185,7 @@ fn closing_line(
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
     let mut closing = request.writer.answer(line, bars_from(request.chords, bar), generator);
-    end(&mut closing, Ending::Closed);
+    end(&mut closing, Ending::Resolved);
     closing
 }
 

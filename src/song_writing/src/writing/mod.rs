@@ -55,19 +55,19 @@ use llamatron_strings::song_wizard::{
 use llamatron_strings::text::fill;
 use llamatron_synthesis::constants::spec::{self, DRIVE_EFFECT, ROTARY};
 
-use crate::band::{BarRouting, Intensity, Job, MemberStyle};
+use crate::band::{BarRouting, Intensity, MemberStyle, PlayerRole};
 use crate::band_choices::BandMember;
 use crate::chart::{Chart, Fade, Section, SectionKind};
 use crate::drums::DrumTrack;
 use crate::grid::RhythmGrid;
 use crate::last_chorus::{fitted_to_lead, last_chorus_place, Pitches};
 use crate::riff::Riff;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
 use crate::writing::figure::StepFigure;
 use crate::writing::fills::{
-    fill_bar, ChorusForm, Fill, LastChorusLeadIn, LoudnessChange, PlayedFill, SectionEntry,
-    SectionJoin,
+    fill_bar, ChorusForm, Fill, LastChorusLeadIn, LoudnessChange, PlayedFill, SectionJoin,
+    SectionTransition,
 };
 use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
@@ -507,7 +507,7 @@ impl SongWriter<'_> {
     /// other member, or where the section gives the lead no line.
     fn own_line_of(&self, place: usize, section: &Section) -> Option<Vec<TuneNote>> {
         let member = &self.chart.band[place];
-        if member.style.job != Job::Lead {
+        if member.style.role != PlayerRole::LeadFills {
             return None;
         }
         let frame = self.chart.frame;
@@ -624,7 +624,7 @@ impl SongWriter<'_> {
         if self.drum_tracks.contains(&DrumTrack::Snare) {
             self.put_own_figure(spot, DrumTrack::Snare, &last_snare(grid))?;
         }
-        let full = self.chart.subgenre.drums.bar_in(Intensity::Full);
+        let full = self.chart.subgenre.drums.bar_in(Intensity::Peak);
         let kick = groove_on(full, DrumTrack::Kick, grid);
         let first_only =
             StepFigure::of_steps(grid, |place| kick.steps[place].filter(|_| place == 0));
@@ -799,7 +799,7 @@ fn member_plan(
         let line = SectionLine::of(line, section);
         return Some(own_line_plan(style, &line, spot, grid));
     }
-    let state = style.state_at(section.energy).unwrap_or(Intensity::Light);
+    let state = style.state_at(section.energy).unwrap_or(Intensity::Quiet);
     Some(ClipPlan {
         track: style.track,
         kind: TrackType::Normal,
@@ -886,7 +886,7 @@ fn instrument_of(member: &BandMember) -> Result<Instrument, ValueError> {
     if member.style.musician.plays_organ() {
         return Instrument::general_midi_through(sound, ROTARY, &[]);
     }
-    if ELECTRIC_GUITARS.contains(&sound) && member.style.job != Job::Bass {
+    if ELECTRIC_GUITARS.contains(&sound) && member.style.role != PlayerRole::Bass {
         let mild = [(spec::AMOUNT, Data::whole(MILD_DRIVE))];
         return Instrument::general_midi_through(sound, DRIVE_EFFECT, &mild);
     }
@@ -927,9 +927,9 @@ fn loudness_between(before: &Section, after: &Section) -> LoudnessChange {
 fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
     let style = chart.frame.drummer.fills;
     let join = join_after(chart, place)?;
-    let chosen = chart.sections.get(place + 1).and_then(|next| next.enters);
+    let chosen = chart.sections.get(place + 1).and_then(|next| next.transition);
     let size = match chosen {
-        Some(entry) => style.sized(entry.fill_size()?),
+        Some(transition) => style.sized(transition.fill_size()?),
         None => style.sized(join.fill_size()?),
     };
     let fill = if join.is_a_turnaround() && chosen.is_none() {
@@ -942,10 +942,10 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
 
 /// How the band enters the section at a place where a person chooses nothing: by the fill the join into it asks for.
 /// None for the song's first section, which nothing joins.
-pub(crate) fn subgenre_entry(chart: &Chart, place: usize) -> Option<SectionEntry> {
+pub(crate) fn subgenre_transition(chart: &Chart, place: usize) -> Option<SectionTransition> {
     let before = place.checked_sub(1)?;
     let join = join_after(chart, before)?;
-    Some(SectionEntry::of_fill(join.fill_size()))
+    Some(SectionTransition::of_fill(join.fill_size()))
 }
 
 /// A scene's loudness, as a percentage of its clips', at full and where a fade starts or ends (judgment).
@@ -984,8 +984,8 @@ fn drum_bars_of(
 
 /// Whether the band enters the section after a place on a build.
 fn builds_into_next(chart: &Chart, place: usize) -> bool {
-    let next = chart.sections.get(place + 1).and_then(|next| next.enters);
-    next == Some(SectionEntry::Build)
+    let next = chart.sections.get(place + 1).and_then(|next| next.transition);
+    next == Some(SectionTransition::Build)
 }
 
 /// The join at a section's end, where another section follows.
@@ -1003,7 +1003,7 @@ fn join_after(chart: &Chart, place: usize) -> Option<SectionJoin> {
         to: next.part,
         loudness: loudness_between(section, next),
         arrival,
-        choruses: if chart.kind == SongKind::TwelveBar {
+        choruses: if chart.song_type == SongType::TwelveBar {
             ChorusForm::TwelveBar
         } else {
             ChorusForm::Other

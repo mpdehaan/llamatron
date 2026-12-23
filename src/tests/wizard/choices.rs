@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A person's choices reach the song: any seven-note scale chosen for any subgenre is the song's, a person's own form is the song's scenes, a player left
-//! out has no clip anywhere, a Musician setting a person sets comes over the player's type, the arc shapes each
-//! section's Energy, and a higher Contrast widens the steps between sections.
+//! A person's choices reach the song: any seven-note scale chosen for any subgenre is the song's, a person's own form
+//! is the song's scenes, a player left out has no clip anywhere, a Musician setting a person sets comes over the
+//! player's type, the energy curve shapes each section's Energy, and a higher Contrast widens the steps between
+//! sections.
 
 use std::thread::{spawn, JoinHandle};
 
@@ -21,8 +22,8 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_playback::testing::rendered_song;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::ChosenSection;
-use llamatron_song_writing::choices::{member, WizardChoices, ARC, CONTRAST, SCALE};
-use llamatron_song_writing::energy::Arc;
+use llamatron_song_writing::choices::{member, WizardChoices, CONTRAST, ENERGY_CURVE, SCALE};
+use llamatron_song_writing::energy::EnergyCurve;
 use llamatron_song_writing::form::section;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::make_song;
@@ -137,9 +138,9 @@ fn a_musician_setting_a_person_sets_comes_over_the_players_type() {
 fn the_arc_shapes_each_sections_energy() {
     for seed in SEEDS {
         let mut level = choices_of(seed);
-        assert!(level.set(&ARC, Some(Arc::Level)).is_ok());
+        assert!(level.set(&ENERGY_CURVE, Some(EnergyCurve::Steady)).is_ok());
         let mut loud_choruses = choices_of(seed);
-        assert!(loud_choruses.set(&ARC, Some(Arc::LoudChoruses)).is_ok());
+        assert!(loud_choruses.set(&ENERGY_CURVE, Some(EnergyCurve::HighEnergyChoruses)).is_ok());
         let level_chart = Chart::write(&level);
         let loud_chart = Chart::write(&loud_choruses);
         assert!(spread(&loud_chart) > spread(&level_chart), "seed {seed}");

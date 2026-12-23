@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Each section's tune, written from the main idea in lines of two bars (WIZ-28.7 to WIZ-28.10). The chorus is framed
+//! Each section's tune, written from the hook in lines of two bars (WIZ-28.7 to WIZ-28.10). The chorus is framed
 //! by the hook: the hook opens it and returns, an answer follows each statement, a step lower and settled on its own
 //! chords, and the last line lands home. The intro states the hook. The verse recites lower than the hook's peak, in a
 //! rhythm of its own, mostly by step, each line ending with a breath. The ending holds the home note.
@@ -13,10 +13,10 @@ use llamatron_music_theory::tune::{eighths, step_of, TuneNote};
 use crate::chart::SectionKind;
 use crate::chorus_tune::ChorusTune;
 use crate::draws::{DrawSource, SeededPicks};
-use crate::main_idea::shape::nearest_tone;
-use crate::main_idea::MainIdea;
+use crate::hook::shape::nearest_tone;
+use crate::hook::Hook;
 use crate::pre_chorus_tune::PreChorusTune;
-use crate::returns::{changed_verse, fills_of, VerseChange, VerseReturns};
+use crate::returns::{fills_of, varied_verse, VerseReturns, VerseVariation};
 use crate::solo::{written_solo, SoloInputs};
 use crate::song_tunes::SongTunes;
 use crate::subgenre::TICKS_IN_A_BAR;
@@ -40,21 +40,21 @@ const VERSE_MOVES: [i64; 5] = [-1, 0, 0, 1, -1];
 /// The ticks of the half bar whose start is a strong beat.
 const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 
-/// What every section's tune is written from: the main idea, and the song's draws.
+/// What every section's tune is written from: the hook, and the song's draws.
 pub(crate) struct SectionTuneInputs<'c> {
-    pub(crate) main_idea: &'c MainIdea,
+    pub(crate) hook: &'c Hook,
     pub(crate) draws: &'c SeededPicks,
-    /// The song's one chorus tune, where its kind has a chorus of its own.
+    /// The song's one chorus tune, where its type has a chorus of its own.
     pub(crate) chorus: Option<&'c ChorusTune>,
     /// The song's verse tune, written against its chorus, where it has one.
     pub(crate) verse: Option<&'c VerseTune>,
     /// The song's pre-chorus tune, written from its verse and chorus, where it has one.
     pub(crate) pre_chorus: Option<&'c PreChorusTune>,
-    /// How each section's lines are written beyond its tune: the returning verses' changes and the solo's setting.
+    /// How each section's lines are written beyond its tune: the returning verses' variations and the solo's setting.
     pub(crate) plan: &'c SectionPlan,
 }
 
-/// How a song's sections are written beyond their tunes: the changes each returning verse takes, and how the lead
+/// How a song's sections are written beyond their tunes: the variations each returning verse takes, and how the lead
 /// solos.
 pub(crate) struct SectionPlan {
     pub(crate) returns: VerseReturns,
@@ -62,15 +62,15 @@ pub(crate) struct SectionPlan {
 }
 
 impl<'c> SectionTuneInputs<'c> {
-    /// The context of a song's main idea, draws and tunes.
+    /// The context of a song's hook, draws and tunes.
     pub(crate) fn new(
-        main_idea: &'c MainIdea,
+        hook: &'c Hook,
         draws: &'c SeededPicks,
         tunes: &'c SongTunes,
         plan: &'c SectionPlan,
     ) -> SectionTuneInputs<'c> {
         SectionTuneInputs {
-            main_idea,
+            hook,
             draws,
             chorus: tunes.chorus.as_ref(),
             verse: tunes.verse.as_ref(),
@@ -93,7 +93,7 @@ pub(crate) fn tune_of(
     chords: &[Numeral],
     context: &SectionTuneInputs<'_>,
 ) -> Vec<TuneNote> {
-    let idea = context.main_idea;
+    let idea = context.hook;
     match part {
         SectionKind::Intro => repeated_hook(chords.len(), idea),
         SectionKind::Chorus => {
@@ -123,7 +123,7 @@ fn verse_tune_over(
         .verse
         .and_then(|verse| verse.over_bars(chords.len()))
         .unwrap_or_else(|| reciting_tune(chords, context, DrawSource::VerseTune, VERSE_UNDER_PEAK));
-    changed_verse(&tune, context.plan.returns.of_verse(number))
+    varied_verse(&tune, context.plan.returns.of_verse(number))
 }
 
 /// The lead's fills in a verse that returns with them, in the breaths of its tune; empty in any other section.
@@ -133,7 +133,7 @@ pub(crate) fn verse_fills(
     tune: &[TuneNote],
     context: &SectionTuneInputs<'_>,
 ) -> Vec<TuneNote> {
-    let fills = context.plan.returns.of_verse(number).contains(&VerseChange::Fills);
+    let fills = context.plan.returns.of_verse(number).contains(&VerseVariation::Fills);
     if part != SectionKind::Verse || !fills {
         return Vec::new();
     }
@@ -164,23 +164,23 @@ fn reciting_tune(
     source: DrawSource,
     under_peak: i64,
 ) -> Vec<TuneNote> {
-    let ceiling = peak_of(context.main_idea) - under_peak;
+    let ceiling = peak_of(context.hook) - under_peak;
     reciting_line(chords, ceiling, &mut context.draws.from(source))
 }
 
 /// The solo the lead plays over a section's chords, from the song's hook (235 A), as the song's plan says it solos.
 pub(crate) fn solo_line(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
     let mut generator = context.draws.from(DrawSource::SoloLine);
-    written_solo(chords, &context.main_idea.notes, context.plan.solo, &mut generator)
+    written_solo(chords, &context.hook.notes, context.plan.solo, &mut generator)
 }
 
 /// The hook stated in every line.
-fn repeated_hook(bars: usize, idea: &MainIdea) -> Vec<TuneNote> {
+fn repeated_hook(bars: usize, idea: &Hook) -> Vec<TuneNote> {
     (0..bars / LINE_BARS).flat_map(|line| moved(&idea.notes, line, 0)).collect()
 }
 
 /// The chorus: the hook in the odd lines, its answer in the even ones, the last landing home.
-fn chorus_tune(chords: &[Numeral], idea: &MainIdea) -> Vec<TuneNote> {
+fn chorus_tune(chords: &[Numeral], idea: &Hook) -> Vec<TuneNote> {
     let lines = chords.len() / LINE_BARS;
     let mut notes = Vec::new();
     for line in 0..lines {
@@ -218,7 +218,7 @@ fn reciting_line(
 }
 
 /// The hook's highest step, or the singer's middle home note where the hook has none.
-fn peak_of(idea: &MainIdea) -> i64 {
+fn peak_of(idea: &Hook) -> i64 {
     let middle = step_of(HOME_DEGREE, MIDDLE_OCTAVE);
     idea.notes.iter().map(|note| note.step).max().unwrap_or(middle)
 }
@@ -244,7 +244,7 @@ fn verse_line(
 }
 
 /// The ending: the home note nearest the hook's last note, held through the first bar.
-fn held_home(idea: &MainIdea) -> Vec<TuneNote> {
+fn held_home(idea: &Hook) -> Vec<TuneNote> {
     let middle = step_of(HOME_DEGREE, MIDDLE_OCTAVE);
     let last = idea.notes.last().map_or(middle, |note| note.step);
     let step = nearest_tone(last, &[HOME_DEGREE]);

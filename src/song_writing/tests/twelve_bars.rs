@@ -9,9 +9,9 @@
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, I, IV, V};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chorus_methods::expectation::ExpectationWriter;
 use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;
-use llamatron_song_writing::chorus_methods::stock::StockWriter;
+use llamatron_song_writing::chorus_methods::note_by_note::NoteByNoteWriter;
+use llamatron_song_writing::chorus_methods::phrase_based::PhraseBasedWriter;
 use llamatron_song_writing::chorus_methods::twelve_bar::{
     twelve_bar_tune, TwelveBarForm, TwelveBarInputs, TwelveBarTune, TWELVE_BARS,
 };
@@ -34,8 +34,8 @@ fn tune_of(writer: &dyn Writer, form: TwelveBarForm, seed: i128) -> TwelveBarTun
 
 fn writers(seed: i128) -> Vec<Box<dyn Writer>> {
     let scale = KeyScale::Minor;
-    let drawn = ExpectationWriter::drawn(scale, &mut MersenneTwister::new(Seed::Whole(seed)));
-    vec![Box::new(StockWriter::on(scale)), Box::new(drawn)]
+    let drawn = NoteByNoteWriter::drawn(scale, &mut MersenneTwister::new(Seed::Whole(seed)));
+    vec![Box::new(PhraseBasedWriter::on(scale)), Box::new(drawn)]
 }
 
 fn notes_in_bar(notes: &[TuneNote], bar: usize) -> Vec<TuneNote> {

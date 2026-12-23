@@ -151,10 +151,10 @@ fn choose_last(reader: &mut UiDescriptionReader, label: &str) {
     assert_ne!(value(reader, label), before, "another {label} is chosen");
 }
 
-/// Another Arc than the one shown, chosen on the Form tab.
-fn choose_arc(reader: &mut UiDescriptionReader) {
+/// Another Energy curve than the one shown, chosen on the Form tab.
+fn choose_curve(reader: &mut UiDescriptionReader) {
     show_tab(reader, labels::MSG_WIZARD_FORM_TAB);
-    choose_last(reader, labels::MSG_WIZARD_ARC_LABEL);
+    choose_last(reader, labels::MSG_WIZARD_ENERGY_CURVE_LABEL);
 }
 
 /// Contrast, a gauge of the Form tab, dragged through places along it.
@@ -163,26 +163,26 @@ fn drag_contrast(reader: &mut UiDescriptionReader, places: &[f64]) {
     assert!(reader.drag(labels::MSG_WIZARD_CONTRAST_LABEL, places));
 }
 
-/// Tempo raised, then an Arc chosen on another tab: each Ctrl+Z puts the last back and each redo brings it again, on the
-/// tab the field stands on, the cursor on it and the status naming it.
+/// Tempo raised, then an Energy curve chosen on another tab: each Ctrl+Z puts the last back and each redo brings it
+/// again, on the tab the field stands on, the cursor on it and the status naming it.
 #[test]
 fn undo_puts_the_wizards_last_choice_back_and_redo_brings_it_again() {
     let mut reader = wizard();
-    let (tempo, arc) = (labels::MSG_TEMPO_LABEL, labels::MSG_WIZARD_ARC_LABEL);
+    let (tempo, curve) = (labels::MSG_TEMPO_LABEL, labels::MSG_WIZARD_ENERGY_CURVE_LABEL);
     let behind = UiSetBehind::of(&reader);
     let first_tempo = value(&reader, tempo);
     raise_tempo(&mut reader);
     let raised = value(&reader, tempo);
     show_tab(&mut reader, labels::MSG_WIZARD_FORM_TAB);
-    let first_arc = value(&reader, arc);
-    choose_arc(&mut reader);
-    let other_arc = value(&reader, arc);
+    let first_curve = value(&reader, curve);
+    choose_curve(&mut reader);
+    let other_curve = value(&reader, curve);
 
     let steps = [
-        (UNDO_KEY, messages::MSG_UNDONE, arc, &first_arc),
+        (UNDO_KEY, messages::MSG_UNDONE, curve, &first_curve),
         (UNDO_KEY, messages::MSG_UNDONE, tempo, &first_tempo),
         (REDO_KEY, messages::MSG_RESTORED, tempo, &raised),
-        (REDO_KEY_ON_MAC, messages::MSG_RESTORED, arc, &other_arc),
+        (REDO_KEY_ON_MAC, messages::MSG_RESTORED, curve, &other_curve),
     ];
     for (key, message, label, shown) in steps {
         reader.press(key);
@@ -254,7 +254,7 @@ fn every_way_a_choice_changes_is_one_step_of_it() {
     for (way, change) in CHOOSINGS {
         let mut reader = wizard();
         raise_tempo(&mut reader);
-        choose_arc(&mut reader);
+        choose_curve(&mut reader);
         show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
         let (behind, before) = (UiSetBehind::of(&reader), every_field(&mut reader));
         change(&mut reader);
@@ -385,7 +385,7 @@ fn the_wizards_steps_are_gone_once_it_is_applied_or_left() {
     let mut reader = wizard();
     let before = setlist(&reader);
     raise_tempo(&mut reader);
-    choose_arc(&mut reader);
+    choose_curve(&mut reader);
     apply(&mut reader);
     let applied = setlist(&reader);
     assert_ne!(applied, before);
@@ -411,7 +411,7 @@ fn the_wizards_steps_are_gone_once_it_is_applied_or_left() {
 fn a_page_over_the_wizard_undoes_the_set_and_leaves_the_wizards_steps() {
     let mut reader = wizard();
     raise_tempo(&mut reader);
-    choose_arc(&mut reader);
+    choose_curve(&mut reader);
     reader.press(UNDO_KEY);
     let (before, fields, offers) = (setlist(&reader), every_field(&mut reader), offered(&reader));
     assert_eq!(offers, BOTH_STEPS);
@@ -426,7 +426,7 @@ fn a_page_over_the_wizard_undoes_the_set_and_leaves_the_wizards_steps() {
     assert_eq!(every_field(&mut reader), fields);
     assert_eq!(offered(&reader), offers);
     reader.press(REDO_KEY);
-    assert_ne!(every_field(&mut reader), fields, "its own redo brings the Arc again");
+    assert_ne!(every_field(&mut reader), fields, "its own redo brings the Energy curve again");
     assert_eq!(setlist(&reader), before);
 }
 

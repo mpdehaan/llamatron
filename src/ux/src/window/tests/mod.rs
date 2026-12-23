@@ -59,6 +59,7 @@ mod track_halves;
 mod typed_texts;
 mod typed_texts_exported;
 mod undoing_choices;
+mod wizard_words;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;

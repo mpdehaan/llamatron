@@ -17,7 +17,7 @@ pub enum InheritedFrom {
     Song,
     Set,
     Subgenre,
-    Arc,
+    EnergyCurve,
     Energy,
     Type,
 }
@@ -31,7 +31,7 @@ impl InheritedFrom {
     /// The template a value from here is shown by, such as A Minor (from scene).
     pub fn template(self) -> &'static str {
         match self {
-            InheritedFrom::Arc => marks::MSG_FROM_ARC_SHOWN,
+            InheritedFrom::EnergyCurve => marks::MSG_FROM_ENERGY_CURVE_SHOWN,
             InheritedFrom::Energy => marks::MSG_FROM_ENERGY_SHOWN,
             InheritedFrom::Type => marks::MSG_FROM_TYPE_SHOWN,
             InheritedFrom::Pattern => marks::MSG_FROM_PATTERN_SHOWN,

@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's verse tune, written after its chorus and against it (WIZ-59.47; Temperley, "The Melodic-Harmonic
 //! 'Divorce' in Rock", loose verse and tight chorus; Nobile, *Form as Harmony in Rock Music*): by the chorus's writer,
-//! to a verse plan drawn from the subgenre's, eight bars of four lines. It is lower than the chorus (its highest note
-//! at least two scale steps under the chorus's), busier (its line's rhythm the hook's with its longer notes split, so
-//! that it has more notes a bar), it starts differently (after the downbeat where the hook starts on it), it never
-//! closes, and it borrows from the hook only the one thread its style allows. Its last line hands off to the chorus:
-//! it ends a step from the chorus's first strong note, under it where it can, or on degree 5 beneath it, and never
-//! home; where a pre-chorus comes between, the
-//! pre-chorus takes the hand-off and the verse ends half.
+//! to a verse structure drawn from the subgenre's, eight bars of four lines. It is lower than the chorus (its highest
+//! note at least two scale steps under the chorus's), busier (its line's rhythm the hook's with its longer notes split,
+//! so that it has more notes a bar), it starts differently (after the downbeat where the hook starts on it), it never
+//! closes, and it borrows from the hook only the one link its style allows. Its last line leads into the chorus: it
+//! ends a step from the chorus's first strong note, under it where it can, or on degree 5 beneath it, and never home;
+//! where a pre-chorus comes between, the pre-chorus leads into the chorus and the verse ends partly resolved.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -18,7 +17,7 @@ use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 use llamatron_strings::labels;
 
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_TICKS, STRONG_BEAT_TICKS};
-use crate::chorus_methods::plans::{written_chorus, ChorusInputs, LinePlan};
+use crate::chorus_methods::phrase_structures::{written_chorus, ChorusInputs, PhraseStructure};
 use crate::chorus_methods::writer::{rhythm_of, split_long, NewLineInputs, Rhythm, Writer};
 use crate::chorus_tune::{ChorusLeadIn, ChorusTune};
 use crate::contrast::ContrastStrengths;
@@ -36,52 +35,51 @@ const HOME_DEGREE: i64 = 1;
 /// A thinner figure keeps every other note.
 const EVERY_OTHER: usize = 2;
 
-/// The thread a verse borrows from its song's hook: one at most.
+/// The link a verse has to its song's hook: one at most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HookBorrowing {
+pub enum VerseLink {
     /// Nothing but the frame: contrast alone carries the song.
     Nothing,
     /// The hook's first bar's rhythm, once, in the verse's last line, on lower notes.
-    RhythmEcho,
-    /// The hook's contour turned over: where the hook rises, the verse's line falls.
-    OppositeShape,
+    SharedRhythm,
+    /// The hook's contour inverted: where the hook rises, the verse's line falls.
+    InvertedContour,
     /// The hook's figure on fewer notes and lower: songs whose verse and chorus share their chords.
-    SameFigureThinner,
+    SimplifiedHook,
 }
 
-/// The threads a verse may borrow from the hook, in the order a person is offered them, each by the name a person
-/// sees.
-impl ClosedSet for HookBorrowing {
-    const ALL: &'static [HookBorrowing] = &[
-        HookBorrowing::Nothing,
-        HookBorrowing::RhythmEcho,
-        HookBorrowing::OppositeShape,
-        HookBorrowing::SameFigureThinner,
+/// The links a verse may have to the hook, in the order a person is offered them, each by the name a person sees.
+impl ClosedSet for VerseLink {
+    const ALL: &'static [VerseLink] = &[
+        VerseLink::Nothing,
+        VerseLink::SharedRhythm,
+        VerseLink::InvertedContour,
+        VerseLink::SimplifiedHook,
     ];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_THREAD_NONE,
-        labels::MSG_WIZARD_THREAD_RHYTHM_ECHO,
-        labels::MSG_WIZARD_THREAD_OPPOSITE_SHAPE,
-        labels::MSG_WIZARD_THREAD_FIGURE_THINNER,
+        labels::MSG_WIZARD_VERSE_LINK_NONE,
+        labels::MSG_WIZARD_VERSE_LINK_SHARED_RHYTHM,
+        labels::MSG_WIZARD_VERSE_LINK_INVERTED_CONTOUR,
+        labels::MSG_WIZARD_VERSE_LINK_SIMPLIFIED_HOOK,
     ];
 }
 
-/// What the verse tune is written from: the chorus's writer, the verse's chords for eight bars, its plan, its thread,
-/// and how the chorus is reached.
+/// What the verse tune is written from: the chorus's writer, the verse's chords for eight bars, its structure, its link
+/// to the hook, and how the chorus is reached.
 pub(crate) struct VerseInputs<'a> {
     pub(crate) writer: &'a dyn Writer,
     pub(crate) chords: &'a [Numeral],
-    pub(crate) plan: LinePlan,
-    pub(crate) thread: HookBorrowing,
+    pub(crate) structure: PhraseStructure,
+    pub(crate) verse_link: VerseLink,
     pub(crate) arrival: ChorusLeadIn,
     /// How far under the chorus and how much busier the verse stands, by the subgenre's strengths.
     pub(crate) contrast: ContrastStrengths,
 }
 
-/// The song's verse tune: its plan and its eight bars of notes.
+/// The song's verse tune: its structure and its eight bars of notes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerseTune {
-    pub plan: LinePlan,
+    pub structure: PhraseStructure,
     pub notes: Vec<TuneNote>,
 }
 
@@ -94,12 +92,12 @@ pub(crate) fn written_verse_tune(
     let ceiling =
         peak_of(&chorus.notes).min(peak_of(&chorus.hook)) - frame.contrast.verse_under_the_chorus();
     let writer = verse_writer(frame, chorus, ceiling);
-    let request = ChorusInputs::new(frame.chords, &writer, frame.plan);
+    let request = ChorusInputs::new(frame.chords, &writer, frame.structure);
     let mut notes = written_chorus(&request, generator);
-    endings_under(&mut notes, frame.plan, ceiling);
+    endings_under(&mut notes, frame.structure, ceiling);
     let handing = HandOff { chorus, arrival: frame.arrival, ceiling };
     handing.applied(&mut notes);
-    VerseTune { plan: frame.plan, notes }
+    VerseTune { structure: frame.structure, notes }
 }
 
 /// The chorus's writer as it writes the verse under a ceiling, on the verse's busier rhythm.
@@ -113,7 +111,7 @@ fn verse_writer<'a>(
         inner: frame.writer,
         rhythm: verse_rhythm(&chorus.hook, chorus.notes.len(), busier_by),
         ceiling,
-        thread: frame.thread,
+        verse_link: frame.verse_link,
         hook: &chorus.hook,
     }
 }
@@ -149,7 +147,7 @@ struct HandOff<'a> {
 impl HandOff<'_> {
     /// The verse's last line handing off: after the verse, its last note a step under the chorus's first strong note,
     /// rising into it, or degree 5 beneath that note where the step would rise over the verse's ceiling; after a
-    /// pre-chorus, ending half.
+    /// pre-chorus, ending partly resolved.
     fn applied(&self, notes: &mut [TuneNote]) {
         if self.arrival == ChorusLeadIn::AfterPreChorus {
             ended_half(notes, self.ceiling);
@@ -190,14 +188,14 @@ impl HandOff<'_> {
 
 /// Each line's last note, where its ending has carried it over the ceiling, on the nearest degree of the same ending at
 /// or under it, so that the verse never reaches into the chorus's register.
-fn endings_under(notes: &mut [TuneNote], plan: LinePlan, ceiling: i64) {
-    for (line, planned) in plan.lines().iter().enumerate() {
+fn endings_under(notes: &mut [TuneNote], structure: PhraseStructure, ceiling: i64) {
+    for (line, asked) in structure.lines().iter().enumerate() {
         let lines_last = notes.iter().rposition(|note| note.start / LINE_TICKS == line);
         let Some(last) = lines_last.and_then(|place| notes.get_mut(place)) else {
             continue;
         };
         if last.step > ceiling {
-            last.step = highest_of(planned.ending.degrees(), ceiling);
+            last.step = highest_of(asked.ending.degrees(), ceiling);
         }
     }
 }
@@ -210,27 +208,27 @@ fn highest_of(degrees: &[i64], ceiling: i64) -> i64 {
         .unwrap_or(ceiling)
 }
 
-/// A verse's last line ended half, leading into the pre-chorus: its last note on the nearest degree 3 or 5 at or under
-/// the verse's ceiling, so that the verse never reaches into the chorus's register.
+/// A verse's last line ended partly resolved, leading into the pre-chorus: its last note on the nearest degree 3 or 5
+/// at or under the verse's ceiling, so that the verse never reaches into the chorus's register.
 fn ended_half(notes: &mut [TuneNote], ceiling: i64) {
     let last_line = LINES - 1;
     let Some(from) = notes.iter().position(|note| note.start / LINE_TICKS == last_line) else {
         return;
     };
-    end(&mut notes[from..], Ending::Half);
+    end(&mut notes[from..], Ending::PartlyResolved);
     let Some(last) = notes.last_mut().filter(|last| last.step > ceiling) else {
         return;
     };
-    last.step = highest_of(Ending::Half.degrees(), ceiling);
+    last.step = highest_of(Ending::PartlyResolved.degrees(), ceiling);
 }
 
 /// The chorus's writer, writing a verse: each line on the verse's own busy rhythm, the answer with new notes from where
-/// the line ends, lowered whole under the ceiling, the thread taken where the style allows one.
+/// the line ends, lowered whole under the ceiling, the link to the hook made where the style allows one.
 struct VerseWriter<'a> {
     inner: &'a dyn Writer,
     rhythm: Rhythm,
     ceiling: i64,
-    thread: HookBorrowing,
+    verse_link: VerseLink,
     hook: &'a [TuneNote],
 }
 
@@ -244,12 +242,12 @@ impl VerseWriter<'_> {
         notes.into_iter().map(|note| TuneNote { step: note.step - over, ..note }).collect()
     }
 
-    /// The verse's opening line as its thread shapes it.
-    fn threaded(&self, line: Vec<TuneNote>) -> Vec<TuneNote> {
-        match self.thread {
-            HookBorrowing::Nothing | HookBorrowing::RhythmEcho => line,
-            HookBorrowing::OppositeShape => turned_over(&line, self.hook),
-            HookBorrowing::SameFigureThinner => thinner(self.hook),
+    /// The verse's opening line as its link to the hook shapes it.
+    fn linked(&self, line: Vec<TuneNote>) -> Vec<TuneNote> {
+        match self.verse_link {
+            VerseLink::Nothing | VerseLink::SharedRhythm => line,
+            VerseLink::InvertedContour => turned_over(&line, self.hook),
+            VerseLink::SimplifiedHook => thinner(self.hook),
         }
     }
 }
@@ -259,7 +257,7 @@ impl Writer for VerseWriter<'_> {
         let from = self.ceiling - A_THIRD;
         let line = NewLineInputs { rhythm: &self.rhythm, from, chords };
         let written = self.inner.notes_on(&line, generator);
-        self.lowered(self.threaded(written))
+        self.lowered(self.linked(written))
     }
 
     fn answer(
@@ -271,7 +269,7 @@ impl Writer for VerseWriter<'_> {
         let from = hook.last().map_or(self.ceiling, |note| note.step);
         let line = NewLineInputs { rhythm: &self.rhythm, from, chords };
         let answer = self.inner.notes_on(&line, generator);
-        let answer = if self.thread == HookBorrowing::RhythmEcho {
+        let answer = if self.verse_link == VerseLink::SharedRhythm {
             echoed(&answer, self.hook)
         } else {
             answer

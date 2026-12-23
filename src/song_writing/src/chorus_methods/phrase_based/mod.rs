@@ -5,7 +5,7 @@
 //! chosen by how well they join (the rungs between them) and by their contour (an arch best, a fall next, a rise and
 //! a rise never), five to nine notes with the highest heard once, each figure fitted to its chord whole. Its answer
 //! is a middle figure and an open closer. New notes on a given rhythm walk the pentatonic ladder by small steps from
-//! where they start. Which line is which, and how each ends, is the line plan's.
+//! where they start. Which line is which, and how each ends, is the phrase structure's.
 
 pub(crate) mod figures;
 pub(crate) mod ladder;
@@ -15,12 +15,12 @@ use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::chorus_methods::expectation::line::TRIES;
 use crate::chorus_methods::lines::tones_at;
-use crate::chorus_methods::stock::figures::{
+use crate::chorus_methods::note_by_note::line::TRIES;
+use crate::chorus_methods::phrase_based::figures::{
     MelodicFigure, MIDDLES, OPENERS, OPENER_WEIGHTS, OPEN_CLOSERS,
 };
-use crate::chorus_methods::stock::ladder::{tones_of, FigurePlacement, PentatonicRungs};
+use crate::chorus_methods::phrase_based::ladder::{tones_of, FigurePlacement, PentatonicRungs};
 use crate::chorus_methods::writer::{NewLineInputs, Writer};
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -38,14 +38,14 @@ const MOST_NOTES: usize = 9;
 /// The moves of a walk along the ladder, in rungs, drawn: mostly a rung or none.
 const WALK_MOVES: [i64; 7] = [0, 1, -1, 1, -1, 2, -2];
 
-/// The stock-figure writer, on its song's scale's pentatonic.
-pub struct StockWriter {
+/// The phrase-based writer, on its song's scale's pentatonic.
+pub struct PhraseBasedWriter {
     ladder: PentatonicRungs,
 }
 
-impl StockWriter {
-    pub fn on(scale: KeyScale) -> StockWriter {
-        StockWriter { ladder: PentatonicRungs::of(scale) }
+impl PhraseBasedWriter {
+    pub fn on(scale: KeyScale) -> PhraseBasedWriter {
+        PhraseBasedWriter { ladder: PentatonicRungs::of(scale) }
     }
 }
 
@@ -65,7 +65,7 @@ struct FigurePair {
     second: &'static MelodicFigure,
 }
 
-impl Writer for StockWriter {
+impl Writer for PhraseBasedWriter {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         self.line_of_pairs(&HOOK_RULE, chords, generator)
     }
@@ -94,7 +94,7 @@ impl Writer for StockWriter {
     }
 }
 
-impl StockWriter {
+impl PhraseBasedWriter {
     /// A line of two figures from pairs drawn until one fits its chords and passes a check; after the tries, the last
     /// pair that fitted.
     fn line_of_pairs(
@@ -197,7 +197,7 @@ fn direction(figure: &MelodicFigure) -> FigureDirection {
 }
 
 /// Whether a line has the hook's size, one peak and its long note on its chord: five to nine notes, the highest
-/// heard once, the longest a tone of the chord under it (the main idea's rule, WIZ-28.25).
+/// heard once, the longest a tone of the chord under it (WIZ-28.25).
 fn is_hook_shaped(notes: &[TuneNote], chords: &[Numeral]) -> bool {
     let highest = notes.iter().map(|note| note.step).max();
     let peaks = notes.iter().filter(|note| Some(note.step) == highest).count();

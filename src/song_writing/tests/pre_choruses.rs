@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pre-chorus written from its song's verse and chorus: in songs of the styles whose forms have one, it never
-//! reaches the chorus's highest note, hands off a step from the chorus's first strong note (or on degree 5 beneath it,
-//! or on that fifth itself), and stops before the chorus; the verse before it ends half, and the chorus after it
-//! arrives at once. Each of its five plans climbs to its last note, which no note passes, with either way of stopping;
-//! the long rising notes are one note a bar, each higher.
+//! A pre-chorus written from its song's verse and chorus: in songs of the styles whose forms have one, it never reaches
+//! the chorus's highest note, hands off a step from the chorus's first strong note (or on degree 5 beneath it, or on
+//! that fifth itself), and stops before the chorus; the verse before it ends partly resolved, and the chorus after it
+//! arrives at once. Each of its five structures climbs to its last note, which no note passes, with either way of
+//! stopping; the long rising notes are one note a bar, each higher.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
@@ -16,12 +16,12 @@ use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;
-use llamatron_song_writing::chorus_methods::plans::LinePlan;
-use llamatron_song_writing::chorus_methods::stock::StockWriter;
+use llamatron_song_writing::chorus_methods::phrase_based::PhraseBasedWriter;
+use llamatron_song_writing::chorus_methods::phrase_structures::PhraseStructure;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::pre_chorus_tune::{
     written_pre_chorus_tune, CellSource, PreChorusChoices, PreChorusEnding, PreChorusInputs,
-    PreChorusPlan, PRE_CHORUS_BARS,
+    PreChorusStructure, PRE_CHORUS_BARS,
 };
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
@@ -31,7 +31,7 @@ const FIFTH_DEGREE: i64 = 5;
 /// A chord's seventh above its root, and a third, in scale steps.
 const SEVENTH_ABOVE_ROOT: i64 = 6;
 const A_THIRD: i64 = 2;
-const ARRIVING_PLANS: [LinePlan; 2] = [LinePlan::ThreeHooksAndATail, LinePlan::HookEveryLine];
+const ARRIVING_STRUCTURES: [PhraseStructure; 2] = [PhraseStructure::Aaab, PhraseStructure::Aaaa];
 const ENDINGS: [PreChorusEnding; 2] = [PreChorusEnding::Held, PreChorusEnding::Cut];
 
 /// Songs of every style whose forms have a pre-chorus, on every seed, that have a pre-chorus tune.
@@ -114,19 +114,22 @@ fn the_verse_before_a_pre_chorus_ends_half_and_the_chorus_after_it_arrives_at_on
         let verse_end = chart.verse.as_ref().and_then(|verse| verse.notes.last().copied());
         let ends_half = verse_end.is_some_and(|note| HALF_DEGREES.contains(&note.degree()));
         assert!(ends_half, "{name}: {verse_end:?}");
-        let plan = chart.chorus.as_ref().map(|tune| tune.plan);
-        assert!(plan.is_some_and(|plan| ARRIVING_PLANS.contains(&plan)), "{name}: {plan:?}");
+        let structure = chart.chorus.as_ref().map(|tune| tune.structure);
+        assert!(
+            structure.is_some_and(|structure| ARRIVING_STRUCTURES.contains(&structure)),
+            "{name}: {structure:?}"
+        );
     }
 }
 
-/// A pre-chorus written to some choices, against the verse and chorus of the first song with one, by stock figures.
+/// A pre-chorus written to some choices, against the verse and chorus of the first song with one, phrase-based.
 fn written_to(choices: PreChorusChoices, seed: i128) -> Option<Vec<TuneNote>> {
     let chart = songs_with_a_pre_chorus().remove(0);
     let (Some(verse), Some(chorus)) = (chart.verse.as_ref(), chart.chorus.as_ref()) else {
         return None;
     };
     let section = chart.sections.iter().find(|section| section.part == SectionKind::PreChorus)?;
-    let writer = StockWriter::on(KeyScale::Major);
+    let writer = PhraseBasedWriter::on(KeyScale::Major);
     let frame = PreChorusInputs {
         writer: &writer,
         chords: &section.chords[..PRE_CHORUS_BARS],
@@ -142,29 +145,29 @@ fn written_to(choices: PreChorusChoices, seed: i128) -> Option<Vec<TuneNote>> {
 #[test]
 fn every_plan_climbs_to_its_last_note_with_either_ending() {
     let seed = 7;
-    for plan in PreChorusPlan::ALL.iter().copied() {
+    for structure in PreChorusStructure::ALL.iter().copied() {
         for ending in ENDINGS {
-            let choices = PreChorusChoices { plan, cell: CellSource::New, ending };
+            let choices = PreChorusChoices { structure, cell: CellSource::New, ending };
             let notes =
                 written_to(choices, seed).expect("the song has a verse, a chorus and a pre-chorus");
-            assert_climbs(&notes, plan);
+            assert_climbs(&notes, structure);
         }
     }
 }
 
 /// No note passes the last, and the first bar's highest note is under it.
-fn assert_climbs(notes: &[TuneNote], plan: PreChorusPlan) {
+fn assert_climbs(notes: &[TuneNote], structure: PreChorusStructure) {
     let last = notes.last().map_or(i64::MIN, |note| note.step);
-    assert!(peak_of(notes) <= last, "{plan:?}: {notes:?}");
+    assert!(peak_of(notes) <= last, "{structure:?}: {notes:?}");
     let first_bar: Vec<TuneNote> =
         notes.iter().filter(|note| note.start < TICKS_IN_A_BAR).copied().collect();
-    assert!(peak_of(&first_bar) < last, "{plan:?}: {notes:?}");
+    assert!(peak_of(&first_bar) < last, "{structure:?}: {notes:?}");
 }
 
 #[test]
 fn long_rising_notes_are_one_note_a_bar_each_higher() {
     let choices = PreChorusChoices {
-        plan: PreChorusPlan::LongRisingNotes,
+        structure: PreChorusStructure::RisingLongNotes,
         cell: CellSource::New,
         ending: PreChorusEnding::Held,
     };

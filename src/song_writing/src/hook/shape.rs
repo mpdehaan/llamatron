@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The main idea's pitches, written over its rhythm in one of six shapes (WIZ-28.6): the shape gives the moves from
+//! The hook's pitches, written over its rhythm in one of six shapes (WIZ-28.6): the shape gives the moves from
 //! note to note, starting on a tone of the first chord; the notes on beats 1 and 3, and the long note, are then
 //! settled on the nearest tone of the chord under them; and one weak note is moved a step aside, the one note a
 //! listener would not expect.
@@ -11,10 +11,10 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 
-use crate::main_idea::rhythm::Row;
+use crate::hook::rhythm::Row;
 use crate::subgenre::TICKS_IN_A_BAR;
 
-/// The octave the main idea starts in: the singer's middle.
+/// The octave the hook starts in: the singer's middle.
 const HOOK_OCTAVE: i64 = 4;
 /// The ticks of the half bar whose start is a strong beat.
 const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);

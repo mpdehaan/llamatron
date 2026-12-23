@@ -10,7 +10,7 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::chorus_methods::expectation::weights::LineWeighingInputs;
+use crate::chorus_methods::note_by_note::weights::LineWeighingInputs;
 
 /// A note this surprising or more is a surprise, in bits.
 pub(crate) const SURPRISING_BITS: f64 = 4.0;

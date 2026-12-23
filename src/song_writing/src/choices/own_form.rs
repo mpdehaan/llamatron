@@ -51,7 +51,7 @@ fn refusal_of(form: &[ChosenSection], kind: ListActionKind) -> Option<ValueError
 }
 
 /// Adds a section at the end of a form, of the kind and bars of the section at a place, or of the last past it, its
-/// Energy and its players left to the arc.
+/// Energy and its players left to the energy curve.
 fn add_like(form: &mut Vec<ChosenSection>, like: usize) -> Option<usize> {
     let model = form.get(like.min(form.len().checked_sub(1)?))?;
     form.push(ChosenSection::of_form(model.section()));

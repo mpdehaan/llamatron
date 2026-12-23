@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What every way of writing a chorus shares: where its lines start, the chord tones under a note, notes moved along
-//! the chorus or the scale, strong notes settled on their chords, and a line's ending made open, half or closed.
+//! the chorus or the scale, strong notes settled on their chords, and a line's ending made unresolved, partly resolved
+//! or resolved.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::numeral::Numeral;
@@ -19,10 +20,11 @@ pub const LINE_TICKS: usize = LINE_BARS * TICKS_IN_A_BAR;
 pub(crate) const TUNE_OCTAVE: i64 = 4;
 /// The ticks of the half bar whose start is a strong beat.
 pub const STRONG_BEAT_TICKS: usize = eighths(4);
-/// The degrees a closed line ends on, those a half-closed one may (at rest, not home), and those an open one may.
-const CLOSED: [i64; 1] = [1];
-const HALF: [i64; 2] = [3, 5];
-const OPEN: [i64; 2] = [2, 5];
+/// The degrees a resolved line ends on, those a partly resolved one may (at rest, not home), and those an unresolved
+/// one may.
+const RESOLVED: [i64; 1] = [1];
+const PARTLY_RESOLVED: [i64; 2] = [3, 5];
+const UNRESOLVED: [i64; 2] = [2, 5];
 /// How far either way a line's end looks for its degree, in scale steps.
 const ENDING_REACH: i64 = 3;
 
@@ -58,24 +60,24 @@ pub(crate) fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneN
         .collect()
 }
 
-/// How a line ends: on the home note, closed, or on a second or a fifth, asking to go on.
+/// How a line ends: on the home note, resolved, or on a second or a fifth, asking to go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ending {
     /// On degree 2 or 5: a question that must go on.
-    Open,
+    Unresolved,
     /// On degree 3 or 5: at rest, but not home.
-    Half,
+    PartlyResolved,
     /// On the home note: the end, on a chorus's last line only.
-    Closed,
+    Resolved,
 }
 
 /// Each ending, by the name a person sees on the wizard's Composition tab.
 impl ClosedSet for Ending {
-    const ALL: &'static [Ending] = &[Ending::Open, Ending::Half, Ending::Closed];
+    const ALL: &'static [Ending] = &[Ending::Unresolved, Ending::PartlyResolved, Ending::Resolved];
     const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_ENDING_OPEN,
-        labels::MSG_WIZARD_ENDING_HALF,
-        labels::MSG_WIZARD_ENDING_CLOSED,
+        labels::MSG_WIZARD_ENDING_UNRESOLVED,
+        labels::MSG_WIZARD_ENDING_PARTLY_RESOLVED,
+        labels::MSG_WIZARD_ENDING_RESOLVED,
     ];
 }
 
@@ -83,9 +85,9 @@ impl Ending {
     /// The degrees a line with this ending may end on.
     pub fn degrees(self) -> &'static [i64] {
         match self {
-            Ending::Open => &OPEN,
-            Ending::Half => &HALF,
-            Ending::Closed => &CLOSED,
+            Ending::Unresolved => &UNRESOLVED,
+            Ending::PartlyResolved => &PARTLY_RESOLVED,
+            Ending::Resolved => &RESOLVED,
         }
     }
 }

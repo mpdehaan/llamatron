@@ -23,7 +23,7 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote};
 
 use crate::grid::RhythmGrid;
-use crate::main_idea::shape::nearest_tone;
+use crate::hook::shape::nearest_tone;
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// How a subgenre's lead solos.

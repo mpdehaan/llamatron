@@ -9,7 +9,7 @@ use llamatron_music_theory::numeral::{Numeral, I, V};
 
 use crate::chart::SectionKind;
 use crate::own_chords::ChosenChords;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::ChordLoop;
 
 /// The loops a song's sections draw on, the chord that sets a chorus up, and the chords a person chose for each kind
@@ -60,8 +60,8 @@ pub(crate) enum LoopPick {
 }
 
 impl LoopPick {
-    pub(crate) fn for_kind(kind: SongKind) -> LoopPick {
-        if kind.has_chorus() {
+    pub(crate) fn for_song_type(song_type: SongType) -> LoopPick {
+        if song_type.has_chorus() {
             LoopPick::ByJob
         } else {
             LoopPick::ByWeight

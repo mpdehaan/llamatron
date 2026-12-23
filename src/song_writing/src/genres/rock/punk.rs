@@ -15,14 +15,14 @@ use llamatron_model::objects::song::constants::genres::{PUNK, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
 use llamatron_strings::song_wizard::{MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK};
 
-use crate::band::{BarRouting, GuitarStyle, Job, KeysBandStyle, MemberStyle, MemberType};
+use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
-use crate::chorus_methods::plans::LinePlan;
+use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
-use crate::chorus_methods::ChorusWriter;
+use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
-use crate::energy::{Arc, SectionEnergy};
+use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::strokes::{EIGHTH_DOWNS, ONE_STRUM, PALM_MUTED};
@@ -34,11 +34,11 @@ use crate::last_chorus::LiftAllowed;
 use crate::pre_chorus_styles::POP_PUNK;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
-use crate::song_kind::SongKind;
+use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
 use crate::touch::{L, N, P, S};
-use crate::verse_tune::HookBorrowing;
+use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const OVERDRIVEN_GUITAR: i64 = 30;
@@ -107,7 +107,8 @@ static SHORT: [FormSection; 7] = [
 
 static FORMS: [Weighted<Form>; 2] = [share(&WITH_A_BRIDGE, 55.0), share(&SHORT, 45.0)];
 
-static ARCS: [Weighted<Arc>; 2] = [share(Arc::LoudChoruses, 60.0), share(Arc::Level, 40.0)];
+static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
+    [share(EnergyCurve::HighEnergyChoruses, 60.0), share(EnergyCurve::Steady, 40.0)];
 
 /// The drummer: the hats in quarters with the kick on one and three, then the template's hats in eighths and kick,
 /// then the two-beat (the kick on every beat, the snare on every and) over loose half-open hats, then the same harder
@@ -168,7 +169,7 @@ static BASS_FIGURES: KeysBandStyle =
 
 static PLAYERS: [MemberStyle; 2] = [
     MemberStyle {
-        job: Job::Chords,
+        role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: OVERDRIVEN_GUITAR,
         musician: BandPlayer::RhythmGuitarist,
@@ -179,7 +180,7 @@ static PLAYERS: [MemberStyle; 2] = [
         accompaniment: BarRouting::Guitar(&GUITAR),
     },
     MemberStyle {
-        job: Job::Bass,
+        role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
         musician: BandPlayer::Bassist,
@@ -196,27 +197,29 @@ static PLAYERS: [MemberStyle; 2] = [
     },
 ];
 
-/// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Weighted<SongKind>; 2] = [
-    share(SongKind::ContrastingVerseAndChorus, 60.0),
-    share(SongKind::VerseAndChorusOnOneLoop, 40.0),
+/// The types of song the style's songs are, with shares (judgment, from the subgenre research).
+static SONG_TYPES: [Weighted<SongType>; 2] = [
+    share(SongType::ContrastingVerseAndChorus, 60.0),
+    share(SongType::VerseAndChorusOneProgression, 40.0),
 ];
 
-/// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Weighted<LinePlan>; 3] = [
-    share(LinePlan::HookEveryLine, 50.0),
-    share(LinePlan::TwoPairs, 30.0),
-    share(LinePlan::StatementRestatementDepartureReturn, 20.0),
+/// The structures of the style's choruses, with shares (judgment, from the subgenre research).
+static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
+    share(PhraseStructure::Aaaa, 50.0),
+    share(PhraseStructure::Aabb, 30.0),
+    share(PhraseStructure::Aaba, 20.0),
 ];
 
-/// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+/// The structures of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
+static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::EndsOnRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
-/// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseTwoPairs, 100.0)];
+/// The structures of the style's verses, with shares (judgment, from the subgenre research).
+static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
+    [share(PhraseStructure::VerseAabb, 100.0)];
 
 pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
@@ -224,18 +227,18 @@ pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
     tempo: TempoLimits { slowest: 155, fastest: 185 },
     keys: WeightedChoices::new(&GUITAR_KEYS),
     harmony: WeightedChoices::new(&HARMONY),
-    kinds: WeightedChoices::new(&KINDS),
-    chorus_writer: ChorusWriter::StockFigures,
-    chorus_plans: WeightedChoices::new(&CHORUS_PLANS),
-    refrain_plans: WeightedChoices::new(&REFRAIN_PLANS),
-    verse_plans: WeightedChoices::new(&VERSE_PLANS),
-    thread: HookBorrowing::Nothing,
+    song_types: WeightedChoices::new(&SONG_TYPES),
+    melody_method: MelodyMethod::PhraseBased,
+    chorus_structures: WeightedChoices::new(&CHORUS_STRUCTURES),
+    refrain_structures: WeightedChoices::new(&REFRAIN_STRUCTURES),
+    verse_structures: WeightedChoices::new(&VERSE_STRUCTURES),
+    verse_link: VerseLink::Nothing,
     pre_chorus_tune: Some(&POP_PUNK),
     contrast: ContrastStrengths {
-        height: Strength::Strong,
-        busyness: Strength::None,
-        long_notes: Strength::Strong,
-        band: Strength::Clear,
+        register: Strength::High,
+        note_density: Strength::None,
+        sustained_notes: Strength::High,
+        instrumentation: Strength::Medium,
     },
     pre_chorus_share: PreChorusShare::Often,
     grid: RhythmGrid::Sixteenths,
@@ -255,7 +258,7 @@ pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
         ending: 9,
         peak: 9,
     },
-    arcs: WeightedChoices::new(&ARCS),
+    energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: TUNE_GUITAR,
