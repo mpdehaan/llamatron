@@ -203,11 +203,6 @@ impl UiColumnDescription {
     }
 }
 
-/// Whether no blank line stands above a field, which its text then leaves out.
-fn is_none_above(lines: &u32) -> bool {
-    *lines == 0
-}
-
 /// The group of an object's page, as the model declares it, whose color is
 /// painted only in the stripe of the top bar and the circle starting the path (3394).
 pub fn page_color(object: &PageObject) -> PageGroup {
@@ -304,7 +299,8 @@ pub struct UiColumnDescription {
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source, and with the
-/// marks after it where the column has lines of two fields, whose marks stand inside their values; in a header, the widest label and whole field shown now of its fields that are not their line's last.
+/// marks after it where the column has lines of two fields, whose marks stand inside their values; in a header, the
+/// widest label and whole field shown now of its fields that are not their line's last.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnMeasure {
@@ -340,8 +336,6 @@ pub struct UiFieldDescription {
     #[ts(optional)]
     pub remark: Option<String>,
     /// The blank lines above the field, which a line under a field of a column before it runs over.
-    #[serde(default, skip_serializing_if = "is_none_above")]
-    #[ts(as = "Option<u32>", optional)]
     pub blank_lines_above: u32,
     /// The second place of a line of two fields; its source is the line's, the first field's.
     #[serde(skip_serializing_if = "Option::is_none")]

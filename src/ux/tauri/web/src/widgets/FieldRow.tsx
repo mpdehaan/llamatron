@@ -160,7 +160,7 @@ export function FieldRow({ field, cursor, isInPairs, isUnderMore }: UiFieldShown
   const place = isPair ? undefined : field.target;
   return (
     <>
-      <BlankLines count={field.blank_lines_above ?? 0} />
+      <BlankLines count={field.blank_lines_above} />
       <div class={[FIELD, ...marks].join(' ')} data-target={place}>
         <span class="cursor-mark" />
         <span class="label" data-target={isPair ? field.target : undefined}>

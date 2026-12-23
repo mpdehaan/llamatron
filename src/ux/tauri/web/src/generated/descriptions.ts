@@ -128,7 +128,7 @@ remark?: string,
 /**
  * The blank lines above the field, which a line under a field of a column before it runs over.
  */
-blank_lines_above?: number, 
+blank_lines_above: number, 
 /**
  * The second place of a line of two fields; its source is the line's, the first field's.
  */
