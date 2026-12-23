@@ -81,8 +81,6 @@ pub const MSG_DEFAULT_WORDS: &str = "test 1 2 3 4";
 pub const MSG_MORPH_TO_LABEL: &str = "Morph to";
 pub const MSG_MORPH_DIRECTION_LABEL: &str = "Morph direction";
 pub const MSG_GRAB_TRACK_LABEL: &str = "Grab track";
-pub const MSG_LISTEN_LABEL: &str = "Listen";
-pub const MSG_STOP_LISTENING_LABEL: &str = "Stop";
 pub const MSG_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_DEFAULT_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_LAUNCH_TOGETHER_LABEL: &str = "Launch together";
@@ -186,7 +184,6 @@ pub const MSG_WIZARD_STATEMENT_NODE: &str = "{part} statement";
 pub const MSG_WIZARD_GENRE_HEADING: &str = "GENRE";
 pub const MSG_WIZARD_SONG_HEADING: &str = "SONG";
 pub const MSG_WIZARD_BAND_HEADING: &str = "BAND";
-pub const MSG_WIZARD_APPLY_HEADING: &str = "APPLY";
 /// The song wizard's fields.
 pub const MSG_WIZARD_ENERGY_CURVE_LABEL: &str = "Energy curve";
 pub const MSG_WIZARD_CONTRAST_LABEL: &str = "Contrast";
@@ -223,7 +220,6 @@ pub const MSG_WIZARD_TYPE_LABEL: &str = "Type";
 pub const MSG_WIZARD_SOUND_LABEL: &str = "Sound";
 pub const MSG_WIZARD_SONG_LABEL: &str = "Song";
 pub const MSG_WIZARD_LENGTH_LABEL: &str = "Length";
-pub const MSG_WIZARD_BAND_LABEL: &str = "Band";
 /// The energy curves a song's Energy can take, as the Energy curve field names them.
 pub const MSG_WIZARD_ENERGY_CURVE_STEPPED_RISE: &str = "stepped rise";
 pub const MSG_WIZARD_ENERGY_CURVE_GRADUAL_BUILD: &str = "gradual build";
@@ -315,10 +311,8 @@ pub const MSG_WIZARD_TUNE_SUMMARY: &str = "written by the wizard: {count} notes 
 pub const MSG_WIZARD_MAIN_IDEA_SUMMARY: &str = "{count} notes: the song's hook";
 pub const MSG_WIZARD_CHORDS_SUMMARY: &str = "{part}: {what}";
 pub const MSG_WIZARD_GENRE_SHOWN: &str = "{name}, {kind}";
-pub const MSG_WIZARD_PLAYER_SOUND: &str = "{name}: {sound}";
 pub const MSG_WIZARD_CHORD_JOIN: &str = "  ";
 pub const MSG_WIZARD_FORM_SPACE_JOIN: &str = " ";
-pub const MSG_WIZARD_APPLY_REMARK: &str = "writes the song as one undo step, then shows Arrange";
 /// The Composition tab's nodes, choices and reports: each chain node's panel, and the line nodes under the chorus and
 /// the verse.
 pub const MSG_WIZARD_CHORUS_NODE: &str = "Chorus";
@@ -382,15 +376,6 @@ pub const MSG_WIZARD_LINE_SUMMARY: &str = "line {number}: {what}, ends {ending}"
 pub const MSG_WIZARD_MADE_BY: &str = "{what} ({how})";
 pub const MSG_WIZARD_WRITTEN_BY_WIZARD: &str = "written by the wizard";
 pub const MSG_WIZARD_WRITTEN_BY_HAND: &str = "written by hand";
-pub const MSG_WIZARD_AGAINST_CHORUS: &str = "against the chorus:";
-pub const MSG_WIZARD_VERSE_HIGHEST: &str = "highest note {count} steps under the chorus's";
-pub const MSG_WIZARD_VERSE_BUSIER: &str = "{number} notes a bar, the chorus's {other}";
-pub const MSG_WIZARD_VERSE_HAND_OFF: &str = "hands off a step from the chorus's first strong note";
-pub const MSG_WIZARD_VERSE_ENDS_HALF: &str = "ends half, the pre-chorus handing off";
-pub const MSG_WIZARD_PRE_CHORUS_HAND_OFF: &str = "hands off {count} steps under the chorus's first strong note";
-pub const MSG_WIZARD_PRE_CHORUS_COMMON_NOTE: &str = "hands off on the chorus's first strong note, held over";
-pub const MSG_WIZARD_PRE_CHORUS_ABOVE: &str = "hands off a step over the chorus's first strong note";
-pub const MSG_WIZARD_CHORUS_AFTER: &str = "the chorus after it: {what}";
 /// What the line under the wizard's tab box says beside the keys that turn its tabs.
 pub const MSG_GENERAL_HEADING: &str = "General";
 pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
@@ -428,7 +413,6 @@ pub const MSG_DRUM_KINDS: &str = "drum";
 pub const MSG_CHANCE_LANE: &str = "Chance";
 pub const MSG_WHOLE_SPAN: &str = "(whole)";
 pub const MSG_OWN_BAR: &str = "custom";
-pub const MSG_TABS_LABEL: &str = "Tabs";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
 /// The tab of a pattern's page that holds its name, its size and its settings.
 pub const MSG_DETAILS_TAB: &str = "Details";
