@@ -61,8 +61,22 @@ impl HeldFall {
     }
 }
 
-/// A triangle rounded by a pair of diodes, a little unlike on its two sides.
-pub(super) fn rounded_triangle(phase: &mut PhaseAccumulator, hertz: f64, push: f64) -> f64 {
-    let triangle = std::f64::consts::FRAC_2_PI * phase.next(hertz).sin().asin();
-    ((triangle * push + LEAN).tanh() - LEAN.tanh()) / push.tanh()
+/// The rounding of a triangle by a pair of diodes, a little unlike on its two sides, at one push into them: the push,
+/// what the lean leaves with no signal, and the level that the push brings full scale to.
+pub(super) struct DiodeRounding {
+    push: f64,
+    rest: f64,
+    full: f64,
+}
+
+impl DiodeRounding {
+    pub(super) fn new(push: f64) -> DiodeRounding {
+        DiodeRounding { push, rest: LEAN.tanh(), full: push.tanh() }
+    }
+
+    /// The next sample of a rounded triangle of a frequency.
+    pub(super) fn triangle(&self, phase: &mut PhaseAccumulator, hertz: f64) -> f64 {
+        let triangle = std::f64::consts::FRAC_2_PI * phase.next(hertz).sin().asin();
+        ((triangle * self.push + LEAN).tanh() - self.rest) / self.full
+    }
 }

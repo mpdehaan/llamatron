@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The gated snare: two rounded triangles bent by a set number of hertz, and noise that stops as a gate does.
 
-use super::circuit::{brought_down, faster, rounded_triangle, HeldFall, NOISE_GAIN};
+use super::circuit::{brought_down, faster, DiodeRounding, HeldFall, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::one_pole::OnePoleHighpass;
@@ -46,12 +46,13 @@ pub(super) fn gated_snare(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64
     let (mut lower, mut upper) = (PhaseAccumulator::new(rate), PhaseAccumulator::new(rate));
     let noisy = NOISE_LEVEL * strike.shape * (HALF + HALF * strike.hardness) * NOISE_GAIN;
     let toned = TONES_LEVEL * (1.0 - strike.shape);
+    let rounding = DiodeRounding::new(ROUNDING);
     let mut body = Vec::new();
     for place in 0..length(fall.ends(), rate) {
         let t = place as f64 / rate;
         let bend = MOST_BEND_HERTZ * strike.sweep * (-t / BEND_SECONDS).exp();
-        let tones = rounded_triangle(&mut lower, pitch + bend, ROUNDING) * (-t / LOWER_FALL).exp()
-            + rounded_triangle(&mut upper, (pitch + bend) * UPPER_RATIO, ROUNDING)
+        let tones = rounding.triangle(&mut lower, pitch + bend) * (-t / LOWER_FALL).exp()
+            + rounding.triangle(&mut upper, (pitch + bend) * UPPER_RATIO)
                 * (-t / UPPER_FALL).exp()
                 * upper_level;
         let drawn = noise.normal();

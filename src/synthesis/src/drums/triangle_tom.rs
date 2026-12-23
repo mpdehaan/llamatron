@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The triangle tom: three rounded triangles locked together, nearly square as they begin, the lowest swelling in.
 
-use super::circuit::{brought_down, faster, rounded_triangle, NOISE_GAIN};
+use super::circuit::{brought_down, faster, DiodeRounding, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
@@ -50,12 +50,13 @@ pub(super) fn triangle_tom(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f6
                 + MOST_BEND * strike.sweep * (-t / BEND_SECONDS).exp()
                 + DROOP * (-t / DROOP_SECONDS).exp());
         let push = ROUNDING + MOST_SQUARED * strike.shape * (-t / SQUARED_SECONDS).exp();
+        let rounding = DiodeRounding::new(push);
         let swell = 1.0 - (-t / LOWER_SWELL).exp();
-        let low = rounded_triangle(&mut lower, hertz * LOWER_RATIO, push)
+        let low = rounding.triangle(&mut lower, hertz * LOWER_RATIO)
             * swell
             * (-t / (time * LOWER_LONGER)).exp();
-        let mid = rounded_triangle(&mut middle, hertz, push) * (-t / time).exp();
-        let high = rounded_triangle(&mut upper, hertz * UPPER_RATIO, push)
+        let mid = rounding.triangle(&mut middle, hertz) * (-t / time).exp();
+        let high = rounding.triangle(&mut upper, hertz * UPPER_RATIO)
             * (-t / (time * UPPER_SHORTER)).exp();
         let burst = dull.process(noise.normal() * (-t / NOISE_FALL).exp());
         body.push(mid + low * LOWER_LEVEL + high * UPPER_LEVEL + burst * noisy);

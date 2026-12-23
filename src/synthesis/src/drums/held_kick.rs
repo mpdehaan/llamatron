@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The held kick: a rounded triangle swept down, held flat, then falling faster and faster until it stops.
 
-use super::circuit::{brought_down, faster, rounded_triangle, HeldFall, NOISE_GAIN};
+use super::circuit::{brought_down, faster, DiodeRounding, HeldFall, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
@@ -38,6 +38,7 @@ pub(super) fn held_kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> 
     let click_level = MOST_CLICK * strike.color * hardness;
     let noise_level = MOST_NOISE * strike.color * hardness * NOISE_GAIN;
     let mut phase = PhaseAccumulator::new(rate);
+    let rounding = DiodeRounding::new(ROUNDING);
     let mut body = Vec::new();
     for place in 0..length(fall.ends(), rate) {
         let t = place as f64 / rate;
@@ -45,7 +46,7 @@ pub(super) fn held_kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> 
         let pulse = if t < CLICK_SECONDS { click_level } else { 0.0 };
         let burst = noise.normal() * (-t / NOISE_FALL).exp() * noise_level;
         body.push(
-            rounded_triangle(&mut phase, hertz, ROUNDING) * fall.level(t)
+            rounding.triangle(&mut phase, hertz) * fall.level(t)
                 + click.process(pulse)
                 + thud.process(burst),
         );
