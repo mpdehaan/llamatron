@@ -219,6 +219,12 @@ impl Transports {
         self.right.carry(&mut from.right);
     }
 
+    /// Copy the tape other transports hold, each side as long as this one's.
+    pub(crate) fn copy_lines(&mut self, from: &Transports) {
+        self.left.line.copy(&from.left.line);
+        self.right.line.copy(&from.right.line);
+    }
+
     /// One side, as a mono sound plays.
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {

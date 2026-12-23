@@ -4,6 +4,7 @@
 //! Drone's settings changed while its note sounds, as playback writes the sound and the engine takes each edit: no
 //! setting, choice or count, the sub's octave among them, is heard as a step or takes the sound past its own level.
 
+use llamatron_backend::engine::EngineEvent;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::plain::PlainValue;
@@ -28,7 +29,7 @@ const FULL: i128 = 100;
 const HALF: i128 = 50;
 
 /// The left and the right.
-const SIDES: usize = 2;
+pub(super) const SIDES: usize = 2;
 
 /// The test note held up to a sample while one instrument plays, and each edit that makes it another taken by the
 /// engine at its own sample, as playback sends them: its left and right.
@@ -37,8 +38,20 @@ pub(super) fn held_through_edits(
     edits: &[(usize, &Instrument)],
     end: usize,
 ) -> [Vec<f32>; SIDES] {
+    played_through_edits(vec![struck(PITCH)], first, edits, end)
+}
+
+/// Some events played up to a sample as `held_through_edits` plays its note.
+pub(super) fn played_through_edits(
+    events: Vec<EngineEvent>,
+    first: &Instrument,
+    edits: &[(usize, &Instrument)],
+    end: usize,
+) -> [Vec<f32>; SIDES] {
     let mut engine = engine_of(first);
-    engine.schedule(struck(PITCH));
+    for event in events {
+        engine.schedule(event);
+    }
     let (mut lefts, mut rights) = (Vec::new(), Vec::new());
     let stretches = edits.iter().map(|(sample, after)| (*sample, Some(*after)));
     for (stretch_end, after) in stretches.chain([(end, None)]) {
@@ -218,6 +231,37 @@ fn stepped_edits(setting: &'static str) -> Vec<String> {
         steps_of(&edit, &smoothed(&tried, setting, from), &smoothed(&tried, setting, to))
     });
     edits.collect()
+}
+
+/// How long after one edit of Drone the next comes, in samples: 5, 10 and 16 ms, while the first one's fade still runs.
+const SECOND_EDITS: [usize; 3] = [240, 480, 768];
+
+/// Drone's Balance moved again before its first move has faded goes on from what is heard, with no step on either side:
+/// two triangles, from the one alone to the other alone, and then most of the way there.
+#[test]
+fn drone_edited_again_while_its_first_edit_fades_makes_no_step() {
+    let nearly_full = 90;
+    let balanced = |percent: i128| {
+        let mut settings = smooth_settings(drone::BALANCE);
+        settings.push((drone::BALANCE, whole(percent)));
+        a_drone(&settings)
+    };
+    let (first, second, third) = (balanced(0), balanced(FULL), balanced(nearly_full));
+    for apart in SECOND_EDITS {
+        let edits = [(EDITED_AT, &second), (EDITED_AT + apart, &third)];
+        let end = EDITED_AT + HELD_PAST_EDIT;
+        let held = HeldEdit {
+            edited: held_through_edits(&first, &edits, end),
+            unedited: held_through_edits(&first, &[], end),
+            edited_alone: held_through_edits(&third, &[], end),
+            edit: EDITED_AT,
+        };
+        for turns in held.turns() {
+            let (across, alone) = (turns.across, turns.alone);
+            assert!(turns.can_click(), "a cut {} against {alone}", turns.cut);
+            assert!(!turns.is_unglided(), "{apart} samples apart: {across} against {alone} alone");
+        }
+    }
 }
 
 /// Every setting of Drone, walked from its object, the choices from each to each other and the numbers from either end

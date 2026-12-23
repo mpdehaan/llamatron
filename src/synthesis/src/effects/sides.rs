@@ -41,6 +41,12 @@ impl Side {
         DECIBEL_BASE.powf(self.share() * decibels / DECIBELS_A_DECADE)
     }
 
+    /// Whether its noises are another side's, as the left's are the middle's, so that a noise may go on from the
+    /// other's draws; the right's are its own.
+    pub(crate) fn shares_noises(self, other: Side) -> bool {
+        self.seed_offset() == other.seed_offset()
+    }
+
     /// What its noises' seeds are moved by.
     pub(crate) fn seed_offset(self) -> u64 {
         match self {

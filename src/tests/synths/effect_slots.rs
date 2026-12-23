@@ -17,7 +17,7 @@ use crate::synths::testing::{
 };
 
 /// Basic's one sine through effect slots, each a block's data.
-fn sine_through(blocks: Vec<Data>) -> Data {
+pub(super) fn sine_through(blocks: Vec<Data>) -> Data {
     let sine = sound(&[(spec::WAVEFORM, text(spec::SINE))]);
     let oscillators = sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![sine]))]);
     sound(&[(OSCILLATORS, oscillators), (EFFECTS, list(blocks))])

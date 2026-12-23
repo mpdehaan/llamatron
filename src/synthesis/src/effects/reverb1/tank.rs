@@ -9,6 +9,7 @@ use super::arithmetic::{
 use super::machine_settings::Reverb1Values;
 use super::programs::{HalfLengths, Input, Reverb1Structure, DIFFUSERS, HALVES, TAPS};
 use super::INNER_RATE;
+use crate::dsp::delay_line::ReadPoint;
 use crate::dsp::smoother::{EditShare, GlidingValue};
 
 /// How many of the tank's words glide at an edit: its diffusion and its near and far gains.
@@ -127,7 +128,7 @@ pub(super) struct Reverb1Tank {
     program: &'static Reverb1Structure,
     memory: Memory,
     pre_delays: [Region; HALVES],
-    pre_delay: usize,
+    pre_delay: ReadPoint,
     diffusers: [[Reverb1AllPass; DIFFUSERS]; HALVES],
     diffusion: i32,
     halves: [Half; HALVES],
@@ -167,7 +168,7 @@ impl Reverb1Tank {
             program,
             memory: Memory::new(),
             pre_delays: [first_pre_delay, second_pre_delay],
-            pre_delay: settings.pre_delay,
+            pre_delay: ReadPoint::new(settings.pre_delay),
             diffusers,
             diffusion: settings.diffusion,
             halves,
@@ -181,7 +182,8 @@ impl Reverb1Tank {
 
     /// Go on from the tank an edit replaces where it runs the same program, its memory laid out alike: the memory's
     /// words taken over, the other taking this one's, to be thrown away, and each half's filters and wander and the
-    /// level followed where they stood, so that the tail rings on in the edited settings.
+    /// level followed where they stood, so that the tail rings on in the edited settings, the pre-delay's read fading
+    /// from where the other's read.
     pub(super) fn carry(&mut self, from: &mut Reverb1Tank) {
         if !std::ptr::eq(self.program, from.program) {
             return;
@@ -190,6 +192,7 @@ impl Reverb1Tank {
         for (value, old) in self.set.iter_mut().zip(from.set) {
             value.glide_from(old, left);
         }
+        self.pre_delay.glide_from(from.pre_delay, left);
         self.edit.start();
         std::mem::swap(&mut self.memory, &mut from.memory);
         self.level = from.level;
@@ -232,6 +235,7 @@ impl Reverb1Tank {
     #[inline]
     fn fed(&mut self, input: [i32; HALVES]) -> [i32; HALVES] {
         let memory = &mut self.memory;
+        let left = self.edit.left();
         match self.program.input {
             Input::Averaged => {
                 let middle = word_of((input[0] + input[1]) * (ONE / 2));
@@ -244,7 +248,8 @@ impl Reverb1Tank {
         }
         let mut fed = [0; HALVES];
         for (index, side) in fed.iter_mut().enumerate() {
-            let mut word = memory.read(self.pre_delays[index], self.pre_delay);
+            let read = |ago: usize| f64::from(memory.read(self.pre_delays[index], ago));
+            let mut word = self.pre_delay.blended(left, read).round() as i32;
             for diffuser in &self.diffusers[index] {
                 word = diffuser.process(memory, word, Diffusion::still(self.diffusion));
             }

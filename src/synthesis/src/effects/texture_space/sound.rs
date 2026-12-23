@@ -91,7 +91,11 @@ const UNPLACED_TAP: SwellTap = SwellTap { delay: ReadPoint::new(0), level: 0.0 }
 /// The swell's row of rising taps on each side, drawn from a seed: each tap's place in its slot and its sign.
 struct Swell {
     time: SwellTime,
+    /// The song's tempo it was last told, none before the first, and the one its taps stand at or fade to.
+    told: Option<f64>,
     tempo: f64,
+    /// How much of the taps' move is left, at an edit or a change of the tempo.
+    fade: EditShare,
     taps: [[SwellTap; TAPS]; SIDES],
     draws: [[(f64, f64); TAPS]; SIDES],
     pre_delay: usize,
@@ -218,7 +222,7 @@ impl TextureSpace {
         let left = from.edit.left();
         self.pre_delay.glide_from(from.pre_delay, left);
         if let (Some(swell), Some(old)) = (self.swell.as_mut(), from.swell.as_ref()) {
-            swell.carry(old, left);
+            swell.carry(old);
         }
         self.edit.start();
         self.network.carry(&mut from.network, left);
@@ -259,9 +263,10 @@ impl TextureSpace {
         let feed = self.feed.value();
         self.pre[0].push(self.input_cuts[0].process(input.left) * feed);
         self.pre[1].push(self.input_cuts[1].process(input.right) * feed);
-        let mut taken = match self.swell.as_ref() {
+        let mut taken = match self.swell.as_mut() {
             Some(swell) => {
-                [swell.tapped(&self.pre[0], 0, edit_left), swell.tapped(&self.pre[1], 1, edit_left)]
+                let left = swell.next_left();
+                [swell.tapped(&self.pre[0], 0, left), swell.tapped(&self.pre[1], 1, left)]
             }
             None => [
                 self.pre_delay.at(&self.pre[0], 0, edit_left),
@@ -354,7 +359,9 @@ impl Swell {
     fn new(time: SwellTime, pre_delay: usize, onset: f64, rate: f64) -> Swell {
         let mut swell = Swell {
             time,
+            told: None,
             tempo: FIRST_TEMPO,
+            fade: EditShare::settled(rate),
             taps: [[UNPLACED_TAP; TAPS]; SIDES],
             draws: [[(HALF, 1.0); TAPS]; SIDES],
             pre_delay,
@@ -379,10 +386,33 @@ impl Swell {
         self.place();
     }
 
+    /// The song's tempo now: the first one told is taken at once, since nothing has played yet, and the taps fade to
+    /// any other as they play.
     fn set_tempo(&mut self, tempo: f64) {
-        if tempo != self.tempo && matches!(self.time, SwellTime::Sixteenths(_)) {
+        if self.told.is_none() {
             self.tempo = tempo;
             self.place();
+        }
+        self.told = Some(tempo);
+    }
+
+    /// One sample's fade, and how much of the taps' move is then left. A tempo told since the taps were last placed is
+    /// taken up once they have finished fading, so that a tempo that goes on changing moves them by one fade after
+    /// another.
+    #[inline]
+    fn next_left(&mut self) -> f64 {
+        if self.fade.is_moving() {
+            return self.fade.next_left();
+        }
+        match self.told {
+            Some(tempo) if tempo != self.tempo => {
+                let old = self.taps;
+                self.tempo = tempo;
+                self.place();
+                self.fade_from(&old, SETTLED);
+                self.fade.next_left()
+            }
+            _ => SETTLED,
         }
     }
 
@@ -419,16 +449,26 @@ impl Swell {
         }
     }
 
+    /// A side's taps' sum, with as much of their move left as given.
     #[inline]
-    fn tapped(&self, line: &DelayLine, side: usize, edit_left: f64) -> f64 {
-        self.taps[side].iter().map(|tap| tap.delay.at(line, 0, edit_left) * tap.level).sum()
+    fn tapped(&self, line: &DelayLine, side: usize, left: f64) -> f64 {
+        self.taps[side].iter().map(|tap| tap.delay.at(line, 0, left) * tap.level).sum()
     }
 
-    /// Fade every tap from where the swell an edit replaces read, as much of its move as is left, to its own place.
-    fn carry(&mut self, old: &Swell, left: f64) {
-        let taps = self.taps.iter_mut().flatten();
-        for (tap, old_tap) in taps.zip(old.taps.iter().flatten()) {
+    /// Go on from the swell an edit replaces: at the song's tempo it was told, every tap fading from where it read to
+    /// its own place.
+    fn carry(&mut self, old: &Swell) {
+        if let Some(tempo) = old.told {
+            self.set_tempo(tempo);
+        }
+        self.fade_from(&old.taps, old.fade.left());
+    }
+
+    /// Fade every tap from where some read, with as much of their own move left as given, to its own place.
+    fn fade_from(&mut self, old: &[[SwellTap; TAPS]; SIDES], left: f64) {
+        for (tap, old_tap) in self.taps.iter_mut().flatten().zip(old.iter().flatten()) {
             tap.delay.glide_from(old_tap.delay, left);
         }
+        self.fade.start();
     }
 }

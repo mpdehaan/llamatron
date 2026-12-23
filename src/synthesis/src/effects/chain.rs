@@ -56,28 +56,31 @@ impl PlayingOrder {
 
 impl EffectChain {
     pub fn compiled(specs: &[Data], input: ChainInput, rate: f64) -> EffectChain {
-        let mut left = compiled(specs, rate);
+        let left = compiled(specs, rate);
         let stereo_from = match input {
             ChainInput::Stereo => Some(0),
             ChainInput::Mono => left.iter().position(Effect::is_stereo),
         };
         let fades = left.iter().map(|effect| BypassFade::new(effect.hearing(), rate)).collect();
         let playing = PlayingOrder::own(left.len(), stereo_from);
-        let mut right = match stereo_from {
+        let right = match stereo_from {
             Some(_) => compiled(specs, rate),
             None => Vec::new(),
         };
-        // Once the sound is stereo, each side's copy of an effect that is not stereo itself plays that side, with that
-        // side's parts.
-        if let Some(from) = stereo_from {
-            for (index, (effect, other)) in left.iter_mut().zip(right.iter_mut()).enumerate() {
-                if index >= from && !effect.is_stereo() {
-                    effect.place_on(Side::Left);
-                    other.place_on(Side::Right);
-                }
+        let mut chain = EffectChain { left, right, fades, stereo_from, playing };
+        for place in 0..chain.left.len() {
+            if chain.has_sides(place) {
+                chain.left[place].place_on(Side::Left);
+                chain.right[place].place_on(Side::Right);
             }
         }
-        EffectChain { left, right, fades, stereo_from, playing }
+        chain
+    }
+
+    /// Whether the effect at a place plays each side of the sound by a copy of its own, with that side's parts, as one
+    /// that is not stereo itself does once the sound is stereo.
+    fn has_sides(&self, place: usize) -> bool {
+        self.stereo_from.is_some_and(|from| place >= from) && !self.left[place].is_stereo()
     }
 
     /// Whether any effect is heard, or fading.
@@ -142,19 +145,19 @@ impl EffectChain {
     }
 
     /// Go on from the chain an edit replaces: each effect found there with the same settings, wherever it stood, takes
-    /// its sound over whole and goes on from its fade, fading toward its own Bypass; any other goes on from the motion
-    /// of the one in its place. Where the effects found play in another order than they did, they first fade out in
-    /// the order they played in.
+    /// its sound over whole; one found there that played the sides of the sound otherwise, and any other from the one
+    /// in its place, goes on from its motion; and each goes on from its fade, fading toward its own Bypass. Where the
+    /// effects found play in another order than they did, they first fade out in the order they played in.
     pub fn carry(&mut self, from: &mut EffectChain) {
         let found = self.found_in(from);
         for (place, old) in found.iter().enumerate().take(self.left.len()) {
+            let is_free = place < from.left.len() && !found.contains(&Some(place));
             match *old {
-                Some(old) => self.take_over(place, from, old),
-                None if found.iter().all(|found| *found != Some(place)) => {
-                    if let Some(old) = from.left.get_mut(place) {
-                        self.left[place].carry(old);
-                    }
+                Some(old) if self.has_sides(place) == from.has_sides(old) => {
+                    self.take_over(place, from, old);
                 }
+                Some(old) => self.go_on(place, from, old),
+                None if is_free => self.go_on(place, from, place),
                 None => {}
             }
         }
@@ -184,6 +187,23 @@ impl EffectChain {
             right.take_over(old_right);
         }
         self.fades[place].carry(&from.fades[old]);
+    }
+
+    /// An effect at a place going on from the motion of the one at a place of another chain, each side from its own
+    /// and both from the one the sound had while it was still mono; and from its fade's level.
+    fn go_on(&mut self, place: usize, from: &mut EffectChain, old: usize) {
+        self.fades[place].carry(&from.fades[old]);
+        let had_sides = from.has_sides(old);
+        if !self.has_sides(place) {
+            self.left[place].carry(&mut from.left[old]);
+        } else if had_sides {
+            self.left[place].carry(&mut from.left[old]);
+            self.right[place].carry(&mut from.right[old]);
+        } else {
+            self.right[place].carry(&mut from.left[old]);
+            self.left[place].carry(&mut from.left[old]);
+            self.left[place].copy_lines(&self.right[place]);
+        }
     }
 
     /// Where the effects found play in another order than another chain played them, they play in that order until
@@ -392,6 +412,28 @@ mod tests {
             assert!(apart > least && apart < most, "{effect:?}: {apart} dB apart");
             let from_the_page = sides.from_the_page;
             assert!(from_the_page < near, "{effect:?}: {from_the_page} dB from the page's");
+        }
+    }
+
+    /// An equalizer of a mono sound that an edit makes stereo plays each side with that side's own parts from then on,
+    /// as one that was stereo all along does.
+    #[test]
+    fn an_equalizer_whose_sound_an_edit_makes_stereo_plays_each_side_with_its_own_parts() {
+        let settled = |side: &[f32]| crate::dsp::testing::rms(&side[HALF_SECOND / 2..]);
+        let near = 1e-4;
+        for effect in equalizers() {
+            let chain_of =
+                |input| EffectChain::compiled(std::slice::from_ref(&effect), input, RATE);
+            let mut mono = chain_of(ChainInput::Mono);
+            mono.apply_mono(&mut [LEVEL as f32; HALF_SECOND]);
+            let mut edited = chain_of(ChainInput::Stereo);
+            edited.carry(&mut mono);
+            let (left, right) = played_stereo(&mut edited);
+            let (own_left, own_right) = played_stereo(&mut chain_of(ChainInput::Stereo));
+            for (played, own) in [(left, own_left), (right, own_right)] {
+                let (played, own) = (settled(&played), settled(&own));
+                assert!((played - own).abs() < near, "{effect:?}: {played}, not {own}");
+            }
         }
     }
 

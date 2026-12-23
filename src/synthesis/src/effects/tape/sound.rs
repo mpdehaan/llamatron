@@ -102,6 +102,11 @@ impl Tape {
         self.edit.start();
     }
 
+    /// Copy what another Tape's transport holds.
+    pub(crate) fn copy_lines(&mut self, from: &Tape) {
+        self.transports.copy_lines(&from.transports);
+    }
+
     pub(crate) fn reset(&mut self) {
         self.left.reset();
         self.right.reset();

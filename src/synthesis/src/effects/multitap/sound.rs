@@ -249,6 +249,14 @@ impl MultiTap {
         self.set_tempo(from.tempo);
     }
 
+    /// Copy what another delay's line and chain hold, each as long as this one's.
+    pub(crate) fn copy_lines(&mut self, from: &MultiTap) {
+        self.line.copy_from_slice(&from.line);
+        if let (Some(analog), Some(other)) = (self.analog.as_mut(), from.analog.as_ref()) {
+            analog.copy_stages(other);
+        }
+    }
+
     /// The line's sample a whole number of samples behind the write head.
     #[inline]
     fn at(&self, behind: usize) -> f64 {

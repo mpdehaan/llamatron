@@ -4,6 +4,8 @@
 //! The curves several parts saturate through, and their anti-aliased forms: the log of the hyperbolic cosine, the
 //! antiderivative of tanh, a tanh averaged over each sample's span by it, and a cheap soft limit close to tanh.
 
+use crate::dsp::smoother::GlidingValue;
+
 /// Two inputs closer than this are one: the antiderivative's difference over them would lose its precision, so the
 /// curve is read at their middle instead.
 pub(crate) const CLOSEST_INPUTS: f64 = 1e-6;
@@ -106,7 +108,43 @@ impl SmoothTanh {
     }
 }
 
-/// A sound pushed into a part through a curve that keeps a full-scale sample at full scale, and untouched at a push of 1.
+/// How hard a sound is pushed into a curve, and how much of the curve is heard in place of the sound as it comes: none
+/// at a push of 1, all of it at any other, each gliding where an edit moves it, so that the curve comes in and goes out
+/// with no step.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Push {
+    gain: GlidingValue,
+    share: GlidingValue,
+}
+
+/// A push at one sample.
+#[derive(Clone, Copy)]
+pub(crate) struct PushNow {
+    pub(crate) gain: f64,
+    pub(crate) share: f64,
+}
+
+impl Push {
+    /// A push by a gain, 1 for a sound untouched.
+    pub(crate) fn new(gain: f64) -> Push {
+        let share = if gain == 1.0 { 0.0 } else { 1.0 };
+        Push { gain: GlidingValue::new(gain), share: GlidingValue::new(share) }
+    }
+
+    /// The push with an edit's move left as given.
+    #[inline]
+    pub(crate) fn now(&self, edit_left: f64) -> PushNow {
+        PushNow { gain: self.gain.value(edit_left), share: self.share.value(edit_left) }
+    }
+
+    /// Glide from where the push an edit replaces stood, with as much of that edit's move left.
+    pub(crate) fn glide_from(&mut self, old: &Push, left: f64) {
+        self.gain.glide_from(old.gain, left);
+        self.share.glide_from(old.share, left);
+    }
+}
+
+/// A sound pushed into a part through a curve that keeps a full-scale sample at full scale.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct DrivenInput {
     curve: SmoothTanh,
@@ -116,15 +154,20 @@ pub(crate) struct DrivenInput {
 
 impl DrivenInput {
     #[inline]
-    pub(crate) fn process(&mut self, input: f64, push: f64) -> f64 {
-        if push == 1.0 {
+    pub(crate) fn process(&mut self, input: f64, push: PushNow) -> f64 {
+        let PushNow { gain, share } = push;
+        if share == 0.0 {
             return input;
         }
-        if push != self.push {
-            self.push = push;
-            self.full_scale = push.tanh();
+        if gain != self.push {
+            self.push = gain;
+            self.full_scale = gain.tanh();
         }
-        self.curve.process(input * push) / self.full_scale
+        let shaped = self.curve.process(input * gain) / self.full_scale;
+        if share == 1.0 {
+            return shaped;
+        }
+        input + (shaped - input) * share
     }
 }
 

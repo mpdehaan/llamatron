@@ -14,8 +14,8 @@ use crate::dsp::flushed;
 use crate::synth::oscillators::chip::{nearest_clock, NoiseLength, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
-    free_phase, frequency_of, read, wrapped, CompiledOscillators, OscillatorState, SampledNote,
-    Sweep, HIGHEST_PITCH, LOWEST_PITCH, MOST_STEP, TABLE_SIZE,
+    free_phase, frequency_of, read, CompiledOscillators, OscillatorState, SampledNote, Sweep,
+    HIGHEST_PITCH, LOWEST_PITCH, MOST_STEP, TABLE_SIZE,
 };
 
 // After Mesen2 by Sour, GPL-3.0 (NesApu's channels, noise periods and mixer), as CHIP_TABLES.md records them.
@@ -104,6 +104,8 @@ pub struct PowerCart {
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct PowerCartState {
+    /// Where every voice stands in its cycle, as a share of it, so that a Voice changed while a note sounds goes on
+    /// from there.
     phase: f64,
     /// The period the note's sweep started from, and the one it has reached.
     start_period: i64,
@@ -178,11 +180,7 @@ fn triangle_chip_frequency(frequency: f64) -> f64 {
 
 impl PowerCart {
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
-        let cycle = match self.voice {
-            CompiledCartChannel::Triangle { .. } => TABLE_SIZE as f64,
-            CompiledCartChannel::Pulse { .. } | CompiledCartChannel::Noise { .. } => 1.0,
-        };
-        state.power_cart.phase = free_phase(random, 0) * cycle;
+        state.power_cart.phase = free_phase(random, 0);
     }
 
     /// Set the period that a struck note's sweep starts from.
@@ -214,8 +212,9 @@ impl PowerCart {
                     PitchTable::Chip => triangle_chip_frequency(frequency),
                     PitchTable::Exact => frequency,
                 };
-                let position = state.phase;
-                state.phase = wrapped(position + played * TABLE_SIZE as f64 / self.rate);
+                let position = state.phase * TABLE_SIZE as f64;
+                let next = state.phase + played / self.rate;
+                state.phase = next - next.floor();
                 (read(&tables[band], position), false)
             }
             CompiledCartChannel::Noise { tap } => {

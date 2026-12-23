@@ -42,6 +42,11 @@ impl WowFlutter {
         self.transports.carry(&mut from.transports);
     }
 
+    /// Copy what another Wow & Flutter's transport holds.
+    pub(crate) fn copy_lines(&mut self, from: &WowFlutter) {
+        self.transports.copy_lines(&from.transports);
+    }
+
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.transports.process(input)

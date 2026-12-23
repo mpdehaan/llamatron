@@ -11,6 +11,7 @@ mod controls;
 mod drone;
 mod drone_edits;
 mod drone_motion;
+mod edited_effects;
 mod effect_slots;
 mod every_note;
 mod glitch_drum;

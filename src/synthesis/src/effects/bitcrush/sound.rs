@@ -123,13 +123,16 @@ impl Bitcrush {
     }
 
     /// Go on from the Bitcrush an edit replaces: where its hold stood and what it held, the sample before, the share of
-    /// a step owed to the next, and its dither's draws, so that the hold's cycle never starts again.
+    /// a step owed to the next, and its dither's draws where both play one side's, so that the hold's cycle never
+    /// starts again.
     pub(crate) fn carry(&mut self, from: &Bitcrush) {
         self.phase = from.phase;
         self.held = from.held;
         self.previous = from.previous;
         self.next = from.next;
-        self.noise = from.noise;
+        if self.side.shares_noises(from.side) {
+            self.noise = from.noise;
+        }
     }
 
     /// Play one side of a stereo sound: both sides are crushed alike, but each side's dither is its own noise.

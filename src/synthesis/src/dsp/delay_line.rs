@@ -40,11 +40,17 @@ impl ReadPoint {
     /// The line read a number of samples further back than the point, with an edit's move left as given.
     #[inline]
     pub(crate) fn at(self, line: &DelayLine, further: usize, left: f64) -> f64 {
-        let own = line.at(self.to + further);
+        self.blended(left, |delay| line.at(delay + further))
+    }
+
+    /// What a reading gives at the point, a number of samples behind the latest, with an edit's move left as given.
+    #[inline]
+    pub(crate) fn blended(self, left: f64, read: impl Fn(usize) -> f64) -> f64 {
+        let own = read(self.to);
         if left == 0.0 || self.from == self.to {
             return own;
         }
-        own + (line.at(self.from + further) - own) * left
+        own + (read(self.from) - own) * left
     }
 }
 
@@ -72,6 +78,12 @@ impl DelayLine {
             let place = (self.latest + self.samples.len() - ago) & self.mask;
             self.samples[place] = from.at(ago);
         }
+    }
+
+    /// Copy what another line, as long as this one, holds, making nothing new.
+    pub(crate) fn copy(&mut self, from: &DelayLine) {
+        self.samples.copy_from_slice(&from.samples);
+        self.latest = from.latest;
     }
 
     #[inline]

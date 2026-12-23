@@ -397,6 +397,21 @@ impl Effect {
         }
     }
 
+    /// Copy what the delay lines of the same effect on the other side hold, which that side took over whole from the
+    /// one effect both go on from; every other state is each side's own copy already. It makes nothing new.
+    pub(crate) fn copy_lines(&mut self, from: &Effect) {
+        match (&mut self.kind, &from.kind) {
+            (CompiledEffect::MultiTap(delay), CompiledEffect::MultiTap(other)) => {
+                delay.copy_lines(other);
+            }
+            (CompiledEffect::Tape(tape), CompiledEffect::Tape(other)) => tape.copy_lines(other),
+            (CompiledEffect::WowFlutter(tape), CompiledEffect::WowFlutter(other)) => {
+                tape.copy_lines(other);
+            }
+            _ => {}
+        }
+    }
+
     /// Whether its block's Bypass has it heard or passed by.
     pub(crate) fn hearing(&self) -> Hearing {
         self.hearing
@@ -407,9 +422,10 @@ impl Effect {
         self.settings == other.settings
     }
 
-    /// Go on from another's sound whole, wherever it stood, its echoes and tails ringing on, as the effect it stands
-    /// for; the other takes this one's, to be thrown away.
+    /// Go on from another's sound whole, wherever it stood, its echoes and tails ringing on and its Mix still gliding,
+    /// as the effect it stands for; the other takes this one's, to be thrown away.
     pub(crate) fn take_over(&mut self, from: &mut Effect) {
+        self.mix.carry(&from.mix);
         std::mem::swap(&mut self.kind, &mut from.kind);
     }
 

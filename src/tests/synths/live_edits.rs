@@ -28,6 +28,7 @@ use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec, shown_rows};
 
+use crate::synths::drone_edits::SIDES;
 use crate::synths::testing::{
     differs, edit_turns, energy_of, held_through_edit, hertz_of, instrument, route, sound, text,
     typed, whole, EditPlayings, CHUNK, EDITED_AT, PITCH, RATE, VELOCITY,
@@ -35,7 +36,7 @@ use crate::synths::testing::{
 use crate::synths::tried::{companies, effect_rows, stored, EffectRow, FULL_MIX};
 
 /// How many chunks are played before the edit, and in all.
-const CHUNKS_BEFORE: usize = 40;
+pub(super) const CHUNKS_BEFORE: usize = 40;
 const CHUNKS: usize = 80;
 /// The chord held: the test note, a major third and a fifth above.
 const CHORD: [f64; 3] = [PITCH, PITCH + 4.0, PITCH + 7.0];
@@ -46,7 +47,7 @@ const WHEEL_VALUE: f64 = 100.0;
 
 /// Whether the chord is held through the edit, or let go before it, so that only what the effects still ring is heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Chord {
+pub(super) enum Chord {
     Held,
     LetGo,
 }
@@ -60,8 +61,19 @@ fn played_across(before: &Instrument, after: Option<&Instrument>) -> Vec<f32> {
     played_with(before, after, Chord::Held)
 }
 
-/// A chord held or let go while one instrument plays, and the instrument the engine takes in its place partway, if any.
+/// What `played_on_both_sides` plays on the left.
 fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) -> Vec<f32> {
+    let [left, _] = played_on_both_sides(before, after, chord);
+    left
+}
+
+/// A chord held or let go while one instrument plays, and the instrument the engine takes in its place partway, if any:
+/// its left and right.
+pub(super) fn played_on_both_sides(
+    before: &Instrument,
+    after: Option<&Instrument>,
+    chord: Chord,
+) -> [Vec<f32>; SIDES] {
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(before), RATE)));
     let event = |sample: i64, kind: i64, pitch: f64, velocity: f64| EngineEvent {
@@ -86,15 +98,16 @@ fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) ->
         }
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let mut out = Vec::new();
+    let (mut lefts, mut rights) = (Vec::new(), Vec::new());
     for chunk in 0..CHUNKS {
         if let Some(after) = after.filter(|_| chunk == CHUNKS_BEFORE) {
             engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(after), RATE)));
         }
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-        out.extend_from_slice(&left);
+        lefts.extend_from_slice(&left);
+        rights.extend_from_slice(&right);
     }
-    out
+    [lefts, rights]
 }
 
 /// An engine's sound moved by everything a sound remembers between samples apart from its voices: a free LFO and one
@@ -212,6 +225,7 @@ fn rises_a_second(playing: &[f32]) -> f64 {
 fn chip_and_acid_sounds() -> Vec<(&'static str, Instrument)> {
     let sid = |settings: &[(&'static str, Data)]| unfiltered(spec::SID, settings);
     let pocket = |voice: &str| unfiltered(spec::POCKET, &[(spec::CHIP_VOICE, text(voice))]);
+    let power_cart = |voice: &str| unfiltered(spec::POWER_CART, &[(spec::CHIP_VOICE, text(voice))]);
     let oh3 = |wave: &str| unfiltered(spec::OH3, &[(spec::ACID_WAVE, text(wave))]);
     let wave = |word: &str| (spec::WAVE, text(word));
     let switched_on = |setting: &'static str| (setting, Data::Bool(true));
@@ -236,14 +250,18 @@ fn chip_and_acid_sounds() -> Vec<(&'static str, Instrument)> {
         ("Pocket Pulse", pocket(spec::PULSE)),
         ("Pocket Wave", pocket(spec::WAVE)),
         ("Pocket Noise", pocket(spec::NOISE)),
+        ("PowerCart Pulse", power_cart(spec::PULSE)),
+        ("PowerCart Triangle", power_cart(spec::TRIANGLE)),
+        ("PowerCart Noise", power_cart(spec::NOISE)),
         ("Oh3 Saw", oh3(spec::SAW)),
         ("Oh3 Square", oh3(spec::SQUARE)),
     ]
 }
 
-/// A note sounding as its SID, Pocket or Oh3 is changed to any other of them, or has its Wave, Voice, Ring, Sync,
-/// Arpeggio, Speed or Frame rate changed, goes on at the pitch, or the color of noise, the changed sound gives it. The
-/// limit stands between an octave, which halves the rises or doubles them, and how far a short stretch of noise strays.
+/// A note sounding as its SID, Pocket, PowerCart or Oh3 is changed to any other of them, or has its Wave, Voice, Ring,
+/// Sync, Arpeggio, Speed or Frame rate changed, goes on at the pitch, or the color of noise, the changed sound gives
+/// it. The limit stands between an octave, which halves the rises or doubles them, and how far a short stretch of
+/// noise strays.
 #[test]
 fn a_note_goes_on_at_its_pitch_as_its_chip_or_a_choice_of_it_changes() {
     let sounds = chip_and_acid_sounds();
@@ -307,14 +325,14 @@ fn a_sweep_goes_on_from_where_a_sounding_note_stands() {
 /// An instrument whose notes end at once when let go, through one effect at a Mix, so that only the effect rings
 /// after.
 fn ringing_through(effect: &str, mix: i128) -> Instrument {
-    ending_at_once_through(sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]))
+    ending_at_once_through(vec![sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))])])
 }
 
-/// An instrument whose notes end at once when let go, through one effect block.
-fn ending_at_once_through(block: Data) -> Instrument {
+/// An instrument whose notes end at once when let go, through effect blocks in order.
+pub(super) fn ending_at_once_through(blocks: Vec<Data>) -> Instrument {
     let at_once = 0;
     let ending_at_once = sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
-    instrument(sound(&[(EFFECTS, list(vec![block])), (ENVELOPES, list(vec![ending_at_once]))]))
+    instrument(sound(&[(EFFECTS, list(blocks)), (ENVELOPES, list(vec![ending_at_once]))]))
 }
 
 /// Every effect, walked from its registry, its Mix moved from all to none while it rings after a chord is let go,
@@ -379,7 +397,7 @@ impl EffectTrial {
         let (lowest, highest) = self.range;
         let at = |value: i64| {
             stored(&self.editor, &self.block, self.key, &PlainValue::Whole(value))
-                .map(ending_at_once_through)
+                .map(|block| ending_at_once_through(vec![block]))
         };
         let (from, to) =
             if way == EditDirection::Up { (lowest, highest) } else { (highest, lowest) };
@@ -457,7 +475,7 @@ fn texture_space_size_edited_while_it_swells_glides_without_a_click() {
 
 /// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps
 /// about four fifths of it, a tail started again from silence almost none.
-const LEAST_TAIL_SHARE: f64 = 0.5;
+pub(super) const LEAST_TAIL_SHARE: f64 = 0.5;
 
 /// Every effect, walked from its registry in every company it is tried in (an analog delay's bucket chain among them),
 /// edited while it still rings after a chord is let go goes on from its sound: with its Mix moved from all to nine
@@ -470,7 +488,7 @@ fn every_effect_edited_while_it_rings_rings_on() {
         let pairs = companies(effect, FULL_MIX).into_iter().zip(companies(effect, nine_tenths));
         for (all, less) in pairs {
             let company = all.as_written();
-            let (before, after) = (ending_at_once_through(all), ending_at_once_through(less));
+            let [before, after] = [all, less].map(|block| ending_at_once_through(vec![block]));
             let unedited = played_with(&before, None, Chord::LetGo);
             let edited = played_with(&before, Some(&after), Chord::LetGo);
             let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));

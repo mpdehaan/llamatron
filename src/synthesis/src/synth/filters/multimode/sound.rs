@@ -8,7 +8,7 @@
 use crate::dsp::cutoff::prewarped;
 use crate::dsp::flushed;
 use crate::dsp::oversample::StackedHalfbands;
-use crate::dsp::saturation::DrivenInput;
+use crate::dsp::saturation::{DrivenInput, PushNow};
 use crate::synth::filters::{CutoffAndResonance, FilterInput, FilterMode};
 
 const HALFBANDS: usize = 2;
@@ -20,11 +20,11 @@ const CUBE: f64 = 3.0;
 const CLOSE_ENOUGH: f64 = 1e-6;
 const MOST_PASSES: usize = 8;
 
-/// What a Multimode is asked for: its mode, and how hard Drive pushes the sound in, at least 1.
+/// What a Multimode is asked for at a sample: its mode, and how hard Drive pushes the sound in, at least 1.
 #[derive(Clone, Copy)]
 pub(crate) struct CompiledMultimode {
     pub(crate) mode: FilterMode,
-    pub(crate) push: f64,
+    pub(crate) push: PushNow,
 }
 
 #[derive(Clone, Copy, Debug, Default)]

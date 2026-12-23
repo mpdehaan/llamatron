@@ -99,7 +99,7 @@ impl Wear {
     }
 
     /// Go on from the wear an edit replaces: its low pass's state, a dropout under way, the waver and the gain where
-    /// they stood and were going, and its draws.
+    /// they stood and were going, and the dropouts' draws, the tape's own.
     pub(super) fn carry(&mut self, from: &Wear) {
         self.top = from.top;
         self.dropout = from.dropout;
@@ -107,7 +107,12 @@ impl Wear {
             (from.waver, from.waver_target, from.until_waver);
         (self.gain, self.gain_step, self.until_worked_out) =
             (from.gain, from.gain_step, from.until_worked_out);
-        (self.random, self.dropout_random) = (from.random.clone(), from.dropout_random.clone());
+        self.dropout_random = from.dropout_random.clone();
+    }
+
+    /// Go on from the wavering's draws of the wear an edit replaces on the same track.
+    pub(super) fn carry_waver_draws(&mut self, from: &Wear) {
+        self.random = from.random.clone();
     }
 
     /// Glide its amount from where the wear an edit replaces stood, with as much of the edit's move left as given.

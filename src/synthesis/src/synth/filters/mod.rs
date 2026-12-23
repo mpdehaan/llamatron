@@ -40,6 +40,7 @@ use self::multimode::{CompiledMultimode, MultimodeFilter, MultimodeState};
 use crate::constants::{spec, tabs};
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
+use crate::dsp::saturation::Push;
 use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
@@ -261,13 +262,15 @@ pub struct CompiledFilter {
     pub(crate) resonance: GlidingValue,
     amount: GlidingValue,
     key_track: GlidingValue,
-    pub(crate) push: f64,
+    /// How hard Drive pushes the sound into the Diode and the Multimode, gliding where an edit moves it.
+    push: Push,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
     pub(crate) ladder: CompiledLadder,
     /// Growl's own settings: Drive's gains, its unit, seeded by the instrument and scaled by Uneven, and its Peak.
     pub(crate) growl: CompiledGrowl,
-    /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, which the Modded circuit adds.
-    pub(crate) fm: f64,
+    /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, which the Modded circuit
+    /// adds, gliding where an edit moves it.
+    fm: GlidingValue,
     pub(crate) rate: f64,
 }
 
@@ -407,10 +410,10 @@ impl CompiledFilter {
             resonance: GlidingValue::new(common.resonance.clamp(0.0, 1.0)),
             amount: GlidingValue::new(own.amount),
             key_track: GlidingValue::new(common.key_track),
-            push: (1.0 + common.drive * MOST_DRIVE) * push,
+            push: Push::new((1.0 + common.drive * MOST_DRIVE) * push),
             ladder: CompiledLadder::new(common.drive, own.bass_compensation, own.poles),
             growl: CompiledGrowl::new(common.drive, own.uneven, own.peak, mode),
-            fm: own.fm,
+            fm: GlidingValue::new(own.fm),
             rate,
         }
     }
@@ -420,13 +423,15 @@ impl CompiledFilter {
         CompiledFilter { key_track: GlidingValue::new(0.0), ..self }
     }
 
-    /// Glide its Cutoff, Resonance, Env amount and Key track, the Ladder's and Growl's Drive and the Ladder's Bass
-    /// compensation from where the filter an edit replaces had them, with as much of that edit's move left.
+    /// Glide its Cutoff, Resonance, Env amount, Key track, Drive and Filter FM and the Ladder's Bass compensation from
+    /// where the filter an edit replaces had them, with as much of that edit's move left.
     pub fn glide_from(&mut self, old: &CompiledFilter, left: f64) {
         self.cutoff.glide_from(old.cutoff, left);
         self.resonance.glide_from(old.resonance, left);
         self.amount.glide_from(old.amount, left);
         self.key_track.glide_from(old.key_track, left);
+        self.push.glide_from(&old.push, left);
+        self.fm.glide_from(old.fm, left);
         self.ladder.glide_from(&old.ladder, left);
         self.growl.glide_from(&old.growl, left);
     }
@@ -457,8 +462,9 @@ impl CompiledFilter {
     #[inline]
     pub fn process(&self, state: &mut FilterState, input: f64, moves: FilterModulation) -> f64 {
         let left = moves.edit_left;
+        let octaves = moves.octaves + self.fm.value(left) * input;
         let tuned = CutoffAndResonance {
-            cutoff: self.cutoff.value(left) * octaves_ratio(moves.octaves + self.fm * input),
+            cutoff: self.cutoff.value(left) * octaves_ratio(octaves),
             resonance: (self.resonance.value(left) + moves.resonance).clamp(0.0, 1.0),
         };
         let rate = self.rate;
@@ -471,14 +477,14 @@ impl CompiledFilter {
             FilterType::Diode => {
                 let acid = state.acid.get_or_insert_with(|| AcidFilterState::new(rate));
                 acid.prepare(tuned.cutoff, tuned.resonance, rate);
-                acid.process(input, self.push)
+                acid.process(input, self.push.now(left).gain)
             }
             FilterType::Growl => {
                 let growl = state.growl.get_or_insert_with(|| GrowlState::new(rate));
                 growl.process(&self.growl, tuned, sample)
             }
             FilterType::Multimode => {
-                let settings = CompiledMultimode { mode: self.mode, push: self.push };
+                let settings = CompiledMultimode { mode: self.mode, push: self.push.now(left) };
                 state.multimode.process(settings, tuned, sample)
             }
         }

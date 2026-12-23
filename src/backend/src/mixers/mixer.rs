@@ -58,8 +58,10 @@ impl Mixer {
         self.effects.seed(number);
     }
 
-    /// Go on from the effects of the mixer an edit replaces, which is thrown away after.
-    pub(crate) fn carry_effects(&mut self, from: &mut Mixer) {
+    /// Go on from the sound of the mixer an edit replaces, which is thrown away after: what its Character remembers of
+    /// each side, and its effects.
+    pub(crate) fn carry_sound(&mut self, from: &mut Mixer) {
+        self.sides = from.sides;
         self.effects.carry(&mut from.effects);
     }
 

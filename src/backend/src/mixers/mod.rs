@@ -174,12 +174,12 @@ impl Mixers {
         }
     }
 
-    /// Go on from the effects of the mixers these replace, each mixer and each FluidSynth channel from its own; and, where
+    /// Go on from the sound of the mixers these replace, each mixer and each FluidSynth channel from its own; and, where
     /// an edit replaces them in the middle of a play, from their Volumes, which a new play starts at at once.
     pub(crate) fn carry(&mut self, from: &mut Mixers) {
         let is_one_play = self.play == from.play;
         for (mixer, old) in self.every_mut().zip(from.every_mut()) {
-            mixer.carry_effects(old);
+            mixer.carry_sound(old);
             if is_one_play {
                 mixer.carry_volume(old);
             }

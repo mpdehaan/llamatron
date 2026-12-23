@@ -6,6 +6,7 @@
 use super::arithmetic::{word_of, Allotment, LowPass, Memory, Region, Triangle, ONE};
 use super::machine_settings::Reverb1Values;
 use super::programs::HALVES;
+use crate::dsp::delay_line::ReadPoint;
 use crate::dsp::smoother::{EditShare, GlidingValue};
 
 const VOICES: usize = 4;
@@ -29,7 +30,7 @@ struct ChorusSide {
 pub(super) struct Reverb1Chorus {
     memory: Memory,
     sides: [ChorusSide; HALVES],
-    pre_delay: usize,
+    pre_delay: ReadPoint,
     swing: i32,
     /// The swing as set, gliding from where an edit found it, which the word above follows, rounded, a sample at a
     /// time while the edit's move runs out.
@@ -51,15 +52,18 @@ impl Reverb1Chorus {
                 voices: PERIODS[index].map(Triangle::new),
                 treble: LowPass::new(settings.treble),
             }),
-            pre_delay: settings.pre_delay,
+            pre_delay: ReadPoint::new(settings.pre_delay),
             swing,
         }
     }
 
     /// Go on from the chorus an edit replaces: its memory's words taken over, the other taking this one's, each
-    /// side's voices and treble where they stood, and its swing gliding from the other's.
+    /// side's voices and treble where they stood, its swing gliding from the other's, and its pre-delay's read fading
+    /// from where the other's read.
     pub(super) fn carry(&mut self, from: &mut Reverb1Chorus) {
-        self.swing_set.glide_from(from.swing_set, from.edit.left());
+        let left = from.edit.left();
+        self.swing_set.glide_from(from.swing_set, left);
+        self.pre_delay.glide_from(from.pre_delay, left);
         self.edit.start();
         std::mem::swap(&mut self.memory, &mut from.memory);
         for (side, old) in self.sides.iter_mut().zip(&from.sides) {
@@ -82,15 +86,19 @@ impl Reverb1Chorus {
         if self.edit.is_moving() {
             self.swing = self.swing_set.value(self.edit.next_left()).round() as i32;
         }
+        let left = self.edit.left();
         self.memory.advance();
         let mut heard = [0; HALVES];
         for (index, side) in self.sides.iter_mut().enumerate() {
             self.memory.write(side.region, input[index]);
             let mut sum = 0;
             for (voice, triangle) in side.voices.iter_mut().enumerate() {
-                let ago = self.pre_delay + PLACES[index][voice];
                 let moved = triangle.next(self.swing);
-                sum += self.memory.read_between(side.region, ago, moved) * VOICE_LEVEL;
+                let place = PLACES[index][voice];
+                let read = |ago: usize| {
+                    f64::from(self.memory.read_between(side.region, ago + place, moved))
+                };
+                sum += self.pre_delay.blended(left, read).round() as i32 * VOICE_LEVEL;
             }
             heard[index] = side.treble.process(word_of(sum.clamp(-FULL, FULL)));
         }

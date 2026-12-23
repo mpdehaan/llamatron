@@ -547,7 +547,8 @@ impl BucketBrigade {
 
     /// Go on from the device an edit replaces where its chain has as many stages: the chain taken over whole, the other
     /// taking this one's, to be thrown away; the clock where it stood and its time gliding on from there to this one's;
-    /// the filters', the compander's, the wander's and the offset's states, and the draws; each at this one's settings.
+    /// the filters', the compander's, the wander's and the offset's states, and the draws, the chip noise's where both
+    /// play one side's; each at this one's settings.
     pub(crate) fn carry(&mut self, from: &mut BucketBrigade) {
         if self.count != from.count {
             return;
@@ -566,11 +567,19 @@ impl BucketBrigade {
         {
             level.level = old.level;
         }
-        (self.random, self.hiss_random) = (from.random.clone(), from.hiss_random.clone());
+        self.random = from.random.clone();
+        if self.side.shares_noises(from.side) {
+            self.hiss_random = from.hiss_random.clone();
+        }
         self.hiss_share.carry(&from.hiss_share);
         (self.wow_phase, self.flutter_phase, self.wander) =
             (from.wow_phase, from.flutter_phase, from.wander);
         (self.countdown, self.dc_state) = (from.countdown, from.dc_state);
+    }
+
+    /// Copy what another device's chain of as many stages holds.
+    pub(crate) fn copy_stages(&mut self, from: &BucketBrigade) {
+        self.stages.copy_from_slice(&from.stages);
     }
 
     /// Whether the device hisses, its Noise above 0%.

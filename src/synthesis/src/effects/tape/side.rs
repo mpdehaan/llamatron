@@ -196,7 +196,8 @@ impl TapeSide {
 
     /// Go on from the side an edit replaces: every state its reset clears, each part keeping its own settings, its
     /// drive, bump and wear gliding from where the other's stood with as much of an edit's move left as given, and the
-    /// plain sound kept as late as the other's where the other had one, so that a Mix gliding from it never jumps.
+    /// plain sound as late as the other's where the other had one, so that a Mix gliding from it never jumps. The
+    /// noises go on from the other's draws where both play one side's.
     pub(super) fn carry(&mut self, from: &TapeSide, left: f64) {
         self.drive.glide_from(from.drive, left);
         self.bump.glide_from(&from.bump, left);
@@ -220,9 +221,12 @@ impl TapeSide {
         self.bump.carry(&from.bump);
         self.matched.carry(&from.matched);
         self.asperity.band.carry(&from.asperity.band);
-        self.asperity.state = from.asperity.state;
         self.top = from.top;
         self.wear.carry(&from.wear);
+        if self.side.shares_noises(from.side) {
+            self.asperity.state = from.asperity.state;
+            self.wear.carry_waver_draws(&from.wear);
+        }
         self.hiss.carry(&from.hiss);
         self.before = from.before;
     }

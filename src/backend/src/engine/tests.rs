@@ -278,6 +278,39 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
     assert_eq!(centered, played(None), "a centered instrument sounds alike on both sides");
 }
 
+/// The master's Character plays on through an edit of another mixer, as playback sends one, all mixers set again while a
+/// note sounds: to the sample as with no edit.
+#[test]
+fn a_mixers_character_plays_on_as_the_mixers_are_set_again() {
+    let of_type = Data::Map(vec![(spec::TYPE.into(), spec::TRANSISTOR.into())]);
+    let shaped = Data::Map(vec![(spec::CHARACTER.into(), of_type)]);
+    let spec = Data::Map(vec![(MASTER.into(), shaped)]);
+    let set_mixers =
+        |engine: &mut AudioEngine| engine.set_mixers(Box::new(Mixers::compiled(&spec, RATE)));
+    let [untouched, edited] = [MixersEdit::None, MixersEdit::SetAgain].map(|edit| {
+        let mut engine = AudioEngine::new(RATE, None);
+        engine.set_instrument(0, basic());
+        set_mixers(&mut engine);
+        engine.schedule(note(0, NOTE_ON, MIDDLE_C));
+        rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left);
+        if edit == MixersEdit::SetAgain {
+            set_mixers(&mut engine);
+        }
+        let after = FORTY_CHUNKS..FORTY_CHUNKS * PAIR;
+        rendered_channel(&mut engine, after, OutputChannel::Left)
+    });
+    assert!(untouched.iter().any(|sample| *sample != 0.0), "the note is heard");
+    let first_apart = untouched.iter().zip(&edited).position(|(one, other)| one != other);
+    assert_eq!(first_apart, None, "the first sample the edit changes");
+}
+
+/// Whether the mixers are set again in the middle of a note.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MixersEdit {
+    None,
+    SetAgain,
+}
+
 /// Something of the engine turned down from full Volume to a low one, as playback sends it.
 type TurnDown = fn(&mut AudioEngine);
 

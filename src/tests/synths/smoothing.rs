@@ -10,6 +10,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, PAN};
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
@@ -22,7 +23,7 @@ use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
     energy_of, engine_of, instrument, rendered, route, sharpest_turn, sound, struck, text,
-    turns_of_edit, whole, CHUNK, PITCH,
+    turns_of_edit, whole, with_sound, CHUNK, PITCH,
 };
 use crate::synths::tried::{every_tried_setting, TriedRow};
 
@@ -225,4 +226,35 @@ fn every_setting_edited_on_a_held_note_glides_without_a_click() {
     });
     let failures: Vec<String> = unglided.into_iter().flatten().collect();
     assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
+}
+
+/// An instrument playing Basic's one sine in place of its own oscillators, which hides no step under its overtones.
+fn playing_a_sine(instrument: &Instrument) -> Instrument {
+    let mut synth = Sound::of(instrument).synth().clone();
+    synth.set_part(OSCILLATORS, one_sine());
+    with_sound(instrument, &synth.to_data())
+}
+
+/// Every filter's Drive and Filter FM, walked from the registry, edited on a held low sine from none to a tenth, which
+/// adds too few overtones to hide a step, glide there.
+#[test]
+fn a_filters_drive_and_fm_edited_on_a_held_sine_glide_without_a_click() {
+    let (none, a_tenth) = (0, 10);
+    let is_pushed = |setting: &str| [spec::DRIVE, spec::FILTER_FM].contains(&setting);
+    for (part, part_type, setting) in every_tried_setting() {
+        if part != SoundWords::FILTER || !is_pushed(setting) {
+            continue;
+        }
+        let tried = TriedRow::of(part, part_type, setting)
+            .expect("a filter's object")
+            .expect("a row the page shows");
+        let at = |percent: i64| {
+            let set = tried.with_value(&PlainValue::Whole(percent)).expect("a percent it takes");
+            playing_a_sine(&set)
+        };
+        let turns = turns_of_edit(&at(none), &at(a_tenth));
+        let (across, alone) = (turns.across, turns.alone);
+        assert!(turns.can_click(), "{part_type} {setting}: a cut {} in {alone}", turns.cut);
+        assert!(!turns.is_unglided(), "{part_type} {setting}: {across} against {alone} alone");
+    }
 }
