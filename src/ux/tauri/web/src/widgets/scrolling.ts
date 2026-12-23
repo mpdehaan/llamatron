@@ -11,6 +11,7 @@ import { ARRIVING, CHARACTER_GRID, CURSOR, DROPDOWN, GLASS_PAGE, SUBWINDOW } fro
 import type { UiScroll, UiTargetId } from '../generated/descriptions';
 import { UiScrollValues } from '../generated/descriptions';
 import { fitAndWatch } from './fitting';
+import { SECTION_HEADING_CLASS } from './PlayHead';
 
 /** The classes of a box with scroll arrows and of an area that scrolls inside its own box. */
 export const SCROLL_BOX = 'scroll-box';
@@ -94,16 +95,42 @@ function keepInView(area: HTMLElement, elements: HTMLElement[]): void {
 /** What can stand in front, the front first: a dropdown, a dialog, a page over another, and the page under it. */
 const FRONTS = [DROPDOWN, SUBWINDOW, ARRIVING, GLASS_PAGE];
 
-/** Scroll what stands in front up or down by as much as it shows under what stays in place at its top: its first area
- * that holds more than it shows, where it has one (PgUp and PgDn). */
+/** Scroll what stands in front up or down by as much as it shows under what stays in place at its top, or to the section
+ * the cursor is in: its first area that contains more than it shows, where it has one (PgUp and PgDn). */
 export function scrollFront(way: UiScroll): void {
   const front = FRONTS.map((kind) => document.querySelector(`.${kind}`)).find((each) => each !== null);
   const areas = [...(front?.querySelectorAll<HTMLElement>(`.${SCROLL_AREA}`) ?? [])];
   const area = areas.find(holdsMoreDown);
-  if (area) {
-    const shown = area.clientHeight - padding(getComputedStyle(area).scrollPaddingTop);
-    area.scrollTop += way === UiScrollValues.Up ? -shown : shown;
+  if (!area) {
+    return;
   }
+  if (way === UiScrollValues.ToSection) {
+    scrollToSection(area);
+    return;
+  }
+  const shown = area.clientHeight - padding(getComputedStyle(area).scrollPaddingTop);
+  area.scrollTop += way === UiScrollValues.Up ? -shown : shown;
+}
+
+/** Scroll an area so that the heading of the section the cursor is in is at its top, the cursor's element then in view;
+ * to the area's own top where the cursor is above every heading. */
+function scrollToSection(area: HTMLElement): void {
+  const cursor = area.querySelector<HTMLElement>(`.${CURSOR}`);
+  if (!cursor) {
+    return;
+  }
+  const headings = [...area.querySelectorAll<HTMLElement>(`.${SECTION_HEADING_CLASS}`)];
+  const isAfterCursor = (heading: HTMLElement) =>
+    (cursor.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  const heading = headings.filter((each) => !isAfterCursor(each)).at(-1);
+  if (!heading) {
+    area.scrollTop = 0;
+    return;
+  }
+  const style = getComputedStyle(area);
+  const top = area.getBoundingClientRect().top + padding(style.borderTopWidth) + padding(style.scrollPaddingTop);
+  area.scrollTop += heading.getBoundingClientRect().top - top;
+  keepInView(area, [cursor]);
 }
 
 /** The class of a row of columns, whose columns move in blocks. */

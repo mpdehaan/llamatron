@@ -57,6 +57,7 @@ import {
   subwindow,
   topBarShown,
 } from './reading';
+import { patternShown } from './patternInUse';
 import { clickDrawing, drawing, places } from './places';
 import { press } from './timing';
 import { arrows, columns, dropdowns, reach, tabEnds } from './walks';
@@ -124,6 +125,7 @@ const STEP = {
   BoxesChanged: 'BoxesChanged',
   HoldPlace: 'HoldPlace',
   ClickTabCorner: 'ClickTabCorner',
+  PatternShown: 'PatternShown',
 } as const;
 
 type DoorStep =
@@ -187,7 +189,8 @@ type DoorStep =
   | { step: typeof STEP.BoxesShown }
   | { step: typeof STEP.BoxesChanged; keys: string[]; frames: number }
   | { step: typeof STEP.HoldPlace; target: number }
-  | { step: typeof STEP.ClickTabCorner; text: string };
+  | { step: typeof STEP.ClickTabCorner; text: string }
+  | { step: typeof STEP.PatternShown };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
@@ -329,6 +332,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return boxesShown();
     case STEP.BoxesChanged:
       return boxesChanged(step.keys, step.frames);
+    case STEP.PatternShown:
+      return patternShown();
     case STEP.Names:
       return names();
     case STEP.Pluses:

@@ -4,8 +4,8 @@
 //! A pattern's drawing by keys, on its Roll, Grid and Kit tabs. Down from the lowest of the pattern's fields over the
 //! drawing puts the cursor in the drawing; there the arrows move it (Up from its top going back to those fields, Left
 //! from its first step on to the sidebar; Left and Right where following the play head left the cursor off screen as
-//! `play_head` says), Home and End go to the first and last step, and on the steps PgUp and PgDn
-//! go to the section before and after. On a row of the steps each key does what the row's kind does with it: `[` and
+//! `play_head` says), Home and End go to the first and last step, and PgUp and PgDn go to the section before and after
+//! on the steps and an octave up and down on the roll, the view moving with the cursor. On a row of the steps each key does what the row's kind does with it: `[` and
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
 //! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
@@ -28,10 +28,11 @@ use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
-use llamatron_session::pattern_page::PatternPage;
+use llamatron_session::pattern_page::{PatternPage, PatternShown};
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::description::page::UiPageDescription;
+use crate::description::window::UiScroll;
 use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
 use crate::window::field_arrows::{field_toward, lowest_field};
 use crate::window::UiWindow;
@@ -180,9 +181,26 @@ impl UiWindow {
                 _ => true,
             };
         };
+        let climbed = moved.pitch().zip(shown.view.pitch()).map(|(to, from)| to - from);
         visit.cursor = Some(place);
         visit.pattern = moved;
+        if matches!(way, GridMove::SectionBefore | GridMove::SectionAfter) {
+            self.scroll_with_cursor(shown, climbed.unwrap_or_default());
+        }
         true
+    }
+
+    /// The view of the pattern's drawing moved with a cursor that PgUp or PgDn moved: on the Grid to the section the
+    /// cursor is now in; on the Roll by as many pitches as the cursor climbed, so that the cursor's row stays where it
+    /// was on screen.
+    fn scroll_with_cursor(&mut self, shown: &UiShownPattern, climbed: i64) {
+        if shown.page(&self.session.document).shown() == PatternShown::Steps {
+            self.scroll = Some(UiScroll::ToSection);
+            return;
+        }
+        let scroll = self.pattern_scroll();
+        let roll_top = scroll.roll_top.moved_by(climbed);
+        self.store_pattern_scroll(PatternScroll { roll_top, ..scroll });
     }
 
     /// Whether the cell under the cursor of the pattern's drawing takes a key.

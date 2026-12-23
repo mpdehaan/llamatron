@@ -38,8 +38,8 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, joined_tabs,
-    keyboard, lists, main_paths, menus, page_buttons, roll, single_tab, top_box, wizard_band,
-    wizard_form, UiDoorStep, UiPageDoor,
+    keyboard, lists, main_paths, menus, page_buttons, pattern_in_use, roll, single_tab, top_box,
+    wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -559,6 +559,13 @@ fn arrange_plays_loops_mutes_renames_and_undoes_and_changes_only_the_boxes_it_mu
     tour.at_least_size(arrange_in_use::arrange_is_used_as_a_person_uses_it);
     tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     arrange_in_use::arrange_is_used_as_a_person_uses_it(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_patterns_roll_and_grid_are_used_as_a_person_uses_them() {
+    let mut tour = UiTour::start();
+    pattern_in_use::a_patterns_page_is_used_at_both_sizes(&mut tour);
     tour.finish();
 }
 

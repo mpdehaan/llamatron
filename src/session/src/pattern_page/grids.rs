@@ -158,14 +158,16 @@ impl Grid for StepCells<'_> {
         PatternCursor { step: place.step, row: place.line, ..self.0.view.cursor() }
     }
 
+    /// The heading of the section before or after the cursor's row; the first row before the first heading, and the
+    /// last row after the last.
     fn section_line(&self, by: isize) -> Option<usize> {
         let row = self.0.view.row();
         let rows = self.0.rows().reachable_rows();
         let is_heading = |place: &usize| matches!(rows[*place], RowName::Section(_));
         if by < 0 {
-            (0..row.min(rows.len())).rev().find(is_heading)
+            (0..row.min(rows.len())).rev().find(is_heading).or(Some(0))
         } else {
-            (row + 1..rows.len()).find(is_heading)
+            (row + 1..rows.len()).find(is_heading).or(rows.len().checked_sub(1))
         }
     }
 
@@ -220,6 +222,20 @@ impl Grid for RollCells<'_> {
     fn cursor_at(&self, place: GridPlace) -> PatternCursor {
         let pitch = self.pitches().get(place.line).copied();
         PatternCursor { step: place.step, pitch, ..self.0.view.cursor() }
+    }
+
+    /// The row an octave above the cursor's or below it, or the last row that way where less than an octave is left.
+    fn section_line(&self, by: isize) -> Option<usize> {
+        let roll = self.roll();
+        let pitches = self.pitches();
+        let pitch = roll.cursor_pitch(self.0.view.pitch(), &pitches);
+        let octave = roll.context.per_octave;
+        if by < 0 {
+            pitches.iter().rposition(|row| *row >= pitch + octave).or(Some(0))
+        } else {
+            let below = pitches.iter().position(|row| *row <= pitch - octave);
+            below.or(pitches.len().checked_sub(1))
+        }
     }
 
     /// Space and ENTER put a note or take it away, `Bksp` takes it away; `[` shortens the note and `]` lengthens it,

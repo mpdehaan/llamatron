@@ -191,7 +191,8 @@ Tabs: Details, then Roll and Grid (melodic and drum voice) or Kit (drum kit). `T
 every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
 Time, Scale, Entry), each edited as on Details, and Down from their lower row into the drawing; Up from the drawing's
 top goes to the fields, from their upper row to the tab; Left from the drawing's first step to the sidebar. `Home`,
-`End` the first and last step; in the Grid `PgUp`, `PgDn` the section before and after, elsewhere Scroll.
+`End` the first and last step; in the Grid `PgUp`, `PgDn` the section before and after, the page scrolled to its heading;
+in the Roll an octave up and down, the rows on screen moving with the cursor; elsewhere Scroll.
 
 - Every drawing: `S` Size · `M` Munge · `O` Load over · `L` Listen
 - Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts

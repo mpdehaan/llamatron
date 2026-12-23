@@ -20,6 +20,17 @@ pub enum RollTop {
     Pitch(i64),
 }
 
+impl RollTop {
+    /// The top once the rows on screen climb by a number of pitches, or go down by one below zero; the same until the
+    /// roll was first laid out.
+    pub fn moved_by(self, pitches: i64) -> RollTop {
+        match self {
+            RollTop::Pitch(top) => RollTop::Pitch(top + pitches),
+            RollTop::Opening | RollTop::Centered => self,
+        }
+    }
+}
+
 /// The piano roll's pitch rows, the one with the cursor, the lines there are for them, and the lowest row on screen
 /// when the roll opens, where it opens on an octave.
 pub struct PitchSpan<'a> {

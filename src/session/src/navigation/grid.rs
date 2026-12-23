@@ -72,8 +72,8 @@ pub trait Grid {
     /// What a key does on the cell under the cursor, the one thing each grid declares of its cells.
     type Act;
 
-    /// The line of the section before or after the cursor's line, as far as a move goes; none on a grid without
-    /// sections, or past its first or last.
+    /// The line PgUp or PgDn goes to from the cursor's line, the section before or after it, or the grid's edge past its
+    /// first or last; none on a grid without sections.
     fn section_line(&self, _by: isize) -> Option<usize> {
         None
     }

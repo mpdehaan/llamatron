@@ -152,6 +152,7 @@ as `Step 1: G1 in G Major, gate 1/8`.
 | Key | What it does |
 | --- | --- |
 | Arrows | Move along the steps, and up and down the scale |
+| `PgUp`, `PgDn` | Move up or down an octave, and scroll the rows as far |
 | `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `E` | Chooses how long new notes are |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step |
@@ -429,7 +430,7 @@ F G H and the cursor is on C.
 Below Degree and Octave, the Grid's rows are in sections. An open section's
 heading is drawn `- Basics`, and a closed one's `+ Basics`. `Space` or `ENTER`
 on a heading opens or closes it. `PgUp` and `PgDn` move to the section before
-and after. By default, Basics and Timing are open.
+and after, and scroll the page to its heading. By default, Basics and Timing are open.
 
 | Section | Rows |
 | --- | --- |

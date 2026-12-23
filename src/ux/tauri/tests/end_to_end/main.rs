@@ -43,6 +43,8 @@ mod menus;
 #[cfg(test)]
 mod page_buttons;
 #[cfg(test)]
+mod pattern_in_use;
+#[cfg(test)]
 mod pictures;
 #[cfg(test)]
 mod roll;
@@ -352,6 +354,7 @@ pub enum UiDoorStep {
     BoxesChanged { keys: Vec<String>, frames: u32 },
     HoldPlace { target: UiTargetId },
     ClickTabCorner { text: String },
+    PatternShown,
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

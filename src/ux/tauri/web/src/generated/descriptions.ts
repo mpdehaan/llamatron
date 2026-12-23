@@ -33,8 +33,8 @@ scroll?: UiScroll,
  * The drag under way, given whole every time; left out while nothing is dragged.
  */
 drag?: UiDragDescription, };
-export type UiScroll = "Up" | "Down";
-export const UiScrollValues = { Up: "Up", Down: "Down", } as const;
+export type UiScroll = "Up" | "Down" | "ToSection";
+export const UiScrollValues = { Up: "Up", Down: "Down", ToSection: "ToSection", } as const;
 export type UiDragDescription = { look: UiDragLook, icon: Icon | null, name: string, from: UiTargetId | null, landing: UiLanding | null, };
 export type UiDragLook = { "kind": "AsItsBox" } | { "kind": "AsAClip", picture: string | null, } | { "kind": "Named" } | { "kind": "NamedBox" };
 export const UiDragLookKinds = { AsItsBox: "AsItsBox", AsAClip: "AsAClip", Named: "Named", NamedBox: "NamedBox", } as const;
