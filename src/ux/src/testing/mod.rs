@@ -531,7 +531,7 @@ impl UiDescriptionReader {
 
     /// The path over the page as last shown, a part's words each.
     pub fn path(&self) -> Vec<String> {
-        self.path.iter().flat_map(|path| &path.parts).map(|part| part_text(&part.caption)).collect()
+        self.path.iter().flat_map(|path| &path.parts).map(|part| part.caption.text()).collect()
     }
 
     /// The captions of the path's parts as last shown, Arrange's first.
@@ -1055,16 +1055,6 @@ pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount)
     for input in click_inputs(target, clicks) {
         window.perform(input);
     }
-}
-
-/// What parts the words of a part of the path as the page shows them, a space.
-const PART_WORDS_JOIN: &str = " ";
-
-/// The words of a part of the path as they read: its label, its name and what follows, a space between each.
-pub fn part_text(caption: &Caption) -> String {
-    let words = [&caption.label, &caption.name, &caption.after];
-    let shown: Vec<&String> = words.into_iter().filter(|words| !words.is_empty()).collect();
-    shown.into_iter().cloned().collect::<Vec<_>>().join(PART_WORDS_JOIN)
 }
 
 /// Keys pressed in turn on a window.

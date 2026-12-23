@@ -167,6 +167,9 @@ pub enum PageCaption {
     Filled(fn(&PageObject, ReadScope<'_>) -> Option<Caption>),
 }
 
+/// What stands between the words of a caption, as the page shows them.
+const CAPTION_WORDS_JOIN: &str = " ";
+
 /// A page's caption as it stands: the words before the name the page is called by, that name, and the words after
 /// it, each empty where there are none, as "DRUM KIT PATTERN:", "beat" and "8 VOICES"; and the picture shown in place
 /// of the name, where there is one, the name then said under the pointer.
@@ -198,6 +201,13 @@ impl Caption {
     /// The caption with words after its name.
     pub fn with_after(self, after: String) -> Caption {
         Caption { after, ..self }
+    }
+
+    /// The caption's words as they read: its label, its name and what follows, a space between each.
+    pub fn text(&self) -> String {
+        let words = [self.label.as_str(), &self.name, &self.after];
+        let shown: Vec<&str> = words.into_iter().filter(|words| !words.is_empty()).collect();
+        shown.join(CAPTION_WORDS_JOIN)
     }
 }
 

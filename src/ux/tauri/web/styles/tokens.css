@@ -279,6 +279,14 @@
   --caption-height: calc(var(--filter-height) + var(--gap) / 2);
   /* The room between the words of the path over the page, a space of its type (3381 A). */
   --path-gap: 0.6em;
+  /* What a text of the strip is cut to at the least: the status to about 16 characters, a part of the path to the
+     beginning of its words and of its name, which is still clicked; and how a text that takes the room left before
+     another grows, so many times as fast that the other grows only once it is whole. */
+  --status-least-width: calc(16 * (1ch + var(--heading-spacing)));
+  --path-part-least-width: 5.5em;
+  --path-name-least-width: 3em;
+  --grows-first: 1000000;
+  --grows-before-first: 1000000000000;
   /* The circle before the path and the sidebar's heading, a little smaller than their capitals (3394). */
   --color-dot-size: 0.6em;
   --placeholder-tint: 50%;

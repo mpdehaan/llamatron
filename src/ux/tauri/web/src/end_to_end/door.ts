@@ -43,6 +43,7 @@ import {
   glassType,
   names,
   parts,
+  path,
   status,
   pluses,
   sectionHeadings,
@@ -107,6 +108,7 @@ const STEP = {
   GlassType: 'GlassType',
   Parts: 'Parts',
   Status: 'Status',
+  Path: 'Path',
   DropFile: 'DropFile',
   PointOver: 'PointOver',
 } as const;
@@ -163,6 +165,7 @@ type DoorStep =
   | { step: typeof STEP.GlassType }
   | { step: typeof STEP.Parts }
   | { step: typeof STEP.Status }
+  | { step: typeof STEP.Path }
   | { step: typeof STEP.DropFile; path: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
@@ -278,6 +281,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return parts();
     case STEP.Status:
       return status();
+    case STEP.Path:
+      return path();
     case STEP.ScrollGrid:
       return scrollGrid();
     case STEP.ScrollMark:

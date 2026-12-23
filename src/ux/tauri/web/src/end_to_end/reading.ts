@@ -8,14 +8,17 @@ import {
   CHARACTER_GRID,
   CLOCK,
   CURSOR,
+  CUT_TEXT,
   DROPDOWN,
   FILTER,
   GLASS_STACK,
   LEAVING,
   PAGE_CAPTION,
+  PATH,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
   STATUS,
+  STATUS_SEPARATOR,
   STRIPE,
   SUBWINDOW,
   TOGGLE,
@@ -28,7 +31,17 @@ import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK } from '../widgets/scrolling';
-import { CUT, HALF, brokenRules, dialogTabsWhole, idleRules, isInside, pairs, shownGlass } from './layoutRules';
+import {
+  CUT,
+  HALF,
+  brokenRules,
+  cutInPath,
+  dialogTabsWhole,
+  idleRules,
+  isInside,
+  pairs,
+  shownGlass,
+} from './layoutRules';
 
 /** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */
 const REGIONS = {
@@ -200,12 +213,13 @@ export async function settled(): Promise<void> {
 }
 
 /** The status over the page, none where nothing is told: its words, the whole of them under the pointer, whether it is
- * a refusal, whether its words are cut, how far they end from the strip's right edge, and whether a person sees them,
- * nothing standing over them. */
+ * a refusal, whether its words are cut, whether the separator stands before it, how far its words end from the
+ * strip's right edge, and whether a person sees them, nothing standing over them. */
 export function status(): object | null {
   const strip = document.querySelector(`.${PAGE_CAPTION}`);
   const shown = strip?.querySelector(`.${STATUS}`);
-  const words = shown?.querySelector<HTMLElement>('.cut-text');
+  const words = shown?.querySelector<HTMLElement>(`.${CUT_TEXT}`);
+  const separator = strip?.querySelector(`.${STATUS_SEPARATOR}`);
   if (!strip || !shown || !words) {
     return null;
   }
@@ -215,9 +229,21 @@ export function status(): object | null {
     title: words.title,
     is_refusal: shown.classList.contains('refusal'),
     is_cut: words.scrollWidth > words.clientWidth,
+    is_separated: (separator?.getClientRects().length ?? 0) > 0,
     room_after: strip.getBoundingClientRect().right - box.right,
     is_seen: showsAtItsMiddle(words, box),
   };
+}
+
+/** The path over the page: the whole of it under the pointer, its texts cut for want of room, and whether its last
+ * part, whose page is shown, is cut. */
+export function path(): object | null {
+  const shown = document.querySelector<HTMLElement>(`.${PAGE_CAPTION} > .${PATH}`);
+  if (!shown) {
+    return null;
+  }
+  const { texts, isLastCut } = cutInPath(shown);
+  return { title: shown.title, cut: texts, is_last_cut: isLastCut };
 }
 
 /** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the status

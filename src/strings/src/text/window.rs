@@ -37,6 +37,8 @@ pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
 /// Arrange's part of the path over every page, its first, and what parts each part of the path from the next.
 pub const MSG_WINDOW_ARRANGE_CAPTION: &str = "ARRANGE";
 pub const MSG_WINDOW_PATH_SEPARATOR: &str = ">";
+/// What parts the path from a message close beside it.
+pub const MSG_WINDOW_STATUS_SEPARATOR: &str = "|";
 /// The words before a scene's name in its page's part of the path.
 pub const MSG_WINDOW_SCENE_CAPTION: &str = "SCENE:";
 /// The caption of the page of the global settings and the set's own, which the top bar's gear opens.

@@ -697,7 +697,7 @@ fn a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(walk: &mut UiMainP
 
 /// An element of the page as it stands: its kind and its box.
 #[derive(Deserialize, Debug)]
-struct UiPagePart {
+pub(crate) struct UiPagePart {
     name: String,
     #[serde(rename = "box")]
     place: UiPageBox,
@@ -711,8 +711,13 @@ const PLACE_GRAIN: f64 = 0.05;
 const MOVED_NAMED: usize = 5;
 
 impl UiPagePart {
+    /// Whether this element is of a kind, by its first class.
+    pub(crate) fn is(&self, kind: &str) -> bool {
+        self.name.split(' ').next() == Some(kind)
+    }
+
     /// Whether this element is the one that stood there, in its place and of its size.
-    fn stands_as(&self, before: &UiPagePart) -> bool {
+    pub(crate) fn stands_as(&self, before: &UiPagePart) -> bool {
         let (now, then) = (self.place, before.place);
         let edges = [
             (now.left, then.left),

@@ -9,6 +9,7 @@ import {
   CHARACTER_GRID,
   CLOCK,
   CURSOR,
+  CUT_TEXT,
   DROPDOWN,
   FILTER,
   GAUGE,
@@ -20,6 +21,7 @@ import {
   SIDEBAR_LIST,
   SONG_BUTTON,
   STATUS,
+  STATUS_SEPARATOR,
   STRIPE,
   SUBWINDOW,
   TOP_BAR,
@@ -46,6 +48,8 @@ import {
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
+/** How far a room may be from a number of spaces and be that many: the engine's fractions of a pixel. */
+const SPACE_GRAIN = 0.1;
 /** A half: the middle of a box, a character or a line, and a median. */
 export const HALF = 0.5;
 /** How far a row may stand past the area that scrolls it, which scrolls by whole pixels. */
@@ -571,31 +575,76 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
   return [...low, ...uneven];
 }
 
-/** The spaces of its type the status stands after the path, at the least. */
-const SPACES_BEFORE_STATUS = 2;
+/** The spaces of its type between the path and the status: as few as leave the separator out, and as few as hold it. */
+const SPACES_APART = 4;
+const SPACES_OF_SEPARATOR = 3;
 
-/** Rule 45: the status, where one is told, ends where the strip over the page does, inside its padding, at least two
- * spaces after the path, which shows whole beside it; and the top bar's stripe holds no words. */
+/** The texts of the path cut for want of room, and whether its last part, whose page is shown, is among them. */
+export function cutInPath(path: HTMLElement): { texts: string[]; isLastCut: boolean } {
+  const cut = all(path, `.${CUT_TEXT}`).filter((element) => element.scrollWidth > element.clientWidth + SAME_EDGE);
+  return {
+    texts: cut.map((element) => element.textContent),
+    isLastCut: cut.some((element) => element.closest('.path-part:last-child') !== null),
+  };
+}
+
+/** The least width the styles give a text of the strip, which its room grows from. */
+function leastWidth(element: HTMLElement): number {
+  return parseFloat(getComputedStyle(element).flexBasis);
+}
+
+/** Rule 45: the path carries its whole text for the mouse-over, and is cut only where the strip is full, its last part
+ * only once every part before it is as narrow as they get; the status, where one is told, ends where the strip's room
+ * does, four spaces or more after the path, or else three with the separator between them; the status is cut only where
+ * it stands that close, and the path beside it only once the status is as narrow as it gets; and the top bar's stripe
+ * holds no words. */
 function statusEndsTheStrip(): string[] {
   const strip = document.querySelector<HTMLElement>(`.${PAGE_CAPTION}`);
   const [path, status] = [PATH, STATUS].map((part) => strip?.querySelector<HTMLElement>(`:scope > .${part}`));
   const words = document.querySelector(`.${STRIPE}`)?.textContent ? ["45: the top bar's stripe holds words"] : [];
-  if (!strip || !path || !status) {
+  if (!strip || !path) {
     return words;
   }
-  lookedAt(RULE.StatusEndsTheStrip, [status]);
   const end = strip.getBoundingClientRect().right - parseFloat(getComputedStyle(strip).paddingRight);
-  const [told, shown] = [status.getBoundingClientRect(), path.getBoundingClientRect()];
-  const space = parseFloat(getComputedStyle(path).columnGap);
-  const problems: [boolean, string][] = [
-    [!isOneEdge([told.right, end]), `the status ends at ${told.right}, the strip's words at ${end}`],
-    [
-      told.left - shown.right < SPACES_BEFORE_STATUS * space - SAME_EDGE,
-      `the status starts at ${told.left}, less than two spaces after the path's end at ${shown.right}`,
-    ],
-    [path.scrollWidth > path.clientWidth + SAME_EDGE, 'the path is cut beside the status'],
-  ];
+  const problems = [...pathProblems(path, end), ...(status ? statusProblems({ strip, path, status, end }) : [])];
   return [...words, ...problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`)];
+}
+
+/** Whether each thing the path could break is broken, and what it says; the strip's room ending where given. */
+function pathProblems(path: HTMLElement, end: number): [boolean, string][] {
+  const cut = cutInPath(path);
+  const isAlone = path.nextElementSibling === null;
+  const earlier = all(path, '.path-part:not(:last-child)');
+  const isRoomEarlier = earlier.some((part) => part.getBoundingClientRect().width > leastWidth(part) + SAME_EDGE);
+  const right = path.getBoundingClientRect().right;
+  return [
+    [!path.title, 'the path has no whole text for the mouse-over'],
+    [right > end + SAME_EDGE, `the path ends at ${right}, past the strip's room at ${end}`],
+    [path.scrollWidth > path.clientWidth + SAME_EDGE, "the path's texts run past the room it has"],
+    [isAlone && cut.texts.length > 0 && right < end - SHARED_BORDER, `${cut.texts.join(', ')} is cut with room left`],
+    [cut.isLastCut && isRoomEarlier, "the path's last part is cut before the parts before it"],
+  ];
+}
+
+type StripParts = { strip: HTMLElement; path: HTMLElement; status: HTMLElement; end: number };
+
+/** Whether each thing the status beside the path could break is broken, and what it says. */
+function statusProblems({ strip, path, status, end }: StripParts): [boolean, string][] {
+  lookedAt(RULE.StatusEndsTheStrip, [status]);
+  const told = status.getBoundingClientRect();
+  const spaces = (told.left - path.getBoundingClientRect().right) / parseFloat(getComputedStyle(path).columnGap);
+  const isSeparated = all(strip, `.${STATUS_SEPARATOR}`).some((separator) => separator.getClientRects().length > 0);
+  const isClose = spaces < SPACES_APART - SPACE_GRAIN;
+  const isCut = all(status, `.${CUT_TEXT}`).some((text) => text.scrollWidth > text.clientWidth + SAME_EDGE);
+  const isPathCut = cutInPath(path).texts.length > 0;
+  return [
+    [!isOneEdge([told.right, end]), `the status ends at ${told.right}, the strip's room at ${end}`],
+    [spaces < SPACES_OF_SEPARATOR - SPACE_GRAIN, `the status starts ${spaces} spaces after the path`],
+    [isSeparated !== isClose, `the separator ${isSeparated ? 'shows' : 'is left out'}, ${spaces} spaces being left`],
+    [isCut && spaces > SPACES_OF_SEPARATOR + SPACE_GRAIN, `the status is cut with ${spaces} spaces left`],
+    [isPathCut && told.width > leastWidth(status) + SAME_EDGE, 'the path is cut before the status is'],
+    [isCut && told.width < leastWidth(status) - SAME_EDGE, `the status is cut to ${told.width}, less than its least`],
+  ];
 }
 
 /** Rule 31: the circle starting the path is the color the top bar's stripe shows, but on Arrange the glass's ink, where

@@ -316,6 +316,7 @@ pub enum UiDoorStep {
     GlassType,
     Parts,
     Status,
+    Path,
     DropFile { path: PathBuf },
 }
 

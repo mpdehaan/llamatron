@@ -99,14 +99,16 @@ circle starts the path, in the color of the stripe on that page, or
 black on Arrange. A llama, llamatron's mascot, stands for Arrange at the start of the path. The
 llama and each underlined name are links: click one to go back to its page. `ESC` goes back
 one page at a time along the path. A message at the right end of the path's
-bar says what the last key or click did, or why it did nothing. A message too
-long for the bar is cut, and pointing at it shows the whole of it. A page with
-tabs shows them across its top. Listen and Stop buttons stand under a page that
-has something to hear, such as a clip, a pattern, a scale or an instrument.
-Where a page leaves room at its lower right, a dim picture of its kind is
-printed there under the glass, with the kind's name in large type, such as a
-paperclip and "Clip" on a clip's page. The picture never covers a field, and a
-page without room shows none.
+bar says what the last key or click did, or why it did nothing. A `|` stands
+between the path and a message close to it. Where there is no room for all of
+both, the message is cut short with `…`, and then the path, its earlier names
+first. Point at either to read the whole of it. A page with tabs shows them
+across its top. Listen and Stop buttons stand under a page that has something
+to hear, such as a clip, a pattern, a scale or an instrument. Where a page
+leaves room at its lower right, a dim picture of its kind is printed there
+under the glass, with the kind's name in large type, such as a paperclip and
+"Clip" on a clip's page. The picture never covers a field, and a page without
+room shows none.
 
 **The legend.** The foot of every page lists the page's own keys that act
 where the cursor is, such as `L loop` on a scene's name on Arrange. The keys

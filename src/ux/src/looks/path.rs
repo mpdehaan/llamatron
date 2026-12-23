@@ -6,7 +6,7 @@
 
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_session::navigation::trail::{PageTrail, PageVisit};
-use llamatron_strings::text::window::MSG_WINDOW_PATH_SEPARATOR;
+use llamatron_strings::text::window::{MSG_WINDOW_PATH_SEPARATOR, MSG_WINDOW_STATUS_SEPARATOR};
 
 use crate::description::path::{UiPathDescription, UiPathPart};
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -17,9 +17,13 @@ pub fn describe_path(trail: &PageTrail, scope: ReadScope<'_>) -> UiPathDescripti
         let target = UiTargetRange::Path.first() + u32::try_from(at).ok()?;
         Some(UiPathPart { caption: visit.caption(scope)?, target: UiTargetId(target) })
     };
+    let parts: Vec<UiPathPart> = trail.visits().enumerate().filter_map(part).collect();
+    let texts: Vec<String> = parts.iter().map(|part| part.caption.text()).collect();
     UiPathDescription {
-        parts: trail.visits().enumerate().filter_map(part).collect(),
+        text: texts.join(&format!(" {MSG_WINDOW_PATH_SEPARATOR} ")),
+        parts,
         separator: MSG_WINDOW_PATH_SEPARATOR.to_string(),
+        status_separator: MSG_WINDOW_STATUS_SEPARATOR.to_string(),
     }
 }
 

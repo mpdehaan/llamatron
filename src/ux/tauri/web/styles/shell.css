@@ -381,25 +381,64 @@ body {
   gap: var(--path-gap);
 }
 
-/* The path over the page, which no status ever cuts. */
+/* The path over the page, which gives up its room last: whole while the status beside it has its least width, then cut
+   by no more than that takes. */
 .path {
   display: flex;
-  flex: none;
-  align-items: center;
-}
-
-/* The status at the right end of the path's strip, always ending at the same edge, at least two spaces after the path:
-   what the last input told, cut at its right where the room is too narrow; a refusal inverted, with its mark, until the
-   next input. */
-.page-caption {
-  gap: calc(2 * var(--path-gap));
-}
-
-.status {
-  display: flex;
+  flex: 0 1 auto;
   align-items: center;
   min-width: 0;
-  margin-left: auto;
+  overflow: hidden;
+}
+
+/* A text of the strip cut where its room ends: as wide as its least width, or as its words where they are narrower,
+   and wider in the room left, up to its words, in the order the strip gives its room: the status before the room
+   beside it; the path's last part, whose page is shown, before the parts before it; and in a part the words before
+   the name, then the name, then the words after it. */
+:is(.status, .path-part, .path-label, .path-link, .path-after) {
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: max-content;
+}
+
+.status,
+.path-part:last-child,
+.path-link {
+  flex-grow: var(--grows-first);
+}
+
+.path-label {
+  flex-grow: var(--grows-before-first);
+}
+
+.status-room,
+.path-part,
+.path-after {
+  flex-grow: 1;
+}
+
+/* The room between the path and the status, which takes all they leave, so that the status always ends at the same
+   edge; the separator in its middle shows only where fewer than four of the path's gaps are left, as wide as three. */
+.status-room {
+  flex-basis: calc(3 * var(--path-gap));
+  flex-shrink: 0;
+  container-type: inline-size;
+  text-align: center;
+}
+
+@container (min-width: 2.4em) {
+  .status-separator {
+    display: none;
+  }
+}
+
+/* The status at the right end of the path's strip: what the last input told, cut at its right where the room is too
+   narrow; a refusal inverted, with its mark, until the next input. */
+.status {
+  display: flex;
+  box-sizing: border-box;
+  flex-basis: var(--status-least-width);
+  align-items: center;
   gap: var(--path-gap);
   padding: 0 calc(var(--gap) / 2);
 }
@@ -424,10 +463,17 @@ body {
 
 .path-part {
   display: flex;
+  flex-basis: var(--path-part-least-width);
   align-items: center;
 }
 
+.path-label,
+.path-after {
+  flex-basis: 0;
+}
+
 .path-link {
+  flex-basis: var(--path-name-least-width);
   text-decoration: underline;
   cursor: pointer;
 }
