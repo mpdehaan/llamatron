@@ -83,5 +83,5 @@ playing stops and a dialog says so. Play again to hear it from the output the
 computer uses now.
 
 Very loud sounds are limited to protect ears and speakers. A mix that stays far
-too loud silences the output, and the status line says so. `Ctrl+T` silences
+too loud silences the output, and the message above the page says so. `Ctrl+T` silences
 everything and brings the output back.

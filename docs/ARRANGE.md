@@ -165,7 +165,7 @@ Press `F` where the cursor stands to choose the clips:
 
 Fracture acts at once on one clip and asks first for a scene, a track or the
 song. The question is "Uniqueify patterns in indicated clips (3)?", where the
-number counts the clips that would play copies. The status stripe then says
+number counts the clips that would play copies. The message above the page then says
 how many patterns were copied. `Ctrl+Z` undoes it.
 
 Every clip outside the ones chosen keeps the pattern it plays, and each chosen

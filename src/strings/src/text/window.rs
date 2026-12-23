@@ -21,7 +21,7 @@ pub const MSG_BOARD_DISPLAY: &str = "DS";
 
 /// What a button says under the pointer: the action, and the key it is pressed with.
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
-/// What a button says under the pointer, and the info bar when it is pressed, where its action does nothing yet.
+/// What a button says under the pointer, and the status when it is pressed, where its action does nothing yet.
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 /// The patterns in no group, wherever they are named: their heading in the sidebar's list (in capitals there), and the
 /// first row of Group's dialog, which takes a pattern out of its group (3393 A).
@@ -143,7 +143,7 @@ impl ActionTitle {
 pub const MSG_WINDOW_GROOVE_CAPTION: &str = "GROOVE:";
 /// The words before a scale's name in its page's part of the path.
 pub const MSG_WINDOW_SCALE_CAPTION: &str = "SCALE:";
-/// A column of the sidebar's row under its cursor, as the info bar shows it: its heading in the text UI's list, then
+/// A column of the sidebar's row under its cursor, as the status shows it: its heading in the text UI's list, then
 /// its value; the columns are joined as a list is.
 pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 /// The words before a draw's name in its page's part of the path.

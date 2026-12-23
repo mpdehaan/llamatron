@@ -73,7 +73,7 @@ pub static TOP_BAR: Bar = Bar::new(&[
 pub const TOP_BAR_ORDER: [Bar; 5] =
     [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
-/// A part of the top bar that leaves it as the window narrows: the stripe that holds the status, or a command's button.
+/// A part of the top bar that leaves it as the window narrows: the stripe in the page's color, or a command's button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 #[cfg_attr(feature = "typescript", serde(tag = "kind"))]

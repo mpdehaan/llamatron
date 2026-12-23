@@ -20,7 +20,7 @@ the file holds above its settings, and what the import will make below them.
 | `Ctrl+Z`, `Ctrl+Y` | Put the last setting you changed back, and change it again |
 
 Click Import, and the new song becomes the current song, shown on Arrange.
-The status stripe says what the import made, and `Ctrl+Z` undoes it. Cancel,
+The message above the page says what the import made, and `Ctrl+Z` undoes it. Cancel,
 or `ESC`, adds nothing.
 
 The files in `examples/midi/` are public domain tunes to try.

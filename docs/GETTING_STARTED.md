@@ -62,8 +62,7 @@ groove, tracks, draws and scenes.
   then takes the whole song out again. Once you have chosen something, anything that would
   close the wizard before that, such as `ESC`, another song or quitting,
   asks first.
-- The status stripe, colored for the page shown. It says what the last key or
-  click did, or why it did nothing.
+- The stripe, colored for the page shown.
 - Play, Stop, and Silence, the red cross, which stops every sound at once.
   Play starts the song from any page. A click on Play while it is lit stops
   it.
@@ -78,7 +77,7 @@ groove, tracks, draws and scenes.
   as `↻ verse`.
 
 In a narrow window, parts of the top bar leave it until the rest fits. The
-status stripe leaves first, then the power button, the paint roller, `←A`,
+stripe leaves first, then the power button, the paint roller, `←A`,
 `←`, File settings, the song's button, the song wizard and Import MIDI.
 The keys of the buttons that leave still work.
 
@@ -96,15 +95,18 @@ rows in view.
 **The page.** The path above the page names every page open, from Arrange to
 the one shown, such as
 `> Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. A small
-circle starts the path, in the color of the status stripe on that page, or
+circle starts the path, in the color of the stripe on that page, or
 black on Arrange. A llama, llamatron's mascot, stands for Arrange at the start of the path. The
 llama and each underlined name are links: click one to go back to its page. `ESC` goes back
-one page at a time along the path. A page with tabs shows them across its top.
-Listen and Stop buttons stand under a page that has something to hear, such as
-a clip, a pattern, a scale or an instrument. Where a page leaves room at its
-lower right, a dim picture of its kind is printed there under the glass, with
-the kind's name in large type, such as a paperclip and "Clip" on a clip's
-page. The picture never covers a field, and a page without room shows none.
+one page at a time along the path. A message at the right end of the path's
+bar says what the last key or click did, or why it did nothing. A message too
+long for the bar is cut, and pointing at it shows the whole of it. A page with
+tabs shows them across its top. Listen and Stop buttons stand under a page that
+has something to hear, such as a clip, a pattern, a scale or an instrument.
+Where a page leaves room at its lower right, a dim picture of its kind is
+printed there under the glass, with the kind's name in large type, such as a
+paperclip and "Clip" on a clip's page. The picture never covers a field, and a
+page without room shows none.
 
 **The legend.** The foot of every page lists the page's own keys that act
 where the cursor is, such as `L loop` on a scene's name on Arrange. The keys
@@ -223,8 +225,8 @@ copy under another name. Protect any other set with the Protected setting on
 the Set tab.
 
 If another program changed the file since it was opened, saving asks first.
-A file that cannot be opened is refused in the status stripe, and the set
-already open stays.
+A file that cannot be opened is refused in the message above the page, and the
+set already open stays.
 
 ## First Song
 

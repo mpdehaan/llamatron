@@ -10,6 +10,7 @@
 import { render } from 'preact';
 import { memo } from 'preact/compat';
 import {
+  KeyRegionValues,
   type UiDragDescription,
   UiGlassColorValues,
   type UiPageCursor,
@@ -22,6 +23,7 @@ import { takeInputs } from './input';
 import { forgetLights } from './lights';
 import { power } from './shell/Boot';
 import { DragLabel } from './shell/DragLabel';
+import { PageCaption } from './shell/PageCaption';
 import { PageFrame } from './shell/PageFrame';
 import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
@@ -47,6 +49,7 @@ let shownDrag: UiDragDescription | null = null;
  * is the very one shown before. */
 const ShownTopBar = memo(TopBar);
 const ShownSidebar = memo(Sidebar);
+const ShownPageCaption = memo(PageCaption);
 const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
@@ -54,17 +57,19 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
   const color = shownColor(regions.page);
   return (
     <>
-      <ShownTopBar bar={regions.top_bar} color={color} sidebar={regions.sidebar} status={regions.status} />
+      <ShownTopBar bar={regions.top_bar} color={color} sidebar={regions.sidebar} />
       <div class="middle">
         <ShownSidebar sidebar={regions.sidebar} drag={drag} />
-        <ShownPageFrame
-          path={regions.path}
-          color={color}
-          page={regions.page}
-          legend={regions.legend}
-          subwindow={regions.subwindow}
-          drag={drag}
-        />
+        <main class="page-frame" data-keys={KeyRegionValues.Page}>
+          <ShownPageCaption path={regions.path} color={color} status={regions.status} />
+          <ShownPageFrame
+            path={regions.path}
+            page={regions.page}
+            legend={regions.legend}
+            subwindow={regions.subwindow}
+            drag={drag}
+          />
+        </main>
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
       <DragLabel drag={drag} />

@@ -371,7 +371,7 @@ the play head again, so it scrolls away from the cursor once more.
 | Not played by any track | The [Default Preview Instrument](MODEL.md#song-tab), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
 
 It plays in the scale of the first clip that uses it, or in the song's. If the
-instrument cannot sound, the status stripe says why.
+instrument cannot sound, the message above the page says why.
 
 ## Munge
 

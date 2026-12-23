@@ -74,7 +74,7 @@ body {
   width: calc(var(--sidebar-width) - 2 * var(--gap));
 }
 
-/* The page's caption, a strip of glass as tall as the sidebar's filter box, as wide as the page's glass under it and
+/* The page's caption, a strip of glass as tall as the sidebar's heading, as wide as the page's glass under it and
    on the line of the sidebar's heading beside it, so that the two strips line up and both glasses start on one line. */
 .page-caption {
   flex-shrink: 0;
@@ -110,8 +110,8 @@ body {
   border: var(--hairline) solid var(--button-outline);
 }
 
-/* A text of the top bar too long for its place, the set's file name or the status, cut at its right with "…", as the
-   text UI cut a name or the status. */
+/* A text too long for its place on a bar, the set's file name, the song's or the status, cut at its right with "…", as
+   the text UI cut a name or the status. */
 .cut-text {
   min-width: 0;
   overflow: hidden;
@@ -152,9 +152,15 @@ body {
   color: var(--top-bar-middle-ink);
 }
 
-/* The top bar's buttons are their icons alone, their words under the pointer, a little room at each side. */
+/* The top bar's buttons are their icons alone, their words under the pointer, a little room at each side. Theirs and
+   the mode keys' icons, an even number of pixels tall in a key of an odd number, have the one pixel over under them, so
+   that each stands on whole pixels. */
 .top-bar .bar-button {
-  padding: 0 calc(var(--gap) * 0.7);
+  padding: 0 calc(var(--gap) * 0.875);
+}
+
+.top-bar :is(.bar-button, .mode) {
+  padding-bottom: 1px;
 }
 
 .top-bar .bar-button .icon {
@@ -162,10 +168,9 @@ body {
   height: var(--top-bar-icon-size);
 }
 
-/* Back to Arrange's icon, its arrow with an A beside it, as wide as its drawing at the bar's icons' height, so that
-   Back's arrow is its arrow at the same size (3395 A). */
+/* Back to Arrange's icon as wide as its own drawing, so that Back's arrow is its arrow at the same size (3395 A). */
 .top-bar .bar-button[data-action='BackToArrange'] .icon {
-  width: auto;
+  width: var(--back-to-arrange-icon-width);
 }
 
 .top-bar .button-word {
@@ -181,14 +186,10 @@ body {
    margin of plain bar at each end, so that those buttons fill from the bar's right, before the clock, and a button not
    shown moves nothing at its right. */
 .top-bar .stripe {
-  display: flex;
   flex: 1;
   align-self: stretch;
-  align-items: center;
   min-width: var(--stripe-least-width);
   margin: var(--stripe-inset) var(--stripe-margin);
-  padding: 0 var(--gap);
-  overflow: hidden;
   background: var(--page-color);
 }
 
@@ -206,24 +207,6 @@ body {
 
 .top-bar .bar-button.group-start[hidden] + .bar-button {
   margin-left: var(--bar-group-gap);
-}
-
-/* The status on the stripe: what the last input told, in the glass's type and in the case's black, which reads on
-   every page's color; a refusal inverted, with its mark, until the next input. */
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--glass-cell);
-  padding: 0 var(--gap);
-  font-family: var(--font-glass);
-  font-size: var(--status-size);
-  color: var(--case);
-  white-space: pre;
-  overflow: hidden;
-}
-
-.status.refusal {
-  color: var(--amber-light);
 }
 
 /* The top bar's button under the keys' cursor, while the keys are on the bar, in the cursor's color. */
@@ -370,16 +353,16 @@ body {
   color: var(--amber-light);
 }
 
-/* The sidebar's heading and the page's caption: strips of glass as the filter box is, in the heading's type (the
-   user, 2026-12-14), a name too long cut at its right. The caption's own words come in capitals, a name as typed. */
+/* The sidebar's heading and the page's caption: strips of glass a little taller than the filter box, in the heading's
+   type a size larger, a name too long cut at its right. The caption's own words come in capitals, a name as typed. */
 .sidebar-heading,
 .page-caption {
   display: flex;
   align-items: center;
-  height: var(--filter-height);
+  height: var(--caption-height);
   padding: 0 var(--gap);
   font-family: var(--font-labels);
-  font-size: var(--heading-size);
+  font-size: var(--caption-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);
   white-space: pre;
@@ -392,10 +375,37 @@ body {
 /* The path's parts (3381 A): each part's words a space apart, its name underlined, which a click shows its page by;
    the separator a space from the parts either side of it; and the circle starting the path and the heading, a space
    before their words (3394). */
-.page-caption,
+.path,
 .path-part,
 .sidebar-heading {
   gap: var(--path-gap);
+}
+
+/* The path over the page, which no status ever cuts. */
+.path {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/* The status at the right end of the path's strip, always ending at the same edge, at least two spaces after the path:
+   what the last input told, cut at its right where the room is too narrow; a refusal inverted, with its mark, until the
+   next input. */
+.page-caption {
+  gap: calc(2 * var(--path-gap));
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+  gap: var(--path-gap);
+  padding: 0 calc(var(--gap) / 2);
+}
+
+.status.refusal {
+  color: var(--amber-light);
 }
 
 /* A small filled circle in the color of a group of pages, a color on the glass by the user's word (3394). */

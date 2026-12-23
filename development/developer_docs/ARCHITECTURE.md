@@ -366,9 +366,9 @@ the display glows. The set's file name sits in a thin light gray box, which is
 not a key.
 
 The LCD display is backlit, with its own ink and faint scanlines. The page's
-display, the sidebar's list, the filter box, the info bar and the clock are
-displays. Everything on a display is drawn as characters of one text screen in
-the display's own colors. Tabs, a page's buttons, a dialog's buttons, a
+display, the bar above it with the path and the status, the sidebar's list and
+heading, the filter box and the clock are displays. Everything on a display is
+drawn as characters of one text screen in the display's own colors. Tabs, a page's buttons, a dialog's buttons, a
 dropdown and a dialog are boxes of that screen, drawn flat. A dropdown opens
 touching the field it opened from. A dialog has no button of its own in its
 corner and closes by ESC or by its own buttons. A display holds no raised

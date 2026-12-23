@@ -10,13 +10,16 @@ import {
   CLOCK,
   CURSOR,
   DROPDOWN,
+  FILTER,
   GAUGE,
   GLASS_STACK,
   LEAVING,
   PAGE_CAPTION,
+  PATH,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
   SONG_BUTTON,
+  STATUS,
   STRIPE,
   SUBWINDOW,
   TOP_BAR,
@@ -109,6 +112,8 @@ const RULE = {
   TableColumnsWholePixels: 41,
   DarkFillsShowLines: 42,
   SidebarEndsOnWholeRow: 43,
+  TopBarIconsOneSize: 44,
+  StatusEndsTheStrip: 45,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -232,6 +237,24 @@ function topBarButtonsLevel(bar: HTMLElement): string[] {
     .map((button) => `33: ${button.dataset.action ?? button.className} is not as tall as the top bar's other buttons`);
 }
 
+/** Rule 44: every icon of the top bar shown is as tall as the sidebar's modes' beside it, its top on a whole pixel, and
+ * after the modes, which share the sidebar's width, its left too, so that each is drawn sharp. */
+function topBarIconsOneSize(bar: HTMLElement): string[] {
+  const icons = all(bar, '.mode .icon, .bar-button .icon').filter((icon) => icon.getClientRects().length > 0);
+  const tall = bar.querySelector('.mode .icon')?.getBoundingClientRect().height ?? 0;
+  const isWhole = (edge: number) => Math.abs(edge - Math.round(edge)) < LEAST_PART;
+  return lookedAt(RULE.TopBarIconsOneSize, icons)
+    .filter((icon) => {
+      const { left, top, height } = icon.getBoundingClientRect();
+      return height !== tall || !isWhole(top) || !(isWhole(left) || icon.closest('.mode'));
+    })
+    .map((icon) => {
+      const { left, top, height } = icon.getBoundingClientRect();
+      const action = icon.closest<HTMLElement>('[data-action]')?.dataset.action ?? '';
+      return `44: ${action}'s icon, ${height} tall at ${left}, ${top}, is not a mode's ${tall} on whole pixels`;
+    });
+}
+
 /** Rule 2: each settings page's column is as wide as its measure in cells says, and what it holds fits inside. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
@@ -282,7 +305,7 @@ function isClipping(element: HTMLElement): boolean {
 }
 
 /** Whether what runs past a clipping element's content at its right is only boxes holding a text cut with "…", whose
- * own room around the text the element cuts too, as the status on a stripe narrower than the status's room. */
+ * own room around the text the element cuts too, as the status on a strip narrower than the status's room. */
 function runsPastOnlyByCutTexts(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
   const contentRight =
@@ -520,17 +543,20 @@ function clockOverGlass(): string[] {
   return [`14: the clock ends at ${clock.right}, the glass at ${stack.right}`];
 }
 
-/** Rule 15: the sidebar's heading and the page's caption, strips of glass, stand on one line, of one height, each as
- * wide as the glass under it: the heading the sidebar's glass's, the caption the page's. */
+/** Rule 15: the sidebar's heading and the page's caption, strips of glass, stand on one line, of one height, taller
+ * than the sidebar's filter box, each as wide as the glass under it: the heading the sidebar's glass's, the caption the
+ * page's. */
 function stripsLineUp(sidebar: HTMLElement): string[] {
   const box = (element: Element | null | undefined) => element?.getBoundingClientRect();
   const heading = box(sidebar.querySelector(`.${SIDEBAR_HEADING}`));
   const caption = box(document.querySelector(`.${PAGE_CAPTION}`));
   const glass = box(sidebar.querySelector('.sidebar-glass'));
   const page = box(document.querySelector(`.${GLASS_STACK}`));
-  if (!heading || !caption || !glass || !page) {
-    return ['15: a strip or the glass under it is not shown'];
+  const filter = box(sidebar.querySelector(`.${FILTER}`));
+  if (!heading || !caption || !glass || !page || !filter) {
+    return ['15: a strip, the glass under it or the filter box is not shown'];
   }
+  const low = caption.height > filter.height ? [] : [`15: the strips are ${caption.height} tall, as the filter box is`];
   const edges: [string, number[]][] = [
     ['the strips start on different lines', [heading.top, caption.top]],
     ['the strips end on different lines', [heading.bottom, caption.bottom]],
@@ -539,9 +565,37 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
     ["the caption is not the page's glass's width", [caption.left, page.left]],
     ["the caption is not the page's glass's width", [caption.right, page.right]],
   ];
-  return lookedAt(RULE.StripsLineUp, edges)
+  const uneven = lookedAt(RULE.StripsLineUp, edges)
     .filter(([, both]) => !isOneEdge(both))
     .map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
+  return [...low, ...uneven];
+}
+
+/** The spaces of its type the status stands after the path, at the least. */
+const SPACES_BEFORE_STATUS = 2;
+
+/** Rule 45: the status, where one is told, ends where the strip over the page does, inside its padding, at least two
+ * spaces after the path, which shows whole beside it; and the top bar's stripe holds no words. */
+function statusEndsTheStrip(): string[] {
+  const strip = document.querySelector<HTMLElement>(`.${PAGE_CAPTION}`);
+  const [path, status] = [PATH, STATUS].map((part) => strip?.querySelector<HTMLElement>(`:scope > .${part}`));
+  const words = document.querySelector(`.${STRIPE}`)?.textContent ? ["45: the top bar's stripe holds words"] : [];
+  if (!strip || !path || !status) {
+    return words;
+  }
+  lookedAt(RULE.StatusEndsTheStrip, [status]);
+  const end = strip.getBoundingClientRect().right - parseFloat(getComputedStyle(strip).paddingRight);
+  const [told, shown] = [status.getBoundingClientRect(), path.getBoundingClientRect()];
+  const space = parseFloat(getComputedStyle(path).columnGap);
+  const problems: [boolean, string][] = [
+    [!isOneEdge([told.right, end]), `the status ends at ${told.right}, the strip's words at ${end}`],
+    [
+      told.left - shown.right < SPACES_BEFORE_STATUS * space - SAME_EDGE,
+      `the status starts at ${told.left}, less than two spaces after the path's end at ${shown.right}`,
+    ],
+    [path.scrollWidth > path.clientWidth + SAME_EDGE, 'the path is cut beside the status'],
+  ];
+  return [...words, ...problems.filter(([isBroken]) => isBroken).map(([, problem]) => `45: ${problem}`)];
 }
 
 /** Rule 31: the circle starting the path is the color the top bar's stripe shows, but on Arrange the glass's ink, where
@@ -1247,9 +1301,12 @@ export function brokenRules(): string[] {
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const topBar = document.querySelector<HTMLElement>(`.${TOP_BAR}`);
   const onTopBar = topBar
-    ? [...nothingOverlapsOrRunsPast(topBar), ...cutNamesCarryTheirWhole(topBar), ...topBarButtonsLevel(topBar)].map(
-        (problem) => `top bar: ${problem}`,
-      )
+    ? [
+        ...nothingOverlapsOrRunsPast(topBar),
+        ...cutNamesCarryTheirWhole(topBar),
+        ...topBarButtonsLevel(topBar),
+        ...topBarIconsOneSize(topBar),
+      ].map((problem) => `top bar: ${problem}`)
     : [];
   const drawn = [
     ...drawingsSitInOneGrid(glass),
@@ -1266,6 +1323,7 @@ export function brokenRules(): string[] {
     ...firstButtonOverGlass(),
     ...clockOverGlass(),
     ...stripsLineUp(sidebar),
+    ...statusEndsTheStrip(),
     ...circlesTakeTheirColors(sidebar),
   ];
   return [

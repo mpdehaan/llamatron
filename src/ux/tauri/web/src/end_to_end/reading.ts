@@ -15,6 +15,7 @@ import {
   PAGE_CAPTION,
   SIDEBAR_HEADING,
   SIDEBAR_LIST,
+  STATUS,
   STRIPE,
   SUBWINDOW,
   TOGGLE,
@@ -198,7 +199,28 @@ export async function settled(): Promise<void> {
   await Promise.all(slides.map((animation) => animation.finished));
 }
 
-/** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the info bar
+/** The status over the page, none where nothing is told: its words, the whole of them under the pointer, whether it is
+ * a refusal, whether its words are cut, how far they end from the strip's right edge, and whether a person sees them,
+ * nothing standing over them. */
+export function status(): object | null {
+  const strip = document.querySelector(`.${PAGE_CAPTION}`);
+  const shown = strip?.querySelector(`.${STATUS}`);
+  const words = shown?.querySelector<HTMLElement>('.cut-text');
+  if (!strip || !shown || !words) {
+    return null;
+  }
+  const box = words.getBoundingClientRect();
+  return {
+    text: words.textContent,
+    title: words.title,
+    is_refusal: shown.classList.contains('refusal'),
+    is_cut: words.scrollWidth > words.clientWidth,
+    room_after: strip.getBoundingClientRect().right - box.right,
+    is_seen: showsAtItsMiddle(words, box),
+  };
+}
+
+/** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the status
  * shows a refusal. */
 export function field(label: string): object {
   const rows = [...(shownGlass()?.querySelectorAll('.field') ?? [])];

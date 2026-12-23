@@ -15,7 +15,7 @@ the folder the files go to. `ESC` closes the list without exporting.
 The current song is exported into that folder, and a file of the same name
 there is replaced. An Ableton Live set there may hold your own work, so a
 dialog asks before replacing it, once for each Live set until llamatron is
-closed. The status line then names the kind and the folder, such
+closed. The message above the page then names the kind and the folder, such
 as `exported Live set to /Users/me/exports`. The kinds are named `Live set`,
 `stems`, `MIDI file`, `clips`, `General MIDI file` and `WAV file`. A song with
 no track or no scene is not exported, and a dialog titled Cannot export says

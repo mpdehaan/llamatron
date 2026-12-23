@@ -6,27 +6,25 @@
 // name under the pointer, so that nothing after it moves; right after it the set's buttons, as the model lists them
 // (TOP_BAR_SET); the song's button, split in two at a width of its own: its main part the song's name,
 // cut at its right with "…", the whole name under the pointer, opening the song's settings, and its ▾ dropping down the
-// set's songs; the Song wizard, these middle controls in yellow; the stripe, in the color of the page shown, holding
-// the status (what the last input told, a refusal lit, cut at its right with "…", the whole under the pointer), taking the room between them and the buttons that play, which
-// fill from the bar's right (Preview pattern, where a pattern can be previewed, Play, Stop and Silence), then
-// Keys and the box's small power key (Boot.tsx); and last, farthest right, the clock on a pane of glass, which the
-// lights' loop moves. Each button is its icon alone, its words under the pointer
-// (the style sheet's). A button that is not shown moves nothing at its right. While
-// the keys are on the bar, the button under their cursor is ringed in the cursor's color. Where the window is too narrow
+// set's songs; the Song wizard, these middle controls in yellow; the stripe, plain in the color of the page shown,
+// taking the room between them and the buttons that play, which fill from the bar's right (Preview pattern, where a
+// pattern can be previewed, Play, Stop and Silence), then Keys and the box's small power key (Boot.tsx); and last,
+// farthest right, the clock on a pane of glass, which the lights' loop moves. Each button is its icon alone, its words
+// under the pointer (the style sheet's). A button that is not shown moves nothing at its right. While the keys are on
+// the bar, the button under their cursor is ringed in the cursor's color. Where the window is too narrow
 // for every part, the stripe and then some buttons leave the bar in the order Rust declares (leaving.ts), their keys
 // still working; the window is never narrower than the bar with the rest whole (its least size, `tauri.conf.json`).
 import type { ComponentChildren } from 'preact';
 import { CLOCK, CURSOR, SONG_BUTTON, STRIPE, TOP_BAR } from '../classNames';
 import type {
   Command,
-  StatusMessage,
   UiBarButton,
   UiSidebarDescription,
   UiSongButton,
   UiTopBarDescription,
 } from '../generated/descriptions';
-import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
+import { CutText } from '../widgets/CutText';
 import { useLeavingParts } from './leaving';
 import type { PageColor } from './pageColor';
 import { SidebarModes } from './Sidebar';
@@ -67,35 +65,13 @@ function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) 
   );
 }
 
-/** A text cut at its right with "…" where it is too long for its place, its whole text under the pointer, as the text
- * UI cut a name or the status. */
-function CutText({ text }: { text: string | undefined }) {
-  return (
-    <span class="cut-text" title={text}>
-      {text}
-    </span>
-  );
-}
-
-/** The status on the stripe, in the glass's type: what the last input told, a refusal lit with its mark. */
-function Status({ status }: { status: StatusMessage | null }) {
-  const isRefusal = status?.is_refusal ?? false;
-  return (
-    <span class={isRefusal ? 'status refusal' : 'status'}>
-      {isRefusal && <Icon icon={ICONS.refusal} />}
-      <CutText text={status?.text} />
-    </span>
-  );
-}
-
 type Bar = {
   bar: UiTopBarDescription | null;
   color: PageColor;
   sidebar: UiSidebarDescription | null;
-  status: StatusMessage | null;
 };
 
-export function TopBar({ bar, color, sidebar, status }: Bar) {
+export function TopBar({ bar, color, sidebar }: Bar) {
   const shown = useLeavingParts<HTMLElement>(bar?.leaving_order);
   return (
     <header class={TOP_BAR} ref={shown}>
@@ -109,9 +85,7 @@ export function TopBar({ bar, color, sidebar, status }: Bar) {
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
           <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
-          <span class={STRIPE} data-page-color={color}>
-            <Status status={status} />
-          </span>
+          <span class={STRIPE} data-page-color={color} />
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
           <span class={CLOCK}>{bar.clock_text}</span>
         </>

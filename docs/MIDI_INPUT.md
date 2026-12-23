@@ -67,8 +67,8 @@ outside the scale is written with a sharp or a flat.
 With Chords enabled on, every key pressed from the first until all are let
 go is one chord, so C, then E, then G held together write a C major triad.
 The chord is written as the step's Degree, Chord and Inversion. A chord the
-Chord row cannot name is written as its lowest key, and the status line says
-`chord not recognized`. With Chords enabled off, only the first key pressed
+Chord row cannot name is written as its lowest key, and the message above the page
+says `chord not recognized`. With Chords enabled off, only the first key pressed
 is written. Every key held still sounds.
 
 ## Audition Notes

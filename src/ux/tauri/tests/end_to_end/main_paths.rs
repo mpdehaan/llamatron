@@ -53,7 +53,7 @@ use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::lists::UiCursorWords;
 use crate::tour::{kind_of, UiTour, STEPS_TAB};
 use crate::window::UiTopBarShown;
-use crate::{least_window, UiDoorStep, UiPageBox};
+use crate::{least_window, status, UiDoorStep, UiPageBox};
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
@@ -333,13 +333,16 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
 }
 
-/// A pattern's drawings, the top bar, the Instrument page's tab box and Help shown whole from the window's least size
+/// A pattern's drawings, the top bar, the status, the Instrument page's tab box and Help shown whole from the window's least size
 /// to its larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
     every_part_stands_where_it_stood_once_the_type_is_changed_and_changed_back(&mut walk);
     the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
+    if let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(&mut walk) {
+        status::every_message_ends_the_paths_strip(walk.tour, clip.target);
+    }
     the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
