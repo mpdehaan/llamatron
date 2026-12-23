@@ -133,6 +133,7 @@ const RULE = {
   ValuesWholeAcross: 50,
   WordsApart: 51,
   DrawingsAsTallAsTheirLines: 52,
+  PicturesInTheirRoom: 53,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1563,6 +1564,7 @@ export function brokenRules(): string[] {
     ...remarksOverLegend(glass),
     ...wordsApart(),
     ...drawingsAsTallAsTheirLines(glass),
+    ...picturesInTheirRoom(),
   ];
 }
 
@@ -1615,6 +1617,37 @@ function wordsApart(): string[] {
       return parseFloat(wordSpacing) < parseFloat(fontSize) * LEAST_WORD_SPACING;
     })
     .map((element) => `51: the words of "${element.textContent}" have no room added between them`);
+}
+
+/** What a clip's picture has wrong in the room its clip has for it, none where it is right. */
+function pictureFaults(picture: HTMLElement): string[] {
+  const cell = picture.closest<HTMLElement>('.clip-cell');
+  const [line, name] = ['.line', '.name'].map((part) => cell?.querySelector(part)?.getBoundingClientRect());
+  if (!cell || !line || !name) {
+    return ['is in no clip that has a name'];
+  }
+  const own = picture.getBoundingClientRect();
+  const outer = cell.getBoundingClientRect();
+  const lowest = cell.querySelector('.passes')?.getBoundingClientRect().top ?? outer.bottom - cell.clientTop;
+  const height = String(picture.computedStyleMap().get('height'));
+  return [
+    ...(own.top < line.bottom - SAME_EDGE ? ['covers the line of the name'] : []),
+    ...(own.bottom > lowest + SAME_EDGE ? ['covers what is under it, or the border'] : []),
+    ...(own.right > outer.right - cell.clientLeft ? ['covers the border at its right'] : []),
+    ...(isOneEdge([own.left, name.left]) ? [] : ['does not start where the name does']),
+    ...(height.includes('%') ? [`has a share of a box as its height, ${height}`] : []),
+  ];
+}
+
+/** Rule 53: the picture of each clip, on the grid and on the pointer, is whole in the room its own clip has for it, under
+ * its name's line and inside its border, and its first step starts where the name does; its height is a length and no
+ * share of a box. It measures the engine the tours run in alone: another version of it may draw a share of a grid's row
+ * otherwise, which is why the height's kind is checked beside the picture's place. */
+function picturesInTheirRoom(): string[] {
+  return lookedAt(RULE.PicturesInTheirRoom, all(document.body, '.clip-cell > .clip-picture')).flatMap((picture) => {
+    const name = picture.closest('.clip-cell')?.querySelector('.name')?.textContent;
+    return pictureFaults(picture).map((fault) => `53: the picture of the clip ${name} ${fault}`);
+  });
 }
 
 /** How much of its height a tab's upper left corner is cut by. */

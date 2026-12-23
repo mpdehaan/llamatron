@@ -1251,8 +1251,8 @@
 /* A muted light is the red ban icon in place of the light, larger than it. */
 .light > .icon {
   display: none;
-  width: 100%;
-  height: 100%;
+  width: var(--muted-light-size);
+  height: var(--muted-light-size);
 }
 
 .light[data-state='Muted'] {
@@ -1586,8 +1586,12 @@
 }
 
 /* A clip: its play button at its left; its name with its repeats and marks at the right; its pattern's picture under
-   them; and at its foot, where it has a set number of repeats, a box for each. */
+   them; and at its foot, where it has a set number of repeats, a box for each. The picture's room is what the name's
+   line and the foot leave of the clip. */
 .clip-cell.playable {
+  --picture-room: calc(
+    var(--arrange-row-height) - 2 * var(--arrange-margin) - var(--arrange-name-line) - var(--arrange-foot)
+  );
   grid-template: var(--arrange-name-line) minmax(0, 1fr) var(--arrange-foot) / var(--arrange-strip-width) minmax(0, 1fr);
 }
 
@@ -1609,10 +1613,11 @@
   font-size: var(--arrange-name-size);
 }
 
+/* The picture, the line that crosses it and the passes' boxes start where the clip's name does. */
 .clip-picture,
 .clip-cell > .box-play-head,
 .passes {
-  margin: 0 var(--arrange-end-room) 0 calc(var(--arrange-word-room) / 3);
+  margin: 0 var(--arrange-end-room) 0 var(--arrange-word-room);
 }
 
 .clip-cell > .box-play-head {
@@ -1622,12 +1627,13 @@
 
 /* A clip's picture: its notes one shape in the tint of its words, strikes over a ground the styles draw from its
    measures, a pale box for each step of each row; each row no taller than its kind's most, the picture in the middle of
-   its room. */
+   its room. Its height is a length, not a share of the grid's row, so that it does not depend on how a web engine
+   measures the row. */
 .clip-picture {
   grid-area: 2 / 2;
   align-self: center;
-  width: calc(100% - var(--arrange-end-room) - var(--arrange-word-room) / 3);
-  height: min(100%, calc(var(--picture-rows) * var(--picture-row)));
+  width: calc(100% - var(--arrange-end-room) - var(--arrange-word-room));
+  height: min(var(--picture-room), calc(var(--picture-rows) * var(--picture-row)));
   overflow: hidden;
   shape-rendering: crispEdges;
 }
@@ -1638,7 +1644,7 @@
 
 .clip-picture.Notes {
   --picture-row: var(--picture-note-row);
-  height: 100%;
+  height: var(--picture-room);
 }
 
 .clip-picture.Strikes {
