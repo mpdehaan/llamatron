@@ -256,6 +256,14 @@ impl UiColumnGroupDescription {
     }
 }
 
+/// The headings of what a list of a tab's items shows beside their names, over the gauge and over the text after it.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiDetailHeadings {
+    pub gauge: String,
+    pub text: String,
+}
+
 /// A column of fields under an optional heading, with its measure; some of its fields may
 /// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
 /// its top, so that its heading stands beside a heading lower in the column before it; and the box it stands in, where
@@ -264,6 +272,10 @@ impl UiColumnGroupDescription {
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
     pub heading: Option<String>,
+    /// The headings beside its own, where it lists a tab's items with a gauge and a text each.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub detail_headings: Option<UiDetailHeadings>,
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
     pub fields_above_heading: u32,

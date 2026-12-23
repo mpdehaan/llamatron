@@ -393,21 +393,11 @@ function acrossMarkHeight(holder: HTMLElement): number {
   return mark.getBoundingClientRect().height + padding(style.marginTop) + padding(style.marginBottom);
 }
 
-/** The property on a tab's body of the lines that the longest of the tabs with the same buttons takes. */
-export const TAB_ROWS = '--tab-rows';
-
-/** Whether an area shows fewer lines than its tab's body takes, the blank ones under a shorter tab given up. */
-function givesUpBlankLines(area: HTMLElement, line: number): boolean {
-  const bodies = [...area.children].filter((child) => child instanceof HTMLElement);
-  return bodies.some((body) => Number(body.style.getPropertyValue(TAB_ROWS)) * line > area.clientHeight);
-}
-
-/** The area's height set to the whole lines its holder has room for, where it contains more than it shows or gives up
- * blank lines, so that what is under it is at one place for both. */
+/** The area's height set to the whole lines its holder has room for, where it contains more than it shows. */
 function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
   const style = getComputedStyle(area);
   const line = lineOf(area);
-  if (line === 0 || !(holdsMoreDown(area) || givesUpBlankLines(area, line))) {
+  if (line === 0 || !holdsMoreDown(area)) {
     return;
   }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);

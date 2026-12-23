@@ -5,6 +5,8 @@
 //! deleted by keys and by the pointer, each one step of undo, its players switched off and on, the song's type changed,
 //! and a section listened to before the song is in the set.
 
+use std::ops::Range;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::command::Command;
@@ -23,6 +25,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use llamatron_strings::{errors, labels, messages, named};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription};
+use crate::looks::measures::GAUGE_SEGMENTS;
 use crate::testing::constants::{ADD_KEY, COPY_ITEM_KEY, MOVE_KEY, REDO_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -65,10 +68,10 @@ fn listed(reader: &UiDescriptionReader) -> Vec<(String, String)> {
     sections(reader).into_iter().map(text).collect()
 }
 
-/// The segments of the gauge a field shows, each lit or not.
-fn lit_segments(reader: &UiDescriptionReader, name: &str) -> Vec<bool> {
+/// The segments of the gauge a field shows that are lit.
+fn lit_segments(reader: &UiDescriptionReader, name: &str) -> Range<u32> {
     match reader.field(name).map(|field| &field.control) {
-        Some(UiFieldControl::Gauge { lit, .. }) => lit.clone(),
+        Some(UiFieldControl::Gauge { lit_from, lit_to, .. }) => *lit_from..*lit_to,
         control => panic!("{name} shows no gauge: {control:?}"),
     }
 }
@@ -122,7 +125,7 @@ fn the_form_tab_lists_the_song_and_its_sections_with_their_bars_and_energy() {
     assert!(reader.field(labels::MSG_WIZARD_SONG_TYPE_LABEL).is_some(), "the song's own choices");
     assert!(reader.click_tab_item(VERSE));
     let listed_energy = lit_segments(&reader, VERSE);
-    assert!(listed_energy.contains(&true) && listed_energy.contains(&false));
+    assert!(!listed_energy.is_empty() && listed_energy.end < GAUGE_SEGMENTS);
     assert_eq!(listed_energy, lit_segments(&reader, labels::MSG_WIZARD_ENERGY_LABEL));
     assert!(reader.field(labels::MSG_WIZARD_SONG_TYPE_LABEL).is_none());
     for label in [labels::MSG_WIZARD_ENERGY_LABEL, MSG_WIZARD_LEAD_TRACK] {

@@ -77,7 +77,8 @@ pub fn describe_drag(
         }
         (Carried::TabItem(item), UiPageDescription::Details(details)) => {
             let field = details.field(&FieldId::Item(item.clone()));
-            described(None, field.map_or("", |field| &field.label), field.map(|field| field.target))
+            let name = field.map_or("", |field| &field.label);
+            described(UiDragLook::Named, None, name, field.map(|field| field.target))
         }
         (Carried::EffectBlock { owner, number }, UiPageDescription::Details(details)) => {
             let (rows, setting) = effect_moves::head(owner.clone(), *number);

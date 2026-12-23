@@ -121,7 +121,12 @@ export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
 export type UiColumnGroupDescription = { list: UiListDescription | null, columns: Array<UiColumnDescription>, style: UiGroupStyle, };
 export type UiGroupStyle = "Columns" | "Header";
 export const UiGroupStyleValues = { Columns: "Columns", Header: "Header", } as const;
-export type UiColumnDescription = { heading: string | null, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, fields_above_heading: number, blank_lines_above: number, frame: UiColumnFrame, };
+export type UiColumnDescription = { heading: string | null, 
+/**
+ * The headings beside its own, where it lists a tab's items with a gauge and a text each.
+ */
+detail_headings?: UiDetailHeadings, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, fields_above_heading: number, blank_lines_above: number, frame: UiColumnFrame, };
+export type UiDetailHeadings = { gauge: string, text: string, };
 export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined";
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 

@@ -25,8 +25,8 @@ use llamatron_model::fields::shown_rows::{gauge_texts, shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::page_tab::{
-    ItemDetail, ItemDetailHeadings, PageBlock, PageColumn, PageField, PageList, PageRow, PageTab,
-    PageTable, PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems,
+    ItemDetail, PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable,
+    PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems,
 };
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::labels;
@@ -34,9 +34,9 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_RO
 
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiFieldTable,
-    UiFieldTableRow, UiGroupStyle, UiPairMeasure, UiSecondPlace, UiTabBoxMeasure, UiTabLabel,
-    UiTabRow, HEADING_ABOVE_LINES,
+    UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
+    UiFieldTable, UiFieldTableRow, UiGroupStyle, UiPairMeasure, UiSecondPlace, UiTabBoxMeasure,
+    UiTabLabel, UiTabRow, HEADING_ABOVE_LINES,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{
@@ -118,8 +118,8 @@ pub fn describe_sourced_page(
 ) -> Option<UiDetailsDescription> {
     let chosen = page.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0);
     let shown = page.tabs.get(chosen)?;
-    let with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
-    let longest = with_its_buttons.map(|tab| tab_lines(tab, document)).max().unwrap_or(0);
+    let mut with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
+    let longest = with_its_buttons.clone().map(|tab| tab_lines(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
     let tabs = tab_labels(page, chosen, &mut numbers);
     let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
@@ -236,10 +236,9 @@ fn items_column(
         let is_shown = shown.is_some_and(|shown| shown.id == item.id);
         let mark = if is_shown { PICKED_MARK.trim_end() } else { "" };
         let control = match (&item.detail, &item.target) {
-            (Some(detail), _) => UiFieldControl::Gauge {
-                lit: lit_segments(Growth::Even, detail.number, detail.range),
-                widest_cells: detail_cells.unwrap_or(0),
-            },
+            (Some(ItemDetail { number, range, .. }), _) => {
+                gauge_at(Growth::Even, *number, *range, detail_cells.unwrap_or(0))
+            }
             (None, Some(_)) => UiFieldControl::Typed,
             (None, None) => UiFieldControl::Fixed,
         };
@@ -748,6 +747,7 @@ pub(crate) fn column_of(
 ) -> UiColumnDescription {
     UiColumnDescription {
         heading: heading.map(str::to_string),
+        detail_headings: None,
         measure: column_measure(&fields, frame),
         fields,
         fields_above_heading: 0,

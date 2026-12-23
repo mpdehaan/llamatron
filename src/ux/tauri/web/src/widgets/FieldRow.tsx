@@ -10,6 +10,7 @@
 // lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes.
 import { CURSOR } from '../classNames';
 import {
+  type UiDetailHeadings,
   type UiFieldControl,
   UiFieldControlKinds,
   type UiFieldDescription,
@@ -135,11 +136,18 @@ function BlankLines({ count }: { count: number }) {
   );
 }
 
-/** A heading over the fields of a box, or over a group of them. */
-export function ColumnHeading({ heading }: { heading: string }) {
+/** A heading over the fields of a box, or over a group of them; over a list whose rows show a gauge and a text beside
+ * their names, those of the gauge and of the text too, each at the place where what it is over starts. */
+export function ColumnHeading({ heading, details }: { heading: string; details?: UiDetailHeadings | undefined }) {
   return (
-    <div class={COLUMN_HEADING}>
+    <div class={details ? `${COLUMN_HEADING} with-details` : COLUMN_HEADING}>
       <span>{heading}</span>
+      {details && (
+        <>
+          <span>{details.gauge}</span>
+          <span>{details.text}</span>
+        </>
+      )}
     </div>
   );
 }

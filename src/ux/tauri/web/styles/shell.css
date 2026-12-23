@@ -771,11 +771,11 @@ body {
   resize: none;
 }
 
-/* A page's own buttons under its tab box, lined up with its boxes' left edge: two blank lines below what the page shows
-   and one above the legend. */
+/* A page's own buttons under its tab box, lined up with its boxes' left edge: a blank line below what the page shows and
+   one above the legend. */
 .page-buttons {
   flex-shrink: 0;
-  margin-block: calc(var(--glass-line) * 2) var(--glass-line);
+  margin-block: var(--glass-line);
 }
 
 /* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in the

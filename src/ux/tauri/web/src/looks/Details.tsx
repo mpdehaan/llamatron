@@ -39,7 +39,7 @@ import { PlayHead } from '../widgets/PlayHead';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { AREA_END, TAB_FRAME, TAB_ROWS } from '../widgets/scrolling';
+import { AREA_END, TAB_FRAME } from '../widgets/scrolling';
 
 /** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing. */
 type UiColumnShown = { column: UiColumnDescription; cursor: UiTargetId | null; isBoxed: boolean };
@@ -55,7 +55,7 @@ function Column({ column, cursor, isBoxed }: UiColumnShown) {
   return (
     <div class={classes} style={{ ...cells, ...pairCells }}>
       {column.fields.slice(0, above).map(field)}
-      {column.heading !== null && <ColumnHeading heading={column.heading} />}
+      {column.heading !== null && <ColumnHeading heading={column.heading} details={column.detail_headings} />}
       {column.fields.slice(above).map(field)}
     </div>
   );
@@ -120,7 +120,7 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
     <>
       {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
       {(details.groups.length > 0 || details.table) && (
-        <div class="tab-body" style={{ [TAB_ROWS]: details.tab_box.rows }}>
+        <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
           {details.groups.map((group) => (
             <ColumnRow style={group.style} shown={group}>
               {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} isBoxed />}
