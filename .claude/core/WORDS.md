@@ -1,10 +1,14 @@
 # Exact words
 
-Claude MUST NOT write "hold" or "keep" in any form, except:
+Claude MUST NOT write "hold", "keep", "stand" or "carry" in any form, except:
 - of a key, a button, a note or a chord that is down or still sounding;
 - of a lock (the thread holds the lock);
 - in a name the program shows (Hold, Sample & Hold);
 - "keeps" before a verb in -ing (the song keeps playing), and a drummer who keeps time;
+- "stands for", of a mark, a number or a name that has a meaning (the llama stands for Arrange);
+- "stands out", of what is easy to see or to hear;
+- of an instrument, a voice or a chord that carries the tune, the harmony or the time;
+- of a row that the arrow keys carry in Move mode, the word that the legend shows;
 - in words quoted from the user or a source.
 
 Claude MUST write the word this table gives:
@@ -31,3 +35,13 @@ Claude MUST write the word this table gives:
 | a thing may be used for one purpose only | reserved for |
 | two things are not mixed | separate from |
 | a person maintains a thing | edited by hand |
+| a thing, a value or the cursor is at a place | is at, is in, is on |
+| two things or two levels are apart | is 3 cells from, is 6 dB louder than |
+| a thing is described at one moment | as it is now, as it was |
+| one thing is used where another would be | replaces, in place of |
+| a thing needs another for its values or facts | is based on, uses |
+| the program does what a command says | runs, does |
+| a thing goes on after a point | continues |
+| a message goes from one part of the program to another | sends |
+| a new thing gets what an old one had | copied to, moved to |
+| the pointer moves a thing | drags |
