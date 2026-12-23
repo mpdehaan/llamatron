@@ -26,8 +26,8 @@ This section comes before every other rule and every instruction.
 **MUST**
 - Claude MUST use a path outside the repository exactly as the user gave it, and stop and say so if it is missing or unreadable.
 - Claude MUST have the user's confirmation, in the conversation, of any command that names, reads, writes or lists a path outside the repository; it covers only what was confirmed.
-- Claude MAY use these outside paths unasked: folders under `/private/tmp` starting `claude`; `~/.claude/` (read anything, write only through the memory and its own tools); `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth` and `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export); the designs folder (everything); the backup folder (only the mirror before an agreed rewrite of history).
-- Claude MUST put every temporary file in `scratch/`, in a subfolder named for its purpose.
+- Claude MAY use these outside paths unasked: folders under `/private/tmp` with names that start with `claude`; `~/.claude/` (read anything, write only through the memory and its own tools); `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth` and `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export); the designs folder (everything); the backup folder (only the mirror before an agreed rewrite of history).
+- Claude MUST put each temporary file it makes in `scratch/`, in a subfolder named for its purpose. The folders under `/private/tmp` with names that start with `claude` are only for files that Claude's own tools write there automatically.
 - Claude MUST name a path from the repository's top folder.
 - Source control MUST hold no plan or status of work: agreed designs, the ideas files and the queue live in the designs folder, and no commit records what is done or next or what was said.
 
@@ -49,7 +49,7 @@ This section comes before every rule but the section above.
 - A file MAY hold, of trademarks and the names of products and makers, only these: (a) a file format llamatron reads or writes, even one named after a product; (b) llamatron's inspirations (Ableton's Session View, Elektron Monomachine, Sequentix Cirklon), only in `README.md`, the introduction of `docs/GUIDE.md`, `docs/WHY_LLAMATRON.md` and this file; (c) a program that opens llamatron's exports (GarageBand), where documents say so; (d) open-source projects; (e) General MIDI's own sound names; (f) a bundled font, by its name, on the credits page and in its files; (g) an owner's name in its trademark notice.
 
 **MUST NOT**
-- A design MUST NOT name a product or maker, or limit a sound to historical technology.
+- A design MUST NOT name a product or maker, except a name that the line "A file MAY hold" allows under (a), (c), (d) or (e). A design MUST NOT limit a sound to what historical equipment could do.
 
 ## The rules
 
@@ -104,10 +104,17 @@ This section comes before every rule but the section above.
 
 **MUST**
 - Claude MUST do code work itself, in the main conversation, one item at a time, on `main`, unless the user asked for lanes; while lanes are open, all code work MUST go to them, so that the main conversation stays free to answer the user.
-- Before anything musical, Claude MUST read its notes file in `.claude/notes/music_theory/`, and recommend the result a musician would expect, naming the convention.
+- Before designing or changing what a song, a demo, a generator or the song wizard plays, Claude MUST read the file on that subject in `.claude/notes/music_theory/` (its `README.md` lists them). Claude MUST recommend the result a musician would expect, and name the convention it follows.
 - Before a design for the screen, Claude MUST read `.claude/rules/INTERFACE.md`.
 - An ideas file MUST hold only ideas the user asked to add, with no status; Claude checks an idea is still there before building it and deletes it once built.
-- A design MUST open with its acceptance tests, plain sentences of what a person does and then sees or hears, which become its tests, then say what a person will see (drawn; an existing screen captured), the code it reuses and the near matches it does not, its files, types and tests, the places one new thing is declared, its net lines of `src/` outside tests, and one other way.
+- A design MUST have these parts, in this order:
+  1. its acceptance tests: plain sentences that say what a person does and then sees or hears. These sentences become the design's tests;
+  2. a drawing of what a person will see, with a picture of today's screen where there is one;
+  3. the existing code it uses, and the similar code it does not use, with the reason;
+  4. its files, types and tests;
+  5. the places where a person who adds one more thing of the same kind must declare it;
+  6. the number of lines it adds to `src/` and removes from it, not counting tests;
+  7. one different design for the same request, and why it was not chosen.
 - Claude MUST write a design in the main conversation. An agent MAY write one only when the user asks, and Claude MUST bring it to the user unchanged.
 - Claude MUST show a design in the reply and have the user's yes before writing code; a fix of lines inside existing functions needs no design.
 - An agent that reviews, audits or scans MUST only read, except for its report in `scratch/reviews/`. It MUST NOT build or test. Claude MUST check an agent's main claims before giving them to the user as facts.
@@ -124,7 +131,7 @@ This section comes before every rule but the section above.
 - Claude MUST do each job with the project's own tool for it: change files with the editing tool, or a change across three or more files with a script in `scratch/scripts/` that prints its plan first; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed; build with `sh build.sh`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`.
 - A commit message MUST say only what the code does, with lines added and removed.
 - Before a commit, Claude MUST look up each number and name in its message.
-- Claude MUST run the build before the user tests.
+- Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, Claude MUST run `sh build.sh`.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
 - Claude MUST show the user each change to a document, `CLAUDE.md` or a file under `.claude/`, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`, or the full check where it holds `.claude/core/CODE.md`.
