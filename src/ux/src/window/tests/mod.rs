@@ -14,6 +14,7 @@ mod deleting;
 mod dialog_keys;
 mod drawing_scroll;
 mod dropped_routes;
+mod drum_pan;
 mod effect_slots;
 mod export_questions;
 mod exporting;

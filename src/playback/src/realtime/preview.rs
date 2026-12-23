@@ -35,7 +35,7 @@ use llamatron_model::objects::instrument::previews::{
     preview_kind, preview_scale, starting_preview,
 };
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
-use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
+use llamatron_model::objects::instrument::{Instrument, CHANNEL};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
@@ -60,18 +60,16 @@ use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::TimelineEvent;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{
-    device_of, fluidsynth_port, instrument, routes, PlaybackEnd, Transport,
+    device_of, fluidsynth_route, instrument, routes, PlaybackEnd, Transport,
 };
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
-const PREVIEW_CHANNEL: i64 = 15;
+const PREVIEW_CHANNEL: u8 = 15;
 /// How long a voice that is heard alone has to ring.
 const HIT_STEP_SIZE: &str = "1/1";
 /// A beat's step, a scale's notes each taking one.
 const BEAT_STEP_SIZE: &str = "1/4";
-/// The pan CC's value in the middle of the stereo field.
-const MIDDLE_PAN: i64 = 64;
 const ONE_PASS: i64 = 1;
 
 /// A sound is tried once through.
@@ -722,33 +720,17 @@ fn instrument_route(copy: &Document, name: &str, track: TrackId) -> TrackOutput 
 }
 
 /// The route an instrument that is not built in is listened to through, on a drum track or not: FluidSynth in its sound
-/// on the preview's channel, so that the song's own tracks keep theirs, or its device and channel.
+/// on the preview's channel, so that the song's own tracks keep theirs, a drum on the drums' channel, or its device and
+/// channel.
 pub(crate) fn outside_route(held: Option<&Instrument>, is_drum: bool) -> TrackOutput {
-    let through_fluidsynth = held.is_some_and(Instrument::uses_fluidsynth);
-    if through_fluidsynth && is_drum {
-        return fluid_route(i64::from(DRUM_CHANNEL), None);
-    }
-    if through_fluidsynth {
-        let sound = held.and_then(|own| own.own(&GM_SOUND)).map(|sound| sound - MIN_GM_SOUND);
-        // The preview's channel is shared by every preview, so the pan in effect is always sent, the middle included.
-        let pan = held.map(Instrument::pan_control_in_effect);
-        return TrackOutput { pan, ..fluid_route(PREVIEW_CHANNEL, sound) };
+    if let Some(sampled) = held.filter(|held| held.uses_fluidsynth()) {
+        let channel = if is_drum { DRUM_CHANNEL } else { PREVIEW_CHANNEL };
+        // Every preview shares the channel, so the pan in effect is always sent, the middle included.
+        let pan = Some(sampled.pan_control_in_effect());
+        return TrackOutput { pan, ..fluidsynth_route(sampled, channel, 0.0) };
     }
     let device = held.and_then(device_of).unwrap_or_default();
     device_route(device, held.and_then(|own| own.own(&CHANNEL)).map(i128::from))
-}
-
-/// A route to FluidSynth on a channel, choosing a program or none.
-fn fluid_route(channel: i64, program: Option<i64>) -> TrackOutput {
-    TrackOutput {
-        port: fluidsynth_port(),
-        channel,
-        program,
-        pan: middle_on_the_preview_channel(channel),
-        keyswitches: false,
-        sound: None,
-        early: 0.0,
-    }
 }
 
 /// A route to a MIDI device on a channel counted from 1, the first where none is written.
@@ -789,12 +771,6 @@ fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: TrackId)
             instrument_route(copy, &held.key(), track)
         }
     }
-}
-
-/// The pan CC's middle, sent on the preview's channel so that a sound tried after a panned instrument stands in the
-/// middle again; None on any other channel, which no instrument's pan reaches.
-fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
-    (channel == PREVIEW_CHANNEL).then_some(MIDDLE_PAN)
 }
 
 #[cfg(test)]

@@ -889,7 +889,7 @@ fn device_route(held: &Instrument, device: String, early: f64) -> TrackOutput {
 
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless that
 /// is the drums' channel, and its pan.
-fn fluidsynth_route(held: &Instrument, channel: u8, early: f64) -> TrackOutput {
+pub(crate) fn fluidsynth_route(held: &Instrument, channel: u8, early: f64) -> TrackOutput {
     let sound = held.own(&GM_SOUND).filter(|_| channel != DRUM_CHANNEL);
     let program = sound.map(|sound| sound - MIN_GM_SOUND);
     TrackOutput {

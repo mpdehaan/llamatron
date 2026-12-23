@@ -63,14 +63,14 @@ const SEVERAL: usize = 2;
 
 /// Whether the computer has FluidSynth, as a test has it.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum UiFluidsynthPresence {
+pub(super) enum UiFluidsynthPresence {
     Installed,
     Missing,
 }
 
 /// The rest of the test run as on a computer that has FluidSynth, or has not: any file stands for its library and its
 /// SoundFont, since nothing here plays through them.
-fn use_computer_with(fluidsynth: UiFluidsynthPresence) {
+pub(super) fn use_computer_with(fluidsynth: UiFluidsynthPresence) {
     let is_off = if fluidsynth == UiFluidsynthPresence::Missing { "1" } else { "0" };
     std::env::set_var(NO_FLUIDSYNTH, is_off);
     for place in FLUIDSYNTH_PLACES {

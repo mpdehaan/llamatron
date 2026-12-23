@@ -390,6 +390,12 @@ impl HeldKeys {
         self.sender.as_ref().map(BackendSender::sent_requests).unwrap_or_default()
     }
 
+    /// Every event the keys' sender was given, for a test of what the keys send.
+    #[cfg(feature = "testing")]
+    pub fn sent_events(&self) -> &[TimelineEvent] {
+        self.sender.as_ref().map_or(&[], BackendSender::sent_events)
+    }
+
     /// The sender open on a route's port, started afresh where it is open on another or has stopped; a sender started
     /// afresh sounds no key and has been sent no route's program.
     fn open_on(&mut self, route: &TrackOutput) -> Result<(), PlaybackError> {
