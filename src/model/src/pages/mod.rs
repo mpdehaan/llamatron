@@ -8,7 +8,6 @@
 pub mod about;
 pub mod artwork;
 pub mod chord_lists;
-pub mod instrument_choices;
 pub mod lists;
 pub mod matrix_table;
 pub mod musician_table;

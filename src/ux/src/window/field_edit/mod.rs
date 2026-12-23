@@ -160,16 +160,19 @@ impl UiWindow {
                 self.session.edit(|edited, _| rows.edit(edited, setting, switch))
             }
             (FieldId::Name, _, FieldEdit::Type(text)) => return self.rename(text),
-            (FieldId::KitVoice(number), _, FieldEdit::Type(text)) => {
-                return self.rename_voice(*number, text);
-            }
-            (FieldId::KitVoice(number), _, FieldEdit::Clear) => {
-                return self.rename_voice(*number, "");
-            }
+            (FieldId::Item(_), _, FieldEdit::Type(text)) => return self.rename_item(edit, text),
+            (FieldId::Item(_), _, FieldEdit::Clear) => return self.rename_item(edit, ""),
             _ => self.session.edit(|_, _| Ok(())),
         };
         if let Err(refusal) = done {
             self.session.show_refusal(refusal);
+        }
+    }
+
+    /// Rename the item of a tab a field names, where an operation renames it.
+    fn rename_item(&mut self, edit: &UiFieldSubject, typed: &str) {
+        if let Some(target) = edit.target.clone() {
+            self.rename_voice(target, typed);
         }
     }
 
@@ -243,7 +246,7 @@ impl UiWindow {
                 let old = field.value_text.clone();
                 (Dialog::text_input(rename_title(&item, &old), old, Check::Name), None)
             }
-            FieldId::KitVoice(_) => {
+            FieldId::Item(_) => {
                 let old = field.label.clone();
                 let title = named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]);
                 (Dialog::text_input(title, old, Check::Text(TextLimit::ONE_LINE)), None)
@@ -260,6 +263,7 @@ impl UiWindow {
             | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
             | FieldId::CurrentSong
+            | FieldId::More(_)
             | FieldId::Size => return,
         };
         self.session.ask_in_box(id, dialog, area);

@@ -7,7 +7,7 @@ pub mod edits;
 
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
-use llamatron_model::pages::instrument_choices::FIRST_VOICE;
+use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 
 use crate::pattern_page::PatternPage;
 

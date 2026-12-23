@@ -215,7 +215,7 @@ flowchart TD
 | drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `pattern`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
 | engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
-| song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_type`, `subgenre`, `touch`, `verse_tune`, `writing` |
+| song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_type`, `subgenre`, `touch`, `traits`, `verse_tune`, `writing` |
 | document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
 | playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `offline`, `realtime`, `sound_spec`, `testing` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `live`, `midi`, `set_export`, `wav`, `writing`, `xml` |
@@ -319,6 +319,18 @@ wizard reads, such as chords as Roman numerals, and knows nothing of the
 wizard. The wizard's page fills in an object of its own
 (`src/model/src/commands/pending_object.rs`), as the Import MIDI dialog does,
 and only Apply changes the set.
+
+How the players and the drummer play is chosen from one catalog of traits
+(`src/song_writing/src/traits/`), a file for each group, such as `kick.rs`. A
+trait is a named way of playing, such as a pushed kick, and a rhythm is one
+exact bar that plays it. Each is declared once in its group's file, with the
+name and the sentence a person reads, and listed once in `lists.rs`. A
+subgenre's file names the rhythm of each row at each level of the band, and
+the Band tab offers the same catalog in the same rows (`row_levels.rs`), so
+that every row a subgenre sets is a row a person can change. A new way of
+playing is one declaration and one line of `lists.rs`. The code that writes
+the song reads the rhythm a row has and never asks which subgenre the song is
+of.
 
 ### The Interface
 

@@ -40,6 +40,7 @@ use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_model::objects::track::SOLO;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::sound_tabs::kit_voice_item;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
 use llamatron_strings::text::messages::{
@@ -398,9 +399,10 @@ fn a_kits_voice_renamed_as_typed_and_given_back_its_slots_name_when_nothing_is_t
         let target = Target::Voice { owner: owner.clone(), number: FIRST_VOICE };
         focus_after(set, &RENAME_VOICE, target, vec![Answer::Text(typed.to_string())])
     };
-    assert_eq!(rename(&mut set, SNARE_NAME), Some(FocusAfter::Voice(FIRST_VOICE)));
+    let on_its_name = Some(FocusAfter::TabItem(kit_voice_item(FIRST_VOICE)));
+    assert_eq!(rename(&mut set, SNARE_NAME), on_its_name);
     assert_eq!(name_of(&set).as_deref(), Some(SNARE_NAME));
-    assert_eq!(rename(&mut set, NOTHING_TYPED), Some(FocusAfter::Voice(FIRST_VOICE)));
+    assert_eq!(rename(&mut set, NOTHING_TYPED), on_its_name);
     assert_eq!(name_of(&set), slot_name, "its slot's name back");
 }
 

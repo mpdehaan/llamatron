@@ -21,7 +21,7 @@ use llamatron_model::objects::generators::constants::generators::{
 use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_song_writing::band::{BarRouting, Intensity, PlayerRole};
+use llamatron_song_writing::band::{Intensity, PlayerRole};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, CONTRAST};
@@ -78,16 +78,12 @@ fn made_from(choices: &WizardChoices) -> (Chart, Setlist) {
 
 /// The keys/band style a member plays in a section, where the member plays one of its states there with a style.
 fn style_in(member: &BandMember, section: &Section) -> Option<AccompanimentStyle> {
-    let BarRouting::KeysBand(keys_band) = member.style.accompaniment else {
-        return None;
-    };
     let solo = section.part == SectionKind::Solo && member.style.role == PlayerRole::LeadFills;
     if section.part == SectionKind::Ending || solo {
         return None;
     }
     let state = member.style.state_at(section.energy).unwrap_or(Intensity::Quiet);
-    member.style.way_in(state)?;
-    keys_band.style_in(state)
+    member.style.part_in(state).style()
 }
 
 /// Holds that a member's clip in a scene plays through an Accompaniment in keys/band mode with a style, reading the
@@ -244,8 +240,7 @@ fn assert_sounds_roots(grid: &ExportedSong, scene: usize, track: &str, bars: usi
 
 /// Whether a member plays a section through an Accompaniment: a guitarist's strokes, or a keys/band style.
 fn accompanies(member: &BandMember, section: &Section) -> bool {
-    matches!(member.style.accompaniment, BarRouting::Guitar(_))
-        || style_in(member, section).is_some()
+    member.style.guitar.is_some() || style_in(member, section).is_some()
 }
 
 /// Holds that every player who plays through an Accompaniment in a subgenre's song from a seed sounds each bar's

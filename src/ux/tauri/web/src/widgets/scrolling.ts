@@ -30,13 +30,39 @@ function padding(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
-/** Scroll an area the least that shows the whole of one element inside it, inside its borders, by whole pixels. */
-export function keepInView(area: HTMLElement, element: HTMLElement): void {
+/** The class of a field, a row of its column, and of the line under one. */
+export const FIELD = 'field';
+export const FIELD_REMARK = 'field-remark';
+
+/** How far across an element's own things reach: a field's to the end of what the last of them shows, which its row runs
+ * on past. */
+function endAcross(element: HTMLElement): number {
+  const last = element.classList.contains(FIELD) ? element.lastElementChild : null;
+  if (!last) {
+    return element.getBoundingClientRect().right;
+  }
+  const contents = document.createRange();
+  contents.selectNodeContents(last);
+  const shown = contents.getBoundingClientRect();
+  return (shown.width > 0 ? shown : last.getBoundingClientRect()).right;
+}
+
+/** The box round what some elements show, as a field's label and its value, of one or more. */
+export function boxOfShown(elements: HTMLElement[]): DOMRect {
+  const boxes = elements.map((element) => element.getBoundingClientRect());
+  const [left, top] = [Math.min(...boxes.map((box) => box.left)), Math.min(...boxes.map((box) => box.top))];
+  const [right, bottom] = [Math.max(...elements.map(endAcross)), Math.max(...boxes.map((box) => box.bottom))];
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
+/** Scroll an area the least that shows the whole of a thing inside it, the elements it is drawn by, inside its borders,
+ * by whole pixels. */
+function keepInView(area: HTMLElement, elements: HTMLElement[]): void {
   const style = getComputedStyle(area);
   const box = area.getBoundingClientRect();
-  const place = element.getBoundingClientRect();
+  const place = boxOfShown(elements);
   const top = box.top + padding(style.borderTopWidth) + padding(style.scrollPaddingTop);
-  const bottom = box.bottom - padding(style.borderBottomWidth);
+  const bottom = box.bottom - padding(style.borderBottomWidth) - padding(style.scrollPaddingBottom);
   const left = box.left + padding(style.scrollPaddingLeft);
   if (place.top < top) {
     area.scrollTop -= Math.ceil(top - place.top);
@@ -46,7 +72,8 @@ export function keepInView(area: HTMLElement, element: HTMLElement): void {
   if (place.left < left) {
     area.scrollLeft -= Math.ceil(left - place.left);
   } else if (place.right > box.right) {
-    area.scrollLeft += Math.ceil(place.right - box.right);
+    // Of a thing wider than the area, its start stays in view.
+    area.scrollLeft += Math.min(Math.ceil(place.right - box.right), Math.floor(place.left - left));
   }
 }
 
@@ -91,10 +118,25 @@ function reachInRow(item: HTMLElement): number {
   return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
 }
 
+/** The lines under the fields a row's area holds. */
+function remarksIn(area: HTMLElement): HTMLElement[] {
+  return [...area.querySelectorAll<HTMLElement>(`.${FIELD_REMARK}`)];
+}
+
+/** Let each line under a field run on over the columns after its own as far as its row's area reaches. */
+function letRemarksRunOn(area: HTMLElement): void {
+  const end = area.getBoundingClientRect().right;
+  for (const remark of remarksIn(area)) {
+    remark.style.maxWidth = `${Math.floor(end - remark.getBoundingClientRect().left)}px`;
+  }
+}
+
 /** Give a row's area, every item shown, its height as its least: the height of its tallest item, in the size of its
- * type, so that the area changes size with the type, larger or smaller, and is then fitted and measured again. */
+ * type, so that the area changes size with the type, larger or smaller, and is then fitted and measured again; and no
+ * least width, so that it is measured by its room. */
 function holdTallestHeight(area: HTMLElement): void {
   area.style.minHeight = '';
+  area.style.minWidth = '';
   const style = getComputedStyle(area);
   const edges = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const;
   const around = edges.reduce((sum, edge) => sum + padding(style[edge]), 0);
@@ -118,7 +160,7 @@ function markShownHeight(area: HTMLElement, shown: HTMLElement[]): void {
   holder.style.setProperty(SHOWN_HEIGHT, `${bottom - holder.getBoundingClientRect().top}px`);
 }
 
-/** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from
+/** Show the run of whole items of a row, a row of tabs or of columns, that fits its area, one item at least: from
  * a first item where one is given; else from the first shown before, where the kept item (the cursor's, or the tab
  * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
  * and, where the area has grown wider, from earlier where the items before it now fit too. Every other item is hidden
@@ -132,6 +174,10 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   }
   for (const item of items) {
     item.hidden = false;
+  }
+  // The lines under the fields take no room across that their columns do not have.
+  for (const remark of remarksIn(area)) {
+    remark.style.maxWidth = '';
   }
   holdTallestHeight(area);
   const style = getComputedStyle(area);
@@ -170,6 +216,11 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   }
   area.setAttribute(FITTED_ROOM, String(room));
   items.forEach((item, at) => (item.hidden = at < start || at > end));
+  // An item wider than the room is shown whole all the same: the area runs on past the room, which scrolls across.
+  if (!fits(start, end)) {
+    area.style.minWidth = `${Math.ceil(sizes[start]?.reach ?? 0)}px`;
+  }
+  letRemarksRunOn(area);
   markShownHeight(area, items.slice(start, end + 1));
   area.setAttribute(RUN_AREA, String(start));
   area.parentElement?.toggleAttribute(MORE_BEFORE, start > 0);
@@ -421,6 +472,8 @@ export function useScrollFrame(shown: RefObject<HTMLDivElement | null>, scrollin
       placeScrollBlocks(held, area);
     };
     mark();
+    // The mark beside an area that holds more than it shows takes room of its own.
+    place?.(held);
     const sizes = new ResizeObserver(mark);
     sizes.observe(room);
     // What the area holds grows with the glass's type, its room unchanged.
@@ -437,9 +490,9 @@ export function useScrollFrame(shown: RefObject<HTMLDivElement | null>, scrollin
     };
   });
   useLayoutEffect(() => {
-    const element = shown.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
-    if (shown.current && element) {
-      keepInView(shown.current, element);
+    const elements = [...(shown.current?.querySelectorAll<HTMLElement>(`[data-target="${cursor}"]`) ?? [])];
+    if (shown.current && elements.length > 0) {
+      keepInView(shown.current, elements);
     }
   }, [cursor, search]);
   return holder;

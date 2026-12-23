@@ -2,30 +2,25 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The parts of a subgenre's players: the tune's sound, and each player's sound, octave, way of giving way to the tune
-//! and of joining its notes, type and job, its strums, and its states with the figures it plays through.
+//! and of joining its notes, type and job, its strums, and the rhythm it plays in each state.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND};
 
 use super::constants::{
-    ENTRY, FIGURE, GIVES_WAY, NOTES, OCTAVE, PLAYERS, ROLE, SOUND, STRUM_LOOSENESS, STRUM_WIDTH,
-    TUNE_SOUND, TYPE,
+    ENTRY, GIVES_WAY, NOTES, OCTAVE, PLAYERS, RHYTHM, ROLE, SOUND, STRUM, TUNE_SOUND, TYPE, VOICING,
 };
-use super::drum_parts::{declared_states, entry_levels, state_name};
+use super::drum_parts::{declared_states, entry_levels, rhythms_beside, state_name, REST};
 use super::part_list::{change, for_good, inside, path, Change, PartList};
-use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
+use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::subgenre::Subgenre;
+use crate::traits::rhythm::Rhythm;
 
 /// The General MIDI sounds next to a sound.
 fn sounds_beside(sound: i64) -> Vec<i64> {
     let is_sound = |number: &i64| (MIN_GM_SOUND..=MAX_GM_SOUND).contains(number);
     [sound - 1, sound + 1].into_iter().filter(is_sound).collect()
-}
-
-/// Something said of a routing for as long as the tests run, as a subgenre's own is.
-fn lasting<T>(style: T) -> &'static T {
-    Box::leak(Box::new(style))
 }
 
 /// Which player of a subgenre a part is of, by its place among the players.
@@ -41,6 +36,17 @@ fn change_player(style: &mut Subgenre, place: usize, change: impl Fn(&mut Member
         change(player);
     }
     style.players = for_good(players);
+}
+
+/// Another rhythm for one of a guitarist's marks; nothing changes for a player who is no guitarist.
+fn set_mark(
+    player: &mut MemberStyle,
+    mark: impl Fn(&mut GuitarMarks) -> &mut &'static Rhythm,
+    rhythm: &'static Rhythm,
+) {
+    if let Some(marks) = &mut player.guitar {
+        *mark(marks) = rhythm;
+    }
 }
 
 impl PlayerPlace {
@@ -59,6 +65,16 @@ impl PlayerPlace {
         let others = every.iter().copied().filter(|other| *other != current);
         others.map(|other| self.change(move |player| *field(player) = other)).collect()
     }
+
+    /// Each other rhythm of one of a guitarist's marks, said of the player.
+    fn guitar_choices(
+        self,
+        current: &'static Rhythm,
+        mark: impl Fn(&mut GuitarMarks) -> &mut &'static Rhythm + Copy + Send + Sync + 'static,
+    ) -> Vec<Change> {
+        let others = rhythms_beside(current).into_iter().filter(|other| *other != current);
+        others.map(|other| self.change(move |player| set_mark(player, mark, other))).collect()
+    }
 }
 
 pub(super) fn add_players(parts: &mut PartList) {
@@ -68,7 +84,7 @@ pub(super) fn add_players(parts: &mut PartList) {
         let part = path(&[PLAYERS, player.track]);
         let at = PlayerPlace { player, place };
         add_player(parts, at, &part);
-        if let BarRouting::Guitar(guitar) = player.accompaniment {
+        if let Some(guitar) = &player.guitar {
             add_strums(parts, (at, guitar), &part);
         }
         for state in declared_states(&player.enters) {
@@ -92,55 +108,39 @@ fn add_player(parts: &mut PartList, at: PlayerPlace, part: &[String]) {
 }
 
 /// How wide and how loose a guitarist's strums are.
-fn add_strums(
-    parts: &mut PartList,
-    (at, guitar): (PlayerPlace, &'static GuitarStyle),
-    part: &[String],
-) {
-    let with = |guitar: GuitarStyle| {
-        let routing = BarRouting::Guitar(lasting(guitar));
-        at.change(move |player| player.accompaniment = routing)
-    };
-    let wider = GuitarStyle { spread: guitar.spread + 1, ..guitar.clone() };
-    let looser = GuitarStyle { loose_timing: guitar.loose_timing + 1, ..guitar.clone() };
-    parts.add(inside(part, STRUM_WIDTH), vec![with(wider)]);
-    parts.add(inside(part, STRUM_LOOSENESS), vec![with(looser)]);
+fn add_strums(parts: &mut PartList, (at, guitar): (PlayerPlace, &GuitarMarks), part: &[String]) {
+    let changes = at.guitar_choices(guitar.strum, |marks| &mut marks.strum);
+    parts.add(inside(part, STRUM), changes);
 }
 
-/// One state of a player: silent where it plays, and played where it is silent and another state is not; and the figure
-/// it plays through and its entry.
+/// What a player plays in place of a state's rhythm: nothing where it plays, and where it is out a rhythm of its other
+/// states; and of these, and of the row's others, the first that leaves the player's clips the generators they have.
+fn turned_over(player: &'static MemberStyle, state: usize) -> Option<&'static Rhythm> {
+    let current = player.part[state];
+    let has_the_same_generators = |rhythm: &&'static Rhythm| {
+        let mut other = player.clone();
+        other.part[state] = rhythm;
+        other.has_accompaniment() == player.has_accompaniment()
+    };
+    let rest = (!current.is_rest()).then_some(&REST);
+    let others = player.part.into_iter().chain(rhythms_beside(current));
+    let others = others.filter(|other| *other != current && !other.is_rest());
+    rest.into_iter().chain(others).find(has_the_same_generators)
+}
+
+/// One state of a player: whether it plays, the rhythm it plays, the notes of the chord a guitar strikes, and its entry.
 fn add_player_state(parts: &mut PartList, at: PlayerPlace, (state, part): (usize, Vec<String>)) {
-    let player = at.player;
-    let other_way = match player.ways[state] {
-        Some(_) => None,
-        None => player.ways.iter().copied().flatten().next(),
-    };
-    if player.ways[state].is_some() || other_way.is_some() {
-        let turned = at.change(move |player| player.ways[state] = other_way);
-        parts.add(part.clone(), vec![turned]);
+    let turned = turned_over(at.player, state);
+    let turned = turned.map(|rhythm| at.change(move |player| player.part[state] = rhythm));
+    parts.add(part.clone(), turned.into_iter().collect());
+    let every = rhythms_beside(at.player.part[state]);
+    let others = at.choices(&every, move |player| &mut player.part[state]);
+    parts.add(inside(&part, RHYTHM), others);
+    if let Some(guitar) = &at.player.guitar {
+        let changes =
+            at.guitar_choices(guitar.voicing[state], move |marks| &mut marks.voicing[state]);
+        parts.add(inside(&part, VOICING), changes);
     }
-    if let Some(routing) = without_figure(player.accompaniment, state) {
-        let unfigured = at.change(move |player| player.accompaniment = routing);
-        parts.add(inside(&part, FIGURE), vec![unfigured]);
-    }
-    let levels = entry_levels(&player.enters, state);
+    let levels = entry_levels(&at.player.enters, state);
     parts.add(inside(&part, ENTRY), at.choices(&levels, move |player| &mut player.enters[state]));
-}
-
-/// How a player's ways reach the song with one state's bar of strokes or keys and band style left out; none where the
-/// state has neither.
-fn without_figure(routing: BarRouting, state: usize) -> Option<BarRouting> {
-    match routing {
-        BarRouting::AsWritten => None,
-        BarRouting::Guitar(guitar) => {
-            let mut guitar = guitar.clone();
-            guitar.bars[state].take()?;
-            Some(BarRouting::Guitar(lasting(guitar)))
-        }
-        BarRouting::KeysBand(keys) => {
-            let mut styles = keys.styles;
-            styles[state].take()?;
-            Some(BarRouting::KeysBand(lasting(KeysBandStyle { styles })))
-        }
-    }
 }

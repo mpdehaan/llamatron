@@ -510,6 +510,13 @@
   display: none;
 }
 
+/* The names of a tab's items with the chosen item's first column, shown or hidden together. */
+.column-run {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--glass-column-gap);
+}
+
 /* An effect block's or a Modulators slot's columns, framed as the text UI boxes them, a cell of room inside each side. */
 .column-box {
   display: flex;
@@ -570,6 +577,45 @@
   gap: var(--value-gap);
 }
 
+/* A line of two fields: a cell for each, its value cut with "…" where it is longer than its room, and its picker's mark
+   after it, then the line's source; a line whose second place is empty leaves its room. In a column with such lines a
+   field's value is as wide as what it shows, its marks right after it. */
+.field .value.pair {
+  display: grid;
+  grid-template-columns:
+    calc(var(--first-cells) * var(--glass-cell) + var(--pair-mark-width))
+    calc(var(--second-cells) * var(--glass-cell) + var(--pair-mark-width)) auto auto;
+  justify-content: start;
+  gap: 0;
+}
+
+.pair > .icon {
+  margin-left: var(--value-gap);
+}
+
+.with-pairs {
+  --marks-width: 0px;
+}
+
+.pair > .field-cell {
+  justify-self: start;
+  max-width: calc(100% - var(--glass-cell));
+}
+
+.pair .cell-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pair .picker-mark {
+  flex: none;
+}
+
+/* The fields under a heading More, which stand in from those over it. */
+.under-more > .label {
+  padding-left: var(--more-indent);
+}
+
 /* Text of several lines in a box of rows (a scroll box) as many rows tall and columns wide as its field declares;
    its label stands at its first line. */
 .field:has(.text-area) {
@@ -597,10 +643,19 @@
   white-space: pre-wrap;
 }
 
-/* The line a field's setting declares directly under its value, such as the words a speech synth alone says. */
+/* The line a field's setting declares directly under its value, such as the words a speech synth alone says: it runs on
+   over the columns after its own, which leave that line blank, to the end of its row, where a longer one is cut with
+   "…". */
 .field-remark {
+  position: relative;
+  z-index: 1;
   grid-column: 3 / -1;
+  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: pre;
+  background: var(--glass-ground);
 }
 
 .field .value,
@@ -612,7 +667,7 @@
 
 /* The cursor's mark: a chevron pointing right, never a triangle, which reads as Play (the user, 2026-12-12); none in
    the sidebar's list, whose cursor's row its outline alone marks. */
-.cursor:not(.sidebar-list *) > .cursor-mark {
+:is(.cursor:not(.sidebar-list *), .field.holds-cursor) > .cursor-mark {
   justify-self: center;
   width: var(--mark-size);
   height: var(--mark-size);
@@ -787,6 +842,11 @@
 .table-row .cell {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A choice that cannot be taken where the object stands, in the light tint of what is not there to choose. */
+.table-row.unavailable > .cell {
+  opacity: var(--placeholder-tint);
 }
 
 /* A table's column with a line at its left, as a settings page's column has, its rows' lines touching into one. */

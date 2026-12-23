@@ -161,7 +161,7 @@ fn pitch_rows(degree: i64, octave: i64) -> Vec<(&'static str, Data)> {
     ]
 }
 
-fn drum_rows(piece: KitPiece) -> Vec<(&'static str, Data)> {
+pub(crate) fn drum_rows(piece: KitPiece) -> Vec<(&'static str, Data)> {
     let mut rows = vec![
         (PatternRowWords::DEGREE, Data::text(piece.name)),
         (PatternRowWords::OCTAVE, Data::whole(piece.octave)),

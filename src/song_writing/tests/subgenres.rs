@@ -145,7 +145,7 @@ fn is_accented(beats: &TouchBar) -> bool {
 #[test]
 fn every_drum_state_keeps_time_with_accents_not_one_flat_loudness() {
     for presets in SUBGENRES {
-        for bar in &presets.drums.bars {
+        for bar in presets.drums.bars() {
             assert!(is_accented(&bar.cymbal_beats), "{}", presets.name);
         }
     }

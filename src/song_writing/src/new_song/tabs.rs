@@ -11,32 +11,37 @@ use llamatron_math::Rational;
 use llamatron_model::commands::pending_object::PartRows;
 use llamatron_model::fields::shown_numbers::clock_from_rational;
 use llamatron_model::objects::instrument::gm_sounds::gm_sound_text;
-use llamatron_model::pages::page_tab::{PageColumn, PageRow, PageTab};
+use llamatron_model::pages::page_tab::{
+    PageColumn, PageRow, PageTab, TabItem, TabItemId, TabItems,
+};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, named};
 
+use crate::band_choices::BandMember;
 use crate::chart::Chart;
 use crate::choices::composition::{Composition, TuneNode, TUNE_NODES};
 use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
+use crate::choices::trait_choice::TRAIT;
 use crate::choices::{WizardChoices, WizardChoicesContext};
 use crate::constants::tabs::{APPLY_TAB, BAND_TAB, COMPOSITION_TAB, FORM_TAB, GENRE_TAB};
+use crate::constants::wizard::SongPartWord;
 use crate::new_song::name::{SongName, SongNameContext};
 use crate::new_song::parts::SongPart;
+use crate::traits::given::RhythmPlayer;
+use crate::traits::row_levels::{RowPlace, DRUMMER_ROWS, PLAYER_ROWS};
 
 /// The wizard writes every song in four beats a bar.
 const BEATS_IN_A_BAR: i128 = 4;
 const SECONDS_A_MINUTE: i128 = 60;
-/// How many players' columns stand side by side on the Band tab before the next start a row under them.
-const PLAYERS_ACROSS: usize = 2;
 
 /// Every tab of a song as its chart says it is now, under its name, each row reached through the rows of its part.
 pub(super) fn song_tabs(chart: &Chart, name: &str, rows_of: PartRows<'_>) -> Vec<PageTab> {
     vec![
         genre_tab(rows_of),
         placed_tab::<WizardChoices, WizardChoicesContext<'_>>(FORM_TAB, SongPart::Choices, rows_of),
-        columns_tab(BAND_TAB, band_columns(chart, rows_of)),
+        band_tab(chart, rows_of),
         columns_tab(COMPOSITION_TAB, tune_columns(chart, rows_of)),
         columns_tab(APPLY_TAB, summary_columns(chart, name)),
     ]
@@ -78,24 +83,76 @@ fn part_column<O: HasLayout<C>, C>(
     PageColumn::new(Some(heading.to_uppercase()), rows)
 }
 
-/// The Band tab's columns: each player's under its track's name, in the band's order, then the drummer's.
-fn band_columns(chart: &Chart, rows_of: PartRows<'_>) -> Vec<PageColumn> {
-    let player = |(place, track): (usize, &str)| {
-        let part = SongPart::Player(place);
-        part_column::<MemberChoices, WizardChoicesContext<'_>>(track, BAND_TAB, part, rows_of)
+/// The Band tab: a list of the players by their tracks' names, in the band's order, then the drummer, the one chosen
+/// with its panel beside it.
+fn band_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
+    let panel_of = |playing| BandPanel { chart, playing, rows_of };
+    let player = |(place, member): (usize, &BandMember)| {
+        let panel = panel_of(RhythmPlayer::Member(place));
+        let columns = placed_tab::<MemberChoices, WizardChoicesContext<'_>>(
+            BAND_TAB,
+            SongPart::Player(place),
+            rows_of,
+        )
+        .columns;
+        panel.item(member.style.track, member.style.role.word().to_string(), columns)
     };
-    let tracks = chart.band.iter().map(|member| member.style.track);
-    let mut columns: Vec<PageColumn> = tracks.enumerate().map(player).collect();
-    columns.push(part_column::<DrummerChoices, WizardChoicesContext<'_>>(
-        labels::MSG_WIZARD_DRUMS_NODE,
+    let mut items: Vec<TabItem> = chart.band.iter().enumerate().map(player).collect();
+    let choices = placed_tab::<DrummerChoices, WizardChoicesContext<'_>>(
         BAND_TAB,
         SongPart::Drummer,
         rows_of,
-    ));
-    for (place, column) in columns.iter_mut().enumerate() {
-        column.is_row_start = place > 0 && place % PLAYERS_ACROSS == 0;
+    );
+    let drummer = panel_of(RhythmPlayer::Drummer);
+    let role = labels::MSG_WIZARD_DRUMS_NODE.to_string();
+    items.push(drummer.item(SongPartWord::DRUMMER, role, choices.columns));
+    PageTab { items: Some(TabItems { heading: None, items }), ..PageTab::new(BAND_TAB) }
+}
+
+/// The panel of a player of the band or of the drummer.
+#[derive(Clone, Copy)]
+struct BandPanel<'p> {
+    chart: &'p Chart,
+    playing: RhythmPlayer,
+    rows_of: PartRows<'p>,
+}
+
+impl BandPanel<'_> {
+    /// The panel under its item's key: its role, the first of the columns its choices place, its rows of traits, the
+    /// other columns, and under More the further rows of traits and the column its choices place there.
+    fn item(self, key: &str, role: String, columns: Vec<PageColumn>) -> TabItem {
+        let name = self.chart.player_name(self.playing).to_uppercase();
+        let is_more =
+            |column: &PageColumn| column.heading.as_deref() == Some(labels::MSG_MORE_HEADING);
+        let (more, shown): (Vec<_>, Vec<_>) = columns.into_iter().partition(is_more);
+        let mut shown = shown.into_iter().map(|column| column.rows);
+        let mut rows = vec![PageRow::Fixed { label: labels::MSG_WIZARD_ROLE_LABEL, text: role }];
+        rows.extend(shown.next().unwrap_or_default());
+        rows.extend(self.trait_rows(RowPlace::Shown));
+        rows.extend(shown.flatten());
+        let mut further = self.trait_rows(RowPlace::UnderMore);
+        further.extend(more.into_iter().flat_map(|column| column.rows));
+        let column = PageColumn { more: further, ..PageColumn::new(Some(name.clone()), rows) };
+        let id = TabItemId { tab: BAND_TAB, key: key.to_string() };
+        TabItem { id, name, target: None, columns: vec![column] }
     }
-    columns
+
+    /// The rows of traits the player has in one place of its panel.
+    fn trait_rows(self, place: RowPlace) -> Vec<PageRow> {
+        let count = match self.playing {
+            RhythmPlayer::Member(_) => PLAYER_ROWS.len(),
+            RhythmPlayer::Drummer => DRUMMER_ROWS.len(),
+        };
+        let is_placed = |at: &usize| {
+            let row = self.chart.played_row(self.playing, *at);
+            row.is_some_and(|row| row.level.place == place)
+        };
+        let row = |at| {
+            let part = SongPart::Traits(self.playing, at).to_part();
+            PageRow::Setting { rows: (self.rows_of)(part), setting: TRAIT.id() }
+        };
+        (0..count).filter(is_placed).map(row).collect()
+    }
 }
 
 /// The name of a node of the chain the song's tunes are written in.

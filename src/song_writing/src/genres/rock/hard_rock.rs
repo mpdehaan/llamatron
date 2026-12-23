@@ -7,7 +7,6 @@
 //! riff's chords. The research note (genres/ROCK.md) gives the riff first, a heavy backbeat, big fills and a big
 //! finish; the riff itself is not written yet. Every state and share is judgment.
 
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{HARD_ROCK, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI, VII};
@@ -15,21 +14,16 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK,
 };
 
-use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
+use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
+use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
-use crate::genres::strokes::{EIGHTH_DOWNS, HELD_PUSH, ONE_STRUM, PALM_MUTED};
-use crate::genres::ways::{
-    ANSWER_FALLING, ANSWER_RISING, POWER_RINGING, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD,
-    ROOT_WITH_THE_KICK,
-};
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::pre_chorus_styles::RIFF_ROCK;
@@ -39,7 +33,10 @@ use crate::solo::SoloStyle;
 use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
-use crate::touch::{L, N, P, S};
+use crate::traits::{
+    bass, chords, cymbals, drum_feel, feel, fills, guitar, kick, percussion, riffs, scale,
+    second_lines, snare, solos, sound, together, tune, Trait,
+};
 use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -151,60 +148,30 @@ static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
 /// The heavy drummer: the closed hats in quarters, then the template's half-open hats in quarters and its kick, then
 /// the hats half open in eighths, then the ride with the kick pushing more.
 const DRUMS: DrumStyle = DrumStyle {
-    bars: [
-        DrumBar {
-            kick: &[L, N, N, N, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, N, P, N, L, N, P, N],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, N, L, N, N, N, L],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[L, N, P, N, L, N, P, N],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, N, L, N, N, N, L],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, N, L, L, N, N, L],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::Ride,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[],
-        },
+    kick: [
+        &kick::ONE_AND_THREE,
+        &kick::PUSHES_WITHOUT_THREE,
+        &kick::PUSHES_WITHOUT_THREE,
+        &kick::LOUD_PUSHES_TO_THREE_AND_ONE,
     ],
+    snare: [&snare::BACKBEAT; 4],
+    cymbals: [
+        &cymbals::HATS_ON_THE_BEAT,
+        &cymbals::OPEN_HAT_ON_THE_BEAT,
+        &cymbals::OPEN_HAT_IN_EIGHTHS,
+        &cymbals::RIDE_IN_EIGHTHS,
+    ],
+    percussion: [&percussion::NO_PERCUSSION; 4],
     enters: [1, 4, 7, 9],
     gives_way: GivingWay::None,
-    feel: DrumFeel::LaidBack,
-    second_bar: &[],
-    fills: FillStyle::DownTheKit,
+    feel: &drum_feel::LAID_BACK,
+    fills: &fills::DOWN_THE_KIT,
 };
-
-/// The guitarist over held power chords: one chord rung, then the template's chord struck and pushed, then
-/// palm-muted eighths, then open downstrokes on every eighth. The retired rock rhythm player's first level: tight.
-static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [Some(ONE_STRUM), Some(HELD_PUSH), Some(PALM_MUTED), Some(EIGHTH_DOWNS)],
-    spread: 4,
-    loose_timing: 0,
-};
-
-/// The bass: pumping eighths that lead into each next root once the song is strong (catalog 30).
-static BASS_FIGURES: KeysBandStyle =
-    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None] };
 
 static PLAYERS: [MemberStyle; 3] = [
+    // The guitarist over held power chords: one chord rung, then the template's chord struck and pushed, then
+    // palm-muted eighths, then open downstrokes on every eighth. The retired rock rhythm player's first level:
+    // tight.
     MemberStyle {
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
@@ -213,14 +180,12 @@ static PLAYERS: [MemberStyle; 3] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-        ],
+        part: [&guitar::ONE_STRUM, &guitar::HELD_PUSH, &guitar::PALM_MUTED, &guitar::EIGHTH_DOWNS],
+        guitar: Some(GuitarMarks {
+            voicing: [&guitar::POWER_RINGING; 4],
+            strum: &guitar::SPREAD_4_LOOSE_0,
+        }),
         enters: [1, 4, 6, 9],
-        accompaniment: BarRouting::Guitar(&GUITAR),
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -230,10 +195,16 @@ static PLAYERS: [MemberStyle; 3] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::ShowsOff,
         octave: LEAD_OCTAVE,
-        ways: [None, None, Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
+        part: [
+            &second_lines::OUT,
+            &second_lines::OUT,
+            &second_lines::ANSWER_FALLING,
+            &second_lines::ANSWER_RISING,
+        ],
+        guitar: None,
         enters: [1, 3, 7, 9],
-        accompaniment: BarRouting::AsWritten,
     },
+    // The bass: pumping eighths that lead into each next root once the song is strong (catalog 30).
     MemberStyle {
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
@@ -242,15 +213,33 @@ static PLAYERS: [MemberStyle; 3] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_HELD),
-            Some(&ROOT_WITH_THE_KICK),
-            Some(&ROOT_HELD),
-            Some(&ROOT_EIGHTHS_TO_OCTAVE),
+        part: [
+            &bass::ROOT_HELD,
+            &bass::ROOT_WITH_THE_KICK,
+            &bass::PUMPING_EIGHTHS,
+            &bass::ROOT_EIGHTHS_TO_OCTAVE,
         ],
+        guitar: None,
         enters: [1, 5, 7, 10],
-        accompaniment: BarRouting::KeysBand(&BASS_FIGURES),
     },
+];
+
+/// What else makes the style, by the catalog's names.
+static TRAITS: [&Trait; 14] = [
+    &kick::KICK_WITH_THE_RIFF,
+    &cymbals::CRASH_WHERE_A_SECTION_LIFTS,
+    &drum_feel::SNARE_BEHIND_THE_BEAT,
+    &bass::BASS_DOUBLES_THE_RIFF,
+    &riffs::GUITAR_RIFF_AS_THE_MAIN_IDEA,
+    &riffs::HOLE_IN_THE_RIFF,
+    &tune::HOOK_THAT_ANSWERS_THE_RIFF,
+    &solos::SOLO_THAT_SINGS,
+    &scale::MINOR_FIVE_NOTE_SCALE,
+    &chords::FLAT_SIDE_CHORDS,
+    &feel::STRAIGHT_EIGHTHS,
+    &sound::DRIVEN_GUITARS,
+    &together::GALLOP,
+    &together::RIFF_IN_UNISON,
 ];
 
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
@@ -317,5 +306,6 @@ pub(crate) static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
+    traits: &TRAITS,
     tune_sound: TUNE_GUITAR,
 };

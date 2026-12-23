@@ -26,11 +26,11 @@ import {
 } from '../classNames';
 import { LandingKindValues, type Role, RoleValues } from '../generated/descriptions';
 import { targetElement } from '../input';
-import { SHADE, UNSEEN_TAB, anchorBox, anchorOf } from '../shell/Subwindow';
+import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
-import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK } from '../widgets/scrolling';
+import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, boxOfShown } from '../widgets/scrolling';
 import {
   CUT,
   HALF,
@@ -56,8 +56,9 @@ const REGIONS = {
 /** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
 export const EDGE_GRAIN = 0.5;
 
-/** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell or a name. */
-const WORDS = '.tab-title, .label, .cell, .name';
+/** The words a thing on the page is pointed at by: a tab's title, a field's label or its value where it is a cell of a
+ * line of two, a table's cell or a name. */
+const WORDS = '.tab-title, .label, .cell-text, .cell, .name';
 
 /** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
 const OUTLINE_SOLID = 'solid';
@@ -96,7 +97,8 @@ export function painted(): Promise<{ frame: number; end: number }> {
 
 /** The words of a thing on the page. */
 export function words(element: Element | null | undefined): string | null {
-  return element?.querySelector(WORDS)?.textContent ?? null;
+  const named = element?.matches(WORDS) ? element : element?.querySelector(WORDS);
+  return named?.textContent ?? null;
 }
 
 /** The thing a person would point at by its words, in an open dropdown, which stands over everything, then on the
@@ -270,11 +272,11 @@ export function cursor(): { text: string | null; arrange_cell: object | null; [p
   const mode = document.querySelector<HTMLElement>(`.modes .${CURSOR}`)?.title ?? null;
   const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
   const cell = grid?.querySelector<HTMLElement>(`.${CURSOR}`);
-  const shown = shownGlass()?.querySelector(`.${CURSOR}`);
+  const shown = shownGlass()?.querySelector<HTMLElement>(`.${CURSOR}`);
   const shownArea = shown?.closest(`.${SCROLL_AREA}`);
   return {
     text: words(shown) ?? words(shown?.closest(ARRANGE_PLACES)),
-    is_in_view: shown && shownArea ? isInside(shown.getBoundingClientRect(), shownArea.getBoundingClientRect()) : true,
+    is_in_view: shown && shownArea ? isInside(boxOfShown([shown]), shownArea.getBoundingClientRect()) : true,
     arrange_cell:
       grid && cell
         ? {
@@ -537,7 +539,8 @@ type SubwindowShown = {
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
  * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it stands where it
  * belongs: a dropdown just below or just above the thing it opened from, less than that thing's height away, its left
- * edge on that thing's and at least as wide; a dialog boxed inside the page's glass. None where no subwindow is open. */
+ * edge on that thing's, or left of it with its right edge on the glass's where it would not fit, and at least as wide;
+ * a dialog boxed inside the page's glass. None where no subwindow is open. */
 export function subwindow(): SubwindowShown | null {
   const frame = document.querySelector<HTMLElement>(`.${SUBWINDOW}, .${DROPDOWN}`);
   if (!frame) {
@@ -556,7 +559,9 @@ export function subwindow(): SubwindowShown | null {
   const under = anchorBox(anchor);
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
-  const isLinedUp = Math.abs(box.left - under.left) < EDGE_GRAIN && box.width > under.width - EDGE_GRAIN;
+  const isAtItsLeft = Math.abs(box.left - under.left) < EDGE_GRAIN;
+  const isAtGlassRight = box.left < under.left && Math.abs(box.right - rightEdgeOf(anchor)) < EDGE_GRAIN;
+  const isLinedUp = (isAtItsLeft || isAtGlassRight) && box.width > under.width - EDGE_GRAIN;
   const title = words(anchor) ?? anchor.textContent;
   return { title, is_in_place: isNext && isLinedUp, ...shown };
 }

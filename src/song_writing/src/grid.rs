@@ -13,7 +13,7 @@ use llamatron_music_theory::tune::TICKS_IN_AN_EIGHTH;
 use llamatron_strings::labels;
 
 use crate::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
-use crate::touch::Touch;
+use crate::touch::{Touch, TouchBar};
 
 /// The grid a style plays on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,6 +90,22 @@ impl RhythmGrid {
     /// The ticks of the tune a step lasts.
     pub(crate) fn ticks_in_a_step(self) -> usize {
         TICKS_IN_A_BAR / self.steps_in_a_bar()
+    }
+
+    /// The one Grid a drum's bar is written on; None for a bar of eighths, which every Grid plays.
+    pub(crate) fn required_by(bar: TouchBar) -> Option<RhythmGrid> {
+        let is_written_on = |grid: &RhythmGrid| grid.steps_in_a_bar() == bar.len();
+        let written_on = RhythmGrid::ALL.iter().copied().find(is_written_on);
+        written_on.filter(|_| bar.len() != EIGHTHS_IN_A_BAR)
+    }
+
+    /// Why what only this Grid can play cannot be chosen on another.
+    pub(crate) fn requirement(self) -> &'static str {
+        match self {
+            RhythmGrid::Eighths => labels::MSG_WIZARD_REQUIRES_EIGHTH_GRID,
+            RhythmGrid::Sixteenths => labels::MSG_WIZARD_REQUIRES_SIXTEENTH_GRID,
+            RhythmGrid::Triplets => labels::MSG_WIZARD_REQUIRES_TRIPLET_GRID,
+        }
     }
 
     /// The step an eighth of a bar falls on, counted from the bar's start; the eighth after the last falls on the step

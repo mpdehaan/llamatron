@@ -457,9 +457,9 @@ fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mu
 
 /// A field on the glass as the door reads it: the value it shows, and whether the status shows a refusal.
 #[derive(Deserialize, Debug, PartialEq)]
-struct UiFieldShown {
-    value: Option<String>,
-    is_refused: bool,
+pub(crate) struct UiFieldShown {
+    pub(crate) value: Option<String>,
+    pub(crate) is_refused: bool,
 }
 
 /// On the first track's page, its first tab's first number field is stepped by `]`, given back to what it plays left

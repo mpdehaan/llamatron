@@ -1,47 +1,38 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The parts of a subgenre's drummer: the way of giving way to the tune, the feel, the fills, the pieces of every second
-//! bar, and each state's bar and entry; and what is true of a state of any player.
+//! The parts of a subgenre's drummer: the way of giving way to the tune, the feel, the fills, and each state's rhythms
+//! and entry; and what is true of a state of any player.
 
 use llamatron_core::editing::word::ClosedSet;
 
 use super::constants::{
-    BACKBEAT, BACKBEAT_PIECE, CYMBAL, CYMBAL_PIECE, DRUMS, ENTRY, FEEL, FILLS, GIVES_WAY, KICK,
-    SECOND_BAR, STATE,
+    CYMBALS, DRUMS, ENTRY, FEEL, FILLS, GIVES_WAY, KICK, PERCUSSION, SNARE, STATE,
 };
-use super::part_list::{change, for_good, inside, path, without_place, PartList};
+use super::part_list::{change, inside, path, PartList};
 use crate::band::STATE_COUNT;
-use crate::drums::{DrumBar, KitPieceKind};
+use crate::drums::DrumStyle;
 use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
-use crate::subgenre::EIGHTHS_IN_A_BAR;
-use crate::touch::{TouchBar, N, P};
+use crate::traits::kick;
+use crate::traits::lists::RHYTHMS;
+use crate::traits::rhythm::{ByLevel, Rhythm, RhythmContent};
+use crate::writing::drummer::tracks_needed;
 
 /// The level above the highest, at which a state is entered by no section.
 const NEVER: i64 = MOST_ENERGY + 1;
 
-const SILENT: TouchBar = &[N; EIGHTHS_IN_A_BAR];
-/// A piece of the kit on each drum track.
-const KIT_PIECES: [KitPieceKind; 9] = [
-    KitPieceKind::Kick,
-    KitPieceKind::Snare,
-    KitPieceKind::Clap,
-    KitPieceKind::ClosedHat,
-    KitPieceKind::Ride,
-    KitPieceKind::Crash,
-    KitPieceKind::HighTom,
-    KitPieceKind::Tambourine,
-    KitPieceKind::Cowbell,
+/// The parts of the kit, each with the rhythm a drummer plays of it in each state.
+type Part = fn(&mut DrumStyle) -> &mut ByLevel<&'static Rhythm>;
+const PARTS: [(&str, Part); 4] = [
+    (KICK, |drums| &mut drums.kick),
+    (SNARE, |drums| &mut drums.snare),
+    (CYMBALS, |drums| &mut drums.cymbals),
+    (PERCUSSION, |drums| &mut drums.percussion),
 ];
-type Strokes = fn(&mut DrumBar) -> &mut TouchBar;
-const STROKES: [(&str, Strokes); 3] = [
-    (KICK, |bar| &mut bar.kick),
-    (BACKBEAT, |bar| &mut bar.backbeat_beats),
-    (CYMBAL, |bar| &mut bar.cymbal_beats),
-];
-type Piece = fn(&mut DrumBar) -> &mut KitPieceKind;
-const PIECES: [(&str, Piece); 2] =
-    [(BACKBEAT_PIECE, |bar| &mut bar.backbeat), (CYMBAL_PIECE, |bar| &mut bar.cymbal)];
+
+/// A bar of a drum at rest, or of a player who is out, which no style marks for a kick or a snare.
+pub(super) static REST: Rhythm =
+    Rhythm { key: "at rest", of: &kick::PUSHED, name: None, played: RhythmContent::Silent };
 
 /// A state's name: the first is the quietest.
 pub(super) fn state_name(state: usize) -> String {
@@ -63,51 +54,51 @@ pub(super) fn entry_levels(enters: &[i64; STATE_COUNT], state: usize) -> Vec<i64
     (lowest.unwrap_or(LEAST_ENERGY)..=highest.unwrap_or(NEVER)).collect()
 }
 
-/// A drum's bar with every stroke left out and every rest struck.
-fn turned_over(bar: TouchBar) -> TouchBar {
-    let strokes = bar.iter().map(|stroke| if stroke.is_some() { N } else { P });
-    for_good(strokes.collect())
+/// Every rhythm of the row a rhythm's trait stands in.
+pub(super) fn rhythms_beside(rhythm: &Rhythm) -> Vec<&'static Rhythm> {
+    let in_row = |other: &&&'static Rhythm| other.of.shape == rhythm.of.shape;
+    RHYTHMS.iter().filter(in_row).copied().collect()
 }
 
 pub(super) fn add_drums(parts: &mut PartList) {
     let drums = &parts.style.drums;
     parts.add_choice(path(&[DRUMS, GIVES_WAY]), ClosedSet::ALL, |style| &mut style.drums.gives_way);
-    parts.add_choice(path(&[DRUMS, FEEL]), ClosedSet::ALL, |style| &mut style.drums.feel);
-    parts.add_choice(path(&[DRUMS, FILLS]), ClosedSet::ALL, |style| &mut style.drums.fills);
-    for (place, (piece, _)) in drums.second_bar.iter().enumerate() {
-        let without =
-            change(move |style| style.drums.second_bar = without_place(drums.second_bar, place));
-        parts.add(path(&[DRUMS, SECOND_BAR, &format!("{piece:?}")]), vec![without]);
-    }
+    let feels = rhythms_beside(drums.feel);
+    parts.add_choice(path(&[DRUMS, FEEL]), &feels, |style| &mut style.drums.feel);
+    let fills = rhythms_beside(drums.fills);
+    parts.add_choice(path(&[DRUMS, FILLS]), &fills, |style| &mut style.drums.fills);
     for state in declared_states(&drums.enters) {
         add_drum_state(parts, &path(&[DRUMS, &state_name(state)]), state);
     }
 }
 
-/// One state of the drummer: silent instead, and each piece of its bar and its entry.
+/// The whole kit at rest in a state.
+fn rested_kit(drums: &mut DrumStyle, state: usize) {
+    for (_, of) in PARTS {
+        of(drums)[state] = &REST;
+    }
+}
+
+/// The rhythms a part of the kit could play in a state: at rest, and each other of its row that strikes what the
+/// drummer strikes anyway, so that a song with it has the same tracks.
+fn other_rhythms(drums: &DrumStyle, state: usize, of: Part) -> Vec<&'static Rhythm> {
+    let tracks = tracks_needed(drums);
+    let has_the_same_tracks = |rhythm: &&'static Rhythm| {
+        let mut other = drums.clone();
+        of(&mut other)[state] = rhythm;
+        tracks_needed(&other) == tracks
+    };
+    let beside = rhythms_beside(of(&mut drums.clone())[state]);
+    let rest = beside.iter().copied().find(|rhythm| rhythm.is_rest()).unwrap_or(&REST);
+    beside.into_iter().filter(has_the_same_tracks).chain([rest]).collect()
+}
+
+/// One state of the drummer: the whole kit's, each part's of it, and the state's entry.
 fn add_drum_state(parts: &mut PartList, part: &[String], state: usize) {
-    let bar = &parts.style.drums.bars[state];
-    let silent = change(move |style| {
-        let bar = &mut style.drums.bars[state];
-        for (_, strokes) in STROKES {
-            *strokes(bar) = SILENT;
-        }
-        bar.others = &[];
-    });
-    parts.add(part.to_vec(), vec![silent]);
-    for (name, strokes) in STROKES {
-        let turned = turned_over(strokes(&mut bar.clone()));
-        let part = inside(part, name);
-        parts.add_choice(part, &[turned], move |style| strokes(&mut style.drums.bars[state]));
-    }
-    for (name, piece) in PIECES {
-        let part = inside(part, name);
-        parts.add_choice(part, &KIT_PIECES, move |style| piece(&mut style.drums.bars[state]));
-    }
-    for (place, (piece, _)) in bar.others.iter().enumerate() {
-        let rest = without_place(bar.others, place);
-        let without = change(move |style| style.drums.bars[state].others = rest);
-        parts.add(inside(part, format!("{piece:?}")), vec![without]);
+    parts.add(part.to_vec(), vec![change(move |style| rested_kit(&mut style.drums, state))]);
+    for (name, of) in PARTS {
+        let every = other_rhythms(&parts.style.drums, state, of);
+        parts.add_choice(inside(part, name), &every, move |style| &mut of(&mut style.drums)[state]);
     }
     let levels = entry_levels(&parts.style.drums.enters, state);
     parts.add_choice(inside(part, ENTRY), &levels, move |style| &mut style.drums.enters[state]);

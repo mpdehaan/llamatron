@@ -9,26 +9,21 @@
 //! the shares, the drummer's states and the tempo band are judgment, the band narrowed from the retired template's 170
 //! to 200 toward mid-tempo pop punk.
 
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{PUNK, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
 use llamatron_strings::song_wizard::{MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK};
 
-use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
+use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
+use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
-use crate::genres::strokes::{EIGHTH_DOWNS, ONE_STRUM, PALM_MUTED};
-use crate::genres::ways::{
-    POWER_RINGING, ROOT_EIGHTHS, ROOT_EIGHTHS_TO_OCTAVE, ROOT_HELD, ROOT_QUARTERS, TRIAD_HELD,
-};
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::pre_chorus_styles::POP_PUNK;
@@ -37,7 +32,10 @@ use crate::solo::SoloStyle;
 use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
-use crate::touch::{L, N, P, S};
+use crate::traits::{
+    bass, chords, cymbals, drum_feel, feel, fills, guitar, kick, percussion, second_lines, snare,
+    sound, tune, Trait,
+};
 use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -115,60 +113,29 @@ static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
 /// (the drumming research, verified: punk's two-beat groove; the drumming styles: half-open hats, not closed).
 /// General MIDI has no half-open hat: the open hat stands for it.
 const DRUMS: DrumStyle = DrumStyle {
-    bars: [
-        DrumBar {
-            kick: &[L, N, N, N, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, N, P, N, L, N, P, N],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[P, S, P, S, P, S, P, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, L, N, L, N, L, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, L, N, L, N, L, N, L],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[P, S, P, S, P, S, P, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, L, N, L, N, L, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, L, N, L, N, L, N, L],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[L, P, L, P, L, P, L, P],
-            others: &[],
-        },
+    kick: [
+        &kick::ONE_AND_THREE,
+        &kick::FOUR_LEANING_ON_ONE_AND_THREE,
+        &kick::FOUR_LOUD,
+        &kick::FOUR_LOUD,
     ],
+    snare: [&snare::BACKBEAT, &snare::BACKBEAT, &snare::ON_EVERY_AND, &snare::ON_EVERY_AND],
+    cymbals: [
+        &cymbals::HATS_ON_THE_BEAT,
+        &cymbals::OPEN_HAT_IN_EIGHTHS_EVEN,
+        &cymbals::OPEN_HAT_IN_EIGHTHS_EVEN,
+        &cymbals::OPEN_HAT_IN_EIGHTHS_LOUD,
+    ],
+    percussion: [&percussion::NO_PERCUSSION; 4],
     enters: [1, 5, 7, 9],
     gives_way: GivingWay::None,
-    feel: DrumFeel::Pushed,
-    second_bar: &[],
-    fills: FillStyle::DownTheKit,
+    feel: &drum_feel::PLAYED_AHEAD,
+    fills: &fills::DOWN_THE_KIT,
 };
-
-/// The guitarist: one chord rung, then palm-muted eighths, then open downstrokes on power chords, then open
-/// downstrokes on full chords. The retired rock rhythm player's first level: tight.
-static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [Some(ONE_STRUM), Some(PALM_MUTED), Some(EIGHTH_DOWNS), Some(EIGHTH_DOWNS)],
-    spread: 4,
-    loose_timing: 0,
-};
-
-/// The bass: the root in eighths as written, then pumping eighths that lead into each next root (catalog 30).
-static BASS_FIGURES: KeysBandStyle =
-    KeysBandStyle { styles: [None, None, Some(AccompanimentStyle::PumpingEighths), None] };
 
 static PLAYERS: [MemberStyle; 2] = [
+    // The guitarist: one chord rung, then palm-muted eighths, then open downstrokes on power chords, then open
+    // downstrokes on full chords. The retired rock rhythm player's first level: tight.
     MemberStyle {
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
@@ -177,10 +144,25 @@ static PLAYERS: [MemberStyle; 2] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&TRIAD_HELD)],
+        part: [
+            &guitar::ONE_STRUM,
+            &guitar::PALM_MUTED,
+            &guitar::EIGHTH_DOWNS,
+            &guitar::EIGHTH_DOWNS,
+        ],
+        guitar: Some(GuitarMarks {
+            voicing: [
+                &guitar::POWER_RINGING,
+                &guitar::POWER_RINGING,
+                &guitar::POWER_RINGING,
+                &guitar::TRIAD_RINGING,
+            ],
+            strum: &guitar::SPREAD_4_LOOSE_0,
+        }),
         enters: [1, 4, 8, 9],
-        accompaniment: BarRouting::Guitar(&GUITAR),
     },
+    // The bass: the root in eighths as written, then pumping eighths that lead into each next root (catalog
+    // 30).
     MemberStyle {
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
@@ -189,15 +171,30 @@ static PLAYERS: [MemberStyle; 2] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_QUARTERS),
-            Some(&ROOT_EIGHTHS),
-            Some(&ROOT_HELD),
-            Some(&ROOT_EIGHTHS_TO_OCTAVE),
+        part: [
+            &bass::ROOT_QUARTERS,
+            &bass::ROOT_EIGHTHS,
+            &bass::PUMPING_EIGHTHS,
+            &bass::ROOT_EIGHTHS_TO_OCTAVE,
         ],
+        guitar: None,
         enters: [1, 4, 7, 9],
-        accompaniment: BarRouting::KeysBand(&BASS_FIGURES),
     },
+];
+
+/// What else makes the style, by the catalog's names.
+static TRAITS: [&Trait; 11] = [
+    &kick::PUSHED,
+    &cymbals::CRASH_WHERE_A_SECTION_LIFTS,
+    &fills::FEW_FILLS,
+    &bass::MELODIC,
+    &tune::LONG_NOTES_OVER_A_FAST_BAND,
+    &second_lines::TUNE_IN_OCTAVES,
+    &chords::THREE_PLAIN_CHORDS,
+    &chords::FOUR_CHORD_LOOP,
+    &feel::STRAIGHT_EIGHTHS,
+    &feel::TIGHT_ON_THE_GRID,
+    &sound::DRIVEN_GUITARS,
 ];
 
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
@@ -264,5 +261,6 @@ pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
+    traits: &TRAITS,
     tune_sound: TUNE_GUITAR,
 };

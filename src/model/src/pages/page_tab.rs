@@ -9,15 +9,14 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
+use crate::commands::operation::Target;
 use crate::pages::artwork::PageArtwork;
 
-/// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a kit's voice's name, by
-/// its number from 1, renamed from its field, and whether its settings are the ones shown; or a row of no setting, by its
-/// label and its text, such as what plays into a submixer.
+/// A row of a page's tab: a setting, read and changed through the rows of the object it is of; or a row of no setting, by
+/// its label and its text, such as what plays into a submixer.
 #[derive(Clone, Debug)]
 pub enum PageRow {
     Setting { rows: SharedRows, setting: SettingId },
-    Voice { number: usize, name: String, is_chosen: bool },
     Fixed { label: &'static str, text: String },
 }
 
@@ -36,13 +35,23 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading where it has one, its rows, the blank lines above it, so that its rows stand beside
+/// The heading More that a column's further rows stand under, closed until a person opens it: the tab it is on and its
+/// column's own heading.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MoreHeading {
+    pub tab: TabName,
+    pub column: String,
+}
+
+/// A column of a tab: its heading where it has one, its rows, its further rows, which a heading More opens and closes,
+/// the blank lines above it, so that its rows stand beside
 /// those under another column's heading, the fewest lines it takes, its heading's counted, so that a column whose rows
 /// come and go keeps its height, and whether it starts a new row of columns under the row before.
 #[derive(Clone, Debug, Default)]
 pub struct PageColumn {
     pub heading: Option<String>,
     pub rows: Vec<PageRow>,
+    pub more: Vec<PageRow>,
     pub blank_lines_above: u32,
     pub fewest_lines: usize,
     pub is_row_start: bool,
@@ -51,6 +60,34 @@ pub struct PageColumn {
 impl PageColumn {
     pub fn new(heading: Option<String>, rows: Vec<PageRow>) -> PageColumn {
         PageColumn { heading, rows, ..PageColumn::default() }
+    }
+
+    /// The column's heading More on a tab.
+    pub fn more_heading(&self, tab: TabName) -> MoreHeading {
+        MoreHeading { tab, column: self.heading.clone().unwrap_or_default() }
+    }
+
+    /// Every row of the column on a tab, each further one with the heading More it stands under.
+    fn placed_rows(&self, tab: TabName) -> impl Iterator<Item = PlacedRow<'_>> {
+        let under_more = move |row| {
+            let more = Some(self.more_heading(tab));
+            PlacedRow { more, ..PlacedRow::new(row) }
+        };
+        self.rows.iter().map(PlacedRow::new).chain(self.more.iter().map(under_more))
+    }
+}
+
+/// A row where its tab places it: the item whose columns hold it, and the heading More it stands under, where either
+/// does.
+pub struct PlacedRow<'t> {
+    pub item: Option<&'t TabItemId>,
+    pub more: Option<MoreHeading>,
+    pub row: &'t PageRow,
+}
+
+impl PlacedRow<'_> {
+    fn new(row: &PageRow) -> PlacedRow<'_> {
+        PlacedRow { item: None, more: None, row }
     }
 }
 
@@ -106,6 +143,38 @@ pub enum PageListKind {
     Generators,
 }
 
+/// An item of a tab's list of items: the tab's name, and the item's key there, which stays while the item is renamed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabItemId {
+    pub tab: TabName,
+    pub key: String,
+}
+
+/// An item of a tab, such as a kit's voice or a new song's player: what it is, its name, what an operation on the item
+/// itself is asked of, such as its rename, where it has one, and the columns the tab shows while it is chosen.
+#[derive(Clone, Debug)]
+pub struct TabItem {
+    pub id: TabItemId,
+    pub name: String,
+    pub target: Option<Target>,
+    pub columns: Vec<PageColumn>,
+}
+
+/// A list of items beside a tab's columns, under its heading where it has one; the item chosen decides which columns
+/// show.
+#[derive(Clone, Debug)]
+pub struct TabItems {
+    pub heading: Option<String>,
+    pub items: Vec<TabItem>,
+}
+
+impl TabItems {
+    /// The item whose columns show: the one among those chosen, else the first; none in a list of none.
+    pub fn shown(&self, chosen: &[TabItemId]) -> Option<&TabItem> {
+        self.items.iter().find(|item| chosen.contains(&item.id)).or_else(|| self.items.first())
+    }
+}
+
 /// What stands above a tab's own rows, where anything does: the page's object's name, typed in a field of its own; or
 /// the current song, chosen among the set's, and its name.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,7 +184,8 @@ pub enum TabHead {
 }
 
 /// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
-/// over a pattern's drawing, its rows above its columns, its columns in rows, its blocks side by side under them, its
+/// over a pattern's drawing, its rows above its columns, its list of items, whose chosen item's columns stand first
+/// among its columns, its columns in rows, its blocks side by side under them, its
 /// table under them, its list in their place, its remarks under everything, its mark where it has
 /// one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass
 /// while it is shown, where there is one.
@@ -125,6 +195,7 @@ pub struct PageTab {
     pub head: Option<TabHead>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
+    pub items: Option<TabItems>,
     pub columns: Vec<PageColumn>,
     pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
@@ -143,6 +214,7 @@ impl PageTab {
             head: None,
             lines: Vec::new(),
             top: Vec::new(),
+            items: None,
             columns: Vec::new(),
             blocks: Vec::new(),
             table: None,
@@ -154,19 +226,39 @@ impl PageTab {
         }
     }
 
-    /// Every row of the tab, in the order it places them.
-    pub fn rows(&self) -> impl Iterator<Item = &PageRow> {
+    /// Every row of the tab where it is placed, each item's among them.
+    pub fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
+        let items = self.items.iter().flat_map(|list| &list.items);
+        let of_items = items.flat_map(|item| {
+            let rows = item.columns.iter().flat_map(|column| column.placed_rows(self.name));
+            rows.map(|row| PlacedRow { item: Some(&item.id), ..row })
+        });
+        of_items.chain(self.own_rows())
+    }
+
+    /// Every row of columns on the tab, column after column.
+    fn rows_of_columns<'t>(
+        &'t self,
+        columns: &'t [PageColumn],
+    ) -> impl Iterator<Item = PlacedRow<'t>> {
+        columns.iter().flat_map(|column| column.placed_rows(self.name))
+    }
+
+    /// The rows that show whichever item is chosen, in the order the tab places them.
+    fn own_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
         let blocks = self.blocks.iter().flat_map(|block| {
-            let columns = block.columns.iter().flat_map(|column| &column.rows);
-            block.head.iter().chain(columns).chain(&block.foot)
+            let head = block.head.iter().map(PlacedRow::new);
+            let foot = block.foot.iter().map(PlacedRow::new);
+            head.chain(self.rows_of_columns(&block.columns)).chain(foot)
         });
         let cells = self.table.iter().flat_map(|table| &table.rows).flat_map(|row| &row.cells);
         let lines = self.lines.iter().flatten().map(|field| &field.row);
         lines
             .chain(&self.top)
-            .chain(self.columns.iter().flat_map(|column| &column.rows))
+            .map(PlacedRow::new)
+            .chain(self.rows_of_columns(&self.columns))
             .chain(blocks)
-            .chain(cells.flatten())
+            .chain(cells.flatten().map(PlacedRow::new))
     }
 
     /// The tabs of the rows of an object of a type, each placed as the type's layout places it.

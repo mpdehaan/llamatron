@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The band as played (WIZ-59.5): the subgenre's players with a person's choices about each laid over them, whether it
-//! plays, its type, its sound, and its Musician's touch settings, which come over what the type sets, which comes over
-//! what the subgenre states.
+//! The band as played (WIZ-59.5): the subgenre's players and its drummer with a person's choices about each laid over
+//! them, whether it plays, its type, its sound, the rhythms of its rows of traits, and its Musician's touch settings,
+//! which come over what the type sets, which comes over what the subgenre states.
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
@@ -18,7 +18,11 @@ use llamatron_model::objects::generators::musician::{
 };
 
 use crate::band::{MemberStyle, MemberType};
+use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::{self, MemberChoices};
+use crate::choices::played_rows::{played_rows, player_with, PlayedRow};
+use crate::drums::DrumStyle;
+use crate::grid::RhythmGrid;
 use crate::last_chorus::LeadDouble;
 
 /// How loose the player who shows off plays, on the Musician's Looseness.
@@ -30,7 +34,10 @@ pub(crate) type TouchSetting = (SettingId, PlainValue);
 /// One player as the song plays it: the subgenre's player with a person's choices laid over it.
 #[derive(Clone, Debug)]
 pub struct BandMember {
-    pub style: &'static MemberStyle,
+    /// The subgenre's player, playing the rhythms its rows have.
+    pub style: MemberStyle,
+    /// What each of its rows of traits plays, at the row's place in the player's table of rows.
+    pub(crate) rows: Vec<Option<PlayedRow>>,
     pub(crate) is_in: bool,
     pub player_type: MemberType,
     pub sound: i64,
@@ -41,16 +48,18 @@ pub struct BandMember {
 }
 
 impl BandMember {
-    /// A subgenre's player as a person's choice leaves it.
-    pub(crate) fn of(style: &'static MemberStyle, choice: &MemberChoices) -> BandMember {
+    /// A subgenre's player as a person's choice leaves it, on the Grid the song is played on.
+    pub(crate) fn of(style: &MemberStyle, choice: &MemberChoices, grid: RhythmGrid) -> BandMember {
         let player_type = choice.own(&member::TYPE).unwrap_or(style.player_type);
         let mut touch = style.touch();
         for (setting, value) in player_type.touch().into_iter().chain(choice.touch()) {
             touch.retain(|(each, _)| *each != setting);
             touch.push((setting, value));
         }
+        let rows = played_rows(style, choice.traits(), grid);
         BandMember {
-            style,
+            style: player_with(style, &rows),
+            rows,
             is_in: choice.own(&member::PLAYS) != Some(false),
             player_type,
             sound: choice.own(&member::SOUND).unwrap_or(style.sound),
@@ -67,6 +76,23 @@ impl BandMember {
             Some(PlayingRange::Low) => -1,
             Some(PlayingRange::AsWritten) | None => 0,
         }
+    }
+}
+
+/// The drummer as the song plays it: the subgenre's with a person's choices laid over it.
+#[derive(Clone)]
+pub struct BandDrummer {
+    /// The subgenre's drummer, playing the rhythms its rows have.
+    pub style: DrumStyle,
+    /// What each of its rows of traits plays, at the row's place in the drummer's table of rows.
+    pub(crate) rows: Vec<Option<PlayedRow>>,
+}
+
+impl BandDrummer {
+    /// A subgenre's drummer as a person's choice leaves it, on the Grid the song is played on.
+    pub(crate) fn of(style: &DrumStyle, choice: &DrummerChoices, grid: RhythmGrid) -> BandDrummer {
+        let rows = played_rows(style, choice.traits(), grid);
+        BandDrummer { style: player_with(style, &rows), rows }
     }
 }
 

@@ -9,10 +9,11 @@
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
-import { DROPDOWN, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
+import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
 import {
   type UiDropdownAnchor,
   UiDropdownAnchorKinds,
+  type UiDropdownFoot,
   type UiSearchLine,
   type UiSubwindowDescription,
   UiSubwindowDescriptionStates,
@@ -113,6 +114,17 @@ function HiddenRows({ line }: { line: UiSearchLine | null }) {
   return line && <div class="hidden-rows" style={{ '--hidden-rows': line.hidden_rows }} />;
 }
 
+/** What stands at a dropdown's foot, in place as its list scrolls over it: the text of the choice under the cursor. */
+function Foot({ foot }: { foot: UiDropdownFoot | undefined }) {
+  return (
+    foot && (
+      <div class="dropdown-foot" style={{ '--foot-cells': foot.widest_cells }}>
+        {foot.text}
+      </div>
+    )
+  );
+}
+
 /** The caret given to a dialog's box as the dialog opens. */
 function giveCaret(box: HTMLElement | null): void {
   box?.focus();
@@ -200,8 +212,15 @@ export function anchorBox(anchor: Element): DOMRect {
   return new DOMRect(box.right + gap, box.top, 0, box.height);
 }
 
-/** The anchor's box handed to the style sheet, which places the dropdown from it; the dropdown goes above where the
- * room below cannot hold it and the room above is larger. */
+/** The edge a dropdown stops at on its right: that of the glass its anchor stands on, or the window's for an anchor off
+ * the page's glass. */
+export function rightEdgeOf(anchor: Element): number {
+  return anchor.closest(`.${GLASS_STACK}`)?.getBoundingClientRect().right ?? window.innerWidth;
+}
+
+/** The anchor's box handed to the style sheet, which places the dropdown from it. The dropdown stands with its left edge
+ * on the anchor's, or with its right edge on the glass's where the room between the two cannot hold it; and it goes
+ * above where the room below cannot hold it and the room above is larger. */
 function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   const box = anchorBox(anchor);
   const below = window.innerHeight - box.bottom;
@@ -210,17 +229,26 @@ function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   const wanted = area ? area.scrollHeight + dropdown.offsetHeight - area.clientHeight : dropdown.scrollHeight;
   const isAbove = wanted > below && box.top > below;
   dropdown.dataset.side = isAbove ? 'above' : 'below';
-  const at = { left: box.left, top: box.top, bottom: box.bottom, width: box.width, room: isAbove ? box.top : below };
+  const right = rightEdgeOf(anchor);
+  const at = {
+    left: box.left,
+    top: box.top,
+    bottom: box.bottom,
+    width: box.width,
+    room: isAbove ? box.top : below,
+    'glass-right': right,
+  };
   for (const [name, pixels] of Object.entries(at)) {
     dropdown.style.setProperty(`--anchor-${name}`, `${pixels}px`);
   }
+  dropdown.dataset.end = box.left + dropdown.offsetWidth > right ? 'right' : 'left';
 }
 
 export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Dropdown) {
     return null;
   }
-  const { search, list } = subwindow;
+  const { search, list, title, foot } = subwindow;
   const anchor = anchorSelector(subwindow.anchor);
   const place = (frame: HTMLElement) => {
     const found = anchorOf(anchor);
@@ -240,9 +268,11 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
       search={search?.text}
       place={place}
     >
+      {title !== undefined && <div class="dropdown-title">{title}</div>}
       <SearchLine line={search} />
       <List list={list} />
       <HiddenRows line={search} />
+      <Foot foot={foot} />
     </ScrollFrame>
   );
 }

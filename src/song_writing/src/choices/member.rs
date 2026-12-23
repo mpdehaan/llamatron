@@ -23,6 +23,7 @@ use llamatron_strings::{labels, messages, synths};
 
 use crate::band::{MemberType, PlayerRole};
 use crate::band_choices::{touch_value, BandMember, TouchSetting};
+use crate::choices::trait_choice::TraitChoices;
 use crate::choices::{word_or_nothing, WizardChoicesContext};
 use crate::constants::tabs::BAND_TAB;
 use crate::constants::wizard::ChoiceWord;
@@ -52,6 +53,7 @@ pub(crate) static DOUBLE: Setting<ChoiceKind<LeadDouble>> = Setting::optional(
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MemberChoices {
     settings: Settings,
+    traits: TraitChoices,
 }
 
 impl HasSettings for MemberChoices {
@@ -66,12 +68,12 @@ impl HasSettings for MemberChoices {
 
 impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
     fn of(settings: Settings) -> MemberChoices {
-        MemberChoices { settings }
+        MemberChoices { settings, traits: TraitChoices::default() }
     }
 
-    /// A player's choices, as its panel on the Band tab shows them: the subgenre's where a person leaves them out, and
-    /// the Musician's touch the player's type's, or where the type sets none, the subgenre's, else what a Musician
-    /// plays.
+    /// A player's choices, as its panel on the Band tab shows them, those a person changes least under More: the
+    /// subgenre's where a person leaves them out, and the Musician's touch the player's type's, or where the type sets
+    /// none, the subgenre's, else what a Musician plays.
     fn layout() -> ObjectLayout<MemberChoices, WizardChoicesContext<'a>> {
         let mut entries = player_entries();
         entries.extend(touch_entries());
@@ -82,7 +84,11 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
                     word_or_nothing(at.chart.subgenre_double(at.place))
                 }),
         );
-        ObjectLayout::column(BAND_TAB, entries)
+        let first = vec![PLAYS.id(), TYPE.id(), SOUND.id(), ACTIVITY.id(), LOUDNESS.id()];
+        let more = vec![LOOSENESS.id(), GIVES_WAY.id(), ACCENTS.id(), NOTES.id(), RANGE.id()];
+        let columns =
+            vec![(None, first), (None, vec![DOUBLE.id()]), (Some(labels::MSG_MORE_HEADING), more)];
+        ObjectLayout::filed(entries).tab(BAND_TAB, columns)
     }
 }
 
@@ -158,6 +164,15 @@ impl WizardChoicesContext<'_> {
 }
 
 impl MemberChoices {
+    /// The choices for the player's rows of traits.
+    pub(crate) fn traits(&self) -> &TraitChoices {
+        &self.traits
+    }
+
+    pub(crate) fn traits_mut(&mut self) -> &mut TraitChoices {
+        &mut self.traits
+    }
+
     /// The Musician's touch settings a person set, each over what the type sets.
     pub(crate) fn touch(&self) -> Vec<TouchSetting> {
         let layout = <MemberChoices as HasLayout<WizardChoicesContext<'_>>>::layout();

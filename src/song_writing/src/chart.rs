@@ -16,23 +16,23 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_strings::labels;
 
-use crate::band::Intensity;
-use crate::band_choices::BandMember;
+use crate::band::{Intensity, PlayerRole};
+use crate::band_choices::{BandDrummer, BandMember};
 use crate::choices::composition::TuneNode;
+use crate::choices::played_rows::PlayedRow;
 use crate::choices::section::{self, ChosenSection};
 use crate::choices::{
     drummer, ChosenLift, WizardChoices, CONTRAST, ENERGY_CURVE, KEY, KEY_CHANGE, SONG_TYPE, TEMPO,
 };
 use crate::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
 use crate::draws::{DrawSource, SeededPicks};
-use crate::drums::{DrumFeel, FillStyle};
 use crate::energy::EnergyInputs;
 use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::grid::RhythmGrid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopPick, Loops};
 use crate::hook::{choose_hook, Hook};
 use crate::key_choice::{place_peak, KeyChoiceInputs, KeyPlacement};
-use crate::last_chorus::{fitting_double, whole_step_above, LeadDouble, Pitches};
+use crate::last_chorus::{fitting_double, whole_step_above, LeadDouble, LeadLine, Pitches};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, SectionTuneInputs};
 use crate::own_chords::ChosenChords;
 use crate::pre_chorus_tune::PreChorusTune;
@@ -43,6 +43,7 @@ use crate::song_tunes::{song_tunes, TuneInputs};
 use crate::song_type::SongType;
 use crate::subgenre::{ScaleHarmony, Subgenre, TICKS_IN_A_BAR};
 use crate::swing::Swing;
+use crate::traits::given::RhythmPlayer;
 use crate::verse_tune::VerseTune;
 use crate::writing::fills::SectionTransition;
 use crate::writing::section_drums::DrumShape;
@@ -166,14 +167,11 @@ impl PreChorusDrums {
     }
 }
 
-/// How the song's drummer and band play: the grid, the swing, the drummer's feel and fill style, a person's where
-/// chosen, else the subgenre's.
+/// How the song's drummer and band play: the grid and the swing, a person's where chosen, else the subgenre's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct RhythmFeel {
     pub(crate) grid: RhythmGrid,
     pub(crate) swing: Swing,
-    pub(crate) feel: DrumFeel,
-    pub(crate) fills: FillStyle,
 }
 
 impl RhythmFeel {
@@ -182,8 +180,6 @@ impl RhythmFeel {
         RhythmFeel {
             grid: chosen.own(&drummer::GRID).unwrap_or(subgenre.grid),
             swing: chosen.own(&drummer::SWING).unwrap_or(subgenre.swing),
-            feel: chosen.own(&drummer::FEEL).unwrap_or(subgenre.drums.feel),
-            fills: chosen.own(&drummer::FILLS).unwrap_or(subgenre.drums.fills),
         }
     }
 }
@@ -266,6 +262,8 @@ pub struct Chart {
     pub sections: Vec<Section>,
     /// The band as the song plays it, in the subgenre's order.
     pub band: Vec<BandMember>,
+    /// The drummer as the song plays it.
+    pub drummer: BandDrummer,
     /// What the subgenre drew where a person chose nothing.
     pub subgenre_draws: SubgenrePicks,
     /// The variations each returning verse takes, as drawn and as a person chose.
@@ -301,14 +299,11 @@ impl Chart {
     /// The chart of a song, written from the choices: the same choices give the same chart.
     pub fn write(choices: &WizardChoices) -> Chart {
         let draws = SeededPicks::new(choices.seed());
-        let harmony = harmony_of(choices, &draws);
-        let song_type = choices.own(&SONG_TYPE).unwrap_or(drawn_song_type(choices, &draws));
-        let loops = loops_of(harmony, song_type, &draws, choices.chords());
-        let form = form_of(choices, song_type, harmony.scale, &draws);
-        let song = TuneInputs::new(choices, &form.sections, harmony.scale, song_type);
+        let SongOutline { scale, song_type, loops, form } = SongOutline::new(choices, &draws);
+        let song = TuneInputs::new(choices, &form.sections, scale, song_type);
         let tunes = song_tunes(&song, &loops, &draws);
         let written = hook_of(tunes.chorus.as_ref(), &loops, &draws);
-        let placement = placement_of(choices, harmony.scale, &written, &draws);
+        let placement = placement_of(choices, scale, &written, &draws);
         let context = SectionTuneInputs::new(&written, &draws, &tunes, &form.plan);
         Chart {
             subgenre: choices.subgenre(),
@@ -317,11 +312,12 @@ impl Chart {
             riff: tunes.riff.clone(),
             verse: tunes.verse.clone(),
             pre_chorus: tunes.pre_chorus.clone(),
-            frame: frame_of(choices, harmony.scale, placement.key, &draws),
+            frame: frame_of(choices, scale, placement.key, &draws),
             placed_by: placement.steps(),
             hook: placed_hook(&written, placement.steps()),
             sections: song_sections(&song, &loops, &context, placement),
             band: band_of(choices),
+            drummer: drummer_of(choices),
             subgenre_draws: SubgenrePicks::of(choices, placement.key, &draws),
             verse_returns: form.plan.returns.clone(),
         }
@@ -347,6 +343,45 @@ impl Chart {
         let member = self.band.get(place)?;
         let last = self.sections.iter().find(|section| self.is_last_chorus(section))?;
         Some(self.fitting_double(member, last))
+    }
+
+    /// What the lead plays of its own in a section: its double of the tune in the last chorus, a person's where chosen,
+    /// else its solo or its answers; None for any other player, or where the section gives the lead no line.
+    pub(crate) fn lead_line(&self, place: usize, section: &Section) -> Option<LeadLine> {
+        let member = self.band.get(place)?;
+        if member.style.role != PlayerRole::LeadFills {
+            return None;
+        }
+        if self.is_last_chorus(section) {
+            let double = member.double.unwrap_or_else(|| self.fitting_double(member, section));
+            return (double != LeadDouble::Off).then_some(LeadLine::Double(double));
+        }
+        (!section.solo.is_empty()).then_some(LeadLine::Solo)
+    }
+
+    /// The shape of a section's drums: a person's where chosen, else the subgenre's.
+    pub(crate) fn drum_shape(&self, section: &Section) -> DrumShape {
+        DrumShape::of(section, self.subgenre_draws.pre_chorus_drums)
+    }
+
+    /// Whether a player plays its own part in a section: not the ending's last chord, nor the song's riff, nor the
+    /// lead's own line, nor drums that build, enter one by one or play at half time.
+    fn plays_own_part(&self, playing: RhythmPlayer, section: &Section) -> bool {
+        if section.part == SectionKind::Ending {
+            return false;
+        }
+        match playing {
+            RhythmPlayer::Member(place) => {
+                !self.plays_riff(place, section) && self.lead_line(place, section).is_none()
+            }
+            RhythmPlayer::Drummer => self.drum_shape(section) == DrumShape::Plain,
+        }
+    }
+
+    /// Whether some section plays a player's own part at a level.
+    pub(crate) fn plays_part_at(&self, playing: RhythmPlayer, level: Intensity) -> bool {
+        let is_at_level = |section: &Section| self.level_of(playing, section) == Some(level);
+        self.sections.iter().any(|each| is_at_level(each) && self.plays_own_part(playing, each))
     }
 
     /// The song's length in bars.
@@ -384,6 +419,50 @@ impl Chart {
     pub fn level(&self, player: usize, section: &Section) -> Option<Intensity> {
         let member = self.band.get(player).filter(|_| self.plays(player, section))?;
         Some(member.style.state_at(section.energy).unwrap_or(Intensity::Quiet))
+    }
+
+    /// The level a player of the band or the drummer plays a section at; None where it sits the section out.
+    pub(crate) fn level_of(&self, playing: RhythmPlayer, section: &Section) -> Option<Intensity> {
+        match playing {
+            RhythmPlayer::Member(place) => self.level(place, section),
+            RhythmPlayer::Drummer => Some(self.drummer.style.state_at(section.energy)),
+        }
+    }
+
+    /// The name of each kind of section with one that a player plays at a level, in the song's order, its last chorus
+    /// told apart from its others.
+    pub(crate) fn sections_at(&self, playing: RhythmPlayer, level: Intensity) -> Vec<&'static str> {
+        let at_level = |section: &&Section| self.level_of(playing, section) == Some(level);
+        let sections = self.sections.iter().filter(at_level);
+        let names: Vec<&'static str> = sections.map(|section| self.section_name(section)).collect();
+        let is_first = |place: &usize| !names[..*place].contains(&names[*place]);
+        (0..names.len()).filter(is_first).map(|place| names[place]).collect()
+    }
+
+    /// A section's name in a list of the song's: its kind's, the last chorus told apart from the others.
+    fn section_name(&self, section: &Section) -> &'static str {
+        if self.is_last_chorus(section) {
+            return labels::MSG_WIZARD_LAST_CHORUS;
+        }
+        section.part.word()
+    }
+
+    /// The name of a player of the band, its track's, or of the drummer.
+    pub(crate) fn player_name(&self, playing: RhythmPlayer) -> &'static str {
+        match playing {
+            RhythmPlayer::Member(place) => self.band.get(place).map_or("", |each| each.style.track),
+            RhythmPlayer::Drummer => labels::MSG_WIZARD_DRUMS_NODE,
+        }
+    }
+
+    /// What a row of a player's or the drummer's traits plays, by its place in the table of their rows; None for one
+    /// the player does not have.
+    pub(crate) fn played_row(&self, playing: RhythmPlayer, place: usize) -> Option<&PlayedRow> {
+        let rows = match playing {
+            RhythmPlayer::Member(member) => &self.band.get(member)?.rows,
+            RhythmPlayer::Drummer => &self.drummer.rows,
+        };
+        rows.get(place)?.as_ref()
     }
 }
 
@@ -448,6 +527,27 @@ fn form_of(
     let sections: Vec<ChosenSection> = sections.into_iter().map(ChosenSection::of_form).collect();
     let returns = VerseReturns::drawn(&sections, length, draws);
     PlannedForm { sections: returns.shortened(sections), plan: SectionPlan { returns, solo } }
+}
+
+/// What a song has before its tunes are written: its scale, its type, each kind of section's chords, and its form.
+struct SongOutline {
+    scale: KeyScale,
+    song_type: SongType,
+    loops: Loops,
+    form: PlannedForm,
+}
+
+impl SongOutline {
+    fn new(choices: &WizardChoices, draws: &SeededPicks) -> SongOutline {
+        let harmony = harmony_of(choices, draws);
+        let song_type = choices.own(&SONG_TYPE).unwrap_or(drawn_song_type(choices, draws));
+        SongOutline {
+            scale: harmony.scale,
+            song_type,
+            loops: loops_of(harmony, song_type, draws, choices.chords()),
+            form: form_of(choices, song_type, harmony.scale, draws),
+        }
+    }
 }
 
 /// A song's form, and how its sections are written beyond their tunes.
@@ -533,13 +633,20 @@ fn tempo_of(choices: &WizardChoices, draws: &SeededPicks) -> i64 {
 
 /// The band: each of the subgenre's players with the person's choices laid over it.
 fn band_of(choices: &WizardChoices) -> Vec<BandMember> {
+    let grid = RhythmFeel::of(choices).grid;
     choices
         .subgenre()
         .players
         .iter()
         .zip(choices.players())
-        .map(|(style, choice)| BandMember::of(style, choice))
+        .map(|(style, choice)| BandMember::of(style, choice, grid))
         .collect()
+}
+
+/// The drummer: the subgenre's with the person's choices laid over it.
+fn drummer_of(choices: &WizardChoices) -> BandDrummer {
+    let grid = RhythmFeel::of(choices).grid;
+    BandDrummer::of(&choices.subgenre().drums, choices.drummer(), grid)
 }
 
 /// Notes moved by a number of scale steps.

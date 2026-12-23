@@ -38,7 +38,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
-use crate::description::list::UiListDescription;
+use crate::description::list::{UiListDescription, UiRowTint};
 use crate::description::menu_bar::{MenuEntry, UiMenuItem, UiShortcut, MENU_BAR};
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
@@ -57,6 +57,8 @@ use crate::window::keyboard_keys::KeyMessage;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
 
+/// What stands between the values of a field's line as it reads.
+const LINE_GAP: &str = "  ";
 /// The most rows a move to a named row passes before it gives up.
 const MOST_ROWS: usize = 200;
 
@@ -461,6 +463,49 @@ impl UiDescriptionReader {
         self.subwindow.as_ref().map(subwindow_rows).unwrap_or_default()
     }
 
+    /// The row the cursor is on in the list the subwindow shows, by its first cell's words.
+    pub fn list_cursor(&self) -> Option<String> {
+        subwindow_marks(self.subwindow()?).0
+    }
+
+    /// The rows of the list the subwindow shows, each by all its cells' words.
+    pub fn subwindow_cells(&self) -> Vec<Vec<String>> {
+        let list = self.subwindow.as_ref().and_then(subwindow_list);
+        list.map(|list| list.rows.iter().map(|row| row.cells.clone()).collect()).unwrap_or_default()
+    }
+
+    /// The rows of the list the subwindow shows that cannot be chosen, by their first cell's words.
+    pub fn unavailable_rows(&self) -> Vec<String> {
+        let list = self.subwindow.as_ref().and_then(subwindow_list);
+        let rows = list.into_iter().flat_map(|list| &list.rows);
+        let unavailable = rows.filter(|row| row.tint == Some(UiRowTint::Unavailable));
+        unavailable.map(|row| row.name().to_string()).collect()
+    }
+
+    /// The title over the list of the dropdown open, where it has one.
+    pub fn list_title(&self) -> Option<&str> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Dropdown { title, .. } => title.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// The text at the foot of the dropdown open, of the choice the cursor is on, where its choices have one.
+    pub fn list_foot(&self) -> Option<&str> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Dropdown { foot, .. } => Some(&foot.as_ref()?.text),
+            _ => None,
+        }
+    }
+
+    /// Click a row of the list the subwindow shows, by all its cells' words; false where no such row is shown.
+    pub fn click_subwindow_cells(&mut self, cells: &[&str]) -> bool {
+        let list = self.subwindow.as_ref().and_then(subwindow_list);
+        let row = list.and_then(|list| list.rows.iter().find(|row| row.cells == cells));
+        let target = row.map(|row| row.target);
+        self.click_target(target, UiClickCount::Single)
+    }
+
     /// The line over the list the subwindow shows that its search is typed on; none where typing searches no list.
     pub fn search_line(&self) -> Option<&UiSearchLine> {
         match self.subwindow()? {
@@ -647,6 +692,24 @@ impl UiDescriptionReader {
         self.field(label).map(|field| field.value_text.as_str())
     }
 
+    /// The second field of the line with a label, where the line has two.
+    pub fn second_field(&self, label: &str) -> Option<&UiFieldDescription> {
+        self.field(label)?.second.as_ref()?.field.as_deref()
+    }
+
+    /// The line under a field.
+    pub fn remark(&self, label: &str) -> Option<&str> {
+        self.field(label)?.remark.as_deref()
+    }
+
+    /// A field's line as it reads: its value, its second field's and where it comes from, two spaces between them.
+    pub fn line(&self, label: &str) -> Option<String> {
+        let field = self.field(label)?;
+        let second = self.second_field(label).map(|second| second.value_text.as_str());
+        let words = [Some(field.value_text.as_str()), second, field.source_text.as_deref()];
+        Some(words.into_iter().flatten().collect::<Vec<_>>().join(LINE_GAP))
+    }
+
     /// Whether a toggle is on; None where the page shows no toggle of that label.
     pub fn is_on(&self, label: &str) -> Option<bool> {
         match self.field(label)?.control {
@@ -692,6 +755,20 @@ impl UiDescriptionReader {
     pub fn field_place(&self, heading: Option<&str>, label: &str) -> Focus {
         let id = self.details().and_then(|details| field_named(details, heading, label));
         Focus::Field(id.expect("the page shows a field of that heading and label"))
+    }
+
+    /// The names of the items the tab shown lists, such as a kit's voices, in order; none on a tab that lists none.
+    pub fn tab_items(&self) -> Vec<String> {
+        let fields = self.details().into_iter().flat_map(UiDetailsDescription::fields);
+        let items = fields.filter(|field| matches!(field.id(), Some(FieldId::Item(_))));
+        items.map(|field| field.label.clone()).collect()
+    }
+
+    /// Click the name of an item the tab shown lists, which shows its columns beside; false where it lists no such item.
+    pub fn click_tab_item(&mut self, name: &str) -> bool {
+        let id = self.field(name).and_then(|field| field.id().cloned());
+        let item = id.filter(|id| matches!(id, FieldId::Item(_)));
+        item.is_some_and(|item| self.click_place(&Focus::Field(item), UiClickCount::Single))
     }
 
     /// The clip in a track's column on a scene's row of Arrange.

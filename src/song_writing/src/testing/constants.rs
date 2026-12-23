@@ -41,12 +41,10 @@ pub(super) const INSTRUMENTATION: &str = "instrumentation";
 pub(super) const DRUMS: &str = "drums";
 pub(super) const FEEL: &str = "feel";
 pub(super) const FILLS: &str = "fills";
-pub(super) const SECOND_BAR: &str = "second bar";
 pub(super) const KICK: &str = "kick";
-pub(super) const BACKBEAT: &str = "backbeat";
-pub(super) const CYMBAL: &str = "cymbal";
-pub(super) const BACKBEAT_PIECE: &str = "backbeat's piece";
-pub(super) const CYMBAL_PIECE: &str = "cymbal's piece";
+pub(super) const SNARE: &str = "snare";
+pub(super) const CYMBALS: &str = "cymbals";
+pub(super) const PERCUSSION: &str = "percussion";
 
 pub(super) const PLAYERS: &str = "players";
 pub(super) const SOUND: &str = "sound";
@@ -55,9 +53,9 @@ pub(super) const GIVES_WAY: &str = "gives way";
 pub(super) const NOTES: &str = "notes";
 pub(super) const TYPE: &str = "type";
 pub(super) const ROLE: &str = "role";
-pub(super) const STRUM_WIDTH: &str = "strum's width";
-pub(super) const STRUM_LOOSENESS: &str = "strum's looseness";
-pub(super) const FIGURE: &str = "figure";
+pub(super) const STRUM: &str = "strum";
+pub(super) const RHYTHM: &str = "rhythm";
+pub(super) const VOICING: &str = "voicing";
 
 /// What a state is called, before its number, and the level it starts at.
 pub(super) const STATE: &str = "state";

@@ -14,6 +14,7 @@ use crate::editing::inherited::InheritedFrom;
 use crate::editing::picker::PickerText;
 use crate::editing::plain::PlainValue;
 use crate::editing::row::CellLine;
+use crate::editing::setting::SettingId;
 use crate::editing::text_limit::TextLimit;
 use crate::editing::value::{TypedReading, ValueAccess};
 use crate::editing::value_error::ValueError;
@@ -65,11 +66,61 @@ pub struct ResolvedRow {
     /// The title of the prompt or picker the row opens.
     pub title: Option<String>,
     pub picker: PickerText,
+    /// The title over the list of `choices`, where it has one.
+    pub list_title: Option<String>,
+    /// The text under the list for each of `choices`, in the same order: what it is, or why it cannot be taken where the
+    /// object stands; None for a list with none.
+    pub footnotes: Option<Vec<String>>,
+    /// The setting whose field stands beside the row's on its line, where one does.
+    pub second_field: Option<SettingId>,
     /// The text beside each of `choices` in its picker, in the same order; None where the choices stand alone.
     pub choice_details: Option<Vec<String>>,
     /// The value as the object where it stands words it; None where it shows as itself.
     pub shown: Option<String>,
     reading: TypedReading,
+}
+
+/// The text beside each of a row's choices, where the object words them.
+fn detail_texts<O: HasSettings, C>(
+    row: &ObjectSetting<O, C>,
+    object: &O,
+    context: &C,
+    choices: &[LabeledChoice],
+) -> Option<Vec<String>> {
+    let detail = row.choice_details?;
+    let text = |choice: &LabeledChoice| {
+        detail(object, context, &choice.value.choice_key().unwrap_or_default())
+    };
+    Some(choices.iter().map(text).collect())
+}
+
+/// The text under the list for each of a row's choices, where the row has one: why the choice cannot be taken where the
+/// object stands, else what the object says of it.
+fn footnote_texts<O: HasSettings, C>(
+    row: &ObjectSetting<O, C>,
+    object: &O,
+    context: &C,
+    choices: &[LabeledChoice],
+) -> Option<Vec<String>> {
+    let footnote = row.footnote_by?;
+    let text = |choice: &LabeledChoice| {
+        let refused = row.refusal(object, context, &choice.value);
+        let reason = refused.and_then(|refused| refused.lines.into_iter().next());
+        let key = choice.value.choice_key().unwrap_or_default();
+        reason.unwrap_or_else(|| footnote(object, context, &key))
+    };
+    Some(choices.iter().map(text).collect())
+}
+
+/// The line shown directly under a row's field; None where it has none, or an empty one.
+fn remark_text<O: HasSettings, C>(
+    row: &ObjectSetting<O, C>,
+    object: &O,
+    context: &C,
+) -> Option<String> {
+    let fixed = row.remark.map(str::to_string);
+    let remark = row.remark_by.map_or(fixed, |remark| Some(remark(object, context)));
+    remark.filter(|remark| !remark.is_empty())
 }
 
 impl ResolvedRow {
@@ -84,37 +135,30 @@ impl ResolvedRow {
         let (value, allowed) = (row.value(), row.allowed());
         let own = value.own(object);
         let choices = row_choices(row, object, context);
-        let choice_details = row.choice_details.zip(choices.as_ref()).map(|(details, choices)| {
-            let key = |choice: &LabeledChoice| choice.value.choice_key().unwrap_or_default();
-            choices.iter().map(|choice| details(object, context, &key(choice))).collect()
-        });
+        let listed = choices.as_deref();
+        let list_title = row.list_title_by.map(|title| title(object, context));
+        let title = row.title_by.map(|title| title(object, context));
         let default = row.default_by.map_or_else(
             || effective_when_unset(&value, settings_only),
             |default| Some(default(settings_only, context)),
         );
         ResolvedRow {
-            label: row.label,
+            label: row.label_by.map_or(row.label, |label| label(object, context)),
             short_label: row.short_label,
-            remark: row
-                .remark_by
-                .map_or(row.remark.map(str::to_string), |remark| Some(remark(object, context))),
+            remark: remark_text(row, object, context),
             setting: Some(row.file_key()),
             line: row.line,
             number: row.number,
             own,
             is_set: object.settings().held(row.file_key()).is_some(),
+            choice_details: listed.and_then(|each| detail_texts(row, object, context, each)),
+            footnotes: listed.and_then(|each| footnote_texts(row, object, context, each)),
             choices,
             effective: effective_or_default(value.effective(object), default.as_ref()),
             default,
             unset_value: row.unset_value.clone(),
             range: allowed.range(object, context).map(|range| (*range.start(), *range.end())),
-            // A source that gives nothing where the object stands, such as a player's type that sets none of a
-            // Musician's touch, is no source there.
-            inherited: row
-                .inherited
-                .iter()
-                .map(|inherited| (inherited.source, inherited.value_for(object, context)))
-                .find(|(_, value)| *value != PlainValue::Nothing),
+            inherited: row.inherited.iter().find_map(|above| above.value_for(object, context)),
             format: row.format,
             control: row.control,
             is_visible: row.visibility.is_visible(object, context),
@@ -124,11 +168,10 @@ impl ResolvedRow {
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
-            title: row
-                .title_by
-                .map_or_else(|| row.title.clone(), |title| Some(title(object, context))),
+            title: title.or_else(|| row.title.clone()),
             picker: row.picker,
-            choice_details,
+            list_title: list_title.filter(|title| !title.is_empty()),
+            second_field: row.second_field_by.and_then(|second| second(object, context)),
             shown: row.shown_by.map(|shown| shown(object, context)),
             reading: value.reading(),
         }

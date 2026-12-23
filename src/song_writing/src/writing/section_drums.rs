@@ -142,12 +142,11 @@ pub(crate) struct StateBars {
 
 impl StateBars {
     pub(crate) fn of(drums: &DrumStyle, state: Intensity, grid: RhythmGrid) -> StateBars {
-        let mut first = SectionBar::of(drums.bar_in(state), grid);
+        let bar = drums.bar_in(state);
+        let mut first = SectionBar::of(&bar, grid);
         first.loud = LOUD_STATES.contains(&state);
         let mut second = first.clone();
-        second
-            .others
-            .extend(drums.second_bar.iter().map(|(drum, beats)| (*drum, grid.placed(beats))));
+        second.others.extend(bar.added.iter().map(|(drum, beats)| (*drum, grid.placed(beats))));
         StateBars { first, second }
     }
 

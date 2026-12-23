@@ -95,6 +95,7 @@ impl PendingObject for NewSong {
                 object_row(self.choices.players().get(place)?, &context, setting)
             }
             SongPart::Drummer => object_row(self.choices.drummer(), &context, setting),
+            SongPart::Traits(..) => object_row(&context.row?.played.choice, &context, setting),
             SongPart::Tune(_) => object_row(self.choices.composition(), &context, setting),
         }
     }
@@ -119,6 +120,10 @@ impl PendingObject for NewSong {
                 None => Ok(()),
             },
             SongPart::Drummer => store_value(choices.drummer_mut(), &context, setting, value),
+            SongPart::Traits(playing, row) => match choices.traits_mut(playing) {
+                Some(traits) => store_value(traits.at_mut(row), &context, setting, value),
+                None => Ok(()),
+            },
             SongPart::Tune(_) => store_value(choices.composition_mut(), &context, setting, value),
         }?;
         self.charts = SongCharts::new(&self.choices);

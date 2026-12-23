@@ -42,6 +42,8 @@ mod step_dialogs;
 mod tour;
 #[cfg(test)]
 mod window;
+#[cfg(test)]
+mod wizard_band;
 
 use std::fmt;
 use std::io::{BufRead, BufReader, Lines, Write};

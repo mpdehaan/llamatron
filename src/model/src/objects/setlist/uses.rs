@@ -6,6 +6,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_strings::shown::joined_in_sentence;
 use llamatron_strings::text::fill;
 use llamatron_strings::{messages, named};
 
@@ -194,7 +195,7 @@ pub fn uses_counted(setlist: &Setlist, section: &str, name: &str) -> String {
     ];
     let used = counts.iter().filter(|(count, _)| *count > 0);
     let parts: Vec<String> = used.map(|(count, words)| counted(*count, words)).collect();
-    join_in_sentence(&parts)
+    joined_in_sentence(&parts)
 }
 
 /// How many clips play each pattern or morph into it, counted in one walk of the set: the count of a pattern's uses
@@ -225,16 +226,4 @@ pub fn clips_playing(setlist: &Setlist, patterns: &[String]) -> usize {
 
 pub fn counted(count: usize, words: &[&str]) -> String {
     named(if count == 1 { words[0] } else { words[1] }, &[(fill::COUNT, count.into())])
-}
-
-fn join_in_sentence(parts: &[String]) -> String {
-    if parts.len() <= 1 {
-        return parts.join(messages::MSG_LIST_JOIN);
-    }
-    format!(
-        "{}{}{}",
-        parts[..parts.len() - 1].join(messages::MSG_LIST_JOIN),
-        messages::MSG_LIST_LAST_JOIN,
-        parts[parts.len() - 1]
-    )
 }

@@ -7,7 +7,6 @@
 //! gives fast, swung, horns riffing behind the singer. The band and the drums play on triplets, swung; the
 //! turnaround's two chords a bar are not written yet. Every state and share is judgment.
 
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{BLUES, JUMP_BLUES};
 use llamatron_music_theory::numeral::KeyScale;
@@ -15,23 +14,17 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_HORNS_TRACK, MSG_WIZARD_LEAD_TRACK,
 };
 
-use crate::band::{
-    hit, BarRouting, HitTone, KeysBandStyle, MemberStyle, MemberType, PlayerRole, Way,
-};
+use crate::band::{MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
+use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, TWO_FIVE};
 use crate::genres::keys::HORN_KEYS;
-use crate::genres::ways::{
-    ANSWER_AT_THE_END, ANSWER_FALLING, ANSWER_RISING, BOOGIE_UP_AND_BACK, DOTTED_QUARTER, EIGHTH,
-    HORN_ANSWER_LATE, HORN_PUSH_TO_THREE, ONE_AND, ROOT_HELD, TRIAD_HELD, TWO, WALKING_DOWN,
-};
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::shares::{share, Weighted, WeightedChoices};
@@ -39,7 +32,10 @@ use crate::solo::SoloStyle;
 use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
-use crate::touch::{Touch, L, N, P, S};
+use crate::traits::{
+    bass, chords, cymbals, drum_feel, feel, fills, guitar, horns, keyboard, kick, percussion,
+    scale, second_lines, snare, solos, sound, tune, Trait,
+};
 use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -52,15 +48,6 @@ const TUNE_GUITAR: i64 = 28;
 const HORNS_OCTAVE: i64 = 4;
 const LEAD_OCTAVE: i64 = 5;
 const BASS_OCTAVE: i64 = 2;
-
-/// The horns' riff: a short chord on the and of one pushing into a longer one on two, the retired template's "horn
-/// riffs" with its twelve eighths a bar written as eight.
-static HORN_RIFF: Way = Way {
-    hits: &[
-        hit(ONE_AND, EIGHTH, HitTone::Triad, Touch::Accent),
-        hit(TWO, DOTTED_QUARTER, HitTone::Triad, Touch::Plain),
-    ],
-};
 
 static CHORUSES: [Weighted<ChordLoop>; 2] = [share(TWO_FIVE, 65.0), share(QUICK_CHANGE, 35.0)];
 
@@ -111,51 +98,29 @@ static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
 /// The drummer: the template's swing ride over a feathered kick, then the snare on two and four, then the snare
 /// harder with the kick firm, then the hats half open in place of the ride.
 const DRUMS: DrumStyle = DrumStyle {
-    bars: [
-        DrumBar {
-            kick: &[P, N, S, N, P, N, S, N],
-            backbeat: KitPieceKind::SideStick,
-            backbeat_beats: &[N, N, S, N, N, N, S, N],
-            cymbal: KitPieceKind::Ride,
-            cymbal_beats: &[L, N, L, S, L, N, L, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[P, N, S, N, P, N, S, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, P, N, N, N, P, N],
-            cymbal: KitPieceKind::Ride,
-            cymbal_beats: &[L, N, L, S, L, N, L, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, S, L, N],
-            cymbal: KitPieceKind::Ride,
-            cymbal_beats: &[L, N, L, P, L, N, L, P],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, P, N, L, N, P, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, S, L, N],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[L, N, L, P, L, N, L, P],
-            others: &[],
-        },
+    kick: [
+        &kick::FEATHERED_LEANING_ON_ONE_AND_THREE,
+        &kick::FEATHERED_LEANING_ON_ONE_AND_THREE,
+        &kick::FOUR_LEANING_ON_ONE_AND_THREE,
+        &kick::FOUR_LEANING_ON_ONE_AND_THREE,
     ],
+    snare: [
+        &snare::SIDE_STICK_SOFT,
+        &snare::BACKBEAT_EVEN,
+        &snare::BACKBEAT_WITH_A_NOTE_BEFORE_FOUR,
+        &snare::BACKBEAT_WITH_A_NOTE_BEFORE_FOUR,
+    ],
+    cymbals: [
+        &cymbals::SWUNG_RIDE,
+        &cymbals::SWUNG_RIDE,
+        &cymbals::SWUNG_RIDE_LOUDER,
+        &cymbals::SWUNG_OPEN_HAT,
+    ],
+    percussion: [&percussion::NO_PERCUSSION; 4],
     enters: [1, 4, 6, 8],
     gives_way: GivingWay::None,
-    feel: DrumFeel::LaidBack,
-    second_bar: &[],
-    fills: FillStyle::DownTheKit,
-};
-
-/// The bass: the two-feel while light, then a walking line into each next root, then the walk down and the boogie as
-/// written (catalog: walking, 29).
-static BASS_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [Some(AccompanimentStyle::TwoFeel), Some(AccompanimentStyle::WalkingBass), None, None],
+    feel: &drum_feel::LAID_BACK,
+    fills: &fills::DOWN_THE_KIT,
 };
 
 static PLAYERS: [MemberStyle; 3] = [
@@ -167,14 +132,14 @@ static PLAYERS: [MemberStyle; 3] = [
         notes: NoteLength::Short,
         player_type: MemberType::Anchors,
         octave: HORNS_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&HORN_RIFF),
-            Some(&HORN_ANSWER_LATE),
-            Some(&HORN_PUSH_TO_THREE),
+        part: [
+            &horns::TRIAD_HELD,
+            &horns::HORN_RIFF,
+            &horns::HORN_ANSWER_LATE,
+            &horns::HORN_PUSH_TO_THREE,
         ],
+        guitar: None,
         enters: [1, 4, 6, 8],
-        accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -184,10 +149,17 @@ static PLAYERS: [MemberStyle; 3] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::ShowsOff,
         octave: LEAD_OCTAVE,
-        ways: [None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
+        part: [
+            &second_lines::OUT,
+            &second_lines::ANSWER_AT_THE_END,
+            &second_lines::ANSWER_FALLING,
+            &second_lines::ANSWER_RISING,
+        ],
+        guitar: None,
         enters: [1, 3, 6, 9],
-        accompaniment: BarRouting::AsWritten,
     },
+    // The bass: the two-feel while light, then a walking line into each next root, then the walk down and the
+    // boogie as written (catalog: walking, 29).
     MemberStyle {
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
@@ -196,10 +168,35 @@ static PLAYERS: [MemberStyle; 3] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [Some(&ROOT_HELD), Some(&ROOT_HELD), Some(&WALKING_DOWN), Some(&BOOGIE_UP_AND_BACK)],
+        part: [
+            &bass::TWO_FEEL,
+            &bass::WALKING_TO_EACH_CHORD,
+            &bass::WALKING_DOWN,
+            &bass::BOOGIE_UP_AND_BACK,
+        ],
+        guitar: None,
         enters: [1, 4, 6, 9],
-        accompaniment: BarRouting::KeysBand(&BASS_FIGURES),
     },
+];
+
+/// What else makes the style, by the catalog's names.
+static TRAITS: [&Trait; 16] = [
+    &fills::FILLS_IN_TRIPLETS,
+    &bass::LEAD_IN_NOTES,
+    &guitar::FOUR_TO_THE_BAR,
+    &keyboard::ANSWERING_CHORDS,
+    &keyboard::BOOGIE_PIANO,
+    &tune::TWELVE_BAR_CALL,
+    &tune::TITLE_AND_ANSWER,
+    &second_lines::LEAD_ANSWERS,
+    &second_lines::HORNS_ANSWER,
+    &solos::ONE_LICK_REPEATED,
+    &solos::TWO_PLAYERS_TRADE,
+    &scale::MAJOR_FIVE_NOTE_SCALE,
+    &chords::SEVENTH_CHORDS,
+    &chords::CHAIN_OF_DOMINANTS,
+    &feel::SWING,
+    &sound::CLEAN_GUITAR,
 ];
 
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
@@ -260,5 +257,6 @@ pub(crate) static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
+    traits: &TRAITS,
     tune_sound: TUNE_GUITAR,
 };

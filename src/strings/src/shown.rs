@@ -27,6 +27,16 @@ pub fn listed<T: AsRef<str>>(items: &[T]) -> String {
         .join(messages::MSG_LIST_JOIN)
 }
 
+/// Items as words of a sentence, separated by commas, the last joined by "and".
+pub fn joined_in_sentence<T: AsRef<str>>(items: &[T]) -> String {
+    match items.split_last() {
+        Some((last, others)) if !others.is_empty() => {
+            format!("{}{}{}", listed(others), messages::MSG_LIST_LAST_JOIN, last.as_ref())
+        }
+        _ => listed(items),
+    }
+}
+
 /// A whole number with its sign, a plus above zero: "+3".
 pub fn signed(number: i64) -> String {
     named(marks::MSG_SIGNED_NUMBER_SHOWN, &[(fill::NUMBER, number.into())])

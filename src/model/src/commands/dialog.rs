@@ -38,11 +38,13 @@ pub enum DialogInput {
     Field { setting: SettingId, first_text: String },
 }
 
-/// A choice among rows, each row carrying the answer choosing it gives, the cursor first on one, the row of the
-/// current choice, marked, where one is, and the tabs its rows stand in, none where they stand in one list.
+/// A choice among rows, each row carrying the answer choosing it gives, the title over them where they have one, the
+/// cursor first on one, the row of the current choice, marked, where one is, and the tabs its rows stand in, none where
+/// they stand in one list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub rows: Vec<ChoiceRow>,
+    pub list_title: Option<String>,
     pub current: usize,
     pub chosen: Option<usize>,
     pub tabs: Vec<ChoiceTab>,
@@ -62,24 +64,37 @@ pub struct TextInput {
     pub check: Check,
 }
 
-/// A row of a choice: its cells as shown, the answer choosing it gives, and the heading it stands under where the
-/// choice's rows stand in groups.
+/// A row of a choice: its cells as shown, the answer choosing it gives, the heading it stands under where the choice's
+/// rows stand in groups, the text under the rows while the cursor is on it, where it has one, and whether it can be
+/// taken.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChoiceRow {
     pub cells: Vec<String>,
     pub answer: Answer,
     pub heading: Option<&'static str>,
+    pub footnote: Option<String>,
+    pub is_available: bool,
 }
 
 impl ChoiceRow {
-    /// A row under no heading.
+    /// A row under no heading that can be taken, with no text under the rows.
     pub fn new(cells: Vec<String>, answer: Answer) -> ChoiceRow {
-        ChoiceRow { cells, answer, heading: None }
+        ChoiceRow { cells, answer, heading: None, footnote: None, is_available: true }
     }
 
     /// The row, standing under a heading where it has one.
     pub fn under(self, heading: Option<&'static str>) -> ChoiceRow {
         ChoiceRow { heading, ..self }
+    }
+
+    /// The row, with a text under the rows while the cursor is on it, where it has one.
+    pub fn with_footnote(self, footnote: Option<String>) -> ChoiceRow {
+        ChoiceRow { footnote, ..self }
+    }
+
+    /// The row, which can be taken or not.
+    pub fn taken_where(self, is_available: bool) -> ChoiceRow {
+        ChoiceRow { is_available, ..self }
     }
 }
 
@@ -147,7 +162,7 @@ impl Dialog {
 
     /// A choice among rows under a title, the cursor on the first, answered by choosing a row.
     pub fn choice(title: &str, rows: Vec<ChoiceRow>) -> Dialog {
-        let choice = Choice { rows, current: 0, chosen: None, tabs: Vec::new() };
+        let choice = Choice { rows, list_title: None, current: 0, chosen: None, tabs: Vec::new() };
         Dialog::new(
             title.to_string(),
             Vec::new(),
@@ -203,6 +218,12 @@ impl Dialog {
     pub fn of_field(row: &ResolvedRow, setlist: &Setlist) -> Dialog {
         let (title, first_text) = field_prompt(row, setlist);
         Dialog::text_input(title, first_text, Check::Text(row.text_limit))
+    }
+
+    /// The dialog, its choice's rows under a title of their own, where they have one.
+    pub fn with_list_title(self, title: Option<&str>) -> Dialog {
+        let list_title = title.map(str::to_string);
+        self.with_choice(|choice| Choice { list_title: list_title.clone(), ..choice })
     }
 
     /// The dialog, its choice's cursor first on a row, which is marked as the current one.

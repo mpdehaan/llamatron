@@ -6,7 +6,6 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
-use llamatron_model::pages::instrument_choices::InstrumentChoices;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::page_tab::PageListKind;
@@ -39,7 +38,7 @@ pub fn describe_live_page(
     if let Some(edited) = visit.address.edited_setting() {
         return describe_own_editor(document, &object, &edited, shown);
     }
-    let mut page = object_page(&object, document, &visit.instrument_choices())?;
+    let mut page = object_page(&object, document, visit)?;
     if let Some(carried) = &visit.carried_row {
         let lists = page.tabs.iter_mut().filter_map(|tab| tab.list.as_mut());
         let patterns = lists.filter(|list| list.kind == PageListKind::ClipPatterns);
@@ -56,14 +55,16 @@ pub fn describe_live_page(
 pub fn object_page(
     object: &PageObject,
     document: &Document,
-    choices: &InstrumentChoices,
+    visit: &PageVisit,
 ) -> Option<UiSourcedPage> {
     let scope = document.scope();
     if !object.exists(scope) {
         return None;
     }
-    let tabs = Page::of(object).tabs(object, scope, choices);
-    Some(UiSourcedPage { color: page_color(object), tabs })
+    let tabs = Page::of(object).tabs(object, scope, &visit.preset_choice());
+    let chosen_items = visit.chosen_items().to_vec();
+    let opened_more = visit.opened_more().to_vec();
+    Some(UiSourcedPage { color: page_color(object), tabs, chosen_items, opened_more })
 }
 
 #[cfg(test)]

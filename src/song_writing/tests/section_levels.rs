@@ -66,7 +66,7 @@ fn charted_rows(made: &MadeSong) -> Vec<TrackRows> {
         let rows = rows_of(made, |section| made.chart.level(place, section));
         tracks.push((member.style.track, rows));
     }
-    let drums = &made.chart.subgenre.drums;
+    let drums = &made.chart.drummer.style;
     let enters_main = drums.enters[Intensity::Main as usize];
     let is_quiet = |section: &Section| section.energy < enters_main;
     let level = |quiet| if quiet { Intensity::Quiet } else { Intensity::Main };

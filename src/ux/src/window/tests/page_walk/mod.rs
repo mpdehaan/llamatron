@@ -24,10 +24,10 @@ use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::global::GlobalSettings;
+use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::pages::instrument_choices::InstrumentChoices;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
@@ -39,6 +39,7 @@ use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::set_session::SetSession;
 use llamatron_synthesis::dsp::threads::{map_on_threads, thread_count};
 
+use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, new_song_address, with_every_generator};
@@ -435,7 +436,7 @@ fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let fields: Vec<String> = columns
         .flat_map(|column| {
-            column.fields.iter().map(move |field| {
+            column.fields.iter().flat_map(UiFieldDescription::on_line).map(move |field| {
                 format!(
                     "{:?} {} {:?}",
                     column.heading,
@@ -494,7 +495,7 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     if !object.exists(scope) {
         return walk.problem("the set has no such pattern");
     }
-    let tabs = Page::of(&object).tabs(&object, scope, &InstrumentChoices::default());
+    let tabs = Page::of(&object).tabs(&object, scope, &PresetChoice::default());
     let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {

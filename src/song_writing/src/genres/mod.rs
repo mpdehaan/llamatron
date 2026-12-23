@@ -9,8 +9,6 @@ pub(crate) mod keys;
 pub(crate) mod pop;
 pub(crate) mod rock;
 pub(crate) mod soul_funk;
-pub(crate) mod strokes;
-pub(crate) mod ways;
 
 use crate::subgenre::Subgenre;
 

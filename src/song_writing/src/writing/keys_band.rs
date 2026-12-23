@@ -11,26 +11,8 @@ use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MOD
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 
-use crate::band::{Intensity, KeysBandStyle, STATES};
-
-/// The Accompaniment of each state that has a style, with its state.
-pub(crate) fn keys_band_accompaniments(
-    keys_band: &KeysBandStyle,
-) -> Vec<(Intensity, GeneratorSettings)> {
-    let mut found = Vec::new();
-    for state in STATES {
-        let Some(style) = keys_band.style_in(state) else {
-            continue;
-        };
-        if let Some(accompaniment) = accompaniment_for(style) {
-            found.push((state, accompaniment));
-        }
-    }
-    found
-}
-
 /// The Accompaniment that plays a style, or None where the Accompaniment is not offered.
-fn accompaniment_for(style: AccompanimentStyle) -> Option<GeneratorSettings> {
+pub(super) fn keys_band_accompaniment(style: AccompanimentStyle) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
     accompaniment.set(&MODE, Some(AccompanimentMode::KeysBand)).ok()?;
     accompaniment.set(&STYLE, Some(style)).ok()?;

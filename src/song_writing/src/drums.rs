@@ -4,12 +4,11 @@
 //! A subgenre's drummer: a bar for each of four states, quiet to peak, each a different thing to strike (WIZ-26.4),
 //! and the Energy at which the drummer enters each. Each piece of the kit plays on a track of its own (SW13).
 
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::choices::musician::GivingWay;
-use llamatron_strings::labels;
 
 use crate::band::{Intensity, STATES, STATE_COUNT};
 use crate::touch::TouchBar;
+use crate::traits::rhythm::{ByLevel, Rhythm};
 
 /// A piece of the kit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,8 +78,17 @@ impl KitPieceKind {
     }
 }
 
+/// One piece of the kit's bar in a rhythm, and the strokes the drummer adds to it every second bar of a section, for a
+/// figure two bars long.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct DrumPart {
+    pub(crate) piece: KitPieceKind,
+    pub(crate) bar: TouchBar,
+    pub(crate) added: Option<TouchBar>,
+}
+
 /// One bar the drummer plays in a state: the kick's eighths, the backbeat on its piece, the cymbal that keeps time,
-/// and any other pieces.
+/// any other pieces, and the pieces the drummer adds to every second bar.
 #[derive(Clone)]
 pub struct DrumBar {
     pub kick: TouchBar,
@@ -89,6 +97,7 @@ pub struct DrumBar {
     pub(crate) cymbal: KitPieceKind,
     pub cymbal_beats: TouchBar,
     pub(crate) others: &'static [(KitPieceKind, TouchBar)],
+    pub added: Vec<(KitPieceKind, TouchBar)>,
 }
 
 impl DrumBar {
@@ -104,25 +113,27 @@ impl DrumBar {
     }
 }
 
-/// A subgenre's drummer.
+/// A subgenre's drummer: the rhythm of each part of the kit in each state, quiet to peak.
 #[derive(Clone)]
 pub struct DrumStyle {
-    pub bars: [DrumBar; STATE_COUNT],
+    pub(crate) kick: ByLevel<&'static Rhythm>,
+    pub(crate) snare: ByLevel<&'static Rhythm>,
+    pub(crate) cymbals: ByLevel<&'static Rhythm>,
+    pub(crate) percussion: ByLevel<&'static Rhythm>,
     /// The Energy, 1 to 10, at which the drummer enters each state.
     pub enters: [i64; STATE_COUNT],
     /// How the drummer's Musician gives way to the tune.
     pub gives_way: GivingWay,
-    pub(crate) feel: DrumFeel,
-    /// Pieces the drummer adds to every second bar of a section, for a figure two bars long.
-    pub second_bar: &'static [(KitPieceKind, TouchBar)],
-    pub(crate) fills: FillStyle,
+    pub(crate) feel: &'static Rhythm,
+    pub(crate) fills: &'static Rhythm,
 }
 
 /// How a drummer fills, after the drumming styles: down the kit on every step of the grid; funk's one beat of snare
 /// sixteenths at most; the dance floor's kick never stopping; the sixties' tambourine playing on through the fill; or a
 /// ballad's beat of silence taking the place of every other beat's fill.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum FillStyle {
+    #[default]
     DownTheKit,
     OneBeatSnare,
     WithSteadyKick,
@@ -130,39 +141,10 @@ pub(crate) enum FillStyle {
     OneBeatRest,
 }
 
-/// Every fill style, in the order a person picks among them, each by the name a person sees.
-impl ClosedSet for FillStyle {
-    const ALL: &'static [FillStyle] = &[
-        FillStyle::DownTheKit,
-        FillStyle::OneBeatSnare,
-        FillStyle::WithSteadyKick,
-        FillStyle::WithSteadyTambourine,
-        FillStyle::OneBeatRest,
-    ];
-    const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_FILLS_DOWN_THE_KIT,
-        labels::MSG_WIZARD_FILLS_ONE_BEAT_SNARE,
-        labels::MSG_WIZARD_FILLS_WITH_STEADY_KICK,
-        labels::MSG_WIZARD_FILLS_WITH_STEADY_TAMBOURINE,
-        labels::MSG_WIZARD_FILLS_ONE_BEAT_REST,
-    ];
-}
-
-/// Every feel, in the order a person picks among them, each by the name a person sees.
-impl ClosedSet for DrumFeel {
-    const ALL: &'static [DrumFeel] =
-        &[DrumFeel::OnTheBeat, DrumFeel::LaidBack, DrumFeel::Pushed, DrumFeel::SnareBehind];
-    const WORDS: &'static [&'static str] = &[
-        labels::MSG_WIZARD_FEEL_ON_THE_BEAT,
-        labels::MSG_WIZARD_FEEL_LAID_BACK,
-        labels::MSG_WIZARD_FEEL_PUSHED,
-        labels::MSG_WIZARD_FEEL_SNARE_BEHIND,
-    ];
-}
-
 /// Where a drummer sits against the beat (WIZ-26.20).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum DrumFeel {
+    #[default]
     OnTheBeat,
     /// Behind the beat, the snare and the cymbals furthest, the kick least.
     LaidBack,
@@ -220,8 +202,36 @@ impl DrumStyle {
             .unwrap_or(Intensity::Quiet)
     }
 
-    /// The bar the drummer plays in a state.
-    pub(crate) fn bar_in(&self, state: Intensity) -> &DrumBar {
-        &self.bars[state.index()]
+    /// The bar the drummer plays in a state: the state's rhythm of each part of the kit.
+    pub fn bar_in(&self, state: Intensity) -> DrumBar {
+        let level = state.index();
+        let kick = self.kick[level].drum_part();
+        let snare = self.snare[level].drum_part();
+        let cymbal = self.cymbals[level].drum_part();
+        let added = |part: &DrumPart| Some((part.piece, part.added?));
+        DrumBar {
+            kick: kick.bar,
+            backbeat: snare.piece,
+            backbeat_beats: snare.bar,
+            cymbal: cymbal.piece,
+            cymbal_beats: cymbal.bar,
+            others: self.percussion[level].pieces(),
+            added: [kick, snare, cymbal].iter().filter_map(added).collect(),
+        }
+    }
+
+    /// The bar the drummer plays in each state, quiet to peak.
+    pub fn bars(&self) -> [DrumBar; STATE_COUNT] {
+        STATES.map(|state| self.bar_in(state))
+    }
+
+    /// Where the drummer sits against the beat.
+    pub(crate) fn drum_feel(&self) -> DrumFeel {
+        self.feel.feel()
+    }
+
+    /// How the drummer fills.
+    pub(crate) fn fill_style(&self) -> FillStyle {
+        self.fills.fill_style()
     }
 }

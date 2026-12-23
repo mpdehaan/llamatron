@@ -34,7 +34,7 @@ serde_json = "1"
 llamatron-document = { path = "../document", features = ["testing"] }
 llamatron-playback = { path = "../playback", features = ["testing"] }
 # The writer whose song the song wizard's tests compare the song applied in the window with.
-llamatron-song-writing = { path = "../song_writing" }
+llamatron-song-writing = { path = "../song_writing", features = ["testing"] }
 # How many threads the walk of every page shares its tabs among.
 llamatron-synthesis = { path = "../synthesis" }
 # The bytes of the messages a MIDI keyboard sends, which the tests of its keys feed the window.

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the
-//! glass: Up and Down first to the next field of the field's own column, and only where the column ends there,
+//! glass: Up and Down first to the next field of the field's own column, of a line of two the one nearest across, and
+//! only where the column ends there,
 //! across to the band above or below: to the column at the same place in its row where one stands there, a box and its
 //! further columns counting as one place and arriving in the box's first column (Drone's OSCILLATORS and TONE,
 //! whatever their widths), a box's further columns crossing only up, so that Down and then Up come back; else to its
@@ -113,9 +114,10 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
             place = match (group.style, each.frame) {
                 (UiGroupStyle::Header, _) => None,
                 (UiGroupStyle::Columns, UiColumnFrame::Joined) => place,
-                (UiGroupStyle::Columns, UiColumnFrame::Boxed | UiColumnFrame::Unboxed) => {
-                    Some(place.map_or(0, |before| before + 1))
-                }
+                (
+                    UiGroupStyle::Columns,
+                    UiColumnFrame::Boxed | UiColumnFrame::Unboxed | UiColumnFrame::Items,
+                ) => Some(place.map_or(0, |before| before + 1)),
             };
             let width = each.measure.label_cells + each.measure.value_cells + edge;
             let place = UiColumnPlace { band, column: first_column + column, place };
@@ -159,7 +161,8 @@ struct UiColumnPlace {
 }
 
 /// The fields of one column where they stand, by where the column stands, its left and right edges, and the line its
-/// band starts on.
+/// band starts on: a line's one field across the whole of it, or in a column with lines of two fields where their
+/// first stands, and its second to the right of that.
 fn column_boxes(
     each: &UiColumnDescription,
     UiColumnPlace { band, column, place }: UiColumnPlace,
@@ -167,10 +170,15 @@ fn column_boxes(
     top: u32,
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
     let is_joined = each.frame == UiColumnFrame::Joined;
-    each.fields.iter().enumerate().filter_map(move |(row, field)| {
-        let id = Focus::Field(field.id()?.clone());
+    let edge_left = left + CURSOR_MARK_CELLS + each.measure.label_cells;
+    let first_right = each.measure.pair.map_or(right, |pair| edge_left + pair.first_cells);
+    each.fields.iter().enumerate().flat_map(move |(row, first)| {
         let line = top + each.line_of(row);
-        Some(UiFieldBox { id, band, column, row, left, right, line, place, is_joined })
+        first.on_line().enumerate().filter_map(move |(at, field)| {
+            let id = Focus::Field(field.id()?.clone());
+            let (left, right) = if at == 0 { (left, first_right) } else { (first_right, right) };
+            Some(UiFieldBox { id, band, column, row, left, right, line, place, is_joined })
+        })
     })
 }
 
@@ -221,10 +229,11 @@ fn columns_toward(details: &UiDetailsDescription, id: &Focus, key: Key) -> Optio
     let reached = match key {
         Key::Up | Key::Down => {
             let row = if is_down { from.row.checked_add(1) } else { from.row.checked_sub(1) };
-            let in_column = boxes.iter().find(|each| {
+            let in_column = boxes.iter().filter(|each| {
                 each.band == from.band && each.column == from.column && Some(each.row) == row
             });
-            in_column.or_else(|| across_bands(&boxes, from, is_down))
+            let nearest = in_column.min_by_key(|each| each.distance_across(from));
+            nearest.or_else(|| across_bands(&boxes, from, is_down))
         }
         Key::Left | Key::Right => {
             let is_right = key == Key::Right;

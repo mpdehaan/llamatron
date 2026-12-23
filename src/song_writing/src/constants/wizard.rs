@@ -45,6 +45,8 @@ impl SongPartWord {
     pub(crate) const NAME: &'static str = "name";
     pub(crate) const PLAYER: &'static str = "player";
     pub(crate) const DRUMMER: &'static str = "drummer";
+    pub(crate) const PLAYER_TRAITS: &'static str = "player_traits";
+    pub(crate) const DRUMMER_TRAITS: &'static str = "drummer_traits";
     pub(crate) const TUNE: &'static str = "tune";
 }
 
@@ -81,8 +83,8 @@ impl ChoiceWord {
     pub(crate) const DOUBLE: &'static str = "double";
     pub(crate) const GRID: &'static str = "grid";
     pub(crate) const SWING: &'static str = "swing";
-    pub(crate) const FEEL: &'static str = "feel";
-    pub(crate) const FILLS: &'static str = "fills";
+    pub(crate) const TRAIT: &'static str = "trait";
+    pub(crate) const RHYTHM: &'static str = "rhythm";
     pub(crate) const MELODY_METHOD: &'static str = "melody_method";
     pub(crate) const CHORUS_STRUCTURE: &'static str = "chorus_structure";
     pub(crate) const VERSE_STRUCTURE: &'static str = "verse_structure";

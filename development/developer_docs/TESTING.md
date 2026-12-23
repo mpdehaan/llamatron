@@ -264,13 +264,17 @@ and the frequency under 200 Hz it is strongest at. A cone moves the further for
 the same power the lower the sound, so its travel is each frequency's power over
 its square, below 100 Hz. `style-levels` prints the same of a style's songs.
 
-Two tests in `src/tests/wizard/` ask every style the same two questions, of
+Three files in `src/tests/wizard/` ask every style the same questions, of
 the sixty songs and of sixty more of each type of song the style lists:
 
 - `style_parts.rs`: does each part of the style change a song? Each part is
   said otherwise, and the songs are made again until one differs.
 - `players_generators.rs`: does every part of a song play through its
   generator?
+- `traits.rs`: is every rhythm the style marks played at its level, and every
+  trait it marks heard in its songs? It names the traits that no style marks,
+  and it sets each rhythm of the catalog by hand in a style that has another
+  trait there and looks for it in the song.
 
 The faults they are known to find stand in
 `src/tests/wizard/known_faults.txt`, a line a fault, with what cures it. A

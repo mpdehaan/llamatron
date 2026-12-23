@@ -7,11 +7,13 @@
 //! Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
-//! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
+//! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). A click on a section's heading opens or closes it. The cursor on the name of a tab's item, such as a kit's voice, chooses that item, and a key that
+//! brings the cursor to the names from elsewhere on the tab goes to the item chosen.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
+use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_session::commands::dispatcher::{place_round, BACK_ONE, ON_ONE};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -30,18 +32,34 @@ use crate::window::page_moves::{
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
-/// What an input does on a live page as it is described, its cursor where the description puts it; a kit's voice the
-/// cursor goes to is chosen, its settings shown beside.
+/// What an input does on a live page as it is described, its cursor where the description puts it; a tab's item the
+/// cursor goes to is chosen, its columns shown beside.
 pub fn perform_on_live(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
     input: &UiPageInput,
 ) -> UiPageMove {
-    let done = move_of(details, visit, input);
-    if let UiPageMove::Cursor(Focus::Field(FieldId::KitVoice(number))) = &done {
-        visit.kit_voice = *number;
+    let mut done = move_of(details, visit, input);
+    if let UiPageMove::Cursor(Focus::Field(FieldId::Item(item))) = &mut done {
+        if matches!(input, UiPageInput::Key(_)) && !is_on_item(details) {
+            *item = shown_item(details, visit).unwrap_or_else(|| item.clone());
+        }
+        visit.choose_item(item.clone());
     }
     done
+}
+
+/// Whether the cursor is on the name of one of the tab's items.
+fn is_on_item(details: &UiDetailsDescription) -> bool {
+    let table = UiTargetTable::of(details.places());
+    let place = details.cursor.and_then(|target| table.place(target));
+    matches!(place, Some(Focus::Field(FieldId::Item(_))))
+}
+
+/// The item a person chose on the tab shown, where the tab lists it.
+fn shown_item(details: &UiDetailsDescription, visit: &PageVisit) -> Option<TabItemId> {
+    let is_listed = |item: &&TabItemId| details.field(&FieldId::Item((*item).clone())).is_some();
+    visit.chosen_items().iter().find(is_listed).cloned()
 }
 
 /// What an input does on a live page, before what the cursor's going chooses.
@@ -65,6 +83,11 @@ fn move_of(
                 UiPageMove::Nothing
             }
         }
+        // One click on a heading that opens and closes does so, as ENTER does; the second of a double click is let be.
+        UiPageInput::Click(
+            place @ (Focus::Section(_) | Focus::Field(FieldId::More(_))),
+            UiClickCount::Single,
+        ) => UiPageMove::Act(place.clone(), Command::OpenOrCloseSection),
         UiPageInput::Click(place @ Focus::Field(name), UiClickCount::Single) => {
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }
@@ -78,10 +101,6 @@ fn move_of(
                 opening if *clicks == UiClickCount::Double => opening,
                 _ => UiPageMove::Cursor(place.clone()),
             }
-        }
-        // One click on a section's heading opens or closes it, as ENTER does; the second of a double click is let be.
-        UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
-            UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         // A click with the secondary button gives a field's value back, as Bksp does (2550 B); nowhere else.
@@ -137,7 +156,7 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
 }
 
 /// Whether a field takes one of the common editing keys: `[` and `]` step a gauge, a stepped value, a choice and a
-/// switch, and `Bksp` gives a setting or a kit's voice's name back; none on a locked field.
+/// switch, and `Bksp` gives a setting or the typed name of a tab's item back; none on a locked field.
 pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
     let is_changed = match key {
         Key::Character('[' | ']') => matches!(
@@ -148,7 +167,12 @@ pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
                 | UiFieldControl::Toggle { .. }
         ),
         Key::Backspace => {
-            matches!(field.id(), Some(FieldId::Setting { .. } | FieldId::KitVoice(_)))
+            let is_named = field.control == UiFieldControl::Typed;
+            match field.id() {
+                Some(FieldId::Setting { .. }) => true,
+                Some(FieldId::Item(_)) => is_named,
+                _ => false,
+            }
         }
         _ => false,
     };

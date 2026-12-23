@@ -24,6 +24,7 @@ use crate::shares::WeightedChoices;
 use crate::solo::SoloStyle;
 use crate::song_type::SongType;
 use crate::swing::Swing;
+use crate::traits::Trait;
 use crate::verse_tune::VerseLink;
 
 /// The eighth notes of a bar in four, the grid of a drum bar and of every one-bar way of playing.
@@ -97,6 +98,8 @@ pub struct Subgenre {
     /// The melodic players, in the order their tracks stand: the chords first, then the lead and the backing, then
     /// the bass (SW11).
     pub players: &'static [MemberStyle],
+    /// What else makes the style: the catalog's traits its other values play, or that nothing plays yet.
+    pub traits: &'static [&'static Trait],
     /// The General MIDI sound that plays the tune, counted from 1.
     pub tune_sound: i64,
 }

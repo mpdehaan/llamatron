@@ -173,7 +173,7 @@ pub static READY_BARS: &[ReadyBar] = &[
         accents: &[false, false, true, false, false, false, true, false],
     },
     ReadyBar {
-        shown: labels::MSG_BOOGIE_BAR,
+        shown: labels::MSG_BACKBEAT_EIGHTHS_BAR,
         cell: "1/8",
         strokes: &[
             ChipDirection::DOWN,
@@ -403,7 +403,7 @@ pub static READY_BARS: &[ReadyBar] = &[
         accents: &[false, false, false, false, false, false, false, false],
     },
     ReadyBar {
-        shown: labels::MSG_HELD_BAR,
+        shown: labels::MSG_WHOLE_NOTES_BAR,
         cell: "1/4",
         strokes: &[
             ChipDirection::DOWN,
@@ -414,7 +414,7 @@ pub static READY_BARS: &[ReadyBar] = &[
         accents: &[false, false, false, false],
     },
     ReadyBar {
-        shown: labels::MSG_SKANK_BAR,
+        shown: labels::MSG_OFFBEAT_STABS_BAR,
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::NOTHING,

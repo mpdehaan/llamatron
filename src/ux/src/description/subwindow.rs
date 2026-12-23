@@ -19,7 +19,8 @@ use crate::window::targets::UiTargetId;
 /// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
 /// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
 /// a picker's with the line its search is typed on, over its list; or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was, with the
-/// action that closes it once the pointer leaves it and that thing, where leaving closes it.
+/// action that closes it once the pointer leaves it and that thing, where leaving closes it, its title over its list
+/// and the text at its foot, where it has them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
 pub enum UiSubwindowDescription {
@@ -42,7 +43,21 @@ pub enum UiSubwindowDescription {
         list: UiListDescription,
         search: Option<UiSearchLine>,
         leaving_closes: Option<Command>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        title: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        foot: Option<UiDropdownFoot>,
     },
+}
+
+/// What stands at the foot of a dropdown, under its list: the text of the choice the cursor is on, and the cells of the
+/// widest of its choices' texts, so that the dropdown keeps its width as the cursor moves.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+pub struct UiDropdownFoot {
+    pub text: String,
+    pub widest_cells: u32,
 }
 
 impl UiSubwindowDescription {
@@ -109,7 +124,20 @@ impl UiSubwindowDescription {
     pub fn dropdown(anchor: UiDropdownAnchor, list: UiListDescription) -> UiSubwindowDescription {
         let leaving_closes =
             matches!(anchor, UiDropdownAnchor::SongButton).then_some(Command::Back);
-        UiSubwindowDescription::Dropdown { anchor, list, search: None, leaving_closes }
+        let (title, foot) = (None, None);
+        UiSubwindowDescription::Dropdown { anchor, list, search: None, leaving_closes, title, foot }
+    }
+
+    /// The dropdown with a title over its list and a text at its foot, where its choices have them.
+    pub fn with_words(
+        mut self,
+        words: Option<String>,
+        under: Option<UiDropdownFoot>,
+    ) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Dropdown { title, foot, .. } = &mut self {
+            (*title, *foot) = (words, under);
+        }
+        self
     }
 
     /// The picker's subwindow with the line its search is typed on, where typing searches it.

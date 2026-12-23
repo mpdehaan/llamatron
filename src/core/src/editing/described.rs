@@ -13,7 +13,7 @@ use crate::editing::column::Column;
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
-use crate::editing::inherited::{InheritedFrom, InheritedValue};
+use crate::editing::inherited::{InheritedFrom, InheritedValue, ValueOfRow};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::picker::{EmptyPicker, PickerOrder, PickerPage, PickerText, ResetChoice};
@@ -117,6 +117,9 @@ pub struct ObjectSetting<O, C = ()> {
     name: &'static str,
     /// Its full label, filled with `number` where the row is one item's of several, such as "Osc 1 Wave".
     pub(crate) label: &'static str,
+    /// The label worked out from the object where it stands, for an object whose one setting stands on rows of several
+    /// labels, such as a trait of the song wizard; None where fixed.
+    pub(crate) label_by: Option<fn(&O, &C) -> &'static str>,
     /// The shorter label its column shows beside the value, where it has one.
     pub(crate) short_label: Option<&'static str>,
     /// The line shown directly under its field, where it has one.
@@ -140,6 +143,13 @@ pub struct ObjectSetting<O, C = ()> {
     /// The title worked out from the object where it stands, such as a scale's Kind naming its root; None where fixed.
     pub(crate) title_by: Option<fn(&O, &C) -> String>,
     pub(crate) picker: PickerText,
+    /// The title over the list of its choices, worked out from the object where it stands; None for a list with none.
+    pub(crate) list_title_by: Option<fn(&O, &C) -> String>,
+    /// The text under the list for the choice the cursor is on, worked out from the object and the choice's key; None
+    /// for a list with none.
+    pub(crate) footnote_by: Option<fn(&O, &C, &str) -> String>,
+    /// The setting whose field stands beside this one's on its line, where the object, as it stands, has one there.
+    pub(crate) second_field_by: Option<fn(&O, &C) -> Option<SettingId>>,
     /// The text beside each choice in its picker, worked out from the object where it stands, such as the notes each
     /// kind of scale gives from the scale's root; None where the choices stand alone.
     pub(crate) choice_details: Option<fn(&O, &C, &str) -> String>,
@@ -196,6 +206,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             id: setting.id(),
             name: setting.name(),
             label: setting.label(),
+            label_by: None,
             short_label: setting.short_label(),
             remark: setting.remark(),
             remark_by: None,
@@ -210,6 +221,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             measured: None,
             title: None,
             title_by: None,
+            list_title_by: None,
+            footnote_by: None,
+            second_field_by: None,
             choice_details: None,
             shown_by: None,
             refusal: None,
@@ -254,6 +268,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, under a label of its own in place of its setting's, such as a knob's.
     pub fn labeled(self, label: &'static str) -> ObjectSetting<O, C> {
         ObjectSetting { label, ..self }
+    }
+
+    /// The entry, under a label worked out from the object where it stands.
+    pub fn labeled_by(self, label: fn(&O, &C) -> &'static str) -> ObjectSetting<O, C> {
+        ObjectSetting { label_by: Some(label), ..self }
     }
 
     /// The entry, shown only while the object says so.
@@ -303,6 +322,23 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, its prompt or picker under a title worked out from the object where it stands.
     pub fn titled_by(self, title: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
         ObjectSetting { title_by: Some(title), ..self }
+    }
+
+    /// The entry, a title over the list of its choices worked out from the object where it stands.
+    pub fn list_titled_by(self, title: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
+        ObjectSetting { list_title_by: Some(title), ..self }
+    }
+
+    /// The entry, a text under the list of its choices saying what the one the cursor is on is, by its key, or why it
+    /// cannot be taken.
+    pub fn footnoted_by(self, footnote: fn(&O, &C, &str) -> String) -> ObjectSetting<O, C> {
+        ObjectSetting { footnote_by: Some(footnote), ..self }
+    }
+
+    /// The entry, the field of another of the object's settings beside its own on its line, where the object has one
+    /// there as it stands.
+    pub fn beside(self, second: fn(&O, &C) -> Option<SettingId>) -> ObjectSetting<O, C> {
+        ObjectSetting { second_field_by: Some(second), ..self }
     }
 
     /// The entry, its picker laid out on pages of grouped choices.
@@ -421,7 +457,14 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         source: InheritedFrom,
         value: fn(&O, &C) -> PlainValue,
     ) -> ObjectSetting<O, C> {
-        self.inherited.push(InheritedValue { source, value });
+        self.inherited.push(InheritedValue::Of(source, value));
+        self
+    }
+
+    /// The entry, taking its value from another row of the page where the object leaves it out and stands under one, by
+    /// that row's label.
+    pub fn inherited_from_row(mut self, value: ValueOfRow<O, C>) -> ObjectSetting<O, C> {
+        self.inherited.push(InheritedValue::OfRow(value));
         self
     }
 
@@ -1013,8 +1056,8 @@ mod tests {
         let level = PlacedPanel::layout().into_setting(LEVEL.id()).expect("a Level row");
         assert_eq!(level.allowed().choices(&panel, &around).len(), around.levels.len());
         let depth = PlacedPanel::layout().into_setting(DEPTH.id()).expect("a Depth row");
-        let inherited = depth.inherited.first().map(|above| above.value_for(&panel, &around));
-        assert_eq!(inherited, Some(PlainValue::Whole(FROM_ABOVE)));
+        let inherited = depth.inherited.first().and_then(|above| above.value_for(&panel, &around));
+        assert_eq!(inherited, Some((InheritedFrom::Song, PlainValue::Whole(FROM_ABOVE))));
     }
 
     #[test]

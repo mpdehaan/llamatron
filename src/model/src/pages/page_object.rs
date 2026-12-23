@@ -20,8 +20,8 @@ use crate::objects::generators::registry::kind_of;
 use crate::objects::groove::choice::groove_label;
 use crate::objects::groove::CELLS;
 use crate::objects::instrument::owner::InstrumentOwner;
+use crate::objects::instrument::preset_choice::PresetChoice;
 use crate::objects::pattern::notes::shown_pattern_name;
-use crate::pages::instrument_choices::InstrumentChoices;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page_tab::PageTab;
 use crate::pages::sound_tabs::instrument_tabs;
@@ -169,15 +169,11 @@ impl PageObject {
         Some(InstrumentOwner { song: scope.song_name(), track: track.id }.key())
     }
 
-    /// The tabs of the instrument it is, as its page's choices stand; none for any other object, or an instrument the
+    /// The tabs of the instrument it is, with the preset chosen on its page; none for any other object, or an instrument the
     /// set does not hold.
-    pub fn instrument_tabs(
-        &self,
-        scope: ReadScope<'_>,
-        choices: &InstrumentChoices,
-    ) -> Vec<PageTab> {
+    pub fn instrument_tabs(&self, scope: ReadScope<'_>, preset: &PresetChoice) -> Vec<PageTab> {
         let key = self.instrument_key(scope);
-        key.and_then(|key| instrument_tabs(scope, &key, choices)).unwrap_or_default()
+        key.and_then(|key| instrument_tabs(scope, &key, preset)).unwrap_or_default()
     }
 
     /// The generators it holds itself, each with a tab of its own: those built into a track or a clip, of the kinds its

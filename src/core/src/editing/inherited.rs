@@ -19,16 +19,27 @@ pub enum InheritedFrom {
     EnergyCurve,
     Energy,
     Type,
+    /// Another row of the page, by its label.
+    Row(&'static str),
 }
 
 impl InheritedFrom {
     /// Where a value comes from as a page shows it apart from the value, such as "(from scene)".
     pub fn source_text(self) -> String {
-        named(self.template(), &[(fill::VALUE, "".into())]).trim().to_string()
+        self.marked("").trim().to_string()
     }
 
-    /// The template a value from here is shown by, such as A Minor (from scene).
-    pub fn template(self) -> &'static str {
+    /// A value from here as a list shows it, such as A Minor (from scene).
+    pub fn marked(self, value: &str) -> String {
+        let mut slots = vec![(fill::VALUE, value.into())];
+        if let InheritedFrom::Row(label) = self {
+            slots.push((fill::LABEL, label.into()));
+        }
+        named(self.template(), &slots)
+    }
+
+    /// The template a value from here is shown by.
+    fn template(self) -> &'static str {
         match self {
             InheritedFrom::EnergyCurve => marks::MSG_FROM_ENERGY_CURVE_SHOWN,
             InheritedFrom::Energy => marks::MSG_FROM_ENERGY_SHOWN,
@@ -38,19 +49,32 @@ impl InheritedFrom {
             InheritedFrom::Song => marks::MSG_FROM_SONG_VALUE_SHOWN,
             InheritedFrom::Set => marks::MSG_FROM_SET_SHOWN,
             InheritedFrom::Subgenre => marks::MSG_FROM_SUBGENRE_SHOWN,
+            InheritedFrom::Row(_) => marks::MSG_FROM_ROW_SHOWN,
         }
     }
 }
 
-/// A setting's value from above: where it comes from, and the value there.
-pub(crate) struct InheritedValue<O, C> {
-    pub(crate) source: InheritedFrom,
-    pub(crate) value: fn(&O, &C) -> PlainValue,
+/// The label of another row of the page and the value it gives, for an object where it stands; None where none gives one.
+pub(crate) type ValueOfRow<O, C> = fn(&O, &C) -> Option<(&'static str, PlainValue)>;
+
+/// A setting's value from above: from one place, or from another row of the page, which row it is depending on where the
+/// object stands.
+pub(crate) enum InheritedValue<O, C> {
+    Of(InheritedFrom, fn(&O, &C) -> PlainValue),
+    OfRow(ValueOfRow<O, C>),
 }
 
 impl<O, C> InheritedValue<O, C> {
-    /// The value the setting takes from above, for an object where it stands.
-    pub(crate) fn value_for(&self, object: &O, context: &C) -> PlainValue {
-        (self.value)(object, context)
+    /// Where the setting takes its value from, and the value, for an object where it stands; None where nothing there
+    /// gives one, such as a player's type that sets none of a Musician's touch.
+    pub(crate) fn value_for(&self, object: &O, context: &C) -> Option<(InheritedFrom, PlainValue)> {
+        let given = match self {
+            InheritedValue::Of(source, value) => (*source, value(object, context)),
+            InheritedValue::OfRow(value) => {
+                let (label, value) = value(object, context)?;
+                (InheritedFrom::Row(label), value)
+            }
+        };
+        (given.1 != PlainValue::Nothing).then_some(given)
     }
 }

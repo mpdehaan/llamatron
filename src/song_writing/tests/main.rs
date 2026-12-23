@@ -26,6 +26,7 @@ mod solos;
 mod song_drums;
 mod subgenre_tunes_differ;
 mod subgenres;
+mod traits;
 mod tune_patterns;
 mod tune_register;
 mod tunes;

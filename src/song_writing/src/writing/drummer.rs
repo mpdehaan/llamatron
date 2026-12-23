@@ -60,7 +60,7 @@ pub fn tracks_needed(drums: &DrumStyle) -> Vec<DrumTrack> {
 
 /// Whether any of a drummer's bars strikes a piece on a track.
 fn struck_in(drums: &DrumStyle, track: DrumTrack) -> bool {
-    drums.bars.iter().any(|bar| strikes_on(bar, track))
+    drums.bars().iter().any(|bar| strikes_on(bar, track))
 }
 
 /// Whether a bar strikes a piece on a track.

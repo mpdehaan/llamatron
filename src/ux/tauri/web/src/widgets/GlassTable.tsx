@@ -96,6 +96,7 @@ function Row({
     row.target === chosen && 'chosen',
     row.is_new_item && 'new-item',
     row.group !== null && 'group-heading',
+    row.tint !== undefined && 'unavailable',
     ...dragMarks(row.target, drag),
   ].filter(Boolean);
   const beside = landingBeside(row.target, drag);

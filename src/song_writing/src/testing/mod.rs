@@ -10,9 +10,11 @@ mod drum_parts;
 mod harmony_parts;
 mod part_list;
 mod parts;
+mod played;
 mod songs;
 mod tune_parts;
 
 pub use self::part_list::StylePart;
 pub use self::parts::style_parts;
+pub use self::played::MadeFrom;
 pub use self::songs::{asked_songs, AskedSong};

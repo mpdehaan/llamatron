@@ -25,6 +25,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{labels, messages, named};
 
+use crate::description::details::UiFieldDescription;
 use crate::testing::constants::{
     EVERY_DIALOG_FOLDER, JUMP_KEY, MUNGE_KEY, NEW_SONG, REDO_KEY, TEST_SCENE, TEST_SET, TEST_TRACK,
     UNDO_FOLDER, UNDO_KEY,
@@ -105,17 +106,33 @@ fn said(message: &str, what: &str) -> String {
     named(message, &[(fill::WHAT, what.into())])
 }
 
-/// Every field of every tab of the wizard: its tab, its label, its value and where that comes from.
-fn every_field(reader: &mut UiDescriptionReader) -> Vec<(TabName, String, String, Option<String>)> {
+/// A field as the wizard shows it: its tab, its label, its value and where that comes from.
+type UiShownField = (TabName, String, String, Option<String>);
+
+/// Every field the tab shows.
+fn fields_shown(reader: &UiDescriptionReader) -> Vec<UiShownField> {
+    let details = reader.details().expect("the wizard's page is shown");
+    let tab = details.chosen_tab().and_then(|tab| tab.name).expect("the tab has a name");
+    let shown = |field: &UiFieldDescription| {
+        (tab, field.label.clone(), field.value_text.clone(), field.source_text.clone())
+    };
+    details.fields().map(shown).collect()
+}
+
+/// Every field of every tab of the wizard, those beside each item of a tab that lists items among them.
+fn every_field(reader: &mut UiDescriptionReader) -> Vec<UiShownField> {
     let shown = reader.chosen_tab().expect("the wizard shows a tab").to_string();
     let mut fields = Vec::new();
     for title in TABS {
         show_tab(reader, title);
-        let details = reader.details().expect("the wizard's page is shown");
-        let tab = details.chosen_tab().and_then(|tab| tab.name).expect("the tab has a name");
-        fields.extend(details.fields().map(|field| {
-            (tab, field.label.clone(), field.value_text.clone(), field.source_text.clone())
-        }));
+        let items = reader.tab_items();
+        if items.is_empty() {
+            fields.extend(fields_shown(reader));
+        }
+        for item in items {
+            assert!(reader.click_tab_item(&item), "{item}");
+            fields.extend(fields_shown(reader));
+        }
     }
     show_tab(reader, &shown);
     fields

@@ -8,11 +8,13 @@ use std::collections::BTreeSet;
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels;
 
+use crate::description::details::UiFieldControl;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::band_tab::open_more;
 use crate::window::tests::choose;
 use crate::window::tests::song_wizard::{open_picker, show_tab, TABS};
 
@@ -88,19 +90,22 @@ const MSG_FORMER_SOURCE: &str = "(from arc)";
 /// The least dropdowns the wizard shows in a style, so that a walk that opened none fails.
 const LEAST_DROPDOWNS: usize = 20;
 
+/// The rows of a dropdown, each by the words of its cells.
+type UiDropdownRows = Vec<Vec<String>>;
+
 /// What the wizard shows in a style: its rows' and headings' names, its sources, and each dropdown's rows.
 #[derive(Default)]
 struct UiWizardWords {
     labels: BTreeSet<String>,
     values: BTreeSet<String>,
     sources: BTreeSet<String>,
-    dropdowns: Vec<(String, Vec<String>)>,
+    dropdowns: Vec<(String, UiDropdownRows)>,
 }
 
 /// The rows of the dropdown a click on a field opens, closed again; none for a field that opens none.
-fn dropdown_rows(reader: &mut UiDescriptionReader, field: &Focus) -> Vec<String> {
+fn dropdown_rows(reader: &mut UiDescriptionReader, field: &Focus) -> UiDropdownRows {
     assert!(reader.click_place(field, UiClickCount::Single));
-    let rows = reader.subwindow_rows();
+    let rows = reader.subwindow_cells();
     if reader.is_subwindow_open() {
         reader.press(Key::Escape);
     }
@@ -108,8 +113,21 @@ fn dropdown_rows(reader: &mut UiDescriptionReader, field: &Focus) -> Vec<String>
 }
 
 impl UiWizardWords {
-    /// Every word of the tab shown read, each of its dropdowns opened.
+    /// Every word of the tab shown read, while each of its items shows in turn.
     fn read_tab(&mut self, reader: &mut UiDescriptionReader) {
+        let items = reader.tab_items();
+        if items.is_empty() {
+            self.read_fields(reader);
+        }
+        for item in items {
+            assert!(reader.click_tab_item(&item), "{item}");
+            self.read_fields(reader);
+        }
+    }
+
+    /// Every word the tab shows, More opened, and each of its dropdowns.
+    fn read_fields(&mut self, reader: &mut UiDescriptionReader) {
+        open_more(reader);
         let details = reader.details().expect("the wizard's page is shown");
         let columns = details.groups.iter().flat_map(|group| &group.columns);
         self.labels.extend(columns.filter_map(|column| column.heading.clone()));
@@ -118,7 +136,11 @@ impl UiWizardWords {
             self.labels.insert(field.label.clone());
             self.values.insert(field.value_text.clone());
             self.sources.extend(field.source_text.clone());
-            places.extend(field.id().map(|id| (field.label.clone(), Focus::Field(id.clone()))));
+            let opens_none = |id: &&FieldId| {
+                matches!(id, FieldId::Item(_)) || field.control == UiFieldControl::Heading
+            };
+            let id = field.id().filter(|id| !opens_none(id));
+            places.extend(id.map(|id| (field.label.clone(), Focus::Field(id.clone()))));
         }
         for (label, place) in places {
             let rows = dropdown_rows(reader, &place);
@@ -143,7 +165,7 @@ impl UiWizardWords {
     /// Holds that no dropdown shows a choice twice.
     fn assert_no_choice_twice(&self) {
         for (label, rows) in &self.dropdowns {
-            let different: BTreeSet<&String> = rows.iter().collect();
+            let different: BTreeSet<&Vec<String>> = rows.iter().collect();
             assert_eq!(different.len(), rows.len(), "{label}: {rows:?}");
         }
     }
@@ -155,7 +177,7 @@ impl UiWizardWords {
             .iter()
             .filter(|label| MSG_FORMER_LABELS.contains(&label.as_str()))
             .collect();
-        let rows = self.dropdowns.iter().flat_map(|(_, rows)| rows);
+        let rows = self.dropdowns.iter().flat_map(|(_, rows)| rows.iter().flatten());
         let choices: Vec<&String> =
             self.values.iter().chain(rows).filter(|text| is_former_choice(text)).collect();
         assert!(labels.is_empty() && choices.is_empty(), "{labels:?} {choices:?}");

@@ -14,7 +14,9 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::text_limit::TextLimit;
-use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput, TextInput};
+use llamatron_model::commands::dialog::{
+    Answer, Choice, ChoiceRow, Dialog, DialogInput, TextInput,
+};
 use llamatron_model::constants::tabs::NO_TAB;
 use llamatron_model::fields::field_edits::{edit_object, FieldEdit, SettingEdit};
 use llamatron_model::objects::setlist::Setlist;
@@ -115,7 +117,8 @@ impl HasLayout<Dialog> for DialogValues {
     }
 
     /// The choice offers the dialog's rows in their order, each by its first cell with its second beside it, under the
-    /// dialog's title, playing the cursor's row while none is chosen; the box takes the text its check allows.
+    /// dialog's title and the rows' own, with each row's text under them and those that cannot be taken told, playing
+    /// the cursor's row while none is chosen; the box takes the text its check allows.
     fn layout() -> ObjectLayout<DialogValues, Dialog> {
         ObjectLayout::column(
             NO_TAB,
@@ -123,8 +126,11 @@ impl HasLayout<Dialog> for DialogValues {
                 ObjectSetting::of(&CHOICE)
                     .offering(choice_rows)
                     .detailed_by(second_cell)
+                    .footnoted_by(footnote)
+                    .unavailable(rows_not_taken)
                     .in_offered_order()
                     .titled_by(title)
+                    .list_titled_by(list_title)
                     .defaulting_by(cursor_row),
                 ObjectSetting::of(&TEXT).titled_by(title).text_limited_by(box_limit),
             ],
@@ -141,21 +147,52 @@ fn asked_by(dialog: &Dialog) -> Option<SettingId> {
     }
 }
 
+/// The choice a dialog asks; none where it asks something else.
+fn asked_choice(dialog: &Dialog) -> Option<&Choice> {
+    match dialog.input()? {
+        DialogInput::Choice(choice) => Some(choice),
+        _ => None,
+    }
+}
+
+/// The rows of a dialog's choice, none where it asks something else.
+fn rows_asked(dialog: &Dialog) -> &[ChoiceRow] {
+    asked_choice(dialog).map(|choice| choice.rows.as_slice()).unwrap_or_default()
+}
+
+/// The row of a dialog's choice of a key, its place.
+fn row_of<'d>(dialog: &'d Dialog, key: &str) -> Option<&'d ChoiceRow> {
+    rows_asked(dialog).get(key.parse::<usize>().ok()?)
+}
+
 /// The rows of a dialog's choice, each keyed by its place, shown by its first cell under its heading.
 fn choice_rows(_values: &DialogValues, dialog: &Dialog) -> Vec<LabeledChoice> {
-    let Some(DialogInput::Choice(choice)) = dialog.input() else { return Vec::new() };
     let row = |(at, row): (usize, &ChoiceRow)| {
         let label = row.cells.first().cloned().unwrap_or_default();
         LabeledChoice::word(&at.to_string(), label).under(row.heading)
     };
-    choice.rows.iter().enumerate().map(row).collect()
+    rows_asked(dialog).iter().enumerate().map(row).collect()
 }
 
 /// The second cell of a dialog's choice's row by its key, empty where it has none.
 fn second_cell(_values: &DialogValues, dialog: &Dialog, key: &str) -> String {
-    let Some(DialogInput::Choice(choice)) = dialog.input() else { return String::new() };
-    let row = key.parse::<usize>().ok().and_then(|at| choice.rows.get(at));
-    row.and_then(|row| row.cells.get(1).cloned()).unwrap_or_default()
+    row_of(dialog, key).and_then(|row| row.cells.get(1).cloned()).unwrap_or_default()
+}
+
+/// The text under a dialog's choice's rows for one of them, by its key, empty where it has none.
+fn footnote(_values: &DialogValues, dialog: &Dialog, key: &str) -> String {
+    row_of(dialog, key).and_then(|row| row.footnote.clone()).unwrap_or_default()
+}
+
+/// The keys of a dialog's choice's rows that cannot be taken.
+fn rows_not_taken(_values: &DialogValues, dialog: &Dialog) -> Vec<PlainValue> {
+    let rows = rows_asked(dialog).iter().enumerate().filter(|(_, row)| !row.is_available);
+    rows.map(|(at, _)| PlainValue::Text(at.to_string())).collect()
+}
+
+/// The title over a dialog's choice's rows, empty where they have none.
+fn list_title(_values: &DialogValues, dialog: &Dialog) -> String {
+    asked_choice(dialog).and_then(|choice| choice.list_title.clone()).unwrap_or_default()
 }
 
 /// The dialog's title, which its choice and its box are asked under.
@@ -165,10 +202,8 @@ fn title(_values: &DialogValues, dialog: &Dialog) -> String {
 
 /// The row a dialog's choice plays while none is chosen: the cursor's.
 fn cursor_row(_values: &DialogValues, dialog: &Dialog) -> PlainValue {
-    match dialog.input() {
-        Some(DialogInput::Choice(choice)) => PlainValue::Text(choice.current.to_string()),
-        _ => PlainValue::Nothing,
-    }
+    asked_choice(dialog)
+        .map_or(PlainValue::Nothing, |choice| PlainValue::Text(choice.current.to_string()))
 }
 
 /// What a dialog's box may hold, as its check declares.

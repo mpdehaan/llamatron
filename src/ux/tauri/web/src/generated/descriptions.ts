@@ -71,12 +71,13 @@ export type StatusMessage = { text: string, is_refusal: boolean, };
 export type UiPageDescription = { "look": "Details" } & UiDetailsDescription | { "look": "List" } & UiListDescription | { "look": "Arrange" } & UiArrangeDescription;
 export const UiPageDescriptionLooks = { Details: "Details", List: "List", Arrange: "Arrange", } as const;
 export type UiPageCursor = { target: UiTargetId | null, };
-export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, leaving_closes: Command | null, };
+export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, leaving_closes: Command | null, title?: string, foot?: UiDropdownFoot, };
 export const UiSubwindowDescriptionStates = { Closed: "Closed", Open: "Open", Dropdown: "Dropdown", } as const;
 export type UiSubwindowStyle = "Plain" | "Wide";
 export const UiSubwindowStyleValues = { Plain: "Plain", Wide: "Wide", } as const;
 export type UiDropdownAnchor = { "kind": "Target", target: UiTargetId, } | { "kind": "DrawingCursor", target: UiTargetId, } | { "kind": "SongButton" };
 export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "DrawingCursor", SongButton: "SongButton", } as const;
+export type UiDropdownFoot = { text: string, widest_cells: number, };
 export type UiTextBox = { target: UiTargetId, text: string, area: TextArea | null, longest: number, is_on_last_line: boolean, };
 export type UiSearchLine = { text: string, placeholder: string, hidden_rows: number, };
 export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, tabs: UiTabRow, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
@@ -111,22 +112,37 @@ export type UiColumnGroupDescription = { list: UiListDescription | null, columns
 export type UiGroupStyle = "Columns" | "Header";
 export const UiGroupStyleValues = { Columns: "Columns", Header: "Header", } as const;
 export type UiColumnDescription = { heading: string | null, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, fields_above_heading: number, blank_lines_above: number, frame: UiColumnFrame, };
-export type UiColumnFrame = "Unboxed" | "Boxed" | "Joined";
-export const UiColumnFrameValues = { Unboxed: "Unboxed", Boxed: "Boxed", Joined: "Joined", } as const;
-export type UiColumnMeasure = { label_cells: number, value_cells: number, };
+export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined";
+export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", } as const;
+export type UiColumnMeasure = { label_cells: number, value_cells: number, 
+/**
+ * The widths of its lines of two fields, where it has such lines.
+ */
+pair?: UiPairMeasure, };
+export type UiPairMeasure = { first_cells: number, second_cells: number, };
 export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, 
 /**
  * The line directly under the field, where its setting declares one.
  */
-remark?: string, };
+remark?: string, 
+/**
+ * The blank lines above the field, which a line under a field of a column before it runs over.
+ */
+blank_lines_above?: number, 
+/**
+ * The second place of a line of two fields; its source is the line's, the first field's.
+ */
+second?: UiSecondPlace, };
+export type UiSecondPlace = { field: UiFieldDescription | null, };
 export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, rows: Array<UiFieldTableRow>, };
 export type UiFieldTableRow = { label: string, cells: Array<UiFieldDescription | null>, remark: string | null, };
-export type UiFieldControl = { "kind": "Gauge", lit: Array<boolean>, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;
-export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", MultiPicker: "MultiPicker", Fixed: "Fixed", TextArea: "TextArea", } as const;
+export type UiFieldControl = { "kind": "Gauge", lit: Array<boolean>, } | { "kind": "Stepped" } | { "kind": "Choice", } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "Heading" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;
+export const UiFieldControlKinds = { Gauge: "Gauge", Stepped: "Stepped", Choice: "Choice", Toggle: "Toggle", Typed: "Typed", Prompted: "Prompted", OwnEditor: "OwnEditor", Heading: "Heading", MultiPicker: "MultiPicker", Fixed: "Fixed", TextArea: "TextArea", } as const;
 export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };
 export type UiListHeading = { title: string, cells: number, is_ruled: boolean, };
-export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, heading: string | null, };
+export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, heading: string | null, tint?: UiRowTint, };
+export type UiRowTint = "Unavailable";
 export type UiListMark = { target: UiTargetId, text: string, };
 export type UiArrangeDescription = { title: string | null, add_text: string, play_hint: string | null, 
 /**

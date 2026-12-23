@@ -112,7 +112,7 @@ struct UiBoxFocus {
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiGlassType {
     pub(crate) size: f64,
-    layout: Vec<String>,
+    pub(crate) layout: Vec<String>,
 }
 
 /// A row of columns: whether columns lie past either end, each column, and the texts a chevron stands over.

@@ -32,24 +32,29 @@ use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
-    UiGroupStyle, UiPageSection, UiTabBoxMeasure, UiTabLabel, UiTabRow,
+    UiGroupStyle, UiPageSection, UiPairMeasure, UiSecondPlace, UiTabBoxMeasure, UiTabLabel,
+    UiTabRow,
 };
 use crate::description::drag::{UiDragDescription, UiLanding};
 use crate::description::drawing::UiDrawing;
 use crate::description::legend::{UiLegendDescription, UiLegendKey};
-use crate::description::list::{UiListDescription, UiListHeading, UiListMark, UiListRow};
+use crate::description::list::{
+    UiListDescription, UiListHeading, UiListMark, UiListRow, UiRowTint,
+};
 use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::{UiPathDescription, UiPathPart};
 use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, UiSidebarMode};
 use crate::description::subwindow::{
-    UiDropdownAnchor, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
+    UiDropdownAnchor, UiDropdownFoot, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle,
+    UiTextBox,
 };
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::looks::measures::{
     CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, GAUGE_SEGMENTS, HALVES_A_CELL,
-    HEADER_GAP_CELLS, HEADER_INDENT_CELLS, MARKS_CELLS, TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
+    HEADER_GAP_CELLS, HEADER_INDENT_CELLS, MARKS_CELLS, MORE_INDENT_CELLS, PAIR_MARK_CELLS,
+    TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
@@ -68,7 +73,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 99] = [
+const DECLARATIONS: [fn(&Config) -> String; 103] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -97,6 +102,7 @@ const DECLARATIONS: [fn(&Config) -> String; 99] = [
     UiSubwindowDescription::decl,
     UiSubwindowStyle::decl,
     UiDropdownAnchor::decl,
+    UiDropdownFoot::decl,
     UiTextBox::decl,
     UiSearchLine::decl,
     UiDetailsDescription::decl,
@@ -127,7 +133,9 @@ const DECLARATIONS: [fn(&Config) -> String; 99] = [
     UiColumnDescription::decl,
     UiColumnFrame::decl,
     UiColumnMeasure::decl,
+    UiPairMeasure::decl,
     UiFieldDescription::decl,
+    UiSecondPlace::decl,
     UiFieldTable::decl,
     UiFieldTableRow::decl,
     UiFieldControl::decl,
@@ -135,6 +143,7 @@ const DECLARATIONS: [fn(&Config) -> String; 99] = [
     UiListDescription::decl,
     UiListHeading::decl,
     UiListRow::decl,
+    UiRowTint::decl,
     UiListMark::decl,
     UiArrangeDescription::decl,
     UiArrangeCorner::decl,
@@ -266,6 +275,8 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--cursor-mark-width", cells(CURSOR_MARK_CELLS)),
         ("--marks-width", cells(MARKS_CELLS)),
         ("--value-gap", cells(VALUE_GAP_CELLS)),
+        ("--pair-mark-width", cells(PAIR_MARK_CELLS)),
+        ("--more-indent", cells(MORE_INDENT_CELLS)),
         ("--header-indent", cells(HEADER_INDENT_CELLS)),
         ("--header-gap", cells(HEADER_GAP_CELLS)),
         ("--toggle-size", format!("{halves}{CELLS_UNIT}")),

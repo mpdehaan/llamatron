@@ -29,8 +29,8 @@ use crate::arrange::UiSetShare;
 use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, boot, components, details, keyboard, lists, main_paths, menus, roll, UiDoorStep,
-    UiPageDoor,
+    arrange, boot, components, details, keyboard, lists, main_paths, menus, roll, wizard_band,
+    UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -616,6 +616,13 @@ fn a_tour_of_a_patterns_roll_and_grid_in_each_meter_keeps_every_rule_of_the_wind
 fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_every_rule() {
     let mut tour = UiTour::start();
     components::every_part_and_dialog_shows_at_a_stop_of_its_own(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_song_wizards_band_tab_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour = UiTour::start();
+    wizard_band::the_band_tab_of_three_styles_shows_whole_at_both_sizes(&mut tour);
     tour.finish();
 }
 

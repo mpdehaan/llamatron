@@ -7,7 +7,7 @@
 
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::band::{Hit, HitTone, MemberStyle, PlayerRole, Way};
+use crate::band::{Hit, HitTone, MemberStyle, PlayerRole, Way, STATES};
 use crate::grid::RhythmGrid;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::writing::figure::{StepFigure, StepSound, Stroke};
@@ -73,7 +73,7 @@ fn tone_sound(tone: HitTone, octave: i64) -> StepSound {
 /// The last chord, struck together and held through the bar: the bass on the root, every other player on the tone
 /// its fullest way opens with, such as a guitar's power chord, or the triad.
 pub(crate) fn last_chord(style: &MemberStyle, grid: RhythmGrid) -> StepFigure {
-    let fullest = style.ways.iter().rev().flatten().next();
+    let fullest = STATES.iter().rev().find_map(|state| style.way_in(*state));
     let opening = fullest.and_then(|way| way.hits.first()).map(|hit| hit.tone);
     let tone = match style.role {
         PlayerRole::Bass => HitTone::Root,

@@ -14,6 +14,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::instrument::previews::is_preview;
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_model::objects::pattern::kit_hits::HitVelocity;
+use llamatron_model::pages::sound_tabs::kit_voice_item;
 use llamatron_model::pages::sound_tabs::part_tabs::OSCILLATORS;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -88,7 +89,7 @@ impl UiWindow {
         let (Some(track), voice) = (page.kit_track(), page.kit_voice_number()) else { return };
         let address = PageAddress::Track { track, half: TrackHalf::Instrument };
         let tab = Some(OSCILLATORS);
-        let kit_voice = Some(voice);
-        self.open_as(PageOpening { address, tab, kit_voice, by: PageOpener::Link });
+        let item = Some(kit_voice_item(voice));
+        self.open_as(PageOpening { address, tab, item, by: PageOpener::Link });
     }
 }

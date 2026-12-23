@@ -15,31 +15,15 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 
-use crate::band::{GuitarStyle, Intensity, StrokeBar, STATES};
+use crate::band::StrokeBar;
 use crate::grid::RhythmGrid;
+use crate::traits::rhythm::Strum;
 
-/// The Accompaniment of each state that strums, with its state, its bar of eighths placed on a grid.
-pub(crate) fn guitar_accompaniments(
-    guitar: &GuitarStyle,
-    grid: RhythmGrid,
-) -> Vec<(Intensity, GeneratorSettings)> {
-    let mut found = Vec::new();
-    for state in STATES {
-        let Some(bar) = guitar.bar_in(state) else {
-            continue;
-        };
-        if let Some(accompaniment) = accompaniment_for(guitar, bar, grid) {
-            found.push((state, accompaniment));
-        }
-    }
-    found
-}
-
-/// The Accompaniment that plays a state's bar of strokes on a grid, a cell a step, or None where the Accompaniment
-/// is not offered.
-fn accompaniment_for(
-    guitar: &GuitarStyle,
+/// The Accompaniment that plays a bar of strokes on a grid, a cell a step, each strum as wide and as loose as the
+/// guitarist's, or None where the Accompaniment is not offered.
+pub(super) fn guitar_accompaniment(
     bar: &StrokeBar,
+    strum: Strum,
     grid: RhythmGrid,
 ) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
@@ -52,14 +36,14 @@ fn accompaniment_for(
         accompaniment.set(&BAR, Some(Data::List(strokes))),
         accompaniment.store(CELL.id(), &PlainValue::Text(grid.step_length().to_string())),
         accompaniment.set(&LET_RING, Some(rings)),
-        accompaniment.set(&SPREAD, Some(guitar.spread)),
-        accompaniment.set(&LOOSE_TIMING, Some(guitar.loose_timing)),
+        accompaniment.set(&SPREAD, Some(strum.spread)),
+        accompaniment.set(&LOOSE_TIMING, Some(strum.loose_timing)),
     ];
     set_up.iter().all(Result::is_ok).then_some(accompaniment)
 }
 
 /// A bar of strokes in eighths placed on a grid, each stroke on its eighth's step and nothing between.
-fn strokes_on(bar: &StrokeBar, grid: RhythmGrid) -> Vec<&'static str> {
+pub(crate) fn strokes_on(bar: &StrokeBar, grid: RhythmGrid) -> Vec<&'static str> {
     let mut strokes = vec![StrokeWords::NOTHING; grid.steps_in_a_bar()];
     for (eighth, stroke) in bar.iter().enumerate() {
         strokes[grid.step_of_eighth(eighth)] = stroke;

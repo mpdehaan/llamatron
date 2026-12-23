@@ -1,6 +1,8 @@
 # The known faults of the song wizard's styles, a line a fault, read by known_faults.rs: the check that finds it
 # (PartHeard: a part of the style that changes no song; PlayedThroughGenerators: a part of a song that does not play
-# through its generator), the style, the fault, and after the bar what cures it. A line goes when its fault is cured.
+# through its generator; RhythmPlayed: a rhythm the style marks at a level its songs reach, that none of them plays there;
+# TraitPlayed: a trait the style marks that none of its songs plays, or one that no style marks), the style, the fault,
+# and after the bar what cures it. A line goes when its fault is cured.
 PartHeard arena rock: chorus phrase structures, aaba | 10504, job 5
 PartHeard arena rock: drums, state 1 | 9805b, job 3
 PartHeard arena rock: energy curves, gradual build | S6, job 3
@@ -11,9 +13,9 @@ PartHeard arena rock: players, lead, notes | 10661, the player's type says it
 PartHeard arena rock: refrain phrase structures | S13, job 2
 PartHeard arena rock: twelve-bar forms | S13, job 2
 PartHeard british invasion: drums, state 1 | 9805b, job 3
-PartHeard british invasion: drums, state 4, Tambourine | 9805b, job 3
-PartHeard british invasion: drums, state 4, backbeat | 9805b, job 3
-PartHeard british invasion: drums, state 4, cymbal | 9805b, job 3
+PartHeard british invasion: drums, state 4, cymbals | 9805b, job 3
+PartHeard british invasion: drums, state 4, percussion | 9805b, job 3
+PartHeard british invasion: drums, state 4, snare | 9805b, job 3
 PartHeard british invasion: energy curves, high-energy choruses | S6, job 3
 PartHeard british invasion: players, bass, state 1 | 9805b, job 3
 PartHeard british invasion: players, bass, state 4 | 9805b, job 3
@@ -26,7 +28,6 @@ PartHeard british invasion: players, voices, state 3 | 9805b, job 3
 PartHeard british invasion: twelve-bar forms | S13, job 2
 PartHeard disco: contrast, sustained notes | 9806, job 5
 PartHeard disco: drums, levels its states start at | 10506, job 3
-PartHeard disco: drums, state 1, kick | C212, job 7
 PartHeard disco: energy curves, extended breakdown | S6, job 3
 PartHeard disco: energy, solo | 10501, job 9
 PartHeard disco: players, guitar, state 1 | 9805b, job 3
@@ -37,9 +38,9 @@ PartHeard disco: twelve-bar forms | S13, job 2
 PartHeard funk: contrast, note density | S9, job 5
 PartHeard funk: drums, state 1 | 9805b, job 3
 PartHeard funk: drums, state 2 | 9805b, job 3
-PartHeard funk: drums, state 4, OpenHat | 9805b, job 3
-PartHeard funk: drums, state 4, backbeat | 9805b, job 3
-PartHeard funk: drums, state 4, cymbal | 9805b, job 3
+PartHeard funk: drums, state 4, cymbals | 9805b, job 3
+PartHeard funk: drums, state 4, percussion | 9805b, job 3
+PartHeard funk: drums, state 4, snare | 9805b, job 3
 PartHeard funk: energy curves, layered build | S6, job 3
 PartHeard funk: energy, bridge | S6, job 3
 PartHeard funk: energy, ending | S6, job 3
@@ -109,8 +110,9 @@ PartHeard minor blues: contrast, note density | S9, job 5
 PartHeard minor blues: contrast, register | S9, job 5
 PartHeard minor blues: contrast, sustained notes | 9806, job 5
 PartHeard minor blues: drums, state 1 | 9805b, job 3
-PartHeard minor blues: drums, state 4, backbeat | 9805b, job 3
-PartHeard minor blues: drums, state 4, cymbal | 9805b, job 3
+PartHeard minor blues: drums, state 4, cymbals | 9805b, job 3
+PartHeard minor blues: drums, state 4, percussion | 9805b, job 3
+PartHeard minor blues: drums, state 4, snare | 9805b, job 3
 PartHeard minor blues: energy curves, swell and fade | S6, job 3
 PartHeard minor blues: energy, bridge | K, job 2
 PartHeard minor blues: energy, chorus | S6, job 3
@@ -135,8 +137,8 @@ PartHeard new orleans: contrast, note density | S9, job 5
 PartHeard new orleans: contrast, register | S9, job 5
 PartHeard new orleans: contrast, sustained notes | 9806, job 5
 PartHeard new orleans: drums, state 1 | 9805b, job 3
-PartHeard new orleans: drums, state 4, Cowbell | 9805b, job 3
-PartHeard new orleans: drums, state 4, backbeat | 9805b, job 3
+PartHeard new orleans: drums, state 4, percussion | 9805b, job 3
+PartHeard new orleans: drums, state 4, snare | 9805b, job 3
 PartHeard new orleans: energy curves, steady | S6, job 3
 PartHeard new orleans: energy, bridge | K, job 2
 PartHeard new orleans: energy, pre-chorus | K, job 2
@@ -158,9 +160,9 @@ PartHeard new orleans: pre-chorus tune | K, job 2
 PartHeard new orleans: refrain phrase structures | S13, job 2
 PartHeard new orleans: verse phrase structures | S13, job 2
 PartHeard new wave: drums, state 1 | 9805b, job 3
-PartHeard new wave: drums, state 4, Clap | 9805b, job 3
-PartHeard new wave: drums, state 4, backbeat | 9805b, job 3
-PartHeard new wave: drums, state 4, cymbal | 9805b, job 3
+PartHeard new wave: drums, state 4, cymbals | 9805b, job 3
+PartHeard new wave: drums, state 4, percussion | 9805b, job 3
+PartHeard new wave: drums, state 4, snare | 9805b, job 3
 PartHeard new wave: energy curves, layered build | S6, job 3
 PartHeard new wave: players, bass, state 1 | 9805b, job 3
 PartHeard new wave: players, bass, state 4 | 9805b, job 3
@@ -225,9 +227,9 @@ PartHeard rock ballad: refrain phrase structures | S13, job 2
 PartHeard rock ballad: twelve-bar forms | S13, job 2
 PartHeard sixties pop: contrast, sustained notes | 9806, job 5
 PartHeard sixties pop: drums, state 1 | 9805b, job 3
-PartHeard sixties pop: drums, state 4, Tambourine | 9805b, job 3
-PartHeard sixties pop: drums, state 4, backbeat | 9805b, job 3
-PartHeard sixties pop: drums, state 4, cymbal | 9805b, job 3
+PartHeard sixties pop: drums, state 4, cymbals | 9805b, job 3
+PartHeard sixties pop: drums, state 4, percussion | 9805b, job 3
+PartHeard sixties pop: drums, state 4, snare | 9805b, job 3
 PartHeard sixties pop: energy curves, high-energy choruses | S6, job 3
 PartHeard sixties pop: players, bass, state 1 | 9805b, job 3
 PartHeard sixties pop: players, bass, state 4 | 9805b, job 3
@@ -252,8 +254,9 @@ PartHeard slow blues: contrast, note density | S9, job 5
 PartHeard slow blues: contrast, register | S9, job 5
 PartHeard slow blues: contrast, sustained notes | 9806, job 5
 PartHeard slow blues: drums, state 1 | 9805b, job 3
-PartHeard slow blues: drums, state 4, backbeat | 9805b, job 3
-PartHeard slow blues: drums, state 4, cymbal | 9805b, job 3
+PartHeard slow blues: drums, state 4, cymbals | 9805b, job 3
+PartHeard slow blues: drums, state 4, percussion | 9805b, job 3
+PartHeard slow blues: drums, state 4, snare | 9805b, job 3
 PartHeard slow blues: energy curves, stepped rise | S6, job 3
 PartHeard slow blues: energy, bridge | K, job 2
 PartHeard slow blues: energy, chorus | S6, job 3
@@ -426,3 +429,448 @@ PlayedThroughGenerators soul ballad: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators soul ballad: organ main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: tune: no Musician | Q26, job 5
 PlayedThroughGenerators soul ballad: voices strong: a figure written as notes | 4.11, jobs 4b and 7
+RhythmPlayed arena rock: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
+RhythmPlayed disco: drums, Quiet, kick.four_even | a section at the level that the drums play plain
+RhythmPlayed disco: drums, Quiet, snare.clap_soft | a section at the level that the drums play plain
+RhythmPlayed hard rock: drums, Main, kick.pushes_without_three | a section at the level that the drums play plain
+RhythmPlayed hard rock: drums, Main, snare.backbeat | a section at the level that the drums play plain
+RhythmPlayed hard rock: guitar, Peak, guitar.eighth_downs | a section at the level without the riff
+RhythmPlayed hard rock: guitar, Peak, guitar.power_ringing | a section at the level without the riff
+RhythmPlayed new wave: organ, Strong, keyboard.hammered_eighths | a section at the level without the riff
+RhythmPlayed punk: drums, Main, cymbals.open_hat_in_eighths_even | a section at the level that the drums play plain
+RhythmPlayed punk: drums, Main, kick.four_leaning_on_one_and_three | a section at the level that the drums play plain
+RhythmPlayed punk: drums, Main, snare.backbeat | a section at the level that the drums play plain
+RhythmPlayed rock and roll: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
+RhythmPlayed slow blues: lead, Strong, second_lines.answer_falling | a section at the level that the lead answers in
+RhythmPlayed soul ballad: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
+TraitPlayed arena rock: bass.root_notes | a song that reaches its level
+TraitPlayed arena rock: cymbals.crash_where_a_section_lifts | a writer that plays it
+TraitPlayed arena rock: feel.straight_eighths | a writer that plays it
+TraitPlayed arena rock: horns.silent | a song that reaches its level
+TraitPlayed arena rock: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed arena rock: second_lines.lead_answers | a writer that plays it
+TraitPlayed arena rock: second_lines.rising | a song that reaches its level
+TraitPlayed arena rock: second_lines.tune_in_octaves | a writer that plays it
+TraitPlayed arena rock: solos.solo_that_sings | a writer that plays it
+TraitPlayed arena rock: sound.driven_guitars | a writer that plays it
+TraitPlayed arena rock: sound.echo_on_the_lead | a writer that plays it
+TraitPlayed arena rock: sound.organ_through_a_turning_speaker | a writer that plays it
+TraitPlayed arena rock: sound.synth_strings_at_the_peak | a writer that plays it
+TraitPlayed arena rock: together.tunes_octave_left_clear | a writer that plays it
+TraitPlayed arena rock: tune.long_notes_over_a_fast_band | a writer that plays it
+TraitPlayed arena rock: tune.low_verse_high_chorus | a writer that plays it
+TraitPlayed arena rock: tune.pushed_hook | a writer that plays it
+TraitPlayed british invasion: bass.lead_in_notes | a writer that plays it
+TraitPlayed british invasion: bass.melodic | a song that reaches its level
+TraitPlayed british invasion: bass.root_notes | a song that reaches its level
+TraitPlayed british invasion: chords.writers_chords | a writer that plays it
+TraitPlayed british invasion: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed british invasion: cymbals.few_crashes | a writer that plays it
+TraitPlayed british invasion: feel.straight_eighths | a writer that plays it
+TraitPlayed british invasion: fills.few_fills | a writer that plays it
+TraitPlayed british invasion: guitar.arpeggios | a song that reaches its level
+TraitPlayed british invasion: guitar.backbeat_chops | a song that reaches its level
+TraitPlayed british invasion: guitar.sustained_chords | a song that reaches its level
+TraitPlayed british invasion: horns.high_sustained_chords | a song that reaches its level
+TraitPlayed british invasion: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed british invasion: percussion.handclaps | a song that reaches its level
+TraitPlayed british invasion: second_lines.harmony_line | a writer that plays it
+TraitPlayed british invasion: second_lines.rising | a song that reaches its level
+TraitPlayed british invasion: solos.tune_decorated | a writer that plays it
+TraitPlayed british invasion: sound.clean_guitar | a writer that plays it
+TraitPlayed british invasion: together.tunes_octave_left_clear | a writer that plays it
+TraitPlayed british invasion: tune.long_notes_off_the_chord | a writer that plays it
+TraitPlayed disco: bass.lead_in_notes | a writer that plays it
+TraitPlayed disco: bass.two_bar_bass_figure | a writer that plays it
+TraitPlayed disco: chords.rich_chords_on_some_chords | a writer that plays it
+TraitPlayed disco: cymbals.offbeat_open_hi_hat | a song that reaches its level
+TraitPlayed disco: feel.straight_sixteenths | a writer that plays it
+TraitPlayed disco: fills.roll_that_doubles | a writer that plays it
+TraitPlayed disco: guitar.small_chords_on_the_top_strings | a writer that plays it
+TraitPlayed disco: guitar.sustained_chords | a song that reaches its level
+TraitPlayed disco: horns.silent | a song that reaches its level
+TraitPlayed disco: horns.stabs | a song that reaches its level
+TraitPlayed disco: horns.strings_in_long_high_lines | a writer that plays it
+TraitPlayed disco: keyboard.electric_piano_on_rich_chords | a writer that plays it
+TraitPlayed disco: percussion.congas_and_shaker | a writer that plays it
+TraitPlayed disco: percussion.handclaps | a song that reaches its level
+TraitPlayed disco: second_lines.horns_answer | a writer that plays it
+TraitPlayed disco: second_lines.strings_answer | a writer that plays it
+TraitPlayed disco: snare.clap_on_two_and_four | a writer that plays it
+TraitPlayed disco: snare.handclaps | a song that reaches its level
+TraitPlayed disco: sound.clean_guitar | a writer that plays it
+TraitPlayed disco: together.tunes_octave_left_clear | a writer that plays it
+TraitPlayed disco: tune.low_verse_high_chorus | a writer that plays it
+TraitPlayed funk: bass.funk | a song that reaches its level
+TraitPlayed funk: bass.melodic | a song that reaches its level
+TraitPlayed funk: bass.root_notes | a song that reaches its level
+TraitPlayed funk: chords.ninth_chords | a writer that plays it
+TraitPlayed funk: chords.one_chord | a writer that plays it
+TraitPlayed funk: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed funk: cymbals.open_hat_barks | a writer that plays it
+TraitPlayed funk: drum_feel.snare_behind_the_beat | a song that reaches its level
+TraitPlayed funk: feel.light_swing_on_the_sixteenths | a writer that plays it
+TraitPlayed funk: guitar.small_chords_on_the_top_strings | a writer that plays it
+TraitPlayed funk: guitar.sustained_chords | a song that reaches its level
+TraitPlayed funk: horns.silent | a song that reaches its level
+TraitPlayed funk: keyboard.one_bar_riff | a song that reaches its level
+TraitPlayed funk: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed funk: percussion.offbeat_open_hi_hat | a song that reaches its level
+TraitPlayed funk: scale.blue_notes | a writer that plays it
+TraitPlayed funk: second_lines.horns_answer | a writer that plays it
+TraitPlayed funk: second_lines.rising | a song that reaches its level
+TraitPlayed funk: second_lines.silent | a song that reaches its level
+TraitPlayed funk: snare.ghost_notes | a writer that plays it
+TraitPlayed funk: sound.clean_guitar | a writer that plays it
+TraitPlayed funk: sound.dry_and_short | a writer that plays it
+TraitPlayed funk: together.everyone_on_beat_one | a writer that plays it
+TraitPlayed funk: together.parts_in_each_others_gaps | a writer that plays it
+TraitPlayed funk: tune.chant | a writer that plays it
+TraitPlayed funk: tune.pushed_hook | a writer that plays it
+TraitPlayed funk: tune.title_and_answer | a writer that plays it
+TraitPlayed hard rock: bass.bass_doubles_the_riff | a writer that plays it
+TraitPlayed hard rock: bass.root_notes | a song that reaches its level
+TraitPlayed hard rock: cymbals.crash_where_a_section_lifts | a writer that plays it
+TraitPlayed hard rock: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed hard rock: drum_feel.snare_behind_the_beat | a song that reaches its level
+TraitPlayed hard rock: feel.straight_eighths | a writer that plays it
+TraitPlayed hard rock: guitar.strummed_chords | a song that reaches its level
+TraitPlayed hard rock: guitar.sustained_chords | a song that reaches its level
+TraitPlayed hard rock: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed hard rock: kick.kick_with_the_riff | a writer that plays it
+TraitPlayed hard rock: riffs.guitar_riff_as_the_main_idea | a writer that plays it
+TraitPlayed hard rock: riffs.hole_in_the_riff | a writer that plays it
+TraitPlayed hard rock: scale.minor_five_note_scale | a writer that plays it
+TraitPlayed hard rock: solos.solo_that_sings | a writer that plays it
+TraitPlayed hard rock: sound.driven_guitars | a writer that plays it
+TraitPlayed hard rock: together.gallop | a writer that plays it
+TraitPlayed hard rock: together.riff_in_unison | a writer that plays it
+TraitPlayed hard rock: tune.hook_that_answers_the_riff | a writer that plays it
+TraitPlayed jump blues: bass.lead_in_notes | a writer that plays it
+TraitPlayed jump blues: bass.root_and_fifth | a song that reaches its level
+TraitPlayed jump blues: chords.chain_of_dominants | a writer that plays it
+TraitPlayed jump blues: chords.seventh_chords | a writer that plays it
+TraitPlayed jump blues: feel.swing | a writer that plays it
+TraitPlayed jump blues: fills.fills_in_triplets | a writer that plays it
+TraitPlayed jump blues: guitar.four_to_the_bar | a writer that plays it
+TraitPlayed jump blues: horns.background_riff | a song that reaches its level
+TraitPlayed jump blues: horns.sustained_chords | a song that reaches its level
+TraitPlayed jump blues: keyboard.answering_chords | a writer that plays it
+TraitPlayed jump blues: keyboard.boogie_piano | a writer that plays it
+TraitPlayed jump blues: kick.feathered | a song that reaches its level
+TraitPlayed jump blues: scale.major_five_note_scale | a writer that plays it
+TraitPlayed jump blues: second_lines.end_of_phrase | a song that reaches its level
+TraitPlayed jump blues: second_lines.horns_answer | a writer that plays it
+TraitPlayed jump blues: second_lines.lead_answers | a writer that plays it
+TraitPlayed jump blues: second_lines.rising | a song that reaches its level
+TraitPlayed jump blues: second_lines.silent | a song that reaches its level
+TraitPlayed jump blues: snare.cross_stick | a song that reaches its level
+TraitPlayed jump blues: solos.one_lick_repeated | a writer that plays it
+TraitPlayed jump blues: solos.two_players_trade | a writer that plays it
+TraitPlayed jump blues: sound.clean_guitar | a writer that plays it
+TraitPlayed jump blues: tune.title_and_answer | a writer that plays it
+TraitPlayed jump blues: tune.twelve_bar_call | a writer that plays it
+TraitPlayed minor blues: bass.root_notes | a song that reaches its level
+TraitPlayed minor blues: bass.twelve_eight_bass | a writer that plays it
+TraitPlayed minor blues: chords.major_fifth_chord_in_minor | a writer that plays it
+TraitPlayed minor blues: chords.minor_seventh_chords | a writer that plays it
+TraitPlayed minor blues: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed minor blues: cymbals.swing_ride | a song that reaches its level
+TraitPlayed minor blues: feel.twelve_eight | a writer that plays it
+TraitPlayed minor blues: fills.fills_in_triplets | a writer that plays it
+TraitPlayed minor blues: keyboard.organ_swells | a writer that plays it
+TraitPlayed minor blues: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed minor blues: scale.lowered_fifth | a writer that plays it
+TraitPlayed minor blues: scale.minor_five_note_scale | a writer that plays it
+TraitPlayed minor blues: scale.natural_sixth_in_minor | a writer that plays it
+TraitPlayed minor blues: second_lines.lead_answers | a writer that plays it
+TraitPlayed minor blues: solos.bent_notes | a writer that plays it
+TraitPlayed minor blues: solos.phrase_and_space | a writer that plays it
+TraitPlayed minor blues: solos.solo_of_few_long_notes | a writer that plays it
+TraitPlayed minor blues: sound.organ_through_a_turning_speaker | a writer that plays it
+TraitPlayed minor blues: tune.twelve_bar_call | a writer that plays it
+TraitPlayed new orleans: bass.root_and_fifth | a song that reaches its level
+TraitPlayed new orleans: bass.three_place_bass | a writer that plays it
+TraitPlayed new orleans: bass.walking_bass | a song that reaches its level
+TraitPlayed new orleans: cymbals.eighth_note_ride | a song that reaches its level
+TraitPlayed new orleans: feel.light_swing_on_the_sixteenths | a writer that plays it
+TraitPlayed new orleans: fills.long_dense_fills | a writer that plays it
+TraitPlayed new orleans: guitar.sustained_chords | a song that reaches its level
+TraitPlayed new orleans: horns.high_sustained_chords | a song that reaches its level
+TraitPlayed new orleans: horns.horns_in_unison_lines | a writer that plays it
+TraitPlayed new orleans: horns.silent | a song that reaches its level
+TraitPlayed new orleans: keyboard.staccato_quarter_notes | a song that reaches its level
+TraitPlayed new orleans: keyboard.sustained_chords | a song that reaches its level
+TraitPlayed new orleans: keyboard.two_hands_two_rhythms | a writer that plays it
+TraitPlayed new orleans: kick.syncopated | a song that reaches its level
+TraitPlayed new orleans: riffs.three_three_two | a writer that plays it
+TraitPlayed new orleans: second_lines.guitar_and_organ_together | a writer that plays it
+TraitPlayed new orleans: second_lines.horns_answer | a writer that plays it
+TraitPlayed new orleans: second_lines.rising | a song that reaches its level
+TraitPlayed new orleans: second_lines.silent | a song that reaches its level
+TraitPlayed new orleans: snare.backbeats | a song that reaches its level
+TraitPlayed new orleans: solos.figure_that_shifts | a writer that plays it
+TraitPlayed new orleans: solos.two_players_trade | a writer that plays it
+TraitPlayed new orleans: tune.title_and_answer | a writer that plays it
+TraitPlayed new wave: bass.octaves | a song that reaches its level
+TraitPlayed new wave: bass.root_notes | a song that reaches its level
+TraitPlayed new wave: cymbals.offbeat_open_hi_hat | a song that reaches its level
+TraitPlayed new wave: drum_feel.machine_drums | a writer that plays it
+TraitPlayed new wave: feel.straight_eighths | a writer that plays it
+TraitPlayed new wave: feel.tight_on_the_grid | a writer that plays it
+TraitPlayed new wave: fills.few_fills | a writer that plays it
+TraitPlayed new wave: guitar.muted_single_note_line | a writer that plays it
+TraitPlayed new wave: guitar.strummed_chords | a song that reaches its level
+TraitPlayed new wave: keyboard.driving_eighths | a song that reaches its level
+TraitPlayed new wave: keyboard.nothing_rings | a writer that plays it
+TraitPlayed new wave: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed new wave: riffs.keyboard_hook_figure | a writer that plays it
+TraitPlayed new wave: riffs.three_three_two | a writer that plays it
+TraitPlayed new wave: second_lines.short_pickup | a song that reaches its level
+TraitPlayed new wave: snare.clap_on_two_and_four | a writer that plays it
+TraitPlayed new wave: solos.tune_decorated | a writer that plays it
+TraitPlayed new wave: sound.clean_guitar | a writer that plays it
+TraitPlayed new wave: sound.dry_and_short | a writer that plays it
+TraitPlayed new wave: tune.repeated_notes | a writer that plays it
+TraitPlayed no style: bass.bass_is_the_riff | a style that marks it
+TraitPlayed no style: bass.bass_on_the_kicks_figure | a style that marks it
+TraitPlayed no style: bass.bass_that_opens_inside_a_note | a style that marks it
+TraitPlayed no style: bass.bass_that_walks_down_the_scale | a style that marks it
+TraitPlayed no style: bass.busy_bass_never_the_same_bar_twice | a style that marks it
+TraitPlayed no style: bass.dead_woody_bass | a style that marks it
+TraitPlayed no style: bass.driven_bass | a style that marks it
+TraitPlayed no style: bass.long_low_notes | a style that marks it
+TraitPlayed no style: bass.offbeat_bass | a style that marks it
+TraitPlayed no style: bass.sixteenths_on_the_root | a style that marks it
+TraitPlayed no style: chords.four_chord_minor_loop | a style that marks it
+TraitPlayed no style: chords.one_chord_shape_moved | a style that marks it
+TraitPlayed no style: chords.slow_chords_under_a_fast_pulse | a style that marks it
+TraitPlayed no style: chords.slow_chords_with_no_pull_home | a style that marks it
+TraitPlayed no style: chords.soft_seventh_and_ninth_chords | a style that marks it
+TraitPlayed no style: chords.suspensions_put_back | a style that marks it
+TraitPlayed no style: chords.two_minor_chords | a style that marks it
+TraitPlayed no style: cymbals.hats_with_a_pattern_of_loud_strokes | a style that marks it
+TraitPlayed no style: drum_feel.chopped_break | a style that marks it
+TraitPlayed no style: drum_feel.looped_break | a style that marks it
+TraitPlayed no style: feel.beat_leans_on_one_and_three | a style that marks it
+TraitPlayed no style: feel.half_time_feel | a style that marks it
+TraitPlayed no style: feel.played_bar_repeated_exactly | a style that marks it
+TraitPlayed no style: feel.whole_band_behind_the_beat | a style that marks it
+TraitPlayed no style: fills.drums_that_answer_the_guitar | a style that marks it
+TraitPlayed no style: fills.fills_in_the_riffs_gaps | a style that marks it
+TraitPlayed no style: guitar.chiming_guitar | a style that marks it
+TraitPlayed no style: guitar.mute_on_the_beat_chord_after_it | a style that marks it
+TraitPlayed no style: guitar.picking_then_strumming | a style that marks it
+TraitPlayed no style: horns.harmonica_like_a_horn | a style that marks it
+TraitPlayed no style: horns.vibraphone_and_strings_above | a style that marks it
+TraitPlayed no style: keyboard.bed_of_long_chords | a style that marks it
+TraitPlayed no style: keyboard.continuo_harpsichord | a style that marks it
+TraitPlayed no style: keyboard.fast_arpeggio_for_chords | a style that marks it
+TraitPlayed no style: keyboard.organ_riff_that_comes_back | a style that marks it
+TraitPlayed no style: keyboard.sixteenth_chord_figure | a style that marks it
+TraitPlayed no style: kick.broken_kick | a style that marks it
+TraitPlayed no style: kick.bursts_of_two_bass_drums | a style that marks it
+TraitPlayed no style: kick.kick_on_one_and_the_and_of_three | a style that marks it
+TraitPlayed no style: kick.two_bass_drums_in_sixteenths | a style that marks it
+TraitPlayed no style: percussion.cowbell_on_a_dry_machine_kit | a style that marks it
+TraitPlayed no style: percussion.rim_figure_in_threes | a style that marks it
+TraitPlayed no style: riffs.chords_and_single_notes_mixed | a style that marks it
+TraitPlayed no style: riffs.chords_that_crawl_by_half_steps | a style that marks it
+TraitPlayed no style: riffs.figure_of_odd_length | a style that marks it
+TraitPlayed no style: riffs.loop_that_never_changes_its_notes | a style that marks it
+TraitPlayed no style: riffs.low_driven_synth_riff | a style that marks it
+TraitPlayed no style: riffs.riff_under_the_tune | a style that marks it
+TraitPlayed no style: riffs.short_thrown_in_figure | a style that marks it
+TraitPlayed no style: riffs.slow_riff | a style that marks it
+TraitPlayed no style: riffs.squelching_line | a style that marks it
+TraitPlayed no style: scale.half_step_neighbors | a style that marks it
+TraitPlayed no style: scale.lowered_second | a style that marks it
+TraitPlayed no style: scale.raised_seventh_in_minor | a style that marks it
+TraitPlayed no style: second_lines.chord_figure_traces_the_tune | a style that marks it
+TraitPlayed no style: second_lines.lead_follows_the_riff | a style that marks it
+TraitPlayed no style: second_lines.twin_lead_lines | a style that marks it
+TraitPlayed no style: snare.brushes | a style that marks it
+TraitPlayed no style: snare.half_time_backbeat | a style that marks it
+TraitPlayed no style: snare.no_backbeat_for_long_stretches | a style that marks it
+TraitPlayed no style: solos.fast_runs | a style that marks it
+TraitPlayed no style: solos.squeals_dives_and_slides | a style that marks it
+TraitPlayed no style: solos.vibrato_that_comes_in_on_long_notes | a style that marks it
+TraitPlayed no style: sound.bass_drum_with_a_click | a style that marks it
+TraitPlayed no style: sound.bed_of_quiet_noise | a style that marks it
+TraitPlayed no style: sound.chip_sound | a style that marks it
+TraitPlayed no style: sound.drum_machine_kit | a style that marks it
+TraitPlayed no style: sound.echo_as_part_of_the_rhythm | a style that marks it
+TraitPlayed no style: sound.filter_that_opens_on_each_note | a style that marks it
+TraitPlayed no style: sound.grit_on_the_drums | a style that marks it
+TraitPlayed no style: sound.long_tails | a style that marks it
+TraitPlayed no style: sound.low_tuned_guitars | a style that marks it
+TraitPlayed no style: sound.pulse_whose_width_changes_by_section | a style that marks it
+TraitPlayed no style: sound.pump | a style that marks it
+TraitPlayed no style: sound.riser | a style that marks it
+TraitPlayed no style: sound.sound_that_opens_over_many_bars | a style that marks it
+TraitPlayed no style: sound.synth_bass | a style that marks it
+TraitPlayed no style: sound.synthesizer_years | a style that marks it
+TraitPlayed no style: sound.wide_detuned_saw_sound | a style that marks it
+TraitPlayed no style: sound.worn_tape_tone | a style that marks it
+TraitPlayed no style: together.limit_on_how_many_parts_play | a style that marks it
+TraitPlayed no style: together.loops_of_unequal_length | a style that marks it
+TraitPlayed no style: together.muted_sixteenths | a style that marks it
+TraitPlayed no style: together.no_drums | a style that marks it
+TraitPlayed no style: together.power_groove | a style that marks it
+TraitPlayed no style: together.two_rhythm_guitars_left_and_right | a style that marks it
+TraitPlayed no style: tune.chanted_hook_on_the_beats | a style that marks it
+TraitPlayed no style: tune.eight_bar_tune_in_long_notes | a style that marks it
+TraitPlayed no style: tune.lead_tune_throughout | a style that marks it
+TraitPlayed no style: tune.no_tune_over_the_groove | a style that marks it
+TraitPlayed no style: tune.pushed_swung_note | a style that marks it
+TraitPlayed no style: tune.sequences_that_step_down | a style that marks it
+TraitPlayed no style: tune.theme_of_a_few_long_notes_stated_rarely | a style that marks it
+TraitPlayed no style: tune.tune_in_triplets_over_a_straight_band | a style that marks it
+TraitPlayed orchestral pop: bass.bass_doubled_an_octave_up | a writer that plays it
+TraitPlayed orchestral pop: bass.falling_bass | a writer that plays it
+TraitPlayed orchestral pop: bass.root_notes | a song that reaches its level
+TraitPlayed orchestral pop: chords.rich_chords_on_some_chords | a writer that plays it
+TraitPlayed orchestral pop: chords.writers_chords | a writer that plays it
+TraitPlayed orchestral pop: cymbals.few_crashes | a writer that plays it
+TraitPlayed orchestral pop: feel.straight_eighths | a writer that plays it
+TraitPlayed orchestral pop: fills.timpani_roll | a writer that plays it
+TraitPlayed orchestral pop: guitar.sustained_chords | a song that reaches its level
+TraitPlayed orchestral pop: horns.silent | a song that reaches its level
+TraitPlayed orchestral pop: horns.strings_in_long_high_lines | a writer that plays it
+TraitPlayed orchestral pop: keyboard.chord_parts_doubled_in_octaves | a writer that plays it
+TraitPlayed orchestral pop: kick.big_room_figure | a writer that plays it
+TraitPlayed orchestral pop: percussion.layers_of_percussion | a writer that plays it
+TraitPlayed orchestral pop: second_lines.echo_of_the_hook | a writer that plays it
+TraitPlayed orchestral pop: second_lines.harmony_line | a writer that plays it
+TraitPlayed orchestral pop: snare.cross_stick | a song that reaches its level
+TraitPlayed orchestral pop: sound.one_large_room | a writer that plays it
+TraitPlayed orchestral pop: together.tunes_octave_left_clear | a writer that plays it
+TraitPlayed orchestral pop: tune.quarter_note_triplets | a writer that plays it
+TraitPlayed punk: bass.melodic | a song that reaches its level
+TraitPlayed punk: bass.root_notes | a song that reaches its level
+TraitPlayed punk: cymbals.crash_where_a_section_lifts | a writer that plays it
+TraitPlayed punk: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed punk: feel.straight_eighths | a writer that plays it
+TraitPlayed punk: feel.tight_on_the_grid | a writer that plays it
+TraitPlayed punk: fills.few_fills | a writer that plays it
+TraitPlayed punk: guitar.sustained_chords | a song that reaches its level
+TraitPlayed punk: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed punk: kick.pushed | a song that reaches its level
+TraitPlayed punk: second_lines.tune_in_octaves | a writer that plays it
+TraitPlayed punk: snare.backbeats | a song that reaches its level
+TraitPlayed punk: sound.driven_guitars | a writer that plays it
+TraitPlayed punk: tune.long_notes_over_a_fast_band | a writer that plays it
+TraitPlayed rock and roll: bass.locked_to_kick | a song that reaches its level
+TraitPlayed rock and roll: bass.root_and_fifth | a song that reaches its level
+TraitPlayed rock and roll: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed rock and roll: feel.shuffle | a writer that plays it
+TraitPlayed rock and roll: guitar.sustained_chords | a song that reaches its level
+TraitPlayed rock and roll: keyboard.sustained_chords | a song that reaches its level
+TraitPlayed rock and roll: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed rock and roll: kick.feathered | a song that reaches its level
+TraitPlayed rock and roll: percussion.pedal_hi_hat | a song that reaches its level
+TraitPlayed rock and roll: scale.blue_notes | a writer that plays it
+TraitPlayed rock and roll: second_lines.lead_answers | a writer that plays it
+TraitPlayed rock and roll: second_lines.rising | a song that reaches its level
+TraitPlayed rock and roll: second_lines.silent | a song that reaches its level
+TraitPlayed rock and roll: solos.one_lick_repeated | a writer that plays it
+TraitPlayed rock and roll: solos.two_note_licks | a writer that plays it
+TraitPlayed rock and roll: tune.twelve_bar_call | a writer that plays it
+TraitPlayed rock ballad: bass.ballad | a song that reaches its level
+TraitPlayed rock ballad: bass.driving_eighths | a song that reaches its level
+TraitPlayed rock ballad: bass.falling_bass | a writer that plays it
+TraitPlayed rock ballad: bass.lead_in_notes | a writer that plays it
+TraitPlayed rock ballad: feel.straight_eighths | a writer that plays it
+TraitPlayed rock ballad: horns.silent | a song that reaches its level
+TraitPlayed rock ballad: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed rock ballad: solos.bent_notes | a writer that plays it
+TraitPlayed rock ballad: solos.solo_of_few_long_notes | a writer that plays it
+TraitPlayed rock ballad: solos.solo_that_sings | a writer that plays it
+TraitPlayed rock ballad: sound.clean_guitar | a writer that plays it
+TraitPlayed rock ballad: sound.echo_on_the_lead | a writer that plays it
+TraitPlayed rock ballad: together.tunes_octave_left_clear | a writer that plays it
+TraitPlayed rock ballad: tune.four_bar_lines_with_a_long_note | a writer that plays it
+TraitPlayed sixties pop: bass.lead_in_notes | a writer that plays it
+TraitPlayed sixties pop: bass.melodic | a song that reaches its level
+TraitPlayed sixties pop: bass.root_notes | a song that reaches its level
+TraitPlayed sixties pop: chords.rich_chords_on_some_chords | a writer that plays it
+TraitPlayed sixties pop: chords.writers_chords | a writer that plays it
+TraitPlayed sixties pop: cymbals.few_crashes | a writer that plays it
+TraitPlayed sixties pop: feel.bounce | a writer that plays it
+TraitPlayed sixties pop: feel.straight_eighths | a writer that plays it
+TraitPlayed sixties pop: fills.few_fills | a writer that plays it
+TraitPlayed sixties pop: guitar.arpeggios | a song that reaches its level
+TraitPlayed sixties pop: guitar.sustained_chords | a song that reaches its level
+TraitPlayed sixties pop: horns.high_sustained_chords | a song that reaches its level
+TraitPlayed sixties pop: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed sixties pop: percussion.handclaps | a song that reaches its level
+TraitPlayed sixties pop: second_lines.falling | a song that reaches its level
+TraitPlayed sixties pop: second_lines.harmony_line | a writer that plays it
+TraitPlayed sixties pop: second_lines.stacked_harmony | a writer that plays it
+TraitPlayed sixties pop: snare.cross_stick | a song that reaches its level
+TraitPlayed sixties pop: solos.tune_decorated | a writer that plays it
+TraitPlayed sixties pop: sound.clean_guitar | a writer that plays it
+TraitPlayed sixties pop: tune.long_notes_off_the_chord | a writer that plays it
+TraitPlayed sixties soul: bass.locked_to_kick | a song that reaches its level
+TraitPlayed sixties soul: bass.two_bar_bass_figure | a writer that plays it
+TraitPlayed sixties soul: feel.straight_eighths | a writer that plays it
+TraitPlayed sixties soul: guitar.strummed_chords | a song that reaches its level
+TraitPlayed sixties soul: guitar.sustained_chords | a song that reaches its level
+TraitPlayed sixties soul: horns.horns_in_unison_lines | a writer that plays it
+TraitPlayed sixties soul: horns.silent | a song that reaches its level
+TraitPlayed sixties soul: keyboard.answering_chords | a writer that plays it
+TraitPlayed sixties soul: keyboard.sustained_chords | a song that reaches its level
+TraitPlayed sixties soul: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed sixties soul: percussion.handclaps | a song that reaches its level
+TraitPlayed sixties soul: second_lines.guitar_and_organ_together | a writer that plays it
+TraitPlayed sixties soul: second_lines.horns_answer | a writer that plays it
+TraitPlayed sixties soul: second_lines.lead_answers | a writer that plays it
+TraitPlayed sixties soul: second_lines.sliding_sixths | a writer that plays it
+TraitPlayed sixties soul: snare.ghost_notes | a writer that plays it
+TraitPlayed sixties soul: sound.clean_guitar | a writer that plays it
+TraitPlayed sixties soul: sound.organ_through_a_turning_speaker | a writer that plays it
+TraitPlayed sixties soul: together.parts_in_each_others_gaps | a writer that plays it
+TraitPlayed sixties soul: tune.pushed_hook | a writer that plays it
+TraitPlayed sixties soul: tune.title_and_answer | a writer that plays it
+TraitPlayed slow blues: bass.lead_in_notes | a writer that plays it
+TraitPlayed slow blues: bass.root_notes | a song that reaches its level
+TraitPlayed slow blues: bass.twelve_eight_bass | a writer that plays it
+TraitPlayed slow blues: chords.ninth_chords | a writer that plays it
+TraitPlayed slow blues: chords.seventh_chords | a writer that plays it
+TraitPlayed slow blues: cymbals.eighth_note_hi_hat | a song that reaches its level
+TraitPlayed slow blues: cymbals.swing_ride | a song that reaches its level
+TraitPlayed slow blues: drum_feel.snare_behind_the_beat | a song that reaches its level
+TraitPlayed slow blues: feel.twelve_eight | a writer that plays it
+TraitPlayed slow blues: fills.fills_in_triplets | a writer that plays it
+TraitPlayed slow blues: keyboard.sustained_chords | a song that reaches its level
+TraitPlayed slow blues: keyboard.twelve_triplet_chords | a writer that plays it
+TraitPlayed slow blues: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed slow blues: scale.blue_notes | a writer that plays it
+TraitPlayed slow blues: scale.crushed_third | a writer that plays it
+TraitPlayed slow blues: second_lines.falling | a song that reaches its level
+TraitPlayed slow blues: second_lines.lead_answers | a writer that plays it
+TraitPlayed slow blues: second_lines.rising | a song that reaches its level
+TraitPlayed slow blues: second_lines.silent | a song that reaches its level
+TraitPlayed slow blues: snare.ghost_notes | a writer that plays it
+TraitPlayed slow blues: solos.bent_notes | a writer that plays it
+TraitPlayed slow blues: solos.phrase_and_space | a writer that plays it
+TraitPlayed slow blues: solos.solo_of_few_long_notes | a writer that plays it
+TraitPlayed slow blues: tune.short_phrases_with_room | a writer that plays it
+TraitPlayed slow blues: tune.triplet_tune_with_turns | a writer that plays it
+TraitPlayed slow blues: tune.twelve_bar_call | a writer that plays it
+TraitPlayed soul ballad: bass.lead_in_notes | a writer that plays it
+TraitPlayed soul ballad: bass.twelve_eight_bass | a writer that plays it
+TraitPlayed soul ballad: chords.church_color | a writer that plays it
+TraitPlayed soul ballad: chords.rich_chords_on_some_chords | a writer that plays it
+TraitPlayed soul ballad: feel.twelve_eight | a writer that plays it
+TraitPlayed soul ballad: fills.fills_in_triplets | a writer that plays it
+TraitPlayed soul ballad: guitar.strummed_chords | a song that reaches its level
+TraitPlayed soul ballad: horns.horns_that_swell | a writer that plays it
+TraitPlayed soul ballad: horns.silent | a song that reaches its level
+TraitPlayed soul ballad: keyboard.gospel_piano | a writer that plays it
+TraitPlayed soul ballad: keyboard.twelve_triplet_chords | a writer that plays it
+TraitPlayed soul ballad: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed soul ballad: second_lines.rising | a song that reaches its level
+TraitPlayed soul ballad: tune.four_bar_lines_with_a_long_note | a writer that plays it
+TraitPlayed soul ballad: tune.pushed_hook | a writer that plays it
+TraitPlayed soul ballad: tune.triplet_tune_with_turns | a writer that plays it

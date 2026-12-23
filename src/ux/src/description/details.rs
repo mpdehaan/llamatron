@@ -11,6 +11,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::operation::Target;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::artwork::PageArtwork;
 use llamatron_model::pages::page::{Page, PageGroup};
@@ -102,7 +103,7 @@ impl UiDetailsDescription {
         for group in &self.groups {
             places.extend(group.list.as_ref().map(UiListDescription::places).unwrap_or_default());
             let fields = group.columns.iter().flat_map(|column| &column.fields);
-            places.extend(fields.filter_map(field_place));
+            places.extend(fields.flat_map(UiFieldDescription::on_line).filter_map(field_place));
         }
         places.extend(self.table.iter().flat_map(UiFieldTable::cells).filter_map(field_place));
         places.extend(
@@ -127,12 +128,15 @@ impl UiDetailsDescription {
         Some(span.first_step as usize..span.last_step as usize)
     }
 
-    /// Every field of the chosen tab, group by group and column by column, then the table's, row by row.
+    /// Every field of the chosen tab, group by group, column by column and line by line, then the table's, row by row.
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.column_fields().chain(self.table.iter().flat_map(UiFieldTable::cells))
+    }
+
+    /// Every field of the chosen tab's columns, group by group, column by column and line by line.
+    pub fn column_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
-        columns
-            .flat_map(|column| &column.fields)
-            .chain(self.table.iter().flat_map(UiFieldTable::cells))
+        columns.flat_map(|column| &column.fields).flat_map(UiFieldDescription::on_line)
     }
 
     /// The tab's list, standing first in its column group, such as a clip's patterns; none on a tab of no list.
@@ -152,19 +156,56 @@ impl UiDetailsDescription {
 }
 
 impl UiColumnDescription {
-    /// The line of the column a row of its fields stands on: past the blank lines above, and past the heading where the
-    /// row stands under it.
+    /// The line of the column a row of its fields stands on: past the blank lines above, past the heading where the row
+    /// stands under it, past the fields before it, each with the line under it where it has one, and past the blank
+    /// lines above the field.
     pub fn line_of(&self, row: usize) -> u32 {
+        let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
+        let above = self.fields.get(row).map_or(0, |field| field.blank_lines_above);
         let row = u32::try_from(row).unwrap_or(u32::MAX);
         let is_under_heading = self.heading.is_some() && row >= self.fields_above_heading;
-        self.blank_lines_above + row + u32::from(is_under_heading)
+        self.blank_lines_above + before + u32::from(is_under_heading) + above
     }
 
-    /// The lines the column takes: its blank lines above, its heading and its fields.
+    /// The lines under its fields that are longer than its values, which run on over the columns after it.
+    pub fn lines_running_on(&self) -> Vec<u32> {
+        let is_long = |field: &UiFieldDescription| {
+            let cells = field.remark.as_deref().map_or(0, |remark| remark.chars().count());
+            u32::try_from(cells).unwrap_or(u32::MAX) > self.measure.value_cells
+        };
+        let rows = self.fields.iter().enumerate().filter(|(_, field)| is_long(field));
+        rows.map(|(row, _)| self.line_of(row) + 1).collect()
+    }
+
+    /// Leave some lines of the column blank, the first of them first.
+    pub fn leave_blank(&mut self, lines: &[u32]) {
+        for line in lines {
+            self.lower_under(*line);
+        }
+    }
+
+    /// Lower the field that stands on a line of the column, or runs on to it, under that line.
+    fn lower_under(&mut self, line: u32) {
+        let is_on_line = |row: &usize| {
+            let first = self.line_of(*row);
+            (first..=first + u32::from(self.fields[*row].remark.is_some())).contains(&line)
+        };
+        if let Some(row) = (0..self.fields.len()).find(is_on_line) {
+            let lowered = line + 1 - self.line_of(row);
+            self.fields[row].blank_lines_above += lowered;
+        }
+    }
+
+    /// The lines the column takes: its blank lines above, its heading and its fields, each with the line under it.
     pub fn lines(&self) -> u32 {
-        let fields = u32::try_from(self.fields.len()).unwrap_or(u32::MAX);
+        let fields: u32 = self.fields.iter().map(UiFieldDescription::lines).sum();
         self.blank_lines_above + u32::from(self.heading.is_some()) + fields
     }
+}
+
+/// Whether no blank line stands above a field, which its text then leaves out.
+fn is_none_above(lines: &u32) -> bool {
+    *lines == 0
 }
 
 /// The group of an object's page, as the model declares it, whose color is
@@ -262,13 +303,25 @@ pub struct UiColumnDescription {
     pub frame: UiColumnFrame,
 }
 
-/// A column's widths in character cells: its longest label, and its widest possible value with its source; in a
-/// header, the widest label and whole field shown now of its fields that are not their line's last.
+/// A column's widths in character cells: its longest label, and its widest possible value with its source, and with the
+/// marks after it where the column has lines of two fields, whose marks stand inside their values; in a header, the widest label and whole field shown now of its fields that are not their line's last.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnMeasure {
     pub label_cells: u32,
     pub value_cells: u32,
+    /// The widths of its lines of two fields, where it has such lines.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pair: Option<UiPairMeasure>,
+}
+
+/// The widths in character cells of the two values of a line of two fields, each with no source.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiPairMeasure {
+    pub first_cells: u32,
+    pub second_cells: u32,
 }
 
 /// One field: its label, its value as text, how it is changed, where a value from above comes from, whether it is
@@ -286,11 +339,40 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub remark: Option<String>,
+    /// The blank lines above the field, which a line under a field of a column before it runs over.
+    #[serde(default, skip_serializing_if = "is_none_above")]
+    #[ts(as = "Option<u32>", optional)]
+    pub blank_lines_above: u32,
+    /// The second place of a line of two fields; its source is the line's, the first field's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub second: Option<UiSecondPlace>,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
 
+/// The second place of a line of two fields: its field, None where the first field's value leaves nothing to choose
+/// there; and the cells of the widest value of the first, which its column measures.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiSecondPlace {
+    pub field: Option<Box<UiFieldDescription>>,
+    #[serde(skip)]
+    pub first_cells: u32,
+}
+
 impl UiFieldDescription {
+    /// The field and the second of its line, where one stands there.
+    pub fn on_line(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        let second = self.second.as_ref().and_then(|place| place.field.as_deref());
+        std::iter::once(self).chain(second)
+    }
+
+    /// The lines the field takes: the blank ones above it, its own and the one under it, where it has one.
+    pub fn lines(&self) -> u32 {
+        self.blank_lines_above + 1 + u32::from(self.remark.is_some())
+    }
+
     /// A field that only shows its text, changing nothing, by its identity.
     pub fn fixed(
         target: UiTargetId,
@@ -318,6 +400,8 @@ impl UiFieldDescription {
             source_text: None,
             is_locked: false,
             remark: None,
+            blank_lines_above: 0,
+            second: None,
             subject: Some(subject),
         }
     }
@@ -357,30 +441,34 @@ pub enum UiFieldControl {
     Prompted,
     /// ENTER opens a page of the field's own.
     OwnEditor,
+    /// The heading More, by its label, which ENTER and Space open and close: the column's fields after it stand under it.
+    Heading,
     MultiPicker,
     Fixed,
     /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.
     TextArea(TextArea),
 }
 
-/// What a field of a page drawn from the open set is, by its identity, and, for a field of a setting or of one name's
-/// switch of a row of names, the rows it reads and changes the setting through.
+/// What a field of a page drawn from the open set is, by its identity, for a field of a setting or of one name's
+/// switch of a row of names the rows it reads and changes the setting through, and for the name of a tab's item what an
+/// operation on the item is asked of.
 #[derive(Clone, Debug)]
 pub struct UiFieldSubject {
     pub id: FieldId,
     pub rows: Option<SharedRows>,
+    pub target: Option<Target>,
 }
 
 impl UiFieldSubject {
     /// A field of a setting of rows.
     pub fn setting(rows: &SharedRows, setting: SettingId) -> UiFieldSubject {
         let id = FieldId::Setting { rows: rows.address(), setting };
-        UiFieldSubject { id, rows: Some(rows.clone()) }
+        UiFieldSubject { rows: Some(rows.clone()), ..UiFieldSubject::of(id) }
     }
 
     /// A field changing nothing through rows, by its identity.
     pub fn of(id: FieldId) -> UiFieldSubject {
-        UiFieldSubject { id, rows: None }
+        UiFieldSubject { id, rows: None, target: None }
     }
 
     /// The rows it reads and the setting it changes, where it changes one.
@@ -433,11 +521,13 @@ impl UiFieldTable {
     }
 }
 
-/// The box a column stands in: none; one of its own, as an effect block's or a Modulators slot's; or the box of the
+/// The box a column stands in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
+/// item's, is never shown without it; one of its own, as an effect block's or a Modulators slot's; or the box of the
 /// column before it, as one more column of the same effect.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiColumnFrame {
     Unboxed,
+    Items,
     Boxed,
     Joined,
 }

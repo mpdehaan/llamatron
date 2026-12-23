@@ -60,7 +60,7 @@ struct UiShownVoice {
 
 /// The kit's voices' names as the page shows them, in the kit's order.
 fn voices(reader: &UiDescriptionReader) -> Vec<UiShownVoice> {
-    let is_voice = |field: &&UiFieldDescription| matches!(field.id(), Some(FieldId::KitVoice(_)));
+    let is_voice = |field: &&UiFieldDescription| matches!(field.id(), Some(FieldId::Item(_)));
     let shown = |field: &UiFieldDescription| UiShownVoice {
         name: field.label.clone(),
         mark: field.value_text.clone(),

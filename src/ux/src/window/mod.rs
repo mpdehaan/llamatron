@@ -743,8 +743,8 @@ impl UiWindow {
         page.first_place().or_else(|| page.cursor_place()).or_else(|| sections.next())
     }
 
-    /// Open or close the heading the cursor is on where the keys are: a section of the page shown, or a group of the
-    /// sidebar's list; false where it is on none.
+    /// Open or close the heading the cursor is on where the keys are: a section or a heading More of the page shown, or a
+    /// group of the sidebar's list; false where it is on none.
     pub(crate) fn open_or_close_section(&mut self) -> bool {
         match self.heading_under_cursor() {
             Some(Focus::Section(section)) => pattern::open_or_close_section(
@@ -756,19 +756,26 @@ impl UiWindow {
                 self.session.navigation.sidebar_mut().open_or_close(group);
                 true
             }
+            Some(Focus::Field(FieldId::More(heading))) => {
+                self.session.navigation.trail_mut().top_mut().open_or_close_more(heading);
+                true
+            }
             _ => false,
         }
     }
 
-    /// The heading that opens and closes under the cursor where the keys are: a section's of the page shown, or a
-    /// group's of the sidebar's list; none on anything else.
+    /// The heading that opens and closes under the cursor where the keys are: a section's or a heading More of the page
+    /// shown, or a group's of the sidebar's list; none on anything else.
     pub(crate) fn heading_under_cursor(&self) -> Option<Focus> {
         let place = match self.key_scope() {
             KeyScope::Page => self.page_cursor_place(),
             KeyScope::SidebarList => self.sidebar_cursor_place(),
             KeyScope::Dialog | KeyScope::CarriedRow | KeyScope::AboveList | KeyScope::Bar => None,
         };
-        place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
+        let is_heading = |place: &Focus| {
+            matches!(place, Focus::Section(_) | Focus::Group(_) | Focus::Field(FieldId::More(_)))
+        };
+        place.filter(is_heading)
     }
 
     /// Give the keys to the sidebar's region above or below the one they are in, where there is one.

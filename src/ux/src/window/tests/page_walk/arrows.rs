@@ -1,16 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The arrows from every field of a tab: Up and Down the next field of its own column where there is one; Left and
-//! Right the nearest field on its own line that way, where a column that way has one there (an effect's choice standing
+//! The arrows from every field of a tab: Up and Down a field of the next line of its own column where there is one,
+//! from a line's one field the first of a line of two; Left and Right the other field of its own line that way, else
+//! the nearest field on the same line of another column, where a column that way has one there (an effect's choice standing
 //! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, a row
 //! of the band's list left of its first column where it has one, as a clip's patterns, or the field itself past the
-//! band's first or last column. No place stands for two targets.
+//! band's first or last column; into the names of a tab's items, always the item shown. No place stands for two targets.
 
 use std::collections::VecDeque;
 
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 
 use super::UiPageWalk;
@@ -37,7 +38,8 @@ fn groups(walk: &UiPageWalk) -> Vec<UiColumnGroupDescription> {
 /// Every arrow from every field of the groups shown.
 fn moves(groups: &[UiColumnGroupDescription]) -> Vec<UiArrowMove> {
     let columns = groups.iter().flat_map(|group| &group.columns);
-    let fields = columns.flat_map(|column| &column.fields).filter_map(field_place);
+    let fields = columns.flat_map(|column| &column.fields).flat_map(UiFieldDescription::on_line);
+    let fields = fields.filter_map(field_place);
     fields.flat_map(|from| ARROWS.map(|key| (from.clone(), key))).collect()
 }
 
@@ -49,7 +51,25 @@ fn field_place(field: &UiFieldDescription) -> Option<Focus> {
 /// The places an arrow from a field may land on, as the groups shown place the field; none where they show no such
 /// field.
 fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> Vec<Focus> {
-    groups.iter().find_map(|group| group_landings(group, from, *key)).unwrap_or_default()
+    let landings =
+        groups.iter().find_map(|group| group_landings(group, from, *key)).unwrap_or_default();
+    let is_entering = !is_item(from) && landings.iter().any(is_item);
+    match item_shown(groups).filter(|_| is_entering) {
+        Some(shown) => vec![shown],
+        None => landings,
+    }
+}
+
+/// Whether a place is the name of one of a tab's items.
+fn is_item(place: &Focus) -> bool {
+    matches!(place, Focus::Field(FieldId::Item(_)))
+}
+
+/// The name of the tab's item shown, the one marked; none on a tab that lists no items.
+fn item_shown(groups: &[UiColumnGroupDescription]) -> Option<Focus> {
+    let fields = groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields);
+    let mut names = fields.filter(|field| !field.value_text.is_empty()).filter_map(field_place);
+    names.find(is_item)
 }
 
 /// The places an arrow from a field of a group may land on; none where the group does not hold the field.
@@ -58,10 +78,12 @@ fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> O
     let place =
         |column: &UiColumnDescription, row: usize| column.fields.get(row).and_then(field_place);
     let (at, row) = columns.iter().enumerate().find_map(|(at, column)| {
-        let row =
-            (0..column.fields.len()).find(|row| place(column, *row).as_ref() == Some(from))?;
+        let row = (0..column.fields.len()).find(|row| line_places(column, *row).contains(from))?;
         Some((at, row))
     })?;
+    if let Some(landing) = other_on_line(&columns[at], row, (from, key)) {
+        return Some(vec![landing]);
+    }
     let column = &columns[at];
     let line = column.line_of(row);
     let on_line = |each: &UiColumnDescription| {
@@ -86,9 +108,44 @@ fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> O
         Key::Right => {
             columns[at + 1..].iter().find_map(on_line).unwrap_or_else(|| beside(Some(at + 1)))
         }
-        Key::Down => place(column, row + 1).into_iter().collect(),
-        _ => row.checked_sub(1).and_then(|above| place(column, above)).into_iter().collect(),
+        Key::Down => next_line_landings(column, row, Some(row + 1), from),
+        _ => next_line_landings(column, row, row.checked_sub(1), from),
     })
+}
+
+/// The places of a line of a column, one or two; none past its last.
+fn line_places(column: &UiColumnDescription, row: usize) -> Vec<Focus> {
+    let fields = column.fields.get(row).into_iter().flat_map(UiFieldDescription::on_line);
+    fields.filter_map(field_place).collect()
+}
+
+/// The other field of a line that Left or Right reaches; none where the line has none that way.
+fn other_on_line(
+    column: &UiColumnDescription,
+    row: usize,
+    (from, key): (&Focus, Key),
+) -> Option<Focus> {
+    let places = line_places(column, row);
+    let at = places.iter().position(|place| place == from)?;
+    let to = match key {
+        Key::Left => at.checked_sub(1)?,
+        Key::Right => at + 1,
+        _ => return None,
+    };
+    places.get(to).cloned()
+}
+
+/// The field of the line above or below an arrow reaches: the one at the same place in its line, else the line's first;
+/// none where the column has no such line.
+fn next_line_landings(
+    column: &UiColumnDescription,
+    row: usize,
+    to: Option<usize>,
+    from: &Focus,
+) -> Vec<Focus> {
+    let at = line_places(column, row).iter().position(|place| place == from).unwrap_or(0);
+    let places = to.map(|to| line_places(column, to)).unwrap_or_default();
+    places.get(at).or_else(|| places.first()).cloned().into_iter().collect()
 }
 
 /// Every arrow from every field of the tab, each made once, read from the page as it shows when made, since the cursor

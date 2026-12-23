@@ -7,7 +7,6 @@
 use llamatron_core::editing::block::TabBlock;
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_core::editing::edited::{VisibleColumn, VisibleRow};
-use llamatron_core::editing::listing::NamedObject;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -34,27 +33,38 @@ use crate::addresses::sound_addresses::{
     kit_of, plays_a_kit, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
 use crate::addresses::InstrumentRef;
+use crate::commands::operation::Target;
 use crate::commands::pending_object::SharedPending;
 use crate::constants::tabs::{INSTRUMENT_SETTINGS, VOICE};
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::instrument::pending_preset::PendingPreset;
+use crate::objects::instrument::preset_choice::PresetChoice;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::{Instrument, SOUND_ENGINE};
 use crate::objects::setlist::shown::named_in;
-use crate::pages::instrument_choices::InstrumentChoices;
 use crate::pages::matrix_table::matrix_table;
-use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab};
+use crate::pages::page_tab::{
+    PageBlock, PageColumn, PageRow, PageTab, TabItem, TabItemId, TabItems,
+};
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
 
-/// An instrument's tabs by its key, as its page's choices stand: its settings; a built-in synth's presets and parts, a
+/// The number of a kit's first voice, as voices are numbered from 1.
+pub const FIRST_VOICE: usize = 1;
+
+/// A kit's voice, by its number, among the items of the Oscillators tab.
+pub fn kit_voice_item(number: usize) -> TabItemId {
+    TabItemId { tab: part_tabs::OSCILLATORS, key: number.to_string() }
+}
+
+/// An instrument's tabs by its key, a preset chosen on its Presets tab: its settings; a built-in synth's presets and parts, a
 /// kit's with no envelopes; a General MIDI player's voice and effects, as it plays its sounds itself. None where the set
 /// holds no such instrument.
 pub(crate) fn instrument_tabs(
     scope: ReadScope<'_>,
     instrument: &str,
-    choices: &InstrumentChoices,
+    preset: &PresetChoice,
 ) -> Option<Vec<PageTab>> {
     let sound_ref = SoundRef::of(scope, instrument)?;
     let owner = sound_ref.owner();
@@ -66,9 +76,9 @@ pub(crate) fn instrument_tabs(
     match engine {
         SoundEngine::Synth => {
             let track = scope.setlist().instrument_context(instrument)?.track;
-            let presets = PendingPreset::new(track, choices.preset.clone());
+            let presets = PendingPreset::new(track, preset.clone());
             tabs.extend(SharedPending::new(presets).page_tabs(scope));
-            tabs.push(shown.oscillators_tab(choices.kit_voice));
+            tabs.push(shown.oscillators_tab());
             if !plays_a_kit(&shown.sound) {
                 tabs.push(shown.envelopes_tab());
             }
@@ -127,35 +137,31 @@ impl SoundTabs<'_> {
 
     /// The Oscillators tab: the type, Voices and Glide, or Pitch glide, over the oscillators' settings, or, for a kit,
     /// its voices.
-    fn oscillators_tab(&self, kit_voice: usize) -> PageTab {
+    fn oscillators_tab(&self) -> PageTab {
         let mut top = self.type_rows(OSCILLATORS);
         let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE.id().again(), GLIDE_SHAPE.id()];
         top.extend(self.sound_rows(&voice));
-        let mut columns = self.kit_columns(kit_voice);
-        columns.extend(self.part_columns(VoicePlace::Part(OSCILLATORS)));
-        PageTab { top, columns, ..PageTab::new(part_tabs::OSCILLATORS) }
+        let columns = self.part_columns(VoicePlace::Part(OSCILLATORS));
+        PageTab { top, items: self.kit_voices(), columns, ..PageTab::new(part_tabs::OSCILLATORS) }
     }
 
-    /// The columns of a kit: its voices' names, the one of a number from 1 chosen, else the nearest the kit has, then the
-    /// chosen voice's settings, the first of their columns under the voice's name; none for any other sound.
-    fn kit_columns(&self, kit_voice: usize) -> Vec<PageColumn> {
-        if !plays_a_kit(&self.sound) {
-            return Vec::new();
+    /// The voices of a kit, each with its settings, the first of their columns under the voice's name; none for any other
+    /// sound.
+    fn kit_voices(&self) -> Option<TabItems> {
+        let voices = plays_a_kit(&self.sound).then(|| kit_of(&self.sound).voices())?;
+        let names = voices.items.into_iter().map(|voice| voice.name);
+        let items = (FIRST_VOICE..).zip(names).map(|(number, name)| self.kit_voice(number, name));
+        Some(TabItems { heading: voices.heading.map(str::to_string), items: items.collect() })
+    }
+
+    /// A kit's voice of a number and a name, which its rename is asked of.
+    fn kit_voice(&self, number: usize, name: String) -> TabItem {
+        let mut columns = self.part_columns(VoicePlace::KitVoice { number });
+        if let Some(first) = columns.first_mut() {
+            first.heading.get_or_insert_with(|| name.to_uppercase());
         }
-        let voices = kit_of(&self.sound).voices();
-        let chosen = kit_voice.max(1).min(voices.items.len());
-        let name = |(at, voice): (usize, &NamedObject<_>)| {
-            let (number, name) = (at + 1, voice.name.clone());
-            PageRow::Voice { number, name, is_chosen: number == chosen }
-        };
-        let names = voices.items.iter().enumerate().map(name).collect();
-        let mut columns = vec![PageColumn::new(voices.heading.map(str::to_string), names)];
-        let mut settings = self.part_columns(VoicePlace::KitVoice { number: chosen });
-        if let (Some(first), Some(voice)) = (settings.first_mut(), voices.item(chosen)) {
-            first.heading.get_or_insert_with(|| voice.name.to_uppercase());
-        }
-        columns.extend(settings);
-        columns
+        let target = Some(Target::Voice { owner: self.owner.clone(), number });
+        TabItem { id: kit_voice_item(number), name, target, columns }
     }
 
     /// The Envelopes tab: a column for each of Env 1 to Env 3, its type, its type's settings, and where it is wired.

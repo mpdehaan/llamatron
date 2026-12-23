@@ -45,6 +45,7 @@ use crate::objects::instrument::SOUND;
 use crate::objects::setlist::shown::named_in;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
+use crate::pages::sound_tabs::kit_voice_item;
 
 /// A part's setting labeled by its part.
 pub fn part_label(part: &str, setting: &str) -> String {
@@ -235,7 +236,7 @@ fn rename_voice(
         Some(Ok(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())))
     });
     renamed?;
-    Ok(Outcome::at(FocusAfter::Voice(*number)))
+    Ok(Outcome::at(FocusAfter::TabItem(kit_voice_item(*number))))
 }
 
 /// An instrument's built-in sound, by the instrument's key, on a kind of track: the sound's own settings, such as each

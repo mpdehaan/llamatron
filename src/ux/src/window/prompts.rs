@@ -112,7 +112,7 @@ impl UiWindow {
                 return;
             }
             FocusAfter::PageRow(row) => Focus::Row(row),
-            FocusAfter::Voice(number) => Focus::Field(FieldId::KitVoice(number)),
+            FocusAfter::TabItem(item) => Focus::Field(FieldId::Item(item)),
         };
         if self.page_targets().target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);

@@ -197,8 +197,8 @@ impl PromptState {
     }
 }
 
-/// Some choices as a dialog's rows, each by its name with the text beside it and the heading over it where it has them,
-/// choosing it giving its place.
+/// Some choices as a dialog's rows, each by its name with the text beside it, the heading over it and the text under the
+/// list where it has them, choosing it giving its place.
 fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
     let row = |(at, choice): (usize, &PickerChoice)| {
         ChoiceRow::new(
@@ -206,6 +206,8 @@ fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
             Answer::Number(i64::try_from(at).unwrap_or_default()),
         )
         .under(choice.heading)
+        .with_footnote(choice.footnote.clone())
+        .taken_where(choice.is_available)
     };
     choices.choices.iter().enumerate().map(row).collect()
 }
@@ -326,7 +328,9 @@ impl SetSession {
         rows: Option<SharedRows>,
         choices: &FieldPicker,
     ) {
-        let dialog = Dialog::choice("", choice_rows(choices)).with_current(choices.current);
+        let dialog = Dialog::choice("", choice_rows(choices))
+            .with_list_title(choices.title.as_deref())
+            .with_current(choices.current);
         self.ask(Asking::Dropdown(dropdown, rows), dialog, None);
     }
 
@@ -338,7 +342,7 @@ impl SetSession {
         let names = songs.into_iter().chain([MSG_WINDOW_ADD_ROW.to_string()]);
         let choices = names.map(PickerChoice::from_name).collect();
         let current = current.unwrap_or_default();
-        let choices = FieldPicker { choices, current, keys: Vec::new() };
+        let choices = FieldPicker { title: None, choices, current, keys: Vec::new() };
         self.ask_in_dropdown(Dropdown::Songs, None, &choices);
     }
 

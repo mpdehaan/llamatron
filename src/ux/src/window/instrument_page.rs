@@ -4,49 +4,32 @@
 //! What a track's Instrument page changes beyond its settings: a kit's voice renamed, and Reset part putting back the
 //! part of the sound under the cursor as its type starts, after asking.
 
-use llamatron_model::addresses::sound_addresses::{SoundOwner, RENAME_VOICE};
+use llamatron_model::addresses::sound_addresses::RENAME_VOICE;
 use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::focus::FieldId;
-use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The instrument of the track whose page is shown, by its key; none on any other page.
-    fn shown_instrument(&self) -> Option<String> {
-        let &PageAddress::Track { track, half: TrackHalf::Instrument } = self.page_address() else {
-            return None;
-        };
-        let song = self.session.document.current_song_name();
-        Some(InstrumentOwner { song, track }.key())
-    }
-
-    /// Rename a voice of the kit of the track whose page is shown, by its number from 1, as typed, or give it back its
-    /// slot's name where nothing is typed; the cursor on its name follows it.
-    pub(crate) fn rename_voice(&mut self, number: usize, typed: &str) {
-        if let Some(key) = self.shown_instrument() {
-            let request = Request {
-                target: Target::Voice { owner: SoundOwner::Instrument(key), number },
-                answers: vec![Answer::Text(typed.to_string())],
-            };
-            self.run_operation(&RENAME_VOICE, request);
-        }
+    /// Rename a voice of a kit as typed, or give it back its slot's name where nothing is typed; the cursor stays on its
+    /// name.
+    pub(crate) fn rename_voice(&mut self, voice: Target, typed: &str) {
+        let answers = vec![Answer::Text(typed.to_string())];
+        self.run_operation(&RENAME_VOICE, Request { target: voice, answers });
     }
 
     /// What Reset part puts back from the field under the cursor: the part of the sound it belongs to, a kit's voice
     /// from its name; none on a field of no part, such as the instrument's own settings.
     pub(crate) fn reset_under_cursor(&self) -> Option<SoundReset> {
         let (id, field) = self.field_under_cursor()?;
-        let reset = match (id, field.subject?.row()) {
-            (FieldId::Setting { .. }, Some((rows, setting))) => rows.sound_reset(setting)?,
-            (FieldId::KitVoice(number), _) => SoundReset {
-                owner: SoundOwner::Instrument(self.shown_instrument()?),
-                target: ResetTarget::Voice(number),
-            },
+        let subject = field.subject?;
+        let reset = match (id, subject.row(), subject.target.clone()) {
+            (FieldId::Setting { .. }, Some((rows, setting)), _) => rows.sound_reset(setting)?,
+            (FieldId::Item(_), _, Some(Target::Voice { owner, number })) => {
+                SoundReset { owner, target: ResetTarget::Voice(number) }
+            }
             _ => return None,
         };
         reset.offered(self.session.document.scope())

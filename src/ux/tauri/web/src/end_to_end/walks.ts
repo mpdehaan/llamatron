@@ -7,9 +7,9 @@ import { lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { roleClass } from '../widgets/Drawing';
-import { COLUMN_ROW } from '../widgets/scrolling';
+import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
-import { cursorValueReads, isInside, shownGlass, textsUnderChevrons } from './layoutRules';
+import { FIELD_PLACE, cursorValueReads, isInside, shownGlass, textsUnderChevrons } from './layoutRules';
 import { COLUMN_NAME, EDGE_GRAIN, pageText, painted, subwindow, words } from './reading';
 
 /** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is
@@ -82,6 +82,11 @@ function drawingCursor(): string {
   return `@${before.toString().length}:${drawing.textContent}`;
 }
 
+/** The line the glass's cursor stands on, where it is on a field. */
+function cursorLine(): Element | null {
+  return shownGlass()?.querySelector(`.${CURSOR}`)?.closest(`.${FIELD}`) ?? null;
+}
+
 /** What the glass shows around its cursor: the side and the tab; and the target the cursor is on. */
 const shownAround = (at: string) => at.split('|').slice(0, TARGET_PART).join('|');
 
@@ -125,11 +130,13 @@ export async function reach(): Promise<object> {
     }
     return at;
   };
-  // Away from a place to the end and back again until there, so that a column met along a row is walked too.
+  // Away from a place to the end and back again until there, so that a column met along a row is walked too; back on
+  // the first field of the place's line of two, where a line of one lies on the way, Right leads to the place.
   const awayAndBack = async (from: string, away: string, back: string): Promise<boolean> => {
+    const line = cursorLine();
     let at = (await toEnd(away, from)).pop() ?? from;
     for (let count = 0; at !== from && count < LONGEST_WALK; count += 1) {
-      const next = await step(back);
+      const next = await step(line !== null && cursorLine() === line ? RIGHT : back);
       if (next === at) {
         break;
       }
@@ -203,35 +210,42 @@ function isCursorOnTab(): boolean {
 }
 
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
- * field of the field's own column where it has one, else on a field of a band above or below (Up else on a tab),
+ * line of the field's own column where it has one, else on a field of a band above or below (Up else on a tab),
  * never on another column of the field's own band; Left and Right in the field's own band. */
 function isRightLanding(field: Element, key: string, landed: Element | null | undefined): boolean {
   const band = field.closest(`.${COLUMN_ROW}`);
-  const own = [...(field.closest('.column')?.querySelectorAll('.field') ?? [])];
-  const at = own.indexOf(field);
+  const line = field.closest(`.${FIELD}`);
+  const own = [...(field.closest('.column')?.querySelectorAll(`.${FIELD}`) ?? [])];
+  const at = own.findIndex((each) => each === line);
   const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
   const landedBand = landed?.closest(`.${COLUMN_ROW}`);
   if (key === LEFT || key === RIGHT) {
     return landedBand === band;
   }
   if (next) {
-    return landed === next;
+    return landed?.closest(`.${FIELD}`) === next;
   }
   return landedBand !== band || landed === field || (key === UP && !!landed?.classList.contains('tab'));
+}
+
+/** Whether the cursor can stand on an element as the glass is now: once the walk has gone over another of a tab's
+ * items, that item's columns stand in place of the ones before. */
+function isFieldPlace(element: Element): boolean {
+  return element.isConnected && element.matches(FIELD_PLACE);
 }
 
 /** Each arrow pressed once from each field on the glass, the walk going on from where each lands while that field
  * has an arrow left to press, a field clicked (its dropdown, if it opens one, closed) only where the walk starts
  * anew: the problems found where the cursor lands against the rule of moving by where fields stand. */
 export async function arrows(): Promise<string[]> {
-  const fields = [...(shownGlass()?.querySelectorAll<HTMLElement>('.field') ?? [])];
+  const fields = [...(shownGlass()?.querySelectorAll<HTMLElement>(FIELD_PLACE) ?? [])];
   const untried = new Map<Element, string[]>(fields.map((field) => [field, [UP, DOWN, LEFT, RIGHT]]));
   const problems: string[] = [];
   const cursorAtGlass = () => shownGlass()?.querySelector(`.${CURSOR}`);
   let at = cursorAtGlass();
   for (const field of fields) {
     let from: Element | null | undefined = field;
-    while (from) {
+    while (from && isFieldPlace(from)) {
       const key = untried.get(from)?.shift();
       if (!key) {
         break;
@@ -262,7 +276,7 @@ export async function arrows(): Promise<string[]> {
  * dropdown does not open with choices next to it, each shown whole, the page under it changes, or ESC leaves it
  * open. */
 export async function dropdowns(): Promise<string[]> {
-  const fields = [...(shownGlass()?.querySelectorAll('.field') ?? [])].filter((field) =>
+  const fields = [...(shownGlass()?.querySelectorAll(FIELD_PLACE) ?? [])].filter((field) =>
     field.querySelector('.picker-mark'),
   );
   const problems: string[] = [];

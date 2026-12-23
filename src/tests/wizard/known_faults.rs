@@ -21,10 +21,19 @@ pub(super) enum StyleCheck {
     PartHeard,
     /// A part of a song that does not play through its generator.
     PlayedThroughGenerators,
+    /// A trait of the catalog that a style marks and none of its songs plays, or that no style marks.
+    TraitPlayed,
+    /// A rhythm that a style marks at a level its songs reach, and none of them plays there.
+    RhythmPlayed,
 }
 
 impl StyleCheck {
-    const ALL: [StyleCheck; 2] = [StyleCheck::PartHeard, StyleCheck::PlayedThroughGenerators];
+    const ALL: [StyleCheck; 4] = [
+        StyleCheck::PartHeard,
+        StyleCheck::PlayedThroughGenerators,
+        StyleCheck::TraitPlayed,
+        StyleCheck::RhythmPlayed,
+    ];
 
     /// The check a line of the table names.
     fn from_word(word: &str) -> Option<StyleCheck> {

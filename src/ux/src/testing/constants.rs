@@ -4,7 +4,12 @@
 //! The names the tests find things by on the tests' set.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::{MSG_KIND_LABEL, MSG_WIZARD_CAPTION};
+use llamatron_strings::text::labels::{
+    MSG_GENRE_LABEL, MSG_KIND_LABEL, MSG_MORE_HEADING, MSG_SUBGENRE_LABEL, MSG_WIZARD_BAND_TAB,
+    MSG_WIZARD_CAPTION, MSG_WIZARD_DRUMS_NODE, MSG_WIZARD_KICK_LABEL, MSG_WIZARD_PEAK_PART_LABEL,
+    MSG_WIZARD_STRONG_PART_LABEL,
+};
+use llamatron_strings::text::song_wizard::{MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK};
 use llamatron_strings::text::synths::{MSG_ENGINE_LABEL, MSG_PRESET_LABEL};
 use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
@@ -18,6 +23,18 @@ pub const TEST_SCENE: &str = "intro";
 pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 /// The words the song wizard's page starts its caption with.
 pub const WIZARD_PAGE: &str = MSG_WIZARD_CAPTION;
+/// The song wizard's fields that choose the style, its Band tab, players in the tab's list, rows of a player's panel
+/// and of the drums', and the heading the rest of a panel's rows stand under.
+pub const GENRE_FIELD: &str = MSG_GENRE_LABEL;
+pub const SUBGENRE_FIELD: &str = MSG_SUBGENRE_LABEL;
+pub const BAND_TAB: &str = MSG_WIZARD_BAND_TAB;
+pub const DRUMS_ITEM: &str = MSG_WIZARD_DRUMS_NODE;
+pub const GUITAR_ITEM: &str = MSG_WIZARD_GUITAR_TRACK;
+pub const HORNS_ITEM: &str = MSG_WIZARD_HORNS_TRACK;
+pub const STRONG_PART_FIELD: &str = MSG_WIZARD_STRONG_PART_LABEL;
+pub const PEAK_PART_FIELD: &str = MSG_WIZARD_PEAK_PART_LABEL;
+pub const KICK_FIELD: &str = MSG_WIZARD_KICK_LABEL;
+pub const MORE_HEADING: &str = MSG_MORE_HEADING;
 /// The field of a track's Instrument page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.

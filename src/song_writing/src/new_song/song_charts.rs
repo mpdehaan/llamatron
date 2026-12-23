@@ -9,8 +9,9 @@ use std::sync::Arc;
 use llamatron_core::editing::described::HasSettings as _;
 
 use crate::chart::Chart;
-use crate::choices::{WizardChoices, WizardChoicesContext, KEY, SCALE, TEMPO};
+use crate::choices::{TraitsRow, WizardChoices, WizardChoicesContext, KEY, SCALE, TEMPO};
 use crate::new_song::parts::SongPart;
+use crate::traits::given::RhythmPlayer;
 
 /// The chart of the song as chosen; that with its key and tempo left to the subgenre; that with its scale left to it;
 /// and that with its tunes' melody method and structures left to it.
@@ -66,10 +67,19 @@ impl SongCharts {
 
     /// Where the choices of a part of the song stand.
     pub(super) fn context(&self, part: SongPart) -> WizardChoicesContext<'_> {
-        let (place, node) = match part {
-            SongPart::Choices | SongPart::Name | SongPart::Drummer => (0, None),
-            SongPart::Player(place) => (place, None),
-            SongPart::Tune(node) => (0, Some(node)),
+        let place = match part {
+            SongPart::Player(place) | SongPart::Traits(RhythmPlayer::Member(place), _) => place,
+            _ => 0,
+        };
+        let row = match part {
+            SongPart::Traits(playing, row) => {
+                self.chosen.played_row(playing, row).map(|played| TraitsRow { playing, played })
+            }
+            _ => None,
+        };
+        let node = match part {
+            SongPart::Tune(node) => Some(node),
+            _ => None,
         };
         WizardChoicesContext {
             chart: &self.chosen,
@@ -78,6 +88,7 @@ impl SongCharts {
             drawn_composition: &self.drawn_composition,
             place,
             node,
+            row,
         }
     }
 }

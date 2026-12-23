@@ -9,6 +9,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
+use llamatron_model::pages::page_tab::TabItemId;
 
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::trail::{PageVisit, ARRANGE_PLACE};
@@ -41,20 +42,20 @@ impl PageOpener {
     }
 }
 
-/// A page to open over the others: the tab it shows, none for its first; on a kit's Instrument page the voice it
-/// shows, none for the one it showed last; and what opens it.
+/// A page to open over the others: the tab it shows, none for its first; the item chosen on that tab, none for the one
+/// chosen there last; and what opens it.
 #[derive(Clone)]
 pub struct PageOpening {
     pub address: PageAddress,
     pub tab: Option<TabName>,
-    pub kit_voice: Option<usize>,
+    pub item: Option<TabItemId>,
     pub by: PageOpener,
 }
 
 impl PageOpening {
     /// A page opened on its first tab.
     pub fn new(address: PageAddress, by: PageOpener) -> PageOpening {
-        PageOpening { address, tab: None, kit_voice: None, by }
+        PageOpening { address, tab: None, item: None, by }
     }
 }
 
@@ -165,9 +166,9 @@ impl SetSession {
         }
     }
 
-    /// Show a page opened, on its tab and voice, the keys going to it where what opens it gives them; what opened it.
+    /// Show a page opened, on its tab and item, the keys going to it where what opens it gives them; what opened it.
     fn show_opened(&mut self, opening: PageOpening) -> PageOpener {
-        let PageOpening { address, tab, kit_voice, by } = opening;
+        let PageOpening { address, tab, item, by } = opening;
         let shown = &self.navigation.trail().top().address;
         if by == PageOpener::Browsing && matches!(shown, PageAddress::Item { .. }) {
             self.navigation.close_page();
@@ -175,7 +176,9 @@ impl SetSession {
         self.navigation.open(address);
         let visit = self.navigation.trail_mut().top_mut();
         visit.show_tab(tab);
-        visit.kit_voice = kit_voice.unwrap_or(visit.kit_voice);
+        if let Some(item) = item {
+            visit.choose_item(item);
+        }
         if by.is_giving_keys() {
             self.navigation.give_keys(KeyRegion::Page);
         }

@@ -11,7 +11,7 @@
 use llamatron_document::history::{History, Renames};
 use llamatron_document::HistoryStep;
 use llamatron_model::addresses::rows_address::RowsAddress;
-use llamatron_model::commands::pending_object::{ChangedField, SharedPending};
+use llamatron_model::commands::pending_object::{PlacedField, SharedPending};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
@@ -114,18 +114,25 @@ impl SetSession {
         }?
         .clone();
         let changed = arriving.changed_field(&leaving, self.document.scope())?;
-        self.show_changed_field(changed);
+        self.show_placed_field(changed.placed);
         Some(changed.label.to_string())
     }
 
-    /// Put the cursor on a field of the object shown, its tab shown.
-    fn show_changed_field(&mut self, ChangedField { tab, field, .. }: ChangedField) {
+    /// Put the cursor on a field of the object shown, its tab shown on the item that holds it, and the heading More it
+    /// stands under open.
+    fn show_placed_field(&mut self, PlacedField { tab, item, more, field }: PlacedField) {
         if let Some(OpenDialog::Settings(dialog)) = &mut self.dialog {
             return dialog.put_on_field(field.setting);
         }
         let rows = RowsAddress::Pending(field.part);
         let visit = self.navigation.trail_mut().top_mut();
         visit.tab = Some(tab);
+        if let Some(item) = item {
+            visit.choose_item(item);
+        }
+        if let Some(more) = more {
+            visit.open_more(more);
+        }
         visit.cursor = Some(Focus::Field(FieldId::Setting { rows, setting: field.setting }));
     }
 

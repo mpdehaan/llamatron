@@ -918,15 +918,15 @@ body {
 
 /* A dropdown: drawn on the glass as part of one text screen, over everything, with no bezel or shadow, only a thin
    line round it in the glass's ink, as the tracker draws a box; as wide as its longest choice and never narrower than
-   the thing it opened from, its left edge on that thing's, just below it or just above it, never taller than the room
-   on that side nor wider than the room to the window's right edge, scrolling where its choices need more (3120); the
-   anchor's box comes from where it is drawn. */
+   the thing it opened from, its left edge on that thing's, or its right edge on the glass's where it would not fit,
+   just below it or just above it, never taller than the room on that side, scrolling where its choices need more
+   (3120); the anchor's box and the glass's edge come from where they are drawn. */
 .dropdown {
   position: fixed;
   z-index: 1;
-  left: var(--anchor-left);
+  width: max-content;
   min-width: var(--anchor-width);
-  max-width: calc(100vw - var(--anchor-left));
+  max-width: var(--anchor-glass-right);
   max-height: min(var(--dropdown-most-height), var(--anchor-room));
   padding: var(--dropdown-padding);
   display: flex;
@@ -957,6 +957,41 @@ body {
   scroll-padding-top: var(--glass-line);
 }
 
+/* A dropdown's title over its list, and the text at its foot under a line, each in place as the rows scroll between
+   them, in the column of the rows' names; the search's line stands under the title. */
+.dropdown-title,
+.dropdown-foot {
+  position: sticky;
+  z-index: 1;
+  padding-left: calc(var(--cursor-mark-width) + var(--table-gap));
+  white-space: pre;
+  background: var(--glass-ground);
+}
+
+.dropdown-title {
+  top: 0;
+  height: var(--glass-line);
+}
+
+.dropdown-title + .search-line {
+  top: var(--glass-line);
+}
+
+.dropdown-foot {
+  bottom: 0;
+  min-width: calc(var(--foot-cells) * var(--glass-cell));
+  height: var(--glass-line);
+  border-top: var(--hairline) solid var(--glass-ink);
+}
+
+.scroll-area:has(.dropdown-foot) {
+  scroll-padding-bottom: calc(var(--glass-line) + var(--hairline));
+}
+
+.scroll-area:has(.dropdown-title + .search-line) {
+  scroll-padding-top: calc(2 * var(--glass-line));
+}
+
 /* The room of the rows a picker's search hides. */
 .hidden-rows {
   height: calc(var(--hidden-rows) * var(--glass-line));
@@ -970,6 +1005,14 @@ body {
   background: var(--top-bar-dropdown-ground);
   box-shadow: var(--panel-shadow);
   color: var(--label-ink);
+}
+
+.dropdown[data-end='left'] {
+  left: var(--anchor-left);
+}
+
+.dropdown[data-end='right'] {
+  right: calc(100vw - var(--anchor-glass-right));
 }
 
 .dropdown[data-side='below'] {

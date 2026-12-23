@@ -17,11 +17,12 @@ use llamatron_strings::text::window::MSG_WINDOW_FILTER_PLACEHOLDER;
 
 use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::details::UiTabLabel;
-use crate::description::list::UiListDescription;
+use crate::description::list::{UiListDescription, UiRowTint};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{
-    UiDropdownAnchor, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle,
+    UiDropdownAnchor, UiDropdownFoot, UiSearchLine, UiSubwindowDescription, UiSubwindowStyle,
 };
+use crate::looks::details::cells;
 use crate::subwindows::dialog_tab;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -40,14 +41,17 @@ impl UiPickerFrame {
     }
 }
 
-/// A picker described: how it stands, its choices' rows of cells with the heading each stands under, the row of the
-/// current choice where one is marked, the row its cursor is on, and the tabs its rows stand in, none where they stand
+/// A picker described: how it stands, the title over its list where it has one, its choices' rows of cells with the
+/// heading each stands under, its text at the foot and whether it can be taken, the row of the current choice where one is marked, the row its cursor is on, and the tabs its rows stand in, none where they stand
 /// in one list; the tab shown is the cursor's.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiPicker {
     frame: UiPickerFrame,
+    title: Option<String>,
     rows: Vec<Vec<String>>,
     headings: Vec<Option<&'static str>>,
+    footnotes: Vec<Option<String>>,
+    available: Vec<bool>,
     current: Option<usize>,
     cursor: usize,
     tabs: Vec<ChoiceTab>,
@@ -63,8 +67,11 @@ impl UiPicker {
         };
         UiPicker {
             frame,
+            title: choices.title.clone(),
             rows: choices.choices.iter().map(row).collect(),
             headings: choices.choices.iter().map(|choice| choice.heading).collect(),
+            footnotes: choices.choices.iter().map(|choice| choice.footnote.clone()).collect(),
+            available: choices.choices.iter().map(|choice| choice.is_available).collect(),
             current: prompt.marks_current().then_some(choices.current),
             cursor: prompt.cursor(choices),
             tabs: prompt.dialog().choice_tabs().to_vec(),
@@ -84,7 +91,8 @@ impl UiPicker {
         let shown = shown_rows(&self.tabs, self.cursor, self.rows.len());
         let (list, search) = self.narrowed(self.list(shown.clone()));
         let subwindow = match &self.frame {
-            UiPickerFrame::Dropdown(anchor) => UiSubwindowDescription::dropdown(*anchor, list),
+            UiPickerFrame::Dropdown(anchor) => UiSubwindowDescription::dropdown(*anchor, list)
+                .with_words(self.title.clone(), self.foot()),
             UiPickerFrame::Dialog { title, buttons } => UiSubwindowDescription::dialog(
                 title,
                 UiSubwindowStyle::Plain,
@@ -97,6 +105,13 @@ impl UiPicker {
             return subwindow;
         }
         subwindow.with_tabs(self.tab_labels(&shown), self.unseen_lists(&shown))
+    }
+
+    /// The text at the foot for the choice the cursor is on, blank where it has none; None where no choice has one.
+    fn foot(&self) -> Option<UiDropdownFoot> {
+        let widest_cells = self.footnotes.iter().flatten().map(|text| cells(text)).max()?;
+        let text = self.footnotes.get(self.cursor).cloned().flatten().unwrap_or_default();
+        Some(UiDropdownFoot { text, widest_cells })
     }
 
     /// A list with the rows the search finds alone, each with the target it had, with the line the search is typed on;
@@ -147,12 +162,16 @@ impl UiPicker {
     }
 
     /// The list of some of the picker's rows, each row's target counting from the picker's first by its place among
-    /// all the rows, the cursor and the current choice marked where they stand among them.
+    /// all the rows, the cursor and the current choice marked where they stand among them, and each choice that cannot be
+    /// taken tinted.
     fn list(&self, rows: Range<usize>) -> UiListDescription {
         let first =
             UiTargetRange::PickerRows.first() + u32::try_from(rows.start).unwrap_or_default();
         let cells = self.rows.get(rows.clone()).unwrap_or_default().to_vec();
-        let list = UiListDescription::of_rows(cells, first);
+        let mut list = UiListDescription::of_rows(cells, first);
+        for (row, is_available) in list.rows.iter_mut().zip(&self.available[rows.clone()]) {
+            row.tint = (!is_available).then_some(UiRowTint::Unavailable);
+        }
         let in_list = |row: usize| row.checked_sub(rows.start).and_then(|at| list.row_target(at));
         let (cursor, chosen) = (in_list(self.cursor), self.current.and_then(in_list));
         UiListDescription { cursor, chosen, ..list }

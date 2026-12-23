@@ -6,6 +6,7 @@ mod adding;
 mod adding_groups;
 mod arrange_deleting;
 mod artwork;
+mod band_tab;
 mod button_keys;
 mod closing_question;
 mod damaged_midi;

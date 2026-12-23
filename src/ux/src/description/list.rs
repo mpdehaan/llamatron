@@ -55,6 +55,7 @@ impl UiListDescription {
                 group: None,
                 mark: None,
                 heading: None,
+                tint: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -145,8 +146,9 @@ impl UiListHeading {
 /// A row: its cells, its light, whether it is the row that adds an item to the list, the name of the item it stands
 /// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove,
 /// the picture at its end, such as a pattern's kind, and the group of rows whose heading it is, its first cell the
-/// heading marked open or folded, where it is one, with the mark a person clicks to fold or open it; and the heading
-/// drawn over it, no place of the cursor's, where it is the first row of a group of a picker's.
+/// heading marked open or folded, where it is one, with the mark a person clicks to fold or open it; the heading
+/// drawn over it, no place of the cursor's, where it is the first row of a group of a picker's; and the tint it is drawn
+/// in, where it takes one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -159,6 +161,15 @@ pub struct UiListRow {
     pub group: Option<ListGroupKind>,
     pub mark: Option<UiListMark>,
     pub heading: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tint: Option<UiRowTint>,
+}
+
+/// The tint of a list's row: that of a choice that cannot be taken where the cursor stands.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiRowTint {
+    Unavailable,
 }
 
 /// The mark at the start of a group's heading, open or folded, which a click on folds or opens the group (3438 A), a

@@ -24,6 +24,7 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::objects::instrument::sound::Sound;
 use crate::objects::setlist::shown::named_in;
+use crate::pages::sound_tabs::kit_voice_item;
 
 /// Reset part: asked first, naming the part, then the part put back as its type starts.
 pub static RESET_PART: Operation =
@@ -146,7 +147,7 @@ fn apply_reset(
     let Target::Reset(reset) = &request.target else { return Ok(Outcome::default()) };
     reset.reset_in(scope)?;
     Ok(match reset.target {
-        ResetTarget::Voice(number) => Outcome::at(FocusAfter::Voice(number)),
+        ResetTarget::Voice(number) => Outcome::at(FocusAfter::TabItem(kit_voice_item(number))),
         _ => Outcome::default(),
     })
 }

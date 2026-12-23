@@ -8,7 +8,6 @@
 //! stop. A twelve-bar section is a chorus, as blues players count one time through the twelve bars; the shuffle and
 //! the boogie guitar's sixth are not written yet. Every state and share is judgment.
 
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{ROCK, ROCK_AND_ROLL};
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V};
@@ -16,21 +15,16 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_PIANO_TRACK,
 };
 
-use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
+use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
+use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
-use crate::genres::strokes::{BOOGIE_CHUG, EIGHTH_DOWNS, HALF_STRUMS, QUARTER_DOWNS};
-use crate::genres::ways::{
-    ANSWER_AT_THE_END, ANSWER_RISING, BOOGIE_UP_AND_BACK, BOOGIE_WALK, HIGH_TRIAD_EIGHTHS,
-    POWER_RINGING, ROOT_HELD, ROOT_WITH_THE_KICK, TRIAD_HALVES, TRIAD_HELD,
-};
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
 use crate::shares::{share, Weighted, WeightedChoices};
@@ -38,7 +32,10 @@ use crate::solo::SoloStyle;
 use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
-use crate::touch::{L, N, P, S};
+use crate::traits::{
+    bass, chords, cymbals, drum_feel, feel, fills, guitar, keyboard, kick, percussion, scale,
+    second_lines, snare, solos, tune, Trait,
+};
 use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -127,72 +124,34 @@ static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
 /// closing on two and four (the drumming styles' early rock and roll), then the hats half open, then the ride with
 /// the snare on every beat.
 const DRUMS: DrumStyle = DrumStyle {
-    bars: [
-        DrumBar {
-            kick: &[L, N, N, N, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, N, P, N, L, N, P, N],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[S, N, S, N, S, N, S, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::Ride,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[(KitPieceKind::PedalHat, &[N, N, P, N, N, N, P, N])],
-        },
-        DrumBar {
-            kick: &[L, N, N, P, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::OpenHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, N, P, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[S, N, L, N, S, N, L, N],
-            cymbal: KitPieceKind::Ride,
-            cymbal_beats: &[L, P, L, P, L, P, L, P],
-            others: &[],
-        },
+    kick: [
+        &kick::ONE_AND_THREE,
+        &kick::FEATHERED_ALL_SOFT,
+        &kick::PUSH_TO_THREE,
+        &kick::PUSH_TO_THREE,
+    ],
+    snare: [&snare::BACKBEAT, &snare::BACKBEAT, &snare::BACKBEAT, &snare::ON_EVERY_BEAT],
+    cymbals: [
+        &cymbals::HATS_ON_THE_BEAT,
+        &cymbals::RIDE_IN_EIGHTHS,
+        &cymbals::OPEN_HAT_IN_EIGHTHS,
+        &cymbals::RIDE_IN_EIGHTHS_LOUD,
+    ],
+    percussion: [
+        &percussion::NO_PERCUSSION,
+        &percussion::PEDAL_ON_TWO_AND_FOUR,
+        &percussion::NO_PERCUSSION,
+        &percussion::NO_PERCUSSION,
     ],
     enters: [1, 4, 7, 9],
     gives_way: GivingWay::None,
-    feel: DrumFeel::OnTheBeat,
-    second_bar: &[],
-    fills: FillStyle::DownTheKit,
+    feel: &drum_feel::PLAYED_ON_THE_BEAT,
+    fills: &fills::DOWN_THE_KIT,
 };
-
-/// The guitarist over held power chords: half-note strums, then downstrokes on the beat, then the shuffle's chug,
-/// then downstrokes on every eighth.
-static GUITAR: GuitarStyle = GuitarStyle {
-    bars: [Some(HALF_STRUMS), Some(QUARTER_DOWNS), Some(BOOGIE_CHUG), Some(EIGHTH_DOWNS)],
-    spread: 14,
-    loose_timing: 6,
-};
-
-/// The piano: half-note chords as written while light, then short beat chords on the beats, then hammered eighths, then
-/// the hammered chord an octave up as written (catalog 13).
-static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [
-        None,
-        Some(AccompanimentStyle::ShortBeatChords),
-        Some(AccompanimentStyle::HammeredEighths),
-        None,
-    ],
-};
-
-/// The bass: the two-feel of early rock and roll while light, root and fifth with a pickup into the next root
-/// (catalog 29); the boogie lines as written above it.
-static BASS_FIGURES: KeysBandStyle =
-    KeysBandStyle { styles: [Some(AccompanimentStyle::TwoFeel), None, None, None] };
 
 static PLAYERS: [MemberStyle; 4] = [
+    // The guitarist over held power chords: half-note strums, then downstrokes on the beat, then the shuffle's
+    // chug, then downstrokes on every eighth.
     MemberStyle {
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
@@ -201,15 +160,20 @@ static PLAYERS: [MemberStyle; 4] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
-            Some(&POWER_RINGING),
+        part: [
+            &guitar::HALF_STRUMS,
+            &guitar::QUARTER_DOWNS,
+            &guitar::BOOGIE_CHUG,
+            &guitar::EIGHTH_DOWNS,
         ],
+        guitar: Some(GuitarMarks {
+            voicing: [&guitar::POWER_RINGING; 4],
+            strum: &guitar::SPREAD_14_LOOSE_6,
+        }),
         enters: [1, 4, 6, 9],
-        accompaniment: BarRouting::Guitar(&GUITAR),
     },
+    // The piano: half-note chords as written while light, then short beat chords on the beats, then hammered
+    // eighths, then the hammered chord an octave up as written (catalog 13).
     MemberStyle {
         role: PlayerRole::Texture,
         track: MSG_WIZARD_PIANO_TRACK,
@@ -218,14 +182,14 @@ static PLAYERS: [MemberStyle; 4] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Busy,
         octave: PIANO_OCTAVE,
-        ways: [
-            Some(&TRIAD_HALVES),
-            Some(&TRIAD_HELD),
-            Some(&TRIAD_HELD),
-            Some(&HIGH_TRIAD_EIGHTHS),
+        part: [
+            &keyboard::TRIAD_HALVES,
+            &keyboard::SHORT_BEAT_CHORDS,
+            &keyboard::HAMMERED_EIGHTHS,
+            &keyboard::HIGH_TRIAD_EIGHTHS,
         ],
+        guitar: None,
         enters: [1, 6, 8, 10],
-        accompaniment: BarRouting::KeysBand(&PIANO_FIGURES),
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -235,10 +199,17 @@ static PLAYERS: [MemberStyle; 4] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::ShowsOff,
         octave: LEAD_OCTAVE,
-        ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
+        part: [
+            &second_lines::OUT,
+            &second_lines::OUT,
+            &second_lines::ANSWER_AT_THE_END,
+            &second_lines::ANSWER_RISING,
+        ],
+        guitar: None,
         enters: [1, 3, 6, 9],
-        accompaniment: BarRouting::AsWritten,
     },
+    // The bass: the two-feel of early rock and roll while light, root and fifth with a pickup into the next
+    // root (catalog 29); the boogie lines as written above it.
     MemberStyle {
         role: PlayerRole::Bass,
         track: MSG_WIZARD_BASS_TRACK,
@@ -247,15 +218,26 @@ static PLAYERS: [MemberStyle; 4] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_HELD),
-            Some(&ROOT_WITH_THE_KICK),
-            Some(&BOOGIE_WALK),
-            Some(&BOOGIE_UP_AND_BACK),
+        part: [
+            &bass::TWO_FEEL,
+            &bass::ROOT_WITH_THE_KICK,
+            &bass::BOOGIE_WALK,
+            &bass::BOOGIE_UP_AND_BACK,
         ],
+        guitar: None,
         enters: [1, 5, 7, 9],
-        accompaniment: BarRouting::KeysBand(&BASS_FIGURES),
     },
+];
+
+/// What else makes the style, by the catalog's names.
+static TRAITS: [&Trait; 7] = [
+    &tune::TWELVE_BAR_CALL,
+    &second_lines::LEAD_ANSWERS,
+    &solos::ONE_LICK_REPEATED,
+    &solos::TWO_NOTE_LICKS,
+    &scale::BLUE_NOTES,
+    &chords::THREE_PLAIN_CHORDS,
+    &feel::SHUFFLE,
 ];
 
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
@@ -317,5 +299,6 @@ pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
+    traits: &TRAITS,
     tune_sound: OVERDRIVEN_GUITAR,
 };

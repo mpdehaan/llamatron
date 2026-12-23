@@ -28,7 +28,7 @@ use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
-use crate::pages::page_tab::{PageRow, PageTab};
+use crate::pages::page_tab::{MoreHeading, PageRow, PageTab, PlacedRow, TabItemId};
 
 /// Whether a remark is one of the dialog's main lines, or a detail drawn dim, as the text UI drew what a dialog only
 /// mentions beside its main lines.
@@ -75,11 +75,20 @@ impl Default for AnswerTitles {
 /// The rows of each part of a pending object, which its tabs place.
 pub type PartRows<'a> = &'a dyn Fn(PendingPart) -> SharedRows;
 
-/// A field of a pending object two copies of it hold differently: the tab it stands on, itself and its label.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ChangedField {
+/// A field of a pending object where its page places it: the tab it stands on, the item of the tab whose columns hold
+/// it and the heading More it stands under, where either does, and itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlacedField {
     pub tab: TabName,
+    pub item: Option<TabItemId>,
+    pub more: Option<MoreHeading>,
     pub field: PendingField,
+}
+
+/// A field of a pending object two copies of it hold differently: where it is placed, and its label.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChangedField {
+    pub placed: PlacedField,
     pub label: &'static str,
 }
 
@@ -208,24 +217,37 @@ impl SharedPending {
             return None;
         }
         let fields = [self, other].into_iter().flat_map(|object| object.placed_fields(scope));
-        fields.into_iter().find_map(|(tab, field)| {
-            let (row, others) = (self.row(field, scope), other.row(field, scope));
+        fields.into_iter().find_map(|placed| {
+            let (row, others) = (self.row(placed.field, scope), other.row(placed.field, scope));
             let is_changed = own_value(row.as_ref()) != own_value(others.as_ref());
             let label = row.or(others)?.label;
-            is_changed.then_some(ChangedField { tab, field, label })
+            is_changed.then_some(ChangedField { placed, label })
         })
     }
 
-    /// Every field of the object's tabs, in order, with the tab it stands on.
-    fn placed_fields(&self, scope: ReadScope<'_>) -> Vec<(TabName, PendingField)> {
-        let field = |row: &PageRow| {
-            let PageRow::Setting { rows, setting } = row else { return None };
-            let RowsAddress::Pending(part) = rows.address() else { return None };
-            Some(PendingField { part, setting: *setting })
-        };
+    /// Every field of the object's tabs, in order.
+    fn placed_fields(&self, scope: ReadScope<'_>) -> Vec<PlacedField> {
         let tabs = self.page_tabs(scope);
-        let fields = tabs.iter().flat_map(|tab| tab.rows().map(move |row| (tab.name, field(row))));
-        fields.filter_map(|(tab, field)| Some((tab, field?))).collect()
+        let rows = tabs.iter().flat_map(|tab| tab.placed_rows().map(move |row| (tab.name, row)));
+        rows.flat_map(|(tab, row)| self.fields_of_row(tab, &row, scope)).collect()
+    }
+
+    /// The fields of a row of a tab: its setting's, and the one beside it on its line where one stands there; none for a
+    /// row of no setting of the object's.
+    fn fields_of_row(
+        &self,
+        tab: TabName,
+        placed: &PlacedRow<'_>,
+        scope: ReadScope<'_>,
+    ) -> Vec<PlacedField> {
+        let PageRow::Setting { rows, setting } = placed.row else { return Vec::new() };
+        let RowsAddress::Pending(part) = rows.address() else { return Vec::new() };
+        let first = PendingField { part, setting: *setting };
+        let second = self.row(first, scope).and_then(|row| row.second_field);
+        let second = second.map(|setting| PendingField { part, setting });
+        let (item, more) = (placed.item.cloned(), placed.more.clone());
+        let field = |field| PlacedField { tab, item: item.clone(), more: more.clone(), field };
+        std::iter::once(first).chain(second).map(field).collect()
     }
 
     /// The setting that names what the object makes, with the rows it is read and changed through; none for one that

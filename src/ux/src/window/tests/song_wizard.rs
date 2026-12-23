@@ -43,6 +43,7 @@ use crate::description::page::UiPageDescription;
 use crate::testing::constants::{NEW_SONG, SONG_WIZARD_FOLDER, UNDO_KEY};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
+use crate::window::tests::band_tab::{go_to, GUITAR};
 use crate::window::tests::choose;
 use crate::window::tests::import_midi::import_dialog;
 use crate::window::tests::path::test_names::{PATTERN, PATTERN_PART};
@@ -69,7 +70,7 @@ const SEEDS: [i64; 2] = [1, 17];
 const STARTING_TEMPO: i64 = 120;
 
 /// The song wizard open on the tests' set.
-fn open_wizard() -> UiDescriptionReader {
+pub(super) fn open_wizard() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     reader.press(SONG_WIZARD_KEY);
     assert_eq!(reader.tab_titles(), TABS, "the wizard's page shows");
@@ -181,13 +182,14 @@ fn a_stepped_tempo_is_the_songs_own_until_bksp_gives_it_back_to_the_subgenre() {
     assert_eq!((value(&reader, tempo), source(&reader, tempo)), (given, from_subgenre));
 }
 
-/// How a player gives way to the tune stands on the Band tab as the subgenre states it, until a person chooses, and
-/// the picker's marked first row gives it back.
+/// How a player gives way to the tune stands under More on its panel of the Band tab as the subgenre states it, until a
+/// person chooses, and the picker's marked first row gives it back.
 #[test]
 fn how_a_player_gives_way_comes_from_the_subgenre_until_it_is_chosen() {
     let mut reader = open_wizard();
     show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
     let label = MSG_GIVES_WAY_LABEL;
+    go_to(&mut reader, GUITAR, label);
     let given = (value(&reader, label), source(&reader, label));
     assert_eq!(given.1, Some(InheritedFrom::Subgenre.source_text()));
     open_picker(&mut reader, label);
@@ -472,7 +474,7 @@ pub(super) fn set_of_songs(count: i64) -> Setlist {
 }
 
 /// The song wizard open at a seed on a set: that of the next song of a set of one song fewer.
-fn wizard_at(seed: i64, set: &Setlist) -> UiDescriptionReader {
+pub(super) fn wizard_at(seed: i64, set: &Setlist) -> UiDescriptionReader {
     let mut window = UiWindow::new(SetSession::new(Document::new(set.clone(), None)));
     let song = NewSong::new(&set_of_songs(seed - 1));
     assert!(window.open(PageAddress::Pending(History::new(SharedPending::new(song)))));
@@ -480,7 +482,11 @@ fn wizard_at(seed: i64, set: &Setlist) -> UiDescriptionReader {
 }
 
 /// Holds that the song Apply adds to a set is the one the wizard's writer makes from the choices given.
-fn assert_applies(mut reader: UiDescriptionReader, set: &Setlist, choices: &WizardChoices) {
+pub(super) fn assert_applies(
+    mut reader: UiDescriptionReader,
+    set: &Setlist,
+    choices: &WizardChoices,
+) {
     show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
     let name = value(&reader, labels::MSG_NAME_LABEL);
     apply(&mut reader);
@@ -518,12 +524,8 @@ fn the_song_applied_after_changes_by_keys_and_clicks_is_the_one_written_from_the
         assert!(choices.set(&KEY, Some(key.expect("the field shows a key"))).is_ok());
 
         show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
-        let plays = reader.field_place(Some(&player.to_uppercase()), synths::MSG_PLAYS_LABEL);
-        while reader.cursor().as_ref() != Some(&plays) {
-            let before = reader.cursor();
-            reader.press(Key::Down);
-            assert_ne!(reader.cursor(), before, "Down reaches Plays");
-        }
+        assert!(reader.click_tab_item(&player.to_uppercase()));
+        assert!(reader.move_to(synths::MSG_PLAYS_LABEL));
         reader.press(Key::Space);
         let member = choices.player_mut(left_out).expect("the band has the player");
         assert!(member.set(&PLAYS, Some(false)).is_ok());

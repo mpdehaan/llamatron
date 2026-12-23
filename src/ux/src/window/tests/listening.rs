@@ -20,6 +20,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::sound_tabs::kit_voice_item;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::open_dialog::OpenDialog;
@@ -323,7 +324,11 @@ fn i_on_a_kit_pattern_opens_the_oscillators_tab_on_the_voice_under_the_cursor() 
     assert_eq!(*window.page_address(), instrument, "its track's Instrument page");
     let visit = window.session.navigation.trail().top();
     assert_eq!(visit.tab, Some(part_tabs::OSCILLATORS), "the Oscillators tab");
-    assert_eq!(visit.kit_voice, voice, "the voice under the cursor is chosen");
+    assert_eq!(
+        visit.chosen_items(),
+        [kit_voice_item(voice)],
+        "the voice under the cursor is chosen"
+    );
 }
 
 /// I on the Kit of a kit instrument's preview pattern, which its Instrument page's Preview pattern opened, opens

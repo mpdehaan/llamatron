@@ -156,11 +156,11 @@ Each edit is one undo step.
 | string 1 to string 4 | `1` to `4` | One string, counted from the highest |
 
 The ready-made bars are folk strum, boom-chick, travis pick, crosspick, four
-to the bar, backbeat, boogie, shuffle, scratch, all down, arena, chug, gallop,
-thrash, tremolo, chime, roll up, roll down, held, skank, disco, pedal riff,
-five beat, strum and click, slow pick, four stomps and power groove. Choosing
-one replaces the bar. For a rolled chord, use roll up or roll down with Let
-ring on.
+to the bar, backbeat, backbeat eighths, shuffle, scratch, all down, arena, chug,
+gallop, thrash, tremolo, chime, roll up, roll down, whole notes, offbeat stabs,
+disco, pedal riff, five beat, strum and click, slow pick, four stomps and power
+groove. Choosing one replaces the bar. For a rolled chord, use roll up or roll
+down with Let ring on.
 
 ## Settings by Genre
 
@@ -174,7 +174,7 @@ scene. Settings not listed are at their defaults.
 | bluegrass | crosspick | steel | 126 | | Bar: crosspick, 8 cells of 1/8<br>Let ring: on |
 | jazz | four to the bar | jazz | 132 | Position: fret 3<br>Strings: 4 | Bar: four to the bar, 4 cells of 1/4<br>Spread: 4 ms |
 | blues | open g | steel | 84 | Tuning: open G | Bar: folk strum, 8 cells of 1/8<br>Let ring: on<br>Spread: 14 ms |
-| rock and roll | boogie | clean | 152 | Single notes: power chord | Bar: boogie, 8 cells of 1/8<br>Spread: 2 ms |
+| rock and roll | backbeat eighths | clean | 152 | Single notes: power chord | Bar: backbeat eighths, 8 cells of 1/8<br>Spread: 2 ms |
 | surf | tremolo | clean | 150 | Position: fret 5 | Bar: tremolo, 16 cells of 1/16 |
 | folk | campfire | steel | 96 | | Bar: folk strum, 8 cells of 1/8 |
 | folk rock | chime | clean | 116 | | Bar: chime, 8 cells of 1/8<br>Let ring: on |
@@ -185,7 +185,7 @@ scene. Settings not listed are at their defaults.
 | punk | three chords loud | distortion | 184 | Single notes: power chord | Bar: all down, 8 cells of 1/8<br>Spread: 2 ms<br>Fade: 0 |
 | metal | gallop | distortion | 150 | Single notes: power chord | Bar: gallop, 16 cells of 1/16<br>Spread: 2 ms<br>Fade: 0 |
 | metal | thrash | distortion | 190 | Single notes: power chord | Bar: thrash, 16 cells of 1/16<br>Spread: 2 ms<br>Fade: 0 |
-| metal | low and slow | distortion | 70 | Tuning: drop D<br>Single notes: power chord | Bar: held, 4 cells of 1/4<br>Let ring: on<br>Spread: 2 ms<br>Fade: 0 |
+| metal | low and slow | distortion | 70 | Tuning: drop D<br>Single notes: power chord | Bar: whole notes, 4 cells of 1/4<br>Let ring: on<br>Spread: 2 ms<br>Fade: 0 |
 | alternative | quiet loud | overdriven | 110 | | Bar: custom, 32 cells of 1/8<br>Let ring: on |
 | blues | shuffle | clean | 120 | Strings: 4 | Bar: shuffle, 12 cells of 1/12<br>Spread: 4 ms |
 | finale | last chord | steel | 92 | | Bar: custom, 32 cells of 1/8<br>Let ring: on |

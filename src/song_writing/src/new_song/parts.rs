@@ -7,15 +7,18 @@ use llamatron_model::addresses::pending_rows::PendingPart;
 
 use crate::choices::composition::{TuneNode, TUNE_NODES};
 use crate::constants::wizard::SongPartWord;
+use crate::traits::given::RhythmPlayer;
+use crate::traits::row_levels::PLAYER_ROWS;
 
-/// A part of a new song: its own choices, its name, a player of its band by its place, its drummer, or a node of the
-/// chain its tunes are written in.
+/// A part of a new song: its own choices, its name, a player of its band by its place, its drummer, a row of a player's
+/// or the drummer's traits by its place in the table of their rows, or a node of the chain its tunes are written in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SongPart {
     Choices,
     Name,
     Player(usize),
     Drummer,
+    Traits(RhythmPlayer, usize),
     Tune(TuneNode),
 }
 
@@ -27,6 +30,10 @@ impl SongPart {
             SongPart::Name => (SongPartWord::NAME, 0),
             SongPart::Player(place) => (SongPartWord::PLAYER, place),
             SongPart::Drummer => (SongPartWord::DRUMMER, 0),
+            SongPart::Traits(RhythmPlayer::Member(player), row) => {
+                (SongPartWord::PLAYER_TRAITS, player * PLAYER_ROWS.len() + row)
+            }
+            SongPart::Traits(RhythmPlayer::Drummer, row) => (SongPartWord::DRUMMER_TRAITS, row),
             SongPart::Tune(node) => (SongPartWord::TUNE, node.index()),
         };
         PendingPart { kind, place }
@@ -39,6 +46,11 @@ impl SongPart {
             SongPartWord::NAME => SongPart::Name,
             SongPartWord::PLAYER => SongPart::Player(part.place),
             SongPartWord::DRUMMER => SongPart::Drummer,
+            SongPartWord::PLAYER_TRAITS => {
+                let player = RhythmPlayer::Member(part.place / PLAYER_ROWS.len());
+                SongPart::Traits(player, part.place % PLAYER_ROWS.len())
+            }
+            SongPartWord::DRUMMER_TRAITS => SongPart::Traits(RhythmPlayer::Drummer, part.place),
             SongPartWord::TUNE => SongPart::Tune(*TUNE_NODES.get(part.place)?),
             _ => return None,
         })

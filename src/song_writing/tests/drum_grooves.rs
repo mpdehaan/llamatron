@@ -57,7 +57,7 @@ fn punks_strong_and_full_states_play_the_two_beat() {
     let on_the_beats: Vec<usize> = (0..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
     let on_the_ands: Vec<usize> = (1..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
     for state in [Intensity::Strong, Intensity::Peak] {
-        let bar = &drums.bars[state.index()];
+        let bar = drums.bar_in(state);
         assert_eq!(struck(bar.kick), on_the_beats, "{state:?}");
         assert_eq!(struck(bar.backbeat_beats), on_the_ands, "{state:?}");
     }
@@ -66,7 +66,7 @@ fn punks_strong_and_full_states_play_the_two_beat() {
 #[test]
 fn a_blues_kick_never_drives_every_eighth() {
     for subgenre in [JUMP_BLUES, MINOR_BLUES, SLOW_BLUES] {
-        for bar in &drums_of(BLUES, subgenre).expect(WRITES_THE_STYLE).bars {
+        for bar in drums_of(BLUES, subgenre).expect(WRITES_THE_STYLE).bars() {
             assert!(struck(bar.kick).len() < EIGHTHS_IN_A_BAR, "{subgenre}");
         }
     }
@@ -74,7 +74,7 @@ fn a_blues_kick_never_drives_every_eighth() {
 
 #[test]
 fn the_second_lines_kick_falls_on_one_and_three() {
-    for bar in &drums_of(FUNK_GENRE, NEW_ORLEANS).expect(WRITES_THE_STYLE).bars {
+    for bar in drums_of(FUNK_GENRE, NEW_ORLEANS).expect(WRITES_THE_STYLE).bars() {
         assert_eq!(struck(bar.kick), ONE_AND_THREE.to_vec());
     }
 }
@@ -82,13 +82,13 @@ fn the_second_lines_kick_falls_on_one_and_three() {
 #[test]
 fn sixties_souls_medium_state_keeps_the_plain_backbeat() {
     let drums = drums_of(FUNK_GENRE, SIXTIES_SOUL).expect(WRITES_THE_STYLE);
-    let bar = &drums.bars[Intensity::Main.index()];
+    let bar = drums.bar_in(Intensity::Main);
     assert_eq!(struck(bar.backbeat_beats), TWO_AND_FOUR.to_vec());
 }
 
 #[test]
 fn discos_open_hat_plays_on_every_offbeat_in_every_state() {
-    for bar in &drums_of(FUNK_GENRE, DISCO).expect(WRITES_THE_STYLE).bars {
+    for bar in drums_of(FUNK_GENRE, DISCO).expect(WRITES_THE_STYLE).bars() {
         let pieces = bar.pieces();
         let Some((_, open_hat)) = pieces.iter().find(|(drum, _)| *drum == KitPieceKind::OpenHat)
         else {
@@ -109,16 +109,16 @@ fn funk_plays_sixteenths_kicking_the_a_ghosting_around_the_backbeat_and_opening_
     let drums = drums_of(FUNK_GENRE, FUNK).expect(WRITES_THE_STYLE);
     let sixteenths = RhythmGrid::Sixteenths.steps_in_a_bar();
     for state in [Intensity::Main, Intensity::Strong, Intensity::Peak] {
-        let bar = &drums.bars[state.index()];
+        let bar = drums.bar_in(state);
         assert_eq!(bar.cymbal_beats.len(), sixteenths, "{state:?}");
         let kick = struck(bar.kick);
         assert!(FUNK_KICK_AS.iter().all(|step| kick.contains(step)), "{state:?}: {kick:?}");
     }
     for state in [Intensity::Strong, Intensity::Peak] {
-        let snare = struck(drums.bars[state.index()].backbeat_beats);
+        let snare = struck(drums.bar_in(state).backbeat_beats);
         assert!(FUNK_GHOSTS.iter().all(|step| snare.contains(step)), "{state:?}: {snare:?}");
     }
-    let peak = &drums.bars[Intensity::Peak.index()];
+    let peak = drums.bar_in(Intensity::Peak);
     let pieces = peak.pieces();
     let open = pieces.iter().find(|(drum, _)| *drum == KitPieceKind::OpenHat);
     assert_eq!(open.map(|(_, beats)| struck(beats)), Some(BEFORE_THE_BACKBEATS.to_vec()));
@@ -129,7 +129,7 @@ fn the_slow_blues_rides_three_to_a_beat() {
     let drums = drums_of(BLUES, SLOW_BLUES).expect(WRITES_THE_STYLE);
     let triplets = RhythmGrid::Triplets.steps_in_a_bar();
     for state in [Intensity::Main, Intensity::Strong, Intensity::Peak] {
-        let cymbal = drums.bars[state.index()].cymbal_beats;
+        let cymbal = drums.bar_in(state).cymbal_beats;
         assert_eq!(struck(cymbal).len(), triplets, "{state:?}");
     }
 }
@@ -137,7 +137,11 @@ fn the_slow_blues_rides_three_to_a_beat() {
 #[test]
 fn the_second_lines_second_bar_adds_the_heavy_fourth_beat() {
     let drums = drums_of(FUNK_GENRE, NEW_ORLEANS).expect(WRITES_THE_STYLE);
-    let kick = drums.second_bar.iter().find(|(drum, _)| *drum == KitPieceKind::Kick);
+    let kick = drums
+        .bar_in(Intensity::Main)
+        .added
+        .into_iter()
+        .find(|(drum, _)| *drum == KitPieceKind::Kick);
     assert_eq!(kick.map(|(_, beats)| struck(beats)), Some(vec![BEAT_FOUR]));
 }
 
@@ -154,7 +158,7 @@ fn struck_on(bar: &DrumBar, drum: KitPieceKind) -> Vec<usize> {
 #[test]
 fn discos_fullest_state_ghosts_the_odd_sixteenths_between_two_handed_hats() {
     let drums = drums_of(FUNK_GENRE, DISCO).expect(WRITES_THE_STYLE);
-    let peak = &drums.bars[Intensity::Peak.index()];
+    let peak = drums.bar_in(Intensity::Peak);
     let odd_sixteenths: Vec<usize> =
         (1..RhythmGrid::Sixteenths.steps_in_a_bar()).step_by(SIXTEENTHS_IN_AN_EIGHTH).collect();
     let snare = struck(peak.backbeat_beats);
@@ -164,7 +168,7 @@ fn discos_fullest_state_ghosts_the_odd_sixteenths_between_two_handed_hats() {
 #[test]
 fn punks_medium_state_is_garage_four_on_the_floor() {
     let drums = drums_of(ROCK, PUNK).expect(WRITES_THE_STYLE);
-    let main = &drums.bars[Intensity::Main.index()];
+    let main = drums.bar_in(Intensity::Main);
     let on_the_beats: Vec<usize> = (0..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
     assert_eq!(struck(main.kick), on_the_beats);
     assert_eq!(struck(main.backbeat_beats), TWO_AND_FOUR.to_vec());
@@ -174,7 +178,7 @@ fn punks_medium_state_is_garage_four_on_the_floor() {
 fn a_ballads_kick_stays_the_same_from_verse_to_chorus() {
     for subgenre in [(ROCK, ROCK_BALLAD), (FUNK_GENRE, SOUL_BALLAD)] {
         let drums = drums_of(subgenre.0, subgenre.1).expect(WRITES_THE_STYLE);
-        let kicks: Vec<Vec<usize>> = drums.bars.iter().map(|bar| struck(bar.kick)).collect();
+        let kicks: Vec<Vec<usize>> = drums.bars().iter().map(|bar| struck(bar.kick)).collect();
         assert!(kicks.windows(PAIR).all(|pair| pair[0] == pair[1]), "{}: {kicks:?}", subgenre.1);
     }
 }
@@ -182,12 +186,12 @@ fn a_ballads_kick_stays_the_same_from_verse_to_chorus() {
 #[test]
 fn orchestral_pop_doubles_its_one_backbeat_and_four_on_the_snare_rings_the_tambourine_every_beat() {
     let orchestral_pop = drums_of(POP, ORCHESTRAL_POP).expect(WRITES_THE_STYLE);
-    let strong = &orchestral_pop.bars[Intensity::Strong.index()];
-    assert_eq!(struck_on(strong, KitPieceKind::Clap), vec![BEAT_FOUR]);
-    assert_eq!(struck_on(strong, KitPieceKind::Tambourine), vec![BEAT_FOUR]);
+    let strong = orchestral_pop.bar_in(Intensity::Strong);
+    assert_eq!(struck_on(&strong, KitPieceKind::Clap), vec![BEAT_FOUR]);
+    assert_eq!(struck_on(&strong, KitPieceKind::Tambourine), vec![BEAT_FOUR]);
     let sixties_soul = drums_of(FUNK_GENRE, SIXTIES_SOUL).expect(WRITES_THE_STYLE);
     let every_beat: Vec<usize> = (0..EIGHTHS_IN_A_BAR).step_by(EIGHTHS_IN_A_BEAT).collect();
-    let strong = &sixties_soul.bars[Intensity::Strong.index()];
-    assert_eq!(struck_on(strong, KitPieceKind::Snare), every_beat);
-    assert_eq!(struck_on(strong, KitPieceKind::Tambourine), every_beat);
+    let strong = sixties_soul.bar_in(Intensity::Strong);
+    assert_eq!(struck_on(&strong, KitPieceKind::Snare), every_beat);
+    assert_eq!(struck_on(&strong, KitPieceKind::Tambourine), every_beat);
 }

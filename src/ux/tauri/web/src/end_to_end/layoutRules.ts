@@ -36,6 +36,7 @@ import { TEXT_LINES } from '../widgets/FieldRow';
 import {
   COLUMN_ROW,
   ENDS_ANYWHERE,
+  FIELD,
   OVERFLOWS,
   SCROLL_AREA,
   SCROLL_FRAME,
@@ -191,12 +192,18 @@ const HEADER_COLUMNS = '.column-row.header .column';
 /** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
 const HEADER_GAP = 0;
 
+/** A field where the cursor stands on it: its whole line, or its cell of a line of two. */
+export const FIELD_PLACE = '.field[data-target], .pair > .field-cell';
+/** The second field of a line of two. */
+const SECOND_CELL = '.pair > .field-cell:nth-child(2)';
+
 function parts(column: HTMLElement, part: 'label' | 'value'): HTMLElement[] {
   return all(column, `.field > .${part}`);
 }
 
-/** Rule 1: every value in a settings page's column starts at the same left edge, and every label the same, as every
- * label of a header's column does. */
+/** Rule 1: every value in a settings page's column starts at the same left edge, every second value of its lines of two
+ * the same, and every label the same (those under a heading More stand in from it), as every label of a header's column
+ * does. */
 function rowsAlign(glass: HTMLElement): string[] {
   const misaligned = (selector: string, kinds: readonly ('label' | 'value')[]) =>
     all(glass, selector).flatMap((column, at) =>
@@ -209,13 +216,18 @@ function rowsAlign(glass: HTMLElement): string[] {
         )
         .map((part) => `1: the ${part}s of column ${at + 1} start at different edges`),
     );
-  return [...misaligned(SETTINGS_COLUMNS, ['label', 'value']), ...misaligned(HEADER_COLUMNS, ['label'])];
+  const seconds = all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
+    const cells = lookedAt(RULE.RowsAlign, all(column, SECOND_CELL));
+    const isAligned = isOneEdge(cells.map((cell) => cell.getBoundingClientRect().left));
+    return isAligned ? [] : [`1: the second values of column ${at + 1} start at different edges`];
+  });
+  return [...misaligned(SETTINGS_COLUMNS, ['label', 'value']), ...misaligned(HEADER_COLUMNS, ['label']), ...seconds];
 }
 
 /** Rule 32: every picker mark of a settings page's column stands at one place, the column's right, whatever other mark
- * stands before it. */
+ * stands before it; in a column with lines of two fields, where every mark stands right after its value, no rule. */
 function pickerMarksAlign(glass: HTMLElement): string[] {
-  return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
+  return all(glass, `${SETTINGS_COLUMNS}:not(.with-pairs)`).flatMap((column, at) => {
     const rights = lookedAt(RULE.PickerMarksAlign, all(column, '.field .picker-mark')).map(
       (mark) => mark.getBoundingClientRect().right,
     );
@@ -1301,14 +1313,14 @@ function contrast(color: string, background: string): number {
 /** Rule 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
  * segment of its gauge, the lit filled and the others outlined, stand out from the row (the user, 2026-12-14). */
 export function cursorValueReads(glass: HTMLElement): string[] {
-  const row = glass.querySelector<HTMLElement>(`.field.${CURSOR}`);
-  const value = row?.querySelector<HTMLElement>('.value');
+  const row = glass.querySelector<HTMLElement>(`.field.${CURSOR}, .pair > .field-cell.${CURSOR}`);
+  const value = row?.querySelector<HTMLElement>('.value, .cell-text');
   if (!row || !value) {
     return [];
   }
   lookedAt(RULE.CursorValueReads, [value]);
   const background = getComputedStyle(row).backgroundColor;
-  const label = row.querySelector('.label')?.textContent ?? '';
+  const label = row.closest(`.${FIELD}`)?.querySelector('.label')?.textContent ?? '';
   const problems: string[] = [];
   if (value.textContent.trim() && contrast(getComputedStyle(value).color, background) < LEAST_CONTRAST) {
     problems.push(`18: ${label}'s value does not read under the cursor`);

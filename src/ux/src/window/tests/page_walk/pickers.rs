@@ -14,7 +14,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
 use super::UiPageWalk;
-use crate::description::details::UiFieldControl;
+use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::testing::{subwindow_marks, subwindow_rows};
@@ -37,17 +37,14 @@ fn shown_picker(walk: &UiPageWalk) -> UiShownPicker {
 
 pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
-    let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let choices: Vec<(Focus, String, Option<FieldPicker>)> = columns
-        .flat_map(|column| {
-            column.fields.iter().filter_map(|field| match &field.control {
-                UiFieldControl::Choice { choices } => {
-                    Some((Focus::Field(field.id()?.clone()), field.label.clone(), choices.clone()))
-                }
-                _ => None,
-            })
-        })
-        .collect();
+    let choice = |field: &UiFieldDescription| match &field.control {
+        UiFieldControl::Choice { choices } => {
+            Some((Focus::Field(field.id()?.clone()), field.label.clone(), choices.clone()))
+        }
+        _ => None,
+    };
+    let choices: Vec<(Focus, String, Option<FieldPicker>)> =
+        page.column_fields().filter_map(choice).collect();
     for (place, label, choices) in choices {
         let Some(choices) = choices else {
             walk.problem(&format!("{label}'s choices were not read"));

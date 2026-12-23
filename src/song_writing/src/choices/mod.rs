@@ -10,9 +10,12 @@ pub mod composition;
 pub mod drummer;
 pub mod member;
 pub mod own_form;
+pub mod played_rows;
 pub mod section;
+pub mod style_traits;
 #[cfg(test)]
 mod tests;
+pub mod trait_choice;
 
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
@@ -39,7 +42,10 @@ use crate::chart::{Chart, SectionKind};
 use crate::choices::composition::{Composition, TuneNode};
 use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
+use crate::choices::played_rows::PlayedRow;
 use crate::choices::section::ChosenSection;
+use crate::choices::style_traits::traits_line;
+use crate::choices::trait_choice::TraitChoices;
 use crate::constants::tabs::{FORM_TAB, GENRE_TAB};
 use crate::constants::wizard::ChoiceWord;
 use crate::contrast::{ContrastStrengths, Strength};
@@ -48,6 +54,7 @@ use crate::genres::{presets_of, SUBGENRES};
 use crate::own_chords::{BarChord, ChosenChords};
 use crate::song_type::SongType;
 use crate::subgenre::Subgenre;
+use crate::traits::given::RhythmPlayer;
 
 /// Whether a person chose that the last chorus rises a whole step, or keeps the song's key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,8 +145,8 @@ pub(crate) static INSTRUMENTATION: Setting<ChoiceKind<Strength>> = Setting::opti
 
 /// Where the wizard's choices stand: the song as written from them, the songs the subgenre would write for the key and
 /// tempo and for the scale where a person leaves each to it, the song it would write for the composition's melody
-/// method and structures, the place of the section or player a row is of, and the node of the chain a composition's row
-/// is of.
+/// method and structures, the place of the section or player a row is of, the node of the chain a composition's row is
+/// of, and the row of traits a trait's row is.
 pub struct WizardChoicesContext<'a> {
     pub chart: &'a Chart,
     pub drawn_key: &'a Chart,
@@ -147,6 +154,14 @@ pub struct WizardChoicesContext<'a> {
     pub drawn_composition: &'a Chart,
     pub place: usize,
     pub node: Option<TuneNode>,
+    pub row: Option<TraitsRow<'a>>,
+}
+
+/// A row of a player's or the drummer's traits: who plays it, and what it plays in the song.
+#[derive(Clone, Copy, Debug)]
+pub struct TraitsRow<'a> {
+    pub(crate) playing: RhythmPlayer,
+    pub(crate) played: &'a PlayedRow,
 }
 
 /// What a person chose, or left to the subgenre: the subgenre, the seed, the song's own choices, and the choices of
@@ -206,7 +221,9 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for WizardChoices {
 fn style_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
     vec![
         ObjectSetting::with_access(&GENRE, genre_access).offering(genres),
-        ObjectSetting::with_access(&SUBGENRE, subgenre_access).offering(subgenres),
+        ObjectSetting::with_access(&SUBGENRE, subgenre_access)
+            .offering(subgenres)
+            .remarked_by(|choices, _| traits_line(choices.subgenre)),
         ObjectSetting::of(&SCALE)
             .offering(seven_note_scales)
             .inherited_from(InheritedFrom::Subgenre, drawn_scale),
@@ -427,6 +444,14 @@ impl WizardChoices {
 
     pub fn drummer_mut(&mut self) -> &mut DrummerChoices {
         &mut self.drummer
+    }
+
+    /// The choices for the rows of traits of a player or of the drummer, to change; None for a player the band has not.
+    pub fn traits_mut(&mut self, playing: RhythmPlayer) -> Option<&mut TraitChoices> {
+        match playing {
+            RhythmPlayer::Member(place) => Some(self.player_mut(place)?.traits_mut()),
+            RhythmPlayer::Drummer => Some(self.drummer.traits_mut()),
+        }
     }
 
     /// The Composition tab's choices.

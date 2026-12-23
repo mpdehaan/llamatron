@@ -8,7 +8,6 @@
 //! answering, a busy melodic bass, a snare or tambourine on every beat and I IV as the leading loop; the
 //! template's sixteenths are folded onto eighths. Every state and share is judgment.
 
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::song::constants::genres::{FUNK_GENRE, SIXTIES_SOUL};
 use llamatron_music_theory::numeral::{KeyScale, V};
@@ -17,25 +16,19 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_PIANO_TRACK, MSG_WIZARD_VOICES_TRACK,
 };
 
-use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
+use crate::band::{GuitarMarks, MemberStyle, MemberType, PlayerRole};
 use crate::chart::SectionKind;
 use crate::chorus_methods::phrase_structures::PhraseStructure;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
+use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
 use crate::genres::soul_funk::{
     DOO_WOP, DOO_WOP_BRIDGE, PRE_CHORUS, STEPPING_UP, STEPPING_UP_BRIDGE, THREE_CHORD,
     THREE_CHORD_BRIDGE, TWO_CHORD_BRIDGE, TWO_CHORD_VAMP,
-};
-use crate::genres::strokes::{CHOPS_TWO_FOUR, CHOPS_WITH_PICKUP, FOLK_STRUM, ONE_STRUM};
-use crate::genres::ways::{
-    ANSWER_AT_THE_END, ANSWER_RISING, HIGH_TRIAD_HELD, HORN_ANSWER_LATE, HORN_PUSH_TO_THREE,
-    MELODIC_BUSY, MELODIC_BUSY_HIGH, ROOT_AND_FIFTH, ROOT_AND_FIFTH_SPACED, TRIAD_EIGHTHS,
-    TRIAD_HELD, TRIAD_QUARTERS, VOICES_ANSWER,
 };
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
@@ -45,7 +38,10 @@ use crate::solo::SoloStyle;
 use crate::song_type::SongType;
 use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
-use crate::touch::{L, N, P, S};
+use crate::traits::{
+    bass, chords, cymbals, drum_feel, feel, fills, guitar, horns, keyboard, kick, percussion,
+    second_lines, snare, sound, together, tune, Trait,
+};
 use crate::verse_tune::VerseLink;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
@@ -137,67 +133,34 @@ static ENERGY_CURVES: [Weighted<EnergyCurve>; 2] =
 /// template's snare on every beat with the tambourine on two and four, then the tambourine on every eighth (the
 /// drumming research, corrected: the plain backbeat at least as common as the snare on every beat).
 const DRUMS: DrumStyle = DrumStyle {
-    bars: [
-        DrumBar {
-            kick: &[L, N, N, N, P, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, N, P, N, L, N, P, N],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, N, P, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[],
-        },
-        DrumBar {
-            kick: &[L, N, N, P, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[S, N, L, N, S, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[(KitPieceKind::Tambourine, &[P, N, L, N, P, N, L, N])],
-        },
-        DrumBar {
-            kick: &[L, N, N, P, L, N, N, N],
-            backbeat: KitPieceKind::Snare,
-            backbeat_beats: &[S, N, L, N, S, N, L, N],
-            cymbal: KitPieceKind::ClosedHat,
-            cymbal_beats: &[L, S, P, S, L, S, P, S],
-            others: &[(KitPieceKind::Tambourine, &[S, S, L, S, S, S, L, S])],
-        },
+    kick: [
+        &kick::ONE_AND_PLAIN_THREE,
+        &kick::PUSH_TO_THREE,
+        &kick::PUSH_TO_THREE,
+        &kick::PUSH_TO_THREE,
+    ],
+    snare: [&snare::BACKBEAT, &snare::BACKBEAT, &snare::ON_EVERY_BEAT, &snare::ON_EVERY_BEAT],
+    cymbals: [
+        &cymbals::HATS_ON_THE_BEAT,
+        &cymbals::HATS_IN_EIGHTHS,
+        &cymbals::HATS_IN_EIGHTHS,
+        &cymbals::HATS_IN_EIGHTHS,
+    ],
+    percussion: [
+        &percussion::NO_PERCUSSION,
+        &percussion::NO_PERCUSSION,
+        &percussion::TAMBOURINE_ON_THE_BEAT,
+        &percussion::TAMBOURINE_IN_EIGHTHS,
     ],
     enters: [1, 4, 6, 9],
     gives_way: GivingWay::None,
-    feel: DrumFeel::SnareBehind,
-    second_bar: &[],
-    fills: FillStyle::WithSteadyTambourine,
-};
-
-/// The guitarist: one chord rung, then the template's chops on two and four, then chops with a pickup, then the
-/// strum. The retired soul rhythm player's second level.
-static GUITAR_STROKES: GuitarStyle = GuitarStyle {
-    bars: [Some(ONE_STRUM), Some(CHOPS_TWO_FOUR), Some(CHOPS_WITH_PICKUP), Some(FOLK_STRUM)],
-    spread: 12,
-    loose_timing: 8,
-};
-
-/// The piano: a chord held while light, then short beat chords, then quarter-note chords over the low root on one and
-/// three, then the chord in eighths as written (catalog: soul, 12).
-static PIANO_FIGURES: KeysBandStyle = KeysBandStyle {
-    styles: [
-        None,
-        Some(AccompanimentStyle::ShortBeatChords),
-        Some(AccompanimentStyle::QuarterNoteChords),
-        None,
-    ],
+    feel: &drum_feel::SNARE_BEHIND,
+    fills: &fills::OVER_THE_TAMBOURINE,
 };
 
 static PLAYERS: [MemberStyle; 6] = [
+    // The guitarist: one chord rung, then the template's chops on two and four, then chops with a pickup, then
+    // the strum. The retired soul rhythm player's second level.
     MemberStyle {
         role: PlayerRole::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
@@ -206,10 +169,20 @@ static PLAYERS: [MemberStyle; 6] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
-        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
+        part: [
+            &guitar::ONE_STRUM,
+            &guitar::CHOPS_TWO_FOUR,
+            &guitar::CHOPS_WITH_PICKUP,
+            &guitar::FOLK_STRUM,
+        ],
+        guitar: Some(GuitarMarks {
+            voicing: [&guitar::TRIAD_RINGING; 4],
+            strum: &guitar::SPREAD_12_LOOSE_8,
+        }),
         enters: [1, 4, 7, 10],
-        accompaniment: BarRouting::Guitar(&GUITAR_STROKES),
     },
+    // The piano: a chord held while light, then short beat chords, then quarter-note chords over the low root
+    // on one and three, then the chord in eighths as written (catalog: soul, 12).
     MemberStyle {
         role: PlayerRole::Texture,
         track: MSG_WIZARD_PIANO_TRACK,
@@ -218,9 +191,14 @@ static PLAYERS: [MemberStyle; 6] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Anchors,
         octave: PIANO_OCTAVE,
-        ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_EIGHTHS)],
+        part: [
+            &keyboard::TRIAD_HELD,
+            &keyboard::SHORT_BEAT_CHORDS,
+            &keyboard::QUARTER_NOTE_CHORDS,
+            &keyboard::TRIAD_EIGHTHS,
+        ],
+        guitar: None,
         enters: [1, 5, 7, 9],
-        accompaniment: BarRouting::KeysBand(&PIANO_FIGURES),
     },
     MemberStyle {
         role: PlayerRole::Texture,
@@ -230,14 +208,14 @@ static PLAYERS: [MemberStyle; 6] = [
         notes: NoteLength::Short,
         player_type: MemberType::LeavesMostOut,
         octave: HORNS_OCTAVE,
-        ways: [
-            Some(&TRIAD_HELD),
-            Some(&HORN_PUSH_TO_THREE),
-            Some(&HORN_ANSWER_LATE),
-            Some(&HIGH_TRIAD_HELD),
+        part: [
+            &horns::TRIAD_HELD,
+            &horns::HORN_PUSH_TO_THREE,
+            &horns::HORN_ANSWER_LATE,
+            &horns::HIGH_TRIAD_HELD,
         ],
+        guitar: None,
         enters: [6, 6, 7, 9],
-        accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -247,9 +225,14 @@ static PLAYERS: [MemberStyle; 6] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
-        ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_RISING)],
+        part: [
+            &second_lines::OUT,
+            &second_lines::OUT,
+            &second_lines::ANSWER_AT_THE_END,
+            &second_lines::ANSWER_RISING,
+        ],
+        guitar: None,
         enters: [1, 3, 6, 9],
-        accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
         role: PlayerRole::BackingHarmony,
@@ -259,9 +242,9 @@ static PLAYERS: [MemberStyle; 6] = [
         notes: NoteLength::Held,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
-        ways: [None, Some(&VOICES_ANSWER), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
+        part: [&horns::OUT, &horns::VOICES_ANSWER, &horns::TRIAD_QUARTERS, &horns::HIGH_TRIAD_HELD],
+        guitar: None,
         enters: [6, 6, 7, 9],
-        accompaniment: BarRouting::AsWritten,
     },
     MemberStyle {
         role: PlayerRole::Bass,
@@ -271,15 +254,36 @@ static PLAYERS: [MemberStyle; 6] = [
         notes: NoteLength::AsWritten,
         player_type: MemberType::Busy,
         octave: BASS_OCTAVE,
-        ways: [
-            Some(&ROOT_AND_FIFTH_SPACED),
-            Some(&ROOT_AND_FIFTH),
-            Some(&MELODIC_BUSY),
-            Some(&MELODIC_BUSY_HIGH),
+        part: [
+            &bass::ROOT_AND_FIFTH_SPACED,
+            &bass::ROOT_AND_FIFTH_WITH_PICKUPS,
+            &bass::MELODIC_BUSY,
+            &bass::MELODIC_BUSY_HIGH,
         ],
+        guitar: None,
         enters: [1, 5, 7, 10],
-        accompaniment: BarRouting::AsWritten,
     },
+];
+
+/// What else makes the style, by the catalog's names.
+static TRAITS: [&Trait; 17] = [
+    &snare::GHOST_NOTES,
+    &percussion::HANDCLAPS,
+    &bass::LOCKED_TO_KICK,
+    &bass::TWO_BAR_BASS_FIGURE,
+    &keyboard::ANSWERING_CHORDS,
+    &horns::HORNS_IN_UNISON_LINES,
+    &tune::TITLE_AND_ANSWER,
+    &tune::PUSHED_HOOK,
+    &second_lines::LEAD_ANSWERS,
+    &second_lines::HORNS_ANSWER,
+    &second_lines::GUITAR_AND_ORGAN_TOGETHER,
+    &second_lines::SLIDING_SIXTHS,
+    &chords::THREE_PLAIN_CHORDS,
+    &feel::STRAIGHT_EIGHTHS,
+    &sound::CLEAN_GUITAR,
+    &sound::ORGAN_THROUGH_A_TURNING_SPEAKER,
+    &together::PARTS_IN_EACH_OTHERS_GAPS,
 ];
 
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
@@ -344,5 +348,6 @@ pub(crate) static SIXTIES_SOUL_PRESETS: Subgenre = Subgenre {
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
     drums: DRUMS,
     players: &PLAYERS,
+    traits: &TRAITS,
     tune_sound: TUNE_GUITAR,
 };

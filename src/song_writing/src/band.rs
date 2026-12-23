@@ -7,7 +7,6 @@
 //! never changes all at once (WIZ-21.3), and is out below the first.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::{GivingWay, NoteLength};
 use llamatron_model::objects::generators::musician::{GIVES_WAY, NOTES};
 use llamatron_strings::labels;
@@ -18,6 +17,8 @@ use llamatron_strings::song_wizard::{
 use crate::band_choices::{word_of, TouchSetting};
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
+use crate::traits::rhythm::{ByLevel, Rhythm, Strum};
+use crate::traits::TraitRow;
 
 /// A player's states, from the quietest to the peak.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,7 +114,7 @@ pub(crate) const fn hit(at: usize, eighths: usize, tone: HitTone, touch: Touch) 
 }
 
 /// A way of playing: a bar of hits over the home chord, which a Musician moves onto each bar's chord.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Way {
     pub(crate) hits: &'static [Hit],
 }
@@ -132,43 +133,12 @@ pub enum MemberType {
 /// and the rest of file_format::StrokeWords).
 pub(crate) type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
 
-/// How a guitarist plays a held chord through an Accompaniment in guitar mode: a bar of strokes for each state, or None where the state's
-/// way is played as written, and how wide and how loose each strum is.
+/// What a guitarist has beside its strokes: which notes of the chord it strikes at each level, and how wide and how
+/// loose its strums are.
 #[derive(Clone, Debug)]
-pub struct GuitarStyle {
-    pub(crate) bars: [Option<StrokeBar>; STATE_COUNT],
-    pub(crate) spread: i64,
-    pub(crate) loose_timing: i64,
-}
-
-impl GuitarStyle {
-    /// The strokes of a state, where it has them.
-    pub(crate) fn bar_in(&self, state: Intensity) -> Option<&StrokeBar> {
-        self.bars[state.index()].as_ref()
-    }
-}
-
-/// How a keyboard, a bass or another band player turns the held chord its way writes into a figure, through an
-/// Accompaniment in keys/band mode: a style for each state, or None where the state's way is played as written.
-#[derive(Debug)]
-pub struct KeysBandStyle {
-    pub(crate) styles: [Option<AccompanimentStyle>; STATE_COUNT],
-}
-
-impl KeysBandStyle {
-    /// The style of a state, where it has one.
-    pub fn style_in(&self, state: Intensity) -> Option<AccompanimentStyle> {
-        self.styles[state.index()]
-    }
-}
-
-/// How a player's ways reach the song: played as written, strummed or picked through an Accompaniment in guitar
-/// mode, or turned into a style's figure through an Accompaniment in keys/band mode.
-#[derive(Clone, Copy, Debug)]
-pub enum BarRouting {
-    AsWritten,
-    Guitar(&'static GuitarStyle),
-    KeysBand(&'static KeysBandStyle),
+pub struct GuitarMarks {
+    pub(crate) voicing: ByLevel<&'static Rhythm>,
+    pub(crate) strum: &'static Rhythm,
 }
 
 /// The kinds of player, in the order a person is offered them, each by the name a person sees.
@@ -204,12 +174,12 @@ pub struct MemberStyle {
     pub(crate) player_type: MemberType,
     /// The octave the ways are written in, as llamatron counts octaves.
     pub(crate) octave: i64,
-    /// The way of each state, quiet to peak; None where the state plays nothing.
-    pub(crate) ways: [Option<&'static Way>; STATE_COUNT],
+    /// The rhythm the player plays in each state, quiet to peak.
+    pub(crate) part: ByLevel<&'static Rhythm>,
+    /// What a guitarist has beside; None for any other player.
+    pub guitar: Option<GuitarMarks>,
     /// The Energy, 1 to 10, at which the player enters each state.
     pub enters: [i64; STATE_COUNT],
-    /// How the ways reach the song: as written, through a guitar's strokes, or through a keys/band style.
-    pub accompaniment: BarRouting,
 }
 
 impl MemberStyle {
@@ -223,8 +193,31 @@ impl MemberStyle {
         STATES.iter().rev().find(|state| energy >= self.enters[state.index()]).copied()
     }
 
-    /// The way the player plays in a state, or None where the state plays nothing.
-    pub fn way_in(&self, state: Intensity) -> Option<&'static Way> {
-        self.ways[state.index()]
+    /// The rhythm the player plays in a state.
+    pub fn part_in(&self, state: Intensity) -> &'static Rhythm {
+        self.part[state.index()]
+    }
+
+    /// The row of the catalog the player's part is chosen from: the one its rhythms are ways of.
+    pub fn part_row(&self) -> Option<TraitRow> {
+        self.part_in(Intensity::Main).of.row()
+    }
+
+    /// The bar the player's clip writes in a state: the chord a guitar's strokes strike, or the part itself; None where
+    /// the state plays nothing.
+    pub fn way_in(&self, state: Intensity) -> Option<Way> {
+        let part = self.part_in(state);
+        let strums = part.strokes().and(self.guitar.as_ref());
+        strums.map_or(part, |guitar| guitar.voicing[state.index()]).way()
+    }
+
+    /// Whether an Accompaniment plays any of the player's parts: a guitar's strokes, or a Style.
+    pub fn has_accompaniment(&self) -> bool {
+        self.part.iter().any(|rhythm| rhythm.strokes().is_some() || rhythm.style().is_some())
+    }
+
+    /// How wide and how loose a guitarist's strums are; None for any other player.
+    pub(crate) fn strum(&self) -> Option<Strum> {
+        self.guitar.as_ref()?.strum.strum()
     }
 }

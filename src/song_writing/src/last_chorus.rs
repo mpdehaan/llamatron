@@ -168,6 +168,13 @@ impl LeadDouble {
     }
 }
 
+/// What the lead plays of its own in a section, in place of its part: its double of the tune, or its solo or answers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LeadLine {
+    Double(LeadDouble),
+    Solo,
+}
+
 /// How the lead's instrument doubles a tune: in the octave it tries first (below for a low instrument, such as a tenor
 /// saxophone, a guitar or an organ, above for a high one, such as a flute, an oboe or a harmonica) where every note
 /// sounds inside the instrument's range, else the other; not at all where neither fits or the lead's range is not known.

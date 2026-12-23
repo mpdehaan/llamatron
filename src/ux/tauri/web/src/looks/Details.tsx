@@ -21,13 +21,15 @@ import {
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
+  UiFieldControlKinds,
+  type UiFieldDescription,
   type UiTargetId,
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
-import { FieldRow } from '../widgets/FieldRow';
+import { BlankLines, FieldRow } from '../widgets/FieldRow';
 import { FieldTable } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
@@ -38,36 +40,41 @@ import { useGlassRoom } from '../widgets/room';
 import { TAB_FRAME } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
-  const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
-  const field = (each: UiColumnDescription['fields'][number]) => (
-    <FieldRow field={each} isCursor={each.target === cursor} />
+  const { label_cells: label, value_cells: value, pair } = column.measure;
+  const cells = { '--label-cells': label, '--value-cells': value };
+  const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
+  const heading = column.fields.findIndex((each) => each.control.kind === UiFieldControlKinds.Heading);
+  const field = (each: UiFieldDescription, isUnderMore: boolean) => (
+    <FieldRow field={each} cursor={cursor} isInPairs={pair !== undefined} isUnderMore={isUnderMore} />
   );
   const above = column.fields_above_heading;
+  const under = heading === -1 ? column.fields.length : heading + 1;
   return (
-    <div class="column" style={cells}>
-      {Array.from({ length: column.blank_lines_above }, () => (
-        <div class="column-blank" />
-      ))}
-      {column.fields.slice(0, above).map(field)}
+    <div class={pair ? 'column with-pairs' : 'column'} style={{ ...cells, ...pairCells }}>
+      <BlankLines count={column.blank_lines_above} />
+      {column.fields.slice(0, above).map((each) => field(each, false))}
       {column.heading !== null && <div class="column-heading">{column.heading}</div>}
-      {column.fields.slice(above).map(field)}
+      {column.fields.slice(above, under).map((each) => field(each, false))}
+      {column.fields.slice(under).map((each) => field(each, true))}
     </div>
   );
 }
 
-/** Columns that stand side by side, in one box or in none. */
+/** Columns that stand side by side, in one box or in none, shown or hidden together. */
 type UiColumnRun = { isBoxed: boolean; columns: UiColumnDescription[] };
 
-/** A group's columns in the runs that stand side by side: each unboxed column alone, and each boxed column with the
- * columns joined to its box after it, so that a box is shown or hidden whole. */
+/** A group's columns in the runs that stand side by side: each unboxed column alone, but the names of a tab's items
+ * with the column after them, the chosen item's; and each boxed column with the columns joined to its box after it, so
+ * that a box is shown or hidden whole. */
 function columnRuns(columns: UiColumnDescription[]): UiColumnRun[] {
   const runs: UiColumnRun[] = [];
   for (const column of columns) {
     const last = runs.at(-1);
-    if (column.frame === UiColumnFrameValues.Joined && last) {
+    const isAfterItems = last?.columns.at(-1)?.frame === UiColumnFrameValues.Items;
+    if (last && (isAfterItems || column.frame === UiColumnFrameValues.Joined)) {
       last.columns.push(column);
     } else {
-      runs.push({ isBoxed: column.frame !== UiColumnFrameValues.Unboxed, columns: [column] });
+      runs.push({ isBoxed: column.frame === UiColumnFrameValues.Boxed, columns: [column] });
     }
   }
   return runs;
@@ -94,7 +101,8 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
               {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}
               {columnRuns(group.columns).map((run) => {
                 const columns = run.columns.map((column) => <Column column={column} cursor={details.cursor} />);
-                return run.isBoxed ? <div class="column-box">{columns}</div> : columns;
+                const box = run.isBoxed ? 'column-box' : 'column-run';
+                return columns.length > 1 || run.isBoxed ? <div class={box}>{columns}</div> : columns;
               })}
             </ColumnRow>
           ))}

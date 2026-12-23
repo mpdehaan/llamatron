@@ -39,6 +39,7 @@ pub(crate) mod swing;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod touch;
+pub mod traits;
 pub mod verse_tune;
 pub mod writing;
 
