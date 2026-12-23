@@ -7,7 +7,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::fill;
 use llamatron_strings::{messages, named};
 use llamatron_synthesis::constants::spec;
@@ -16,7 +15,6 @@ pub use llamatron_synthesis::synth::presets::SoundPreset;
 
 use crate::addresses::pending_rows::{PendingField, PendingPart};
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::bars::{Bar, APPLY_BUTTONS};
 use crate::commands::outcome::{Outcome, Status};
 use crate::commands::pending_object::{PartRows, PendingObject};
 use crate::constants::tabs;
@@ -116,10 +114,6 @@ impl PendingObject for PendingPreset {
 
     fn clone_box(&self) -> Box<dyn PendingObject> {
         Box::new(self.clone())
-    }
-
-    fn tab_buttons(&self, tab: TabName) -> Option<Bar> {
-        (tab == tabs::PRESETS).then_some(APPLY_BUTTONS)
     }
 
     fn exists(&self, scope: ReadScope<'_>) -> bool {

@@ -14,7 +14,6 @@ use llamatron_model::objects::naming::{check_name, NAME_LIMIT};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{labels, messages};
 
-use crate::constants::tabs::GENRE_TAB;
 use crate::constants::wizard::ChoiceWord;
 
 /// The song's name.
@@ -62,6 +61,7 @@ impl<'a> HasLayout<SongNameContext<'a>> for SongName {
         SongName { settings }
     }
 
+    /// The name, which is on no tab: it is asked for by itself, and the path over the page shows it.
     fn layout() -> ObjectLayout<SongName, SongNameContext<'a>> {
         let name = ObjectSetting::of(&NAME)
             .defaulting_by(|_, names: &SongNameContext<'a>| PlainValue::Text(names.free_name()))
@@ -70,6 +70,6 @@ impl<'a> HasLayout<SongNameContext<'a>> for SongName {
             })
             .text_limited_by(|_, _| NAME_LIMIT)
             .titled(messages::MSG_NEW_SONG_PROMPT.to_string());
-        ObjectLayout::column(GENRE_TAB, vec![name])
+        ObjectLayout::filed(vec![name])
     }
 }

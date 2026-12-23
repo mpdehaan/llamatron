@@ -13,6 +13,7 @@ pub(super) const SWING: &str = "swing";
 pub(super) const KEY_CHANGE: &str = "key change";
 pub(super) const PRE_CHORUS_SHARE: &str = "pre-chorus share";
 pub(super) const ENERGY_CURVES: &str = "energy curves";
+pub(super) const ENTRY_ORDERS: &str = "entry orders";
 pub(super) const FORMS: &str = "forms";
 pub(super) const ENERGY: &str = "energy";
 pub(super) const PEAK: &str = "peak";

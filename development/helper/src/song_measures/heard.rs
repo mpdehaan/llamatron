@@ -16,6 +16,7 @@ use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 use crate::sound_levels::drums::DrumHits;
 use crate::sound_levels::levels::{BandLevels, SceneLevels};
+use crate::sound_levels::limiter_use::LimiterUse;
 use crate::sound_levels::low_end::SongLowEnd;
 
 /// The bars of a line of the tune, its ticks, and the ticks of a beat.
@@ -172,9 +173,17 @@ pub(super) struct HeardSection {
     pub(super) clips: Vec<HeardClip>,
     /// How loud the band is, where the song was played offline.
     pub(super) levels: Option<BandLevels>,
+    /// The place of the state each player and the drummer play it in, those out of it left out.
+    pub(super) states: Vec<(String, usize)>,
 }
 
 impl HeardSection {
+    /// The place of the state a player plays the section in; None where it is out.
+    pub(super) fn state_of(&self, player: &str) -> Option<usize> {
+        let of_player = self.states.iter().find(|(name, _)| name == player);
+        of_player.map(|(_, place)| *place)
+    }
+
     /// The notes of every clip a question picks.
     pub(super) fn notes_of(&self, picks: fn(&HeardClip) -> bool) -> Vec<&SongNote> {
         self.clips
@@ -310,6 +319,8 @@ pub(super) struct HeardSong {
     pub(super) sections: Vec<HeardSection>,
     /// The song's low end, where it was played offline.
     pub(super) low_end: Option<SongLowEnd>,
+    /// How much of the song the output's limiter turns down, where it was played offline.
+    pub(super) limiter: Option<LimiterUse>,
 }
 
 impl HeardSong {
@@ -357,17 +368,22 @@ impl HeardSong {
     }
 }
 
-/// The states a player or the drummer declares: the level each of the four is entered at.
+/// The states a player or the drummer declares: the level each of the four is entered at, a state entered where the next
+/// is having no level of its own.
 #[derive(Clone, Debug)]
 pub(super) struct DeclaredStates {
     pub(super) player: String,
     pub(super) enters: Vec<i64>,
+    /// The places of the states in which the player rests.
+    pub(super) resting: Vec<usize>,
 }
 
 impl DeclaredStates {
-    /// The place of the state played at a level: the last one entered at it or under it.
-    pub(super) fn state_at(&self, energy: i64) -> Option<usize> {
-        self.enters.iter().rposition(|level| energy >= *level)
+    /// The places of the states with a level of their own in which the player plays something.
+    pub(super) fn played(&self) -> impl Iterator<Item = usize> + '_ {
+        let has_a_level = |place: &usize| self.enters.get(*place) != self.enters.get(*place + 1);
+        let places = (0..self.enters.len()).filter(has_a_level);
+        places.filter(|place| !self.resting.contains(place))
     }
 }
 

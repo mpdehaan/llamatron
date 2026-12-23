@@ -11,7 +11,6 @@ pub mod cymbals;
 pub mod drum_feel;
 pub mod feel;
 pub mod fills;
-pub mod given;
 pub mod guitar;
 pub mod horns;
 pub mod keyboard;

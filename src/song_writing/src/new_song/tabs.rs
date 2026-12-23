@@ -2,22 +2,24 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song wizard's tabs: Genre, Form, Band and Composition, each placing the settings of the song's parts as their
-//! own layouts place them, and Apply, which sums the song up.
+//! own layouts place them, the Form tab in a module of its own, and Apply, which sums the song up.
 
 use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
+use llamatron_model::commands::bars::{Bar, APPLY_BUTTONS};
 use llamatron_model::commands::pending_object::PartRows;
 use llamatron_model::fields::shown_numbers::clock_from_rational;
-use llamatron_model::objects::instrument::gm_sounds::gm_sound_text;
 use llamatron_model::pages::page_tab::{
     PageColumn, PageRow, PageTab, TabItem, TabItemId, TabItems,
 };
 use llamatron_model::values::scale::ScaleType;
+use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, named};
 
+use crate::band::RhythmPlayer;
 use crate::band_choices::BandMember;
 use crate::chart::Chart;
 use crate::choices::composition::{Composition, TuneNode, TUNE_NODES};
@@ -25,50 +27,48 @@ use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
 use crate::choices::trait_choice::TRAIT;
 use crate::choices::{WizardChoices, WizardChoicesContext};
-use crate::constants::tabs::{APPLY_TAB, BAND_TAB, COMPOSITION_TAB, FORM_TAB, GENRE_TAB};
+use crate::constants::tabs::{APPLY_TAB, BAND_TAB, COMPOSITION_TAB, GENRE_TAB};
 use crate::constants::wizard::SongPartWord;
-use crate::new_song::name::{SongName, SongNameContext};
+use crate::new_song::form_tab::form_tab;
 use crate::new_song::parts::SongPart;
-use crate::traits::given::RhythmPlayer;
 use crate::traits::row_levels::{DRUMMER_ROWS, PLAYER_ROWS};
 
 /// The wizard writes every song in four beats a bar.
 const BEATS_IN_A_BAR: i128 = 4;
 const SECONDS_A_MINUTE: i128 = 60;
 
+/// The button under the Apply tab, which adds the song to the set.
+static ANSWER_BUTTONS: [&Bar; 1] = [&APPLY_BUTTONS];
+
 /// Every tab of a song as its chart says it is now, under its name, each row reached through the rows of its part.
 pub(super) fn song_tabs(chart: &Chart, name: &str, rows_of: PartRows<'_>) -> Vec<PageTab> {
+    let choices = SongPart::Choices;
+    let genre = placed_tab::<WizardChoices, WizardChoicesContext<'_>>(GENRE_TAB, choices, rows_of);
+    let without_buttons = |tab: PageTab| PageTab { buttons: &[], ..tab };
     vec![
-        genre_tab(rows_of),
-        placed_tab::<WizardChoices, WizardChoicesContext<'_>>(FORM_TAB, SongPart::Choices, rows_of),
-        band_tab(chart, rows_of),
-        columns_tab(COMPOSITION_TAB, tune_columns(chart, rows_of)),
-        columns_tab(APPLY_TAB, summary_columns(chart, name)),
+        without_buttons(genre),
+        form_tab(chart, rows_of),
+        without_buttons(band_tab(chart, rows_of)),
+        without_buttons(columns_tab(COMPOSITION_TAB, tune_columns(chart, rows_of))),
+        PageTab {
+            buttons: &ANSWER_BUTTONS,
+            ..columns_tab(APPLY_TAB, summary_columns(chart, name))
+        },
     ]
 }
 
 /// A tab of a part of the song, as the part's type places it.
-fn placed_tab<O: HasLayout<C>, C>(name: TabName, part: SongPart, rows_of: PartRows<'_>) -> PageTab {
+pub(super) fn placed_tab<O: HasLayout<C>, C>(
+    name: TabName,
+    part: SongPart,
+    rows_of: PartRows<'_>,
+) -> PageTab {
     let placed = PageTab::all_placed::<O, C>(&rows_of(part.to_part()));
     placed.into_iter().find(|tab| tab.name == name).unwrap_or_else(|| PageTab::new(name))
 }
 
 fn columns_tab(name: TabName, columns: Vec<PageColumn>) -> PageTab {
     PageTab { columns, ..PageTab::new(name) }
-}
-
-/// The Genre tab: what decides the music's style and key, then, beside those rows, its tempo with the song's name under
-/// it.
-fn genre_tab(rows_of: PartRows<'_>) -> PageTab {
-    let choices = SongPart::Choices;
-    let mut tab =
-        placed_tab::<WizardChoices, WizardChoicesContext<'_>>(GENRE_TAB, choices, rows_of);
-    let name = placed_tab::<SongName, SongNameContext<'_>>(GENRE_TAB, SongPart::Name, rows_of);
-    if let Some(last) = tab.columns.last_mut() {
-        last.blank_lines_above = 1;
-        last.rows.extend(name.columns.into_iter().flat_map(|column| column.rows));
-    }
-    tab
 }
 
 /// A column of a part of the song under a heading, holding every row its type places on a tab.
@@ -83,8 +83,8 @@ fn part_column<O: HasLayout<C>, C>(
     PageColumn::new(Some(heading.to_uppercase()), rows)
 }
 
-/// The Band tab: a list of the players by their tracks' names, in the band's order, then the drummer, the one chosen
-/// with its panel beside it.
+/// The Band tab: a list of the band as a whole, then of the players by their tracks' names, in the band's order, then the
+/// drummer, the one chosen with its panel beside it.
 fn band_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
     let panel_of = |playing| BandPanel { chart, playing, rows_of };
     let player = |(place, member): (usize, &BandMember)| {
@@ -97,7 +97,8 @@ fn band_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
         .columns;
         panel.item(member.style.track, member.style.role.word().to_string(), columns)
     };
-    let mut items: Vec<TabItem> = chart.band.iter().enumerate().map(player).collect();
+    let players = chart.band.iter().enumerate().map(player);
+    let mut items: Vec<TabItem> = std::iter::once(whole_band(chart)).chain(players).collect();
     let choices = placed_tab::<DrummerChoices, WizardChoicesContext<'_>>(
         BAND_TAB,
         SongPart::Drummer,
@@ -106,7 +107,41 @@ fn band_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
     let drummer = panel_of(RhythmPlayer::Drummer);
     let role = labels::MSG_WIZARD_DRUMS_NODE.to_string();
     items.push(drummer.item(SongPartWord::DRUMMER, role, choices.columns));
-    PageTab { items: Some(TabItems { heading: None, items }), ..PageTab::new(BAND_TAB) }
+    let items = TabItems { heading: None, detail_headings: None, items, is_added_to: false };
+    PageTab { items: Some(items), ..PageTab::new(BAND_TAB) }
+}
+
+/// The band's own item: how many players are in the song, and what each of them plays.
+fn whole_band(chart: &Chart) -> TabItem {
+    let playing: Vec<&BandMember> = chart.band.iter().filter(|member| member.is_in).collect();
+    let mut roles: Vec<&str> = Vec::new();
+    for role in playing.iter().map(|member| member.style.role.word()) {
+        if !roles.contains(&role) {
+            roles.push(role);
+        }
+    }
+    roles.push(labels::MSG_WIZARD_DRUMS_NODE);
+    // The drummer beside the band's players.
+    let count = playing.len() + 1;
+    let what = listed(&roles);
+    let text = named(
+        labels::MSG_WIZARD_BAND_SUMMARY,
+        &[(fill::COUNT, count.into()), (fill::WHAT, what.as_str().into())],
+    );
+    let row = PageRow::Fixed { label: labels::MSG_WIZARD_BAND_LABEL, text };
+    let heading = Some(labels::MSG_WIZARD_BAND_HEADING.to_string());
+    TabItem {
+        id: TabItemId { tab: BAND_TAB, key: SongPartWord::BAND.to_string() },
+        name: labels::MSG_WIZARD_BAND_HEADING.to_string(),
+        detail: None,
+        target: None,
+        columns: vec![PageColumn::new(heading, vec![row])],
+    }
+}
+
+/// A column's rows as a group of a longer column's, under the heading the column has.
+pub(super) fn rows_under_heading(column: PageColumn) -> impl Iterator<Item = PageRow> {
+    column.heading.map(PageRow::Heading).into_iter().chain(column.rows)
 }
 
 /// The panel of a player of the band or of the drummer.
@@ -118,15 +153,19 @@ struct BandPanel<'p> {
 }
 
 impl BandPanel<'_> {
-    /// The panel under its item's key: one column of its role, the rows its choices place and its rows of traits.
+    /// The panel under its item's key: one column of its role, the rows its choices place, its rows of traits, and the
+    /// rows its choices place under a heading.
     fn item(self, key: &str, role: String, columns: Vec<PageColumn>) -> TabItem {
         let name = self.chart.player_name(self.playing).to_uppercase();
         let mut rows = vec![PageRow::Fixed { label: labels::MSG_WIZARD_ROLE_LABEL, text: role }];
-        rows.extend(columns.into_iter().flat_map(|column| column.rows));
+        let (headed, own): (Vec<PageColumn>, Vec<PageColumn>) =
+            columns.into_iter().partition(|column| column.heading.is_some());
+        rows.extend(own.into_iter().flat_map(|column| column.rows));
         rows.extend(self.trait_rows());
+        rows.extend(headed.into_iter().flat_map(rows_under_heading));
         let id = TabItemId { tab: BAND_TAB, key: key.to_string() };
         let columns = vec![PageColumn::new(Some(name.clone()), rows)];
-        TabItem { id, name, target: None, columns }
+        TabItem { id, name, detail: None, target: None, columns }
     }
 
     /// The rows of traits the player has, those of one part of what it plays at each level under a heading.
@@ -175,7 +214,7 @@ fn tune_columns(chart: &Chart, rows_of: PartRows<'_>) -> Vec<PageColumn> {
     TUNE_NODES.iter().filter(|node| chart.has_tune(**node)).map(column).collect()
 }
 
-/// The Apply tab's columns: the song summed up, then under it, since a whole form is a long line, each player's sound.
+/// The Apply tab's column: the song summed up.
 fn summary_columns(chart: &Chart, name: &str) -> Vec<PageColumn> {
     let fixed = |(label, text): (&'static str, String)| PageRow::Fixed { label, text };
     let genre = named(
@@ -188,15 +227,9 @@ fn summary_columns(chart: &Chart, name: &str) -> Vec<PageColumn> {
         (labels::MSG_WIZARD_KEY_LABEL, key_text(chart)),
         (labels::MSG_TEMPO_LABEL, chart.frame.tempo.to_string()),
         (labels::MSG_WIZARD_LENGTH_LABEL, length_text(chart)),
-        (labels::MSG_WIZARD_FORM_LABEL, form_text(chart)),
     ];
-    let players = chart.band.iter().map(|member| (member.style.track, gm_sound_text(member.sound)));
-    let column = |heading: &str, rows: Vec<PageRow>| PageColumn::new(Some(heading.into()), rows);
-    let band = column(labels::MSG_WIZARD_BAND_HEADING, players.map(fixed).collect());
-    vec![
-        column(labels::MSG_WIZARD_SONG_HEADING, song.into_iter().map(fixed).collect()),
-        PageColumn { is_row_start: true, ..band },
-    ]
+    let heading = labels::MSG_WIZARD_SONG_HEADING.to_string();
+    vec![PageColumn::new(Some(heading), song.into_iter().map(fixed).collect())]
 }
 
 /// The song's key: its root and its scale's kind.
@@ -209,13 +242,7 @@ fn key_text(chart: &Chart) -> String {
 }
 
 /// The song's length in time at its tempo.
-fn length_text(chart: &Chart) -> String {
+pub(super) fn length_text(chart: &Chart) -> String {
     let beats = i128::try_from(chart.bars()).unwrap_or_default() * BEATS_IN_A_BAR;
     clock_from_rational(Rational::new(beats * SECONDS_A_MINUTE, i128::from(chart.frame.tempo)))
-}
-
-/// The song's sections in order, each by its kind alone, so that a whole form fits the tab's line.
-fn form_text(chart: &Chart) -> String {
-    let kinds: Vec<&str> = chart.sections.iter().map(|section| section.part.word()).collect();
-    kinds.join(labels::MSG_WIZARD_FORM_SPACE_JOIN)
 }

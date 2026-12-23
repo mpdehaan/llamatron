@@ -10,8 +10,10 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin, III};
 use llamatron_song_writing::chart::SectionKind;
+use llamatron_song_writing::choices::{WizardChoices, ENERGY_CURVE, ENTRY_ORDER};
 use llamatron_song_writing::energy::{LEAST_ENERGY, MOST_ENERGY};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::shares::WeightedChoices;
@@ -19,10 +21,14 @@ use llamatron_song_writing::song_type::PresetGroup;
 use llamatron_song_writing::subgenre::{ChordLoop, ScaleHarmony};
 use llamatron_song_writing::touch::{Touch, TouchBar};
 
+use super::made_song::MadeSong;
+
 /// Two strokes, the fewest that can differ in loudness.
 const PAIR: usize = 2;
 /// The General MIDI choir and voice sounds, counted from 1: choir aahs, voice oohs and synth voice (SW22).
 const VOICE_SOUNDS: [i64; 3] = [53, 54, 55];
+/// The songs of a subgenre a test makes.
+const SEEDS: std::ops::Range<i64> = 1..9;
 /// The bars of a phrase: every chord loop is a whole number of phrases.
 const LOOP_BARS: usize = 4;
 
@@ -31,6 +37,26 @@ const LOOP_BARS: usize = 4;
 fn mixes_sides(chords: &[Numeral]) -> bool {
     let has_borrowed = chords.iter().any(|chord| chord.side() == ScaleOrigin::BorrowedFromMinor);
     has_borrowed && chords.contains(&III)
+}
+
+/// The choice of a list with the greatest weight, the first of those that share it.
+fn heaviest<T: Copy>(list: &WeightedChoices<T>) -> Option<T> {
+    let greatest = list.entries().iter().map(|share| share.weight).fold(0.0, f64::max);
+    list.entries().iter().find(|share| share.weight == greatest).map(|share| share.value)
+}
+
+#[test]
+fn every_song_has_its_subgenres_usual_energy_curve_and_entry_order_whatever_its_seed() {
+    for subgenre in SUBGENRES {
+        for seed in SEEDS {
+            let mut chosen = WizardChoices::new(subgenre, seed);
+            let curve = heaviest(&subgenre.energy_curves);
+            chosen.set(&ENERGY_CURVE, curve).expect("an energy curve");
+            chosen.set(&ENTRY_ORDER, heaviest(&subgenre.entry_orders)).expect("an order");
+            let (made, usual) = (MadeSong::of(subgenre, seed), MadeSong::from_choices(&chosen));
+            assert!(made.song() == usual.song(), "{}, seed {seed}", subgenre.name);
+        }
+    }
 }
 
 #[test]
@@ -81,6 +107,14 @@ fn every_subgenre_list_can_be_drawn_from() {
         assert!(can_be_drawn(&presets.song_types), "{name}: types of song");
         assert!(can_be_drawn(&presets.forms), "{name}: forms");
         assert!(can_be_drawn(&presets.energy_curves), "{name}: energy_curves");
+        assert!(can_be_drawn(&presets.entry_orders), "{name}: entry orders");
+    }
+}
+
+#[test]
+fn every_subgenres_loops_can_be_drawn_from_and_its_tempos_rise() {
+    for presets in SUBGENRES {
+        let name = presets.name;
         let lists: Vec<&WeightedChoices<ChordLoop>> = presets
             .harmony
             .entries()

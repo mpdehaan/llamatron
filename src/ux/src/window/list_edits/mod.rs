@@ -101,10 +101,12 @@ impl UiWindow {
         }
     }
 
-    /// The page's own item a list's edit of a kind acts on: Copy the item of a page a sidebar mode's row opened; any
-    /// other edit the item the page stands for, the song on the song's page included.
+    /// The page's own item a list's edit of a kind acts on: Copy the item of a page a sidebar mode's row opened, or the
+    /// item chosen of a pending object's list; any other edit the item the page stands for, the song on the song's page
+    /// included.
     fn page_edited_item(&self, kind: ListActionKind) -> Option<ListedItem> {
-        let is_listed = matches!(self.page_address(), PageAddress::Item { .. });
+        let is_listed =
+            matches!(self.page_address(), PageAddress::Item { .. } | PageAddress::Pending(_));
         let item = self.page_item();
         match kind {
             ListActionKind::Copy => item.filter(|_| is_listed),
@@ -183,9 +185,10 @@ impl UiWindow {
         Target::Listed { item, is_playing }
     }
 
-    /// Copy the item Copy acts on under a name made from its own, the list's cursor going to the copy.
+    /// Copy the item Copy acts on, one of the set's under a name made from its own, the cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
-        let Some(item @ ListedItem::Named { .. }) = self.edited_item(ListActionKind::Copy) else {
+        let edited = self.edited_item(ListActionKind::Copy);
+        let Some(item @ (ListedItem::Named { .. } | ListedItem::Pending(_))) = edited else {
             return;
         };
         self.session.close_prompt();

@@ -10,6 +10,7 @@
 
 use std::collections::VecDeque;
 
+use llamatron_drawing::PICKED_MARK;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -53,7 +54,7 @@ fn field_place(field: &UiFieldDescription) -> Option<Focus> {
 fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> Vec<Focus> {
     let landings =
         groups.iter().find_map(|group| group_landings(group, from, *key)).unwrap_or_default();
-    let is_entering = !is_item(from) && landings.iter().any(is_item);
+    let is_entering = !is_in_items(from) && landings.iter().any(is_in_items);
     match item_shown(groups).filter(|_| is_entering) {
         Some(shown) => vec![shown],
         None => landings,
@@ -65,10 +66,22 @@ fn is_item(place: &Focus) -> bool {
     matches!(place, Focus::Field(FieldId::Item(_)))
 }
 
+/// Whether a place is in the list of a tab's items: the name of one, or the row that adds one.
+fn is_in_items(place: &Focus) -> bool {
+    is_item(place) || is_adding_row(place)
+}
+
+/// Whether a place is the row that adds an item, which a click presses.
+fn is_adding_row(place: &Focus) -> bool {
+    matches!(place, Focus::Field(FieldId::NewItem))
+}
+
 /// The name of the tab's item shown, the one marked; none on a tab that lists no items.
 fn item_shown(groups: &[UiColumnGroupDescription]) -> Option<Focus> {
     let fields = groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields);
-    let mut names = fields.filter(|field| !field.value_text.is_empty()).filter_map(field_place);
+    let is_marked =
+        |field: &&UiFieldDescription| field.value_text.ends_with(PICKED_MARK.trim_end());
+    let mut names = fields.filter(is_marked).filter_map(field_place);
     names.find(is_item)
 }
 
@@ -161,7 +174,10 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
         }
         made.push(arrow.clone());
         let (from, key) = &arrow;
-        let is_shown = walk.click_place(from, UiClickCount::Single);
+        let is_shown = match is_adding_row(from) {
+            true => walk.stand_on(from),
+            false => walk.click_place(from, UiClickCount::Single),
+        };
         // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
         walk.close_subwindow();
         let now = groups(walk);

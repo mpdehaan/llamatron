@@ -161,7 +161,6 @@ export function FieldRow({ field, cursor, isInPairs }: UiFieldShown) {
   const place = isPair ? undefined : field.target;
   return (
     <>
-      <BlankLines count={field.blank_lines_above} />
       {field.heading_above !== undefined && (
         <>
           <BlankLines count={LINES_ABOVE_HEADING} />

@@ -42,7 +42,7 @@ impl UiWindow {
             });
         }
         self.session.listen_to_chosen_preset();
-        if let Some(said) = self.session.playback.tick(&self.session.document) {
+        if let Some(said) = self.session.tick_playback() {
             self.session.tell(said);
         }
         match self.session.tick_launch(Instant::now()) {

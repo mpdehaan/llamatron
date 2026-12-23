@@ -234,8 +234,13 @@ refused with its file's name.
 
 `make -f Makefile.dev style-levels NAME="arena rock"` plays twelve songs of a
 style offline, or as many as `SONGS=` says, and prints how loud they are as
-heard: the change of level where one section follows another, a bridge and an
-ending against the sections beside them, the five largest changes with what
+heard. It opens with the largest change where one section follows another in any
+song, the widest song from its quietest section to its loudest, and the bridge
+furthest under the section before it, each beside the most a song of the wizard
+may change, which `src/song_writing/src/loudness.rs` declares for every style;
+then in how many of the songs the limiter acts, for how much of their time and by
+how much at most. It goes on with the change of level where one section follows
+another, a bridge and an ending against the sections beside them, the five largest changes with what
 causes each, each player alone against the band, the velocity of each player's
 states, the drums whose hits stand out most, and every section of every song. A
 level is the K-weighted, gated loudness of Recommendation ITU-R BS.1770-4, in

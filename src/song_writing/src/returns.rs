@@ -18,7 +18,8 @@ use llamatron_strings::labels;
 use crate::chart::{Section, SectionKind};
 use crate::choices::section::{self, ChosenSection};
 use crate::chorus_methods::lines::LINE_TICKS;
-use crate::draws::{DrawSource, SeededPicks};
+use crate::constants::draw_sources::DrawSource;
+use crate::draws::SeededPicks;
 use crate::shares::{share, Weighted, WeightedChoices};
 
 /// A variation a returning verse takes.
@@ -133,7 +134,7 @@ impl VerseReturns {
         length: VerseLength,
         draws: &SeededPicks,
     ) -> VerseReturns {
-        let mut generator = draws.from(DrawSource::VerseReturns);
+        let mut generator = draws.from(DrawSource::VERSE_RETURNS);
         let verses: Vec<&ChosenSection> =
             form.iter().filter(|own| own.section().part == SectionKind::Verse).collect();
         let drawn: Vec<Vec<VerseVariation>> = verses

@@ -25,6 +25,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::soul_funk::{
@@ -89,7 +90,7 @@ static HARMONY: [Weighted<ScaleHarmony>; 1] = [share(
 /// The retired template's "grooves with a bridge and a solo", each sixteen-bar verse written as a verse and a
 /// chorus twice.
 static GROOVES_WITH_A_BRIDGE_AND_A_SOLO: [FormSection; 24] = [
-    section(SectionKind::Intro, 4),
+    section(SectionKind::Intro, INTRO_BARS),
     section(SectionKind::Verse, GROOVE_BARS),
     section(SectionKind::Chorus, GROOVE_BARS),
     section(SectionKind::Verse, GROOVE_BARS),
@@ -116,7 +117,7 @@ static GROOVES_WITH_A_BRIDGE_AND_A_SOLO: [FormSection; 24] = [
 ];
 
 static GROOVES_WITH_A_BRIDGE: [FormSection; 19] = [
-    section(SectionKind::Intro, 4),
+    section(SectionKind::Intro, INTRO_BARS),
     section(SectionKind::Verse, GROOVE_BARS),
     section(SectionKind::Chorus, GROOVE_BARS),
     section(SectionKind::Verse, GROOVE_BARS),
@@ -138,7 +139,7 @@ static GROOVES_WITH_A_BRIDGE: [FormSection; 19] = [
 ];
 
 static WITH_A_CHORUS: [FormSection; 9] = [
-    section(SectionKind::Intro, 4),
+    section(SectionKind::Intro, INTRO_BARS),
     section(SectionKind::Verse, 16),
     section(SectionKind::Chorus, 8),
     section(SectionKind::Verse, 16),
@@ -214,7 +215,7 @@ static PLAYERS: [MemberStyle; 5] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_6_LOOSE_0,
         }),
-        enters: [1, 4, 7, 10],
+        enters: [1, 4, 5, 8],
     },
     MemberStyle {
         role: PlayerRole::Chords,
@@ -231,7 +232,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &keyboard::CLAV_RIFF_ANSWERED,
         ],
         guitar: None,
-        enters: [1, 5, 7, 9],
+        enters: [1, 4, 6, 7],
     },
     MemberStyle {
         role: PlayerRole::Texture,
@@ -248,7 +249,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &horns::HORN_PUSH_TO_THREE,
         ],
         guitar: None,
-        enters: [6, 6, 7, 9],
+        enters: [6, 6, 7, 8],
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -265,7 +266,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &second_lines::ANSWER_RISING,
         ],
         guitar: None,
-        enters: [1, 3, 6, 9],
+        enters: [1, 2, 5, 6],
     },
     MemberStyle {
         role: PlayerRole::Bass,
@@ -282,7 +283,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &bass::MELODIC_BUSY_HIGH,
         ],
         guitar: None,
-        enters: [1, 5, 7, 10],
+        enters: [1, 3, 5, 7],
     },
 ];
 
@@ -306,6 +307,9 @@ static TRAITS: [&Trait; 16] = [
     &together::EVERYONE_ON_BEAT_ONE,
 ];
 
+/// The bars of an intro, a phrase for each of the drums, the bass and the guitar.
+const INTRO_BARS: usize = 12;
+
 /// The types of song the style's songs are, with shares (judgment, from the subgenre research).
 static SONG_TYPES: [Weighted<SongType>; 1] = [share(SongType::GrooveAndChant, 100.0)];
 
@@ -315,6 +319,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 1] = [share(PhraseStructur
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAaaaVariedEnding, 100.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::DrumsBassChords, 80.0), share(EntryOrder::BassDrumsChords, 20.0)];
 
 pub(crate) static FUNK_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
@@ -348,16 +356,18 @@ pub(crate) static FUNK_PRESETS: Subgenre = Subgenre {
     riff: Some(RiffStyle { role: PlayerRole::Bass, kind: RiffKind::BassGroove }),
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {
-        intro: 6,
-        verse: 7,
+        intro: 5,
+        verse: 6,
         pre_chorus: 7,
         chorus: 7,
-        bridge: 8,
+        bridge: 6,
         solo: 6,
         ending: 7,
         peak: 8,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

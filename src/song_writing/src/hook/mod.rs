@@ -17,7 +17,8 @@ use llamatron_music_theory::hook_measures::{
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::draws::{DrawSource, SeededPicks};
+use crate::constants::draw_sources::DrawSource;
+use crate::draws::SeededPicks;
 use crate::hook::rhythm::{Row, RHYTHM_FAMILIES};
 use crate::hook::shape::{pitches, SHAPE_FAMILIES};
 use crate::subgenre::TICKS_IN_A_BAR;
@@ -61,15 +62,15 @@ struct Candidate {
 /// The hook over the chorus's first two chords, chosen from the candidates' top band by the song's seed.
 pub(crate) fn choose_hook(chords: &[Numeral], draws: &SeededPicks) -> Hook {
     let mut band = top_band(candidates(chords, draws));
-    let place = draws.from(DrawSource::HookPick).choice_place(band.len().max(1));
+    let place = draws.from(DrawSource::HOOK_PICK).choice_place(band.len().max(1));
     let notes = if place < band.len() { band.swap_remove(place).notes } else { Vec::new() };
     Hook { notes }
 }
 
 /// Every candidate: each rhythm row of each family, in each shape, tried twice, scored.
 fn candidates(chords: &[Numeral], draws: &SeededPicks) -> Vec<Candidate> {
-    let mut rhythms = draws.from(DrawSource::HookRhythm);
-    let mut pitch_draws = draws.from(DrawSource::HookPitches);
+    let mut rhythms = draws.from(DrawSource::HOOK_RHYTHM);
+    let mut pitch_draws = draws.from(DrawSource::HOOK_PITCHES);
     let rows: Vec<_> =
         RHYTHM_FAMILIES.iter().flat_map(|family| family.rows(&mut rhythms)).collect();
     let mut candidates = Vec::new();

@@ -52,6 +52,13 @@ impl Intensity {
     }
 }
 
+/// Who plays a rhythm: a player of the band, by its place in it, or the drummer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RhythmPlayer {
+    Member(usize),
+    Drummer,
+}
+
 /// A player's one role in the band (WIZ-21.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerRole {

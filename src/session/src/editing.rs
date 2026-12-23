@@ -37,13 +37,13 @@ impl SetSession {
     }
 
     /// The object a person is filling in as an edit left it, stored where it is shown: one step of its history where a
-    /// field of it changed; or no step any more, where the edit answered it.
+    /// field or a list of it changed; or no step any more, where the edit answered it.
     fn record_pending(&mut self, object: Option<SharedPending>) {
         let scope = self.document.scope();
         let Some(steps) = shown_steps(&mut self.dialog, &mut self.navigation) else { return };
         match object {
             Some(object) => {
-                steps.record(object, |one, other| one.changed_field(other, scope).is_none());
+                steps.record(object, |one, other| one.first_change(other, scope).is_none());
             }
             None => steps.start_over(),
         }

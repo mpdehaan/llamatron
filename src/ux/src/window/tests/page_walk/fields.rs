@@ -146,7 +146,14 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &UiEnteredSettings) {
                 walk_setting(walk, &walked, &field.control, entered);
             }
             (FieldId::Switch { .. }, _) => flip_every_way(walk, (&name, &field.label)),
-            (FieldId::Name | FieldId::CurrentSong | FieldId::Size | FieldId::Item(_), _) => {}
+            (
+                FieldId::Name
+                | FieldId::CurrentSong
+                | FieldId::Size
+                | FieldId::Item(_)
+                | FieldId::NewItem,
+                _,
+            ) => {}
             _ if field.control == UiFieldControl::OwnEditor => {
                 open_editor(walk, (&name, &field.label));
             }

@@ -15,6 +15,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::{EntryOrder, FirstEntry};
 use crate::form::Form;
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
@@ -123,6 +124,9 @@ pub struct Subgenre {
     pub forms: WeightedChoices<Form>,
     pub(crate) energy: SectionEnergy,
     pub energy_curves: WeightedChoices<EnergyCurve>,
+    /// The orders its players come in by, each with how often it is used, and the first section some come in at.
+    pub entry_orders: WeightedChoices<EntryOrder>,
+    pub first_entries: &'static [FirstEntry],
     pub drums: DrumStyle,
     /// The melodic players, in the order their tracks stand: the chords first, then the lead and the backing, then
     /// the bass (SW11).
@@ -141,14 +145,5 @@ impl Subgenre {
             .iter()
             .map(|share| &share.value)
             .find(|harmony| harmony.scale == scale)
-    }
-
-    /// The commonest energy curve of the style.
-    pub(crate) fn usual_energy_curve(&self) -> EnergyCurve {
-        self.energy_curves
-            .entries()
-            .iter()
-            .max_by(|one, other| one.weight.total_cmp(&other.weight))
-            .map_or(EnergyCurve::SteppedRise, |share| share.value)
     }
 }

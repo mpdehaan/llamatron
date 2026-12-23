@@ -22,6 +22,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::genres::pop::{
@@ -160,7 +161,7 @@ const DRUMS: DrumStyle = DrumStyle {
         &percussion::TAMBOURINE_ON_TWO_AND_FOUR,
         &percussion::TAMBOURINE_IN_EIGHTHS,
     ],
-    enters: [1, 4, 7, 10],
+    enters: [1, 4, 7, 8],
     gives_way: GivingWay::None,
     feel: &drum_feel::PLAYED_ON_THE_BEAT,
     fills: &fills::OVER_THE_TAMBOURINE,
@@ -187,7 +188,7 @@ static PLAYERS: [MemberStyle; 5] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_12_LOOSE_6,
         }),
-        enters: [1, 4, 6, 9],
+        enters: [1, 3, 6, 8],
     },
     // The organ: a pad held while light, then short beat chords, then quarter-note chords, then the chord an
     // octave up held (catalog: sixties pop, 12 and block chords).
@@ -206,7 +207,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &keyboard::HIGH_TRIAD_HELD,
         ],
         guitar: None,
-        enters: [3, 5, 7, 9],
+        enters: [3, 5, 8, 9],
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -223,7 +224,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &second_lines::ANSWER_FALLING,
         ],
         guitar: None,
-        enters: [1, 6, 7, 9],
+        enters: [1, 3, 7, 8],
     },
     MemberStyle {
         role: PlayerRole::BackingHarmony,
@@ -240,7 +241,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &horns::HIGH_TRIAD_HELD,
         ],
         guitar: None,
-        enters: [5, 6, 7, 9],
+        enters: [4, 5, 6, 7],
     },
     MemberStyle {
         role: PlayerRole::Bass,
@@ -257,7 +258,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &bass::ROOT_FIFTH_TO_OCTAVE,
         ],
         guitar: None,
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 6, 8],
     },
 ];
 
@@ -293,6 +294,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAbab, 100.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::DrumsBassChords, 60.0), share(EntryOrder::ChordsBassDrums, 40.0)];
 
 pub(crate) static SIXTIES_POP_PRESETS: Subgenre = Subgenre {
     genre: POP,
@@ -336,6 +341,8 @@ pub(crate) static SIXTIES_POP_PRESETS: Subgenre = Subgenre {
         peak: 8,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

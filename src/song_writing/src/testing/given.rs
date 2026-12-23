@@ -3,21 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rhythms a band is given, each with who plays it, its row and its level.
 
-use crate::band::{Intensity, MemberStyle};
+use crate::band::{Intensity, MemberStyle, RhythmPlayer};
 use crate::drums::DrumStyle;
 use crate::traits::rhythm::Rhythm;
 use crate::traits::row_levels::{HasTraitRows, RowLevel};
 use crate::traits::TraitRow;
 
-/// Who plays a rhythm: a player of the band, by its place in it, or the drummer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RhythmPlayer {
-    Member(usize),
-    Drummer,
-}
-
-/// A rhythm a band is given: who plays it, the row it is a way of, and the level it is for; None for one that holds at
-/// every level.
+/// A rhythm a band is given: who plays it, the row it is a way of, and the level it is for; None for one that is the same
+/// at every level.
 #[derive(Clone, Copy, Debug)]
 pub struct GivenRhythm {
     pub playing: RhythmPlayer,

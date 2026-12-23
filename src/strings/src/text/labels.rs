@@ -166,24 +166,27 @@ pub const MSG_WIZARD_COMPOSITION_TAB: &str = "Composition";
 pub const MSG_WIZARD_APPLY_TAB: &str = "Apply";
 pub const MSG_WIZARD_CAPTION: &str = "NEW SONG WIZARD:";
 pub const MSG_WIZARD_KEY_LABEL: &str = "Key";
-pub const MSG_WIZARD_FORM_LABEL: &str = "Form";
 pub const MSG_WIZARD_KEY_SHOWN: &str = "{root} {kind}";
-pub const MSG_WIZARD_TEMPO_RANGE: &str = "the subgenre's tempo: {lowest} to {highest}";
+pub const MSG_WIZARD_TEMPO_RANGE: &str = "Range: {lowest} to {highest}";
 pub const MSG_WIZARD_ANOTHER_TAKE_BUTTON: &str = "Another Take";
 pub const MSG_WIZARD_FORM_TAB: &str = "Form";
 pub const MSG_WIZARD_BAND_TAB: &str = "Band";
 /// The nodes of the song wizard's trees, and the headings of their panels.
 pub const MSG_WIZARD_SONG_NODE: &str = "Song";
-pub const MSG_WIZARD_BAND_NODE: &str = "Band";
+pub const MSG_WIZARD_BAND_LABEL: &str = "Band";
 pub const MSG_WIZARD_DRUMS_NODE: &str = "drums";
 pub const MSG_WIZARD_CHORDS_NODE: &str = "Chords";
 pub const MSG_WIZARD_HOOK_NODE: &str = "Hook";
-pub const MSG_WIZARD_SECTION_NODE: &str = "{part}-{number}";
 pub const MSG_WIZARD_MELODY_NODE: &str = "{part} melody";
 pub const MSG_WIZARD_STATEMENT_NODE: &str = "{part} statement";
 pub const MSG_WIZARD_GENRE_HEADING: &str = "GENRE";
 pub const MSG_WIZARD_SONG_HEADING: &str = "SONG";
 pub const MSG_WIZARD_BAND_HEADING: &str = "BAND";
+/// The headings of the song panel's groups of rows.
+pub const MSG_WIZARD_SONG_STRUCTURE_HEADING: &str = "Song structure";
+pub const MSG_WIZARD_SONG_ENERGY_HEADING: &str = "Energy";
+pub const MSG_WIZARD_VERSE_AGAINST_CHORUS_HEADING: &str = "Verse against chorus";
+pub const MSG_WIZARD_ARRANGEMENT_HEADING: &str = "Arrangement";
 /// The song wizard's fields.
 pub const MSG_WIZARD_ENERGY_CURVE_LABEL: &str = "Energy curve";
 pub const MSG_WIZARD_CONTRAST_LABEL: &str = "Contrast";
@@ -215,7 +218,17 @@ pub const MSG_WIZARD_CHORDS_LABEL: &str = "Chords";
 pub const MSG_WIZARD_CHORD_BAR_LABEL: &str = "Bar {bar}";
 pub const MSG_WIZARD_CHORD_CHOICE: &str = "{degree}  ({chord})";
 pub const MSG_WIZARD_ENERGY_LABEL: &str = "Energy";
-pub const MSG_WIZARD_PLAYERS_LABEL: &str = "Players";
+pub const MSG_WIZARD_PLAYERS_HEADING: &str = "PLAYERS";
+/// The headings of the Form tab's list of sections.
+pub const MSG_WIZARD_SECTION_HEADING: &str = "SECTION";
+pub const MSG_WIZARD_BARS_HEADING: &str = "BARS";
+pub const MSG_WIZARD_ENERGY_HEADING: &str = "ENERGY";
+/// The Energy each of a player's parts starts at, and the heading over them.
+pub const MSG_WIZARD_STARTS_HEADING: &str = "Levels start at";
+pub const MSG_WIZARD_QUIET_START_LABEL: &str = "Quiet energy";
+pub const MSG_WIZARD_MAIN_START_LABEL: &str = "Main energy";
+pub const MSG_WIZARD_STRONG_START_LABEL: &str = "Strong energy";
+pub const MSG_WIZARD_PEAK_START_LABEL: &str = "Peak energy";
 pub const MSG_WIZARD_TYPE_LABEL: &str = "Type";
 pub const MSG_WIZARD_SOUND_LABEL: &str = "Sound";
 pub const MSG_WIZARD_SONG_LABEL: &str = "Song";
@@ -233,6 +246,16 @@ pub const MSG_WIZARD_ENERGY_CURVE_SWELL_AND_FADE: &str = "swell and fade";
 pub const MSG_WIZARD_ENERGY_CURVE_STEADY: &str = "steady";
 /// The rows of a player's and the drummer's traits, each with a row for every level of the band.
 pub const MSG_WIZARD_PART_LABEL: &str = "Part";
+/// The order a song's players come in by, and the directions a section's Energy takes inside it.
+pub const MSG_WIZARD_ENTRY_ORDER_LABEL: &str = "Entry order";
+pub const MSG_WIZARD_ENTRY_CHORDS_BASS_DRUMS: &str = "chords, bass, drums";
+pub const MSG_WIZARD_ENTRY_CHORDS_DRUMS_BASS: &str = "chords, drums, bass";
+pub const MSG_WIZARD_ENTRY_DRUMS_BASS_CHORDS: &str = "drums, bass, chords";
+pub const MSG_WIZARD_ENTRY_BASS_DRUMS_CHORDS: &str = "bass, drums, chords";
+pub const MSG_WIZARD_DIRECTION_LABEL: &str = "Direction";
+pub const MSG_WIZARD_DIRECTION_STEADY: &str = "steady";
+pub const MSG_WIZARD_DIRECTION_RISING: &str = "rising";
+pub const MSG_WIZARD_DIRECTION_FALLING: &str = "falling";
 pub const MSG_WIZARD_QUIET_PART_LABEL: &str = "Quiet part";
 pub const MSG_WIZARD_STRONG_PART_LABEL: &str = "Strong part";
 pub const MSG_WIZARD_PEAK_PART_LABEL: &str = "Peak part";
@@ -284,14 +307,10 @@ pub const MSG_WIZARD_PLAYER_ROLE_TEXTURE: &str = "texture";
 pub const MSG_WIZARD_PLAYER_ROLE_LEAD_FILLS: &str = "lead fills";
 pub const MSG_WIZARD_PLAYER_ROLE_BACKING_HARMONY: &str = "backing harmony";
 pub const MSG_WIZARD_PLAYER_ROLE_BASS: &str = "bass";
-pub const MSG_WIZARD_JOB_TIME: &str = "the time";
 /// The lines under the song wizard's panels, which sum up what a panel's node holds.
 pub const MSG_WIZARD_SONG_SUMMARY: &str = "{count} sections, {bars} bars, {time}";
 pub const MSG_WIZARD_PEAK_SUMMARY: &str = "peak: {name}";
 pub const MSG_WIZARD_BAND_SUMMARY: &str = "{count} players: {what}";
-pub const MSG_WIZARD_JOB_SUMMARY: &str = "job: {what}";
-pub const MSG_WIZARD_STATES_SUMMARY: &str = "states by Energy: {what}";
-pub const MSG_WIZARD_STATE_ENTRY: &str = "{state} {number}";
 pub const MSG_WIZARD_DRUMS_SUMMARY: &str = "{count} tracks: {what}";
 /// The drummer's choices on the Drums panel, and each choice's name.
 pub const MSG_WIZARD_GRID_LABEL: &str = "Grid";
@@ -344,7 +363,6 @@ pub const MSG_WIZARD_MAIN_IDEA_SUMMARY: &str = "{count} notes: the song's hook";
 pub const MSG_WIZARD_CHORDS_SUMMARY: &str = "{part}: {what}";
 pub const MSG_WIZARD_GENRE_SHOWN: &str = "{name}, {kind}";
 pub const MSG_WIZARD_CHORD_JOIN: &str = "  ";
-pub const MSG_WIZARD_FORM_SPACE_JOIN: &str = " ";
 /// The Composition tab's nodes, choices and reports: each chain node's panel, and the line nodes under the chorus and
 /// the verse.
 pub const MSG_WIZARD_CHORUS_NODE: &str = "Chorus";

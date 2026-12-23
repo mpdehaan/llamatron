@@ -4,7 +4,7 @@
 //! What identifies arena rock, held on the songs the wizard makes, as the pattern editor shows them (SW17): the
 //! guitar plays power chords, sounding only roots and fifths, through an Accompaniment in guitar mode and then its
 //! Musician, its strokes palm-muted in the first verse and ringing at least twice as long in the last chorus; the
-//! the chorus has more players than the verse; the drummer keeps time on another cymbal in the chorus; the backing
+//! chorus has more players than the verse; the drummer keeps time on another cymbal in the chorus; the backing
 //! voices sing only in the last chorus; and the lead plays every solo.
 
 use std::collections::BTreeSet;
@@ -240,8 +240,15 @@ fn every_drum_bar_accents_some_strokes_over_others() {
     }
 }
 
+/// Whether a pattern of the set has a note or a hit.
+fn sounds(set: &Setlist, name: &str) -> bool {
+    let has_any =
+        |pattern: &Pattern| (0..pattern.step_count() as usize).any(|at| pattern.holds_anything(at));
+    set.pattern(name).is_some_and(has_any)
+}
+
 #[test]
-fn no_clip_plays_an_empty_pattern() {
+fn every_clip_sounds_a_note_or_a_hit() {
     for seed in SEEDS {
         let (_, set) = made(seed);
         let song = set.song(SONG).expect("the song");
@@ -249,12 +256,11 @@ fn no_clip_plays_an_empty_pattern() {
         assert!(clips > 0, "seed {seed}: the song has clips");
         for scene in song.scenes() {
             for (track, clip) in scene.clip_slots() {
-                let names = clip.get(&PATTERNS);
-                let pattern = names.first().and_then(|name| set.pattern(name));
-                let pattern = pattern.expect("the clip's pattern");
-                let sounds =
-                    (0..pattern.step_count() as usize).any(|step| pattern.holds_anything(step));
-                assert!(sounds, "seed {seed}: {}", song.track_name(*track));
+                assert!(
+                    clip.get(&PATTERNS).iter().any(|name| sounds(&set, name)),
+                    "seed {seed}: {}",
+                    song.track_name(*track)
+                );
             }
         }
     }

@@ -5,17 +5,23 @@
 
 use llamatron_model::addresses::pending_rows::PendingPart;
 
+use crate::band::RhythmPlayer;
 use crate::choices::composition::{TuneNode, TUNE_NODES};
 use crate::constants::wizard::SongPartWord;
-use crate::traits::given::RhythmPlayer;
 use crate::traits::row_levels::PLAYER_ROWS;
 
-/// A part of a new song: its own choices, its name, a player of its band by its place, its drummer, a row of a player's
-/// or the drummer's traits by its place in the table of their rows, or a node of the chain its tunes are written in.
+/// The most players of a band with its drummer, by which a section and a player's place in it make one place.
+const MOST_PLAYERS: usize = 32;
+
+/// A part of a new song: its own choices, its name, a section by its place, a player's switch in a section, the drummer's
+/// after the band's, a player of its band by its place, its drummer, a row of a player's or the drummer's traits by its
+/// place in the table of their rows, or a node of the chain its tunes are written in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SongPart {
     Choices,
     Name,
+    Section(usize),
+    SectionPlayer { section: usize, player: usize },
     Player(usize),
     Drummer,
     Traits(RhythmPlayer, usize),
@@ -28,6 +34,10 @@ impl SongPart {
         let (kind, place) = match self {
             SongPart::Choices => (SongPartWord::CHOICES, 0),
             SongPart::Name => (SongPartWord::NAME, 0),
+            SongPart::Section(place) => (SongPartWord::SECTION, place),
+            SongPart::SectionPlayer { section, player } => {
+                (SongPartWord::SECTION_PLAYER, section * MOST_PLAYERS + player)
+            }
             SongPart::Player(place) => (SongPartWord::PLAYER, place),
             SongPart::Drummer => (SongPartWord::DRUMMER, 0),
             SongPart::Traits(RhythmPlayer::Member(player), row) => {
@@ -44,6 +54,11 @@ impl SongPart {
         Some(match part.kind {
             SongPartWord::CHOICES => SongPart::Choices,
             SongPartWord::NAME => SongPart::Name,
+            SongPartWord::SECTION => SongPart::Section(part.place),
+            SongPartWord::SECTION_PLAYER => SongPart::SectionPlayer {
+                section: part.place / MOST_PLAYERS,
+                player: part.place % MOST_PLAYERS,
+            },
             SongPartWord::PLAYER => SongPart::Player(part.place),
             SongPartWord::DRUMMER => SongPart::Drummer,
             SongPartWord::PLAYER_TRAITS => {

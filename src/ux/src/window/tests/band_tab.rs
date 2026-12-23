@@ -2,26 +2,28 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song wizard's Band tab as a person uses it: the players listed, each player's panel beside them, a row's trait
-//! chosen and then one of its rhythms, a choice given back or undone, a level that follows another, the rows under More,
+//! chosen and then one of its rhythms, a choice given back or undone, a level that follows another, the rows' headings,
 //! the line that says which sections play a level, and the song Apply makes from what was chosen.
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, HARD_ROCK, JUMP_BLUES};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::band::RhythmPlayer;
+use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::trait_choice::{RHYTHM, TRAIT};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::subgenre::Subgenre;
-use llamatron_song_writing::testing::MadeFrom;
-use llamatron_song_writing::traits::given::{given_rhythms, GivenRhythm, RhythmPlayer};
+use llamatron_song_writing::testing::{given_rhythms, GivenRhythm, MadeFrom};
 use llamatron_song_writing::traits::rhythm::Rhythm;
 use llamatron_song_writing::traits::row_levels::{RowLevel, DRUMMER_ROWS, PLAYER_ROWS};
 use llamatron_song_writing::traits::{guitar, horns, kick};
 use llamatron_strings::song_wizard::MSG_WIZARD_GUITAR_TRACK;
-use llamatron_strings::text::{synths, traits};
+use llamatron_strings::synths::MSG_PLAYS_LABEL;
+use llamatron_strings::text::traits;
 use llamatron_strings::{labels, named, text::fill};
 
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
@@ -29,8 +31,7 @@ use crate::testing::constants::{REDO_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::tests::song_wizard::{
-    apply, assert_applies, open_picker, open_wizard, set_of_songs, setlist, show_tab, value,
-    wizard_at,
+    apply, assert_applies, open_picker, set_of_songs, setlist, show_tab, value, wizard_at,
 };
 
 /// The seed of the songs these tests make, that of a set's first song.
@@ -41,6 +42,10 @@ const GUITAR_PLACE: usize = 0;
 pub(super) const GUITAR: &str = "GUITAR";
 const VOICES: &str = "VOICES";
 const DRUMS: &str = "DRUMS";
+/// The kick's row at the strong level.
+const STRONG_KICK: &str = labels::MSG_WIZARD_STRONG_KICK_LABEL;
+/// An Energy only a song's peak reaches, as a person types it.
+const PEAK_ENERGY: &str = "10";
 /// What is between a value from above and the name of what gives it.
 const FROM_ABOVE: &str = "(from ";
 /// What is between the two values of a line.
@@ -141,7 +146,9 @@ fn rhythm_at(playing: RhythmPlayer, label: &str, rhythm: &'static Rhythm) -> Giv
 #[test]
 fn the_band_tab_lists_the_players_and_shows_the_chosen_ones_rows_beside_them() {
     let mut reader = band_tab();
-    assert_eq!(reader.tab_items(), [GUITAR, "ORGAN", "LEAD", VOICES, "BASS", DRUMS]);
+    let band = labels::MSG_WIZARD_BAND_HEADING;
+    assert_eq!(reader.tab_items(), [band, GUITAR, "ORGAN", "LEAD", VOICES, "BASS", DRUMS]);
+    assert!(reader.click_tab_item(GUITAR));
     assert_eq!(
         value(&reader, labels::MSG_WIZARD_ROLE_LABEL),
         labels::MSG_WIZARD_PLAYER_ROLE_CHORDS
@@ -154,7 +161,6 @@ fn the_band_tab_lists_the_players_and_shows_the_chosen_ones_rows_beside_them() {
     let voicing = line(&reader, labels::MSG_WIZARD_VOICING_LABEL);
     assert_eq!(voicing, traits::MSG_TRAIT_POWER_CHORDS);
 
-    assert!(reader.click_tab_item(GUITAR));
     while reader.cursor_name().as_deref() != Some(DRUMS) {
         let before = reader.cursor();
         reader.press(Key::Down);
@@ -172,6 +178,52 @@ fn the_band_tab_lists_the_players_and_shows_the_chosen_ones_rows_beside_them() {
     }
     let role = value(&reader, labels::MSG_WIZARD_ROLE_LABEL);
     assert_eq!(role, labels::MSG_WIZARD_DRUMS_NODE);
+}
+
+/// The line of the band as a whole, on its own item's panel.
+fn band_line(reader: &mut UiDescriptionReader) -> String {
+    assert!(reader.click_tab_item(labels::MSG_WIZARD_BAND_HEADING));
+    let columns = reader.details().into_iter().flat_map(|page| &page.groups);
+    let mut columns = columns.flat_map(|group| &group.columns);
+    let heading = Some(labels::MSG_WIZARD_BAND_HEADING);
+    let panel = columns.find(|column| column.heading.as_deref() == heading).expect("its panel");
+    panel.fields.first().expect("its line").value_text.clone()
+}
+
+#[test]
+fn the_bands_own_row_counts_its_players_and_names_what_they_play_the_drums_last() {
+    let mut reader = band_tab();
+    let whole = "6 players: chords, texture, lead fills, backing harmony, bass, drums";
+    assert_eq!(band_line(&mut reader), whole);
+    go_to(&mut reader, "BASS", MSG_PLAYS_LABEL);
+    reader.press(Key::Space);
+    let without_bass = "5 players: chords, texture, lead fills, backing harmony, drums";
+    assert_eq!(band_line(&mut reader), without_bass);
+    reader.press(UNDO_KEY);
+    assert_eq!(band_line(&mut reader), whole);
+}
+
+#[test]
+fn a_level_starts_at_the_energy_typed_for_it_until_bksp_gives_it_back() {
+    let mut reader = band_tab();
+    let starts = labels::MSG_WIZARD_STRONG_START_LABEL;
+    let strong = labels::MSG_WIZARD_STRONG_PART_LABEL;
+    go_to(&mut reader, GUITAR, starts);
+    let seen = |reader: &UiDescriptionReader| {
+        (line(reader, starts), reader.remark(strong).map(str::to_string))
+    };
+    let (own, played) = seen(&reader);
+    assert_ne!(own, PEAK_ENERGY);
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box(PEAK_ENERGY));
+    reader.press(Key::Enter);
+    let raised = seen(&reader);
+    assert_eq!(raised.0, PEAK_ENERGY);
+    assert_ne!(raised.1, played, "other sections play the strong part");
+    reader.press(Key::Backspace);
+    assert_eq!(seen(&reader), (own, played));
+    reader.press(UNDO_KEY);
+    assert_eq!(seen(&reader), raised);
 }
 
 /// The heading over the chosen item's rows, beside the list.
@@ -210,6 +262,7 @@ fn applied(reader: &mut UiDescriptionReader) -> Setlist {
 fn bksp_gives_a_row_back_to_the_subgenre_and_undo_takes_back_one_choice() {
     let mut reader = band_tab();
     let label = labels::MSG_WIZARD_PART_LABEL;
+    go_to(&mut reader, GUITAR, label);
     let own = line(&reader, label);
     choose_trait(&mut reader, GUITAR, label, traits::MSG_TRAIT_BACKBEAT_CHOPS);
     let chosen = line(&reader, label);
@@ -314,7 +367,7 @@ fn a_guitars_rhythms_are_listed_by_name_with_the_strokes_of_the_one_under_the_cu
 #[test]
 fn a_players_rows_are_all_shown_under_headings_that_the_cursor_passes_over() {
     let mut reader = band_tab();
-    go_to(&mut reader, GUITAR, synths::MSG_PLAYS_LABEL);
+    go_to(&mut reader, GUITAR, MSG_PLAYS_LABEL);
     let mut walked = Vec::new();
     while walked.last() != reader.cursor_name().as_ref() {
         walked.extend(reader.cursor_name());
@@ -329,14 +382,22 @@ fn a_players_rows_are_all_shown_under_headings_that_the_cursor_passes_over() {
         labels::MSG_WIZARD_QUIET_VOICING_LABEL,
         labels::MSG_WIZARD_STRONG_VOICING_LABEL,
         labels::MSG_WIZARD_PEAK_VOICING_LABEL,
+        labels::MSG_WIZARD_QUIET_START_LABEL,
+        labels::MSG_WIZARD_MAIN_START_LABEL,
+        labels::MSG_WIZARD_STRONG_START_LABEL,
+        labels::MSG_WIZARD_PEAK_START_LABEL,
     ];
     assert_eq!(walked[walked.len() - levels.len()..], levels, "Down reaches every row in order");
-    let headed = [labels::MSG_WIZARD_PART_LABEL, labels::MSG_WIZARD_VOICING_LABEL];
+    let headed = [
+        (labels::MSG_WIZARD_PART_LABEL, labels::MSG_WIZARD_PART_LABEL),
+        (labels::MSG_WIZARD_VOICING_LABEL, labels::MSG_WIZARD_VOICING_LABEL),
+        (labels::MSG_WIZARD_QUIET_START_LABEL, labels::MSG_WIZARD_STARTS_HEADING),
+    ];
     let heading = |label: &str| reader.field(label).and_then(|row| row.heading_above.clone());
     let headings: Vec<String> = levels.iter().filter_map(|label| heading(label)).collect();
-    assert_eq!(headings, headed);
-    for label in headed {
-        assert_eq!(heading(label).as_deref(), Some(label), "over the first row of its group");
+    assert_eq!(headings, headed.map(|(_, shown)| shown));
+    for (label, shown) in headed {
+        assert_eq!(heading(label).as_deref(), Some(shown), "over the first row of its group");
     }
     let quiet = labels::MSG_WIZARD_QUIET_PART_LABEL;
     let words = [traits::MSG_TRAIT_SUSTAINED_CHORDS, traits::MSG_RHYTHM_WHOLE_NOTES];
@@ -420,30 +481,6 @@ fn another_subgenre_brings_its_own_traits_and_one_undo_brings_the_choices_back()
     assert_eq!(line(&reader, label), chosen);
 }
 
-/// The place the cursor stands on a field at.
-fn place_of(field: &UiFieldDescription) -> Option<Focus> {
-    field.id().cloned().map(Focus::Field)
-}
-
-#[test]
-fn the_line_under_subgenre_names_what_the_style_marks_and_no_change_of_a_row_moves_it() {
-    let mut reader = open_wizard();
-    let subgenre = labels::MSG_SUBGENRE_LABEL;
-    let named = reader.remark(subgenre).expect("the line under Subgenre").to_string();
-    assert_eq!(named, "guitar: palm mutes, power chords; cymbals: eighth-note ride");
-    let name = reader.field(labels::MSG_NAME_LABEL).expect("the song's name, beside it");
-    assert_eq!(name.blank_lines_above, 1, "the line runs on over the column beside it");
-    assert!(reader.move_to(subgenre));
-    reader.press(Key::Down);
-    let below = reader.cursor();
-    assert_eq!(below, reader.field(labels::MSG_SCALE_LABEL).and_then(place_of));
-    show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
-    let part = labels::MSG_WIZARD_PART_LABEL;
-    choose_trait(&mut reader, GUITAR, part, traits::MSG_TRAIT_BACKBEAT_CHOPS);
-    show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
-    assert_eq!(reader.remark(subgenre), Some(named.as_str()));
-}
-
 #[test]
 fn a_trait_the_songs_grid_cannot_play_is_tinted_and_the_foot_says_what_it_requires() {
     let mut reader = band_tab();
@@ -485,8 +522,11 @@ fn no_list_of_a_panel_has_one_choice() {
     for style in SUBGENRES {
         let mut reader = band_tab();
         choose_style(&mut reader, style);
-        for player in reader.tab_items() {
-            assert_every_list_offers_choices(&mut reader, style, &player);
+        let items = reader.tab_items();
+        let (band, players) = items.split_first().expect("the list starts with the band");
+        assert_eq!(band, labels::MSG_WIZARD_BAND_HEADING);
+        for player in players {
+            assert_every_list_offers_choices(&mut reader, style, player);
         }
     }
 }
@@ -573,7 +613,7 @@ fn a_levels_line_names_the_sections_that_play_it_and_follows_the_energy_curve() 
     let labels_of_kick = [
         labels::MSG_WIZARD_QUIET_KICK_LABEL,
         labels::MSG_WIZARD_KICK_LABEL,
-        labels::MSG_WIZARD_STRONG_KICK_LABEL,
+        STRONG_KICK,
         labels::MSG_WIZARD_PEAK_KICK_LABEL,
     ];
     go_to(&mut reader, DRUMS, labels_of_kick[0]);
@@ -581,19 +621,21 @@ fn a_levels_line_names_the_sections_that_play_it_and_follows_the_energy_curve() 
         labels_of_kick.map(|label| reader.remark(label).map(str::to_string))
     };
     let before = remarks(&reader);
-    let expected = [
-        labels::MSG_WIZARD_LEVEL_NOT_USED,
-        "intro, verse, bridge",
-        "pre-chorus, chorus, ending",
-        "chorus, last chorus",
-    ];
+    let expected = ["verse", "verse, bridge", "pre-chorus, chorus, ending", "chorus, last chorus"];
     assert_eq!(before.clone().map(|line| line.unwrap_or_default()), expected);
     show_tab(&mut reader, labels::MSG_WIZARD_FORM_TAB);
     open_picker(&mut reader, labels::MSG_WIZARD_ENERGY_CURVE_LABEL);
-    assert!(reader.click_subwindow_row(labels::MSG_WIZARD_ENERGY_CURVE_TWO_DROPS));
+    let quiet_ending = labels::MSG_WIZARD_ENERGY_CURVE_PEAK_AND_QUIET_ENDING;
+    assert!(reader.click_subwindow_row(quiet_ending));
     show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
     go_to(&mut reader, DRUMS, labels_of_kick[0]);
-    assert_ne!(remarks(&reader), before);
+    let strong = labels_of_kick.iter().position(|label| *label == STRONG_KICK);
+    let strong = strong.expect("a row of the kick");
+    let names_the_ending = |lines: &[Option<String>]| {
+        lines[strong].as_ref().is_some_and(|line| line.contains(SectionKind::Ending.word()))
+    };
+    let now = remarks(&reader);
+    assert!(names_the_ending(&before) && !names_the_ending(&now), "{now:?}");
 }
 
 #[test]

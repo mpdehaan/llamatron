@@ -19,7 +19,6 @@ use llamatron_music_theory::tune::{
 };
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 
-use crate::chart::Section;
 use crate::chorus_methods::lines::TUNE_OCTAVE;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -38,14 +37,14 @@ const STEP_TICKS: [usize; 5] = [
 /// The ticks of a whole note, which a bar in four lasts.
 const TICKS_IN_A_WHOLE_NOTE: usize = TICKS_IN_A_BAR;
 
-/// The pattern of a section's tune, a step the coarsest that holds its notes.
-pub fn tune_pattern(section: &Section) -> Result<Pattern, NearestValueError> {
-    let ticks = step_ticks(&section.tune);
-    let steps = (section.bars() * TICKS_IN_A_BAR / ticks) as i64;
+/// The pattern of a tune through some bars, its steps the longest on which every one of its notes starts and ends.
+pub fn tune_pattern(tune: &[TuneNote], bars: usize) -> Result<Pattern, NearestValueError> {
+    let ticks = step_ticks(tune);
+    let steps = (bars * TICKS_IN_A_BAR / ticks) as i64;
     let step_size = Rational::new(ticks as i128, TICKS_IN_A_WHOLE_NOTE as i128);
     let group = Some(MSG_WIZARD_TUNE_TRACK);
     let mut pattern = Pattern::blank(steps, group, TrackType::Normal, step_size)?;
-    for note in &section.tune {
+    for note in tune {
         write_note(&mut pattern, note, ticks)?;
     }
     Ok(pattern)

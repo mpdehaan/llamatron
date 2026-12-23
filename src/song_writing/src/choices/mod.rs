@@ -8,11 +8,12 @@
 
 pub mod composition;
 pub mod drummer;
+pub(crate) mod level_starts;
 pub mod member;
 pub mod own_form;
 pub mod played_rows;
 pub mod section;
-pub mod style_traits;
+pub mod section_player;
 #[cfg(test)]
 mod tests;
 pub mod trait_choice;
@@ -39,24 +40,24 @@ use llamatron_model::values::scale::{ScaleType, SCALE_TYPE_KIND};
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, named};
 
-use crate::chart::{Chart, SectionKind};
+use crate::band::RhythmPlayer;
+use crate::chart::{Chart, Section, SectionKind};
 use crate::choices::composition::{Composition, TuneNode};
 use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
 use crate::choices::played_rows::PlayedRow;
 use crate::choices::section::ChosenSection;
-use crate::choices::style_traits::traits_line;
 use crate::choices::trait_choice::TraitChoices;
 use crate::constants::tabs::{FORM_TAB, GENRE_TAB};
 use crate::constants::wizard::ChoiceWord;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::draws::SongSeeds;
 use crate::energy::{EnergyCurve, LEAST_CONTRAST, MOST_CONTRAST};
+use crate::entries::EntryOrder;
 use crate::genres::{presets_of, SUBGENRES};
 use crate::own_chords::{BarChord, ChosenChords};
 use crate::song_type::SongType;
 use crate::subgenre::Subgenre;
-use crate::traits::given::RhythmPlayer;
 
 /// Whether a person chose that the last chorus rises a whole step, or keeps the song's key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,7 +103,13 @@ pub static ENERGY_CURVE: Setting<ChoiceKind<EnergyCurve>> = Setting::optional(
     labels::MSG_WIZARD_ENERGY_CURVE_LABEL,
     ChoiceKind::as_written(),
 );
-/// How far the energy curve's Energy is stretched about its middle.
+/// The order the players come in by.
+pub static ENTRY_ORDER: Setting<ChoiceKind<EntryOrder>> = Setting::optional(
+    ChoiceWord::ENTRY_ORDER,
+    labels::MSG_WIZARD_ENTRY_ORDER_LABEL,
+    ChoiceKind::as_written(),
+);
+/// How far the energy curve's steps move each section from the level the subgenre writes for it.
 pub static CONTRAST: Setting<WholeKind> = Setting::optional(
     ChoiceWord::CONTRAST,
     labels::MSG_WIZARD_CONTRAST_LABEL,
@@ -148,14 +155,15 @@ pub(crate) static INSTRUMENTATION: Setting<ChoiceKind<Strength>> = Setting::opti
 
 /// Where the wizard's choices stand: the song as written from them, the songs the subgenre would write for the key and
 /// tempo and for the scale where a person leaves each to it, the song it would write for the composition's melody
-/// method and structures, the place of the section or player a row is of, the node of the chain a composition's row is
-/// of, and the row of traits a trait's row is.
+/// method and structures, the place of the section or player a row is of, the player it is of, the node of the chain a
+/// composition's row is of, and the row of traits a trait's row is.
 pub struct WizardChoicesContext<'a> {
     pub chart: &'a Chart,
     pub drawn_key: &'a Chart,
     pub drawn_scale: &'a Chart,
     pub drawn_composition: &'a Chart,
     pub place: usize,
+    pub playing: Option<RhythmPlayer>,
     pub node: Option<TuneNode>,
     pub row: Option<TraitsRow<'a>>,
 }
@@ -181,6 +189,9 @@ pub struct WizardChoices {
     chords: ChosenChords,
 }
 
+/// One of the song's own choices, as its layout lists it.
+type SongChoice<'a> = ObjectSetting<WizardChoices, WizardChoicesContext<'a>>;
+
 impl HasSettings for WizardChoices {
     fn settings(&self) -> &Settings {
         &self.settings
@@ -197,36 +208,32 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for WizardChoices {
         WizardChoices { settings, ..WizardChoices::new(SUBGENRES[0], 0) }
     }
 
-    /// The song's choices: those of its style on the Genre tab, beside its tempo, and those of its song as a whole on
-    /// the Form tab.
+    /// The song's choices: those of its style, its key and its tempo on the Genre tab, and those of its song as a whole
+    /// on the Form tab, in groups under headings.
     fn layout() -> ObjectLayout<WizardChoices, WizardChoicesContext<'a>> {
         let mut entries = style_entries();
-        let style = entries.iter().map(ObjectSetting::id).collect();
-        let mut song = song_entries();
-        song.extend(contrast_entries());
-        let song_ids = song.iter().map(ObjectSetting::id).collect();
         entries.push(
             ObjectSetting::of(&TEMPO)
                 .inherited_from(InheritedFrom::Subgenre, drawn_tempo)
                 .remarked_by(|choices, _| tempo_range(choices)),
         );
-        entries.extend(song);
+        let style = entries.iter().map(ObjectSetting::id).collect();
+        let mut groups = Vec::new();
+        for (heading, group) in song_groups() {
+            groups.push((Some(heading), group.iter().map(ObjectSetting::id).collect()));
+            entries.extend(group);
+        }
         ObjectLayout::filed(entries)
-            .tab(
-                GENRE_TAB,
-                vec![(Some(labels::MSG_WIZARD_GENRE_HEADING), style), (None, vec![TEMPO.id()])],
-            )
-            .tab(FORM_TAB, vec![(Some(labels::MSG_WIZARD_SONG_HEADING), song_ids)])
+            .tab(GENRE_TAB, vec![(Some(labels::MSG_WIZARD_GENRE_HEADING), style)])
+            .tab(FORM_TAB, groups)
     }
 }
 
 /// The choices that decide the music's style and key.
-fn style_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
+fn style_entries<'a>() -> Vec<SongChoice<'a>> {
     vec![
         ObjectSetting::with_access(&GENRE, genre_access).offering(genres),
-        ObjectSetting::with_access(&SUBGENRE, subgenre_access)
-            .offering(subgenres)
-            .remarked_by(|choices, _| traits_line(choices.subgenre)),
+        ObjectSetting::with_access(&SUBGENRE, subgenre_access).offering(subgenres),
         ObjectSetting::of(&SCALE)
             .offering(seven_note_scales)
             .inherited_from(InheritedFrom::Subgenre, drawn_scale),
@@ -234,20 +241,51 @@ fn style_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<
     ]
 }
 
-/// The choices of the song as a whole: its energy curve and Contrast, its type and its key change.
-fn song_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
+/// The choices of the song as a whole in their groups, each under its heading.
+fn song_groups<'a>() -> Vec<(&'static str, Vec<SongChoice<'a>>)> {
     vec![
-        ObjectSetting::of(&ENERGY_CURVE).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            ENERGY_CURVE.kind().to_plain(&choices.subgenre.usual_energy_curve())
-        }),
+        (labels::MSG_WIZARD_SONG_STRUCTURE_HEADING, structure_entries()),
+        (labels::MSG_WIZARD_SONG_ENERGY_HEADING, energy_entries()),
+        (labels::MSG_WIZARD_VERSE_AGAINST_CHORUS_HEADING, contrast_entries()),
+        (labels::MSG_WIZARD_ARRANGEMENT_HEADING, arrangement_entries()),
+    ]
+}
+
+/// The choice of the song's type, which gives it its sections.
+fn structure_entries<'a>() -> Vec<SongChoice<'a>> {
+    vec![ObjectSetting::of(&SONG_TYPE)
+        .offering(subgenre_song_types)
+        .inherited_from(InheritedFrom::Subgenre, |_, at| {
+            SONG_TYPE.kind().to_plain(&at.chart.subgenre_draws.song_type)
+        })]
+}
+
+/// The choices of the song's Energy: its curve, with the section it peaks in under it, and Contrast.
+fn energy_entries<'a>() -> Vec<SongChoice<'a>> {
+    vec![
+        ObjectSetting::of(&ENERGY_CURVE)
+            .inherited_from(InheritedFrom::Subgenre, |choices: &WizardChoices, _| {
+                ENERGY_CURVE.kind().to_plain(choices.subgenre.energy_curves.usual())
+            })
+            .remarked_by(|_, at: &WizardChoicesContext<'a>| peak_text(at.chart)),
         ObjectSetting::of(&CONTRAST).inherited_from(InheritedFrom::Subgenre, |choices, _| {
-            PlainValue::Whole(choices.subgenre.contrast.energy_contrast())
+            PlainValue::Whole(choices.contrast_strengths().energy_contrast())
         }),
-        ObjectSetting::of(&SONG_TYPE)
-            .offering(subgenre_song_types)
-            .inherited_from(InheritedFrom::Subgenre, |_, at| {
-                SONG_TYPE.kind().to_plain(&at.chart.subgenre_draws.song_type)
-            }),
+    ]
+}
+
+/// The section a song peaks in, as the line under its energy curve says it.
+fn peak_text(chart: &Chart) -> String {
+    let name = chart.peak().map(Section::numbered_name).unwrap_or_default();
+    named(labels::MSG_WIZARD_PEAK_SUMMARY, &[(fill::NAME, name.as_str().into())])
+}
+
+/// The choices of the order the song's players come in by and of its key change.
+fn arrangement_entries<'a>() -> Vec<SongChoice<'a>> {
+    vec![
+        ObjectSetting::of(&ENTRY_ORDER).inherited_from(InheritedFrom::Subgenre, |choices, _| {
+            ENTRY_ORDER.kind().to_plain(choices.subgenre.entry_orders.usual())
+        }),
         ObjectSetting::of(&KEY_CHANGE).inherited_from(InheritedFrom::Subgenre, |_, at| {
             KEY_CHANGE.kind().to_plain(&at.chart.subgenre_draws.key_change)
         }),
@@ -255,7 +293,7 @@ fn song_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'
 }
 
 /// The four strengths of contrast between verse and chorus.
-fn contrast_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
+fn contrast_entries<'a>() -> Vec<SongChoice<'a>> {
     vec![
         ObjectSetting::of(&REGISTER).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             REGISTER.kind().to_plain(&choices.subgenre.contrast.register)
@@ -435,6 +473,17 @@ impl WizardChoices {
         self.form = form;
     }
 
+    /// Whether other choices are the same but for the form's sections.
+    pub(crate) fn differs_in_form_alone(&self, other: &WizardChoices) -> bool {
+        (self.subgenre.genre, self.subgenre.name, self.seeds)
+            == (other.subgenre.genre, other.subgenre.name, other.seeds)
+            && self.settings == other.settings
+            && self.players == other.players
+            && self.drummer == other.drummer
+            && self.composition == other.composition
+            && self.chords == other.chords
+    }
+
     /// A person's choices about each player of the subgenre's band, in the band's order.
     pub fn players(&self) -> &[MemberChoices] {
         &self.players
@@ -469,6 +518,16 @@ impl WizardChoices {
 
     pub fn composition_mut(&mut self) -> &mut Composition {
         &mut self.composition
+    }
+
+    /// The song's energy curve: a person's where chosen, else the subgenre's usual one.
+    pub(crate) fn energy_curve(&self) -> EnergyCurve {
+        self.own(&ENERGY_CURVE).unwrap_or(*self.subgenre.energy_curves.usual())
+    }
+
+    /// The order the song's players come in by: a person's where chosen, else the subgenre's usual one.
+    pub(crate) fn entry_order(&self) -> EntryOrder {
+        self.own(&ENTRY_ORDER).unwrap_or(*self.subgenre.entry_orders.usual())
     }
 
     /// The song's four strengths of contrast: a person's where chosen, else the subgenre's.

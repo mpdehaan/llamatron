@@ -17,7 +17,7 @@ use llamatron_model::objects::generators::ready_bars::{ReadyBar, READY_BARS};
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::grid::RhythmGrid;
 use llamatron_song_writing::subgenre::Subgenre;
-use llamatron_song_writing::traits::given::{given_rhythms, GivenRhythm};
+use llamatron_song_writing::testing::{given_rhythms, GivenRhythm};
 use llamatron_song_writing::traits::lists::{RHYTHMS, TRAITS};
 use llamatron_song_writing::traits::rhythm::Rhythm;
 use llamatron_song_writing::traits::row_levels::PLAYER_ROWS;

@@ -8,6 +8,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::Document;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::commands::action::PlaybackRequest;
 use llamatron_model::fields::picker::FieldPicker;
@@ -36,10 +37,21 @@ const FIRST_SCENE: usize = 0;
 /// started.
 pub type Started = Option<Result<String, Refused>>;
 
+/// Loop every clip of the scene at a place of a document's current song together; none where it has no such scene.
+pub(crate) fn loop_scene(playback: &mut Playback, document: &Document, index: usize) -> Started {
+    let song = document.song();
+    let scene = song.scene(index)?;
+    let has_clip = |track: &TrackId| scene.clip_slot(*track).is_some();
+    let tracks = song.track_ids().into_iter().filter(has_clip).collect();
+    let launch = ClipLaunch { scene: index, tracks, forever: true };
+    Some(playback.loop_clips(document, launch, &song.scene_name(index)))
+}
+
 impl SetSession {
     /// Stop everything playing: the song, a clip and the pattern preview; the keys of a MIDI keyboard then say their
     /// instrument's Words from the first.
     pub fn stop(&mut self) {
+        self.stop_heard_song();
         self.playback.stop();
         self.playback.restart_key_words();
         self.tell(MSG_STOPPED.to_string());
@@ -94,18 +106,22 @@ impl SetSession {
     }
 
     /// Whether the page shown has something of its own to listen to, so that Listen and Stop stand under it: a clip's,
-    /// a pattern's, a scale's, or a track's Instrument page with a sound of its own.
+    /// a pattern's, a scale's, a track's Instrument page with a sound of its own, or a page of a song being made with a
+    /// part of it chosen.
     pub fn is_listened_to(&self) -> bool {
-        self.navigation.trail().top().address.is_listened_to() || self.has_own_sound()
+        self.page().address.is_listened_to() || self.has_own_sound() || self.has_part_to_hear()
     }
 
     /// Whether a request of what plays is on, its button lit and asking it again stopping what plays: Listen while a
     /// Listen plays; Play where the page has a Listen while the song plays, and anywhere else, as Loop, while anything
     /// does.
     pub fn is_on(&self, request: PlaybackRequest) -> bool {
+        let is_part_heard = self.heard_song.is_some() && self.playback.is_playing();
         match request {
-            PlaybackRequest::Listen => self.playback.is_listening(),
-            PlaybackRequest::Play if self.is_listened_to() => self.playback.is_song_playing(),
+            PlaybackRequest::Listen => is_part_heard || self.playback.is_listening(),
+            PlaybackRequest::Play if self.is_listened_to() => {
+                !is_part_heard && self.playback.is_song_playing()
+            }
             PlaybackRequest::Play | PlaybackRequest::Loop => self.playback.is_playing(),
             PlaybackRequest::Stop | PlaybackRequest::Silence => false,
         }
@@ -115,6 +131,7 @@ impl SetSession {
     /// cursor is on, once on its own, and nothing on an empty cell; anywhere else on Arrange, from its first scene. On a
     /// scene's page, from that scene; on any other page, from its first scene, in place of a Listen.
     pub fn play(&mut self) -> Started {
+        self.stop_heard_song();
         let visit = self.navigation.trail().top();
         match (visit.address.clone(), visit.cursor.clone()) {
             (PageAddress::Arrange, Some(Focus::SceneHeader(scene))) => {
@@ -137,11 +154,14 @@ impl SetSession {
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
     /// the way up; on a track's Instrument page, its instrument, or on its Presets tab the preset chosen there, through
-    /// its preview pattern; nothing on any other page.
+    /// its preview pattern; on a page of a song being made, the part of it chosen, looped; nothing on any other page.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
             return Some(tried.map(|()| String::new()));
+        }
+        if let PageAddress::Pending(_) = self.page().address {
+            return self.listen_to_part();
         }
         let document = &self.document;
         match self.navigation.trail().top().address.clone() {
@@ -216,12 +236,7 @@ impl SetSession {
         match visit.cursor.clone()? {
             Focus::Corner => Some(self.playback.loop_song(document)),
             Focus::SceneHeader(scene) => {
-                let index = song.scene_index(scene)?;
-                let has_clip = |track: &TrackId| song.clip_scene(scene, *track).is_some();
-                let tracks = song.track_ids().into_iter().filter(has_clip).collect();
-                let launch = ClipLaunch { scene: index, tracks, forever: true };
-                let what = song.scene_name(index);
-                Some(self.playback.loop_clips(document, launch, &what))
+                loop_scene(&mut self.playback, document, song.scene_index(scene)?)
             }
             Focus::Clip { track, scene } => {
                 let index = song.clip_scene(scene, track)?;

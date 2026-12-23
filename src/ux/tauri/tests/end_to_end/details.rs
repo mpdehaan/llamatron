@@ -82,10 +82,11 @@ pub(crate) struct UiPixelPosition {
     pub(crate) top: f64,
 }
 
-/// The tab box's size and each field's place by its label.
+/// The tab box's size, the place of the page's buttons under it, and each field's place by its label.
 #[derive(Deserialize, Debug, PartialEq)]
 pub(crate) struct UiFieldBoxes {
     tab_box: Option<UiPixelSize>,
+    pub(crate) buttons: Option<UiPixelPosition>,
     pub(crate) fields: BTreeMap<String, UiPixelPosition>,
 }
 
@@ -437,8 +438,8 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
 
-/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page, a tab of a table such as
-/// the Mod Matrix's and one of a list such as More Generators' included.
+/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page with the same buttons, a
+/// tab of a table such as the Mod Matrix's and one of a list such as More Generators' included.
 fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
     tour: &mut UiTour,
     track: &str,
@@ -452,11 +453,11 @@ fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_he
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
         let measured: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
         let height = measured.tab_box.map(|tab_box| tab_box.height);
-        let first = heights.entry(format!("{half:?}")).or_insert(height);
+        let first = heights.entry(format!("{half:?} {}", page.tab_box.rows)).or_insert(height);
         let is_same = (*first)
             .zip(height)
             .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
-        tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its page's {first:?}"));
+        tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, another's {first:?}"));
         if page.table.is_some() {
             a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour, &tab);
             the_cursor_stands_on_a_cell_of_a_table_of_fields(tour, &tab);
@@ -583,14 +584,8 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// The tests' clip opened from Arrange on its Settings, which list its patterns, the sidebar on its Patterns mode: a pattern of the clip's
-/// kind it does not play, dragged from the sidebar over the clip's first pattern and not let go, is drawn landing
-/// before that row; ESC puts it back, then Back to Arrange.
-pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(
-    tour: &mut UiTour,
-) {
-    let (played, another) = crate::clip_patterns_and_another(lists::PATTERNS);
-    let first = played.first().expect("the tests' clip plays a pattern").clone();
+/// The tests' clip opened by a double click on Arrange.
+pub(crate) fn open_tests_clip(tour: &mut UiTour) {
     let arrange = crate::test_arrange();
     let scene = arrange.scenes.iter().position(|row| row.header.name == TEST_SCENE);
     let track = arrange.tracks().find(|each| each.name == TEST_TRACK).map(|each| each.id);
@@ -601,6 +596,17 @@ pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_th
     let mut cells = arrange.grid().into_iter().flatten().flatten();
     let target = cells.find(|(_, at)| *at == place).map(|(target, _)| target);
     tour.click_place(target.expect("Arrange shows the tests' clip"), DOUBLE_CLICK);
+}
+
+/// The tests' clip opened from Arrange on its Settings, which list its patterns, the sidebar on its Patterns mode: a pattern of the clip's
+/// kind it does not play, dragged from the sidebar over the clip's first pattern and not let go, is drawn landing
+/// before that row; ESC puts it back, then Back to Arrange.
+pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(
+    tour: &mut UiTour,
+) {
+    let (played, another) = crate::clip_patterns_and_another(lists::PATTERNS);
+    let first = played.first().expect("the tests' clip plays a pattern").clone();
+    open_tests_clip(tour);
     tour.press(&[lists::PATTERNS_KEY]);
     let dragged = UiDoorStep::DragOver { from: another.clone(), onto: first.clone() };
     let shown: UiDragShown = tour.ask(&dragged);

@@ -23,6 +23,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::{EntryOrder, FirstEntry};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
 use crate::genres::pop::{
@@ -173,7 +174,7 @@ static PLAYERS: [MemberStyle; 6] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_12_LOOSE_6,
         }),
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 5, 9],
     },
     // The piano: a chord held while light, then short beat chords, then hammered eighths, then the hammered
     // chord an octave up as written (catalog: sixties pop, 13 and block chords).
@@ -192,7 +193,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &keyboard::HIGH_TRIAD_EIGHTHS,
         ],
         guitar: None,
-        enters: [1, 5, 7, 9],
+        enters: [1, 5, 7, 8],
     },
     MemberStyle {
         role: PlayerRole::Texture,
@@ -238,7 +239,7 @@ static PLAYERS: [MemberStyle; 6] = [
         octave: VOICES_OCTAVE,
         part: [&horns::OUT, &horns::TRIAD_HELD, &horns::TRIAD_QUARTERS, &horns::HIGH_TRIAD_HELD],
         guitar: None,
-        enters: [5, 5, 7, 9],
+        enters: [5, 5, 8, 9],
     },
     MemberStyle {
         role: PlayerRole::Bass,
@@ -255,7 +256,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &bass::ROOT_FIFTH_TO_OCTAVE,
         ],
         guitar: None,
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 6, 8],
     },
 ];
 
@@ -297,6 +298,14 @@ static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAbab, 100.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::DrumsBassChords, 70.0), share(EntryOrder::ChordsBassDrums, 30.0)];
+
+/// The first section each player that is saved for later comes in at.
+static FIRST_ENTRIES: [FirstEntry; 1] =
+    [FirstEntry { track: MSG_WIZARD_GUITAR_TRACK, part: SectionKind::Verse, number: 2 }];
 
 pub(crate) static ORCHESTRAL_POP_PRESETS: Subgenre = Subgenre {
     genre: POP,
@@ -340,6 +349,8 @@ pub(crate) static ORCHESTRAL_POP_PRESETS: Subgenre = Subgenre {
         peak: 10,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &FIRST_ENTRIES,
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

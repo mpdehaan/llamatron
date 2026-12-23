@@ -21,6 +21,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::grid::RhythmGrid;
@@ -201,7 +202,7 @@ static PLAYERS: [MemberStyle; 4] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_4_LOOSE_0,
         }),
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 5, 8],
     },
     // The organ: a pad held while light, then short beat chords, then the reed-tone eighths as hammered
     // eighths, then the chord an octave up held (catalog 114).
@@ -237,7 +238,7 @@ static PLAYERS: [MemberStyle; 4] = [
             &second_lines::LITTLE_RUN_UP,
         ],
         guitar: None,
-        enters: [1, 3, 6, 9],
+        enters: [1, 3, 5, 9],
     },
     // The bass: pumping eighths into each next root, then the octave bass at the fullest (catalog 30, 34).
     MemberStyle {
@@ -255,7 +256,7 @@ static PLAYERS: [MemberStyle; 4] = [
             &bass::OCTAVE_BASS,
         ],
         guitar: None,
-        enters: [1, 4, 7, 10],
+        enters: [1, 4, 7, 8],
     },
 ];
 
@@ -294,6 +295,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 2] =
     [share(PhraseStructure::VerseAbab, 60.0), share(PhraseStructure::VerseAaaaVariedEnding, 40.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::DrumsBassChords, 60.0), share(EntryOrder::BassDrumsChords, 40.0)];
 
 pub(crate) static NEW_WAVE_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
@@ -337,6 +342,8 @@ pub(crate) static NEW_WAVE_PRESETS: Subgenre = Subgenre {
         peak: 8,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

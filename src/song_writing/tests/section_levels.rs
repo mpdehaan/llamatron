@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The levels of a made song's players, as their Musicians' Sections tables say them: in every style, each player and
-//! the drummer sits out the kinds of section the chart leaves it out of and plays softer where the chart has it quiet,
-//! and a kind whose levels the song's choices leave alone keeps its row.
+//! the drummer sits out the kinds of section the chart leaves it out of and plays softer where the sections' Energy has
+//! it quiet and another of the band louder, and the row of a kind whose levels the song's choices leave alone stays as it is.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -11,7 +11,7 @@ use llamatron_model::objects::choices::musician::SectionForm;
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::musician::{section, PLAYED, PLAYS};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_song_writing::band::Intensity;
+use llamatron_song_writing::band::{Intensity, RhythmPlayer, STATES};
 use llamatron_song_writing::chart::{Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, ENERGY_CURVE};
 use llamatron_song_writing::energy::EnergyCurve;
@@ -59,21 +59,45 @@ fn rows_of(
     rows
 }
 
+/// The state an Energy gives a player who enters each state at some Energy: the quietest under the first.
+fn state_from(enters: &[i64], energy: i64) -> Intensity {
+    let reached = STATES.iter().zip(enters).rfind(|(_, enters)| energy >= **enters);
+    reached.map_or(Intensity::Quiet, |(state, _)| *state)
+}
+
 /// The rows a song's chart says for every player's track and every drum track.
 fn charted_rows(made: &MadeSong) -> Vec<TrackRows> {
     let mut tracks: Vec<TrackRows> = Vec::new();
     for (place, member) in made.chart.band.iter().enumerate() {
-        let rows = rows_of(made, |section| made.chart.level(place, section));
+        let rows = rows_of(made, |section| {
+            made.chart.level(place, section)?;
+            Some(state_from(&member.style.enters, section.energy))
+        });
         tracks.push((member.style.track, rows));
     }
-    let drums = &made.chart.drummer.style;
-    let enters_main = drums.enters[Intensity::Main as usize];
-    let is_quiet = |section: &Section| section.energy < enters_main;
-    let level = |quiet| if quiet { Intensity::Quiet } else { Intensity::Main };
-    let drummer = rows_of(made, |section| Some(level(is_quiet(section))));
-    let kit = tracks_needed(drums).into_iter().map(|track| track.track_name());
+    let drummer = rows_of(made, |section| {
+        let plays = made.chart.level_of(RhythmPlayer::Drummer, section).is_some();
+        plays.then(|| state_from(&made.chart.drummer.style.enters, section.energy))
+    });
+    let kit = tracks_needed(&made.chart).into_iter().map(|track| track.track_name());
     tracks.extend(kit.map(|track| (track, drummer.clone())));
+    let kinds = tracks.first().map_or(0, |(_, rows)| rows.len());
+    for kind in 0..kinds {
+        make_whole_where_all_are_quiet(&mut tracks, kind);
+    }
     tracks
+}
+
+/// The rows of a kind of section, by its place among the song's, whole in place of softer where every player who plays
+/// it is quiet: softer is under the others, and there no one plays louder.
+fn make_whole_where_all_are_quiet(tracks: &mut [TrackRows], kind: usize) {
+    let is_whole = |(_, rows): &TrackRows| rows[kind].1 == Some(SectionForm::Whole);
+    if tracks.iter().any(is_whole) {
+        return;
+    }
+    for (_, rows) in tracks {
+        rows[kind].1 = rows[kind].1.map(|_| SectionForm::Whole);
+    }
 }
 
 /// Every Musician a track's clips play through: the track's own, and those built into its clips.
@@ -113,11 +137,15 @@ fn every_players_sections_table_agrees_with_the_chart_in_every_style() {
 /// the charts have for the player in the kind of section do.
 fn rows_changed(one: &MadeSong, other: &MadeSong) -> usize {
     let mut changed = 0;
-    for ((track, rows), (_, others)) in charted_rows(one).iter().zip(charted_rows(other)) {
+    let other_rows = charted_rows(other);
+    for (track, rows) in &charted_rows(one) {
+        let Some((_, others)) = other_rows.iter().find(|(name, _)| name == track) else {
+            continue;
+        };
         let (before, after) = (musicians_of(one, track), musicians_of(other, track));
         for ((kind, row), (_, other_row)) in rows.iter().zip(others) {
             let is_changed = row_in(&before[0], *kind) != row_in(&after[0], *kind);
-            assert_eq!(is_changed, *row != other_row, "{track}, {kind:?}");
+            assert_eq!(is_changed, row != other_row, "{track}, {kind:?}");
             changed += usize::from(is_changed);
         }
     }

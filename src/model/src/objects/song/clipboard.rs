@@ -138,7 +138,7 @@ impl Song {
             }
             ListedItem::Track(id) => (self.track_clip_count(*id) > 0 && is_playing)
                 .then_some(errors::ERR_TRACK_PLAYING_SHOWN),
-            ListedItem::Named { .. } => None,
+            ListedItem::Named { .. } | ListedItem::Pending(_) => None,
         }
     }
 
@@ -256,8 +256,7 @@ fn apply_cut(
     let Target::Arranged { place, is_playing } = request.target else {
         return Ok(Outcome::default());
     };
-    let focus_after = take_out(scope, place, is_playing)?;
-    Ok(Outcome { focus_after, ..Outcome::default() })
+    take_out(scope, place, is_playing)
 }
 
 /// The scene, track or clip at a place on Arrange taken out, and where the focus goes after: on the header now where a
@@ -267,8 +266,8 @@ pub(crate) fn take_out(
     scope: &mut EditScope<'_>,
     place: ArrangePlace,
     is_playing: bool,
-) -> Result<Option<FocusAfter>, Refused> {
-    let Some(song) = scope.song() else { return Ok(None) };
+) -> Result<Outcome, Refused> {
+    let Some(song) = scope.song() else { return Ok(Outcome::default()) };
     match (place, place.listed_item()) {
         (_, Some(item)) => {
             check_deletable(song, &item, is_playing)?;
@@ -278,9 +277,9 @@ pub(crate) fn take_out(
             if let Some(index) = song.scene_index(scene) {
                 song.take_clip(index, track);
             }
-            Ok(None)
+            Ok(Outcome::default())
         }
-        _ => Ok(None),
+        _ => Ok(Outcome::default()),
     }
 }
 

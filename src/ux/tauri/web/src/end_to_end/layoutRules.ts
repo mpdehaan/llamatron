@@ -34,6 +34,7 @@ import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import {
+  COLUMN_HEADING,
   COLUMN_ROW,
   ENDS_ANYWHERE,
   FIELD,
@@ -1064,9 +1065,9 @@ function tablePartsRowsLevel(): string[] {
   });
 }
 
-/** What an area that scrolls holds that a person reads or clicks, as against its blank room: a text area's lines among
- * them. */
-const HELD_THINGS = `[data-target], .table-row, .field, .${CHARACTER_GRID}, .${TEXT_LINES}`;
+/** What an area that scrolls contains that a person reads or clicks, as against its blank room: a column's heading and a
+ * text area's lines among them. */
+const HELD_THINGS = `[data-target], .table-row, .field, .${COLUMN_HEADING}, .${CHARACTER_GRID}, .${TEXT_LINES}`;
 
 /** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
  * where something it holds stands past its room, never for blank lines alone. */
@@ -1463,9 +1464,10 @@ function artworkClearOfText(glass: HTMLElement): string[] {
   return covered;
 }
 
-/** The tab box's size and each field's place, by its label, for rule 5. */
+/** The tab box's size, the place of the page's buttons under it, and each field's place, by its label, for rule 5. */
 export function fieldBoxes(): object {
   const glass = shownGlass();
+  const buttons = glass?.querySelector('.page-buttons')?.getBoundingClientRect();
   const box = glass?.querySelector('.tab-box')?.getBoundingClientRect();
   const fields = [...(glass?.querySelectorAll<HTMLElement>('.field') ?? [])].map(
     (field): [string, { left: number; top: number }] => {
@@ -1473,5 +1475,9 @@ export function fieldBoxes(): object {
       return [field.querySelector('.label')?.textContent ?? '', { left: place.left, top: place.top }];
     },
   );
-  return { tab_box: box ? { width: box.width, height: box.height } : null, fields: Object.fromEntries(fields) };
+  return {
+    tab_box: box ? { width: box.width, height: box.height } : null,
+    buttons: buttons ? { left: buttons.left, top: buttons.top } : null,
+    fields: Object.fromEntries(fields),
+  };
 }

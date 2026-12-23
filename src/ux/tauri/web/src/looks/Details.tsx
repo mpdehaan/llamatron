@@ -6,10 +6,10 @@
 // a drawing over the rest, such as a dialog's remarks above its fields; its column groups top to bottom from the left,
 // a group's list first among its columns, such as a clip's patterns before its ORDER, with the marks of the drag under
 // way, an effect block's or a Modulators
-// slot's columns in a box of their own, a table of fields such as the Mod Matrix's, as tall as the page's tallest
-// tab's so that nothing under them moves from tab to tab; two blank lines under them a drawing as the terminal draws
+// slot's columns in a box of their own, a table of fields such as the Mod Matrix's, as tall as the longest of the tabs
+// with the same buttons; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
-// pattern's steps', and over them the one line of the moment playing; two blank lines under the tab box, the page's own buttons,
+// pattern's steps', and over them the one line of the moment playing; a blank line under the tab box, the page's own buttons,
 // drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed; and behind them all, at the
 // glass's lower right, the page's picture with its kind in words, where it has one. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
@@ -36,7 +36,7 @@ import { PlayHead } from '../widgets/PlayHead';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { TAB_FRAME } from '../widgets/scrolling';
+import { TAB_FRAME, TAB_ROWS } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
   const { label_cells: label, value_cells: value, pair } = column.measure;
@@ -91,7 +91,7 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
     <>
       {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
       {(details.groups.length > 0 || details.table) && (
-        <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
+        <div class="tab-body" style={{ [TAB_ROWS]: details.tab_box.rows }}>
           {details.groups.map((group) => (
             <ColumnRow style={group.style} shown={group}>
               {group.list && <GlassTable list={group.list} cursor={details.cursor} drag={drag} />}

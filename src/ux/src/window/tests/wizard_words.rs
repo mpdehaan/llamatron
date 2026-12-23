@@ -17,17 +17,15 @@ use crate::window::tests::choose;
 use crate::window::tests::song_wizard::{open_picker, show_tab, TABS};
 
 /// The names rows and headings had, that a dropdown's choices had, and that a value's source had.
-const MSG_FORMER_LABELS: [&str; 17] = [
+const MSG_FORMER_LABELS: [&str; 15] = [
     "Main idea",
     "MAIN IDEA",
     "THE SONG",
     "THE BAND",
     "Arc",
-    "Kind",
     "Height",
     "Busyness",
     "Long notes",
-    "Band",
     "Who plays",
     "Enters with",
     "Change",
@@ -134,7 +132,8 @@ impl UiWizardWords {
             self.labels.insert(field.label.clone());
             self.values.insert(field.value_text.clone());
             self.sources.extend(field.source_text.clone());
-            let id = field.id().filter(|id| !matches!(id, FieldId::Item(_)));
+            let opens_none = |id: &&FieldId| matches!(id, FieldId::Item(_) | FieldId::NewItem);
+            let id = field.id().filter(|id| !opens_none(id));
             places.extend(id.map(|id| (field.label.clone(), Focus::Field(id.clone()))));
         }
         for (label, place) in places {

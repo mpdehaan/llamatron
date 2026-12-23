@@ -24,6 +24,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
 use crate::genres::soul_funk::{
@@ -124,7 +125,7 @@ const DRUMS: DrumStyle = DrumStyle {
         &cymbals::RIDE_IN_EIGHTHS,
     ],
     percussion: [&percussion::COWBELL_ON_THE_BEAT; 4],
-    enters: [1, 4, 7, 9],
+    enters: [1, 4, 6, 9],
     gives_way: GivingWay::None,
     feel: &drum_feel::LAID_BACK,
     fills: &fills::DOWN_THE_KIT,
@@ -149,7 +150,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &keyboard::HIGH_TRIAD_HELD,
         ],
         guitar: None,
-        enters: [1, 5, 7, 9],
+        enters: [1, 4, 7, 8],
     },
     // The muted guitarist: one chord rung, then scratches on the ands, then muting on the beat and sounding up
     // on the and, then the template's scratching. The retired soul rhythm player's third level: tight.
@@ -171,7 +172,7 @@ static PLAYERS: [MemberStyle; 6] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_6_LOOSE_0,
         }),
-        enters: [1, 4, 7, 10],
+        enters: [1, 3, 5, 9],
     },
     MemberStyle {
         role: PlayerRole::Texture,
@@ -205,7 +206,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &second_lines::ANSWER_RISING,
         ],
         guitar: None,
-        enters: [1, 3, 6, 9],
+        enters: [1, 3, 6, 8],
     },
     MemberStyle {
         role: PlayerRole::BackingHarmony,
@@ -217,7 +218,7 @@ static PLAYERS: [MemberStyle; 6] = [
         octave: VOICES_OCTAVE,
         part: [&horns::OUT, &horns::VOICES_ANSWER, &horns::TRIAD_QUARTERS, &horns::HIGH_TRIAD_HELD],
         guitar: None,
-        enters: [6, 6, 7, 9],
+        enters: [6, 6, 8, 9],
     },
     MemberStyle {
         role: PlayerRole::Bass,
@@ -234,7 +235,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &bass::BOOGIE_WALK,
         ],
         guitar: None,
-        enters: [1, 5, 7, 10],
+        enters: [1, 5, 6, 7],
     },
 ];
 
@@ -261,6 +262,10 @@ static SONG_TYPES: [Weighted<SongType>; 1] = [share(SongType::TwelveBar, 100.0)]
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::StopTimeRefrain, 60.0), share(TwelveBarForm::SungLines, 40.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::ChordsDrumsBass, 60.0), share(EntryOrder::DrumsBassChords, 40.0)];
 
 pub(crate) static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
@@ -289,7 +294,7 @@ pub(crate) static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {
-        intro: 5,
+        intro: 4,
         verse: 5,
         pre_chorus: 6,
         chorus: 7,
@@ -299,6 +304,8 @@ pub(crate) static NEW_ORLEANS_PRESETS: Subgenre = Subgenre {
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

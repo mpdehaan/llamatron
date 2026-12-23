@@ -3,224 +3,170 @@
 # through its generator; RhythmPlayed: a rhythm the style marks at a level its songs reach, that none of them plays there;
 # TraitPlayed: a trait the style marks that none of its songs plays, or one that no style marks), the style, the fault,
 # and after the bar what cures it. A line goes when its fault is cured.
-PartHeard arena rock: drums, state 1 | 9805b, job 3
-PartHeard arena rock: energy curves, gradual build | S6, job 3
-PartHeard arena rock: energy curves, high-energy choruses | S6, job 3
-PartHeard arena rock: players, bass, state 1 | 9805b, job 3
-PartHeard arena rock: players, guitar, state 1 | 9805b, job 3
+PartHeard arena rock: drums, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard arena rock: energy curves, gradual build | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard arena rock: energy curves, high-energy choruses | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard arena rock: entry orders, chords, drums, bass | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard arena rock: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard arena rock: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard arena rock: players, lead, notes | 10661, the player's type says it
-PartHeard british invasion: drums, state 1 | 9805b, job 3
-PartHeard british invasion: drums, state 4, cymbals | 9805b, job 3
-PartHeard british invasion: drums, state 4, percussion | 9805b, job 3
-PartHeard british invasion: drums, state 4, snare | 9805b, job 3
-PartHeard british invasion: energy curves, high-energy choruses | S6, job 3
-PartHeard british invasion: players, bass, state 1 | 9805b, job 3
-PartHeard british invasion: players, bass, state 4 | 9805b, job 3
-PartHeard british invasion: players, guitar, state 1 | 9805b, job 3
-PartHeard british invasion: players, guitar, state 4 | 9805b, job 3
+PartHeard arena rock: players, lead, octave | a section at the level that the lead answers in
+PartHeard british invasion: drums, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard british invasion: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard british invasion: energy curves, high-energy choruses | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard british invasion: entry orders, drums, bass, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard british invasion: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard british invasion: players, lead, notes | 10661, the player's type says it
-PartHeard british invasion: players, lead, state 1 | 9805b, job 3
+PartHeard british invasion: players, lead, state 1 | a section whose Energy is under the player's Main energy
 PartHeard british invasion: players, voices, levels its states start at | 10507, job 7
-PartHeard british invasion: players, voices, state 3 | 9805b, job 3
 PartHeard disco: contrast, sustained notes | 9806, job 5
-PartHeard disco: drums, levels its states start at | 10506, job 3
-PartHeard disco: energy curves, extended breakdown | S6, job 3
-PartHeard disco: players, guitar, state 1 | 9805b, job 3
+PartHeard disco: drums, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard disco: drums, state 1, cymbals | a section whose Energy is under the player's Main energy
+PartHeard disco: drums, state 1, kick | a section whose Energy is under the player's Main energy
+PartHeard disco: drums, state 1, percussion | a section whose Energy is under the player's Main energy
+PartHeard disco: energy curves, extended breakdown | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard disco: entry orders, bass, drums, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard disco: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard disco: players, bass, state 2, rhythm | a section at the level without the riff
+PartHeard disco: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard disco: players, horns, gives way | 10661, the player's type says it
+PartHeard disco: players, keys, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard disco: solo | 10501, job 9
 PartHeard funk: contrast, note density | S9, job 5
-PartHeard funk: drums, state 1 | 9805b, job 3
-PartHeard funk: drums, state 2 | 9805b, job 3
-PartHeard funk: drums, state 4, cymbals | 9805b, job 3
-PartHeard funk: drums, state 4, percussion | 9805b, job 3
-PartHeard funk: drums, state 4, snare | 9805b, job 3
-PartHeard funk: energy curves, layered build | S6, job 3
-PartHeard funk: energy, bridge | S6, job 3
-PartHeard funk: energy, ending | S6, job 3
-PartHeard funk: energy, intro | S6, job 3
-PartHeard funk: energy, peak | S6, job 3
-PartHeard funk: energy, pre-chorus | S6, job 3
-PartHeard funk: energy, solo | S6, job 3
-PartHeard funk: energy, verse | S6, job 3
-PartHeard funk: players, bass, state 1 | 9805b, job 3
-PartHeard funk: players, bass, state 3 | 9805b, job 3
-PartHeard funk: players, bass, state 4 | 9805b, job 3
-PartHeard funk: players, guitar, state 1 | 9805b, job 3
-PartHeard funk: players, guitar, state 3 | 9805b, job 3
-PartHeard funk: players, guitar, state 4 | 9805b, job 3
+PartHeard funk: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard funk: energy curves, layered build | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard funk: energy, peak | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard funk: entry orders, bass, drums, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard funk: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard funk: players, bass, state 2 | a section at the level without the riff
+PartHeard funk: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard funk: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard funk: players, horns, gives way | 10661, the player's type says it
-PartHeard funk: players, horns, levels its states start at | 9805b, job 3
-PartHeard funk: players, horns, state 3 | 9805b, job 3
 PartHeard funk: players, keys, gives way | 10661, the player's type says it
-PartHeard funk: players, keys, state 1 | 9805b, job 3
-PartHeard funk: players, keys, state 3 | 9805b, job 3
-PartHeard funk: players, keys, state 4 | 9805b, job 3
+PartHeard funk: players, keys, state 1 | a section whose Energy is under the player's Main energy
+PartHeard funk: players, keys, state 2 | a song that reaches its level
 PartHeard funk: players, lead, notes | 10661, the player's type says it
-PartHeard funk: players, lead, state 1 | 9805b, job 3
-PartHeard funk: players, lead, state 2 | 9805b, job 3
+PartHeard funk: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard funk: players, lead, state 2 | a section at the level that the lead answers in
+PartHeard funk: players, lead, state 3 | a section at the level that the lead answers in
 PartHeard hard rock: contrast, note density | S9, job 5
-PartHeard hard rock: drums, state 1 | 9805b, job 3
-PartHeard hard rock: energy curves, strong opening | S6, job 3
-PartHeard hard rock: players, bass, state 1 | 9805b, job 3
-PartHeard hard rock: players, bass, state 4 | 9805b, job 3
-PartHeard hard rock: players, guitar, state 1 | 9805b, job 3
-PartHeard hard rock: players, guitar, state 2 | 9805b, job 3
-PartHeard hard rock: players, guitar, state 4 | C37, job 5
-PartHeard hard rock: players, lead, state 1 | 9805b, job 3
+PartHeard hard rock: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard hard rock: energy curves, strong opening | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard hard rock: entry orders, chords, bass, drums | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard hard rock: players, bass, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard hard rock: players, guitar, state 1 | a section whose Energy is under the player's Main energy
+PartHeard hard rock: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard hard rock: players, lead, state 2 | a section at the level that the lead answers in
 PartHeard jump blues: contrast, note density | S9, job 5
 PartHeard jump blues: contrast, register | S9, job 5
 PartHeard jump blues: contrast, sustained notes | 9806, job 5
-PartHeard jump blues: drums, state 1 | 9805b, job 3
-PartHeard jump blues: drums, state 2 | 9805b, job 3
-PartHeard jump blues: energy curves, high-energy choruses | S6, job 3
-PartHeard jump blues: players, bass, state 1 | 9805b, job 3
-PartHeard jump blues: players, bass, state 2 | 9805b, job 3
-PartHeard jump blues: players, bass, state 4 | 9805b, job 3
-PartHeard jump blues: players, horns, state 1 | 9805b, job 3
-PartHeard jump blues: players, horns, state 2 | 9805b, job 3
-PartHeard jump blues: players, lead, state 1 | 9805b, job 3
-PartHeard jump blues: players, lead, state 2 | 9805b, job 3
+PartHeard jump blues: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard jump blues: energy curves, high-energy choruses | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard jump blues: entry orders, bass, drums, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard jump blues: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard jump blues: players, horns, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard jump blues: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard jump blues: players, lead, state 2 | a section at the level that the lead answers in
 PartHeard minor blues: contrast, note density | S9, job 5
 PartHeard minor blues: contrast, register | S9, job 5
 PartHeard minor blues: contrast, sustained notes | 9806, job 5
-PartHeard minor blues: drums, state 1 | 9805b, job 3
-PartHeard minor blues: drums, state 4, cymbals | 9805b, job 3
-PartHeard minor blues: drums, state 4, percussion | 9805b, job 3
-PartHeard minor blues: drums, state 4, snare | 9805b, job 3
-PartHeard minor blues: energy curves, swell and fade | S6, job 3
-PartHeard minor blues: energy, bridge | S6, job 3
-PartHeard minor blues: energy, chorus | S6, job 3
-PartHeard minor blues: energy, ending | S6, job 3
-PartHeard minor blues: energy, pre-chorus | S6, job 3
-PartHeard minor blues: energy, solo | S6, job 3
-PartHeard minor blues: energy, verse | S6, job 3
-PartHeard minor blues: players, bass, state 1 | 9805b, job 3
-PartHeard minor blues: players, bass, state 4 | 9805b, job 3
+PartHeard minor blues: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard minor blues: energy curves, swell and fade | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard minor blues: entry orders, chords, bass, drums | a song whose Energy curve and Entry order are not its style's defaults
 PartHeard minor blues: players, lead, levels its states start at | 10507, job 7
 PartHeard minor blues: players, lead, notes | 10661, the player's type says it
-PartHeard minor blues: players, organ, state 1 | 9805b, job 3
+PartHeard minor blues: players, lead, octave | a section at the level that the lead answers in
 PartHeard new orleans: contrast, note density | S9, job 5
 PartHeard new orleans: contrast, register | S9, job 5
 PartHeard new orleans: contrast, sustained notes | 9806, job 5
-PartHeard new orleans: drums, state 1 | 9805b, job 3
-PartHeard new orleans: drums, state 4, percussion | 9805b, job 3
-PartHeard new orleans: drums, state 4, snare | 9805b, job 3
-PartHeard new orleans: energy curves, steady | S6, job 3
-PartHeard new orleans: players, bass, state 1 | 9805b, job 3
-PartHeard new orleans: players, bass, state 4 | 9805b, job 3
-PartHeard new orleans: players, guitar, state 1 | 9805b, job 3
-PartHeard new orleans: players, guitar, state 4 | 9805b, job 3
+PartHeard new orleans: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard new orleans: energy curves, steady | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard new orleans: entry orders, drums, bass, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard new orleans: players, bass, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard new orleans: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard new orleans: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard new orleans: players, horns, gives way | 10661, the player's type says it
-PartHeard new orleans: players, horns, state 4 | 9805b, job 3
+PartHeard new orleans: players, lead, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard new orleans: players, lead, notes | 10661, the player's type says it
-PartHeard new orleans: players, lead, state 1 | 9805b, job 3
-PartHeard new orleans: players, lead, state 2 | 9805b, job 3
-PartHeard new orleans: players, piano, state 1 | 9805b, job 3
-PartHeard new wave: drums, state 1 | 9805b, job 3
-PartHeard new wave: drums, state 4, cymbals | 9805b, job 3
-PartHeard new wave: drums, state 4, percussion | 9805b, job 3
-PartHeard new wave: drums, state 4, snare | 9805b, job 3
-PartHeard new wave: energy curves, layered build | S6, job 3
-PartHeard new wave: players, bass, state 1 | 9805b, job 3
-PartHeard new wave: players, bass, state 4 | 9805b, job 3
-PartHeard new wave: players, guitar, state 1 | 9805b, job 3
-PartHeard new wave: players, guitar, state 4 | 9805b, job 3
+PartHeard new orleans: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard new orleans: players, piano, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard new wave: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard new wave: energy curves, layered build | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard new wave: entry orders, bass, drums, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard new wave: players, bass, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard new wave: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard new wave: players, lead, notes | 10661, the player's type says it
-PartHeard new wave: players, lead, state 1 | 9805b, job 3
-PartHeard new wave: players, organ, levels its states start at | C59, job 5
-PartHeard new wave: players, organ, state 3 | C59, job 5
+PartHeard new wave: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard new wave: players, lead, state 2 | a section at the level that the lead answers in
 PartHeard orchestral pop: contrast, sustained notes | 9806, job 5
-PartHeard orchestral pop: drums, state 1 | 9805b, job 3
-PartHeard orchestral pop: energy curves, gradual build | S6, job 3
-PartHeard orchestral pop: players, bass, state 1 | 9805b, job 3
-PartHeard orchestral pop: players, guitar, state 1 | 9805b, job 3
+PartHeard orchestral pop: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard orchestral pop: energy curves, gradual build | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard orchestral pop: entry orders, chords, bass, drums | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard orchestral pop: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard orchestral pop: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard orchestral pop: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard orchestral pop: players, lead, notes | 10661, the player's type says it
-PartHeard orchestral pop: players, lead, state 1 | 9805b, job 3
-PartHeard punk: drums, state 1 | 9805b, job 3
-PartHeard punk: energy curves, steady | S6, job 3
-PartHeard punk: energy, chorus | S6, job 3
-PartHeard punk: players, bass, state 1 | 9805b, job 3
-PartHeard punk: players, guitar, state 1 | 9805b, job 3
+PartHeard orchestral pop: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard punk: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard punk: energy curves, steady | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard punk: energy, chorus | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard punk: entry orders, drums, bass, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard punk: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard punk: players, bass, state 4 | a song that reaches its level
+PartHeard punk: players, guitar, state 1 | a section whose Energy is under the player's Main energy
 PartHeard punk: solo | 10501, job 9
 PartHeard rock and roll: contrast, note density | S9, job 5
 PartHeard rock and roll: contrast, register | S9, job 5
 PartHeard rock and roll: contrast, sustained notes | 9806, job 5
-PartHeard rock and roll: drums, state 1 | 9805b, job 3
-PartHeard rock and roll: drums, state 2 | 9805b, job 3
-PartHeard rock and roll: energy curves, steady | S6, job 3
-PartHeard rock and roll: players, bass, state 1 | 9805b, job 3
-PartHeard rock and roll: players, bass, state 2 | 9805b, job 3
-PartHeard rock and roll: players, guitar, state 1 | 9805b, job 3
-PartHeard rock and roll: players, guitar, state 2 | 9805b, job 3
-PartHeard rock and roll: players, lead, state 1 | 9805b, job 3
-PartHeard rock and roll: players, lead, state 2 | 9805b, job 3
-PartHeard rock and roll: players, piano, state 1 | 9805b, job 3
+PartHeard rock and roll: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard rock and roll: energy curves, steady | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard rock and roll: entry orders, drums, bass, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard rock and roll: players, bass, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard rock and roll: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard rock and roll: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard rock and roll: players, piano, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard rock ballad: contrast, sustained notes | 9806, job 5
-PartHeard rock ballad: drums, levels its states start at | 10506, job 3
-PartHeard rock ballad: energy curves, stepped rise | S6, job 3
-PartHeard rock ballad: energy, bridge | S6, job 3
-PartHeard rock ballad: energy, chorus | S6, job 3
-PartHeard rock ballad: energy, ending | S6, job 3
-PartHeard rock ballad: energy, pre-chorus | S6, job 3
-PartHeard rock ballad: energy, solo | S6, job 3
-PartHeard rock ballad: energy, verse | S6, job 3
-PartHeard rock ballad: players, bass, state 4 | 9805b, job 3
+PartHeard rock ballad: energy curves, stepped rise | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard rock ballad: entry orders, chords, drums, bass | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard rock ballad: players, lead, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard rock ballad: players, lead, notes | 10661, the player's type says it
+PartHeard rock ballad: players, lead, state 1 | a section whose Energy is under the player's Main energy
 PartHeard sixties pop: contrast, sustained notes | 9806, job 5
-PartHeard sixties pop: drums, state 1 | 9805b, job 3
-PartHeard sixties pop: drums, state 4, cymbals | 9805b, job 3
-PartHeard sixties pop: drums, state 4, percussion | 9805b, job 3
-PartHeard sixties pop: drums, state 4, snare | 9805b, job 3
-PartHeard sixties pop: energy curves, high-energy choruses | S6, job 3
-PartHeard sixties pop: players, bass, state 1 | 9805b, job 3
-PartHeard sixties pop: players, bass, state 4 | 9805b, job 3
-PartHeard sixties pop: players, guitar, state 1 | 9805b, job 3
-PartHeard sixties pop: players, guitar, state 4 | 9805b, job 3
+PartHeard sixties pop: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard sixties pop: drums, state 3 | a song that reaches its level
+PartHeard sixties pop: energy curves, high-energy choruses | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard sixties pop: entry orders, chords, bass, drums | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard sixties pop: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard sixties pop: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard sixties pop: players, lead, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard sixties pop: players, lead, notes | 10661, the player's type says it
-PartHeard sixties soul: drums, state 1 | 9805b, job 3
-PartHeard sixties soul: energy curves, high-energy choruses | S6, job 3
-PartHeard sixties soul: players, bass, state 1 | 9805b, job 3
-PartHeard sixties soul: players, bass, state 4 | 9805b, job 3
-PartHeard sixties soul: players, guitar, state 1 | 9805b, job 3
-PartHeard sixties soul: players, guitar, state 4 | 9805b, job 3
+PartHeard sixties pop: players, lead, state 3 | a section at the level that the lead answers in
+PartHeard sixties soul: drums, levels its states start at | a section whose Energy is under the player's Main energy
+PartHeard sixties soul: drums, state 2 | a song that reaches its level
+PartHeard sixties soul: energy curves, high-energy choruses | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard sixties soul: entry orders, drums, bass, chords | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard sixties soul: players, bass, state 1 | a section whose Energy is under the player's Main energy
+PartHeard sixties soul: players, guitar, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard sixties soul: players, horns, gives way | 10661, the player's type says it
+PartHeard sixties soul: players, lead, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard sixties soul: players, lead, notes | 10661, the player's type says it
-PartHeard sixties soul: players, lead, state 1 | 9805b, job 3
-PartHeard sixties soul: players, piano, state 1 | 9805b, job 3
+PartHeard sixties soul: players, lead, state 1 | a section whose Energy is under the player's Main energy
+PartHeard sixties soul: players, piano, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard slow blues: contrast, note density | S9, job 5
 PartHeard slow blues: contrast, register | S9, job 5
 PartHeard slow blues: contrast, sustained notes | 9806, job 5
-PartHeard slow blues: drums, state 1 | 9805b, job 3
-PartHeard slow blues: drums, state 4, cymbals | 9805b, job 3
-PartHeard slow blues: drums, state 4, percussion | 9805b, job 3
-PartHeard slow blues: drums, state 4, snare | 9805b, job 3
-PartHeard slow blues: energy curves, stepped rise | S6, job 3
-PartHeard slow blues: energy, bridge | S6, job 3
-PartHeard slow blues: energy, chorus | S6, job 3
-PartHeard slow blues: energy, ending | S6, job 3
-PartHeard slow blues: energy, pre-chorus | S6, job 3
-PartHeard slow blues: energy, solo | S6, job 3
-PartHeard slow blues: energy, verse | S6, job 3
-PartHeard slow blues: players, bass, state 1 | 9805b, job 3
-PartHeard slow blues: players, bass, state 4 | 9805b, job 3
-PartHeard slow blues: players, lead, levels its states start at | 10507, job 7
+PartHeard slow blues: drums, state 1 | a section whose Energy is under the player's Main energy
+PartHeard slow blues: energy curves, stepped rise | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard slow blues: entry orders, chords, bass, drums | a song whose Energy curve and Entry order are not its style's defaults
 PartHeard slow blues: players, lead, notes | 10661, the player's type says it
-PartHeard slow blues: players, lead, state 1 | 9805b, job 3
-PartHeard slow blues: players, lead, state 3 | 10507, job 7
-PartHeard slow blues: players, piano, state 1 | 9805b, job 3
+PartHeard slow blues: players, lead, state 1 | a section whose Energy is under the player's Main energy
 PartHeard soul ballad: contrast, sustained notes | 9806, job 5
-PartHeard soul ballad: drums, levels its states start at | 10506, job 3
-PartHeard soul ballad: energy curves, stepped rise | S6, job 3
-PartHeard soul ballad: energy, bridge | S6, job 3
-PartHeard soul ballad: energy, chorus | S6, job 3
-PartHeard soul ballad: energy, ending | S6, job 3
-PartHeard soul ballad: energy, pre-chorus | S6, job 3
-PartHeard soul ballad: energy, solo | S6, job 3
-PartHeard soul ballad: energy, verse | S6, job 3
-PartHeard soul ballad: players, bass, state 4 | 9805b, job 3
-PartHeard soul ballad: players, guitar, state 4 | 9805b, job 3
+PartHeard soul ballad: energy curves, stepped rise | a song whose Energy curve and Entry order are not its style's defaults
+PartHeard soul ballad: entry orders, chords, drums, bass | a song whose Energy curve and Entry order are not its style's defaults
 PartHeard soul ballad: players, horns, gives way | 10661, the player's type says it
+PartHeard soul ballad: players, lead, levels its states start at | a section whose Energy is under the player's Main energy
 PartHeard soul ballad: players, lead, notes | 10661, the player's type says it
+PartHeard soul ballad: players, lead, state 1 | a section whose Energy is under the player's Main energy
 PlayedThroughGenerators arena rock: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: guitar last chord: not through guitar mode | 10500, job 7
@@ -229,35 +175,47 @@ PlayedThroughGenerators arena rock: guitar peak: its bar is no ready-made bar | 
 PlayedThroughGenerators arena rock: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators arena rock: tune: no Musician | Q26, job 5
+PlayedThroughGenerators british invasion: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators british invasion: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators british invasion: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators british invasion: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators british invasion: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators british invasion: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators british invasion: tune: no Musician | Q26, job 5
-PlayedThroughGenerators disco: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators british invasion: voices strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators disco: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators disco: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: keys main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: keys strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: tune: no Musician | Q26, job 5
 PlayedThroughGenerators disco: voices strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators funk: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators funk: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators funk: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
-PlayedThroughGenerators funk: keys main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: horns strong: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: keys peak: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: keys strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators funk: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators funk: tune: no Musician | Q26, job 5
 PlayedThroughGenerators hard rock: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators hard rock: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators hard rock: guitar last chord: not through guitar mode | 10500, job 7
+PlayedThroughGenerators hard rock: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators hard rock: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators hard rock: guitar riff: not through guitar mode | 4.11, job 7
 PlayedThroughGenerators hard rock: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators hard rock: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators hard rock: tune: no Musician | Q26, job 5
+PlayedThroughGenerators jump blues: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators jump blues: bass strong: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators jump blues: horns main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators jump blues: horns peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators jump blues: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators jump blues: lead: no Phrasing | 4.11, job 7
@@ -267,10 +225,12 @@ PlayedThroughGenerators minor blues: bass strong: a figure written as notes | 4.
 PlayedThroughGenerators minor blues: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators minor blues: organ strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators minor blues: tune: no Musician | Q26, job 5
-PlayedThroughGenerators new orleans: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: bass peak: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: bass quiet: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators new orleans: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: horns main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: horns strong: a figure written as notes | 4.11, jobs 4b and 7
@@ -282,6 +242,7 @@ PlayedThroughGenerators new orleans: voices strong: a figure written as notes | 
 PlayedThroughGenerators new wave: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new wave: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators new wave: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators new wave: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new wave: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new wave: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators new wave: tune: no Musician | Q26, job 5
@@ -299,18 +260,22 @@ PlayedThroughGenerators orchestral pop: strings strong: a figure written as note
 PlayedThroughGenerators orchestral pop: tune: no Musician | Q26, job 5
 PlayedThroughGenerators orchestral pop: voices strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: bass main: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators punk: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators punk: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: tune: no Musician | Q26, job 5
+PlayedThroughGenerators rock and roll: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: guitar last chord: not through guitar mode | 10500, job 7
+PlayedThroughGenerators rock and roll: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock and roll: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: lead: no Phrasing | 4.11, job 7
+PlayedThroughGenerators rock and roll: piano peak: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock and roll: piano quiet: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: tune: no Musician | Q26, job 5
 PlayedThroughGenerators rock ballad: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock ballad: bass strong: a figure written as notes | 4.11, jobs 4b and 7
@@ -322,21 +287,26 @@ PlayedThroughGenerators rock ballad: guitar strong: its bar is no ready-made bar
 PlayedThroughGenerators rock ballad: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators rock ballad: tune: no Musician | Q26, job 5
 PlayedThroughGenerators sixties pop: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties pop: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators sixties pop: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties pop: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties pop: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators sixties pop: tune: no Musician | Q26, job 5
 PlayedThroughGenerators sixties pop: voices main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: voices strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators sixties soul: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: horns main: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators sixties soul: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators sixties soul: piano peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: tune: no Musician | Q26, job 5
@@ -345,12 +315,15 @@ PlayedThroughGenerators sixties soul: voices strong: a figure written as notes |
 PlayedThroughGenerators slow blues: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: lead: no Phrasing | 4.11, job 7
+PlayedThroughGenerators slow blues: piano peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: piano strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: tune: no Musician | Q26, job 5
 PlayedThroughGenerators soul ballad: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators soul ballad: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators soul ballad: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators soul ballad: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: horns strong: a figure written as notes | 4.11, jobs 4b and 7
@@ -359,24 +332,18 @@ PlayedThroughGenerators soul ballad: organ main: a figure written as notes | 4.1
 PlayedThroughGenerators soul ballad: tune: no Musician | Q26, job 5
 PlayedThroughGenerators soul ballad: voices strong: a figure written as notes | 4.11, jobs 4b and 7
 RhythmPlayed arena rock: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
-RhythmPlayed disco: drums, Quiet, kick.four_even | a section at the level that the drums play plain
-RhythmPlayed disco: drums, Quiet, snare.clap_soft | a section at the level that the drums play plain
-RhythmPlayed hard rock: drums, Main, kick.pushes_without_three | a section at the level that the drums play plain
-RhythmPlayed hard rock: drums, Main, snare.backbeat | a section at the level that the drums play plain
-RhythmPlayed hard rock: guitar, Peak, guitar.eighth_downs | a section at the level without the riff
-RhythmPlayed hard rock: guitar, Peak, guitar.power_ringing | a section at the level without the riff
-RhythmPlayed new wave: organ, Strong, keyboard.hammered_eighths | a section at the level without the riff
-RhythmPlayed punk: drums, Main, cymbals.open_hat_in_eighths_even | a section at the level that the drums play plain
-RhythmPlayed punk: drums, Main, kick.four_leaning_on_one_and_three | a section at the level that the drums play plain
-RhythmPlayed punk: drums, Main, snare.backbeat | a section at the level that the drums play plain
-RhythmPlayed rock and roll: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
+RhythmPlayed arena rock: lead, Strong, second_lines.answer_at_the_end | a section at the level that the lead answers in
+RhythmPlayed disco: bass, Main, bass.root_quarters | a section at the level without the riff
+RhythmPlayed funk: bass, Peak, bass.melodic_busy_high | a section at the level without the riff
+RhythmPlayed jump blues: lead, Strong, second_lines.answer_falling | a section at the level that the lead answers in
+RhythmPlayed sixties soul: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
+RhythmPlayed slow blues: lead, Main, second_lines.answer_at_the_end | a section at the level that the lead answers in
+RhythmPlayed slow blues: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
 RhythmPlayed slow blues: lead, Strong, second_lines.answer_falling | a section at the level that the lead answers in
-RhythmPlayed soul ballad: lead, Peak, second_lines.answer_rising | a section at the level that the lead answers in
 TraitPlayed arena rock: bass.root_notes | a song that reaches its level
 TraitPlayed arena rock: cymbals.crash_where_a_section_lifts | a writer that plays it
 TraitPlayed arena rock: feel.straight_eighths | a writer that plays it
-TraitPlayed arena rock: horns.silent | a song that reaches its level
-TraitPlayed arena rock: kick.beats_one_and_three | a song that reaches its level
+TraitPlayed arena rock: second_lines.end_of_phrase | a song that reaches its level
 TraitPlayed arena rock: second_lines.lead_answers | a writer that plays it
 TraitPlayed arena rock: second_lines.rising | a song that reaches its level
 TraitPlayed arena rock: second_lines.tune_in_octaves | a writer that plays it
@@ -391,7 +358,6 @@ TraitPlayed arena rock: tune.low_verse_high_chorus | a writer that plays it
 TraitPlayed arena rock: tune.pushed_hook | a writer that plays it
 TraitPlayed british invasion: bass.lead_in_notes | a writer that plays it
 TraitPlayed british invasion: bass.melodic | a song that reaches its level
-TraitPlayed british invasion: bass.root_notes | a song that reaches its level
 TraitPlayed british invasion: chords.writers_chords | a writer that plays it
 TraitPlayed british invasion: cymbals.eighth_note_hi_hat | a song that reaches its level
 TraitPlayed british invasion: cymbals.few_crashes | a writer that plays it
@@ -410,14 +376,13 @@ TraitPlayed british invasion: sound.clean_guitar | a writer that plays it
 TraitPlayed british invasion: together.tunes_octave_left_clear | a writer that plays it
 TraitPlayed british invasion: tune.long_notes_off_the_chord | a writer that plays it
 TraitPlayed disco: bass.lead_in_notes | a writer that plays it
+TraitPlayed disco: bass.root_notes | a song that reaches its level
 TraitPlayed disco: bass.two_bar_bass_figure | a writer that plays it
 TraitPlayed disco: chords.rich_chords_on_some_chords | a writer that plays it
 TraitPlayed disco: cymbals.offbeat_open_hi_hat | a song that reaches its level
 TraitPlayed disco: feel.straight_sixteenths | a writer that plays it
 TraitPlayed disco: fills.roll_that_doubles | a writer that plays it
 TraitPlayed disco: guitar.small_chords_on_the_top_strings | a writer that plays it
-TraitPlayed disco: guitar.sustained_chords | a song that reaches its level
-TraitPlayed disco: horns.silent | a song that reaches its level
 TraitPlayed disco: horns.stabs | a song that reaches its level
 TraitPlayed disco: horns.strings_in_long_high_lines | a writer that plays it
 TraitPlayed disco: keyboard.electric_piano_on_rich_chords | a writer that plays it
@@ -430,7 +395,7 @@ TraitPlayed disco: snare.handclaps | a song that reaches its level
 TraitPlayed disco: sound.clean_guitar | a writer that plays it
 TraitPlayed disco: together.tunes_octave_left_clear | a writer that plays it
 TraitPlayed disco: tune.low_verse_high_chorus | a writer that plays it
-TraitPlayed funk: bass.funk | a song that reaches its level
+TraitPlayed funk: bass.locked_to_kick | a song that reaches its level
 TraitPlayed funk: bass.melodic | a song that reaches its level
 TraitPlayed funk: bass.root_notes | a song that reaches its level
 TraitPlayed funk: chords.ninth_chords | a writer that plays it
@@ -441,14 +406,11 @@ TraitPlayed funk: drum_feel.snare_behind_the_beat | a song that reaches its leve
 TraitPlayed funk: feel.light_swing_on_the_sixteenths | a writer that plays it
 TraitPlayed funk: guitar.small_chords_on_the_top_strings | a writer that plays it
 TraitPlayed funk: guitar.sustained_chords | a song that reaches its level
-TraitPlayed funk: horns.silent | a song that reaches its level
-TraitPlayed funk: keyboard.one_bar_riff | a song that reaches its level
+TraitPlayed funk: keyboard.offbeat_stabs | a song that reaches its level
 TraitPlayed funk: kick.beats_one_and_three | a song that reaches its level
-TraitPlayed funk: percussion.offbeat_open_hi_hat | a song that reaches its level
 TraitPlayed funk: scale.blue_notes | a writer that plays it
+TraitPlayed funk: second_lines.end_of_phrase | a song that reaches its level
 TraitPlayed funk: second_lines.horns_answer | a writer that plays it
-TraitPlayed funk: second_lines.rising | a song that reaches its level
-TraitPlayed funk: second_lines.silent | a song that reaches its level
 TraitPlayed funk: snare.ghost_notes | a writer that plays it
 TraitPlayed funk: sound.clean_guitar | a writer that plays it
 TraitPlayed funk: sound.dry_and_short | a writer that plays it
@@ -458,13 +420,10 @@ TraitPlayed funk: tune.chant | a writer that plays it
 TraitPlayed funk: tune.pushed_hook | a writer that plays it
 TraitPlayed funk: tune.title_and_answer | a writer that plays it
 TraitPlayed hard rock: bass.bass_doubles_the_riff | a writer that plays it
-TraitPlayed hard rock: bass.root_notes | a song that reaches its level
 TraitPlayed hard rock: cymbals.crash_where_a_section_lifts | a writer that plays it
 TraitPlayed hard rock: cymbals.eighth_note_hi_hat | a song that reaches its level
 TraitPlayed hard rock: drum_feel.snare_behind_the_beat | a song that reaches its level
 TraitPlayed hard rock: feel.straight_eighths | a writer that plays it
-TraitPlayed hard rock: guitar.strummed_chords | a song that reaches its level
-TraitPlayed hard rock: guitar.sustained_chords | a song that reaches its level
 TraitPlayed hard rock: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed hard rock: kick.kick_with_the_riff | a writer that plays it
 TraitPlayed hard rock: riffs.guitar_riff_as_the_main_idea | a writer that plays it
@@ -482,24 +441,19 @@ TraitPlayed jump blues: chords.seventh_chords | a writer that plays it
 TraitPlayed jump blues: feel.swing | a writer that plays it
 TraitPlayed jump blues: fills.fills_in_triplets | a writer that plays it
 TraitPlayed jump blues: guitar.four_to_the_bar | a writer that plays it
-TraitPlayed jump blues: horns.background_riff | a song that reaches its level
-TraitPlayed jump blues: horns.sustained_chords | a song that reaches its level
 TraitPlayed jump blues: keyboard.answering_chords | a writer that plays it
 TraitPlayed jump blues: keyboard.boogie_piano | a writer that plays it
-TraitPlayed jump blues: kick.feathered | a song that reaches its level
 TraitPlayed jump blues: scale.major_five_note_scale | a writer that plays it
 TraitPlayed jump blues: second_lines.end_of_phrase | a song that reaches its level
+TraitPlayed jump blues: second_lines.falling | a song that reaches its level
 TraitPlayed jump blues: second_lines.horns_answer | a writer that plays it
 TraitPlayed jump blues: second_lines.lead_answers | a writer that plays it
-TraitPlayed jump blues: second_lines.rising | a song that reaches its level
-TraitPlayed jump blues: second_lines.silent | a song that reaches its level
 TraitPlayed jump blues: snare.cross_stick | a song that reaches its level
 TraitPlayed jump blues: solos.one_lick_repeated | a writer that plays it
 TraitPlayed jump blues: solos.two_players_trade | a writer that plays it
 TraitPlayed jump blues: sound.clean_guitar | a writer that plays it
 TraitPlayed jump blues: tune.title_and_answer | a writer that plays it
 TraitPlayed jump blues: tune.twelve_bar_call | a writer that plays it
-TraitPlayed minor blues: bass.root_notes | a song that reaches its level
 TraitPlayed minor blues: bass.twelve_eight_bass | a writer that plays it
 TraitPlayed minor blues: chords.major_fifth_chord_in_minor | a writer that plays it
 TraitPlayed minor blues: chords.minor_seventh_chords | a writer that plays it
@@ -518,44 +472,32 @@ TraitPlayed minor blues: solos.phrase_and_space | a writer that plays it
 TraitPlayed minor blues: solos.solo_of_few_long_notes | a writer that plays it
 TraitPlayed minor blues: sound.organ_through_a_turning_speaker | a writer that plays it
 TraitPlayed minor blues: tune.twelve_bar_call | a writer that plays it
-TraitPlayed new orleans: bass.root_and_fifth | a song that reaches its level
+TraitPlayed new orleans: bass.locked_to_kick | a song that reaches its level
 TraitPlayed new orleans: bass.three_place_bass | a writer that plays it
-TraitPlayed new orleans: bass.walking_bass | a song that reaches its level
-TraitPlayed new orleans: cymbals.eighth_note_ride | a song that reaches its level
 TraitPlayed new orleans: feel.light_swing_on_the_sixteenths | a writer that plays it
 TraitPlayed new orleans: fills.long_dense_fills | a writer that plays it
 TraitPlayed new orleans: guitar.sustained_chords | a song that reaches its level
-TraitPlayed new orleans: horns.high_sustained_chords | a song that reaches its level
 TraitPlayed new orleans: horns.horns_in_unison_lines | a writer that plays it
-TraitPlayed new orleans: horns.silent | a song that reaches its level
-TraitPlayed new orleans: keyboard.staccato_quarter_notes | a song that reaches its level
-TraitPlayed new orleans: keyboard.sustained_chords | a song that reaches its level
 TraitPlayed new orleans: keyboard.two_hands_two_rhythms | a writer that plays it
 TraitPlayed new orleans: kick.syncopated | a song that reaches its level
 TraitPlayed new orleans: riffs.three_three_two | a writer that plays it
 TraitPlayed new orleans: second_lines.guitar_and_organ_together | a writer that plays it
 TraitPlayed new orleans: second_lines.horns_answer | a writer that plays it
-TraitPlayed new orleans: second_lines.rising | a song that reaches its level
-TraitPlayed new orleans: second_lines.silent | a song that reaches its level
 TraitPlayed new orleans: snare.backbeats | a song that reaches its level
 TraitPlayed new orleans: solos.figure_that_shifts | a writer that plays it
 TraitPlayed new orleans: solos.two_players_trade | a writer that plays it
 TraitPlayed new orleans: tune.title_and_answer | a writer that plays it
-TraitPlayed new wave: bass.octaves | a song that reaches its level
 TraitPlayed new wave: bass.root_notes | a song that reaches its level
-TraitPlayed new wave: cymbals.offbeat_open_hi_hat | a song that reaches its level
 TraitPlayed new wave: drum_feel.machine_drums | a writer that plays it
 TraitPlayed new wave: feel.straight_eighths | a writer that plays it
 TraitPlayed new wave: feel.tight_on_the_grid | a writer that plays it
 TraitPlayed new wave: fills.few_fills | a writer that plays it
 TraitPlayed new wave: guitar.muted_single_note_line | a writer that plays it
 TraitPlayed new wave: guitar.strummed_chords | a song that reaches its level
-TraitPlayed new wave: keyboard.driving_eighths | a song that reaches its level
 TraitPlayed new wave: keyboard.nothing_rings | a writer that plays it
 TraitPlayed new wave: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed new wave: riffs.keyboard_hook_figure | a writer that plays it
 TraitPlayed new wave: riffs.three_three_two | a writer that plays it
-TraitPlayed new wave: second_lines.short_pickup | a song that reaches its level
 TraitPlayed new wave: snare.clap_on_two_and_four | a writer that plays it
 TraitPlayed new wave: solos.tune_decorated | a writer that plays it
 TraitPlayed new wave: sound.clean_guitar | a writer that plays it
@@ -664,7 +606,6 @@ TraitPlayed orchestral pop: cymbals.few_crashes | a writer that plays it
 TraitPlayed orchestral pop: feel.straight_eighths | a writer that plays it
 TraitPlayed orchestral pop: fills.timpani_roll | a writer that plays it
 TraitPlayed orchestral pop: guitar.sustained_chords | a song that reaches its level
-TraitPlayed orchestral pop: horns.silent | a song that reaches its level
 TraitPlayed orchestral pop: horns.strings_in_long_high_lines | a writer that plays it
 TraitPlayed orchestral pop: keyboard.chord_parts_doubled_in_octaves | a writer that plays it
 TraitPlayed orchestral pop: kick.big_room_figure | a writer that plays it
@@ -686,31 +627,20 @@ TraitPlayed punk: guitar.sustained_chords | a song that reaches its level
 TraitPlayed punk: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed punk: kick.pushed | a song that reaches its level
 TraitPlayed punk: second_lines.tune_in_octaves | a writer that plays it
-TraitPlayed punk: snare.backbeats | a song that reaches its level
 TraitPlayed punk: sound.driven_guitars | a writer that plays it
 TraitPlayed punk: tune.long_notes_over_a_fast_band | a writer that plays it
-TraitPlayed rock and roll: bass.locked_to_kick | a song that reaches its level
-TraitPlayed rock and roll: bass.root_and_fifth | a song that reaches its level
 TraitPlayed rock and roll: cymbals.eighth_note_hi_hat | a song that reaches its level
 TraitPlayed rock and roll: feel.shuffle | a writer that plays it
-TraitPlayed rock and roll: guitar.sustained_chords | a song that reaches its level
-TraitPlayed rock and roll: keyboard.sustained_chords | a song that reaches its level
 TraitPlayed rock and roll: kick.beats_one_and_three | a song that reaches its level
-TraitPlayed rock and roll: kick.feathered | a song that reaches its level
-TraitPlayed rock and roll: percussion.pedal_hi_hat | a song that reaches its level
 TraitPlayed rock and roll: scale.blue_notes | a writer that plays it
 TraitPlayed rock and roll: second_lines.lead_answers | a writer that plays it
-TraitPlayed rock and roll: second_lines.rising | a song that reaches its level
-TraitPlayed rock and roll: second_lines.silent | a song that reaches its level
 TraitPlayed rock and roll: solos.one_lick_repeated | a writer that plays it
 TraitPlayed rock and roll: solos.two_note_licks | a writer that plays it
 TraitPlayed rock and roll: tune.twelve_bar_call | a writer that plays it
 TraitPlayed rock ballad: bass.ballad | a song that reaches its level
-TraitPlayed rock ballad: bass.driving_eighths | a song that reaches its level
 TraitPlayed rock ballad: bass.falling_bass | a writer that plays it
 TraitPlayed rock ballad: bass.lead_in_notes | a writer that plays it
 TraitPlayed rock ballad: feel.straight_eighths | a writer that plays it
-TraitPlayed rock ballad: horns.silent | a song that reaches its level
 TraitPlayed rock ballad: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed rock ballad: solos.bent_notes | a writer that plays it
 TraitPlayed rock ballad: solos.solo_of_few_long_notes | a writer that plays it
@@ -729,12 +659,10 @@ TraitPlayed sixties pop: feel.bounce | a writer that plays it
 TraitPlayed sixties pop: feel.straight_eighths | a writer that plays it
 TraitPlayed sixties pop: fills.few_fills | a writer that plays it
 TraitPlayed sixties pop: guitar.arpeggios | a song that reaches its level
-TraitPlayed sixties pop: guitar.sustained_chords | a song that reaches its level
-TraitPlayed sixties pop: horns.high_sustained_chords | a song that reaches its level
 TraitPlayed sixties pop: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed sixties pop: percussion.handclaps | a song that reaches its level
-TraitPlayed sixties pop: second_lines.falling | a song that reaches its level
 TraitPlayed sixties pop: second_lines.harmony_line | a writer that plays it
+TraitPlayed sixties pop: second_lines.rising | a song that reaches its level
 TraitPlayed sixties pop: second_lines.stacked_harmony | a writer that plays it
 TraitPlayed sixties pop: snare.cross_stick | a song that reaches its level
 TraitPlayed sixties pop: solos.tune_decorated | a writer that plays it
@@ -743,17 +671,13 @@ TraitPlayed sixties pop: tune.long_notes_off_the_chord | a writer that plays it
 TraitPlayed sixties soul: bass.locked_to_kick | a song that reaches its level
 TraitPlayed sixties soul: bass.two_bar_bass_figure | a writer that plays it
 TraitPlayed sixties soul: feel.straight_eighths | a writer that plays it
-TraitPlayed sixties soul: guitar.strummed_chords | a song that reaches its level
-TraitPlayed sixties soul: guitar.sustained_chords | a song that reaches its level
 TraitPlayed sixties soul: horns.horns_in_unison_lines | a writer that plays it
-TraitPlayed sixties soul: horns.silent | a song that reaches its level
 TraitPlayed sixties soul: keyboard.answering_chords | a writer that plays it
-TraitPlayed sixties soul: keyboard.sustained_chords | a song that reaches its level
-TraitPlayed sixties soul: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed sixties soul: percussion.handclaps | a song that reaches its level
 TraitPlayed sixties soul: second_lines.guitar_and_organ_together | a writer that plays it
 TraitPlayed sixties soul: second_lines.horns_answer | a writer that plays it
 TraitPlayed sixties soul: second_lines.lead_answers | a writer that plays it
+TraitPlayed sixties soul: second_lines.rising | a song that reaches its level
 TraitPlayed sixties soul: second_lines.sliding_sixths | a writer that plays it
 TraitPlayed sixties soul: snare.ghost_notes | a writer that plays it
 TraitPlayed sixties soul: sound.clean_guitar | a writer that plays it
@@ -762,7 +686,6 @@ TraitPlayed sixties soul: together.parts_in_each_others_gaps | a writer that pla
 TraitPlayed sixties soul: tune.pushed_hook | a writer that plays it
 TraitPlayed sixties soul: tune.title_and_answer | a writer that plays it
 TraitPlayed slow blues: bass.lead_in_notes | a writer that plays it
-TraitPlayed slow blues: bass.root_notes | a song that reaches its level
 TraitPlayed slow blues: bass.twelve_eight_bass | a writer that plays it
 TraitPlayed slow blues: chords.ninth_chords | a writer that plays it
 TraitPlayed slow blues: chords.seventh_chords | a writer that plays it
@@ -771,15 +694,15 @@ TraitPlayed slow blues: cymbals.swing_ride | a song that reaches its level
 TraitPlayed slow blues: drum_feel.snare_behind_the_beat | a song that reaches its level
 TraitPlayed slow blues: feel.twelve_eight | a writer that plays it
 TraitPlayed slow blues: fills.fills_in_triplets | a writer that plays it
-TraitPlayed slow blues: keyboard.sustained_chords | a song that reaches its level
+TraitPlayed slow blues: keyboard.soft_quarter_notes | a song that reaches its level
 TraitPlayed slow blues: keyboard.twelve_triplet_chords | a writer that plays it
 TraitPlayed slow blues: kick.beats_one_and_three | a song that reaches its level
 TraitPlayed slow blues: scale.blue_notes | a writer that plays it
 TraitPlayed slow blues: scale.crushed_third | a writer that plays it
+TraitPlayed slow blues: second_lines.end_of_phrase | a song that reaches its level
 TraitPlayed slow blues: second_lines.falling | a song that reaches its level
 TraitPlayed slow blues: second_lines.lead_answers | a writer that plays it
 TraitPlayed slow blues: second_lines.rising | a song that reaches its level
-TraitPlayed slow blues: second_lines.silent | a song that reaches its level
 TraitPlayed slow blues: snare.ghost_notes | a writer that plays it
 TraitPlayed slow blues: solos.bent_notes | a writer that plays it
 TraitPlayed slow blues: solos.phrase_and_space | a writer that plays it
@@ -793,13 +716,10 @@ TraitPlayed soul ballad: chords.church_color | a writer that plays it
 TraitPlayed soul ballad: chords.rich_chords_on_some_chords | a writer that plays it
 TraitPlayed soul ballad: feel.twelve_eight | a writer that plays it
 TraitPlayed soul ballad: fills.fills_in_triplets | a writer that plays it
-TraitPlayed soul ballad: guitar.strummed_chords | a song that reaches its level
 TraitPlayed soul ballad: horns.horns_that_swell | a writer that plays it
-TraitPlayed soul ballad: horns.silent | a song that reaches its level
 TraitPlayed soul ballad: keyboard.gospel_piano | a writer that plays it
 TraitPlayed soul ballad: keyboard.twelve_triplet_chords | a writer that plays it
 TraitPlayed soul ballad: kick.beats_one_and_three | a song that reaches its level
-TraitPlayed soul ballad: second_lines.rising | a song that reaches its level
 TraitPlayed soul ballad: tune.four_bar_lines_with_a_long_note | a writer that plays it
 TraitPlayed soul ballad: tune.pushed_hook | a writer that plays it
 TraitPlayed soul ballad: tune.triplet_tune_with_turns | a writer that plays it

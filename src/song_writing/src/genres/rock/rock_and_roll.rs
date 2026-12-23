@@ -23,6 +23,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::grid::RhythmGrid;
@@ -142,7 +143,7 @@ const DRUMS: DrumStyle = DrumStyle {
         &percussion::NO_PERCUSSION,
         &percussion::NO_PERCUSSION,
     ],
-    enters: [1, 4, 7, 9],
+    enters: [1, 4, 7, 10],
     gives_way: GivingWay::None,
     feel: &drum_feel::PLAYED_ON_THE_BEAT,
     fills: &fills::DOWN_THE_KIT,
@@ -169,7 +170,7 @@ static PLAYERS: [MemberStyle; 4] = [
             voicing: [&guitar::POWER_RINGING; 4],
             strum: &guitar::SPREAD_14_LOOSE_6,
         }),
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 8, 9],
     },
     // The piano: half-note chords as written while light, then short beat chords on the beats, then hammered
     // eighths, then the hammered chord an octave up as written (catalog 13).
@@ -205,7 +206,7 @@ static PLAYERS: [MemberStyle; 4] = [
             &second_lines::ANSWER_RISING,
         ],
         guitar: None,
-        enters: [1, 3, 6, 9],
+        enters: [1, 3, 7, 9],
     },
     // The bass: the two-feel of early rock and roll while light, root and fifth with a pickup into the next
     // root (catalog 29); the boogie lines as written above it.
@@ -224,7 +225,7 @@ static PLAYERS: [MemberStyle; 4] = [
             &bass::BOOGIE_UP_AND_BACK,
         ],
         guitar: None,
-        enters: [1, 5, 7, 9],
+        enters: [1, 5, 7, 8],
     },
 ];
 
@@ -250,6 +251,10 @@ static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::SungLines, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::ChordsDrumsBass, 60.0), share(EntryOrder::DrumsBassChords, 40.0)];
 
 pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
@@ -279,7 +284,7 @@ pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {
         intro: 6,
-        verse: 7,
+        verse: 6,
         pre_chorus: 7,
         chorus: 7,
         bridge: 7,
@@ -288,6 +293,8 @@ pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

@@ -263,6 +263,7 @@ impl UiWindow {
             | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
             | FieldId::CurrentSong
+            | FieldId::NewItem
             | FieldId::Size => return,
         };
         self.session.ask_in_box(id, dialog, area);

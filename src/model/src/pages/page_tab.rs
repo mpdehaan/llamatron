@@ -9,6 +9,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
+use crate::commands::bars::{Bar, PAGE_BUTTONS};
 use crate::commands::operation::Target;
 use crate::pages::artwork::PageArtwork;
 
@@ -131,22 +132,42 @@ pub struct TabItemId {
     pub key: String,
 }
 
-/// An item of a tab, such as a kit's voice or a new song's player: what it is, its name, what an operation on the item
-/// itself is asked of, such as its rename, where it has one, and the columns the tab shows while it is chosen.
+/// What a tab's list shows of an item beside its name, such as a section's Energy and its bars: a number drawn as a
+/// gauge over its range, and a text after it.
+#[derive(Clone, Debug)]
+pub struct ItemDetail {
+    pub number: i64,
+    pub range: (i64, i64),
+    pub text: String,
+}
+
+/// The headings of what a tab's list shows beside its items' names: the gauge's and the text's.
+#[derive(Clone, Debug)]
+pub struct ItemDetailHeadings {
+    pub gauge: String,
+    pub text: String,
+}
+
+/// An item of a tab, such as a kit's voice or a new song's player: what it is, its name, what the list shows beside it,
+/// what an operation on the item itself is asked of, such as its rename, where it has one, and the columns the tab
+/// shows while it is chosen.
 #[derive(Clone, Debug)]
 pub struct TabItem {
     pub id: TabItemId,
     pub name: String,
+    pub detail: Option<ItemDetail>,
     pub target: Option<Target>,
     pub columns: Vec<PageColumn>,
 }
 
-/// A list of items beside a tab's columns, under its heading where it has one; the item chosen decides which columns
-/// show.
+/// A list of items beside a tab's columns, under its heading and those of what it shows beside a name, where it has
+/// them, and whether a row after them all adds an item; the item chosen decides which columns show.
 #[derive(Clone, Debug)]
 pub struct TabItems {
     pub heading: Option<String>,
+    pub detail_headings: Option<ItemDetailHeadings>,
     pub items: Vec<TabItem>,
+    pub is_added_to: bool,
 }
 
 impl TabItems {
@@ -167,9 +188,9 @@ pub enum TabHead {
 /// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
 /// over a pattern's drawing, its rows above its columns, its list of items, whose chosen item's columns stand first
 /// among its columns, its columns in rows, its blocks side by side under them, its
-/// table under them, its list in their place, its remarks under everything, its mark where it has
-/// one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass
-/// while it is shown, where there is one.
+/// table under them, its list in their place, its remarks under everything, the bars of buttons under it, its mark where
+/// it has one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the
+/// glass while it is shown, where there is one.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -182,6 +203,7 @@ pub struct PageTab {
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
+    pub buttons: &'static [&'static Bar],
     pub is_on: Option<bool>,
     pub is_group_start: bool,
     pub artwork: Option<PageArtwork>,
@@ -201,6 +223,7 @@ impl PageTab {
             table: None,
             list: None,
             remarks: &[],
+            buttons: &PAGE_BUTTONS,
             is_on: None,
             is_group_start: false,
             artwork: None,

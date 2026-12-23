@@ -9,15 +9,16 @@ use std::collections::BTreeSet;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_song_writing::band::RhythmPlayer;
 use llamatron_song_writing::chart::Chart;
-use llamatron_song_writing::choices::style_traits::telling_traits;
 use llamatron_song_writing::choices::trait_choice::{RHYTHM, TRAIT};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
-use llamatron_song_writing::testing::{asked_songs, AskedSong, MadeFrom};
-use llamatron_song_writing::traits::given::{given_rhythms, GivenRhythm, RhythmPlayer};
+use llamatron_song_writing::testing::{
+    asked_songs, given_rhythms, AskedSong, GivenRhythm, MadeFrom,
+};
 use llamatron_song_writing::traits::lists::{RHYTHMS, TRAITS};
 use llamatron_song_writing::traits::rhythm::Rhythm;
 use llamatron_song_writing::traits::row_levels::{DRUMMER_ROWS, PLAYER_ROWS};
@@ -160,19 +161,6 @@ fn every_rhythm_a_style_marks_is_played_at_its_level() {
     let faults = map_on_threads(&SUBGENRES, |style| rhythms_not_played(style));
     let found: BTreeSet<(String, String)> = faults.into_iter().flatten().collect();
     assert_faults_are_known(StyleCheck::RhythmPlayed, &found);
-}
-
-#[test]
-fn every_trait_named_under_the_subgenre_is_played_in_its_songs() {
-    for style in SUBGENRES {
-        let not_played = traits_not_played(style);
-        let named = telling_traits(style);
-        assert!(!named.is_empty(), "{}", style.name);
-        for (player, marked) in named {
-            let is_missing = not_played.iter().any(|(_, key)| key == marked.key);
-            assert!(!is_missing, "{}: {player}, {}", style.name, marked.key);
-        }
-    }
 }
 
 #[test]

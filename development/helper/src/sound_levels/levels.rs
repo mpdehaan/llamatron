@@ -14,6 +14,7 @@ use llamatron_playback::offline::RenderedSound;
 use llamatron_synthesis::dsp::testing::loudness::WeightedSound;
 
 use super::drums::{drum_strikes, hits_of, powers_at, DrumHits, PRESENCE_HERTZ};
+use super::limiter_use::LimiterUse;
 use super::low_end::{LowEndReader, SongLowEnd};
 use super::stems::{play_as_heard, PlayedScene, Stems};
 use super::text::{MSG_BUILT_IN_SYNTH, MSG_GM_DRUMS, MSG_THE_BAND};
@@ -79,6 +80,7 @@ pub(crate) struct SongLevels {
     pub(crate) band: Vec<BandLevels>,
     pub(crate) tracks: Vec<TrackLevels>,
     pub(crate) low_end: SongLowEnd,
+    pub(crate) limiter: LimiterUse,
 }
 
 impl SongLevels {
@@ -95,7 +97,7 @@ impl SongLevels {
         let song = 0.0..scenes.last().map_or(0.0, |scene| scene.end);
         let reader = LowEndReader::new(&unguarded, song.end);
         let band_name = (MSG_THE_BAND.to_string(), String::new());
-        let mix = reader.read(band_name, &mix);
+        let low_end_of_mix = reader.read(band_name, &mix);
         let mut players = Vec::new();
         let blocks: Vec<SceneBlocks> = scenes
             .iter()
@@ -115,9 +117,11 @@ impl SongLevels {
             let player = (name_of(&stems, *track), sound_of(&stems, *track));
             players.push(reader.read(player, &sound));
         }
-        let heard = weighted(&play_as_heard(document, seed)?);
+        let played = play_as_heard(document, seed)?;
+        let limiter = LimiterUse::from_sounds(&played, &mix);
+        let heard = weighted(&played);
         let low_end = SongLowEnd {
-            band: mix,
+            band: low_end_of_mix,
             players,
             guard: heard.loudness(&song) - unguarded.loudness(&song),
         };
@@ -147,6 +151,7 @@ impl SongLevels {
             band,
             tracks,
             low_end,
+            limiter,
         })
     }
 }

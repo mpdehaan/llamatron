@@ -16,22 +16,30 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
+/// Where a drag lands, where the page or the sidebar's list shows the place and it can land.
+fn landing_shown(
+    drag: &Drag,
+    page: &UiPageDescription,
+    sidebar: &UiListDescription,
+) -> Option<UiLanding> {
+    let landing = drag.landing().filter(|landing| landing.can_land())?;
+    let target = match landing.place() {
+        DragPlace::Page(place) => UiTargetTable::of(page.places()).target(place),
+        DragPlace::Sidebar(place) => UiTargetTable::of(sidebar.places()).target(place),
+    };
+    Some(UiLanding { target: target?, kind: landing.kind() })
+}
+
 /// A drag as the page draws it: a scene by its header's name alone, a track by its header's icon and name, an item of
-/// the sidebar's list by its row's icon and first cell, a row of a page's list by its name alone, an effect block by
-/// its effect's name as its FX field shows it; its landing where the page or the sidebar's list shows the place and it
+/// the sidebar's list by its row's icon and first cell, a row of a page's list or an item of a tab's by its name alone,
+/// an effect block by its effect's name as its FX field shows it; its landing where the page or the sidebar's list shows the place and it
 /// can land.
 pub fn describe_drag(
     drag: &Drag,
     page: &UiPageDescription,
     sidebar: &UiListDescription,
 ) -> UiDragDescription {
-    let landing = drag.landing().filter(|landing| landing.can_land()).and_then(|landing| {
-        let target = match landing.place() {
-            DragPlace::Page(place) => UiTargetTable::of(page.places()).target(place),
-            DragPlace::Sidebar(place) => UiTargetTable::of(sidebar.places()).target(place),
-        };
-        Some(UiLanding { target: target?, kind: landing.kind() })
-    });
+    let landing = landing_shown(drag, page, sidebar);
     let described = |icon: Option<Icon>, name: &str, from: Option<UiTargetId>| UiDragDescription {
         icon,
         name: name.to_string(),
@@ -64,6 +72,10 @@ pub fn describe_drag(
         (Carried::Row(row), _) => {
             let from = UiTargetTable::of(page.places()).target(&Focus::Row(row.clone()));
             described(None, row.name(), from)
+        }
+        (Carried::TabItem(item), UiPageDescription::Details(details)) => {
+            let field = details.field(&FieldId::Item(item.clone()));
+            described(None, field.map_or("", |field| &field.label), field.map(|field| field.target))
         }
         (Carried::EffectBlock { owner, number }, UiPageDescription::Details(details)) => {
             let (rows, setting) = effect_moves::head(owner.clone(), *number);

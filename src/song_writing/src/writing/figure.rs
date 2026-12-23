@@ -14,6 +14,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::numeral::TRIAD_NOTES;
 
 use crate::grid::RhythmGrid;
+use crate::loudness::struck_harder;
 use crate::touch::MUTED_GATE;
 use crate::writing::kit::KitPiece;
 
@@ -71,6 +72,14 @@ impl StepFigure {
     /// Whether no step of the figure sounds.
     pub(crate) fn is_silent(&self) -> bool {
         self.steps.iter().all(Option::is_none)
+    }
+
+    /// The figure with each stroke struck harder by some velocity, or softer by one under zero, as far as MIDI goes.
+    pub(crate) fn louder_by(mut self, velocity: i64) -> StepFigure {
+        for stroke in self.steps.iter_mut().flatten() {
+            stroke.velocity = struck_harder(stroke.velocity, velocity);
+        }
+        self
     }
 
     /// The figure with a rest on one step: a cymbal giving a stroke to the crash.

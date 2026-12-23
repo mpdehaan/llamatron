@@ -369,6 +369,24 @@ Blues: a lead through every bar
   0 chorus 12 | tune 0+48x10=0
   1 chorus 12 | tune 0+48x12=0
 
+Largest change at a join of any song
+  2 verse 4 loud -20 -20 -20 | guitar 0+12=60 // chorus 4 loud -18 -18 -18 | guitar 0+12=60 ;;verse 4 loud -20 -20 -20 | guitar 0+12=60 // chorus 4 loud -19 -19 -19 | guitar 0+12=60
+  5 verse 4 loud -20 -20 -20 | guitar 0+12=60 // chorus 4 loud -19 -19 -19 | guitar 0+12=60 ;;verse 4 loud -20 -20 -14 | guitar 0+12=60 // chorus 4 loud -19 -19 -19 | guitar 0+12=60
+Widest song
+  6 intro 4 loud -20 -20 -20 | guitar 0+12=60 // chorus 4 loud -14 -14 -14 | guitar 0+12=60 ;;verse 4 loud -20 -20 -20 | guitar 0+12=60 // chorus 4 loud -19 -19 -19 | guitar 0+12=60
+  7 intro 4 loud -20 -20 -20 | guitar 0+12=60 // chorus 4 loud -13 -13 -13 | guitar 0+12=60
+Bridge furthest under the section before it
+  -3 chorus 4 loud -14 -14 -14 | guitar 0+12=60 // bridge 4 loud -17 -17 -17 | guitar 0+12=60 ;;chorus 4 loud -14 -14 -14 | guitar 0+12=60 // bridge 4 loud -13 -13 -13 | guitar 0+12=60
+  -5 chorus 4 loud -14 -14 -14 | guitar 0+12=60 // bridge 4 loud -19 -19 -19 | guitar 0+12=60
+Songs the limiter acts in
+  0.5 limited 0 0 // verse 4 | guitar 0+12=60 ;;limited 0.25 3 // verse 4 | guitar 0+12=60
+  0 limited 0 0 // verse 4 | guitar 0+12=60
+Time the limiter acts
+  0.25 limited 0.25 3 // verse 4 | guitar 0+12=60
+  0 limited 0 0 // verse 4 | guitar 0+12=60
+Most the limiter turns down
+  3 limited 0.25 3 // verse 4 | guitar 0+12=60 ;;limited 0.5 1 // verse 4 | guitar 0+12=60
+  0 limited 0 0 // verse 4 | guitar 0+12=60
 Largest change at a join
   4 verse 4 loud -20 -20 -18 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -12 -14 -12 | guitar 0+12=60 | bass 0+12=60 // verse 4 loud -13 -11 -13 | guitar 0+12=60 | bass 0+12=60
   1 intro 4 loud -40 -40 -40 | guitar 0+12=60 // verse 4 loud -20 -20 -18 | guitar 0+12=60 | bass 0+12=60 // chorus 4 loud -18 -19 -18 | guitar 0+12=60 | bass 0+12=60

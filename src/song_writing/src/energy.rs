@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Each section's Energy, 1 to 10 (WIZ-47): the subgenre's level for each kind of section, shaped over the song by an
-//! energy curve and stretched or squeezed about its middle by Contrast. The peak is planned first, at the last chorus,
-//! with a valley at least three steps under it just before, and the first chorus kept two or more steps under the peak
+//! Each section's Energy, 1 to 10 (WIZ-47): the level the subgenre writes for its kind of section, plus the step the
+//! energy curve gives it at this return of the kind, the step alone made wider or narrower by Contrast, so that no
+//! Contrast puts a written level out of reach. A curve is a row of steps. Where a curve puts the last chorus at the peak,
+//! the section before it is a valley at least three levels under it and the first chorus stays two or more under it
 //! (WIZ-47.13). No player reads Energy directly: each player turns it into a state of its own.
 
 use llamatron_core::editing::picker::PickerOrder;
@@ -16,19 +17,14 @@ use crate::form::FormSection;
 /// The least and the most Energy a section has.
 pub const LEAST_ENERGY: i64 = 1;
 pub const MOST_ENERGY: i64 = 10;
-/// The Contrast at which an energy curve is played as written.
-pub(crate) const PLAIN_CONTRAST: i64 = 5;
+/// The Contrast at which an energy curve's steps are as written.
+const PLAIN_CONTRAST: i64 = 5;
 /// The least and the most Contrast a person may give a song.
 pub(crate) const LEAST_CONTRAST: i64 = 1;
 pub(crate) const MOST_CONTRAST: i64 = 10;
 /// How far under the peak the valley before it falls, and the first chorus stays.
-const VALLEY_UNDER_PEAK: i64 = 3;
-const FIRST_CHORUS_UNDER_PEAK: i64 = 2;
-/// How much each return of a kind of section adds, in a stepped rise.
-const STEP_UP: i64 = 1;
-/// The Energy of a quiet ending and of an extended breakdown's middle.
-const QUIET: i64 = 3;
-const BREAKDOWN: i64 = 2;
+pub const VALLEY_UNDER_PEAK: i64 = 3;
+pub const FIRST_CHORUS_UNDER_PEAK: i64 = 2;
 
 /// A subgenre's Energy for each kind of section, and its peak, the last chorus's.
 #[derive(Clone)]
@@ -54,6 +50,37 @@ impl SectionEnergy {
             SectionKind::Bridge => self.bridge,
             SectionKind::Solo => self.solo,
             SectionKind::Ending => self.ending,
+        }
+    }
+}
+
+/// Whether the band's loudness changes inside a section: it stays level, rises through the section, as into a chorus,
+/// or falls through it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnergyDirection {
+    Falling,
+    Level,
+    Rising,
+}
+
+/// Every direction, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for EnergyDirection {
+    const ALL: &'static [EnergyDirection] =
+        &[EnergyDirection::Falling, EnergyDirection::Level, EnergyDirection::Rising];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_DIRECTION_FALLING,
+        labels::MSG_WIZARD_DIRECTION_STEADY,
+        labels::MSG_WIZARD_DIRECTION_RISING,
+    ];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+impl EnergyDirection {
+    /// The direction of a kind of section where a person chooses none: a pre-chorus rises into its chorus.
+    pub(crate) fn of_part(part: SectionKind) -> EnergyDirection {
+        match part {
+            SectionKind::PreChorus => EnergyDirection::Rising,
+            _ => EnergyDirection::Level,
         }
     }
 }
@@ -103,6 +130,166 @@ impl ClosedSet for EnergyCurve {
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
+/// A step of an energy curve: levels above the written one, fewer than none under it; or levels under the peak.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CurveStep {
+    Above(i64),
+    UnderPeak(i64),
+}
+
+use CurveStep::{Above, UnderPeak};
+
+/// The steps of a kind of section: at its first return, its second, any later one, and its last where it returns.
+type PartSteps = [CurveStep; LAST + 1];
+const SECOND: usize = 1;
+const LATER: usize = 2;
+const LAST: usize = 3;
+
+/// The same step at every return.
+const fn throughout(step: CurveStep) -> PartSteps {
+    [step; LAST + 1]
+}
+
+const LEVEL: PartSteps = throughout(Above(0));
+
+/// An energy curve's steps, a row a kind of section.
+struct CurveSteps {
+    intro: PartSteps,
+    verse: PartSteps,
+    pre_chorus: PartSteps,
+    chorus: PartSteps,
+    bridge: PartSteps,
+    solo: PartSteps,
+    ending: PartSteps,
+}
+
+/// A step higher at each return, the last chorus the peak (WIZ-47.4): the rise most of the curves below are a change of.
+const STEPPED_RISE: CurveSteps = CurveSteps {
+    intro: LEVEL,
+    verse: [Above(0), Above(1), Above(2), Above(1)],
+    pre_chorus: [Above(0), Above(1), Above(2), Above(1)],
+    chorus: [Above(0), Above(1), Above(2), UnderPeak(0)],
+    bridge: [Above(0), Above(1), Above(1), Above(1)],
+    solo: [Above(0), Above(1), Above(2), Above(2)],
+    ending: LEVEL,
+};
+
+/// Each energy curve's steps, in the order of the curves (judgment, from the arranging notes, WIZ-47.4).
+const CURVES: [CurveSteps; 10] = [
+    STEPPED_RISE,
+    // Gradual build: starting under the written levels and climbing through every section to the last chorus.
+    CurveSteps {
+        intro: throughout(Above(-1)),
+        verse: [Above(-1), Above(0), Above(1), Above(1)],
+        pre_chorus: [Above(-1), Above(0), Above(1), Above(1)],
+        chorus: [Above(-1), Above(1), Above(2), UnderPeak(0)],
+        bridge: throughout(Above(1)),
+        solo: [Above(1), Above(2), Above(2), Above(2)],
+        ending: throughout(Above(1)),
+    },
+    // Strong opening: the intro a level under the peak, then down to the verse.
+    CurveSteps {
+        intro: throughout(UnderPeak(1)),
+        verse: [Above(0), Above(1), Above(1), Above(1)],
+        pre_chorus: [Above(0), Above(1), Above(1), Above(1)],
+        chorus: [Above(0), Above(0), Above(1), UnderPeak(0)],
+        bridge: LEVEL,
+        solo: [Above(0), Above(1), Above(1), Above(1)],
+        ending: throughout(Above(1)),
+    },
+    // High-energy choruses: every chorus near the peak, every other section at its written level.
+    CurveSteps {
+        intro: LEVEL,
+        verse: LEVEL,
+        pre_chorus: LEVEL,
+        chorus: [UnderPeak(2), UnderPeak(1), UnderPeak(1), UnderPeak(0)],
+        bridge: LEVEL,
+        solo: LEVEL,
+        ending: LEVEL,
+    },
+    // Layered build: from few players to all of them, a player more at each section.
+    CurveSteps {
+        intro: throughout(Above(-2)),
+        verse: [Above(-2), Above(-1), Above(1), Above(1)],
+        pre_chorus: [Above(-1), Above(0), Above(1), Above(1)],
+        chorus: [Above(-1), Above(0), Above(1), UnderPeak(0)],
+        bridge: LEVEL,
+        solo: [Above(1), Above(1), Above(2), Above(2)],
+        ending: throughout(Above(1)),
+    },
+    // Two drops: a first climb to the second chorus, a fall, and a second climb to the last.
+    CurveSteps {
+        intro: LEVEL,
+        verse: [Above(0), Above(1), Above(-1), Above(-1)],
+        pre_chorus: [Above(0), Above(1), Above(-1), Above(0)],
+        chorus: [Above(1), UnderPeak(1), Above(0), UnderPeak(0)],
+        bridge: throughout(Above(-1)),
+        solo: [Above(-1), Above(0), Above(0), Above(1)],
+        ending: LEVEL,
+    },
+    // Extended breakdown: a stepped rise with the bridge or the solo broken down to few players.
+    CurveSteps { bridge: throughout(Above(-2)), solo: throughout(Above(-2)), ..STEPPED_RISE },
+    // Peak, quiet ending: a stepped rise, then down to the quietest.
+    CurveSteps { ending: throughout(Above(-4)), ..STEPPED_RISE },
+    // Swell and fade: up to the peak at the middle of the song, then down again.
+    CurveSteps {
+        intro: LEVEL,
+        verse: [Above(0), Above(1), Above(0), Above(-1)],
+        pre_chorus: [Above(0), Above(1), Above(0), Above(0)],
+        chorus: [Above(0), UnderPeak(1), UnderPeak(0), Above(1)],
+        bridge: throughout(Above(1)),
+        solo: [Above(1), UnderPeak(0), UnderPeak(1), Above(1)],
+        ending: throughout(Above(-2)),
+    },
+    // Steady: every section at its written level, the last chorus a level over the rest.
+    CurveSteps {
+        intro: LEVEL,
+        verse: LEVEL,
+        pre_chorus: LEVEL,
+        chorus: [Above(0), Above(0), Above(0), Above(1)],
+        bridge: LEVEL,
+        solo: LEVEL,
+        ending: LEVEL,
+    },
+];
+
+impl CurveSteps {
+    /// The steps of a kind of section.
+    fn of(&self, part: SectionKind) -> &PartSteps {
+        match part {
+            SectionKind::Intro => &self.intro,
+            SectionKind::Verse => &self.verse,
+            SectionKind::PreChorus => &self.pre_chorus,
+            SectionKind::Chorus => &self.chorus,
+            SectionKind::Bridge => &self.bridge,
+            SectionKind::Solo => &self.solo,
+            SectionKind::Ending => &self.ending,
+        }
+    }
+
+    /// Whether the curve puts a song's last chorus at the peak.
+    fn peaks_at_the_last_chorus(&self) -> bool {
+        self.chorus[LAST] == UnderPeak(0)
+    }
+}
+
+impl EnergyCurve {
+    fn steps(self) -> &'static CurveSteps {
+        &CURVES[self.index()]
+    }
+
+    /// Whether the curve puts a song's last chorus at the peak.
+    pub fn peaks_at_the_last_chorus(self) -> bool {
+        self.steps().peaks_at_the_last_chorus()
+    }
+
+    /// Whether a kind of section breaks down in the curve, the bass and the drums out for its first half.
+    pub(crate) fn breaks_down(self, part: SectionKind) -> bool {
+        self == EnergyCurve::ExtendedBreakdown
+            && matches!(part, SectionKind::Bridge | SectionKind::Solo)
+    }
+}
+
 /// What an Energy plan is made from: the form, the subgenre's levels, the energy curve and the Contrast.
 pub(crate) struct EnergyInputs<'p> {
     pub(crate) form: &'p [FormSection],
@@ -114,170 +301,53 @@ pub(crate) struct EnergyInputs<'p> {
 impl EnergyInputs<'_> {
     /// Each section's Energy, in the form's order.
     pub(crate) fn energies(&self) -> Vec<i64> {
-        let shaped = match self.energy_curve {
-            EnergyCurve::SteppedRise => self.stepped_rise(),
-            EnergyCurve::GradualBuild => self.climb(0, self.form.len()),
-            EnergyCurve::StrongOpening => self.strong_opening(),
-            EnergyCurve::HighEnergyChoruses => self.high_energy_choruses(),
-            EnergyCurve::LayeredBuild => self.layered_build(),
-            EnergyCurve::TwoDrops => self.two_drops(),
-            EnergyCurve::ExtendedBreakdown => self.extended_breakdown(),
-            EnergyCurve::PeakAndQuietEnding => self.quiet_ending(),
-            EnergyCurve::SwellAndFade => self.swell_and_fade(),
-            EnergyCurve::Steady => self.steady(),
-        };
-        contrasted(&shaped, self.contrast)
-    }
-
-    /// Each section at its kind's level, a step higher at each return, the last chorus the peak and the section
-    /// before it the valley, the first chorus kept under the peak.
-    fn stepped_rise(&self) -> Vec<i64> {
         let mut energies: Vec<i64> =
-            (0..self.form.len()).map(|place| self.level_with_returns(place)).collect();
-        self.place_peak(&mut energies);
+            (0..self.form.len()).map(|place| self.stepped_level(place)).collect();
+        if self.energy_curve.peaks_at_the_last_chorus() {
+            self.clear_room_for_the_peak(&mut energies);
+        }
         energies
     }
 
-    /// A section's kind's level, raised a step for each earlier section of the same kind.
-    fn level_with_returns(&self, place: usize) -> i64 {
+    /// The level written for a section's kind plus the curve's step for this return of it, or the levels the curve puts
+    /// it under the peak.
+    fn stepped_level(&self, place: usize) -> i64 {
         let part = self.form[place].part;
-        let returns =
-            self.form[..place].iter().filter(|section| section.part == part).count() as i64;
-        clamped(self.levels.of(part) + returns * STEP_UP)
-    }
-
-    /// The peak at the last chorus, the valley just before it, and the first chorus under the peak.
-    fn place_peak(&self, energies: &mut [i64]) {
-        let Some(last) = self.last_of(SectionKind::Chorus) else {
-            return;
+        let steps = self.energy_curve.steps().of(part);
+        let level = match steps[self.return_index(place)] {
+            Above(step) => self.levels.of(part) + self.contrasted(step),
+            UnderPeak(step) => self.levels.peak - self.contrasted(step),
         };
-        let peak = self.levels.peak;
-        energies[last] = peak;
-        if let Some(before) = last.checked_sub(1) {
-            energies[before] = energies[before].min(peak - VALLEY_UNDER_PEAK).max(LEAST_ENERGY);
+        level.clamp(LEAST_ENERGY, MOST_ENERGY)
+    }
+
+    /// Which of a kind's returns a section is, as the steps of a kind are listed.
+    fn return_index(&self, place: usize) -> usize {
+        let is_like = |section: &FormSection| section.part == self.form[place].part;
+        let before = self.form[..place].iter().filter(|section| is_like(section)).count();
+        let returns_later = self.form[place + 1..].iter().any(is_like);
+        match before {
+            0 => 0,
+            _ if !returns_later => LAST,
+            SECOND => SECOND,
+            _ => LATER,
         }
-        if let Some(first) = self.first_of(SectionKind::Chorus).filter(|first| *first != last) {
-            energies[first] = energies[first].min(peak - FIRST_CHORUS_UNDER_PEAK);
-        }
     }
 
-    /// Energy climbing evenly from the first section's level to the peak over a stretch of the form.
-    fn climb(&self, from: usize, to: usize) -> Vec<i64> {
-        if from >= to {
-            return Vec::new();
-        }
-        let start = self.levels.of(self.form[from].part);
-        let span = (to - from).max(1) as i64;
-        (from..to)
-            .map(|place| clamped(start + (self.levels.peak - start) * (place - from) as i64 / span))
-            .collect()
+    /// A step made wider by a Contrast over the plain one and narrower by one under it, to the nearest level.
+    fn contrasted(&self, step: i64) -> i64 {
+        let half = PLAIN_CONTRAST / 2;
+        step.signum() * ((step.abs() * self.contrast + half) / PLAIN_CONTRAST)
     }
 
-    /// The intro at the peak's level, dropping to the verse, then rising in steps.
-    fn strong_opening(&self) -> Vec<i64> {
-        let mut energies = self.stepped_rise();
-        if self.form.first().is_some_and(|section| section.part == SectionKind::Intro) {
-            energies[0] = self.levels.peak - 1;
-        }
-        energies
+    /// The section before the last chorus a valley under the peak, and the first chorus of more than one under it.
+    fn clear_room_for_the_peak(&self, energies: &mut [i64]) {
+        let is_chorus = |section: &FormSection| section.part == SectionKind::Chorus;
+        let choruses =
+            self.form.iter().position(is_chorus).zip(self.form.iter().rposition(is_chorus));
+        let Some((first, last)) = choruses.filter(|(first, last)| first < last) else { return };
+        let under = |levels: i64| (self.levels.peak - levels).max(LEAST_ENERGY);
+        energies[last - 1] = energies[last - 1].min(under(VALLEY_UNDER_PEAK));
+        energies[first] = energies[first].min(under(FIRST_CHORUS_UNDER_PEAK));
     }
-
-    /// Every chorus at the peak and every other section at its kind's level.
-    fn high_energy_choruses(&self) -> Vec<i64> {
-        self.form
-            .iter()
-            .map(|section| match section.part {
-                SectionKind::Chorus => self.levels.peak,
-                other => self.levels.of(other),
-            })
-            .collect()
-    }
-
-    /// One step more each section, from the verse's level, so that a player enters at each.
-    fn layered_build(&self) -> Vec<i64> {
-        (0..self.form.len()).map(|place| clamped(self.levels.verse - 1 + place as i64)).collect()
-    }
-
-    /// A climb to a peak at the middle chorus, a drop, and a second climb to the last.
-    fn two_drops(&self) -> Vec<i64> {
-        let middle = self.middle_chorus().unwrap_or(self.form.len() / 2);
-        let mut energies = self.climb(0, middle + 1);
-        energies.extend(self.climb(middle + 1, self.form.len()));
-        energies
-    }
-
-    /// Rising in steps, with the middle of the song broken down to almost nothing.
-    fn extended_breakdown(&self) -> Vec<i64> {
-        let mut energies = self.stepped_rise();
-        let middle = self.middle_section().unwrap_or(self.form.len() / 2);
-        energies[middle] = BREAKDOWN;
-        energies
-    }
-
-    /// Rising in steps, then quiet after the last chorus.
-    fn quiet_ending(&self) -> Vec<i64> {
-        let mut energies = self.stepped_rise();
-        if let Some(last) = self.last_of(SectionKind::Chorus) {
-            energies[last + 1..].iter_mut().for_each(|energy| *energy = QUIET);
-        }
-        energies
-    }
-
-    /// A climb to the peak at the middle, then a fall to the end.
-    fn swell_and_fade(&self) -> Vec<i64> {
-        let middle = self.form.len() / 2;
-        let mut energies = self.climb(0, middle + 1);
-        let fall: Vec<i64> = self.climb(middle + 1, self.form.len());
-        energies.extend(fall.iter().rev());
-        energies
-    }
-
-    /// Every section near the chorus's level, the chorus a step above the rest.
-    fn steady(&self) -> Vec<i64> {
-        let ground = self.levels.chorus - 1;
-        self.form
-            .iter()
-            .map(|section| match section.part {
-                SectionKind::Chorus => ground + 1,
-                _ => ground,
-            })
-            .collect()
-    }
-
-    fn first_of(&self, part: SectionKind) -> Option<usize> {
-        self.form.iter().position(|section| section.part == part)
-    }
-
-    fn last_of(&self, part: SectionKind) -> Option<usize> {
-        self.form.iter().rposition(|section| section.part == part)
-    }
-
-    /// The chorus nearest the middle of the form.
-    fn middle_chorus(&self) -> Option<usize> {
-        let middle = self.form.len() / 2;
-        (0..self.form.len())
-            .filter(|place| self.form[*place].part == SectionKind::Chorus)
-            .min_by_key(|place| place.abs_diff(middle))
-    }
-
-    /// The bridge or solo, or else the section at the middle of the form.
-    fn middle_section(&self) -> Option<usize> {
-        self.form
-            .iter()
-            .position(|section| matches!(section.part, SectionKind::Bridge | SectionKind::Solo))
-    }
-}
-
-/// Energies stretched about their middle by a Contrast, so that a higher Contrast widens the steps between sections.
-fn contrasted(energies: &[i64], contrast: i64) -> Vec<i64> {
-    let count = energies.len().max(1) as i64;
-    let middle = energies.iter().sum::<i64>() / count;
-    energies
-        .iter()
-        .map(|energy| clamped(middle + (energy - middle) * contrast / PLAIN_CONTRAST))
-        .collect()
-}
-
-fn clamped(energy: i64) -> i64 {
-    energy.clamp(LEAST_ENERGY, MOST_ENERGY)
 }

@@ -81,10 +81,20 @@ impl PlayedClip<'_> {
             == named(MSG_WIZARD_RIFF_PATTERN, &[(fill::NAME, self.track.as_str().into())])
     }
 
+    /// The steps the clip's pattern sounds.
+    fn sounded(&self) -> Vec<usize> {
+        let steps = 0..self.pattern.step_count().max(0) as usize;
+        steps.filter(|step| self.pattern.has_sound(*step)).collect()
+    }
+
     /// Whether the clip sounds one chord or note at its start, which rings through.
     fn is_one_chord(&self) -> bool {
-        let steps = 0..self.pattern.step_count().max(0) as usize;
-        steps.filter(|step| self.pattern.has_sound(*step)).eq([0])
+        self.sounded() == [0]
+    }
+
+    /// Whether the clip's pattern is the rest a player has before it comes in.
+    fn is_rest(&self) -> bool {
+        self.sounded().is_empty()
     }
 
     /// What is wrong with how the clip is played.
@@ -101,6 +111,7 @@ impl PlayedClip<'_> {
         }
         match self.role {
             Some(PlayerRole::LeadFills) | None => {}
+            Some(_) if self.is_rest() => {}
             Some(_) if self.is_guitar => faults.extend(self.guitar_faults()),
             Some(_) => faults.extend(self.figure_faults()),
         }

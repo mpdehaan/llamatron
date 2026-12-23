@@ -9,7 +9,6 @@ use std::collections::BTreeSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::song::constants::genres::ROCK;
 use llamatron_song_writing::chart::SectionKind;
-use llamatron_song_writing::energy::MOST_ENERGY;
 
 use super::contrast::differences_of_playing;
 use super::heard::{
@@ -160,21 +159,16 @@ fn energy_span(song: &HeardSong) -> Option<f64> {
 
 /// A state no song of a style reaches: the player, and which of the player's states it is, counted from 1.
 pub(super) fn unreached_states(style: &StyleSongs) -> Vec<(String, usize)> {
-    let sections = style.songs.iter().flat_map(|song| &song.sections);
-    let reached: BTreeSet<i64> = sections.map(|section| section.energy).collect();
+    let is_played = |player: &str, place: usize| {
+        let mut sections = style.songs.iter().flat_map(|song| &song.sections);
+        sections.any(|section| section.state_of(player) == Some(place))
+    };
     let mut unreached = Vec::new();
-    for declared in &style.states {
-        let ends = declared
-            .enters
-            .iter()
-            .skip(1)
-            .copied()
-            .chain([MOST_ENERGY + 1]);
-        for (place, (start, end)) in declared.enters.iter().copied().zip(ends).enumerate() {
-            if start < end && reached.range(start..end).next().is_none() {
-                unreached.push((declared.player.clone(), place + 1));
-            }
-        }
+    for states in &style.states {
+        let missing = states
+            .played()
+            .filter(|place| !is_played(&states.player, *place));
+        unreached.extend(missing.map(|place| (states.player.clone(), place + 1)));
     }
     unreached
 }

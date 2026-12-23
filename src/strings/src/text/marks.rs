@@ -103,9 +103,6 @@ pub const MSG_FROM_ENERGY_SHOWN: &str = "{value} (from energy)";
 pub const MSG_FROM_TYPE_SHOWN: &str = "{value} (from type)";
 /// A value a row takes from another row of its page, by that row's label.
 pub const MSG_FROM_ROW_SHOWN: &str = "{value} (from {label})";
-/// The cells of an Energy bar in a tree of nodes: each holds two steps of Energy, a half cell standing for an odd one.
-pub const MSG_ENERGY_FULL: &str = "█";
-pub const MSG_ENERGY_EMPTY: &str = "░";
 pub const MSG_SCENE_OR_SONG_GROOVE_SHOWN: &str = "(from scene or song)";
 pub const MSG_UNNAMED_CHORD_SUFFIX: &str = "?";
 pub const MSG_KEYSWITCH_NOTE: &str = "{name} ({number})";

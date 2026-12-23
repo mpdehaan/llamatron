@@ -20,6 +20,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::genres::blues::{APPROACH, MINOR_TWELVE_BAR, SLOW_FORMS, SONG_TYPES, SUNG_LINES};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::grid::RhythmGrid;
@@ -87,7 +88,7 @@ const DRUMS: DrumStyle = DrumStyle {
         &cymbals::RIDE_IN_TRIPLETS_LOUD,
     ],
     percussion: [&percussion::NO_PERCUSSION; 4],
-    enters: [1, 3, 5, 8],
+    enters: [1, 2, 5, 8],
     gives_way: GivingWay::None,
     feel: &drum_feel::LAID_BACK,
     fills: &fills::DOWN_THE_KIT,
@@ -111,7 +112,7 @@ static PLAYERS: [MemberStyle; 3] = [
             &keyboard::HIGH_TRIAD_HELD,
         ],
         guitar: None,
-        enters: [1, 3, 5, 8],
+        enters: [1, 3, 4, 8],
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -141,7 +142,7 @@ static PLAYERS: [MemberStyle; 3] = [
             &bass::WALKING_TO_EACH_CHORD,
         ],
         guitar: None,
-        enters: [1, 3, 5, 8],
+        enters: [1, 3, 5, 7],
     },
 ];
 
@@ -164,6 +165,10 @@ static TRAITS: [&Trait; 16] = [
     &feel::TWELVE_EIGHT,
     &sound::ORGAN_THROUGH_A_TURNING_SPEAKER,
 ];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::BassDrumsChords, 70.0), share(EntryOrder::ChordsBassDrums, 30.0)];
 
 pub(crate) static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
@@ -202,6 +207,8 @@ pub(crate) static MINOR_BLUES_PRESETS: Subgenre = Subgenre {
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

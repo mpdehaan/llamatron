@@ -222,8 +222,8 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
 - While a dialog, a dropdown or Help is open, only its own keys act, with `Ctrl+T` Silence, `F1` Help and the type
   size's keys; `L` listens where the dialog offers it, as the GM sound's picker does
 - `PgDn` and `PgUp` Scroll: the dialog down and up by what its area shows
-- A picker: Up and Down move · `ENTER` or `Space` chooses · letters, digits and `.[]/=+-#` type its search, shown on
-  the line over its list, which narrows to the names that hold it, in every tab, `Bksp` taking the last away (not in
+- A picker: Up and Down move · `ENTER` or `Space` chooses · in one of 10 or more choices, letters, digits and
+  `.[]/=+-#` type its search, shown on the line over its list, which narrows to the names that contain it, in every tab, `Bksp` taking the last away (not in
   the songs' dropdown, where `N` and `Bksp` rename and delete a song, nor on the GM sound's picker, where `L`
   listens) · `ESC` or Cancel refuses; one opened as a
   dialog has OK and Cancel under its list; one in tabs (Munge's): Left and Right the tab before and after, stopping

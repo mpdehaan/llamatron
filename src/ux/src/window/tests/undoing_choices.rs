@@ -37,13 +37,12 @@ use crate::window::tests::choose;
 use crate::window::tests::import_midi::{chosen, move_to_field, open_import};
 use crate::window::tests::path::test_names::PATTERN;
 use crate::window::tests::song_wizard::{
-    apply, is_on_arrange, open_picker, raise_tempo, setlist, show_tab, value, NAME_KEY,
-    SONG_WIZARD_KEY, STEP_UP, TABS,
+    apply, is_on_arrange, named_song, open_picker, raise_tempo, setlist, show_tab, value, NAME_KEY,
+    SONG_WIZARD_KEY, STEP_DOWN, STEP_UP, TABS,
 };
 
-/// The other key of Redo, and the key that steps a value down.
+/// The other key of Redo.
 const REDO_KEY_ON_MAC: Key = Key::ShiftCommand('z');
-const STEP_DOWN: Key = Key::Character('[');
 /// A tempo typed a digit at a time, another typed in the box, and a drag along a gauge, up and back down short of
 /// where it began, as shares of its width.
 const TYPED_TEMPO: &str = "93";
@@ -108,7 +107,7 @@ fn said(message: &str, what: &str) -> String {
 
 /// A field as the wizard shows it: its tab, its label, its value, where that comes from, and its control, which says
 /// whether a switch is on.
-type UiShownField = (TabName, String, String, Option<String>, UiFieldControl);
+pub(super) type UiShownField = (TabName, String, String, Option<String>, UiFieldControl);
 
 /// Every field the tab shows.
 fn fields_shown(reader: &UiDescriptionReader) -> Vec<UiShownField> {
@@ -122,7 +121,7 @@ fn fields_shown(reader: &UiDescriptionReader) -> Vec<UiShownField> {
 }
 
 /// Every field of every tab of the wizard, those beside each item of a tab that lists items among them.
-fn every_field(reader: &mut UiDescriptionReader) -> Vec<UiShownField> {
+pub(super) fn every_field(reader: &mut UiDescriptionReader) -> Vec<UiShownField> {
     let shown = reader.chosen_tab().expect("the wizard shows a tab").to_string();
     let mut fields = Vec::new();
     for title in TABS {
@@ -162,7 +161,7 @@ fn offered(reader: &UiDescriptionReader) -> UiOfferedSteps {
 }
 
 /// The last row of a field's picker chosen, another than the value shown.
-fn choose_last(reader: &mut UiDescriptionReader, label: &str) {
+pub(super) fn choose_last(reader: &mut UiDescriptionReader, label: &str) {
     let before = value(reader, label);
     let rows = open_picker(reader, label);
     let last = rows.last().expect("the picker offers its choices").clone();
@@ -176,9 +175,10 @@ fn choose_curve(reader: &mut UiDescriptionReader) {
     choose_last(reader, labels::MSG_WIZARD_ENERGY_CURVE_LABEL);
 }
 
-/// Contrast, a gauge of the Form tab, dragged through places along it.
+/// Contrast, a gauge of the song's own panel on the Form tab, dragged through places along it.
 fn drag_contrast(reader: &mut UiDescriptionReader, places: &[f64]) {
     show_tab(reader, labels::MSG_WIZARD_FORM_TAB);
+    assert!(reader.click_tab_item(labels::MSG_WIZARD_SONG_NODE));
     assert!(reader.drag(labels::MSG_WIZARD_CONTRAST_LABEL, places));
 }
 
@@ -254,7 +254,7 @@ const CHOOSINGS: [UiChoosing; 11] = [
         reader.press(NAME_KEY);
         assert!(reader.type_in_box(NEW_SONG));
         reader.press(Key::Enter);
-        assert_eq!(value(reader, labels::MSG_NAME_LABEL), NEW_SONG);
+        assert_eq!(named_song(reader), NEW_SONG);
     }),
     ("another subgenre", |reader| {
         open_picker(reader, labels::MSG_SUBGENRE_LABEL);

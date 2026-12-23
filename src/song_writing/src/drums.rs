@@ -192,14 +192,9 @@ impl DrumFeel {
 }
 
 impl DrumStyle {
-    /// The state the drummer plays at an Energy: the quietest below its entry, since the drums keep time throughout.
-    pub(crate) fn state_at(&self, energy: i64) -> Intensity {
-        STATES
-            .iter()
-            .rev()
-            .find(|state| energy >= self.enters[state.index()])
-            .copied()
-            .unwrap_or(Intensity::Quiet)
+    /// The state the drummer is in at an Energy; None where the drums are out.
+    pub(crate) fn state_at(&self, energy: i64) -> Option<Intensity> {
+        STATES.iter().rev().find(|state| energy >= self.enters[state.index()]).copied()
     }
 
     /// The bar the drummer plays in a state: the state's rhythm of each part of the kit.

@@ -721,7 +721,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 102] = [
     (
         Command::MoveRow,
         CommandDefinition::new(
-            ActionTitle::MOVE_PATTERN,
+            ActionTitle::MOVE_ROW,
             None,
             MovedRows,
             &Edit(EditRequest::PickUpRow),

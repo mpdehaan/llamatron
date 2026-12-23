@@ -21,6 +21,7 @@ mod export_questions;
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
+mod form_tab;
 mod fracture;
 mod generator_uses;
 mod global_tab;
@@ -76,7 +77,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
-use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS, PRESETS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
@@ -1810,10 +1811,11 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     }
 }
 
-/// Each of a track's two pages takes the lines of its tallest tab on every tab, the track's name above the Track
-/// page's first tab counted, so that the tab box and the buttons under it stand still as the tabs change.
+/// The tabs of either of a track's pages with the same buttons under them take the lines of the longest of them, the
+/// track's name above the Track page's first tab counted, so that those buttons are in one place as the tabs change;
+/// a tab with buttons of its own, as Presets has Apply, takes no lines but its own.
 #[test]
-fn every_tab_of_either_of_a_tracks_pages_takes_the_lines_of_its_tallest() {
+fn the_tabs_with_the_same_buttons_take_the_lines_of_the_longest_of_them() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
     for half in TrackHalf::ALL {
@@ -1823,13 +1825,15 @@ fn every_tab_of_either_of_a_tracks_pages_takes_the_lines_of_its_tallest() {
         let names: Vec<TabName> = page.tabs.labels.iter().filter_map(|tab| tab.name).collect();
         let side = format!("{half:?}");
         assert!(names.len() > 1, "the {side} page has tabs");
-        let mut lines = Vec::new();
+        let (mut shared, mut own) = (Vec::new(), Vec::new());
         for name in &names {
             window.session.navigation.trail_mut().top_mut().show_tab(Some(*name));
-            lines.push(shown_details(&mut window).map(|page| page.tab_box.rows));
+            let rows = shown_details(&mut window).expect("the tab").tab_box.rows;
+            let lines = if *name == PRESETS { &mut own } else { &mut shared };
+            lines.push(rows);
         }
-        let is_same = lines.iter().all(|rows| *rows == lines[0] && rows.is_some());
-        assert!(is_same, "{side}: {names:?}: {lines:?}");
+        assert!(shared.iter().all(|rows| *rows == shared[0]), "{side}: {names:?}: {shared:?}");
+        assert!(own.iter().all(|rows| *rows < shared[0]), "{side}: {own:?} of {}", shared[0]);
     }
 }
 

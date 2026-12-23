@@ -14,6 +14,8 @@ pub const COLUMN_GAP_CELLS: u32 = 4;
 pub const CURSOR_MARK_CELLS: u32 = 1;
 /// Beside a value: the marks of a value from above, a lock and a picker.
 pub const MARKS_CELLS: u32 = 6;
+/// Between a column's widest label and its values, beyond the grid's gap, so that the values read apart from the labels.
+pub const LABEL_VALUE_GAP_CELLS: u32 = 5;
 /// Between a value and where it comes from, between a gauge's segments and its value, and in a header between a label
 /// and its value.
 pub const VALUE_GAP_CELLS: u32 = 1;

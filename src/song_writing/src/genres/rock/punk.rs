@@ -21,6 +21,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::grid::RhythmGrid;
@@ -177,7 +178,7 @@ static PLAYERS: [MemberStyle; 2] = [
             &bass::ROOT_EIGHTHS_TO_OCTAVE,
         ],
         guitar: None,
-        enters: [1, 4, 7, 9],
+        enters: [1, 4, 7, 10],
     },
 ];
 
@@ -212,6 +213,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 /// The structures of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAabb, 100.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::ChordsDrumsBass, 70.0), share(EntryOrder::DrumsBassChords, 30.0)];
 
 pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
@@ -255,6 +260,8 @@ pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

@@ -31,6 +31,8 @@ mod main_paths;
 #[cfg(test)]
 mod menus;
 #[cfg(test)]
+mod page_buttons;
+#[cfg(test)]
 mod pictures;
 #[cfg(test)]
 mod roll;
@@ -44,6 +46,10 @@ mod tour;
 mod window;
 #[cfg(test)]
 mod wizard_band;
+#[cfg(test)]
+mod wizard_form;
+#[cfg(test)]
+mod wizard_steps;
 
 use std::fmt;
 use std::io::{BufRead, BufReader, Lines, Write};

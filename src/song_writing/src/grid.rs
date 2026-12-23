@@ -37,7 +37,7 @@ impl ClosedSet for RhythmGrid {
 }
 
 /// The steps a beat holds on each grid.
-const EIGHTHS_IN_A_BEAT: usize = 2;
+pub(crate) const EIGHTHS_IN_A_BEAT: usize = 2;
 const SIXTEENTHS_IN_A_BEAT: usize = 4;
 const TRIPLETS_IN_A_BEAT: usize = 3;
 /// The beats of a bar.

@@ -15,7 +15,7 @@ use llamatron_model::file::constants::file_format::{SectionKindWords, SetSection
 use llamatron_model::objects::choices::musician::GivingWay;
 use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::objects::generators::constants::generators::OFTEN;
-use llamatron_model::objects::generators::musician::MSG_GIVES_WAY_LABEL;
+use llamatron_model::objects::generators::musician::{MSG_ACTIVITY_LABEL, MSG_GIVES_WAY_LABEL};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{
     BLUES, POP, PUNK, SIXTIES_POP, SLOW_BLUES,
@@ -40,7 +40,7 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{labels, messages, named, synths};
 
 use crate::description::page::UiPageDescription;
-use crate::testing::constants::{NEW_SONG, SONG_WIZARD_FOLDER, UNDO_KEY};
+use crate::testing::constants::{ADD_KEY, NEW_SONG, SONG_WIZARD_FOLDER, UNDO_KEY};
 use crate::testing::live_pages::new_song_address;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -48,13 +48,14 @@ use crate::window::tests::band_tab::{go_to, GUITAR};
 use crate::window::tests::choose;
 use crate::window::tests::import_midi::import_dialog;
 use crate::window::tests::path::test_names::{PATTERN, PATTERN_PART};
+use crate::window::tests::undoing_choices::{choose_last, every_field};
 use crate::window::UiWindow;
 
 /// The key that opens the song wizard wherever the cursor is.
 pub(super) const SONG_WIZARD_KEY: Key = Key::Control('w');
 /// The key that steps a value up, and the one that names what a page shows.
 pub(super) const STEP_UP: Key = Key::Character(']');
-const STEP_DOWN: Key = Key::Character('[');
+pub(super) const STEP_DOWN: Key = Key::Character('[');
 pub(super) const NAME_KEY: Key = Key::Character('n');
 /// The song wizard's tabs, in their order.
 pub(super) const TABS: [&str; 5] = [
@@ -64,6 +65,8 @@ pub(super) const TABS: [&str; 5] = [
     labels::MSG_WIZARD_COMPOSITION_TAB,
     labels::MSG_WIZARD_APPLY_TAB,
 ];
+/// The line under the tempo of the style the wizard opens on.
+const ARENA_ROCK_TEMPOS: &str = "Range: 110 to 145";
 /// The seeds the tests of the wizard's songs name.
 const SEEDS: [i64; 2] = [1, 17];
 /// The tempo of the songs a set starts with.
@@ -133,8 +136,13 @@ pub(super) fn apply(reader: &mut UiDescriptionReader) {
     reader.send(choose(Command::Apply));
 }
 
-/// The wizard's button in the top bar opens its page on Genre, where the genre, subgenre, scale and key stand in one
-/// column, and the tempo and the song's name in the next.
+/// The name of the song the wizard is filling in, as the path over its page shows it.
+pub(super) fn named_song(reader: &UiDescriptionReader) -> String {
+    reader.path_parts().pop().expect("the path names the page").name
+}
+
+/// The wizard's button in the top bar opens its page on Genre, one box of the genre, subgenre, scale, key and tempo, the
+/// tempos the subgenre plays at under the tempo and no line under any other.
 #[test]
 fn the_song_wizards_button_opens_its_page_of_five_tabs_on_genre() {
     let mut reader = UiDescriptionReader::new();
@@ -142,17 +150,19 @@ fn the_song_wizards_button_opens_its_page_of_five_tabs_on_genre() {
     assert_eq!(reader.tab_titles(), TABS);
     assert_eq!(reader.chosen_tab(), Some(labels::MSG_WIZARD_GENRE_TAB));
     let details = reader.details().expect("the wizard's page is shown");
-    let columns = details.groups.iter().flat_map(|group| &group.columns);
-    let shown: Vec<Vec<&str>> = columns
-        .map(|column| column.fields.iter().map(|field| field.label.as_str()).collect())
-        .collect();
-    let style = vec![
-        labels::MSG_GENRE_LABEL,
-        labels::MSG_SUBGENRE_LABEL,
-        labels::MSG_SCALE_LABEL,
-        labels::MSG_WIZARD_KEY_LABEL,
+    let mut columns = details.groups.iter().flat_map(|group| &group.columns);
+    let column = columns.next().expect("the tab has a box");
+    assert!(columns.next().is_none(), "the tab is one box");
+    assert_eq!(column.heading.as_deref(), Some(labels::MSG_WIZARD_GENRE_HEADING));
+    let shown = column.fields.iter().map(|field| (field.label.as_str(), field.remark.as_deref()));
+    let expected = [
+        (labels::MSG_GENRE_LABEL, None),
+        (labels::MSG_SUBGENRE_LABEL, None),
+        (labels::MSG_SCALE_LABEL, None),
+        (labels::MSG_WIZARD_KEY_LABEL, None),
+        (labels::MSG_TEMPO_LABEL, Some(ARENA_ROCK_TEMPOS)),
     ];
-    assert_eq!(shown, [style, vec![labels::MSG_TEMPO_LABEL, labels::MSG_NAME_LABEL]]);
+    assert_eq!(shown.collect::<Vec<_>>(), expected);
 }
 
 /// The song of the open wizard applied, and what each pattern of its tune plays in a chorus.
@@ -413,17 +423,44 @@ fn another_genre_shows_its_first_subgenre_and_gives_every_choice_back() {
     assert_eq!(value(&reader, tempo), value(&untouched, tempo), "the raised tempo is given back");
 }
 
-/// A genre is found by typing its name in the Genre field's picker, and ENTER chooses it.
+/// Another subgenre chosen once a tempo, an energy curve, a section, a section's bars and a player's part are a person's
+/// own shows on every tab what a new song of that subgenre shows, none of those choices left.
 #[test]
-fn a_genre_typed_in_its_picker_is_chosen_by_enter() {
+fn another_subgenre_changes_every_field_those_a_person_changed_with_them() {
     let mut reader = open_wizard();
-    open_picker(&mut reader, labels::MSG_GENRE_LABEL);
+    raise_tempo(&mut reader);
+    show_tab(&mut reader, labels::MSG_WIZARD_FORM_TAB);
+    choose_last(&mut reader, labels::MSG_WIZARD_ENERGY_CURVE_LABEL);
+    reader.press(ADD_KEY);
+    click_field(&mut reader, labels::MSG_WIZARD_BARS_LABEL);
+    reader.press(STEP_UP);
+    show_tab(&mut reader, labels::MSG_WIZARD_BAND_TAB);
+    assert!(reader.click_tab_item(GUITAR));
+    choose_last(&mut reader, MSG_ACTIVITY_LABEL);
+    let changed = every_field(&mut reader);
+    let mut new = open_wizard();
+    assert_ne!(changed, every_field(&mut new));
+    for wizard in [&mut reader, &mut new] {
+        show_tab(wizard, labels::MSG_WIZARD_GENRE_TAB);
+        open_picker(wizard, labels::MSG_SUBGENRE_LABEL);
+        assert!(wizard.click_subwindow_row(PUNK));
+    }
+    assert_eq!(every_field(&mut reader), every_field(&mut new));
+}
+
+/// The genres, fewer than are searched, open with no search line, and a genre's name typed there chooses nothing.
+#[test]
+fn the_genres_are_too_few_to_be_searched_by_typing() {
+    let mut reader = open_wizard();
+    let genre = value(&reader, labels::MSG_GENRE_LABEL);
+    let genres = open_picker(&mut reader, labels::MSG_GENRE_LABEL);
+    assert!(reader.search_line().is_none(), "{genres:?}");
     for letter in BLUES.to_lowercase().chars() {
         reader.press(Key::Character(letter));
     }
-    assert_eq!(reader.subwindow_rows(), [BLUES]);
-    reader.press(Key::Enter);
-    assert_eq!(value(&reader, labels::MSG_GENRE_LABEL), BLUES);
+    assert_eq!(reader.subwindow_rows(), genres);
+    reader.press(Key::Escape);
+    assert_eq!(value(&reader, labels::MSG_GENRE_LABEL), genre);
 }
 
 /// The genre or the subgenre shown, picked again or cleared with `Bksp`, leaves every choice as it was.
@@ -459,8 +496,8 @@ fn bksp_on_another_subgenre_gives_the_first_back_and_starts_the_choices_again() 
     assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo);
 }
 
-/// N asks for the song's name on every tab, the tab staying shown, and the name typed is the one the Genre and Apply
-/// tabs show.
+/// N asks for the song's name on every tab, the tab staying shown, and the name typed is the one the path over the page
+/// and the Apply tab show.
 #[test]
 fn n_asks_for_the_songs_name_on_every_tab() {
     for (place, title) in TABS.into_iter().enumerate() {
@@ -472,23 +509,58 @@ fn n_asks_for_the_songs_name_on_every_tab() {
         assert!(reader.type_in_box(&name));
         reader.press(Key::Enter);
         assert_eq!(reader.chosen_tab(), Some(title));
-        show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
-        assert_eq!(value(&reader, labels::MSG_NAME_LABEL), name, "typed on {title}");
+        assert_eq!(named_song(&reader), name, "typed on {title}");
         show_tab(&mut reader, labels::MSG_WIZARD_APPLY_TAB);
         assert_eq!(value(&reader, labels::MSG_WIZARD_SONG_LABEL), name, "typed on {title}");
     }
 }
 
-/// A name a song of the set has is refused, the wizard's own name left as it was.
+/// A name a song of the set has, and no name at all, are refused, the song's name left as it was.
 #[test]
-fn a_name_the_set_has_is_refused() {
+fn a_name_the_set_has_and_an_empty_one_are_refused() {
     let mut reader = open_wizard();
-    let (given, taken) = (value(&reader, labels::MSG_NAME_LABEL), song_names(&reader)[0].clone());
+    let taken = song_names(&reader)[0].clone();
+    for own_name in [None, Some(NEW_SONG)] {
+        if let Some(name) = own_name {
+            type_name(&mut reader, name);
+            assert_eq!(named_song(&reader), name);
+        }
+        let given = named_song(&reader);
+        for refused in [taken.as_str(), ""] {
+            type_name(&mut reader, refused);
+            assert!(reader.status().is_some_and(|status| status.is_refusal), "{refused:?}");
+            assert_eq!(named_song(&reader), given, "{refused:?}");
+        }
+    }
+}
+
+/// A name typed for the song in the box N opens, and ENTER.
+fn type_name(reader: &mut UiDescriptionReader, name: &str) {
     reader.press(NAME_KEY);
-    assert!(reader.type_in_box(&taken));
+    assert!(reader.type_in_box(name));
     reader.press(Key::Enter);
-    assert!(reader.status().is_some_and(|status| status.is_refusal));
-    assert_eq!(value(&reader, labels::MSG_NAME_LABEL), given);
+}
+
+/// The Apply tab sums the song up in one box of its name, genre, key, tempo and length, and shows neither the band nor
+/// the form, which have tabs of their own.
+#[test]
+fn the_apply_tab_shows_the_song_alone_in_five_lines() {
+    let mut reader = open_wizard();
+    show_tab(&mut reader, labels::MSG_WIZARD_APPLY_TAB);
+    let details = reader.details().expect("the wizard's page is shown");
+    let columns: Vec<_> = details.groups.iter().flat_map(|group| &group.columns).collect();
+    let headings: Vec<_> = columns.iter().map(|column| column.heading.as_deref()).collect();
+    assert_eq!(headings, [Some(labels::MSG_WIZARD_SONG_HEADING)]);
+    let fields = columns.iter().flat_map(|column| &column.fields);
+    let shown: Vec<&str> = fields.map(|field| field.label.as_str()).collect();
+    let expected = [
+        labels::MSG_WIZARD_SONG_LABEL,
+        labels::MSG_GENRE_LABEL,
+        labels::MSG_WIZARD_KEY_LABEL,
+        labels::MSG_TEMPO_LABEL,
+        labels::MSG_WIZARD_LENGTH_LABEL,
+    ];
+    assert_eq!(shown, expected);
 }
 
 /// Apply adds one song, current on Arrange, and says so; the set is unsaved from then on, and one undo removes the song.
@@ -497,7 +569,7 @@ fn apply_adds_one_song_as_one_undo_step_and_shows_it_on_arrange() {
     let mut reader = open_wizard();
     raise_tempo(&mut reader);
     let (before, songs) = (setlist(&reader), song_names(&reader));
-    let name = value(&reader, labels::MSG_NAME_LABEL);
+    let name = named_song(&reader);
     assert!(!reader.window().session.document.is_dirty(), "a choice changes nothing in the set");
     apply(&mut reader);
     assert!(is_on_arrange(&reader));
@@ -672,8 +744,7 @@ pub(super) fn assert_applies(
     set: &Setlist,
     choices: &WizardChoices,
 ) {
-    show_tab(&mut reader, labels::MSG_WIZARD_GENRE_TAB);
-    let name = value(&reader, labels::MSG_NAME_LABEL);
+    let name = named_song(&reader);
     apply(&mut reader);
     let written = make_song(set, choices, &name);
     assert_eq!(setlist(&reader), written.expect("the song is written"), "{name}");

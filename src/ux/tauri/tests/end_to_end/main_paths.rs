@@ -62,7 +62,7 @@ const SPACE: &str = " ";
 /// A key that does nothing, pressed so that the page shows what an input from outside it changed.
 const NOTHING: &str = "Shift";
 const KEYS_LIST: &str = "F1";
-const DELETE: &str = "Backspace";
+pub(crate) const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";
 /// The keys that step a value up and clear it, and digits that type a number past any number field's end.

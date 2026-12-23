@@ -17,7 +17,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::note::semitones_above_c;
-use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::band::{Intensity, MemberStyle, RhythmPlayer, STATES};
+use llamatron_song_writing::band_choices::BandMember;
+use llamatron_song_writing::chart::{Chart, Section};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -67,17 +69,22 @@ pub(super) fn songs_of(
 
 /// The states a style's players and drummer declare.
 fn states_of(style: &Subgenre) -> Vec<DeclaredStates> {
-    let players = style
-        .players
-        .iter()
-        .map(|player| (player.track, player.enters));
-    let states = players.chain([(DRUMMER, style.drums.enters)]);
-    states
-        .map(|(player, enters)| DeclaredStates {
-            player: player.to_string(),
-            enters: enters.to_vec(),
-        })
-        .collect()
+    let resting = |player: &MemberStyle| -> Vec<usize> {
+        let rests = |state: &&Intensity| player.way_in(**state).is_none();
+        let resting = STATES.iter().filter(rests);
+        resting.map(|state| state.index()).collect()
+    };
+    let drummer = DeclaredStates {
+        player: DRUMMER.to_string(),
+        enters: style.drums.enters.to_vec(),
+        resting: Vec::new(),
+    };
+    let players = style.players.iter().map(|player| DeclaredStates {
+        player: player.track.to_string(),
+        enters: player.enters.to_vec(),
+        resting: resting(player),
+    });
+    players.chain([drummer]).collect()
 }
 
 /// A set that holds the song a style makes from a seed.
@@ -103,11 +110,13 @@ fn song(style: &'static Subgenre, seed: i64, listening: Listening) -> Result<Hea
         .collect();
     let mut sections = sections?;
     let mut low_end = None;
+    let mut limiter = None;
     if listening == Listening::Sound {
         let document = Document::new(set.clone(), None);
         let levels = SongLevels::of_song(&document, seed)?;
         add_levels(&mut sections, &levels);
         low_end = Some(levels.low_end);
+        limiter = Some(levels.limiter);
     }
     Ok(HeardSong {
         seed,
@@ -115,6 +124,7 @@ fn song(style: &'static Subgenre, seed: i64, listening: Listening) -> Result<Hea
         hook: made.chart.hook.notes,
         sections,
         low_end,
+        limiter,
     })
 }
 
@@ -177,7 +187,26 @@ impl RealizedSong<'_> {
             tune: section.tune.clone(),
             clips: clips?.into_iter().flatten().collect(),
             levels: None,
+            states: self.states_in(section),
         })
+    }
+
+    /// The place of the state each player and the drummer play a section in, those out of it left out.
+    fn states_in(&self, section: &Section) -> Vec<(String, usize)> {
+        let state_of = |(name, player): (&str, RhythmPlayer)| {
+            let state = self.chart.level_of(player, section)?;
+            Some((name.to_string(), state.index()))
+        };
+        let named = |(place, member): (usize, &BandMember)| {
+            (member.style.track, RhythmPlayer::Member(place))
+        };
+        let band = &self.chart.band;
+        band.iter()
+            .enumerate()
+            .map(named)
+            .chain([(DRUMMER, RhythmPlayer::Drummer)])
+            .filter_map(state_of)
+            .collect()
     }
 
     /// What a track plays in a section's scene, where it has a clip there.
@@ -226,8 +255,7 @@ impl RealizedSong<'_> {
     /// is the tune's.
     fn role_of(&self, track: &ExportedTrack) -> TrackRole {
         let style = self.chart.subgenre;
-        let drums = tracks_needed(&style.drums);
-        let drum = drums
+        let drum = tracks_needed(&self.chart)
             .into_iter()
             .find(|drum| drum.track_name() == track.name);
         let player = style

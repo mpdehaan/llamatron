@@ -160,43 +160,13 @@ impl UiDetailsDescription {
 
 impl UiColumnDescription {
     /// The line of the column a row of its fields stands on: past the blank lines above, past the heading where the row
-    /// is under it, past the fields before it, each with every line it takes, and past the lines above the field.
+    /// is under it, past the fields before it, each with every line it takes, and past the heading over the field.
     pub fn line_of(&self, row: usize) -> u32 {
         let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
-        let above = self.fields.get(row).map_or(0, UiFieldDescription::lines_above);
+        let above = self.fields.get(row).map_or(0, UiFieldDescription::heading_lines);
         let row = u32::try_from(row).unwrap_or(u32::MAX);
         let is_under_heading = self.heading.is_some() && row >= self.fields_above_heading;
         self.blank_lines_above + before + u32::from(is_under_heading) + above
-    }
-
-    /// The lines under its fields that are longer than its values, which run on over the columns after it.
-    pub fn lines_running_on(&self) -> Vec<u32> {
-        let is_long = |field: &UiFieldDescription| {
-            let cells = field.remark.as_deref().map_or(0, |remark| remark.chars().count());
-            u32::try_from(cells).unwrap_or(u32::MAX) > self.measure.value_cells
-        };
-        let rows = self.fields.iter().enumerate().filter(|(_, field)| is_long(field));
-        rows.map(|(row, _)| self.line_of(row) + 1).collect()
-    }
-
-    /// Leave some lines of the column blank, the first of them first.
-    pub fn leave_blank(&mut self, lines: &[u32]) {
-        for line in lines {
-            self.lower_under(*line);
-        }
-    }
-
-    /// Lower the field that is on a line of the column with the heading over it or the line under it, under that line.
-    fn lower_under(&mut self, line: u32) {
-        let first_line = |row: usize| self.line_of(row) - self.fields[row].heading_lines();
-        let is_on_line = |row: &usize| {
-            let last = self.line_of(*row) + u32::from(self.fields[*row].remark.is_some());
-            (first_line(*row)..=last).contains(&line)
-        };
-        if let Some(row) = (0..self.fields.len()).find(is_on_line) {
-            let lowered = line + 1 - first_line(row);
-            self.fields[row].blank_lines_above += lowered;
-        }
     }
 
     /// The lines the column takes: its blank lines above, its heading and its fields, each with the line under it.
@@ -244,7 +214,8 @@ pub struct UiTabLabel {
     pub name: Option<TabName>,
 }
 
-/// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.
+/// The rows of the longest of the tabs with the same buttons under them, so that the buttons are in one place from tab
+/// to tab.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabBoxMeasure {
@@ -342,8 +313,6 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub remark: Option<String>,
-    /// The blank lines above the field, which a line under a field of a column before it runs over.
-    pub blank_lines_above: u32,
     /// The second place of a line of two fields; its source is the line's, the first field's.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -369,14 +338,9 @@ impl UiFieldDescription {
         std::iter::once(self).chain(second)
     }
 
-    /// The lines the field takes: those above it, its own and the one under it, where it has one.
+    /// The lines the field takes: those of the heading over it, its own and the one under it, where it has one.
     pub fn lines(&self) -> u32 {
-        self.lines_above() + 1 + u32::from(self.remark.is_some())
-    }
-
-    /// The lines between the field and the one before it: the blank ones, then those of the heading over it.
-    fn lines_above(&self) -> u32 {
-        self.blank_lines_above + self.heading_lines()
+        self.heading_lines() + 1 + u32::from(self.remark.is_some())
     }
 
     /// The lines the heading over the field takes; none where it has no heading.
@@ -411,7 +375,6 @@ impl UiFieldDescription {
             source_text: None,
             is_locked: false,
             remark: None,
-            blank_lines_above: 0,
             heading_above: None,
             second: None,
             subject: Some(subject),

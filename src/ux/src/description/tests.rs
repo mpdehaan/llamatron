@@ -53,8 +53,8 @@ use crate::description::window::{UiScroll, UiWindowDescription};
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::looks::measures::{
     CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, GAUGE_SEGMENTS, HALVES_A_CELL,
-    HEADER_GAP_CELLS, HEADER_INDENT_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, TOGGLE_HALF_CELLS,
-    VALUE_GAP_CELLS,
+    HEADER_GAP_CELLS, HEADER_INDENT_CELLS, LABEL_VALUE_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
+    TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
@@ -274,6 +274,7 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--glass-column-gap", cells(COLUMN_GAP_CELLS)),
         ("--cursor-mark-width", cells(CURSOR_MARK_CELLS)),
         ("--marks-width", cells(MARKS_CELLS)),
+        ("--label-value-gap", cells(LABEL_VALUE_GAP_CELLS)),
         ("--value-gap", cells(VALUE_GAP_CELLS)),
         ("--pair-mark-width", cells(PAIR_MARK_CELLS)),
         ("--header-indent", cells(HEADER_INDENT_CELLS)),

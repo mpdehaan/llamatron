@@ -12,7 +12,8 @@ use llamatron_music_theory::tune::{eighths, step_of, TuneNote};
 
 use crate::chart::SectionKind;
 use crate::chorus_tune::ChorusTune;
-use crate::draws::{DrawSource, SeededPicks};
+use crate::constants::draw_sources::DrawSource;
+use crate::draws::SeededPicks;
 use crate::hook::shape::nearest_tone;
 use crate::hook::Hook;
 use crate::pre_chorus_tune::PreChorusTune;
@@ -102,7 +103,7 @@ pub(crate) fn tune_of(
         SectionKind::Verse => verse_tune_over(chords, number, context),
         SectionKind::PreChorus => pre_chorus_tune_over(chords, context),
         SectionKind::Bridge => {
-            reciting_tune(chords, context, DrawSource::BridgeTune, BRIDGE_UNDER_PEAK)
+            reciting_tune(chords, context, DrawSource::BRIDGE_TUNE, BRIDGE_UNDER_PEAK)
         }
         SectionKind::Solo => Vec::new(),
         SectionKind::Ending => held_home(idea),
@@ -119,10 +120,9 @@ fn verse_tune_over(
     if let Some(main) = main_tune_over(context, SectionKind::Verse, chords.len()) {
         return main;
     }
-    let tune = context
-        .verse
-        .and_then(|verse| verse.over_bars(chords.len()))
-        .unwrap_or_else(|| reciting_tune(chords, context, DrawSource::VerseTune, VERSE_UNDER_PEAK));
+    let tune = context.verse.and_then(|verse| verse.over_bars(chords.len())).unwrap_or_else(|| {
+        reciting_tune(chords, context, DrawSource::VERSE_TUNE, VERSE_UNDER_PEAK)
+    });
     varied_verse(&tune, context.plan.returns.of_verse(number))
 }
 
@@ -143,7 +143,7 @@ pub(crate) fn verse_fills(
 /// A pre-chorus's tune: the song's pre-chorus tune where it has one, else a reciting tune.
 fn pre_chorus_tune_over(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
     context.pre_chorus.and_then(|tune| tune.over_bars(chords.len())).unwrap_or_else(|| {
-        reciting_tune(chords, context, DrawSource::PreChorusTune, PRE_CHORUS_UNDER_PEAK)
+        reciting_tune(chords, context, DrawSource::PRE_CHORUS_TUNE, PRE_CHORUS_UNDER_PEAK)
     })
 }
 
@@ -169,7 +169,7 @@ fn reciting_tune(
 
 /// The solo the lead plays over a section's chords, from the song's hook (235 A), as the song's plan says it solos.
 pub(crate) fn solo_line(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
-    let mut generator = context.draws.from(DrawSource::SoloLine);
+    let mut generator = context.draws.from(DrawSource::SOLO_LINE);
     written_solo(chords, &context.hook.notes, context.plan.solo, &mut generator)
 }
 

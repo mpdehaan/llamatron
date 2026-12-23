@@ -195,8 +195,6 @@ pub const MSG_ALL_GHOST_NOTES: &str = "all ghost notes";
 pub const MSG_ALL_BUT: &str = "{what} but {other}";
 /// What stands between the clauses of one line, such as a bar's loud hits and its soft ones.
 pub const MSG_CLAUSE_JOIN: &str = "; ";
-/// The traits of one player of a style, in the line under the subgenre.
-pub const MSG_TRAITS_OF_PLAYER: &str = "{name}: {what}";
 /// A guitar's bar of strokes before what one hears of it.
 pub const MSG_STROKES_AND_HEARD: &str = "{stroke}  {what}";
 pub const MSG_CLASH_THREE_PLACES: &str = "The beat has three places and the figure needs four";

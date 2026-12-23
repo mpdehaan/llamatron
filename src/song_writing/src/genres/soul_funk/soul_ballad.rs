@@ -25,6 +25,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
 use crate::genres::soul_funk::{
@@ -174,7 +175,7 @@ static PLAYERS: [MemberStyle; 6] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_12_LOOSE_8,
         }),
-        enters: [1, 4, 7, 10],
+        enters: [1, 4, 6, 10],
     },
     // The organ: a chord held, then half-note chords as written, then quarter-note chords, then the chord an
     // octave up held (catalog: soul ballad, 12).
@@ -193,7 +194,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &keyboard::HIGH_TRIAD_HELD,
         ],
         guitar: None,
-        enters: [1, 5, 7, 9],
+        enters: [1, 5, 6, 9],
     },
     MemberStyle {
         role: PlayerRole::Texture,
@@ -205,7 +206,7 @@ static PLAYERS: [MemberStyle; 6] = [
         octave: HORNS_OCTAVE,
         part: [&horns::OUT, &horns::TRIAD_HELD, &horns::TRIAD_HALVES, &horns::HIGH_TRIAD_HELD],
         guitar: None,
-        enters: [5, 5, 7, 9],
+        enters: [5, 5, 7, 8],
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -222,7 +223,7 @@ static PLAYERS: [MemberStyle; 6] = [
             &second_lines::ANSWER_RISING,
         ],
         guitar: None,
-        enters: [1, 3, 6, 9],
+        enters: [1, 3, 6, 8],
     },
     MemberStyle {
         role: PlayerRole::BackingHarmony,
@@ -234,7 +235,7 @@ static PLAYERS: [MemberStyle; 6] = [
         octave: VOICES_OCTAVE,
         part: [&horns::OUT, &horns::TRIAD_HELD, &horns::TRIAD_HALVES, &horns::HIGH_TRIAD_HELD],
         guitar: None,
-        enters: [5, 5, 7, 9],
+        enters: [5, 5, 8, 9],
     },
     MemberStyle {
         role: PlayerRole::Bass,
@@ -288,6 +289,10 @@ static REFRAIN_STRUCTURES: [Weighted<PhraseStructure>; 1] =
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAbab, 100.0)];
 
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::ChordsBassDrums, 80.0), share(EntryOrder::ChordsDrumsBass, 20.0)];
+
 pub(crate) static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: SOUL_BALLAD,
@@ -320,16 +325,18 @@ pub(crate) static SOUL_BALLAD_PRESETS: Subgenre = Subgenre {
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {
-        intro: 2,
-        verse: 2,
-        pre_chorus: 4,
+        intro: 4,
+        verse: 4,
+        pre_chorus: 5,
         chorus: 7,
-        bridge: 5,
+        bridge: 4,
         solo: 6,
         ending: 7,
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

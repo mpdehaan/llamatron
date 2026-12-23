@@ -10,6 +10,8 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::History;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
+use llamatron_model::commands::pending_items::PendingItem;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
@@ -17,11 +19,11 @@ use llamatron_model::objects::instrument::pending_preset::PendingPreset;
 use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
-use llamatron_model::pages::page_tab::{PageListKind, TabItemId};
+use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem, TabItemId, TabItems};
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
-use crate::navigation::focus::Focus;
+use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::gesture::{DragStart, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternView;
@@ -174,6 +176,44 @@ impl PageVisit {
         self.chosen_items.push(item);
     }
 
+    /// Show an item of a tab: its tab, the item chosen there and the cursor on it.
+    pub(crate) fn show_item(&mut self, item: TabItemId) {
+        self.tab = Some(item.tab);
+        self.choose_item(item.clone());
+        self.cursor = Some(Focus::Field(FieldId::Item(item)));
+    }
+
+    /// The items of the tab shown that a person adds, copies, moves and deletes, in order, each with the object that
+    /// lists it as it is now; none on a tab of no such items.
+    pub fn movable_items(&self, scope: ReadScope<'_>) -> Vec<PendingItem> {
+        let Some((object, items)) = self.pending_items(scope) else { return Vec::new() };
+        let of_object = |item: TabItem| PendingItem { object: object.clone(), item: item.id };
+        let items = items.items.into_iter().map(of_object);
+        items.filter(|item| item.place().is_some()).collect()
+    }
+
+    /// The object the page fills in and the items its tab shown lists; none on a tab of no items and on a page of no
+    /// such object, whose tabs are not worked out for it.
+    fn pending_items(&self, scope: ReadScope<'_>) -> Option<(SharedPending, TabItems)> {
+        let object = self.pending(scope)?.clone();
+        Some((object, self.shown_page_tab(scope)?.items?))
+    }
+
+    /// The item chosen on the tab shown, with the object that lists it as it is now; none on a tab of no items and on
+    /// a page of no such object.
+    pub fn shown_item(&self, scope: ReadScope<'_>) -> Option<PendingItem> {
+        let (object, items) = self.pending_items(scope)?;
+        let item = items.shown(&self.chosen_items)?.id.clone();
+        Some(PendingItem { object, item })
+    }
+
+    /// The item chosen on the tab shown, where a person adds others beside it; none on any other tab.
+    pub fn item_added_to(&self, scope: ReadScope<'_>) -> Option<PendingItem> {
+        let (object, items) = self.pending_items(scope).filter(|(_, items)| items.is_added_to)?;
+        let item = items.shown(&self.chosen_items)?.id.clone();
+        Some(PendingItem { object, item })
+    }
+
     /// The tab the page shows: the one chosen, else its first; none for a page of no tabs.
     pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
         self.tab.or_else(|| {
@@ -185,15 +225,24 @@ impl PageVisit {
         })
     }
 
-    /// What the list of the tab the page shows lists; none on a tab of no list.
-    pub fn shown_list(&self, scope: ReadScope<'_>) -> Option<PageListKind> {
+    /// The tab the page shows as its object declares it; none for a page of no tabs.
+    fn shown_page_tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let object = self.address.page_object(scope)?;
         let tabs = Page::of(&object).tabs(&object, scope, &self.preset_choice());
-        let shown = match self.tab {
-            Some(name) => tabs.into_iter().find(|tab| tab.name == name)?,
-            None => tabs.into_iter().next()?,
-        };
-        Some(shown.list?.kind)
+        match self.tab {
+            Some(name) => tabs.into_iter().find(|tab| tab.name == name),
+            None => tabs.into_iter().next(),
+        }
+    }
+
+    /// The bars of buttons under the tab the page shows, or those of every page for a page of no tabs.
+    pub fn shown_buttons(&self, scope: ReadScope<'_>) -> &'static [&'static Bar] {
+        self.shown_page_tab(scope).map_or(PAGE_BUTTONS.as_slice(), |tab| tab.buttons)
+    }
+
+    /// What the list of the tab the page shows lists; none on a tab of no list.
+    pub fn shown_list(&self, scope: ReadScope<'_>) -> Option<PageListKind> {
+        Some(self.shown_page_tab(scope)?.list?.kind)
     }
 
     /// Whether the page is the set's page showing a tab of a name, its first where it names none.
@@ -202,8 +251,8 @@ impl PageVisit {
     }
 
     /// The item the page stands for, which its Rename and Delete act on: a track, from either of its pages, a scene, the
-    /// current song on the set's page's Song tab, or an item of a sidebar mode's list by its name; none for any other
-    /// page.
+    /// current song on the set's page's Song tab, an item of a sidebar mode's list by its name, or the item chosen of
+    /// a pending object's list; none for any other page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
         match &self.address {
             PageAddress::Track { track, .. } => Some(ListedItem::Track(*track)),
@@ -214,6 +263,10 @@ impl PageVisit {
             PageAddress::Item { mode, name } => {
                 let section = mode.list().row_section(scope, name)?;
                 Some(ListedItem::Named { section, name: name.clone() })
+            }
+            PageAddress::Pending(_) => {
+                let item = self.shown_item(scope).filter(|item| item.place().is_some())?;
+                Some(ListedItem::Pending(item))
             }
             _ => None,
         }

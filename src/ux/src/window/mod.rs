@@ -103,8 +103,8 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::bars::{
-    Bar, ITEM_BUTTONS, ITEM_EDITS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE,
-    TOP_BAR_LEAVING, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    Bar, ITEM_BUTTONS, ITEM_EDITS, LISTEN_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_LEAVING,
+    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -525,18 +525,18 @@ impl UiWindow {
         self.bar_action(KeyRegion::TopBar)
     }
 
-    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, or those a
-    /// pending object gives the tab shown; Copy and Delete where the page stands for an item that takes either; then
-    /// Listen and Stop where the page has something of its own to listen to and no pending object has buttons.
+    /// The bars of the page's own buttons under its tab box: those of the tab shown, or every page's where it has no
+    /// tabs, Copy and Delete only where the page stands for an item that takes either, and Listen and Stop only where
+    /// it has something of its own to listen to.
     fn page_bars(&self) -> Vec<Bar> {
-        let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
         let is_edited = ITEM_EDITS.iter().any(|edit| self.page_offers(edit.kind));
-        let items = is_edited.then_some(ITEM_BUTTONS);
-        let (visit, scope) = (self.session.navigation.trail().top(), self.session.document.scope());
-        let shown = visit.pending(scope).zip(visit.shown_tab(scope));
-        let own = shown.and_then(|(object, tab)| object.tab_buttons(tab));
-        let listens = (own.is_none() && self.session.is_listened_to()).then_some(LISTEN_BUTTONS);
-        saves.into_iter().chain(own).chain(items).chain(listens).collect()
+        let is_listened_to = self.session.is_listened_to();
+        let is_used = |bar: &Bar| {
+            (*bar != ITEM_BUTTONS || is_edited) && (*bar != LISTEN_BUTTONS || is_listened_to)
+        };
+        let visit = self.session.navigation.trail().top();
+        let bars = visit.shown_buttons(self.session.document.scope());
+        bars.iter().map(|bar| **bar).filter(is_used).collect()
     }
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the
@@ -1031,12 +1031,6 @@ impl UiWindow {
         } else if entry.target == UiTargetId(UiTargetRange::TextBox.first()) {
             self.session.type_in_dialog(&entry.text);
         }
-    }
-
-    /// Whether the page shown is the set's page on its Set tab, under which Save and Save As stand.
-    pub(crate) fn is_on_set_tab(&self) -> bool {
-        let scope = self.session.document.scope();
-        self.session.navigation.trail().top().is_set_page_tab(scope, tabs::SET)
     }
 
     /// Open the set's page on a tab of a name over the page shown, the keys going to it.

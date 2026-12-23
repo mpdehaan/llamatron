@@ -184,6 +184,7 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
 pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
     match place {
         Focus::NewItem if has_adding_row(details) => UiPageMove::AddRow,
+        Focus::Field(FieldId::NewItem) => UiPageMove::AddRow,
         Focus::Row(_) if details.places().into_iter().any(|(_, listed)| listed == *place) => {
             UiPageMove::OpenRow(place.clone())
         }
@@ -196,12 +197,15 @@ fn has_adding_row(details: &UiDetailsDescription) -> bool {
     details.list().into_iter().flat_map(|list| &list.rows).any(|row| row.is_new_item)
 }
 
-/// `Bksp` on a row of the page's list that names an item: the item taken out of the list; nothing on the row that adds
-/// one.
+/// `Bksp` on a row of the page's list that names an item: the item taken out of the list, a tab's item, which the cursor
+/// on it chooses, by Delete; nothing on the row that adds one.
 pub fn removed_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
     let is_listed = details.places().into_iter().any(|(_, listed)| listed == *place);
     match place {
         Focus::Row(_) if is_listed => UiPageMove::RemoveRow(place.clone()),
+        Focus::Field(FieldId::Item(_)) if is_listed => {
+            UiPageMove::Act(place.clone(), Command::Delete)
+        }
         _ => UiPageMove::Nothing,
     }
 }

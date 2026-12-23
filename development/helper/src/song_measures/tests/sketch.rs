@@ -16,12 +16,13 @@ use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 use super::constants::{
-    CHORDS, HOOK, LATE, LEVEL, LOUD, OVER, PLAYER, ROLES, SOUND, STATES, STYLE,
+    CHORDS, HOOK, LATE, LEVEL, LIMITED, LOUD, OVER, PLAYER, ROLES, SOUND, STATES, STYLE,
 };
 use crate::song_measures::heard::{
     ClipSound, DeclaredStates, HeardClip, HeardSection, HeardSong, SongNote, StyleSongs, TrackRole,
 };
 use crate::sound_levels::levels::{BandLevels, SceneLevels};
+use crate::sound_levels::limiter_use::LimiterUse;
 
 /// How loud a section or a track is: over the whole of it, over its first two bars and over its last two.
 fn levels(words: &mut SplitWhitespace<'_>) -> SceneLevels {
@@ -181,14 +182,25 @@ fn sketched_section(text: &str) -> HeardSection {
             unguarded: heard,
             at_one_velocity: heard,
         }),
+        states: Vec::new(),
     };
     parts.for_each(|text| add_track(&mut section, text));
     section
 }
 
+/// The state the player is in at an Energy: the last it enters at it or under it.
+fn states_at(enters: Option<&[i64]>, energy: i64) -> Vec<(String, usize)> {
+    let state = enters.and_then(|enters| enters.iter().rposition(|level| energy >= *level));
+    state
+        .map(|place| (PLAYER.to_string(), place))
+        .into_iter()
+        .collect()
+}
+
 /// A song a text sketches, from seed 1, and the levels its player enters its states at, where it says them.
 fn sketched_song(text: &str) -> (HeardSong, Option<Vec<i64>>) {
     let (mut hook, mut states, mut sections) = (Vec::new(), None, Vec::new());
+    let mut limiter = None;
     for part in text.split(BETWEEN_SECTIONS) {
         let mut words = part.split_whitespace();
         match words.next() {
@@ -199,8 +211,15 @@ fn sketched_song(text: &str) -> (HeardSong, Option<Vec<i64>>) {
                     .collect();
             }
             Some(STATES) => states = Some(words.map(value).collect()),
+            Some(LIMITED) => {
+                let (share, most) = (next(&mut words), next(&mut words));
+                limiter = Some(LimiterUse { share, most });
+            }
             _ => sections.push(sketched_section(part)),
         }
+    }
+    for section in &mut sections {
+        section.states = states_at(states.as_deref(), section.energy);
     }
     let song = HeardSong {
         seed: 1,
@@ -208,6 +227,7 @@ fn sketched_song(text: &str) -> (HeardSong, Option<Vec<i64>>) {
         hook,
         sections,
         low_end: None,
+        limiter,
     };
     (song, states)
 }
@@ -219,6 +239,7 @@ pub(super) fn sketched_songs(text: &str) -> StyleSongs {
     let declared = states.into_iter().flatten().map(|enters| DeclaredStates {
         player: PLAYER.to_string(),
         enters,
+        resting: Vec::new(),
     });
     StyleSongs {
         genre: ROCK,

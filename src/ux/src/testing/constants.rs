@@ -5,8 +5,10 @@
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{
-    MSG_GENRE_LABEL, MSG_KIND_LABEL, MSG_SUBGENRE_LABEL, MSG_WIZARD_BAND_TAB, MSG_WIZARD_CAPTION,
-    MSG_WIZARD_DRUMS_NODE, MSG_WIZARD_KICK_LABEL, MSG_WIZARD_PEAK_PART_LABEL,
+    MSG_GENRE_LABEL, MSG_KIND_LABEL, MSG_SUBGENRE_LABEL, MSG_WIZARD_APPLY_TAB,
+    MSG_WIZARD_BAND_HEADING, MSG_WIZARD_BAND_TAB, MSG_WIZARD_CAPTION, MSG_WIZARD_DRUMS_NODE,
+    MSG_WIZARD_FORM_TAB, MSG_WIZARD_GENRE_TAB, MSG_WIZARD_KEY_LABEL, MSG_WIZARD_KICK_LABEL,
+    MSG_WIZARD_NOTE_DENSITY_LABEL, MSG_WIZARD_PEAK_PART_LABEL, MSG_WIZARD_SONG_NODE,
     MSG_WIZARD_STRONG_PART_LABEL,
 };
 use llamatron_strings::text::song_wizard::{MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_HORNS_TRACK};
@@ -23,11 +25,20 @@ pub const TEST_SCENE: &str = "intro";
 pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 /// The words the song wizard's page starts its caption with.
 pub const WIZARD_PAGE: &str = MSG_WIZARD_CAPTION;
-/// The song wizard's fields that choose the style, its Band tab, players in the tab's list, rows of a player's panel
-/// and of the drums', and the heading the rest of a panel's rows stand under.
+/// The song wizard's Genre tab and its Apply tab, a field of many choices and one of few; the fields that choose the
+/// style, its Form tab, the song and a section every style's song lists there, its Band tab, the whole band and players
+/// in the tab's list, and rows of a player's panel and of the drums'.
+pub const GENRE_TAB: &str = MSG_WIZARD_GENRE_TAB;
+pub const APPLY_TAB: &str = MSG_WIZARD_APPLY_TAB;
+pub const KEY_FIELD: &str = MSG_WIZARD_KEY_LABEL;
+pub const NOTE_DENSITY_FIELD: &str = MSG_WIZARD_NOTE_DENSITY_LABEL;
 pub const GENRE_FIELD: &str = MSG_GENRE_LABEL;
 pub const SUBGENRE_FIELD: &str = MSG_SUBGENRE_LABEL;
+pub const FORM_TAB: &str = MSG_WIZARD_FORM_TAB;
+pub const SONG_ITEM: &str = MSG_WIZARD_SONG_NODE;
+pub const SECTION_ITEM: &str = "verse 2";
 pub const BAND_TAB: &str = MSG_WIZARD_BAND_TAB;
+pub const BAND_ITEM: &str = MSG_WIZARD_BAND_HEADING;
 pub const DRUMS_ITEM: &str = MSG_WIZARD_DRUMS_NODE;
 pub const GUITAR_ITEM: &str = MSG_WIZARD_GUITAR_TRACK;
 pub const HORNS_ITEM: &str = MSG_WIZARD_HORNS_TRACK;

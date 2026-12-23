@@ -168,7 +168,7 @@ fn m_picks_up_a_clips_pattern_which_the_arrows_carry_and_enter_drops() {
     let named = |reader: &UiDescriptionReader, title: &str| {
         reader.legend_entries().iter().any(|(_, each)| *each == title)
     };
-    assert!(named(&reader, ActionTitle::MOVE_PATTERN), "the legend names M");
+    assert!(named(&reader, ActionTitle::MOVE_ROW), "the legend names M");
     reader.press(MOVE_KEY);
     assert!(named(&reader, LegendWord::CARRY) && named(&reader, LegendWord::DROP));
     assert_eq!(reader.legend_entries().len(), CARRYING_ENTRIES, "it names these alone");

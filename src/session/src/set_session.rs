@@ -44,6 +44,8 @@ pub struct SetSession {
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
+    /// The song a person is making, in a set of its own, while a part of it is listened to; none at any other time.
+    pub(crate) heard_song: Option<Box<Document>>,
     /// The folder Open's chooser starts in while the program runs: the folder of the set last opened in place of
     /// another, else the one the program was started in from a terminal; none where the system chooses.
     pub(crate) open_folder: Option<PathBuf>,
@@ -70,6 +72,7 @@ impl SetSession {
             dialog: None,
             drag: None,
             behind_draft: None,
+            heard_song: None,
             open_folder: None,
             choosing: None,
             overwritten_exports: BTreeSet::new(),

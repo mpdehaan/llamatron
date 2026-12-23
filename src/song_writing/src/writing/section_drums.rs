@@ -18,6 +18,7 @@ use crate::band::Intensity;
 use crate::chart::{PreChorusDrums, Section, SectionKind};
 use crate::drums::{DrumBar, DrumStyle, DrumTrack, KitPieceKind};
 use crate::grid::RhythmGrid;
+use crate::loudness::state_loudness;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 use crate::writing::figure::{StepFigure, StepSound, Stroke};
@@ -76,6 +77,16 @@ const LAST_EIGHTH: usize = EIGHTHS_IN_A_BAR - 1;
 /// A piece's touches on each step of a bar on the grid, silent where None.
 type TouchSteps = Vec<Option<Touch>>;
 
+/// The bars a section's drums play and are shaped over: the section's bars, the bar the drums come in at, and the bars
+/// before and after it of the solos it is one of, whose stages go over them all.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ShapedBars {
+    pub(crate) bars: usize,
+    pub(crate) from_bar: usize,
+    pub(crate) solo_bars_before: usize,
+    pub(crate) solo_bars_after: usize,
+}
+
 /// How the drums shape a section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DrumShape {
@@ -113,9 +124,14 @@ impl DrumShape {
         self == DrumShape::DropThenBuild
     }
 
-    /// Each bar of a section of this shape, made from the state's bars, the first and the second taking turns.
-    pub(crate) fn bars_of(self, state: &StateBars, bars: usize) -> Vec<SectionBar> {
-        (0..bars).map(|index| self.bar_at(state.at(index), index, bars)).collect()
+    /// Each bar of a section of this shape, made from the state's bars, the first and the second taking turns, the shape
+    /// starting where the drums come in and no drum struck before it.
+    pub(crate) fn bars_of(self, state: &StateBars, over: ShapedBars) -> Vec<SectionBar> {
+        let ShapedBars { bars, from_bar, solo_bars_before: before, solo_bars_after: after } = over;
+        let silent = (0..from_bar.min(bars)).map(|index| SectionBar::silent(state.at(index)));
+        let shaped = bars.saturating_sub(from_bar);
+        let bar = |index| self.bar_at(state.at(index), before + index, before + shaped + after);
+        silent.chain((0..shaped).map(bar)).collect()
     }
 
     /// One bar of the section, by its place.
@@ -147,9 +163,15 @@ impl StateBars {
         let bar = drums.bar_in(state);
         let mut first = SectionBar::of(&bar, grid);
         first.loud = LOUD_STATES.contains(&state);
+        first.harder = state_loudness(state);
         let mut second = first.clone();
         second.others.extend(bar.added.iter().map(|(drum, beats)| (*drum, grid.placed(beats))));
         StateBars { first, second }
+    }
+
+    /// The state's bar on one track, as a section plays it where nothing shapes it.
+    pub(crate) fn groove(&self, track: DrumTrack) -> StepFigure {
+        self.first.on_track(track)
     }
 
     /// A section's last bars made to build into the next section, each the state's bar building.
@@ -183,6 +205,8 @@ pub(crate) struct SectionBar {
     grid: RhythmGrid,
     /// Whether the drummer plays the state loudly, so that a half-time bridge rides the ride.
     loud: bool,
+    /// How much harder than its touches say the state's strokes are, in velocity.
+    harder: i64,
     kick: TouchSteps,
     backbeat: (KitPieceKind, TouchSteps),
     cymbal: (KitPieceKind, TouchSteps),
@@ -195,6 +219,7 @@ impl SectionBar {
         SectionBar {
             grid,
             loud: false,
+            harder: 0,
             kick: grid.placed(bar.kick),
             backbeat: (bar.backbeat, grid.placed(bar.backbeat_beats)),
             cymbal: (bar.cymbal, grid.placed(bar.cymbal_beats)),
@@ -208,6 +233,7 @@ impl SectionBar {
         SectionBar {
             grid: like.grid,
             loud: like.loud,
+            harder: like.harder,
             kick: silent.clone(),
             backbeat: (like.backbeat.0, silent.clone()),
             cymbal: (like.cymbal.0, silent),
@@ -237,7 +263,7 @@ impl SectionBar {
         for (drum, steps) in pieces.iter().filter(|(drum, _)| drum.track() == track) {
             strike(&mut figure, *drum, steps);
         }
-        figure
+        figure.louder_by(self.harder)
     }
 
     /// The bar building: the riding hand on the floor tom, the kick on every beat.

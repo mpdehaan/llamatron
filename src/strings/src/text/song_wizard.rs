@@ -45,3 +45,5 @@ pub const MSG_WIZARD_SCENE: &str = "{part} {number}";
 pub const MSG_WIZARD_SECTION_PATTERN: &str = "{name} {scene}";
 /// The pattern of a player's riff, written first and played in its verses and choruses.
 pub const MSG_WIZARD_RIFF_PATTERN: &str = "{name} riff";
+/// The bar of rest a player's clip plays until the player comes in.
+pub const MSG_WIZARD_REST_PATTERN: &str = "{name} rest";

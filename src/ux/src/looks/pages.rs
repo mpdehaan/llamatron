@@ -6,9 +6,11 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::commands::pending_items::PendingItem;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::PageListKind;
+use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem};
+use llamatron_session::carried_row::CarriedRow;
 use llamatron_session::navigation::trail::PageVisit;
 
 use crate::description::details::{page_color, UiDetailsDescription};
@@ -39,14 +41,27 @@ pub fn describe_live_page(
         return describe_own_editor(document, &object, &edited, shown);
     }
     let mut page = object_page(&object, document, visit)?;
-    if let Some(carried) = &visit.carried_row {
-        let lists = page.tabs.iter_mut().filter_map(|tab| tab.list.as_mut());
-        let patterns = lists.filter(|list| list.kind == PageListKind::ClipPatterns);
-        patterns.for_each(|list| carried.move_in(&mut list.rows));
+    if let Some(carried) = visit.carried_row {
+        place_carried_row(&mut page.tabs, carried, visit.movable_items(document.scope()).first());
     }
     match bespoke_page(&visit.address) {
         Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
         None => describe_sourced_page(&page, visit.tab, document),
+    }
+}
+
+/// A row picked up put where it is carried, among a clip's patterns or, from the first that moves, a tab's items.
+fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow, first: Option<&PendingItem>) {
+    for tab in tabs {
+        if let Some(list) = tab.list.as_mut().filter(|list| list.kind == PageListKind::ClipPatterns)
+        {
+            carried.move_in(&mut list.rows);
+        }
+        let Some(items) = &mut tab.items else { continue };
+        let is_first = |item: &TabItem| first.is_some_and(|first| first.item == item.id);
+        if let Some(at) = items.items.iter().position(is_first) {
+            carried.move_in(&mut items.items[at..]);
+        }
     }
 }
 

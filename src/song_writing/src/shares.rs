@@ -34,6 +34,15 @@ impl<T> WeightedChoices<T> {
         self.entries
     }
 
+    /// The choice of the greatest weight, the first of those that share it: the one a page shows until a person chooses.
+    pub(crate) fn usual(&self) -> &'static T {
+        // `max_by` gives the last of the greatest, which from the list's end is the first of them in the list.
+        let by_weight =
+            |share: &&Weighted<T>, other: &&Weighted<T>| share.weight.total_cmp(&other.weight);
+        let heaviest = self.entries.iter().rev().max_by(by_weight);
+        &heaviest.unwrap_or(&self.entries[0]).value
+    }
+
     /// One choice, drawn by weight.
     pub(crate) fn draw(&self, generator: &mut MersenneTwister) -> &'static T {
         let weights: Vec<f64> = self.entries.iter().map(|share| share.weight).collect();

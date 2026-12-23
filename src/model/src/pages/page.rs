@@ -6,11 +6,13 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::{GeneratorOwner, GlobalRef, SongRef};
+use crate::commands::bars::Bar;
 use crate::objects::global::GlobalSettings;
 use crate::objects::instrument::preset_choice::PresetChoice;
 use crate::objects::song::settings::SongContext;
@@ -34,22 +36,41 @@ pub struct Page {
 }
 
 /// Where a page's tabs come from, in order, and the groups they stand in, each group by the names of its tabs, a small
-/// gap drawn before each group but the first; a tab no group names stands in the group of the tab before it.
+/// gap drawn before each group but the first; a tab no group names is in the group of the tab before it. A tab the
+/// page names has buttons of its own under it in place of every page's.
 #[derive(Clone, Copy)]
 pub struct PageTabs {
     sources: &'static [TabSource],
     groups: &'static [&'static [TabName]],
+    buttons: &'static [(TabName, &'static [&'static Bar])],
 }
 
 impl PageTabs {
     /// Tabs from their sources, in no groups.
     pub const fn new(sources: &'static [TabSource]) -> PageTabs {
-        PageTabs { sources, groups: &[] }
+        PageTabs { sources, groups: &[], buttons: &[] }
     }
 
     /// The tabs in groups, each by the names of its tabs.
     pub const fn with_groups(self, groups: &'static [&'static [TabName]]) -> PageTabs {
         PageTabs { groups, ..self }
+    }
+
+    /// The buttons of their own some of the tabs have, each by its tab's name.
+    pub const fn with_buttons(
+        self,
+        buttons: &'static [(TabName, &'static [&'static Bar])],
+    ) -> PageTabs {
+        PageTabs { buttons, ..self }
+    }
+
+    /// Each tab the page names given the buttons of its own.
+    fn give_buttons(&self, tabs: &mut [PageTab]) {
+        for tab in tabs {
+            if let Some(buttons) = lookup(self.buttons, &tab.name) {
+                tab.buttons = *buttons;
+            }
+        }
     }
 
     /// The place among the groups of the group that names a tab; none where no group names it.
@@ -136,6 +157,7 @@ impl Page {
             first.head = object.own_name(scope).map(TabHead::Name);
         }
         self.tabs.mark_group_starts(&mut tabs);
+        self.tabs.give_buttons(&mut tabs);
         tabs
     }
 }

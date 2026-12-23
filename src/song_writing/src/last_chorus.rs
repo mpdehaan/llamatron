@@ -23,7 +23,8 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::band_choices::BandMember;
 use crate::chart::{Section, SectionKind};
-use crate::draws::{DrawSource, SeededPicks};
+use crate::constants::draw_sources::DrawSource;
+use crate::draws::SeededPicks;
 
 /// Whether a style's songs may change key for the last chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,7 +45,7 @@ impl LiftAllowed {
         if self == LiftAllowed::Never {
             return None;
         }
-        let rises = draws.from(DrawSource::KeyChange).random() < KEY_CHANGE_CHANCE;
+        let rises = draws.from(DrawSource::KEY_CHANGE).random() < KEY_CHANGE_CHANCE;
         rises.then(|| whole_step_above(key)).flatten()
     }
 }

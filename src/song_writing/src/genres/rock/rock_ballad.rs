@@ -22,6 +22,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::grid::RhythmGrid;
@@ -190,7 +191,7 @@ static PLAYERS: [MemberStyle; 5] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_14_LOOSE_6,
         }),
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 5, 8],
     },
     // The organ: a pad held while light, then quarter-note chords, then the rocking broken chord, then the
     // chord an octave up held (catalog 12, 119).
@@ -291,6 +292,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAbab, 100.0)];
 
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::ChordsBassDrums, 80.0), share(EntryOrder::ChordsDrumsBass, 20.0)];
+
 pub(crate) static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ROCK_BALLAD,
@@ -323,8 +328,8 @@ pub(crate) static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
     riff: None,
     forms: WeightedChoices::new(&FORMS),
     energy: SectionEnergy {
-        intro: 2,
-        verse: 3,
+        intro: 4,
+        verse: 4,
         pre_chorus: 5,
         chorus: 7,
         bridge: 4,
@@ -333,6 +338,8 @@ pub(crate) static ROCK_BALLAD_PRESETS: Subgenre = Subgenre {
         peak: 10,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

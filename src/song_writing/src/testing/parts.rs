@@ -9,8 +9,8 @@ use llamatron_math::constants::units::PAIR;
 
 use super::band_parts::add_players;
 use super::constants::{
-    BETWEEN_WORDS, ENERGY, ENERGY_CURVES, FASTEST, FORMS, GRID, KEYS, KEY_CHANGE, PEAK,
-    PRE_CHORUS_SHARE, SLOWEST, SONG_TYPES, SWING, TEMPO,
+    BETWEEN_WORDS, ENERGY, ENERGY_CURVES, ENTRY_ORDERS, FASTEST, FORMS, GRID, KEYS, KEY_CHANGE,
+    PEAK, PRE_CHORUS_SHARE, SLOWEST, SONG_TYPES, SWING, TEMPO,
 };
 use super::drum_parts::add_drums;
 use super::harmony_parts::add_harmony;
@@ -62,13 +62,14 @@ fn add_frame(parts: &mut PartList) {
     parts.add_choice(path(&[KEY_CHANGE]), &LIFTS, |style| &mut style.key_change);
 }
 
-/// The forms, how often a pre-chorus is added and the energy curves.
+/// The forms, how often a pre-chorus is added, the energy curves and the orders the players come in by.
 fn add_shape(parts: &mut PartList) {
     if parts.style.by_type.pre_chorus_share.is_some() {
         let share = path(&[PRE_CHORUS_SHARE]);
         parts.add_choice(share, &PRE_CHORUS_SHARES, |style| &mut style.by_type.pre_chorus_share);
     }
     parts.add_field_list(ENERGY_CURVES, word_of, |style| Some(&mut style.energy_curves));
+    parts.add_field_list(ENTRY_ORDERS, word_of, |style| Some(&mut style.entry_orders));
     parts.add_field_list(FORMS, form_name, |style| Some(&mut style.forms));
 }
 

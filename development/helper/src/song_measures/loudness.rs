@@ -5,15 +5,71 @@
 //! song played offline.
 
 use llamatron_song_writing::chart::SectionKind;
+use llamatron_song_writing::loudness::{
+    MOST_BRIDGE_DROP, MOST_CHANGE_AT_A_JOIN, MOST_CHANGE_OVER_A_SONG,
+};
 
-use super::heard::{HeardSection, HeardSong};
+use super::heard::{mean, HeardSection, HeardSong};
 use super::joins::{joins, LevelStep};
-use super::measure::NumberFormat::Decibels;
+use super::measure::NumberFormat::{Decibels, InAHundred};
 use super::measure::{Goal, Measure, MeasureGroup};
 
 pub(super) static LOUDNESS: MeasureGroup = MeasureGroup {
     heading: "The levels as heard, in decibels",
     measures: &[
+        Measure::of_all_songs(
+            "Largest change at a join of any song",
+            "The most the level changes, up or down, from the last two bars of a section to the first two of the next, in \
+any of the songs.",
+            (Decibels, Goal::AtMost(MOST_CHANGE_AT_A_JOIN)),
+            |style| {
+                let joins = style.songs.iter().flat_map(joins);
+                largest(joins.filter_map(|(_, join)| join.change()))
+            },
+        ),
+        Measure::of_all_songs(
+            "Widest song",
+            "How much louder a song's loudest section is than its quietest, in the song where that is the most.",
+            (Decibels, Goal::AtMost(MOST_CHANGE_OVER_A_SONG)),
+            |style| {
+                let songs = style.songs.iter();
+                largest(songs.filter_map(|song| spread(song, |_| true)))
+            },
+        ),
+        Measure::of_all_songs(
+            "Bridge furthest under the section before it",
+            "How far a bridge is under the section before it, each whole, in the song where that is the most.",
+            (Decibels, Goal::AtLeast(-MOST_BRIDGE_DROP)),
+            |style| {
+                let songs = style.songs.iter();
+                let changes = songs.filter_map(|song| beside(song, SectionKind::Bridge, before));
+                changes.min_by(f64::total_cmp)
+            },
+        ),
+        Measure::of_all_songs(
+            "Songs the limiter acts in",
+            "How many of the songs reach the output's limiter anywhere.",
+            (InAHundred, Goal::Unset),
+            |style| {
+                let songs = style.songs.iter().filter_map(|song| song.limiter);
+                mean(songs.map(|limiter| f64::from(limiter.acts())))
+            },
+        ),
+        Measure::of_each_song(
+            "Time the limiter acts",
+            "How much of a song the output's limiter turns down.",
+            (InAHundred, Goal::Unset),
+            |song| Some(song.limiter?.share),
+        ),
+        Measure::of_all_songs(
+            "Most the limiter turns down",
+            "The most the output's limiter turns any moment of any of the songs down.",
+            (Decibels, Goal::Unset),
+            |style| {
+                let songs = style.songs.iter().filter_map(|song| song.limiter);
+                largest(songs.map(|limiter| limiter.most))
+            },
+        ),
         Measure::of_each_song(
             "Largest change at a join",
             "The most the level changes, up or down, from the last two bars of a section to the first two of the next; a \

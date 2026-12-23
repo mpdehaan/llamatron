@@ -14,8 +14,10 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_TAMBOURINE_TRACK, MSG_WIZARD_TOMS_TRACK,
 };
 
+use crate::chart::Chart;
 use crate::drums::{DrumBar, DrumStyle, DrumTrack, KitPieceKind, DRUM_TRACKS};
 use crate::grid::RhythmGrid;
+use crate::writing::drum_bars_of;
 use crate::writing::figure::{StepFigure, StepSound, Stroke};
 use crate::writing::section_drums::SectionBar;
 
@@ -48,8 +50,20 @@ impl DrumTrack {
     }
 }
 
+/// The drum tracks a song needs, in the tracks' order: those its drummer's states strike, those the shape of one of its
+/// sections does, as a solo's climb rides the ride, and the kick, the crash and the toms always.
+pub fn tracks_needed(chart: &Chart) -> Vec<DrumTrack> {
+    let grid = chart.frame.drummer.grid;
+    let bars: Vec<SectionBar> =
+        (0..chart.sections.len()).flat_map(|place| drum_bars_of(chart, place, grid)).collect();
+    let in_a_section = |track: DrumTrack| bars.iter().any(|bar| !bar.on_track(track).is_silent());
+    let by_the_states = tracks_struck(&chart.drummer.style);
+    let is_needed = |track: &DrumTrack| by_the_states.contains(track) || in_a_section(*track);
+    DRUM_TRACKS.iter().copied().filter(is_needed).collect()
+}
+
 /// The drum tracks a drummer's states strike, with the kick, the crash and the toms always, in the tracks' order.
-pub fn tracks_needed(drums: &DrumStyle) -> Vec<DrumTrack> {
+pub(crate) fn tracks_struck(drums: &DrumStyle) -> Vec<DrumTrack> {
     let always = [DrumTrack::Kick, DrumTrack::Crash, DrumTrack::Toms];
     DRUM_TRACKS
         .iter()

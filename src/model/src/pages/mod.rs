@@ -38,6 +38,7 @@ use llamatron_strings::{fill, labels, named};
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
+use crate::commands::bars::{APPLY_BUTTONS, ITEM_BUTTONS, SET_PAGE_BUTTONS};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
@@ -93,11 +94,13 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
         caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
     },
     PageHead::Nothing,
-    PageTabs::new(&[TabSource::Instrument]).with_groups(&[
-        &[tabs::PRESETS],
-        &[part_tabs::OSCILLATORS, part_tabs::ENVELOPES, part_tabs::FILTER, part_tabs::AMP],
-        &[part_tabs::MODULATORS, part_tabs::MATRIX],
-    ]),
+    PageTabs::new(&[TabSource::Instrument])
+        .with_groups(&[
+            &[tabs::PRESETS],
+            &[part_tabs::OSCILLATORS, part_tabs::ENVELOPES, part_tabs::FILTER, part_tabs::AMP],
+            &[part_tabs::MODULATORS, part_tabs::MATRIX],
+        ])
+        .with_buttons(&[(tabs::PRESETS, &[&APPLY_BUTTONS, &ITEM_BUTTONS])]),
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 
@@ -197,7 +200,8 @@ pub static SET_PAGE: Page = Page::new(
         TabSource::Global,
         TabSource::Own(PageTab::all_placed::<Setlist, ()>),
         TabSource::CurrentSong,
-    ]),
+    ])
+    .with_buttons(&[(tabs::SET, &[&SET_PAGE_BUTTONS])]),
     None,
 );
 

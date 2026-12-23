@@ -86,12 +86,13 @@ fn assert_subgenres_songs_play(subgenre: &'static Subgenre) {
 #[test]
 fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
     let made = wizard_song(arena_rock(), SEEDS[0]);
+    let chart = Chart::write(&WizardChoices::new(arena_rock(), SEEDS[0]));
     let grid = rendered_song(&made, Some(TEST_SEED)).expect("the song plays");
     let first = grid.columns.first().expect("the song has tracks");
     assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
     assert!(first.mute);
     let drums = grid.columns.iter().filter(|column| column.drum).count();
-    assert_eq!(drums, tracks_needed(&arena_rock().drums).len());
+    assert_eq!(drums, tracks_needed(&chart).len());
 }
 
 #[test]

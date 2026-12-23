@@ -532,10 +532,10 @@ fn the_keys_list_names_the_keys_that_move_a_clips_pattern() {
         reader.press(Key::Escape);
         listed.iter().any(|each| each == title)
     };
-    assert!(is_listed(&mut clip, ActionTitle::MOVE_PATTERN));
+    assert!(is_listed(&mut clip, ActionTitle::MOVE_ROW));
     assert!(!is_listed(&mut clip, LegendWord::CARRY));
     clip.press(MOVE_KEY);
-    assert!(!is_listed(&mut clip, ActionTitle::MOVE_PATTERN));
+    assert!(!is_listed(&mut clip, ActionTitle::MOVE_ROW));
     assert!(is_listed(&mut clip, LegendWord::CARRY) && is_listed(&mut clip, LegendWord::DROP));
 }
 

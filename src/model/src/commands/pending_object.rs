@@ -16,16 +16,17 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::pending_rows::{PendingField, PendingPart, PendingRows};
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::bars::Bar;
 use crate::commands::dialog::Dialog;
 use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
+use crate::commands::pending_items::{ChangedItem, PendingItemEdit};
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
 use crate::pages::page_tab::{PageRow, PageTab, PlacedRow, TabItemId};
@@ -84,11 +85,24 @@ pub struct PlacedField {
     pub field: PendingField,
 }
 
-/// A field of a pending object two copies of it hold differently: where it is placed, and its label.
+/// What differs between two copies of a pending object: an item of a list only one contains, or that
+/// is elsewhere there; a field, by where it is placed and its label; or the name of what it makes, which is on
+/// no tab, by its label.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ChangedField {
-    pub placed: PlacedField,
-    pub label: &'static str,
+pub enum PendingChange {
+    Item(ChangedItem),
+    Field { placed: PlacedField, label: String },
+    Name(String),
+}
+
+impl PendingChange {
+    /// The words for what changed, as undo says it.
+    pub fn words(&self) -> &str {
+        match self {
+            PendingChange::Item(changed) => &changed.words,
+            PendingChange::Field { label, .. } | PendingChange::Name(label) => label,
+        }
+    }
 }
 
 /// What an object holds of its own in a field, by the field's row: its value, and whether it sets one.
@@ -135,13 +149,46 @@ pub trait PendingObject: Any + Debug + Send + Sync {
         AnswerTitles::default()
     }
 
-    /// The buttons under a tab of its page; none where the tab has none.
-    fn tab_buttons(&self, _tab: TabName) -> Option<Bar> {
+    /// The field that names what it makes, which its page's rename opens; none for one that names nothing.
+    fn name_field(&self) -> Option<PendingField> {
         None
     }
 
-    /// The field that names what it makes, which its page's rename opens; none for one that names nothing.
-    fn name_field(&self) -> Option<PendingField> {
+    /// The place of an item its tabs list among those a person adds, copies, moves and deletes, such as a new song's
+    /// sections; none for any other item.
+    fn item_place(&self, _item: &TabItemId) -> Option<usize> {
+        None
+    }
+
+    /// The scene of the song it makes that such an item is, by its place among the song's; none for an object that makes
+    /// no song and for an item of none of its scenes.
+    fn item_scene(&self, _item: &TabItemId) -> Option<usize> {
+        None
+    }
+
+    /// The words for such an item in a question, such as "section (verse 2)".
+    fn item_words(&self, _item: &TabItemId) -> Option<String> {
+        None
+    }
+
+    /// Why such an item cannot be deleted; none where it can.
+    fn item_deletion_refusal(&self, _item: &TabItemId) -> Option<ValueError> {
+        None
+    }
+
+    /// An edit of its list of such items at one of them, with what to say and where the cursor goes; refused, and
+    /// nothing changed, where the list refuses it.
+    fn edit_item(
+        &mut self,
+        _item: &TabItemId,
+        _edit: PendingItemEdit<'_>,
+    ) -> Result<Outcome, Refused> {
+        Ok(Outcome::default())
+    }
+
+    /// The first such item that is elsewhere in another object of the same kind, or nowhere, where their lists
+    /// differ in more than what one item is set to; none where they do not.
+    fn changed_item(&self, _other: &SharedPending) -> Option<ChangedItem> {
         None
     }
 
@@ -205,23 +252,46 @@ impl SharedPending {
         self.tabs(&rows_of, scope)
     }
 
-    /// The first field, as its tabs place them, that another copy of the object holds differently; none where the two
-    /// hold the same in every field of either.
-    pub fn changed_field(
+    /// What differs in another copy of the object: an item of a list, else the first field, as its tabs place
+    /// them, else the name of what it makes; none where the two have the same lists, fields and name.
+    pub fn first_change(
         &self,
         other: &SharedPending,
         scope: ReadScope<'_>,
-    ) -> Option<ChangedField> {
+    ) -> Option<PendingChange> {
         if self == other {
             return None;
         }
+        self.changed_item(other)
+            .map(PendingChange::Item)
+            .or_else(|| self.changed_field(other, scope))
+            .or_else(|| self.changed_name(other, scope))
+    }
+
+    /// The first field, as its tabs place them, whose value differs in another copy of the object.
+    fn changed_field(&self, other: &SharedPending, scope: ReadScope<'_>) -> Option<PendingChange> {
         let fields = [self, other].into_iter().flat_map(|object| object.placed_fields(scope));
         fields.into_iter().find_map(|placed| {
-            let (row, others) = (self.row(placed.field, scope), other.row(placed.field, scope));
-            let is_changed = own_value(row.as_ref()) != own_value(others.as_ref());
-            let label = row.or(others)?.label;
-            is_changed.then_some(ChangedField { placed, label })
+            let label = self.changed_label(other, placed.field, scope)?;
+            Some(PendingChange::Field { placed, label })
         })
+    }
+
+    /// The name of what the object makes, where another copy of it names that differently.
+    fn changed_name(&self, other: &SharedPending, scope: ReadScope<'_>) -> Option<PendingChange> {
+        self.changed_label(other, self.name_field()?, scope).map(PendingChange::Name)
+    }
+
+    /// The label of a field whose value differs in another copy of the object; none where the two values are the same.
+    fn changed_label(
+        &self,
+        other: &SharedPending,
+        field: PendingField,
+        scope: ReadScope<'_>,
+    ) -> Option<String> {
+        let (row, others) = (self.row(field, scope), other.row(field, scope));
+        let is_changed = own_value(row.as_ref()) != own_value(others.as_ref());
+        row.or(others).filter(|_| is_changed).map(|row| row.label.to_string())
     }
 
     /// Every field of the object's tabs, in order.

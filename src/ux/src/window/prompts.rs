@@ -84,7 +84,7 @@ impl UiWindow {
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header,
     /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
     /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, a row of the
-    /// page's list, or the name of a kit's voice. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
+    /// page's list, or the name of an item of the tab, which is chosen. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
     /// so that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {
@@ -112,7 +112,10 @@ impl UiWindow {
                 return;
             }
             FocusAfter::PageRow(row) => Focus::Row(row),
-            FocusAfter::TabItem(item) => Focus::Field(FieldId::Item(item)),
+            FocusAfter::TabItem(item) => {
+                self.session.navigation.trail_mut().top_mut().choose_item(item.clone());
+                Focus::Field(FieldId::Item(item))
+            }
         };
         if self.page_targets().target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);

@@ -21,7 +21,7 @@ use llamatron_model::objects::generators::constants::generators::{
 use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_song_writing::band::{Intensity, PlayerRole};
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, CONTRAST};
@@ -77,13 +77,13 @@ fn made_from(choices: &WizardChoices) -> (Chart, Setlist) {
 }
 
 /// The keys/band style a member plays in a section, where the member plays one of its states there with a style.
-fn style_in(member: &BandMember, section: &Section) -> Option<AccompanimentStyle> {
+fn style_in(chart: &Chart, place: usize, section: &Section) -> Option<AccompanimentStyle> {
+    let member = &chart.band[place];
     let solo = section.part == SectionKind::Solo && member.style.role == PlayerRole::LeadFills;
     if section.part == SectionKind::Ending || solo {
         return None;
     }
-    let state = member.style.state_at(section.energy).unwrap_or(Intensity::Quiet);
-    member.style.part_in(state).style()
+    member.style.part_in(chart.level(place, section)?).style()
 }
 
 /// Holds that a member's clip in a scene plays through an Accompaniment in keys/band mode with a style, reading the
@@ -119,7 +119,7 @@ fn styles_held(subgenre: &'static Subgenre, seed: i64) -> usize {
     let scenes = scenes_playing(&chart, AccompanimentStyle::ALL);
     for played in &scenes {
         let member = &chart.band[played.member];
-        let style = style_in(member, &chart.sections[played.scene]);
+        let style = style_in(&chart, played.member, &chart.sections[played.scene]);
         let style = style.expect("the scene's state has a style");
         assert_plays_style(&set, played.scene, member, style);
     }
@@ -136,10 +136,10 @@ struct MemberScene {
 fn scenes_playing(chart: &Chart, styles: &[AccompanimentStyle]) -> Vec<MemberScene> {
     let mut found = Vec::new();
     for (scene, section) in chart.sections.iter().enumerate() {
-        for (member, player) in chart.band.iter().enumerate() {
-            let plays_one = style_in(player, section).is_some_and(|style| styles.contains(&style));
-            let as_written = chart.plays_riff(member, section);
-            if plays_one && chart.plays(member, section) && !as_written {
+        for member in 0..chart.band.len() {
+            let style = style_in(chart, member, section);
+            let plays_one = style.is_some_and(|style| styles.contains(&style));
+            if plays_one && !chart.plays_riff(member, section) {
                 found.push(MemberScene { scene, member });
             }
         }
@@ -239,8 +239,8 @@ fn assert_sounds_roots(grid: &ExportedSong, scene: usize, track: &str, bars: usi
 }
 
 /// Whether a member plays a section through an Accompaniment: a guitarist's strokes, or a keys/band style.
-fn accompanies(member: &BandMember, section: &Section) -> bool {
-    member.style.guitar.is_some() || style_in(member, section).is_some()
+fn accompanies(chart: &Chart, place: usize, section: &Section) -> bool {
+    chart.band[place].style.guitar.is_some() || style_in(chart, place, section).is_some()
 }
 
 /// Holds that every player who plays through an Accompaniment in a subgenre's song from a seed sounds each bar's
@@ -254,7 +254,7 @@ fn roots_held(subgenre: &'static Subgenre, seed: i64) -> usize {
             continue;
         }
         for (place, member) in chart.band.iter().enumerate() {
-            if chart.plays(place, section) && accompanies(member, section) {
+            if chart.plays(place, section) && accompanies(&chart, place, section) {
                 held += assert_sounds_roots(&grid, scene, member.style.track, section.bars());
             }
         }
@@ -319,7 +319,7 @@ fn beat_chords_held(subgenre: &'static Subgenre, seed: i64) -> usize {
 fn assert_strikes_the_beats(grid: &ExportedSong, played: &MemberScene, chart: &Chart) -> usize {
     let member = &chart.band[played.member];
     let section = &chart.sections[played.scene];
-    let Some(counts) = style_in(member, section).and_then(notes_on_the_beats) else {
+    let Some(counts) = style_in(chart, played.member, section).and_then(notes_on_the_beats) else {
         return 0;
     };
     let heard = heard_in(grid, played.scene, member.style.track);

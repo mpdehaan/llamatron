@@ -11,7 +11,7 @@
 use llamatron_document::history::GestureStart;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, DragPlace};
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
@@ -38,8 +38,8 @@ pub enum UiPressOrigin {
 
 impl UiPressOrigin {
     /// What a drag of what was pressed carries: a scene or a track by its header, a row of the sidebar's list whose
-    /// items a place names, a row of a page's list, which the session carries only on a clip's Patterns, or an effect
-    /// block by its FX field; none for anything else.
+    /// items a place names, a row of a page's list, which the session drags only on a clip's Patterns, an item of a
+    /// tab, which it drags only among a pending object's, or an effect block by its FX field; none for anything else.
     /// Whether a drag of what was pressed carries something.
     pub(crate) fn can_carry(&self) -> bool {
         self.carried().is_some()
@@ -50,6 +50,9 @@ impl UiPressOrigin {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
             &UiPressOrigin::Page(Focus::TrackHeader { track, .. }) => Some(Carried::Track(track)),
             UiPressOrigin::Page(Focus::Row(row)) => Some(Carried::Row(row.clone())),
+            UiPressOrigin::Page(Focus::Field(FieldId::Item(item))) => {
+                Some(Carried::TabItem(item.clone()))
+            }
             UiPressOrigin::Page(place) => {
                 let (owner, number) = place.effect_block_head_of()?;
                 Some(Carried::EffectBlock { owner: owner.clone(), number })

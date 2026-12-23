@@ -24,6 +24,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::PIANO_KEYS;
 use crate::genres::soul_funk::{PRE_CHORUS, TWO_CHORD_BRIDGE, TWO_CHORD_VAMP};
@@ -183,7 +184,7 @@ static PLAYERS: [MemberStyle; 5] = [
             voicing: [&guitar::TRIAD_RINGING; 4],
             strum: &guitar::SPREAD_6_LOOSE_0,
         }),
-        enters: [3, 4, 7, 10],
+        enters: [3, 4, 7, 9],
     },
     // The piano: the chord held and the pushes as written, then short beat chords on every beat at the fullest.
     MemberStyle {
@@ -213,7 +214,7 @@ static PLAYERS: [MemberStyle; 5] = [
         octave: HORNS_OCTAVE,
         part: [&horns::OUT, &horns::TRIAD_HELD, &horns::TRIAD_HALVES, &horns::HIGH_TRIAD_HELD],
         guitar: None,
-        enters: [6, 6, 7, 9],
+        enters: [6, 6, 7, 8],
     },
     MemberStyle {
         role: PlayerRole::BackingHarmony,
@@ -225,7 +226,7 @@ static PLAYERS: [MemberStyle; 5] = [
         octave: VOICES_OCTAVE,
         part: [&horns::OUT, &horns::TRIAD_HELD, &horns::TRIAD_HALVES, &horns::HIGH_TRIAD_HELD],
         guitar: None,
-        enters: [6, 6, 7, 9],
+        enters: [6, 6, 8, 9],
     },
     // The bass: the root as written, then the octave bass, the low root on the beat and the high root short
     // between (catalog 34), then the octaves on the offbeats as written.
@@ -244,7 +245,7 @@ static PLAYERS: [MemberStyle; 5] = [
             &bass::OCTAVES_ON_THE_OFFBEATS,
         ],
         guitar: None,
-        enters: [2, 4, 6, 8],
+        enters: [2, 4, 5, 8],
     },
 ];
 
@@ -287,6 +288,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAbab, 100.0)];
 
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::DrumsBassChords, 70.0), share(EntryOrder::BassDrumsChords, 30.0)];
+
 pub(crate) static DISCO_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: DISCO,
@@ -323,12 +328,14 @@ pub(crate) static DISCO_PRESETS: Subgenre = Subgenre {
         verse: 6,
         pre_chorus: 7,
         chorus: 8,
-        bridge: 3,
+        bridge: 6,
         solo: 7,
         ending: 7,
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

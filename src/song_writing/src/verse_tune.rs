@@ -100,7 +100,8 @@ pub(crate) fn written_verse_tune(
     let request = ChorusInputs::new(frame.chords, &writer, frame.structure);
     let mut notes = written_chorus(&request, generator);
     endings_under(&mut notes, frame.structure, ceiling);
-    let handing = HandOff { chorus, arrival: frame.arrival, ceiling };
+    let last_chord = frame.chords.last().map(|chord| chord.tones_in_key()).unwrap_or_default();
+    let handing = HandOff { chorus, arrival: frame.arrival, ceiling, last_chord };
     handing.applied(&mut notes);
     VerseTune { plan: VersePlan { structure: frame.structure }, notes }
 }
@@ -136,58 +137,61 @@ fn verse_rhythm(hook: &[TuneNote], chorus_notes: usize, busier_by: f64) -> Rhyth
         }
         rhythm = split_long(&rhythm);
     }
-    if rhythm.first().is_some_and(|(start, _)| *start == 0) {
-        rhythm[0] = (TICKS_IN_AN_EIGHTH, rhythm[0].1.saturating_sub(TICKS_IN_AN_EIGHTH).max(1));
+    after_the_downbeat(rhythm)
+}
+
+/// A rhythm whose first note, where it starts on the downbeat, starts an eighth later and ends where it ended; one no
+/// longer than that eighth is left out, the note after it then the first.
+fn after_the_downbeat(mut rhythm: Rhythm) -> Rhythm {
+    match rhythm.first().copied() {
+        Some((0, length)) if length > TICKS_IN_AN_EIGHTH => {
+            rhythm[0] = (TICKS_IN_AN_EIGHTH, length - TICKS_IN_AN_EIGHTH);
+        }
+        Some((0, _)) => {
+            rhythm.remove(0);
+        }
+        _ => {}
     }
     rhythm
 }
 
-/// How the verse hands off to its chorus: the chorus, how it is reached, and the verse's ceiling.
+/// How the verse hands off to its chorus: the chorus, how it is reached, the verse's ceiling, and the tones of its last
+/// chord.
 struct HandOff<'a> {
     chorus: &'a ChorusTune,
     arrival: ChorusLeadIn,
     ceiling: i64,
+    last_chord: Vec<i64>,
 }
 
 impl HandOff<'_> {
-    /// The verse's last line handing off: after the verse, its last note a step under the chorus's first strong note,
-    /// rising into it, or degree 5 beneath that note where the step would rise over the verse's ceiling; after a
-    /// pre-chorus, ending partly resolved.
+    /// The verse's last line handing off: after the verse, into the chorus's first strong note, or its first where none
+    /// is strong, as in a tune set into a riff's gaps; after a pre-chorus, ending partly resolved.
     fn applied(&self, notes: &mut [TuneNote]) {
         if self.arrival == ChorusLeadIn::AfterPreChorus {
             ended_half(notes, self.ceiling);
             return;
         }
-        let target = self
-            .chorus
-            .notes
-            .iter()
-            .find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS))
-            .map(|note| note.step);
-        if let (Some(target), Some(last)) = (target, notes.last_mut()) {
-            last.step = self.handing_step(target);
+        let sung = &self.chorus.notes;
+        let strong = sung.iter().find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS));
+        if let (Some(target), Some(last)) = (strong.or(sung.first()), notes.last_mut()) {
+            last.step = self.handing_step(target.step);
         }
     }
 
-    /// The step the verse hands off on: a step under the chorus's first strong note, else a step over it, else degree
-    /// 5 beneath it, the first under the ceiling and not the home note, since a verse never closes; where none lies
-    /// under the ceiling, as where the verse stands far under its chorus, the first that is not the home note, the
-    /// line rising to hand off.
+    /// The step the verse hands off on, a tone of the verse's last chord at or under the ceiling: a step under the
+    /// chorus's first strong note, else a step over it, else degree 5 beneath it, else the chord's nearest tone beneath
+    /// it; never the home note, since a verse never closes.
     fn handing_step(&self, target: i64) -> i64 {
-        let five_beneath = (target - DEGREES_IN_A_SCALE..target)
-            .rev()
-            .find(|step| degree_of(*step) == HAND_OFF_DEGREE);
-        let candidates: Vec<i64> = [Some(target - 1), Some(target + 1), five_beneath]
-            .into_iter()
-            .flatten()
-            .filter(|step| degree_of(*step) != HOME_DEGREE)
-            .collect();
-        candidates
-            .iter()
-            .find(|step| **step <= self.ceiling)
-            .or(candidates.first())
-            .copied()
-            .unwrap_or(self.ceiling)
+        let fits = |step: &i64| {
+            let degree = degree_of(*step);
+            *step <= self.ceiling && degree != HOME_DEGREE && self.last_chord.contains(&degree)
+        };
+        let from = target.min(self.ceiling + 1);
+        let mut beneath = (from - DEGREES_IN_A_SCALE..from).rev().filter(fits);
+        let five = beneath.clone().find(|step| degree_of(*step) == HAND_OFF_DEGREE);
+        let a_step_away = [target - 1, target + 1].into_iter().find(fits);
+        a_step_away.or(five).or(beneath.next()).unwrap_or(self.ceiling)
     }
 }
 
@@ -337,14 +341,24 @@ fn echoed(answer: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
     head.into_iter().chain(echo).collect()
 }
 
+/// A tune's first bars, their last note on the step the whole tune ends on.
+fn first_bars(notes: &[TuneNote], bars: usize) -> Vec<TuneNote> {
+    let is_in_them = |note: &&TuneNote| note.start < bars * TICKS_IN_A_BAR;
+    let mut lines: Vec<TuneNote> = notes.iter().filter(is_in_them).copied().collect();
+    if let (Some(last), Some(hand_off)) = (lines.last_mut(), notes.last()) {
+        last.step = hand_off.step;
+    }
+    lines
+}
+
 impl TunePlan for VersePlan {
-    /// Eight bars as written, sixteen as the eight twice, four as the verse's first two lines.
+    /// Eight bars as written, sixteen as the eight twice, four as the verse's first two lines, ending on the step the
+    /// verse ends on, which hands off to what follows it.
     fn over_bars(&self, notes: &[TuneNote], bars: usize) -> Option<Vec<TuneNote>> {
         let verse_bars = LINES * LINE_TICKS / TICKS_IN_A_BAR;
         let half = verse_bars / 2;
         if bars == half {
-            let is_in_it = |note: &&TuneNote| note.start < half * TICKS_IN_A_BAR;
-            return Some(notes.iter().filter(is_in_it).copied().collect());
+            return Some(first_bars(notes, half));
         }
         if !bars.is_multiple_of(verse_bars) {
             return None;

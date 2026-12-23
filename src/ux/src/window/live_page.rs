@@ -49,11 +49,11 @@ pub fn perform_on_live(
     done
 }
 
-/// Whether the cursor is on the name of one of the tab's items.
+/// Whether the cursor is among the tab's items: on the name of one, or on the row that adds one.
 fn is_on_item(details: &UiDetailsDescription) -> bool {
     let table = UiTargetTable::of(details.places());
     let place = details.cursor.and_then(|target| table.place(target));
-    matches!(place, Some(Focus::Field(FieldId::Item(_))))
+    matches!(place, Some(Focus::Field(FieldId::Item(_) | FieldId::NewItem)))
 }
 
 /// The item a person chose on the tab shown, where the tab lists it.
@@ -87,13 +87,18 @@ fn move_of(
         UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
             UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
-        UiPageInput::Click(place @ Focus::Field(name), UiClickCount::Single) => {
+        UiPageInput::Click(place @ Focus::Field(name), UiClickCount::Single)
+            if *name != FieldId::NewItem =>
+        {
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }
         UiPageInput::Click(Focus::Field(name), UiClickCount::Double) => {
             field_key(details, name, Key::Enter)
         }
-        UiPageInput::Click(place @ (Focus::Row(_) | Focus::NewItem), clicks) => {
+        UiPageInput::Click(
+            place @ (Focus::Row(_) | Focus::NewItem | Focus::Field(FieldId::NewItem)),
+            clicks,
+        ) => {
             match opened_from_list(details, place) {
                 // One click on the row that adds to the list adds, as a `+` of Arrange does; two open any other row.
                 UiPageMove::AddRow => UiPageMove::AddRow,
@@ -123,7 +128,11 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
     };
-    let input = match (key, &field.control) {
+    let input = match (key, changed_as(field)) {
+        // An item that no operation renames has nothing typed to give back: it goes from its list.
+        (Key::Backspace, UiFieldControl::Fixed) => {
+            return removed_from_list(details, &Focus::Field(name.clone()))
+        }
         (Key::Character('['), _) => UiFieldInput::Step(-1),
         (Key::Character(']'), _) => UiFieldInput::Step(1),
         (Key::Backspace, _) => UiFieldInput::Clear,
@@ -154,12 +163,21 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
     edit(name, input)
 }
 
+/// The control the keys change a field by: a list's item shows a gauge of its number and is changed by none, as an item
+/// with a fixed name.
+fn changed_as(field: &UiFieldDescription) -> &UiFieldControl {
+    match (field.id(), &field.control) {
+        (Some(FieldId::Item(_)), UiFieldControl::Gauge { .. }) => &UiFieldControl::Fixed,
+        (_, control) => control,
+    }
+}
+
 /// Whether a field takes one of the common editing keys: `[` and `]` step a gauge, a stepped value, a choice and a
 /// switch, and `Bksp` gives a setting or the typed name of a tab's item back; none on a locked field.
 pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
     let is_changed = match key {
         Key::Character('[' | ']') => matches!(
-            field.control,
+            changed_as(field),
             UiFieldControl::Gauge { .. }
                 | UiFieldControl::Stepped
                 | UiFieldControl::Choice { .. }
@@ -210,9 +228,10 @@ fn press(
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
-        (Key::Enter, Some(place @ (Focus::Row(_) | Focus::NewItem))) => {
-            opened_from_list(details, place)
-        }
+        (
+            Key::Enter,
+            Some(place @ (Focus::Row(_) | Focus::NewItem | Focus::Field(FieldId::NewItem))),
+        ) => opened_from_list(details, place),
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,

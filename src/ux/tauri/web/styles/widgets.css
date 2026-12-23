@@ -139,8 +139,8 @@
   flex: 1 1 auto;
 }
 
-/* A tab's list, column groups and table take the lines of the page's tallest tab together, so that what stands under
-   them keeps its place. */
+/* A tab's list, column groups and table take together the lines of the longest of the tabs with the same buttons, so
+   that the buttons under them are in one place. */
 .tab-body {
   min-height: calc(var(--tab-rows) * var(--glass-line));
 }
@@ -155,7 +155,7 @@
   min-height: 0;
 }
 
-/* A tab box that holds a tab's body alone takes the lines of the page's tallest tab where the glass has the room, and
+/* A tab box with a tab's body alone in it takes the lines of the longest of those tabs where the glass has the room, and
    where it has less, gives up the blank lines first, down to the tab's own: so that its scroll mark shows only for a
    row past its room, never for blank lines alone. */
 .tab-box.scroll-area:has(> .tab-body:only-child) {
@@ -525,7 +525,8 @@
   top: 0;
 }
 
-/* A row too narrow for the column it shows, as in the smallest window: smaller gaps, and values as wide as the room. */
+/* A row too narrow for the column it shows, as in the smallest window: smaller gaps, and values as wide as the room, a
+   longer text on as many lines as it needs. */
 [data-set-closer] {
   --label-value-gap: 1ch;
 }
@@ -572,6 +573,7 @@
 .column-heading {
   grid-column: 2 / -1;
   text-transform: uppercase;
+  white-space: pre;
 }
 
 /* A blank line at a column's top, so that its heading stands beside a lower heading in the column before it. */
@@ -635,6 +637,16 @@
   text-overflow: ellipsis;
 }
 
+/* In a row set closer, a value may take several lines; the cursor's mark, the label and the marks are on its first. */
+[data-set-closer] .field {
+  grid-template-rows: var(--glass-line) auto;
+}
+
+[data-set-closer] .field > .value:not(.pair) {
+  grid-area: 1 / 3 / -1 / auto;
+  white-space: pre-wrap;
+}
+
 /* In a row set closer, the second value of a line of two is on a line of its own under the first, which stays there where
    the second place is empty, and the source under both; the label is beside the first. */
 [data-set-closer] .value.pair {
@@ -644,10 +656,6 @@
 
 [data-set-closer] .pair > :nth-child(-n + 2) {
   grid-column: 1 / -1;
-}
-
-[data-set-closer] .field:has(.pair) {
-  grid-template-rows: var(--glass-line) auto;
 }
 
 [data-set-closer] .field > .pair {
@@ -783,6 +791,11 @@
 .table {
   width: max-content;
   margin-bottom: var(--glass-line);
+}
+
+/* A list among a group's columns ends with them: the blank line under it is the group's. */
+.columns > .table {
+  margin-bottom: 0;
 }
 
 /* A table whose rows show pictures, as the sidebar's Patterns their kinds, is as wide as its room, the pictures in one
@@ -931,8 +944,10 @@
   text-transform: uppercase;
 }
 
+/* The box's lines take their room from the blank lines round its rows, so that it is as tall as its lines of text. */
 .table > .scroll-box {
-  padding-top: var(--glass-line);
+  margin-bottom: calc(var(--hairline) * -1);
+  padding-top: calc(var(--glass-line) - var(--hairline));
 }
 
 .scroll-area {

@@ -5,6 +5,8 @@
 //! the forms its songs take; a person may change, add, copy, move and remove sections.
 
 use crate::chart::SectionKind;
+use crate::chorus_tune::CHORUS_TUNE_BARS;
+use crate::pre_chorus_tune::PRE_CHORUS_BARS;
 
 /// The fewest and the most bars a person may give a section.
 pub(crate) const FEWEST_BARS: usize = 1;
@@ -28,12 +30,6 @@ pub const fn section(part: SectionKind, bars: usize) -> FormSection {
 /// The verses a song of one section has at the least: the A A B A of a verse with a refrain.
 const REFRAIN_FORM_VERSES: usize = 3;
 
-/// A form made a verse with a refrain (WIZ-59.52): its choruses and pre-choruses left out, since the verse carries the
-/// refrain; at least three verses, the first said again after itself where there are fewer; and a bridge before the
-/// last verse where it has none, as long as that verse.
-/// The bars of a pre-chorus a form is given: half an eight-bar verse, the research's standard.
-const PRE_CHORUS_BARS: usize = 4;
-
 /// A form with a pre-chorus of four bars before each chorus that follows a verse.
 pub(crate) fn with_pre_choruses(form: &[FormSection]) -> Vec<FormSection> {
     let mut given = Vec::new();
@@ -48,22 +44,46 @@ pub(crate) fn with_pre_choruses(form: &[FormSection]) -> Vec<FormSection> {
     given
 }
 
+/// A form made a verse with a refrain (WIZ-59.52), since the verse contains the refrain: the chorus after each verse left
+/// out with its pre-chorus, and every other chorus made a verse, so that the song comes back to its refrain wherever the
+/// form came back to its chorus and ends on it; each verse whole statements of the refrain; at least three verses, the first said again after itself where there are
+/// fewer; and a bridge before the last verse where it has none, as long as that verse.
 pub fn refrain_form(form: &[FormSection]) -> Vec<FormSection> {
-    let mut kept: Vec<FormSection> = form
-        .iter()
-        .copied()
-        .filter(|each| each.part != SectionKind::Chorus && each.part != SectionKind::PreChorus)
-        .collect();
-    let Some(first_verse) = kept.iter().position(|each| each.part == SectionKind::Verse) else {
-        return kept;
+    let mut refrains = with_verses_for_choruses(form);
+    let Some(first_verse) = refrains.iter().position(|each| each.part == SectionKind::Verse) else {
+        return refrains;
     };
-    while verse_count(&kept) < REFRAIN_FORM_VERSES {
-        kept.insert(first_verse + 1, kept[first_verse]);
+    while verse_count(&refrains) < REFRAIN_FORM_VERSES {
+        refrains.insert(first_verse + 1, refrains[first_verse]);
     }
-    if !kept.iter().any(|each| each.part == SectionKind::Bridge) {
-        add_bridge(&mut kept);
+    if !refrains.iter().any(|each| each.part == SectionKind::Bridge) {
+        add_bridge(&mut refrains);
     }
-    kept
+    refrains
+}
+
+/// A form without its pre-choruses and the chorus after each verse, each other chorus a verse, as long as the form's
+/// first where it has one.
+fn with_verses_for_choruses(form: &[FormSection]) -> Vec<FormSection> {
+    let first_verse = form.iter().find(|each| each.part == SectionKind::Verse);
+    let mut refrains = Vec::new();
+    let mut follows_verse = false;
+    for each in form.iter().filter(|each| each.part != SectionKind::PreChorus) {
+        match each.part {
+            SectionKind::Verse => refrains.push(refrain_verse(each.bars)),
+            SectionKind::Chorus if follows_verse => {}
+            SectionKind::Chorus => refrains.push(refrain_verse(first_verse.unwrap_or(each).bars)),
+            _ => refrains.push(*each),
+        }
+        follows_verse = each.part == SectionKind::Verse;
+    }
+    refrains
+}
+
+/// A verse of as many whole statements of the refrain as a length has room for, at least one.
+fn refrain_verse(bars: usize) -> FormSection {
+    let statements = (bars / CHORUS_TUNE_BARS).max(1);
+    section(SectionKind::Verse, statements * CHORUS_TUNE_BARS)
 }
 
 fn verse_count(form: &[FormSection]) -> usize {

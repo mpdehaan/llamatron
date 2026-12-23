@@ -16,7 +16,7 @@ use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
 use crate::traits::kick;
 use crate::traits::lists::RHYTHMS;
 use crate::traits::rhythm::{ByLevel, Rhythm, RhythmContent};
-use crate::writing::drummer::tracks_needed;
+use crate::writing::drummer::tracks_struck;
 
 /// The level above the highest, at which a state is entered by no section.
 const NEVER: i64 = MOST_ENERGY + 1;
@@ -82,11 +82,11 @@ fn rested_kit(drums: &mut DrumStyle, state: usize) {
 /// The rhythms a part of the kit could play in a state: at rest, and each other of its row that strikes what the
 /// drummer strikes anyway, so that a song with it has the same tracks.
 fn other_rhythms(drums: &DrumStyle, state: usize, of: Part) -> Vec<&'static Rhythm> {
-    let tracks = tracks_needed(drums);
+    let tracks = tracks_struck(drums);
     let has_the_same_tracks = |rhythm: &&'static Rhythm| {
         let mut other = drums.clone();
         of(&mut other)[state] = rhythm;
-        tracks_needed(&other) == tracks
+        tracks_struck(&other) == tracks
     };
     let beside = rhythms_beside(of(&mut drums.clone())[state]);
     let rest = beside.iter().copied().find(|rhythm| rhythm.is_rest()).unwrap_or(&REST);

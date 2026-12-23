@@ -58,7 +58,10 @@ groove, tracks, draws and scenes.
   choose on its tabs, starting with a genre. While you choose, `Ctrl+Z` puts
   your last choice back and shows it, and `Ctrl+Y` makes it again. If you
   try another genre, which starts the choices again, one `Ctrl+Z` brings them
-  all back. Apply, on its last tab, adds the song to the set, and `Ctrl+Z`
+  all back. Its Form tab lists the song's sections: `Ctrl+N` adds one,
+  `Ctrl+C` copies the one under the cursor, `M` and the arrows move it, `Bksp`
+  deletes it, and `L` plays it over and over, as the song would. Apply, on
+  its last tab, adds the song to the set, and `Ctrl+Z`
   then takes the whole song out again. Once you have chosen something, anything that would
   close the wizard before that, such as `ESC`, another song or quitting,
   asks first.
@@ -123,10 +126,10 @@ give its command, as its key does.
   own buttons.
 - `ENTER` opens what the cursor is on, or edits its field. On a field of
   choices it opens the picker of choices.
-- In a list of choices, type part of a name to narrow the list to the choices
-  that hold it. `Bksp` takes the last letter away. The list of songs and the
-  list of General MIDI sounds are not searched, their letters being keys of
-  their own.
+- In a list of 10 choices or more, type part of a name to narrow the list to
+  the choices that contain it. `Bksp` takes the last letter away. The list of songs
+  and the list of General MIDI sounds are not searched, their letters being keys
+  of their own.
 - `[` and `]` step a value down and up.
 - `Space` turns a toggle on or off. On Arrange and a scene's page it plays
   the song or stops it.

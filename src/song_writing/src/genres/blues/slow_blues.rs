@@ -20,6 +20,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::genres::blues::{
     APPROACH, BRIDGE, PRE_CHORUS, SLOW_CHANGE, SLOW_FORMS, SONG_TYPES, SUNG_LINES, TWELVE_BAR,
 };
@@ -86,7 +87,7 @@ const DRUMS: DrumStyle = DrumStyle {
         &cymbals::RIDE_IN_TRIPLETS_LOUD,
     ],
     percussion: [&percussion::NO_PERCUSSION; 4],
-    enters: [1, 3, 5, 8],
+    enters: [1, 2, 5, 8],
     gives_way: GivingWay::None,
     feel: &drum_feel::LAID_BACK,
     fills: &fills::DOWN_THE_KIT,
@@ -110,7 +111,7 @@ static PLAYERS: [MemberStyle; 3] = [
             &keyboard::HIGH_TRIAD_EIGHTHS,
         ],
         guitar: None,
-        enters: [1, 3, 5, 8],
+        enters: [1, 3, 4, 8],
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -145,7 +146,7 @@ static PLAYERS: [MemberStyle; 3] = [
             &bass::WALKING_TO_EACH_CHORD,
         ],
         guitar: None,
-        enters: [1, 3, 5, 8],
+        enters: [1, 3, 5, 7],
     },
 ];
 
@@ -171,6 +172,10 @@ static TRAITS: [&Trait; 19] = [
     &chords::NINTH_CHORDS,
     &feel::TWELVE_EIGHT,
 ];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::BassDrumsChords, 60.0), share(EntryOrder::ChordsBassDrums, 40.0)];
 
 pub(crate) static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
@@ -209,6 +214,8 @@ pub(crate) static SLOW_BLUES_PRESETS: Subgenre = Subgenre {
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

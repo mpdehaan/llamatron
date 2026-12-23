@@ -24,12 +24,12 @@ use llamatron_model::fields::shown_rows::{gauge_texts, shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::page_tab::{
-    PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn,
-    PageTableRow, TabHead, TabItem, TabItemId, TabItems,
+    ItemDetail, ItemDetailHeadings, PageBlock, PageColumn, PageField, PageList, PageRow, PageTab,
+    PageTable, PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems,
 };
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::labels;
-use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
+use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
 
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
@@ -39,7 +39,8 @@ use crate::description::details::{
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{
-    toggle_cells, GAUGE_SEGMENTS, MARKS_CELLS, PAIR_MARK_CELLS, PAIR_SECOND_CELLS, VALUE_GAP_CELLS,
+    toggle_cells, CELL_GAP_CELLS, GAUGE_SEGMENTS, LABEL_VALUE_GAP_CELLS, MARKS_CELLS,
+    PAIR_MARK_CELLS, PAIR_SECOND_CELLS, VALUE_GAP_CELLS,
 };
 use crate::looks::remarks::tab_remarks;
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -107,16 +108,18 @@ pub struct UiSourcedPage {
     pub chosen_items: Vec<TabItemId>,
 }
 
-/// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box as tall as its tallest tab's lines, so that it keeps its size from tab
-/// to tab; None for a page of no tabs.
+/// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box
+/// as tall as the longest of the tabs with the same buttons under them, so that those buttons are in one place from
+/// tab to tab; None for a page of no tabs.
 pub fn describe_sourced_page(
     page: &UiSourcedPage,
     name: Option<TabName>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
     let chosen = page.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0);
-    let tallest = page.tabs.iter().map(|tab| tab_lines(tab, document)).max().unwrap_or(0);
     let shown = page.tabs.get(chosen)?;
+    let with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
+    let longest = with_its_buttons.map(|tab| tab_lines(tab, document)).max().unwrap_or(0);
     let mut numbers = UiDetailsNumbers::default();
     let tabs = tab_labels(page, chosen, &mut numbers);
     let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
@@ -130,7 +133,7 @@ pub fn describe_sourced_page(
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut described = UiDetailsDescription {
         tabs: UiTabRow::new(tabs),
-        tab_box: UiTabBoxMeasure { rows: tallest },
+        tab_box: UiTabBoxMeasure { rows: longest },
         groups,
         cursor,
         table,
@@ -204,8 +207,7 @@ impl UiSourcedPage {
         let names = tab.items.as_ref().map(|items| items_column(items, item, numbers));
         for placed in placed_groups(tab, item) {
             let described = |column: UiPlacedColumn| column.described(document, numbers);
-            let mut columns: Vec<_> = placed.into_iter().filter_map(described).collect();
-            leave_room_for_long_lines(&mut columns);
+            let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
             if !columns.is_empty() {
                 groups.push(UiColumnGroupDescription::new(columns));
             }
@@ -219,43 +221,72 @@ impl UiSourcedPage {
     }
 }
 
-/// Leave blank in the columns after each column the lines that run on over them from under its fields.
-fn leave_room_for_long_lines(columns: &mut [UiColumnDescription]) {
-    for at in 0..columns.len() {
-        let (before, after) = columns.split_at_mut(at + 1);
-        let long = before.last().map(UiColumnDescription::lines_running_on).unwrap_or_default();
-        for column in after {
-            column.leave_blank(&long);
-        }
-    }
-}
-
-/// The column of a tab's items by their names, under its heading, the one shown marked; a name that an operation
-/// renames is typed in its field.
+/// The column of a tab's items by their names, under its heading, each with what the list shows beside it, the one shown
+/// marked, and the row that adds one last where a person adds to the list; a name that an operation renames is typed in
+/// its field.
 fn items_column(
     items: &TabItems,
     shown: Option<&TabItem>,
     numbers: &mut UiDetailsNumbers,
 ) -> UiColumnDescription {
+    let details = items.items.iter().filter_map(|item| item.detail.as_ref());
+    let detail_cells = details.map(|detail| cells(&detail.text)).max();
     let mut field = |item: &TabItem| {
         let is_shown = shown.is_some_and(|shown| shown.id == item.id);
         let mark = if is_shown { PICKED_MARK.trim_end() } else { "" };
-        let control = match item.target {
-            Some(_) => UiFieldControl::Typed,
-            None => UiFieldControl::Fixed,
+        let control = match (&item.detail, &item.target) {
+            (Some(detail), _) => UiFieldControl::Gauge {
+                lit: lit_segments(Growth::Even, detail.number, detail.range),
+                widest_cells: detail_cells.unwrap_or(0),
+            },
+            (None, Some(_)) => UiFieldControl::Typed,
+            (None, None) => UiFieldControl::Fixed,
         };
         let subject = UiFieldSubject {
             target: item.target.clone(),
             ..UiFieldSubject::of(FieldId::Item(item.id.clone()))
         };
         UiFieldDescription::edited(numbers.target(), item.name.clone(), control, subject)
-            .with_value(mark.to_string())
+            .with_value(beside_name(item.detail.as_ref(), detail_cells, mark))
     };
-    let fields = items.items.iter().map(&mut field).collect();
-    UiColumnDescription {
-        frame: UiColumnFrame::Items,
-        ..column_of(items.heading.as_deref(), fields)
+    let mut fields: Vec<_> = items.items.iter().map(&mut field).collect();
+    if items.is_added_to {
+        let label = MSG_WINDOW_ADD_ROW.to_string();
+        fields.push(UiFieldDescription::fixed(
+            numbers.target(),
+            FieldId::NewItem,
+            label,
+            String::new(),
+        ));
     }
+    let column = column_of(items.heading.as_deref(), fields);
+    let values_at = (column.measure.label_cells + LABEL_VALUE_GAP_CELLS + CELL_GAP_CELLS) as usize;
+    let text_at = (GAUGE_SEGMENTS + VALUE_GAP_CELLS) as usize;
+    let heading = column.heading.map(|heading| match &items.detail_headings {
+        Some(ItemDetailHeadings { gauge, text }) => {
+            format!("{heading:<values_at$}{gauge:<text_at$}{text}")
+        }
+        None => heading,
+    });
+    // A list of names alone leaves room for the item's column beside it in every window; one with details may not.
+    let frame = match items.detail_headings {
+        Some(_) => UiColumnFrame::Unboxed,
+        None => UiColumnFrame::Items,
+    };
+    UiColumnDescription { frame, heading, ..column }
+}
+
+/// The text a list shows after an item's name and its gauge: its detail's text and the mark of the item shown, the
+/// marks in a line, a blank between them and the widest detail; an item with no detail in a list that has some leaves
+/// the room of its gauge and its text blank.
+fn beside_name(detail: Option<&ItemDetail>, detail_cells: Option<u32>, mark: &str) -> String {
+    let Some(detail_cells) = detail_cells else { return mark.to_string() };
+    let (gauge_room, text) = match detail {
+        Some(detail) => (0, detail.text.as_str()),
+        None => (GAUGE_SEGMENTS + VALUE_GAP_CELLS, ""),
+    };
+    let text_room = (gauge_room + detail_cells) as usize;
+    format!("{text:<text_room$} {mark}")
 }
 
 /// The fields of a line that show, each under the label the line gives it, else its own.
@@ -303,8 +334,12 @@ fn header_measure<'a>(fields: impl Iterator<Item = &'a UiFieldDescription>) -> U
 
 /// The cells a field's value takes as it shows now, with where a value from above comes from.
 fn shown_value_cells(field: &UiFieldDescription) -> u32 {
-    let source = field.source_text.as_deref().map_or(0, |source| VALUE_GAP_CELLS + cells(source));
-    cells(&field.value_text) + source
+    cells(&field.value_text) + source_cells(field)
+}
+
+/// The cells of where a field's value comes from and the gap before it; none where it is the field's own.
+fn source_cells(field: &UiFieldDescription) -> u32 {
+    field.source_text.as_deref().map_or(0, |source| VALUE_GAP_CELLS + cells(source))
 }
 
 /// The rows of a line of fields, in order.
@@ -355,10 +390,10 @@ fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> 
     shown.iter().sum::<u32>() + gaps + u32::try_from(table).unwrap_or(u32::MAX)
 }
 
-/// The lines a tab's list of items takes: its heading's and one an item.
+/// The lines a tab's list of items takes: its heading's, one an item and the one that adds another.
 fn item_lines(items: &TabItems) -> u32 {
     let names = u32::try_from(items.items.len()).unwrap_or(u32::MAX);
-    names + u32::from(items.heading.is_some())
+    names + u32::from(items.heading.is_some()) + u32::from(items.is_added_to)
 }
 
 /// How many lines rows take for their objects as they are, as `row_fields` describes them, the line under a field and
@@ -599,7 +634,6 @@ pub(crate) fn field_of(
         source_text: source.and_then(InheritedFrom::source_text),
         is_locked: row.locked.is_some(),
         remark: row.remark.clone(),
-        blank_lines_above: 0,
         heading_above: None,
         second: None,
         subject: None,
@@ -626,13 +660,20 @@ fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
     }
 }
 
-/// A gauge's segments, each lit or not: those between where it fills from and its number, the one that plays, else
-/// what it shows while left out, as far along as its growth puts it.
-/// It fills from zero where its range runs either side of zero, else from its lowest; a number off that place lights
-/// one segment at least (the user, 2026-12-14); with the cells of the widest text it can show.
+/// A row's gauge: the segments its number lights, the one that plays, else what it shows while left out, with the cells
+/// of the widest text it can show.
 fn gauge_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
     let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
-    let (number, (lowest, highest)) = row.choice_place().unwrap_or_else(|| gauge_number(row));
+    let (number, range) = row.choice_place().unwrap_or_else(|| gauge_number(row));
+    let texts = gauge_texts(row, document.setlist());
+    let widest_cells = texts.iter().map(|text| cells(text)).max().unwrap_or(0);
+    UiFieldControl::Gauge { lit: lit_segments(growth, number, range), widest_cells }
+}
+
+/// A gauge's segments, each lit or not: those between where it fills from and its number, as far along as its growth
+/// puts it. It fills from zero where its range runs either side of zero, else from its lowest; a number off that place
+/// lights one segment at least.
+fn lit_segments(growth: Growth, number: i64, (lowest, highest): (i64, i64)) -> Vec<bool> {
     let origin = if lowest < 0 && highest > 0 { 0 } else { lowest };
     let share = |at: i64| growth.share(at, (lowest, highest));
     let (from, to) = (share(origin.min(number)), share(origin.max(number)));
@@ -641,9 +682,7 @@ fn gauge_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
         let segments = f64::from(GAUGE_SEGMENTS);
         from < to && from < end / segments && to > start / segments
     });
-    let texts = gauge_texts(row, document.setlist());
-    let widest_cells = texts.iter().map(|text| cells(text)).max().unwrap_or(0);
-    UiFieldControl::Gauge { lit: lit.collect(), widest_cells }
+    lit.collect()
 }
 
 /// A gauge's number and its range: the number that plays, else what it shows while left out, else its lowest.
@@ -655,8 +694,8 @@ fn gauge_number(row: &ResolvedRow) -> (i64, (i64, i64)) {
 }
 
 /// The cells a field's value takes at its widest, of a line of one field: its value with its source, or any of its
-/// picker's choices; an area of text its own columns, whatever its lines hold; a switch its square; a gauge its widest
-/// text and its segments.
+/// picker's choices; an area of text its own columns, whatever its lines contain; a switch its square with its source; a
+/// gauge its widest text and its segments.
 fn widest_value(field: &UiFieldDescription) -> u32 {
     let shown = shown_value_cells(field);
     match &field.control {
@@ -665,7 +704,7 @@ fn widest_value(field: &UiFieldDescription) -> u32 {
             shown.max(widest.unwrap_or(0))
         }
         UiFieldControl::TextArea(area) => area.columns,
-        UiFieldControl::Toggle { .. } => shown.max(toggle_cells()),
+        UiFieldControl::Toggle { .. } => shown.max(toggle_cells() + source_cells(field)),
         UiFieldControl::Gauge { widest_cells, .. } => {
             shown.max(*widest_cells) + GAUGE_SEGMENTS + VALUE_GAP_CELLS
         }

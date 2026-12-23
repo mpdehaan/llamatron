@@ -163,6 +163,12 @@ impl UiPageWalk {
         true
     }
 
+    /// Put the cursor on a place of the page shown, pressing nothing; false where the page does not show it.
+    pub(super) fn stand_on(&mut self, place: &Focus) -> bool {
+        self.window.session.navigation.trail_mut().top_mut().cursor = Some(place.clone());
+        self.target(place).is_some()
+    }
+
     /// The target a place of the page shown stands at.
     pub(super) fn target(&self, place: &Focus) -> Option<UiTargetId> {
         UiTargetTable::of(self.window.describe_page().places()).target(place)
@@ -227,9 +233,9 @@ impl UiPageWalk {
         let scope = self.window.session.document.scope();
         let now = self.filled_in();
         let differing =
-            filled_in.zip(now).and_then(|(before, now)| now.changed_field(&before, scope));
-        if let Some(field) = differing {
-            self.problem(&format!("undo after {what} does not give {} back", field.label));
+            filled_in.zip(now).and_then(|(before, now)| now.first_change(&before, scope));
+        if let Some(changed) = differing {
+            self.problem(&format!("undo after {what} does not give {} back", changed.words()));
         }
     }
 
@@ -578,11 +584,13 @@ fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
     let places = places.into_iter().filter(is_walked);
     for place in places {
         let change = walk.begin(format!("ENTER on {place:?}"));
-        walk.window.session.navigation.trail_mut().top_mut().cursor = Some(place.clone());
+        walk.stand_on(&place);
         walk.press(Key::Enter);
         let on_enter = seen(walk, &change);
         walk.return_to(visit);
         walk.take_back(change);
+        // An undo shows what it changed, an item of the tab other than the one the places were read beside.
+        walk.return_to(visit);
         let change = walk.begin(format!("a double click on {place:?}"));
         let on_double = match walk.target(&place) {
             Some(target) => {
@@ -593,6 +601,7 @@ fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
         };
         walk.return_to(visit);
         walk.take_back(change);
+        walk.return_to(visit);
         if on_enter != on_double {
             walk.problem(&format!(
                 "a double click on {place:?} shows {on_double}, ENTER {on_enter}"

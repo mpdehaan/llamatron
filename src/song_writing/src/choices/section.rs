@@ -1,16 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A section of a person's own form: its kind and bars, and what a person chose of its Energy, its drums, its
-//! transition, its fade and, for a verse that returns, its variations; with whether each player plays in it, and the
-//! variations the wizard drew for it when the form became a person's.
+//! A section of a person's own form: its kind and bars, and what a person chose of its Energy and its direction, its
+//! drums, its transition, its fade and, for a verse that returns, its variations; with the switches of the players in it,
+//! and the variations the wizard drew for it when the form became a person's.
 
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
@@ -19,10 +17,11 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::chart::{Chart, Fade, Section, SectionKind};
+use crate::choices::section_player::{SectionPlayer, SectionPlayers};
 use crate::choices::{word_or_nothing, WizardChoicesContext, GAUGED};
 use crate::constants::tabs::FORM_TAB;
 use crate::constants::wizard::ChoiceWord;
-use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
+use crate::energy::{EnergyDirection, LEAST_ENERGY, MOST_ENERGY};
 use crate::form::{FormSection, FEWEST_BARS, MOST_BARS};
 use crate::returns::{SecondVariation, VerseVariation, PICKED_VARIATIONS};
 use crate::writing::fills::SectionTransition;
@@ -48,6 +47,12 @@ pub(crate) static ENERGY: Setting<WholeKind> = Setting::optional(
     WholeKind::between(LEAST_ENERGY, MOST_ENERGY),
 )
 .drawn(GAUGED);
+/// Whether the band's loudness rises or falls through the section; the usual way of its kind where it is left out.
+pub(crate) static DIRECTION: Setting<ChoiceKind<EnergyDirection>> = Setting::optional(
+    ChoiceWord::DIRECTION,
+    labels::MSG_WIZARD_DIRECTION_LABEL,
+    ChoiceKind::as_written(),
+);
 /// How the drums shape the section; the subgenre's for its kind where it is left out.
 pub(crate) static DRUMS: Setting<ChoiceKind<DrumShape>> = Setting::optional(
     ChoiceWord::DRUMS,
@@ -77,18 +82,11 @@ pub(crate) static SECOND_VARIATION: Setting<ChoiceKind<SecondVariation>> = Setti
     ChoiceKind::as_written(),
 );
 
-/// For each player of the band, in the band's order, a person's choice of whether the player plays in the section;
-/// blank where the Energy says.
-pub static PLAYERS: Setting<OptionalListKind<FlagKind>> = Setting::optional(
-    ChoiceWord::PLAYERS,
-    labels::MSG_WIZARD_PLAYERS_LABEL,
-    OptionalListKind::of(FlagKind),
-);
-
 /// A section of a person's own form.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChosenSection {
     settings: Settings,
+    players: SectionPlayers,
     /// The variations the wizard drew for the section as a returning verse when the form became a person's, kept so
     /// that the song does not change under an edit elsewhere; empty where the wizard draws them.
     drawn_variations: Vec<VerseVariation>,
@@ -106,15 +104,18 @@ impl HasSettings for ChosenSection {
 
 impl<'a> HasLayout<WizardChoicesContext<'a>> for ChosenSection {
     fn of(settings: Settings) -> ChosenSection {
-        ChosenSection { settings, drawn_variations: Vec::new() }
+        ChosenSection { settings, players: SectionPlayers::default(), drawn_variations: Vec::new() }
     }
 
-    /// A section's choices, as its panel on the Form tab shows them; its Players after them, drawn by the panel.
+    /// A section's choices, as its panel on the Form tab shows them.
     fn layout() -> ObjectLayout<ChosenSection, WizardChoicesContext<'a>> {
-        let mut entries = vec![
+        let entries = vec![
             ObjectSetting::of(&KIND),
             ObjectSetting::of(&BARS),
             ObjectSetting::of(&ENERGY).inherited_from(InheritedFrom::EnergyCurve, curve_energy),
+            ObjectSetting::of(&DIRECTION).inherited_from(InheritedFrom::Subgenre, |own, _| {
+                word_or_nothing(Some(EnergyDirection::of_part(own.get(&KIND))))
+            }),
             ObjectSetting::of(&TRANSITION)
                 .when_in(is_joined)
                 .inherited_from(InheritedFrom::Energy, joined_transition),
@@ -128,15 +129,13 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for ChosenSection {
                 .when_in(returns_varied)
                 .inherited_from(InheritedFrom::Subgenre, drawn_second_variation),
         ];
-        let shown = entries.iter().map(ObjectSetting::id).collect();
-        entries.push(ObjectSetting::of(&PLAYERS));
-        ObjectLayout::filed(entries).tab(FORM_TAB, vec![(None, shown)])
+        ObjectLayout::column(FORM_TAB, entries)
     }
 }
 
 /// The Energy the energy curve gives the section.
 fn curve_energy(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
-    at.section().map_or(PlainValue::Nothing, |section| PlainValue::Whole(section.energy))
+    at.section().map_or(PlainValue::Nothing, |section| PlainValue::Whole(section.curve_energy))
 }
 
 /// Whether a section comes before the section, so that the band crosses into it.
@@ -225,11 +224,31 @@ impl ChosenSection {
         let mut own =
             ChosenSection::of_form(FormSection { part: section.part, bars: section.bars() });
         own.drawn_variations = chart.verse_returns.drawn_of(section).to_vec();
-        own.put(&PLAYERS, Some(section.plays.clone()));
+        own.players = SectionPlayers::new(&section.plays);
         own.put(&DRUMS, section.drums);
         own.put(&TRANSITION, section.transition);
         own.put(&FADE, Some(section.fade));
         own
+    }
+
+    /// Whether a person switched each player on or off in the section, the drummer after the band.
+    pub(crate) fn plays(&self) -> Vec<Option<bool>> {
+        self.players.plays()
+    }
+
+    /// The switch of the player at a place, the drummer's after the band's.
+    pub fn player(&self, place: usize) -> SectionPlayer {
+        self.players.at(place)
+    }
+
+    /// The switch of the player at a place, to change.
+    pub fn player_mut(&mut self, place: usize) -> &mut SectionPlayer {
+        self.players.at_mut(place)
+    }
+
+    /// How the band's loudness moves through the section: as a person chose, else the usual way of its kind.
+    pub(crate) fn direction(&self) -> EnergyDirection {
+        self.own(&DIRECTION).unwrap_or(EnergyDirection::of_part(self.get(&KIND)))
     }
 
     /// The section's kind and bars.

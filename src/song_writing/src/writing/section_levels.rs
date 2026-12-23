@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A player's levels from section to section, as its Musician's Sections table says them: it sits out the kinds of
-//! section the chart leaves it out of, and plays softer in those where the chart has it quiet throughout.
+//! section the chart leaves it out of, and plays softer in those where the chart has it quiet throughout beside a
+//! player that is not.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
@@ -11,38 +12,52 @@ use llamatron_model::objects::choices::musician::SectionForm;
 use llamatron_model::objects::generators::musician::{section, set_section, PLAYED, PLAYS};
 use llamatron_model::objects::generators::GeneratorSettings;
 
-use crate::band::Intensity;
-use crate::chart::SectionKind;
+use crate::band::{Intensity, RhythmPlayer};
+use crate::chart::{Chart, Section, SectionKind};
 
-/// The state a player plays a section of a kind in; None where it sits the section out.
-pub(super) type SectionLevel = (SectionKind, Option<Intensity>);
-
-/// Fills a Musician's Sections table from the levels its player has in the song's sections. A kind whose sections
+/// Fills a Musician's Sections table from the levels its player has in a song's sections. A kind whose sections
 /// differ plays whole, since the table has one row for a kind.
 pub(super) fn fill_sections_table(
     musician: &mut GeneratorSettings,
-    levels: &[SectionLevel],
+    chart: &Chart,
+    player: RhythmPlayer,
 ) -> Result<(), ValueError> {
     for kind in SectionKind::ALL {
-        let of_kind = levels.iter().filter(|(each, _)| each == kind);
-        let of_kind: Vec<Option<Intensity>> = of_kind.map(|(_, level)| *level).collect();
-        if of_kind.is_empty() {
+        let levels = levels_in(chart, player, *kind);
+        if levels.is_empty() {
             continue;
         }
         let word = kind.scene_section().word();
         let mut row = section(musician, word);
-        row.set(&PLAYS, Some(of_kind.iter().any(Option::is_some)))?;
-        row.set(&PLAYED, Some(form_of(&of_kind)))?;
+        row.set(&PLAYS, Some(levels.iter().any(Option::is_some)))?;
+        row.set(&PLAYED, Some(form_in(chart, player, *kind)))?;
         set_section(musician, word, &row)?;
     }
     Ok(())
 }
 
-/// How a player plays a kind of section, from its levels in the sections of the kind.
-fn form_of(levels: &[Option<Intensity>]) -> SectionForm {
-    let mut played = levels.iter().flatten().peekable();
-    let is_quiet = played.peek().is_some() && played.all(|level| *level == Intensity::Quiet);
-    match is_quiet {
+/// The states the Energy of a song's sections of a kind gives a player, in order, whatever lower state it comes in at,
+/// which its part says already; None for a section it sits out.
+fn levels_in(chart: &Chart, player: RhythmPlayer, kind: SectionKind) -> Vec<Option<Intensity>> {
+    let state = |section: &Section| {
+        let played = chart.level_of(player, section)?;
+        Some(chart.state_by_energy(player, section).unwrap_or(played))
+    };
+    chart.sections.iter().filter(|section| section.part == kind).map(state).collect()
+}
+
+/// How a player plays a kind of section all through a song: softer where it is quiet throughout and another player of
+/// the band is not, since a band all of whose players are quiet has none to play under, and how loud the whole band is
+/// is the scene's.
+pub(super) fn form_in(chart: &Chart, player: RhythmPlayer, kind: SectionKind) -> SectionForm {
+    let is_quiet = |player| {
+        let levels = levels_in(chart, player, kind);
+        levels.iter().flatten().all(|level| *level == Intensity::Quiet)
+    };
+    let plays = levels_in(chart, player, kind).iter().any(Option::is_some);
+    let members = (0..chart.band.len()).map(RhythmPlayer::Member);
+    let is_band_quiet = members.chain([RhythmPlayer::Drummer]).all(is_quiet);
+    match plays && is_quiet(player) && !is_band_quiet {
         true => SectionForm::Softer,
         false => SectionForm::Whole,
     }

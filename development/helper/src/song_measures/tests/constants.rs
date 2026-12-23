@@ -18,6 +18,7 @@ pub(super) const OVER: &str = "over";
 pub(super) const SOUND: &str = "sound";
 pub(super) const LATE: &str = "late";
 pub(super) const LOUD: &str = "loud";
+pub(super) const LIMITED: &str = "limited";
 /// The style and the player a sketch is of.
 pub(super) const STYLE: &str = "sketch";
 pub(super) const PLAYER: &str = "guitar";

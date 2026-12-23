@@ -1,44 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The song wizard's own names: the word each named source of its draws is seeded by, and what joins a song's seed to
-//! that word.
+//! The song wizard's own names: what joins a song's seed to the word of a source of its draws, and the words of the
+//! parts a new song has settings in.
 
 /// What stands between a song's seed and a source's word in the text a source is seeded from.
 pub(crate) const SEED_JOIN: &str = ":";
-
-/// The words of the sources a song's draws come from, one each, so that drawing one again leaves the rest alone. A
-/// song's draws follow from these words, so another word for a source would give every song other notes.
-pub(crate) struct SourceWord;
-
-impl SourceWord {
-    pub(crate) const TEMPO: &'static str = "tempo";
-    pub(crate) const KEY: &'static str = "key";
-    pub(crate) const VERSE_LOOP: &'static str = "verse loop";
-    pub(crate) const CHORUS_LOOP: &'static str = "chorus loop";
-    pub(crate) const SCALE: &'static str = "scale";
-    pub(crate) const FORM: &'static str = "form";
-    pub(crate) const SONG_TYPE: &'static str = "kind of song";
-    pub(crate) const RIFF: &'static str = "riff";
-    pub(crate) const PRE_CHORUS_LOOP: &'static str = "pre-chorus loop";
-    pub(crate) const PRE_CHORUS_CHANCE: &'static str = "pre-chorus chance";
-    pub(crate) const DRUM_DROP: &'static str = "drum drop";
-    pub(crate) const BRIDGE_LOOP: &'static str = "bridge loop";
-    pub(crate) const PRE_CHORUS_TUNE: &'static str = "pre-chorus tune";
-    pub(crate) const BRIDGE_TUNE: &'static str = "bridge tune";
-    pub(crate) const SOLO_LINE: &'static str = "solo line";
-    pub(crate) const HOOK_RHYTHM: &'static str = "hook rhythm";
-    pub(crate) const HOOK_PITCHES: &'static str = "hook pitches";
-    pub(crate) const HOOK_PICK: &'static str = "hook pick";
-    pub(crate) const MAIN_STRUCTURE: &'static str = "main structure";
-    pub(crate) const VERSE_STRUCTURE: &'static str = "verse structure";
-    pub(crate) const PRE_CHORUS_STRUCTURE: &'static str = "pre-chorus structure";
-    pub(crate) const CHORUS_TUNE: &'static str = "chorus tune";
-    pub(crate) const CHORUS_LINES: &'static str = "chorus lines";
-    pub(crate) const VERSE_TUNE: &'static str = "verse tune";
-    pub(crate) const VERSE_RETURNS: &'static str = "verse returns";
-    pub(crate) const KEY_CHANGE: &'static str = "key change";
-}
 
 /// The word of each kind of part a new song has settings in, which nothing shows or writes.
 pub(crate) struct SongPartWord;
@@ -46,6 +13,9 @@ pub(crate) struct SongPartWord;
 impl SongPartWord {
     pub(crate) const CHOICES: &'static str = "choices";
     pub(crate) const NAME: &'static str = "name";
+    pub(crate) const SECTION: &'static str = "section";
+    pub(crate) const SECTION_PLAYER: &'static str = "section_player";
+    pub(crate) const BAND: &'static str = "band";
     pub(crate) const PLAYER: &'static str = "player";
     pub(crate) const DRUMMER: &'static str = "drummer";
     pub(crate) const PLAYER_TRAITS: &'static str = "player_traits";
@@ -64,6 +34,8 @@ impl ChoiceWord {
     pub(crate) const TEMPO: &'static str = "tempo";
     pub(crate) const SCALE: &'static str = "scale";
     pub(crate) const ENERGY_CURVE: &'static str = "energy_curve";
+    pub(crate) const ENTRY_ORDER: &'static str = "entry_order";
+    pub(crate) const DIRECTION: &'static str = "direction";
     pub(crate) const CONTRAST: &'static str = "contrast";
     pub(crate) const KIND: &'static str = "kind";
     pub(crate) const SONG_TYPE: &'static str = "song_type";
@@ -79,7 +51,10 @@ impl ChoiceWord {
     pub(crate) const FADE: &'static str = "fade";
     pub(crate) const VARIATION: &'static str = "variation";
     pub(crate) const SECOND_VARIATION: &'static str = "second_variation";
-    pub(crate) const PLAYERS: &'static str = "players";
+    pub(crate) const QUIET_START: &'static str = "quiet_start";
+    pub(crate) const MAIN_START: &'static str = "main_start";
+    pub(crate) const STRONG_START: &'static str = "strong_start";
+    pub(crate) const PEAK_START: &'static str = "peak_start";
     pub(crate) const PLAYS: &'static str = "plays";
     pub(crate) const TYPE: &'static str = "type";
     pub(crate) const SOUND: &'static str = "sound";

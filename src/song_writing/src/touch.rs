@@ -14,11 +14,11 @@ pub enum Touch {
 }
 
 /// How hard each touch strikes.
-const ACCENT_VELOCITY: i64 = 112;
-const PLAIN_VELOCITY: i64 = 98;
+const ACCENT_VELOCITY: i64 = 100;
+const PLAIN_VELOCITY: i64 = 90;
 const SOFT_VELOCITY: i64 = 80;
 const GHOST_VELOCITY: i64 = 40;
-const MUTED_VELOCITY: i64 = 94;
+const MUTED_VELOCITY: i64 = 90;
 /// How long a muted note sounds, as a pattern's Gate row writes it: a sixteenth, half an eighth.
 pub(crate) const MUTED_GATE: &str = "1/16";
 

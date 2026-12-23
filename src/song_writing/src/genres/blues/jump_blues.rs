@@ -21,6 +21,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::blues::{APPROACH, BRIDGE, PRE_CHORUS, QUICK_CHANGE, SONG_TYPES, TWO_FIVE};
 use crate::genres::keys::HORN_KEYS;
@@ -136,7 +137,7 @@ static PLAYERS: [MemberStyle; 3] = [
             &horns::HORN_PUSH_TO_THREE,
         ],
         guitar: None,
-        enters: [1, 4, 6, 8],
+        enters: [1, 3, 7, 8],
     },
     MemberStyle {
         role: PlayerRole::LeadFills,
@@ -172,7 +173,7 @@ static PLAYERS: [MemberStyle; 3] = [
             &bass::BOOGIE_UP_AND_BACK,
         ],
         guitar: None,
-        enters: [1, 4, 6, 9],
+        enters: [1, 4, 7, 9],
     },
 ];
 
@@ -199,6 +200,10 @@ static TRAITS: [&Trait; 16] = [
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
 static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
     [share(TwelveBarForm::RiffChorus, 60.0), share(TwelveBarForm::StopTimeRefrain, 40.0)];
+
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::DrumsBassChords, 60.0), share(EntryOrder::BassDrumsChords, 40.0)];
 
 pub(crate) static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
@@ -237,6 +242,8 @@ pub(crate) static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
         peak: 9,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

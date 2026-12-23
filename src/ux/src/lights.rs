@@ -108,7 +108,7 @@ impl UiLightReport {
         }
         let looping = session
             .playback
-            .looping_name(&session.document)
+            .looping_name(session.playing_document())
             .map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
         let clock_text = looping.or_else(|| session.playback.transport().playing_clock());
         let place = played.pattern.and_then(|pattern| session.playback.playing_place(pattern));

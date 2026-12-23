@@ -18,17 +18,17 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 
-use crate::band::{StrokeBar, Way};
+use crate::band::{Intensity, RhythmPlayer, StrokeBar, Way};
 use crate::chart::{Chart, Section, SectionKind};
 use crate::drums::{DrumFeel, DrumTrack, FillStyle, KitPieceKind, DRUM_TRACKS};
+use crate::loudness::{state_loudness, struck_harder};
+use crate::testing::GivenRhythm;
 use crate::touch::{Touch, TouchBar};
-use crate::traits::given::{GivenRhythm, RhythmPlayer};
 use crate::traits::rhythm::{RhythmContent, Strum};
 use crate::writing::figure::{drum_rows, StepFigure};
 use crate::writing::fills::{fill_bar, PlayedFill};
 use crate::writing::guitarist::strokes_on;
 use crate::writing::players::way_figure;
-use crate::writing::section_drums::StateBars;
 use crate::writing::timing::{drum_lean, timing_for};
 use crate::writing::{drum_bars_of, fill_in_style, switched_on};
 
@@ -133,12 +133,14 @@ impl MadeFrom<'_> {
         Some(self.accompaniment(playing, scene)?.get(&STYLE))
     }
 
-    /// The places of the scenes whose sections are at a rhythm's level, the ending's last chord aside.
+    /// The places of the scenes whose sections are at a rhythm's level, the ending's last chord aside; a rhythm of
+    /// silence is at the sections its player is out of.
     fn scenes_at(&self, given: &GivenRhythm) -> Vec<usize> {
+        let is_silence = matches!(given.rhythm.played, RhythmContent::Silent);
         let is_at = |section: &Section| {
             let level = self.chart.level_of(given.playing, section);
-            let level = level.filter(|_| section.part != SectionKind::Ending);
-            level.is_some() && (given.level.is_none() || given.level == level)
+            let is_its_level = is_silence || given.level.is_none() || given.level == level;
+            section.part != SectionKind::Ending && level.is_none() == is_silence && is_its_level
         };
         let sections = &self.chart.sections;
         (0..sections.len()).filter(|scene| is_at(&sections[*scene])).collect()
@@ -152,8 +154,15 @@ impl MadeFrom<'_> {
         self.song.scenes().get(scene)?.clip_slot(self.track(track)?.id())
     }
 
+    /// The pattern a track plays in a scene, once its player has come in.
     fn pattern(&self, scene: usize, track: &str) -> Option<&Pattern> {
-        self.set.pattern(self.clip(scene, track)?.get(&PATTERNS).first()?)
+        self.set.pattern(self.clip(scene, track)?.get(&PATTERNS).last()?)
+    }
+
+    /// How much harder than its touches say a player strikes in a scene, by its state.
+    fn loudness_of(&self, playing: RhythmPlayer, scene: usize) -> i64 {
+        let state = self.chart.level_of(playing, &self.chart.sections[scene]);
+        state.map_or(0, state_loudness)
     }
 
     fn member_track(&self, playing: RhythmPlayer) -> &'static str {
@@ -177,7 +186,8 @@ impl MadeFrom<'_> {
             return false;
         };
         let octave = self.chart.band[place].style.octave;
-        let written = way_figure(way, octave, self.chart.frame.drummer.grid);
+        let written = way_figure(way, octave, self.chart.frame.drummer.grid)
+            .louder_by(self.loudness_of(playing, scene));
         let written = written.to_pattern(self.member_track(playing), TrackType::Normal);
         let played = self.pattern(scene, self.member_track(playing));
         let data = |pattern: &Pattern| pattern.to_data();
@@ -223,7 +233,9 @@ impl MadeFrom<'_> {
     fn strikes_nothing_beside(&self, scene: usize) -> bool {
         let steps = self.chart.frame.drummer.grid.steps_in_a_bar();
         let drums = &self.chart.drummer.style;
-        let bar = drums.bar_in(drums.state_at(self.chart.sections[scene].energy));
+        let state = self.chart.sections[scene].entries.of(RhythmPlayer::Drummer);
+        let state = state.map_or(Intensity::Quiet, |entry| entry.state);
+        let bar = drums.bar_in(state);
         let kit = [bar.backbeat, bar.cymbal].map(piece_values);
         self.some_bar(scene, &BESIDE_THE_KIT, |pattern, start| {
             let mut struck = (start..start + steps).filter(|step| pattern.has_sound(*step));
@@ -244,10 +256,12 @@ impl MadeFrom<'_> {
             let velocity = value(pattern, PatternRowWords::VELOCITY, step).and_then(Data::as_i64);
             velocity.filter(|_| is_piece && pattern.has_sound(step))
         };
+        let harder = self.loudness_of(RhythmPlayer::Drummer, scene);
         let is_as_written = |step: usize, touch: &Option<Touch>| {
             let struck = struck_at(step);
             let is_given_away = touch.is_some() && pattern.has_sound(step);
-            struck == touch.map(|touch| touch.velocity()) || (struck.is_none() && is_given_away)
+            struck == touch.map(|touch| struck_harder(touch.velocity(), harder))
+                || (struck.is_none() && is_given_away)
         };
         self.bar_starts(pattern).into_iter().any(|start| {
             let mut steps = (start..).zip(&placed);
@@ -286,12 +300,7 @@ impl MadeFrom<'_> {
 
     /// The last bar of a scene's groove on each drum track the song has, before any fill.
     fn last_grooves(&self, scene: usize) -> Vec<(DrumTrack, StepFigure)> {
-        let section = &self.chart.sections[scene];
-        let drums = &self.chart.drummer.style;
-        let grid = self.chart.frame.drummer.grid;
-        let state_bars = StateBars::of(drums, drums.state_at(section.energy), grid);
-        let shape = self.chart.drum_shape(section);
-        let bars = drum_bars_of(self.chart, scene, shape, &state_bars);
+        let bars = drum_bars_of(self.chart, scene, self.chart.frame.drummer.grid);
         let tracks = DRUM_TRACKS.iter().filter(|drum| self.track(drum.track_name()).is_some());
         let last = bars.last();
         tracks.filter_map(|track| Some((*track, last?.on_track(*track)))).collect()

@@ -66,7 +66,9 @@ fn state_rows(style: &StyleSongs) -> Vec<String> {
         let clips = sounding_clips(style).filter(|(_, clip)| clip.track == states.player);
         let mut velocities: Vec<Vec<f64>> = vec![Vec::new(); states.enters.len()];
         for (section, clip) in clips {
-            let state = states.state_at(section.energy)?;
+            let Some(state) = section.state_of(&states.player) else {
+                continue;
+            };
             velocities[state].extend(clip.notes.iter().map(|note| note.velocity as f64));
         }
         let is_heard = velocities.iter().any(|state| !state.is_empty());

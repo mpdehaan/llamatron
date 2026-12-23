@@ -4,8 +4,10 @@
 //! The song a person makes in the song wizard before it is in the set: its choices and its name, filled in on the
 //! wizard's tabs, and the song written from them and added to the set once applied.
 
+mod form_tab;
 mod name;
 mod parts;
+mod section_list;
 mod song_charts;
 mod tabs;
 
@@ -14,21 +16,22 @@ use std::fmt;
 use llamatron_core::data::Data;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::tab_name::TabName;
+use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::addresses::pending_rows::PendingField;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
-use llamatron_model::commands::bars::{Bar, APPLY_BUTTONS};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::commands::pending_object::{PartRows, PendingObject};
+use llamatron_model::commands::pending_items::{ChangedItem, PendingItemEdit};
+use llamatron_model::commands::pending_object::{PartRows, PendingObject, SharedPending};
 use llamatron_model::fields::field_edits::{object_row, store_value};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page::Caption;
-use llamatron_model::pages::page_tab::PageTab;
+use llamatron_model::pages::page_tab::{PageTab, TabItemId};
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, messages, named};
 
-use crate::choices::WizardChoices;
-use crate::constants::tabs::APPLY_TAB;
+use crate::choices::section::ChosenSection;
+use crate::choices::{WizardChoices, WizardChoicesContext};
 use crate::draws::SongSeeds;
 use crate::genres::SUBGENRES;
 use crate::make_song;
@@ -36,6 +39,21 @@ use crate::new_song::name::{SongName, SongNameContext, NAME};
 use crate::new_song::parts::SongPart;
 use crate::new_song::song_charts::SongCharts;
 use crate::new_song::tabs::song_tabs;
+
+/// Stores a setting of a section of the form, or of a player in it.
+fn store_in_section(
+    section: &mut ChosenSection,
+    part: SongPart,
+    context: &WizardChoicesContext<'_>,
+    (setting, value): (SettingId, Option<&Data>),
+) -> Result<(), Refused> {
+    match part {
+        SongPart::SectionPlayer { player, .. } => {
+            store_value(section.player_mut(player), context, setting, value)
+        }
+        _ => store_value(section, context, setting, value),
+    }
+}
 
 /// The seed of the settings of a set's first song; each song the set has already gives the next.
 const FIRST_SEED: i64 = 1;
@@ -63,6 +81,27 @@ impl NewSong {
         let songs = i64::try_from(setlist.song_names().len()).unwrap_or_default();
         let seeds = SongSeeds { settings: FIRST_SEED + songs, tunes: tunes_seed };
         NewSong::new(WizardChoices::from_seeds(SUBGENRES[0], seeds))
+    }
+
+    /// The charts written again from the choices, which a person has changed.
+    fn write_charts(&mut self) {
+        self.charts = SongCharts::new(&self.choices);
+        self.is_changed = true;
+    }
+
+    /// The form made a person's own with the section at a place changed; a refusal, and nothing changed, where the change
+    /// is refused.
+    fn change_section(
+        &mut self,
+        place: usize,
+        change: impl FnOnce(&mut ChosenSection, &SongCharts) -> Result<(), Refused>,
+    ) -> Result<(), Refused> {
+        let mut form = self.charts.form().to_vec();
+        if let Some(section) = form.get_mut(place) {
+            change(section, &self.charts)?;
+            self.choices.set_form(Some(form));
+        }
+        Ok(())
     }
 
     /// The names the song's own is chosen among in a set.
@@ -98,6 +137,12 @@ impl PendingObject for NewSong {
         match part {
             SongPart::Choices => object_row(&self.choices, &context, setting),
             SongPart::Name => object_row(&self.name, &self.names(scope.setlist()), setting),
+            SongPart::Section(place) => {
+                object_row(self.charts.form().get(place)?, &context, setting)
+            }
+            SongPart::SectionPlayer { section, player } => {
+                object_row(&self.charts.form().get(section)?.player(player), &context, setting)
+            }
             SongPart::Player(place) => {
                 object_row(self.choices.players().get(place)?, &context, setting)
             }
@@ -122,6 +167,10 @@ impl PendingObject for NewSong {
         match part {
             SongPart::Choices => store_value(choices, &context, setting, value),
             SongPart::Name => store_value(&mut self.name, &names, setting, value),
+            SongPart::Section(place) | SongPart::SectionPlayer { section: place, .. } => self
+                .change_section(place, |section, charts| {
+                    store_in_section(section, part, &charts.context(part), (setting, value))
+                }),
             SongPart::Player(place) => match choices.player_mut(place) {
                 Some(player) => store_value(player, &context, setting, value),
                 None => Ok(()),
@@ -133,9 +182,37 @@ impl PendingObject for NewSong {
             },
             SongPart::Tune(_) => store_value(choices.composition_mut(), &context, setting, value),
         }?;
-        self.charts = SongCharts::new(&self.choices);
-        self.is_changed = true;
+        self.write_charts();
         Ok(())
+    }
+
+    fn item_place(&self, item: &TabItemId) -> Option<usize> {
+        self.section_place(item)
+    }
+
+    /// A section's scene is at the section's place.
+    fn item_scene(&self, item: &TabItemId) -> Option<usize> {
+        self.section_place(item)
+    }
+
+    fn item_words(&self, item: &TabItemId) -> Option<String> {
+        self.section_words(self.section_place(item)?)
+    }
+
+    fn item_deletion_refusal(&self, _: &TabItemId) -> Option<ValueError> {
+        self.section_deletion_refusal()
+    }
+
+    fn edit_item(
+        &mut self,
+        item: &TabItemId,
+        edit: PendingItemEdit<'_>,
+    ) -> Result<Outcome, Refused> {
+        self.edit_sections(item, edit)
+    }
+
+    fn changed_item(&self, other: &SharedPending) -> Option<ChangedItem> {
+        self.changed_section(other.downcast()?)
     }
 
     /// The song written into the set and made current, Arrange shown on it.
@@ -149,10 +226,6 @@ impl PendingObject for NewSong {
 
     fn clone_box(&self) -> Box<dyn PendingObject> {
         Box::new(self.clone())
-    }
-
-    fn tab_buttons(&self, tab: TabName) -> Option<Bar> {
-        (tab == APPLY_TAB).then_some(APPLY_BUTTONS)
     }
 
     fn name_field(&self) -> Option<PendingField> {

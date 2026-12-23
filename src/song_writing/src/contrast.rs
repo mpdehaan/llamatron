@@ -70,9 +70,9 @@ const VERSE_UNDER_THE_CHORUS: [i64; 4] = [0, 1, 2, 4];
 /// subgenre (WIZ-59.62).
 const VERSE_BUSIER_BY: [f64; 4] = [1.0, 1.15, 1.3, 1.6];
 const LEAST_BUSIER_BY: f64 = 1.3;
-/// The song's Energy contrast by the instrumentation's strength: the Energy of verse and chorus squeezed together, as
-/// written, or stretched apart.
-const ENERGY_CONTRAST: [i64; 4] = [3, 4, 5, 7];
+/// The song's Energy contrast by the instrumentation's strength: the steps a kind of section takes at its returns left
+/// out, narrowed, as written, or widened.
+const ENERGY_CONTRAST: [i64; 4] = [2, 3, 5, 8];
 /// The shortest note that is long: a beat.
 const LONG_NOTE: usize = eighths(2);
 /// A line is mostly long notes when at least one note in this many is long: half.

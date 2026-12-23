@@ -92,6 +92,11 @@ impl SongType {
         self.reads(PresetGroup::Refrain)
     }
 
+    /// Whether the verse and the chorus are over the same chords.
+    pub(crate) fn shares_chords(self) -> bool {
+        self == SongType::VerseAndChorusOneProgression
+    }
+
     /// Whether the song has a chorus section of its own, apart from its verse.
     pub fn has_chorus(self) -> bool {
         self.reads(PresetGroup::PreChorusShare)

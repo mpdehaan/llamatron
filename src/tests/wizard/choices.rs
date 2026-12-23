@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A person's choices reach the song: any seven-note scale chosen for any subgenre is the song's, a person's own form
 //! is the song's scenes, a player left out has no clip anywhere, a Musician setting a person sets comes over the
-//! player's type, the energy curve shapes each section's Energy, and a higher Contrast widens the steps between
-//! sections.
+//! player's type, the energy curve shapes each section's Energy, and a higher Contrast widens the steps a kind of
+//! section takes at its returns.
 
 use std::thread::{spawn, JoinHandle};
 
@@ -147,13 +147,22 @@ fn the_arc_shapes_each_sections_energy() {
     }
 }
 
+/// How far a song's verses rise through it at a Contrast, its energy curve a stepped rise.
+fn rise_of_the_verses(seed: i64, contrast: i64) -> i64 {
+    let mut choices = choices_of(seed);
+    assert!(choices.set(&ENERGY_CURVE, Some(EnergyCurve::SteppedRise)).is_ok());
+    assert!(choices.set(&CONTRAST, Some(contrast)).is_ok());
+    let chart = Chart::write(&choices);
+    let verses = chart.sections.iter().filter(|section| section.part == SectionKind::Verse);
+    let energies: Vec<i64> = verses.map(|section| section.energy).collect();
+    energies.iter().max().unwrap_or(&0) - energies.first().unwrap_or(&0)
+}
+
 #[test]
-fn a_higher_contrast_widens_the_steps_between_sections() {
+fn a_higher_contrast_widens_the_rise_from_one_verse_to_the_next() {
     for seed in SEEDS {
-        let mut low = choices_of(seed);
-        assert!(low.set(&CONTRAST, Some(LOW_CONTRAST)).is_ok());
-        let mut high = choices_of(seed);
-        assert!(high.set(&CONTRAST, Some(HIGH_CONTRAST)).is_ok());
-        assert!(spread(&Chart::write(&high)) > spread(&Chart::write(&low)), "seed {seed}");
+        let (low, high) =
+            (rise_of_the_verses(seed, LOW_CONTRAST), rise_of_the_verses(seed, HIGH_CONTRAST));
+        assert!(high > low, "seed {seed}: {low}, {high}");
     }
 }

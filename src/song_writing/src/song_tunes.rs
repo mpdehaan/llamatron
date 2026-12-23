@@ -19,7 +19,8 @@ use crate::chorus_tune::{
     main_tune_bars, main_tune_part, melody_method, written_chorus_tune, ChorusLeadIn, ChorusTune,
     MainTuneInputs, CHORUS_TUNE_BARS,
 };
-use crate::draws::{DrawSource, SeededPicks};
+use crate::constants::draw_sources::DrawSource;
+use crate::draws::SeededPicks;
 use crate::harmony::{chords_of, Loops};
 use crate::pre_chorus_tune::{
     written_pre_chorus_tune, PreChorusInputs, PreChorusTune, PRE_CHORUS_BARS,
@@ -68,7 +69,7 @@ impl TuneInputs<'_> {
         let may_follow = |structure: &PhraseStructure| {
             arrival == ChorusLeadIn::FromTheVerse || *structure != PhraseStructure::VerseAabb
         };
-        let generator = &mut draws.from(DrawSource::VerseStructure);
+        let generator = &mut draws.from(DrawSource::VERSE_STRUCTURE);
         let drawn = presets.verse_structures.draw_among(may_follow, generator);
         drawn.copied().unwrap_or(PhraseStructure::VerseAbab)
     }
@@ -101,7 +102,7 @@ pub(crate) fn song_tunes(song: &TuneInputs<'_>, loops: &Loops, draws: &SeededPic
         .choices
         .subgenre()
         .riff
-        .map(|style| drawn_riff(style, &mut draws.from(DrawSource::Riff)));
+        .map(|style| drawn_riff(style, &mut draws.from(DrawSource::RIFF)));
     let chorus =
         song_chorus_tune(song, loops, draws).map(|tune| song.in_riffs_gaps(tune, riff.as_ref()));
     let verse = song_verse_tune(song, chorus.as_ref(), loops, draws);
@@ -130,8 +131,9 @@ fn song_chorus_tune(
     written_chorus_tune(&frame, draws)
 }
 
-/// The song's verse tune, written against its chorus tune, where the song has a chorus apart from its verse. After a
-/// pre-chorus, the verse's structure is one with no departure of its own: not AABB.
+/// The song's verse tune, written against its chorus tune, where the song has a chorus apart from its verse, over the
+/// verse's chords as they lead into what follows it. After a pre-chorus, the verse's structure is one with no departure
+/// of its own: not AABB.
 fn song_verse_tune(
     song: &TuneInputs<'_>,
     chorus: Option<&ChorusTune>,
@@ -142,9 +144,10 @@ fn song_verse_tune(
     let presets = song.choices.subgenre().by_type.chorus.as_ref()?;
     let composition = song.choices.composition();
     let arrival = arrival_of(song.form);
-    let mut generator = draws.for_take(DrawSource::VerseTune, composition.take(TuneNode::Verse));
+    let mut generator = draws.for_take(DrawSource::VERSE_TUNE, composition.take(TuneNode::Verse));
     let writer = song.melody_method().writer(song.scale, &mut generator);
-    let chords = chords_of(SectionKind::Verse, CHORUS_TUNE_BARS, None, loops);
+    let chords =
+        chords_of(SectionKind::Verse, CHORUS_TUNE_BARS, Some(arrival.after_verse()), loops);
     let frame = VerseInputs {
         writer: writer.as_ref(),
         chords: &chords,
@@ -174,7 +177,7 @@ fn song_pre_chorus_tune(
     }
     let composition = song.choices.composition();
     let mut generator =
-        draws.for_take(DrawSource::PreChorusTune, composition.take(TuneNode::PreChorus));
+        draws.for_take(DrawSource::PRE_CHORUS_TUNE, composition.take(TuneNode::PreChorus));
     let writer = song.melody_method().writer(song.scale, &mut generator);
     let chords =
         chords_of(SectionKind::PreChorus, PRE_CHORUS_BARS, Some(SectionKind::Chorus), loops);
@@ -185,7 +188,7 @@ fn song_pre_chorus_tune(
         chorus,
         riff: tunes.riff.as_ref(),
     };
-    let structure_draws = &mut draws.from(DrawSource::PreChorusStructure);
+    let structure_draws = &mut draws.from(DrawSource::PRE_CHORUS_STRUCTURE);
     let mut choices = frame.drawn_choices(style, song.song_type, structure_draws);
     choices.structure = composition.own(&PRE_CHORUS_STRUCTURE).unwrap_or(choices.structure);
     let written = written_pre_chorus_tune(&frame, choices, &mut generator);

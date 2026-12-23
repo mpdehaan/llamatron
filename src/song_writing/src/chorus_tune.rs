@@ -26,8 +26,9 @@ use crate::chorus_methods::phrase_structures::{
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarInputs, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
 use crate::chorus_methods::MelodyMethod;
+use crate::constants::draw_sources::DrawSource;
 use crate::contrast::Strength;
-use crate::draws::{DrawSource, SeededPicks};
+use crate::draws::SeededPicks;
 use crate::riff::Riff;
 use crate::section_tune::{SectionTune, TunePlan};
 use crate::song_type::{PresetGroup, SongType};
@@ -45,6 +46,16 @@ const SHORT_CHORUS_LINES: usize = 2;
 pub(crate) enum ChorusLeadIn {
     AfterPreChorus,
     FromTheVerse,
+}
+
+impl ChorusLeadIn {
+    /// The kind of section that follows a verse on the way to the chorus.
+    pub(crate) fn after_verse(self) -> SectionKind {
+        match self {
+            ChorusLeadIn::AfterPreChorus => SectionKind::PreChorus,
+            ChorusLeadIn::FromTheVerse => SectionKind::Chorus,
+        }
+    }
 }
 
 /// The song's main tune.
@@ -107,12 +118,12 @@ pub(crate) fn written_chorus_tune(
 ) -> Option<ChorusTune> {
     let part = main_tune_part(frame.song_type)?;
     let composition = frame.composition;
-    let mut generator = draws.for_take(DrawSource::ChorusTune, composition.take(TuneNode::Hook));
+    let mut generator = draws.for_take(DrawSource::CHORUS_TUNE, composition.take(TuneNode::Hook));
     let writer = melody_method(frame.subgenre, composition).writer(frame.scale, &mut generator);
     if frame.song_type == SongType::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
-    let structure = structure_of(frame, part, &mut draws.from(DrawSource::MainStructure))?;
+    let structure = structure_of(frame, part, &mut draws.from(DrawSource::MAIN_STRUCTURE))?;
     let request = ChorusInputs::new(frame.chords, writer.as_ref(), structure)
         .with_sustained_notes(frame.sustained_notes);
     let hook = match composition.by_hand(TuneNode::Hook) {
@@ -120,7 +131,7 @@ pub(crate) fn written_chorus_tune(
         None => written_hook(&request, &mut generator),
     };
     let node = own_node(part);
-    let mut lines = draws.for_take(DrawSource::ChorusLines, composition.take(node));
+    let mut lines = draws.for_take(DrawSource::CHORUS_LINES, composition.take(node));
     let written = match composition.by_hand(node) {
         Some(notes) => ComposedChorus::by_hand(notes),
         None => written_chorus_on(&request, hook, &mut lines),

@@ -21,6 +21,7 @@ use crate::chorus_methods::MelodyMethod;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
 use crate::drums::DrumStyle;
 use crate::energy::{EnergyCurve, SectionEnergy};
+use crate::entries::EntryOrder;
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::GUITAR_KEYS;
 use crate::grid::RhythmGrid;
@@ -161,7 +162,7 @@ const DRUMS: DrumStyle = DrumStyle {
         &cymbals::RIDE_IN_EIGHTHS,
     ],
     percussion: [&percussion::NO_PERCUSSION; 4],
-    enters: [1, 4, 7, 9],
+    enters: [1, 4, 7, 8],
     gives_way: GivingWay::None,
     feel: &drum_feel::LAID_BACK,
     fills: &fills::DOWN_THE_KIT,
@@ -258,6 +259,10 @@ static CHORUS_STRUCTURES: [Weighted<PhraseStructure>; 3] = [
 static VERSE_STRUCTURES: [Weighted<PhraseStructure>; 1] =
     [share(PhraseStructure::VerseAaaaVariedEnding, 100.0)];
 
+/// The orders the players come in by, with shares (judgment, from the arranging notes).
+static ENTRY_ORDERS: [Weighted<EntryOrder>; 2] =
+    [share(EntryOrder::ChordsDrumsBass, 60.0), share(EntryOrder::ChordsBassDrums, 40.0)];
+
 pub(crate) static HARD_ROCK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: HARD_ROCK,
@@ -300,6 +305,8 @@ pub(crate) static HARD_ROCK_PRESETS: Subgenre = Subgenre {
         peak: 10,
     },
     energy_curves: WeightedChoices::new(&ENERGY_CURVES),
+    entry_orders: WeightedChoices::new(&ENTRY_ORDERS),
+    first_entries: &[],
     drums: DRUMS,
     players: &PLAYERS,
     traits: &TRAITS,

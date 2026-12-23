@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A person's choices about one player of the subgenre's band: whether the player plays, its kind, its sound, the
-//! Musician's touch settings a person sets over what its kind sets and, for the lead, how it doubles the last chorus;
-//! each left out where the subgenre's, or the kind's, stands.
+//! Musician's touch settings a person sets over what its kind sets, the Energy each of its parts starts at and, for the
+//! lead, how it doubles the last chorus; each left out where the subgenre's, or the kind's, applies.
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -23,9 +23,9 @@ use llamatron_strings::{labels, messages, synths};
 
 use crate::band::{MemberType, PlayerRole};
 use crate::band_choices::{touch_value, BandMember, TouchSetting};
+use crate::choices::level_starts::with_starts;
 use crate::choices::trait_choice::TraitChoices;
 use crate::choices::{word_or_nothing, WizardChoicesContext};
-use crate::constants::tabs::BAND_TAB;
 use crate::constants::wizard::ChoiceWord;
 use crate::last_chorus::LeadDouble;
 
@@ -73,7 +73,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
 
     /// A player's choices, as its panel on the Band tab shows them: the subgenre's where a person leaves them out, and
     /// the Musician's touch the player's type's, or where the type sets none, the subgenre's, else what a Musician
-    /// plays.
+    /// plays; and in a column of their own the Energy its states start at.
     fn layout() -> ObjectLayout<MemberChoices, WizardChoicesContext<'a>> {
         let mut entries = player_entries();
         entries.extend(touch_entries());
@@ -84,7 +84,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
                     word_or_nothing(at.chart.subgenre_double(at.place))
                 }),
         );
-        ObjectLayout::column(BAND_TAB, entries)
+        with_starts(entries)
     }
 }
 

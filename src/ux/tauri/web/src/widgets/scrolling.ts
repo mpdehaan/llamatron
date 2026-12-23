@@ -109,7 +109,7 @@ export function scrollFront(way: UiScroll): void {
 export const COLUMN_ROW = 'column-row';
 /** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
 const RUN_AREA = 'data-first-shown';
-/** The mark on a row's area of the room it had when last fitted, in pixels. */
+/** The mark on a row's area of the room it had when last fitted, a scroll mark's beside it included, in pixels. */
 const FITTED_ROOM = 'data-fitted-room';
 /** The mark on a row's area too narrow for the one item it shows, which is then set closer: smaller gaps, and the second
  * value of a line of two under its first. */
@@ -162,6 +162,29 @@ function holdTallestHeight(area: HTMLElement): void {
   area.style.minHeight = `${height / padding(style.fontSize)}em`;
 }
 
+/** The room across that a row's area gives up to the scroll mark beside what it scrolls in, in pixels; none where no
+ * mark shows. */
+function scrollMarkRoom(area: HTMLElement): number {
+  const scrolled = area.closest<HTMLElement>(`.${SCROLL_FRAME} > .${SCROLL_AREA}`);
+  const frame = scrolled?.parentElement;
+  return scrolled && frame ? frame.clientWidth - scrolled.offsetWidth : 0;
+}
+
+/** End a row's area with the room down that it scrolls in, where every item shown ends sooner: a taller item it hides
+ * leaves no blank lines to scroll to. */
+function endWithScrolledRoom(area: HTMLElement, shown: HTMLElement[]): void {
+  const scrolled = area.closest<HTMLElement>(`.${SCROLL_AREA}`);
+  if (!scrolled) {
+    return;
+  }
+  const top = area.getBoundingClientRect().top;
+  const tallest = Math.max(...shown.map((item) => item.getBoundingClientRect().height));
+  const roomDown = scrolled.getBoundingClientRect().top + scrolled.clientHeight - scrolled.scrollTop - top;
+  if (tallest <= roomDown && roomDown < area.getBoundingClientRect().height) {
+    area.style.minHeight = `${roomDown}px`;
+  }
+}
+
 /** The property on a row's holder of how far down from its top the row's shown items reach. */
 const SHOWN_HEIGHT = '--shown-height';
 
@@ -192,8 +215,8 @@ function setCloser(area: HTMLElement, item: HTMLElement, room: number): void {
  * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
  * and, where the area has grown wider, from earlier where the items before it now fit too. Every other item is hidden
  * whole, never cut at the area's edge, and each end of the row with items past it is marked, which shows its mark. The
- * area keeps the height of its tallest item, shown or hidden, so that fitting it never changes its size, which would
- * fit it again. */
+ * area is as tall as its tallest item, shown or hidden, so that fitting it does not change its size, which would fit it
+ * again, but ends with the room it scrolls in where only a hidden item reaches past it. */
 export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
   const items = itemsIn(area);
   if (items.length === 0) {
@@ -238,16 +261,18 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   }
   const end = lastFrom(start);
   // Where the area has grown wider, the items before the run that now fit beside it show too.
-  const isWider = room > Number(area.getAttribute(FITTED_ROOM) ?? room);
+  const unmarkedRoom = room + scrollMarkRoom(area);
+  const isWider = unmarkedRoom > Number(area.getAttribute(FITTED_ROOM) ?? unmarkedRoom);
   while (isWider && start > 0 && fits(start - 1, end)) {
     start -= 1;
   }
-  area.setAttribute(FITTED_ROOM, String(room));
+  area.setAttribute(FITTED_ROOM, String(unmarkedRoom));
   items.forEach((item, at) => (item.hidden = at < start || at > end));
   const shown = items[start];
   if (shown && !fits(start, end)) {
     setCloser(area, shown, room);
   }
+  endWithScrolledRoom(area, items.slice(start, end + 1));
   letRemarksRunOn(area);
   markShownHeight(area, items.slice(start, end + 1));
   area.setAttribute(RUN_AREA, String(start));
@@ -388,11 +413,21 @@ function acrossMarkHeight(holder: HTMLElement): number {
   return mark.getBoundingClientRect().height + padding(style.marginTop) + padding(style.marginBottom);
 }
 
-/** The area's height set to the whole lines its holder has room for, where it holds more than it shows. */
+/** The property on a tab's body of the lines that the longest of the tabs with the same buttons takes. */
+export const TAB_ROWS = '--tab-rows';
+
+/** Whether an area shows fewer lines than its tab's body takes, the blank ones under a shorter tab given up. */
+function givesUpBlankLines(area: HTMLElement, line: number): boolean {
+  const bodies = [...area.children].filter((child) => child instanceof HTMLElement);
+  return bodies.some((body) => Number(body.style.getPropertyValue(TAB_ROWS)) * line > area.clientHeight);
+}
+
+/** The area's height set to the whole lines its holder has room for, where it contains more than it shows or gives up
+ * blank lines, so that what is under it is at one place for both. */
 function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
   const style = getComputedStyle(area);
   const line = lineOf(area);
-  if (line === 0 || !holdsMoreDown(area)) {
+  if (line === 0 || !(holdsMoreDown(area) || givesUpBlankLines(area, line))) {
     return;
   }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);

@@ -151,7 +151,9 @@ impl SoundTabs<'_> {
         let voices = plays_a_kit(&self.sound).then(|| kit_of(&self.sound).voices())?;
         let names = voices.items.into_iter().map(|voice| voice.name);
         let items = (FIRST_VOICE..).zip(names).map(|(number, name)| self.kit_voice(number, name));
-        Some(TabItems { heading: voices.heading.map(str::to_string), items: items.collect() })
+        let heading = voices.heading.map(str::to_string);
+        let items = items.collect();
+        Some(TabItems { heading, detail_headings: None, items, is_added_to: false })
     }
 
     /// A kit's voice of a number and a name, which its rename is asked of.
@@ -161,7 +163,7 @@ impl SoundTabs<'_> {
             first.heading.get_or_insert_with(|| name.to_uppercase());
         }
         let target = Some(Target::Voice { owner: self.owner.clone(), number });
-        TabItem { id: kit_voice_item(number), name, target, columns }
+        TabItem { id: kit_voice_item(number), name, detail: None, target, columns }
     }
 
     /// The Envelopes tab: a column for each of Env 1 to Env 3, its type, its type's settings, and where it is wired.

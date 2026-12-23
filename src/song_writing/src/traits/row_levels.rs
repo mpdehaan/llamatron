@@ -82,12 +82,6 @@ pub static DRUMMER_ROWS: [RowLevel; 18] = [
     row(labels::MSG_WIZARD_PEAK_PERCUSSION_LABEL, PERCUSSION, Some(Intensity::Peak)),
 ];
 
-/// The label of a row of the drummer's, at its first level; empty for a row that is no drummer's.
-pub(crate) fn drummer_row_label(row: TraitRow) -> &'static str {
-    let first = DRUMMER_ROWS.iter().find(|level| level.is_of(row));
-    first.map_or("", |level| level.label)
-}
-
 /// Who plays in a band and gives the rows of the catalog their rhythms: a melodic player, or the drummer.
 pub trait HasTraitRows {
     /// The rows a panel lists for it.

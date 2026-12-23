@@ -112,8 +112,8 @@ impl Focus {
 
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the
 /// word a row of names shows where it offers none; a line the page shows under its declared label; the name the page
-/// calls its object by; the current song; a pattern's count of steps, which Size changes; or the name of an item of a
-/// tab's list of items.
+/// calls its object by; the current song; a pattern's count of steps, which Size changes; the name of an item of a
+/// tab's list of items; or the row that adds an item to such a list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldId {
     Setting { rows: RowsAddress, setting: SettingId },
@@ -124,4 +124,5 @@ pub enum FieldId {
     CurrentSong,
     Size,
     Item(TabItemId),
+    NewItem,
 }

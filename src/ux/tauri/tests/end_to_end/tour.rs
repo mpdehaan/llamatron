@@ -29,8 +29,8 @@ use crate::arrange::UiSetShare;
 use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LIGHTS_CALL, LISTEN, MOST_ANSWERS, NEXT_GLASS};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, boot, components, details, keyboard, lists, main_paths, menus, roll, wizard_band,
-    UiDoorStep, UiPageDoor,
+    arrange, boot, components, details, keyboard, lists, main_paths, menus, page_buttons, roll,
+    wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -623,6 +623,20 @@ fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_eve
 fn a_tour_of_the_song_wizards_band_tab_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     wizard_band::the_band_tab_of_three_styles_shows_whole_at_both_sizes(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_song_wizards_genre_form_and_apply_tabs_keeps_every_rule_of_the_window() {
+    let mut tour = UiTour::start();
+    wizard_form::the_genre_form_and_apply_tabs_show_whole_at_both_sizes(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_tabs_of_a_clip_and_of_an_instrument_finds_their_buttons_in_place() {
+    let mut tour = UiTour::start();
+    page_buttons::a_pages_buttons_stand_under_the_longest_tab_that_has_them(&mut tour);
     tour.finish();
 }
 

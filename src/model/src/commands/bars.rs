@@ -151,6 +151,9 @@ pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[
     Command::Stop,
 ]]);
 
+/// The buttons under a page whose tab has none of its own: its item's, then those that play what it shows.
+pub static PAGE_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &LISTEN_BUTTONS];
+
 /// The button under the tab that answers a pending object, such as the song wizard's Apply tab and an instrument's
 /// Presets tab.
 pub static APPLY_BUTTONS: Bar = Bar::new(&[&[Command::Apply]]);

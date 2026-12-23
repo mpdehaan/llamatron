@@ -156,9 +156,7 @@
      parts take in cells (the gaps between its cells and between columns, the cursor's mark, the marks beside a value,
      the gap after a value, a toggle's square and a gauge's segments) are Rust's, in generated/measures.css. */
   --glass-cell: 1ch;
-  /* Between a field's label and its value, more than the cell gap, so that a column's values read apart from its
-     labels; and the line at each column's left edge, which shows where a column starts. */
-  --label-value-gap: 5ch;
+  /* The line at each column's left edge, which shows where a column starts. */
   --column-rule: var(--hairline) solid var(--glass-ink);
   /* The margin each side of a tab box where a row of columns' chevrons stand. */
   --column-chevron-width: 2ch;
