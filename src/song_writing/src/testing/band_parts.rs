@@ -9,12 +9,12 @@ use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND};
 
 use super::constants::{
-    ENTRY, FIGURE, JOB, MUSICIAN, OCTAVE, PLAYERS, SOUND, STRUM_LOOSENESS, STRUM_WIDTH, TUNE_SOUND,
-    TYPE,
+    ENTRY, FIGURE, MUSICIAN, OCTAVE, PLAYERS, ROLE, SOUND, STRUM_LOOSENESS, STRUM_WIDTH,
+    TUNE_SOUND, TYPE,
 };
 use super::drum_parts::{declared_states, entry_levels, state_name};
 use super::part_list::{change, for_good, inside, path, Change, PartList};
-use crate::band::{BarRouting, GuitarStyle, Job, KeysBandStyle, MemberStyle, MemberType};
+use crate::band::{BarRouting, GuitarStyle, KeysBandStyle, MemberStyle, MemberType, PlayerRole};
 use crate::subgenre::Subgenre;
 
 /// The General MIDI sounds next to a sound.
@@ -87,7 +87,7 @@ fn add_player(parts: &mut PartList, at: PlayerPlace, part: &[String]) {
     parts.add(inside(part, MUSICIAN), musicians);
     let types = at.choices(MemberType::ALL, |player| &mut player.player_type);
     parts.add(inside(part, TYPE), types);
-    parts.add(inside(part, JOB), at.choices(Job::ALL, |player| &mut player.job));
+    parts.add(inside(part, ROLE), at.choices(PlayerRole::ALL, |player| &mut player.role));
 }
 
 /// How wide and how loose a guitarist's strums are.

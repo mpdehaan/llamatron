@@ -4,7 +4,7 @@
 //! The words sketched songs are written in, and what each track and chord they name is.
 
 use llamatron_music_theory::numeral::{Numeral, I, II, III, IV, V, VI};
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::drums::DrumTrack;
 
 use crate::song_measures::heard::TrackRole;
@@ -24,10 +24,10 @@ pub(super) const PLAYER: &str = "guitar";
 pub(super) const ROLES: &[(&str, TrackRole)] = &[
     ("tune", TrackRole::Tune),
     ("chords", TrackRole::Guide),
-    (PLAYER, TrackRole::Player(Job::Chords)),
-    ("organ", TrackRole::Player(Job::Color)),
-    ("lead", TrackRole::Player(Job::Lead)),
-    ("bass", TrackRole::Player(Job::Bass)),
+    (PLAYER, TrackRole::Player(PlayerRole::Chords)),
+    ("organ", TrackRole::Player(PlayerRole::Texture)),
+    ("lead", TrackRole::Player(PlayerRole::LeadFills)),
+    ("bass", TrackRole::Player(PlayerRole::Bass)),
     ("kick", TrackRole::Drum(DrumTrack::Kick)),
     ("snare", TrackRole::Drum(DrumTrack::Snare)),
     ("hats", TrackRole::Drum(DrumTrack::Hats)),

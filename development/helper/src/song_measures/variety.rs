@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::editing::word::ClosedSet as _;
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 
 use super::heard::{
     share_of, HeardClip, HeardSection, HeardSong, StyleSongs, TrackRole, LINE_BARS,
@@ -64,7 +64,7 @@ pub(super) static VARIETY: MeasureGroup = MeasureGroup {
             "The bars of the bass and the chord players that another song has note for note in the same chord, the \
 player's loudness left out.",
             (InAHundred, Goal::AtMost(SHARED_BARS)),
-            |style| shared_bars(style, |clip| clip.is_player() && clip.role != TrackRole::Player(Job::Lead)),
+            |style| shared_bars(style, |clip| clip.is_player() && clip.role != TrackRole::Player(PlayerRole::LeadFills)),
         ),
         Measure::of_all_songs(
             "Drum bars found in other songs",

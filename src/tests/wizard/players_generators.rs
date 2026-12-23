@@ -25,7 +25,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{Track, MUTE};
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -48,7 +48,7 @@ const GUITARS: std::ops::RangeInclusive<i64> = 25..=32;
 /// the generators it plays through.
 struct PlayedClip<'s> {
     track: String,
-    job: Option<Job>,
+    role: Option<PlayerRole>,
     is_guitar: bool,
     pattern_name: String,
     pattern: &'s Pattern,
@@ -85,11 +85,13 @@ impl PlayedClip<'_> {
             faults.push(format!("{}: no Musician", self.track));
         }
         let is_the_tune = self.track == MSG_WIZARD_TUNE_TRACK;
-        if (is_the_tune || self.job == Some(Job::Lead)) && self.generator(PHRASING).is_none() {
+        if (is_the_tune || self.role == Some(PlayerRole::LeadFills))
+            && self.generator(PHRASING).is_none()
+        {
             faults.push(format!("{}: no Phrasing", self.track));
         }
-        match self.job {
-            Some(Job::Lead) | None => {}
+        match self.role {
+            Some(PlayerRole::LeadFills) | None => {}
             Some(_) if self.is_guitar => faults.extend(self.guitar_faults()),
             Some(_) => faults.extend(self.figure_faults()),
         }
@@ -128,7 +130,7 @@ fn clips_of<'s>(
     let played = different.filter_map(|(slot, name)| {
         Some(PlayedClip {
             track: track.name(),
-            job: player.map(|player| player.job),
+            role: player.map(|player| player.role),
             is_guitar: sound.is_some_and(|sound| GUITARS.contains(&sound)),
             pattern: set.pattern(&name)?,
             pattern_name: name,
@@ -148,7 +150,7 @@ fn chords_faults(song: &Song, clips: &[PlayedClip<'_>]) -> Vec<String> {
     for clip in clips {
         let settings = || clip.generators.iter().map(|(_, settings)| settings);
         let reads = |settings: &GeneratorSettings| settings.own(&CHORDS_FROM);
-        let is_a_player = clip.job.is_some();
+        let is_a_player = clip.role.is_some();
         if settings().filter_map(reads).any(|track| track != guide.id()) {
             faults.push(format!("{}: reads its chords from another track", clip.pattern_name));
         } else if is_a_player && settings().filter_map(reads).next().is_none() {

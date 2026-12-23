@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::drums::DrumTrack;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -80,7 +80,7 @@ pub(super) enum TrackRole {
     /// The muted CHORDS track every player reads.
     Guide,
     Tune,
-    Player(Job),
+    Player(PlayerRole),
     Drum(DrumTrack),
 }
 
@@ -103,7 +103,9 @@ impl HeardClip {
     pub(super) fn is_chord_player(&self) -> bool {
         matches!(
             self.role,
-            TrackRole::Player(Job::Chords | Job::Color | Job::Voices)
+            TrackRole::Player(
+                PlayerRole::Chords | PlayerRole::Texture | PlayerRole::BackingHarmony
+            )
         )
     }
 
@@ -246,7 +248,7 @@ impl HeardSection {
 
     /// Whether the lead or the voices sound in the section, a second line under its tune.
     pub(super) fn has_second_line(&self) -> bool {
-        let lines = [Job::Lead, Job::Voices].map(TrackRole::Player);
+        let lines = [PlayerRole::LeadFills, PlayerRole::BackingHarmony].map(TrackRole::Player);
         lines
             .into_iter()
             .any(|role| !self.played_by(role).is_empty())

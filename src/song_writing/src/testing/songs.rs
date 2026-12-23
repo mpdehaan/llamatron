@@ -6,8 +6,8 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 
-use crate::choices::{WizardChoices, KIND};
-use crate::song_kind::SongKind;
+use crate::choices::{WizardChoices, SONG_TYPE};
+use crate::song_type::SongType;
 use crate::subgenre::Subgenre;
 
 /// How many songs are asked for of each type.
@@ -17,15 +17,15 @@ const SEEDS: i64 = 60;
 #[derive(Clone, Copy)]
 pub struct AskedSong {
     seed: i64,
-    kind: Option<SongKind>,
+    song_type: Option<SongType>,
 }
 
 impl AskedSong {
     /// The choices that ask the song of a subgenre.
     pub fn choices(&self, style: &'static Subgenre) -> Result<WizardChoices, ValueError> {
         let mut choices = WizardChoices::new(style, self.seed);
-        if self.kind.is_some() {
-            choices.set(&KIND, self.kind)?;
+        if self.song_type.is_some() {
+            choices.set(&SONG_TYPE, self.song_type)?;
         }
         Ok(choices)
     }
@@ -33,8 +33,10 @@ impl AskedSong {
 
 /// Songs of a subgenre as the wizard draws them, and as many of each type of song it lists where it lists several.
 pub fn asked_songs(style: &Subgenre) -> Vec<AskedSong> {
-    let entries = style.kinds.entries();
-    let each_kind = entries.iter().map(|entry| Some(entry.value)).filter(|_| entries.len() > 1);
-    let kinds = std::iter::once(None).chain(each_kind);
-    kinds.flat_map(|kind| (1..=SEEDS).map(move |seed| AskedSong { seed, kind })).collect()
+    let entries = style.song_types.entries();
+    let each_type = entries.iter().map(|entry| Some(entry.value)).filter(|_| entries.len() > 1);
+    let song_types = std::iter::once(None).chain(each_type);
+    song_types
+        .flat_map(|song_type| (1..=SEEDS).map(move |seed| AskedSong { seed, song_type }))
+        .collect()
 }

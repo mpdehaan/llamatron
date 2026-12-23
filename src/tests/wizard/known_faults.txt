@@ -1,21 +1,21 @@
 # The known faults of the song wizard's styles, a line a fault, read by known_faults.rs: the check that finds it
 # (PartHeard: a part of the style that changes no song; PlayedThroughGenerators: a part of a song that does not play
 # through its generator), the style, the fault, and after the bar what cures it. A line goes when its fault is cured.
-PartHeard arena rock: chorus phrase structures, out_and_back | 10504, job 5
+PartHeard arena rock: chorus phrase structures, aaba | 10504, job 5
 PartHeard arena rock: drums, state 1 | 9805b, job 3
-PartHeard arena rock: energy curves, loud choruses, quiet verses | S6, job 3
-PartHeard arena rock: energy curves, one long climb | S6, job 3
+PartHeard arena rock: energy curves, gradual build | S6, job 3
+PartHeard arena rock: energy curves, high-energy choruses | S6, job 3
 PartHeard arena rock: players, bass, state 1 | 9805b, job 3
 PartHeard arena rock: players, guitar, state 1 | 9805b, job 3
 PartHeard arena rock: players, lead, levels its states start at | 10507, job 7
-PartHeard arena rock: players, voices, job | 10503, job 7
+PartHeard arena rock: players, voices, role | 10503, job 7
 PartHeard arena rock: refrain phrase structures | S13, job 2
 PartHeard arena rock: twelve-bar forms | S13, job 2
 PartHeard british invasion: drums, state 1 | 9805b, job 3
 PartHeard british invasion: drums, state 4, Tambourine | 9805b, job 3
 PartHeard british invasion: drums, state 4, backbeat | 9805b, job 3
 PartHeard british invasion: drums, state 4, cymbal | 9805b, job 3
-PartHeard british invasion: energy curves, loud choruses, quiet verses | S6, job 3
+PartHeard british invasion: energy curves, high-energy choruses | S6, job 3
 PartHeard british invasion: players, bass, state 1 | 9805b, job 3
 PartHeard british invasion: players, bass, state 4 | 9805b, job 3
 PartHeard british invasion: players, guitar, state 1 | 9805b, job 3
@@ -28,7 +28,7 @@ PartHeard british invasion: twelve-bar forms | S13, job 2
 PartHeard disco: contrast, sustained notes | 9806, job 5
 PartHeard disco: drums, levels its states start at | 10506, job 3
 PartHeard disco: drums, state 1, kick | C212, job 7
-PartHeard disco: energy curves, one long breakdown | S6, job 3
+PartHeard disco: energy curves, extended breakdown | S6, job 3
 PartHeard disco: energy, solo | 10501, job 9
 PartHeard disco: players, guitar, state 1 | 9805b, job 3
 PartHeard disco: refrain phrase structures | S13, job 2
@@ -40,7 +40,7 @@ PartHeard funk: drums, state 2 | 9805b, job 3
 PartHeard funk: drums, state 4, OpenHat | 9805b, job 3
 PartHeard funk: drums, state 4, backbeat | 9805b, job 3
 PartHeard funk: drums, state 4, cymbal | 9805b, job 3
-PartHeard funk: energy curves, a player added each section | S6, job 3
+PartHeard funk: energy curves, layered build | S6, job 3
 PartHeard funk: energy, bridge | S6, job 3
 PartHeard funk: energy, ending | S6, job 3
 PartHeard funk: energy, intro | S6, job 3
@@ -68,7 +68,7 @@ PartHeard funk: refrain phrase structures | S13, job 2
 PartHeard funk: twelve-bar forms | S13, job 2
 PartHeard hard rock: contrast, note density | S9, job 5
 PartHeard hard rock: drums, state 1 | 9805b, job 3
-PartHeard hard rock: energy curves, big start, drop to the verse | S6, job 3
+PartHeard hard rock: energy curves, strong opening | S6, job 3
 PartHeard hard rock: players, bass, state 1 | 9805b, job 3
 PartHeard hard rock: players, bass, state 4 | 9805b, job 3
 PartHeard hard rock: players, guitar, state 1 | 9805b, job 3
@@ -84,7 +84,7 @@ PartHeard jump blues: contrast, register | S9, job 5
 PartHeard jump blues: contrast, sustained notes | 9806, job 5
 PartHeard jump blues: drums, state 1 | 9805b, job 3
 PartHeard jump blues: drums, state 2 | 9805b, job 3
-PartHeard jump blues: energy curves, loud choruses, quiet verses | S6, job 3
+PartHeard jump blues: energy curves, high-energy choruses | S6, job 3
 PartHeard jump blues: energy, bridge | K, job 2
 PartHeard jump blues: energy, pre-chorus | K, job 2
 PartHeard jump blues: energy, verse | K, job 2
@@ -109,7 +109,7 @@ PartHeard minor blues: contrast, sustained notes | 9806, job 5
 PartHeard minor blues: drums, state 1 | 9805b, job 3
 PartHeard minor blues: drums, state 4, backbeat | 9805b, job 3
 PartHeard minor blues: drums, state 4, cymbal | 9805b, job 3
-PartHeard minor blues: energy curves, a swell and a fade | S6, job 3
+PartHeard minor blues: energy curves, swell and fade | S6, job 3
 PartHeard minor blues: energy, bridge | K, job 2
 PartHeard minor blues: energy, chorus | S6, job 3
 PartHeard minor blues: energy, ending | S6, job 3
@@ -134,7 +134,7 @@ PartHeard new orleans: contrast, sustained notes | 9806, job 5
 PartHeard new orleans: drums, state 1 | 9805b, job 3
 PartHeard new orleans: drums, state 4, Cowbell | 9805b, job 3
 PartHeard new orleans: drums, state 4, backbeat | 9805b, job 3
-PartHeard new orleans: energy curves, level | S6, job 3
+PartHeard new orleans: energy curves, steady | S6, job 3
 PartHeard new orleans: energy, bridge | K, job 2
 PartHeard new orleans: energy, pre-chorus | K, job 2
 PartHeard new orleans: harmony, major, bridge | K, job 2
@@ -156,7 +156,7 @@ PartHeard new wave: drums, state 1 | 9805b, job 3
 PartHeard new wave: drums, state 4, Clap | 9805b, job 3
 PartHeard new wave: drums, state 4, backbeat | 9805b, job 3
 PartHeard new wave: drums, state 4, cymbal | 9805b, job 3
-PartHeard new wave: energy curves, a player added each section | S6, job 3
+PartHeard new wave: energy curves, layered build | S6, job 3
 PartHeard new wave: players, bass, state 1 | 9805b, job 3
 PartHeard new wave: players, bass, state 4 | 9805b, job 3
 PartHeard new wave: players, guitar, state 1 | 9805b, job 3
@@ -169,18 +169,18 @@ PartHeard new wave: refrain phrase structures | S13, job 2
 PartHeard new wave: twelve-bar forms | S13, job 2
 PartHeard orchestral pop: contrast, sustained notes | 9806, job 5
 PartHeard orchestral pop: drums, state 1 | 9805b, job 3
-PartHeard orchestral pop: energy curves, one long climb | S6, job 3
+PartHeard orchestral pop: energy curves, gradual build | S6, job 3
 PartHeard orchestral pop: players, bass, state 1 | 9805b, job 3
 PartHeard orchestral pop: players, guitar, state 1 | 9805b, job 3
 PartHeard orchestral pop: players, lead, levels its states start at | 10507, job 7
 PartHeard orchestral pop: players, lead, state 1 | 9805b, job 3
 PartHeard orchestral pop: twelve-bar forms | S13, job 2
 PartHeard punk: drums, state 1 | 9805b, job 3
-PartHeard punk: energy curves, level | S6, job 3
+PartHeard punk: energy curves, steady | S6, job 3
 PartHeard punk: energy, chorus | S6, job 3
 PartHeard punk: energy, ending | 10502, job 6
 PartHeard punk: energy, solo | 10501, job 9
-PartHeard punk: players, bass, job | 10503, job 7
+PartHeard punk: players, bass, role | 10503, job 7
 PartHeard punk: players, bass, state 1 | 9805b, job 3
 PartHeard punk: players, guitar, state 1 | 9805b, job 3
 PartHeard punk: refrain phrase structures | S13, job 2
@@ -192,7 +192,7 @@ PartHeard rock and roll: contrast, register | S9, job 5
 PartHeard rock and roll: contrast, sustained notes | 9806, job 5
 PartHeard rock and roll: drums, state 1 | 9805b, job 3
 PartHeard rock and roll: drums, state 2 | 9805b, job 3
-PartHeard rock and roll: energy curves, level | S6, job 3
+PartHeard rock and roll: energy curves, steady | S6, job 3
 PartHeard rock and roll: energy, pre-chorus | K, job 2
 PartHeard rock and roll: harmony, major, pre-chorus | K, job 2
 PartHeard rock and roll: link to verse | S13, job 2
@@ -208,7 +208,7 @@ PartHeard rock and roll: pre-chorus tune | K, job 2
 PartHeard rock and roll: verse phrase structures | S13, job 2
 PartHeard rock ballad: contrast, sustained notes | 9806, job 5
 PartHeard rock ballad: drums, levels its states start at | 10506, job 3
-PartHeard rock ballad: energy curves, rising in steps | S6, job 3
+PartHeard rock ballad: energy curves, stepped rise | S6, job 3
 PartHeard rock ballad: energy, bridge | S6, job 3
 PartHeard rock ballad: energy, chorus | S6, job 3
 PartHeard rock ballad: energy, ending | S6, job 3
@@ -224,7 +224,7 @@ PartHeard sixties pop: drums, state 1 | 9805b, job 3
 PartHeard sixties pop: drums, state 4, Tambourine | 9805b, job 3
 PartHeard sixties pop: drums, state 4, backbeat | 9805b, job 3
 PartHeard sixties pop: drums, state 4, cymbal | 9805b, job 3
-PartHeard sixties pop: energy curves, loud choruses, quiet verses | S6, job 3
+PartHeard sixties pop: energy curves, high-energy choruses | S6, job 3
 PartHeard sixties pop: players, bass, state 1 | 9805b, job 3
 PartHeard sixties pop: players, bass, state 4 | 9805b, job 3
 PartHeard sixties pop: players, guitar, state 1 | 9805b, job 3
@@ -233,7 +233,7 @@ PartHeard sixties pop: players, lead, levels its states start at | 10507, job 7
 PartHeard sixties pop: refrain phrase structures | S13, job 2
 PartHeard sixties pop: twelve-bar forms | S13, job 2
 PartHeard sixties soul: drums, state 1 | 9805b, job 3
-PartHeard sixties soul: energy curves, loud choruses, quiet verses | S6, job 3
+PartHeard sixties soul: energy curves, high-energy choruses | S6, job 3
 PartHeard sixties soul: players, bass, state 1 | 9805b, job 3
 PartHeard sixties soul: players, bass, state 4 | 9805b, job 3
 PartHeard sixties soul: players, guitar, state 1 | 9805b, job 3
@@ -249,7 +249,7 @@ PartHeard slow blues: contrast, sustained notes | 9806, job 5
 PartHeard slow blues: drums, state 1 | 9805b, job 3
 PartHeard slow blues: drums, state 4, backbeat | 9805b, job 3
 PartHeard slow blues: drums, state 4, cymbal | 9805b, job 3
-PartHeard slow blues: energy curves, rising in steps | S6, job 3
+PartHeard slow blues: energy curves, stepped rise | S6, job 3
 PartHeard slow blues: energy, bridge | K, job 2
 PartHeard slow blues: energy, chorus | S6, job 3
 PartHeard slow blues: energy, ending | S6, job 3
@@ -271,7 +271,7 @@ PartHeard slow blues: refrain phrase structures | S13, job 2
 PartHeard slow blues: verse phrase structures | S13, job 2
 PartHeard soul ballad: contrast, sustained notes | 9806, job 5
 PartHeard soul ballad: drums, levels its states start at | 10506, job 3
-PartHeard soul ballad: energy curves, rising in steps | S6, job 3
+PartHeard soul ballad: energy curves, stepped rise | S6, job 3
 PartHeard soul ballad: energy, bridge | S6, job 3
 PartHeard soul ballad: energy, chorus | S6, job 3
 PartHeard soul ballad: energy, ending | S6, job 3
@@ -282,140 +282,140 @@ PartHeard soul ballad: players, bass, state 4 | 9805b, job 3
 PartHeard soul ballad: players, guitar, state 4 | 9805b, job 3
 PartHeard soul ballad: players, lead, levels its states start at | 10507, job 7
 PartHeard soul ballad: twelve-bar forms | S13, job 2
-PlayedThroughGenerators arena rock: bass full: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators arena rock: bass medium: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators arena rock: guitar full: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators arena rock: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators arena rock: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators arena rock: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators arena rock: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators arena rock: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators arena rock: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators arena rock: tune: no Musician | Q26, job 5
 PlayedThroughGenerators british invasion: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators british invasion: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators british invasion: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators british invasion: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators british invasion: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators british invasion: tune: no Musician | Q26, job 5
-PlayedThroughGenerators disco: bass full: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators disco: bass medium: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators disco: guitar full: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators disco: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators disco: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators disco: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators disco: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators disco: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: horns strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators disco: keys medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators disco: keys main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: keys strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators disco: tune: no Musician | Q26, job 5
 PlayedThroughGenerators disco: voices strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators funk: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators funk: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators funk: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
-PlayedThroughGenerators funk: keys medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators funk: keys main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators funk: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators funk: tune: no Musician | Q26, job 5
-PlayedThroughGenerators hard rock: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators hard rock: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators hard rock: guitar last chord: not through guitar mode | 10500, job 7
 PlayedThroughGenerators hard rock: guitar riff: not through guitar mode | 4.11, job 7
 PlayedThroughGenerators hard rock: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators hard rock: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators hard rock: tune: no Musician | Q26, job 5
 PlayedThroughGenerators jump blues: bass strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators jump blues: horns full: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators jump blues: horns peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators jump blues: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators jump blues: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators jump blues: tune: no Musician | Q26, job 5
-PlayedThroughGenerators minor blues: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators minor blues: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators minor blues: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators minor blues: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators minor blues: organ strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators minor blues: tune: no Musician | Q26, job 5
-PlayedThroughGenerators new orleans: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators new orleans: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
-PlayedThroughGenerators new orleans: horns medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: horns main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: lead: no Phrasing | 4.11, job 7
-PlayedThroughGenerators new orleans: piano medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: piano main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: tune: no Musician | Q26, job 5
-PlayedThroughGenerators new orleans: voices medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new orleans: voices main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new orleans: voices strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators new wave: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators new wave: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators new wave: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators new wave: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators new wave: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new wave: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators new wave: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators new wave: tune: no Musician | Q26, job 5
-PlayedThroughGenerators orchestral pop: bass full: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators orchestral pop: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators orchestral pop: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators orchestral pop: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators orchestral pop: bass strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators orchestral pop: guitar full: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators orchestral pop: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators orchestral pop: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators orchestral pop: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators orchestral pop: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators orchestral pop: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators orchestral pop: lead: no Phrasing | 4.11, job 7
-PlayedThroughGenerators orchestral pop: piano full: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators orchestral pop: strings medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators orchestral pop: piano peak: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators orchestral pop: strings main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators orchestral pop: strings strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators orchestral pop: tune: no Musician | Q26, job 5
 PlayedThroughGenerators orchestral pop: voices strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators punk: bass full: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators punk: bass medium: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators punk: guitar full: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators punk: bass main: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators punk: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators punk: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators punk: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators punk: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators punk: tune: no Musician | Q26, job 5
-PlayedThroughGenerators rock and roll: bass full: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock and roll: bass peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: bass strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators rock and roll: guitar full: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: guitar last chord: not through guitar mode | 10500, job 7
+PlayedThroughGenerators rock and roll: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock and roll: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators rock and roll: tune: no Musician | Q26, job 5
-PlayedThroughGenerators rock ballad: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock ballad: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock ballad: bass strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators rock ballad: guitar full: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock ballad: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators rock ballad: guitar light: its bar is no ready-made bar | 4.11, jobs 4b and 7
-PlayedThroughGenerators rock ballad: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock ballad: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock ballad: guitar peak: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators rock ballad: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock ballad: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators rock ballad: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators rock ballad: tune: no Musician | Q26, job 5
-PlayedThroughGenerators sixties pop: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties pop: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators sixties pop: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties pop: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators sixties pop: tune: no Musician | Q26, job 5
-PlayedThroughGenerators sixties pop: voices medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties pop: voices main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties pop: voices strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators sixties soul: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators sixties soul: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
-PlayedThroughGenerators sixties soul: horns medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: horns main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: lead: no Phrasing | 4.11, job 7
-PlayedThroughGenerators sixties soul: piano full: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: piano peak: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: tune: no Musician | Q26, job 5
-PlayedThroughGenerators sixties soul: voices medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators sixties soul: voices main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators sixties soul: voices strong: a figure written as notes | 4.11, jobs 4b and 7
-PlayedThroughGenerators slow blues: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators slow blues: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: lead: no Phrasing | 4.11, job 7
 PlayedThroughGenerators slow blues: piano strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators slow blues: tune: no Musician | Q26, job 5
-PlayedThroughGenerators soul ballad: bass medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators soul ballad: bass main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: bass strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: guitar last chord: not through guitar mode | 10500, job 7
-PlayedThroughGenerators soul ballad: guitar light: its bar is no ready-made bar | 4.11, jobs 4b and 7
-PlayedThroughGenerators soul ballad: guitar medium: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators soul ballad: guitar main: its bar is no ready-made bar | 4.11, jobs 4b and 7
+PlayedThroughGenerators soul ballad: guitar quiet: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: guitar strong: its bar is no ready-made bar | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: horns strong: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: lead: no Phrasing | 4.11, job 7
-PlayedThroughGenerators soul ballad: organ medium: a figure written as notes | 4.11, jobs 4b and 7
+PlayedThroughGenerators soul ballad: organ main: a figure written as notes | 4.11, jobs 4b and 7
 PlayedThroughGenerators soul ballad: tune: no Musician | Q26, job 5
 PlayedThroughGenerators soul ballad: voices strong: a figure written as notes | 4.11, jobs 4b and 7

@@ -86,7 +86,7 @@ fn song(style: &'static Subgenre, seed: i64) -> Result<HeardSong, String> {
     Ok(HeardSong {
         seed,
         tempo: made.chart.frame.tempo as f64,
-        hook: made.chart.main_idea.notes,
+        hook: made.chart.hook.notes,
         sections: sections?,
     })
 }
@@ -189,7 +189,7 @@ impl RealizedSong<'_> {
             .find(|player| player.track == track.name);
         match (drum, player) {
             (Some(drum), _) => TrackRole::Drum(drum),
-            (_, Some(player)) => TrackRole::Player(player.job),
+            (_, Some(player)) => TrackRole::Player(player.role),
             _ if track.name == MSG_WIZARD_CHORDS_TRACK => TrackRole::Guide,
             _ => TrackRole::Tune,
         }

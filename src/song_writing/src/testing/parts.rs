@@ -57,7 +57,7 @@ fn add_frame(parts: &mut PartList) {
     parts.add_choice(path(&[TEMPO, SLOWEST]), &slowest, |style| &mut style.tempo.slowest);
     parts.add_choice(path(&[TEMPO, FASTEST]), &fastest, |style| &mut style.tempo.fastest);
     parts.add_field_list(KEYS, |key: &&str| (*key).to_string(), |style| &mut style.keys);
-    parts.add_field_list(SONG_TYPES, word_of, |style| &mut style.kinds);
+    parts.add_field_list(SONG_TYPES, word_of, |style| &mut style.song_types);
     parts.add_choice(path(&[GRID]), ClosedSet::ALL, |style| &mut style.grid);
     parts.add_choice(path(&[SWING]), ClosedSet::ALL, |style| &mut style.swing);
     parts.add_choice(path(&[KEY_CHANGE]), &LIFTS, |style| &mut style.key_change);
@@ -67,7 +67,7 @@ fn add_frame(parts: &mut PartList) {
 fn add_shape(parts: &mut PartList) {
     let share = path(&[PRE_CHORUS_SHARE]);
     parts.add_choice(share, &PRE_CHORUS_SHARES, |style| &mut style.pre_chorus_share);
-    parts.add_field_list(ENERGY_CURVES, word_of, |style| &mut style.arcs);
+    parts.add_field_list(ENERGY_CURVES, word_of, |style| &mut style.energy_curves);
     parts.add_field_list(FORMS, form_name, |style| &mut style.forms);
 }
 

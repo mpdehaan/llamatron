@@ -4,7 +4,7 @@
 //! The measures of a song's solos: the room they leave, whether a later one differs from the first, and where each
 //! peaks.
 
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::chart::SectionKind;
 
 use super::drums::bars_of;
@@ -59,7 +59,7 @@ fn solos(song: &HeardSong) -> Vec<&HeardSection> {
 /// What plays a section's solo: the lead, or the tune where the lead does not.
 fn solo_clip(section: &HeardSection) -> Option<&HeardClip> {
     let sounding = |role| section.clip_of(role).filter(|clip| !clip.notes.is_empty());
-    sounding(TrackRole::Player(Job::Lead)).or(sounding(TrackRole::Tune))
+    sounding(TrackRole::Player(PlayerRole::LeadFills)).or(sounding(TrackRole::Tune))
 }
 
 fn solo_bars(section: &HeardSection) -> Vec<BarNotes> {

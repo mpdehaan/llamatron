@@ -26,21 +26,21 @@ const RIFF_KINDS: [RiffKind; 4] =
 /// One of the four strengths of the contrast between verse and chorus.
 type ContrastStrength = fn(&mut ContrastStrengths) -> &mut Strength;
 const STRENGTHS: [(&str, ContrastStrength); 4] = [
-    (REGISTER, |contrast| &mut contrast.height),
-    (NOTE_DENSITY, |contrast| &mut contrast.busyness),
-    (SUSTAINED_NOTES, |contrast| &mut contrast.long_notes),
-    (INSTRUMENTATION, |contrast| &mut contrast.band),
+    (REGISTER, |contrast| &mut contrast.register),
+    (NOTE_DENSITY, |contrast| &mut contrast.note_density),
+    (SUSTAINED_NOTES, |contrast| &mut contrast.sustained_notes),
+    (INSTRUMENTATION, |contrast| &mut contrast.instrumentation),
 ];
 
 pub(super) fn add_tunes(parts: &mut PartList) {
     let method = path(&[MELODY_METHOD]);
-    parts.add_choice(method, ClosedSet::ALL, |style| &mut style.chorus_writer);
-    parts.add_field_list(CHORUS_STRUCTURES, word_of, |style| &mut style.chorus_plans);
-    parts.add_field_list(REFRAIN_STRUCTURES, word_of, |style| &mut style.refrain_plans);
-    parts.add_field_list(VERSE_STRUCTURES, word_of, |style| &mut style.verse_plans);
+    parts.add_choice(method, ClosedSet::ALL, |style| &mut style.melody_method);
+    parts.add_field_list(CHORUS_STRUCTURES, word_of, |style| &mut style.chorus_structures);
+    parts.add_field_list(REFRAIN_STRUCTURES, word_of, |style| &mut style.refrain_structures);
+    parts.add_field_list(VERSE_STRUCTURES, word_of, |style| &mut style.verse_structures);
     let form_name = |form: &_| format!("{form:?}");
     parts.add_field_list(TWELVE_BAR_FORMS, form_name, |style| &mut style.twelve_bar_forms);
-    parts.add_choice(path(&[LINK_TO_VERSE]), ClosedSet::ALL, |style| &mut style.thread);
+    parts.add_choice(path(&[LINK_TO_VERSE]), ClosedSet::ALL, |style| &mut style.verse_link);
     parts.add_choice(path(&[SOLO]), &SOLO_STYLES, |style| &mut style.solo);
     add_pre_chorus_tune(parts);
     add_riff(parts);
@@ -79,7 +79,8 @@ fn add_riff(parts: &mut PartList) {
     let kinds = RIFF_KINDS.into_iter().filter(|kind| *kind != riff.kind);
     let kinds = kinds.map(|kind| another(RiffStyle { kind, ..riff }));
     parts.add(path(&[RIFF, RIFF_KIND]), kinds.collect());
-    let jobs = parts.style.players.iter().map(|player| player.job).filter(|job| *job != riff.job);
-    let jobs = jobs.map(|job| another(RiffStyle { job, ..riff }));
-    parts.add(path(&[RIFF, RIFF_PLAYER]), jobs.collect());
+    let roles =
+        parts.style.players.iter().map(|player| player.role).filter(|role| *role != riff.role);
+    let roles = roles.map(|role| another(RiffStyle { role, ..riff }));
+    parts.add(path(&[RIFF, RIFF_PLAYER]), roles.collect());
 }

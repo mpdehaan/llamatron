@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::song::constants::genres::{BLUES, FUNK_GENRE, POP, ROCK};
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::chart::SectionKind;
 
 use super::growth::ends_fuller;
@@ -135,8 +135,8 @@ fn never_arrives(section: &HeardSection) -> bool {
 
 /// Whether six notes or more of the players, the bass apart, sound inside one octave at some strike.
 fn is_crowded(section: &HeardSection) -> bool {
-    let notes =
-        section.notes_of(|clip| clip.is_player() && clip.role != TrackRole::Player(Job::Bass));
+    let notes = section
+        .notes_of(|clip| clip.is_player() && clip.role != TrackRole::Player(PlayerRole::Bass));
     let ticks: BTreeSet<usize> = notes.iter().map(|note| note.tick()).collect();
     ticks.into_iter().any(|tick| {
         let sounding = notes
@@ -178,7 +178,7 @@ fn has_an_entry_inside(section: &HeardSection) -> bool {
 
 fn is_busy_on_the_roots(section: &HeardSection) -> bool {
     let strokes = section.notes_of(HeardClip::is_drum).len();
-    let bass = section.played_by(TrackRole::Player(Job::Bass));
+    let bass = section.played_by(TrackRole::Player(PlayerRole::Bass));
     let roots = share_where(bass, |note| {
         section
             .chord_at(note.tick())
@@ -202,7 +202,7 @@ fn is_complete_alone(section: &HeardSection) -> bool {
     let players: Vec<&HeardClip> = section
         .clips
         .iter()
-        .filter(|clip| clip.is_chord_player() || clip.role == TrackRole::Player(Job::Bass))
+        .filter(|clip| clip.is_chord_player() || clip.role == TrackRole::Player(PlayerRole::Bass))
         .filter(|clip| !clip.notes.is_empty())
         .collect();
     !players.is_empty()
@@ -212,8 +212,12 @@ fn is_complete_alone(section: &HeardSection) -> bool {
 }
 
 fn sings_through(section: &HeardSection) -> bool {
-    let voices = section
-        .notes_of(|clip| matches!(clip.role, TrackRole::Tune | TrackRole::Player(Job::Lead)));
+    let voices = section.notes_of(|clip| {
+        matches!(
+            clip.role,
+            TrackRole::Tune | TrackRole::Player(PlayerRole::LeadFills)
+        )
+    });
     let bars: BTreeSet<usize> = voices.iter().map(|note| note.bar()).collect();
     bars.len() == section.bars
 }

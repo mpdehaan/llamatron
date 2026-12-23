@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_math::constants::units::PAIR;
-use llamatron_song_writing::band::Job;
+use llamatron_song_writing::band::PlayerRole;
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
@@ -46,7 +46,7 @@ pub(super) static BAND: MeasureGroup = MeasureGroup {
             "Bass notes under its range",
             "The bass's notes under E1, the lowest open string of a bass guitar, or under its instrument's lowest.",
             (InAHundred, Goal::AtMost(0.0)),
-            |song| notes_out_of_range(song, |clip| clip.role == TrackRole::Player(Job::Bass)),
+            |song| notes_out_of_range(song, |clip| clip.role == TrackRole::Player(PlayerRole::Bass)),
         ),
         Measure::of_each_song(
             "Notes out of an instrument's range",
@@ -184,7 +184,7 @@ fn chords_that_move_little(song: &HeardSong) -> Option<f64> {
 
 /// The notes of the players over the bass, the lead among them, in a section.
 fn upper_players(section: &HeardSection) -> Vec<&SongNote> {
-    section.notes_of(|clip| clip.is_player() && clip.role != TrackRole::Player(Job::Bass))
+    section.notes_of(|clip| clip.is_player() && clip.role != TrackRole::Player(PlayerRole::Bass))
 }
 
 fn is_sounding_at(note: &SongNote, tick: usize) -> bool {
@@ -325,7 +325,7 @@ fn strikes_all_together(song: &HeardSong) -> Option<f64> {
 fn bass_off_the_root(song: &HeardSong) -> Option<f64> {
     let mut roots = Vec::new();
     for section in &song.sections {
-        let bass = section.played_by(TrackRole::Player(Job::Bass));
+        let bass = section.played_by(TrackRole::Player(PlayerRole::Bass));
         roots.extend(bass.iter().filter_map(|note| {
             let chord = section.chord_at(note.bar() * TICKS_IN_A_BAR)?;
             Some(section.is_root(note.pitch, chord))
@@ -359,7 +359,7 @@ fn answers_that_repeat(song: &HeardSong) -> Option<f64> {
         let sections = song.sections_of(part);
         let answers: Vec<_> = sections
             .iter()
-            .filter_map(|section| section.clip_of(TrackRole::Player(Job::Lead)))
+            .filter_map(|section| section.clip_of(TrackRole::Player(PlayerRole::LeadFills)))
             .filter(|clip| !clip.notes.is_empty())
             .collect();
         repeats.extend(answers.windows(PAIR).map(|pair| {
