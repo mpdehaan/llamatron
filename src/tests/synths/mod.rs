@@ -27,6 +27,7 @@ mod presets;
 mod random_keys;
 mod rotary;
 mod seeds;
+mod shared_filter;
 mod sid;
 mod smoothing;
 mod snail;

@@ -19,6 +19,7 @@ pub(crate) mod drum;
 pub(crate) mod glide;
 pub(crate) mod kit;
 pub(crate) mod modular;
+mod note_modulators;
 pub(crate) mod pressed_keys;
 pub(crate) mod right;
 pub(crate) mod shared_filter;
@@ -42,7 +43,7 @@ use llamatron_synthesis::synth::filters::{FilterModulation, ENVELOPE_OCTAVES};
 use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValues};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
-use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
     self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
@@ -52,7 +53,8 @@ use llamatron_synthesis::synth::struck::{NoteSources, StruckShare, StruckValue};
 use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, StereoGains};
-use crate::instrument::patch::modular::PartsVoice;
+use crate::instrument::patch::modular::{PartsVoice, SharedFilterMove};
+use crate::instrument::patch::note_modulators::{NewestNote, NoteModulators, NoteSample};
 use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::shared_filter::ChunkSamples;
@@ -314,32 +316,31 @@ impl Patch {
 
     /// Start a note on a voice made for it.
     pub fn begin(&mut self, voice: &mut Voice) {
+        self.strike(voice);
         let rate = self.rate;
-        self.lfos.note_on();
-        self.strike_shared_filter();
         let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
         voice.random = modular.random.between(-1.0, 1.0);
         voice.filter.seed(voice.random);
         voice.right_filter.seed(voice.random);
-        let note = voice.struck_note(rate);
-        for place in 0..ENVELOPE_COUNT {
-            voice.envelopes[place] =
-                modular.envelopes[place].start(&mut modular.memory[place], note);
-        }
         let words_line = voice.oscillator.words_line;
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
-        modular.newest = voice.id;
     }
 
-    /// Start a voice that plays a drum's hit, which no oscillator or envelope starts: the LFOs each note restarts, and
-    /// the hit as the newest note, whose routes move what a kit's hits share.
-    pub(crate) fn begin_hit(&mut self, voice: &Voice) {
+    /// Strike what a drum's hit and a note of the oscillators strike alike: the LFOs each note restarts, the voice's
+    /// envelopes, and the filter the notes share, which the voice moves as the newest note.
+    pub(crate) fn strike(&mut self, voice: &mut Voice) {
         self.lfos.note_on();
         self.strike_shared_filter();
-        self.sound.modular_mut().newest = voice.id;
+        let note = voice.struck_note(self.rate);
+        let modular = self.sound.modular_mut();
+        for place in 0..ENVELOPE_COUNT {
+            voice.envelopes[place] =
+                modular.envelopes[place].start(&mut modular.memory[place], note);
+        }
+        modular.newest = voice.id;
     }
 
     /// Let a struck note move the filter the notes share: at once, or, while it still rings, from where the last note
@@ -581,15 +582,7 @@ impl Patch {
         let modular = self.sound.modular_mut();
         // A hit rings out on its own past its note's end, as an oscillator with an envelope of its own does.
         let rings_out = modular.rings_out() || hit.is_some();
-        let lfos = &self.lfos.now;
-        let bank = &self.lfos;
-        // An LFO that follows the key, or that each note restarts, runs at a phase of the voice's own.
-        let frequency = oscillators::frequency_of(voice.pitch);
-        let voice_steps: [Option<f64>; LFO_COUNT] =
-            std::array::from_fn(|place| bank.voice_step(place, frequency));
-        // An LFO+ fading in rises by the voice's own age, so that each note's vibrato eases in from its start.
-        let fades = bank.fades();
-        let fading = fades.iter().any(|fade| *fade > 0.0);
+        let modulators = NoteModulators::new(&self.lfos, &self.controls, voice.pitch);
         let buffer = &mut self.buffer;
         let mut right_channel = self.right.as_deref_mut().filter(|channel| channel.carries_notes());
         let is_newest = voice.id == modular.newest;
@@ -602,7 +595,6 @@ impl Patch {
         let mut sources = SourceValues::default();
         let note_sources =
             NoteSources { velocity: voice.level, random: voice.random, marks: voice.marks };
-        let controls = &self.controls;
         let edits = &self.edit_glide;
         let gliding = glide.takes_time() && voice.glide_from != voice.pitch;
         let mut last_weights = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
@@ -627,31 +619,9 @@ impl Patch {
             let struck_left = voice.struck.as_mut().map_or(SETTLED, StruckShare::next_left);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
-            for (value, number) in sources.controls.iter_mut().zip(&modular.matrix.controls) {
-                *value = controls.at(*number, offset + place);
-            }
-            for (number, (lfo, values)) in
-                sources.lfos.iter_mut().zip(lfos.iter()).take(LFO_COUNT).enumerate()
-            {
-                *lfo = match voice_steps[number] {
-                    Some(step) => {
-                        let step = bank.moved_step(number, offset + place).unwrap_or(step);
-                        bank.voice_value(number, &mut voice.lfo_cycles[number], step)
-                    }
-                    None => values[offset + place],
-                };
-            }
-            // Read by place, so that no borrow of the sound is held across the filter's stage, which changes it.
-            for read in 0..modular.snail_reads.len() {
-                let (slot, output) = modular.snail_reads[read];
-                sources.snails[slot][output] =
-                    bank.snail_now[slot].get(offset + place).map_or(0.0, |outputs| outputs[output]);
-            }
-            if fading {
-                for (lfo, fade) in sources.lfos.iter_mut().zip(fades.iter()) {
-                    *lfo *= modulators::faded_in(note.age, *fade);
-                }
-            }
+            let at_sample =
+                NoteSample { at: offset + place, age: note.age, lfo_cycles: &mut voice.lfo_cycles };
+            modulators.read(modular, at_sample, &mut sources);
             let moved = if modular.matrix.routes.is_empty() {
                 DestinationSums::default()
             } else {
@@ -764,6 +734,16 @@ impl Patch {
         };
         if closed {
             voice.silent = true;
+        }
+        if is_newest && count > 0 && modular.moves_shared_filter() {
+            let sweep = Env2Sweep { env2: sources.envelopes[ENV2_PLACE], edit_left: SETTLED };
+            modular.newest_note = NewestNote {
+                pitch: voice.pitch,
+                start: voice.start,
+                lfo_cycles: voice.lfo_cycles,
+                sources,
+                octaves: cutoff_octaves(modular, voice, sweep),
+            };
         }
         if is_newest && modular.matrix.moves_weights() {
             modular.noted_weights = last_weights;
@@ -925,6 +905,34 @@ impl Patch {
         self.played = Some(place);
     }
 
+    /// Whether the filter the notes share still sounds, by its own ringing or the voices that play, once its newest
+    /// note no longer does.
+    fn outlives_newest_note(&self, playing: &VoiceList) -> bool {
+        let modular = self.sound.modular();
+        let is_newest = |voice: &Voice| voice.id == modular.newest;
+        modular.moves_shared_filter()
+            && !playing.iter().any(is_newest)
+            && (!playing.is_empty() || self.is_shared_filter_ringing())
+    }
+
+    /// Move the filter the notes share through a span of the chunk starting at a sample in which its newest note no
+    /// longer sounds: the Mod Matrix's routes go on by the LFOs, the Snails and the CCs, all that was the note's own
+    /// standing where the note left it.
+    fn move_shared_filter(&mut self, start: i64, within: Range<usize>) {
+        let modular = self.sound.modular_mut();
+        let mut note = modular.newest_note;
+        let modulators = NoteModulators::new(&self.lfos, &self.controls, note.pitch);
+        for at in within {
+            let age = (start + at as i64 - note.start) as f64 / self.rate;
+            let at_sample = NoteSample { at, age, lfo_cycles: &mut note.lfo_cycles };
+            modulators.read(modular, at_sample, &mut note.sources);
+            let moved = modular.matrix.moved(&note.sources);
+            let octaves = moved.cutoff + note.octaves;
+            modular.move_shared(at, SharedFilterMove { octaves, resonance: moved.resonance });
+        }
+        modular.newest_note = note;
+    }
+
     /// Ready the instrument for a chunk before its voices play it: its buffers silent, nothing yet played.
     fn open_chunk(&mut self, chunk: Chunk) {
         let frames = chunk.frames;
@@ -942,6 +950,9 @@ impl Patch {
     fn play_voices(&mut self, playing: &mut VoiceList, start: i64, part: Range<usize>) {
         for within in self.spans(part) {
             self.run_source(playing.iter().map(|voice| voice.pitch), start, &within);
+            if self.outlives_newest_note(playing) {
+                self.move_shared_filter(start, within.clone());
+            }
             let mut place = 0;
             while place < playing.len() {
                 if self.play_within(&mut playing[place], start, within.clone()) {
@@ -1070,9 +1081,7 @@ fn filter_stage(
         return filter.process(&mut voice.filter, wave, moves);
     }
     if is_newest {
-        let left = modular.struck.next_left();
-        modular.shared_octaves[at] = modular.octaves.moved(octaves, left);
-        modular.shared_resonance[at] = modular.resonance.moved(moved.resonance, left);
+        modular.move_shared(at, SharedFilterMove { octaves, resonance: moved.resonance });
     }
     wave
 }

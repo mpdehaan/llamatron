@@ -42,6 +42,7 @@ use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::PartsVoice;
+use crate::instrument::patch::note_modulators::NewestNote;
 use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::shared_filter::SharedFilter;
@@ -118,6 +119,7 @@ pub(super) fn modular(
         octaves: StruckValue::default(),
         resonance: StruckValue::default(),
         struck: StruckShare::settled(rate),
+        newest_note: NewestNote::default(),
         newest_bend: 0.0,
         matrix,
         last_pitch: None,

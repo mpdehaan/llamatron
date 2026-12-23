@@ -185,7 +185,7 @@ impl AudioEngine {
         };
         if voice.hit.is_some() {
             self.cut_drums(patch, playing, &event);
-            patch.begin_hit(&voice);
+            patch.strike(&mut voice);
         } else {
             patch.begin(&mut voice);
         }

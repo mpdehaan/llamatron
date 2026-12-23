@@ -19,9 +19,13 @@ use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::dsp::PlaySeed;
+use llamatron_synthesis::synth::envelopes;
+use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
-use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows};
+use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows, source_word};
+
+use crate::synths::testing::{energy_apart, route};
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;
@@ -31,6 +35,7 @@ const VELOCITY: f64 = 100.0;
 const KICK: usize = 1;
 const SNARE: usize = 3;
 const OPEN_HAT: usize = 9;
+const RIM: usize = 10;
 /// When the notes of a tune start, in seconds, close enough that a drum still rings as the next starts.
 const FIRST: f64 = 0.0;
 const SECOND: f64 = 0.08;
@@ -287,6 +292,73 @@ fn a_kits_filter_is_the_same_at_any_key_track() {
     let whole_key = 100;
     assert!(loudest(&following(0)) > SILENT);
     assert_eq!(following(0), following(whole_key));
+}
+
+/// A kit whose open hat rings long and whose rim is short, through a filter far down its range.
+fn long_hat_and_short_rim() -> Data {
+    let dark_cutoff = 1000;
+    let (middle, longest, shortest) = (64, 127, 0);
+    let ringing =
+        |decay| Data::List([middle, decay, middle, middle, middle].map(Data::Whole).to_vec());
+    let hat = with_setting(&a_kit(), OPEN_HAT, spec::KNOBS, ringing(longest));
+    let mut kit = with_setting(&hat, RIM, spec::KNOBS, ringing(shortest));
+    let filter = [(spec::TYPE, Data::text(spec::LADDER)), (spec::CUTOFF, Data::Whole(dark_cutoff))];
+    kit.set(SoundWords::FILTER, settings(&filter));
+    kit
+}
+
+/// An LFO that moves a kit's Cutoff goes on sweeping the drums that still ring once the newest hit has ended: an open
+/// hat struck with a short rim after it sounds, when the rim is over, as it does struck alone, on both sides.
+#[test]
+fn a_kits_filter_goes_on_sweeping_once_its_newest_hit_has_ended() {
+    let whole_reach = 100;
+    let still = long_hat_and_short_rim();
+    let mut swept = still.clone();
+    swept.set(spec::LFOS, Data::List(vec![settings(&[(spec::ON, Data::Bool(true))])]));
+    swept.set(
+        spec::MATRIX,
+        Data::List(vec![route(source_word(Source::Lfo(0)), spec::CUTOFF, whole_reach)]),
+    );
+    let hat = [(FIRST, GmDrum::OPEN_HAT)];
+    let hat_and_rim = [(FIRST, GmDrum::OPEN_HAT), (SECOND, GmDrum::RIM)];
+    let sides_once_rim_is_over = |sound: &Data, notes: &[(f64, i64)]| {
+        let rim_over = 0.32;
+        let played = heard(sound, notes);
+        [played.left, played.right].map(|side| side[(rim_over * RATE) as usize..].to_vec())
+    };
+    let unswept = sides_once_rim_is_over(&still, &hat);
+    let alone = sides_once_rim_is_over(&swept, &hat);
+    let struck = sides_once_rim_is_over(&swept, &hat_and_rim);
+    let (much, hardly) = (0.1, 1e-4);
+    for ((unswept, alone), struck) in unswept.iter().zip(&alone).zip(&struck) {
+        assert!(energy_apart(unswept, alone) > much, "the LFO sweeps the open hat");
+        let apart = energy_apart(struck, alone);
+        assert!(apart < hardly, "and sweeps it on once the rim is over: {apart} apart");
+    }
+}
+
+/// Every type of envelope in a single drum's Env 2 sweeps its filter through the Env amount, which makes the hit at
+/// least twice as bright.
+#[test]
+fn every_envelope_sweeps_a_drums_filter() {
+    let whole_amount = 100;
+    let mut drum = drums_of(spec::DRUM, Some(spec::LADDER));
+    let mut filter = drum.get(SoundWords::FILTER).cloned().expect("the filter");
+    filter.set(spec::ENV_AMOUNT, Data::Whole(whole_amount));
+    drum.set(SoundWords::FILTER, filter);
+    let swept_by = |kind: &str| {
+        let none = settings(&[(spec::TYPE, Data::text(spec::NONE))]);
+        let envelope = settings(&[(spec::TYPE, Data::text(kind))]);
+        let mut sound = drum.clone();
+        sound.set(ENVELOPES, Data::List(vec![none.clone(), envelope, none]));
+        heard(&sound, &[(FIRST, GmDrum::SNARE)]).left
+    };
+    let still = brightness(&swept_by(spec::NONE));
+    let brighter = 2.0;
+    for entry in envelopes::REGISTRY.iter().filter(|entry| entry.name != spec::NONE) {
+        let swept = brightness(&swept_by(entry.name));
+        assert!(swept > brighter * still, "{}: {swept} against {still}", entry.name);
+    }
 }
 
 /// A single drum's Env 1, placed in its slot, shapes each hit's level on top of the hit's own decay: a short envelope

@@ -16,7 +16,15 @@ use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 use llamatron_synthesis::synth::struck::{StruckShare, StruckValue};
 
+use crate::instrument::patch::note_modulators::NewestNote;
 use crate::instrument::patch::shared_filter::{loudest, ChunkSamples, SharedFilter};
+
+/// How far the filter the notes share is moved at a sample: its cutoff in octaves, and its resonance.
+#[derive(Clone, Copy)]
+pub(super) struct SharedFilterMove {
+    pub(super) octaves: f64,
+    pub(super) resonance: f64,
+}
 
 /// A voice of parts.
 pub(crate) struct PartsVoice {
@@ -40,6 +48,8 @@ pub(crate) struct PartsVoice {
     pub(super) octaves: StruckValue,
     pub(super) resonance: StruckValue,
     pub(super) struck: StruckShare,
+    /// What the newest note left the shared filter to go on moving by, once that note has ended.
+    pub(super) newest_note: NewestNote,
     /// How far the newest note's pitch modulation moved it at the end of its last span, in semitones, which bends a
     /// shared source through the next.
     pub(super) newest_bend: f64,
@@ -85,6 +95,7 @@ impl PartsVoice {
         self.octaves = from.octaves;
         self.resonance = from.resonance;
         self.struck = from.struck;
+        self.newest_note = from.newest_note;
         self.whole_amp = from.whole_amp;
         self.right_whole_amp = from.right_whole_amp;
         for place in 0..ENVELOPE_COUNT {
@@ -111,6 +122,20 @@ impl PartsVoice {
     /// Whether Env 2 sweeps the cutoff: To Filter on, and an Env amount the filter has or glides from.
     pub(super) fn env2_sweeps(&self) -> bool {
         self.env2_to_filter && self.filter.as_ref().is_some_and(CompiledFilter::is_swept)
+    }
+
+    /// Whether the Mod Matrix may move a filter the notes share: one is there, and a route.
+    pub(super) fn moves_shared_filter(&self) -> bool {
+        self.filter.is_some() && !self.own_filter && !self.matrix.routes.is_empty()
+    }
+
+    /// Set how far the filter the notes share is moved at a sample of the chunk: as given, or, while a note struck as
+    /// the filter rang still moves it, on the way there from where the last note left it.
+    #[inline]
+    pub(super) fn move_shared(&mut self, at: usize, moved: SharedFilterMove) {
+        let left = self.struck.next_left();
+        self.shared_octaves[at] = self.octaves.moved(moved.octaves, left);
+        self.shared_resonance[at] = self.resonance.moved(moved.resonance, left);
     }
 
     /// Filter a side of a chunk that every note was summed into, where the notes share one filter, its settings as far

@@ -423,12 +423,17 @@ pub(crate) fn power_at(samples: &[f32], hertz: f64) -> f64 {
     (last * last + before * before - coefficient * last * before) / (length * length)
 }
 
-/// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
-pub(crate) fn differs(first: &[f32], second: &[f32]) -> bool {
+/// How far apart two playings are: the energy of their difference as a share of the louder's, none between two silences.
+pub(crate) fn energy_apart(first: &[f32], second: &[f32]) -> f64 {
     let difference: f64 =
         first.iter().zip(second).map(|(a, b)| squared(*a as f64 - *b as f64)).sum();
     let louder = energy_of(first).max(energy_of(second));
-    louder > 0.0 && difference > LEAST_CHANGE * louder
+    difference / louder.max(f64::MIN_POSITIVE)
+}
+
+/// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
+pub(crate) fn differs(first: &[f32], second: &[f32]) -> bool {
+    energy_apart(first, second) > LEAST_CHANGE
 }
 
 /// Whether moving an envelope's Attack changes how a sound plays: whether the envelope reaches anything heard.
