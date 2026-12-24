@@ -79,7 +79,6 @@ impl RuledLineKind {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LabelKind {
     Plain,
-    Bold,
     Reversed,
     Dim,
     /// The row of the cursor, marked with it.
@@ -91,9 +90,8 @@ pub enum LabelKind {
 impl LabelKind {
     fn style(self) -> &'static str {
         match self {
-            LabelKind::Plain => Styles::PLAIN,
+            LabelKind::Plain => style_of(Role::Label),
             LabelKind::Cursor | LabelKind::Chosen => style_of(Role::Cursor),
-            LabelKind::Bold => Styles::BOLD,
             LabelKind::Reversed => Styles::REVERSE,
             LabelKind::Dim => Styles::DIM,
         }
@@ -103,7 +101,7 @@ impl LabelKind {
         match self {
             LabelKind::Cursor => marks::MSG_ROW_CURSOR_MARK,
             LabelKind::Chosen => marks::MSG_CHOSEN_ROW_MARK,
-            LabelKind::Plain | LabelKind::Bold | LabelKind::Reversed | LabelKind::Dim => SPACE,
+            LabelKind::Plain | LabelKind::Reversed | LabelKind::Dim => SPACE,
         }
     }
 

@@ -21,7 +21,7 @@ let toldRoom = { lines: 0, columns: 0 };
 export function characterSize(box: HTMLElement, lineKind: LineKind = LineKindValues.Text): DOMRect {
   const probe = document.createElement('pre');
   probe.className = `${CHARACTER_GRID} ${linesClass(lineKind)}`;
-  Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', flex: 'none' });
+  Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', flex: 'none', contain: 'none' });
   probe.textContent = '0';
   box.append(probe);
   const cell = probe.getBoundingClientRect();

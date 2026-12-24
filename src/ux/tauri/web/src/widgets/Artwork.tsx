@@ -60,9 +60,9 @@ function isOverlapping(one: DOMRect, other: DOMRect): boolean {
 /** What an area shows besides its texts: each shape of its drawings and icons, its text boxes, toggles and gauges. */
 const SHOWN = `svg:not(.artwork-drawing) *, input, .${TOGGLE}, .${GAUGE}`;
 
-/** The boxes of every text an area shows outside the artwork, and of everything else it shows. */
-function shownBoxes(area: HTMLElement): DOMRect[] {
-  const boxes: DOMRect[] = [];
+/** The boxes of every text an area shows outside the artwork, and of everything else it shows, each measured only when it
+ * is asked for. */
+function* shownBoxes(area: HTMLElement): Generator<DOMRect, void> {
   const texts = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let text = texts.nextNode(); text; text = texts.nextNode()) {
@@ -70,20 +70,27 @@ function shownBoxes(area: HTMLElement): DOMRect[] {
       continue;
     }
     range.selectNodeContents(text);
-    boxes.push(...range.getClientRects());
+    yield* range.getClientRects();
   }
-  area.querySelectorAll(SHOWN).forEach((element) => boxes.push(element.getBoundingClientRect()));
-  return boxes;
+  for (const element of area.querySelectorAll(SHOWN)) {
+    yield element.getBoundingClientRect();
+  }
 }
 
-/** Whether the artwork has room on its page: whether it covers none of what the page shows. */
+/** Whether the artwork has room on its page: whether it covers none of what the page shows, the first thing it would cover
+ * being the answer. */
 function hasRoom(artwork: HTMLElement): boolean {
   const area = artwork.parentElement;
   if (!area) {
     return false;
   }
   const own = artwork.getBoundingClientRect();
-  return !shownBoxes(area).some((box) => isOverlapping(box, own));
+  for (const box of shownBoxes(area)) {
+    if (isOverlapping(box, own)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Whether the artwork has room, asked again after every drawing of the page and whenever the page's area changes

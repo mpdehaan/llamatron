@@ -221,9 +221,7 @@ impl<'a> PatternDrawing<'a> {
         let on_row = pitch == window.cursor_pitch;
         let in_range = roll.in_range(pitch);
         let step = self.cursor.step;
-        let label_kind = if on_row {
-            LabelKind::Bold
-        } else if in_range && roll.is_degree(pitch) {
+        let label_kind = if on_row || (in_range && roll.is_degree(pitch)) {
             LabelKind::Plain
         } else {
             LabelKind::Dim

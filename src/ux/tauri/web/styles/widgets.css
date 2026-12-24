@@ -313,10 +313,12 @@
   margin-top: var(--setting-line);
 }
 
-/* A drawing whose lines are chosen for the room takes the room under what is over it. */
+/* A drawing whose lines are chosen for the room takes the room under what is over it, whatever is in it, so that a text
+   that changes in it lays out nothing outside it. */
 .tab-box.drawing > .character-grid {
   flex: 1;
   min-height: 0;
+  contain: size layout;
 }
 
 /* A cell's value centered across the cell's whole width, as many characters wide as the cell, standing on its line as

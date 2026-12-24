@@ -9,7 +9,7 @@ use crate::Styles;
 pub fn style_of(role: Role) -> &'static str {
     match role {
         // A note, a kit's hit and a drag handle are drawn as primitives, their text plain.
-        Role::Plain | Role::Label | Role::Value | Role::Edge => Styles::PLAIN,
+        Role::Plain | Role::Value | Role::Edge => Styles::PLAIN,
         Role::Note | Role::ChordNote | Role::HollowNote | Role::OnNote => Styles::PLAIN,
         Role::DragHandle | Role::Gauge => Styles::PLAIN,
         Role::SoftHit | Role::MediumHit | Role::HardHit => Styles::PLAIN,
@@ -33,5 +33,6 @@ pub fn style_of(role: Role) -> &'static str {
         Role::ChordName => Styles::CHORD_NAME,
         Role::BeatNumber => Styles::BEAT_NUMBER,
         Role::OverSteps => Styles::OVER_STEPS,
+        Role::Label => Styles::LABEL,
     }
 }

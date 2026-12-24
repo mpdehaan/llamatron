@@ -45,12 +45,12 @@ fn is_heading(row: &RowName) -> bool {
     matches!(row, RowName::Section(_))
 }
 
-/// How a line of a row's label is drawn: the cursor's line bold, or reversed on a heading; else plain.
+/// How a line of a row's label is drawn: a heading the cursor is on reversed, any other plain.
 fn label_kind(row: &RowName, is_cursor: bool) -> LabelKind {
-    match (is_cursor, is_heading(row)) {
-        (false, _) => LabelKind::Plain,
-        (true, true) => LabelKind::Reversed,
-        (true, false) => LabelKind::Bold,
+    if is_cursor && is_heading(row) {
+        LabelKind::Reversed
+    } else {
+        LabelKind::Plain
     }
 }
 

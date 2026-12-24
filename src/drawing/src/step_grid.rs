@@ -340,7 +340,7 @@ mod tests {
             .collect();
         let row = RowLines {
             labels: vec!["Degree".to_string()],
-            label_kinds: vec![LabelKind::Bold],
+            label_kinds: vec![LabelKind::Plain],
             heading: false,
             cells,
             first,

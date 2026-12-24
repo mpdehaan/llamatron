@@ -9,6 +9,8 @@
 // or a taller row notes stand on as bars. A value the drawing names a cell for, such as a grid
 // step's, is centered across its cell's whole width, finer than a character. Its lines, boxes and paths, such as the piano roll's
 // notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.
+import { memo } from 'preact/compat';
+
 import { CHARACTER_GRID, CURSOR } from '../classNames';
 import type {
   CellSpan,
@@ -145,6 +147,9 @@ function Shape({ primitive }: { primitive: Primitive }) {
   }
 }
 
+/** A shape drawn again only when its primitive changes. */
+const ShownShape = memo(Shape);
+
 /** The drawing's primitives laid under its text, cell for cell, in dots, as wide as its longest line and as tall as its
  * lines; where the line of the moment playing can stand down the drawing, its first and last dot down, which the tab
  * box's one play head reads. */
@@ -152,6 +157,7 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
   const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
   const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
+  const dots = cellDots();
   const hasNotesBehind = shown.some((primitive) => roleOf(primitive) === RoleValues.NoteBehind);
   const [steps, overview] = [drawing.play_head, drawing.overview_play_head];
   const playHeads = {
@@ -164,14 +170,14 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
     <svg
       class={SHAPES_CLASS}
       style={{ '--columns': columns, '--lines': lines }}
-      viewBox={`0 0 ${columns * cellDots().across} ${lines * cellDots().down}`}
+      viewBox={`0 0 ${columns * dots.across} ${lines * dots.down}`}
       preserveAspectRatio="none"
       aria-hidden="true"
       {...playHeads}
     >
       {hasNotesBehind && <NoteHatch />}
       {shown.map((primitive) => (
-        <Shape primitive={primitive} />
+        <ShownShape primitive={primitive} />
       ))}
     </svg>
   );

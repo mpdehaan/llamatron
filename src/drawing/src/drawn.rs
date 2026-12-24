@@ -364,8 +364,8 @@ fn is_blocked_mark(style: &Style, text: &str) -> bool {
 }
 
 /// The roles whose text is drawn in a style of their own.
-const STYLED_ROLES: [Role; 4] =
-    [Role::Inherited, Role::ChordName, Role::BeatNumber, Role::OverSteps];
+const STYLED_ROLES: [Role; 5] =
+    [Role::Inherited, Role::ChordName, Role::BeatNumber, Role::OverSteps, Role::Label];
 
 /// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked;
 /// in a style of one role's own, that role; dim and not blank, a remark; else none.
@@ -425,6 +425,7 @@ mod tests {
             (Styles::CHORD_NAME, Role::ChordName),
             (Styles::BEAT_NUMBER, Role::BeatNumber),
             (Styles::OVER_STEPS, Role::OverSteps),
+            (Styles::LABEL, Role::Label),
             (Styles::DIM, Role::Remark),
         ];
         for (style, role) in cases {

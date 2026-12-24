@@ -77,7 +77,7 @@ const NOTES_OUTSIDE: [(&str, &str, &str); 4] = [
     ("C", ScaleTypeWords::MINOR_PENTATONIC, "Db"),
 ];
 /// The key that sharpens a note of the Roll.
-const SHARP_KEY: Key = Key::Character('.');
+pub(super) const SHARP_KEY: Key = Key::Character('.');
 /// The letters in an octave's order.
 const LETTERS: &str = "CDEFGAB";
 /// The highest octave a step is put in, and what the dialog says of the B there.

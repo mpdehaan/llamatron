@@ -30,6 +30,9 @@ const PLAIN = /^[\n -~]*$/u;
  * where it is one cell wide there. A type that has not loaded, or whose faces the page has not yet listed, is measured
  * in the type the system falls back to, so every share is forgotten and measured again whenever a type loads. */
 const shares = new Map<string, number | null>();
+/** Whether each character is one cell wide in every type of the glass, forgotten with the shares: the style sheet is
+ * asked for the types once a character, not at each text drawn. */
+const oneCellEverywhere = new Map<string, boolean>();
 const measurer = document.createElement('canvas').getContext('2d');
 /** Whether a character was measured since a type last loaded, perhaps before its own type had. */
 let isMeasuredSinceLoad = false;
@@ -61,7 +64,11 @@ function cellShare(character: string, font: string): number | null {
 
 /** Whether a character is one cell wide in every type of the glass, so that it needs no box wherever it stands. */
 function isOneCellEverywhere(character: string): boolean {
-  return GLASS_FONTS.every((property) => cellShare(character, fontOf(property)) === null);
+  const isOneCell =
+    oneCellEverywhere.get(character) ??
+    GLASS_FONTS.every((property) => cellShare(character, fontOf(property)) === null);
+  oneCellEverywhere.set(character, isOneCell);
+  return isOneCell;
 }
 
 /** The first type a list of them names. */
@@ -137,6 +144,7 @@ export function fitCharactersToOneCell(): void {
 function measureAgain(drawAgain: () => void): void {
   isMeasuredSinceLoad = false;
   shares.clear();
+  oneCellEverywhere.clear();
   drawAgain();
 }
 

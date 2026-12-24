@@ -96,6 +96,9 @@ impl Styles {
     pub const BEAT_NUMBER: &'static str = "bold underline";
     /// The other text over a grid's steps.
     pub const OVER_STEPS: &'static str = styles::UNDERLINE;
+    /// The name of a grid's row, found so by its style, so that a name that is dim until the cursor is on its row changes
+    /// its role alone.
+    pub const LABEL: &'static str = styles::ITALIC;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
