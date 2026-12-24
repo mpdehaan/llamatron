@@ -18,9 +18,7 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GeneratorEntry;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     MSG_ALL_DOWN_BAR, MSG_ARENA_BAR, MSG_BACKBEAT_BAR, MSG_BACKBEAT_EIGHTHS_BAR,
     MSG_BOOM_CHICK_BAR, MSG_CHIME_BAR, MSG_CHUG_BAR, MSG_CROSSPICK_BAR, MSG_DADGAD_STRUM,
@@ -34,7 +32,7 @@ use llamatron_strings::labels::{
 
 use crate::description::details::UiFieldControl;
 use crate::testing::constants::{PRESET_FIELD, TEST_SCENE, TEST_TRACK, UNDO_KEY};
-use crate::testing::live_pages::{added_generator_name, window_with_every_generator};
+use crate::testing::live_pages::{added_generator_name, reader_on_generator};
 use crate::testing::{window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::picker_search::type_text;
@@ -171,11 +169,7 @@ const STEP_DOWN: Key = Key::Character('[');
 
 /// The page of an Accompaniment of the set's own.
 fn on_page() -> UiDescriptionReader {
-    let mut window = window_with_every_generator();
-    let name = added_generator_name(generators::ACCOMPANIMENT);
-    let address = PageAddress::Item { mode: SidebarMode::Generators, name };
-    assert!(window.open(address), "the Accompaniment's page opens");
-    UiDescriptionReader::of(window)
+    reader_on_generator(generators::ACCOMPANIMENT)
 }
 
 /// The Accompaniment's settings, as the set's file writes them.

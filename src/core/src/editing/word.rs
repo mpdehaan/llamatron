@@ -37,3 +37,13 @@ pub trait ClosedSet: Copy + PartialEq + 'static {
         Self::ALL.get(cycled).copied().unwrap_or(self)
     }
 }
+
+/// A closed set each value of which has a few words that say what it does, as a picker says beside its name.
+pub trait DescribedSet: ClosedSet {
+    fn description(self) -> &'static str;
+
+    /// What the value of a word does; None for a word that is none of them.
+    fn description_of(word: &str) -> Option<&'static str> {
+        Self::from_word(word).map(Self::description)
+    }
+}

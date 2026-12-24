@@ -189,7 +189,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .inherited_from(InheritedFrom::Pattern, pattern_direction)
                 .unset_label(several_directions)
                 .titled(messages::MSG_PLAY_DIRECTION_TITLE.to_string())
-                .described_by(StepDirection::description_of)
+                .described_by::<StepDirection>()
                 .resetting(PATTERNS_DIRECTION),
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to)
                 .offering(morph_targets)

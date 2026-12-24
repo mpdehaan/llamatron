@@ -51,6 +51,10 @@ pub const MSG_TOUCH_HEADING: &str = "Touch";
 pub const MSG_LOUDNESS_LABEL: &str = "Loudness";
 pub const MSG_LOOSENESS_LABEL: &str = "Looseness";
 pub const MSG_GIVES_WAY_LABEL: &str = "Gives way";
+pub const MSG_NONE_SAID: &str = "as loud as without a tune";
+pub const MSG_SOME_SAID: &str = "6 dB softer under the tune";
+pub const MSG_OFTEN_SAID: &str = "12 dB softer, only on beats";
+pub const MSG_PLAYS_IN_THE_GAPS_SAID: &str = "silent until the tune rests";
 pub const MSG_ACCENTS_LABEL: &str = "Accents";
 pub const MSG_NOTES_LABEL: &str = "Notes";
 pub const MSG_RANGE_LABEL: &str = "Range";
@@ -210,7 +214,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&ACTIVITY),
         ObjectSetting::of(&LOUDNESS),
         ObjectSetting::of(&LOOSENESS),
-        ObjectSetting::of(&GIVES_WAY).when(names_a_tune),
+        ObjectSetting::of(&GIVES_WAY).when(names_a_tune).described_by::<GivingWay>(),
         ObjectSetting::of(&ACCENTS),
         ObjectSetting::of(&NOTES),
         ObjectSetting::of(&RANGE).when_in(plays_pitches),

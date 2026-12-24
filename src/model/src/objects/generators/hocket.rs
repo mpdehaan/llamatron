@@ -4,14 +4,14 @@
 //! The Hocket generator's settings, each declared once and reached through its declaration (`hocket.own(&SOURCE)`): the
 //! track whose notes it deals out among the tracks that play it; and its layout, in its file's order.
 
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::ObjectLayout;
 use llamatron_core::editing::setting::Setting;
 
 use crate::constants::tabs;
 use crate::kinds::checked::CheckedKind;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    enabled_entry, followed_track, followed_track_entry, GeneratorSettings,
+    enabled_entry, followed_track, followed_track_entry, restart_entry, GeneratorSettings,
     GeneratorSettingsContext, RESTART,
 };
 use crate::objects::ids::TrackId;
@@ -29,7 +29,7 @@ pub static SOURCE: Setting<CheckedKind<TrackId>> =
 
 /// A Hocket's settings in its file's order, its page showing all but Enabled.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
-    let entries = vec![enabled_entry(), followed_track_entry(&SOURCE), ObjectSetting::of(&RESTART)];
+    let entries = vec![enabled_entry(), followed_track_entry(&SOURCE), restart_entry()];
     let placed = vec![SOURCE.id(), RESTART.id()];
     ObjectLayout::filed(entries).tab(tabs::HOCKET, vec![(MSG_SOURCE_HEADING, placed)])
 }

@@ -10,9 +10,7 @@ use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::{
     accompaniment, arp, chords, hocket, musician, phrasing, shapes, timing,
 };
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     MSG_CC_LANES_TAB, MSG_CLIP_GENERATORS_INFO, MSG_CLIP_RESET_DRAWS_INFO, MSG_CLIP_SHAPES_INFO,
     MSG_CLIP_VELOCITY_RAMPS_INFO, MSG_FADES_TAB, MSG_PLAYING_HEADING, MSG_RESET_DRAWS_TAB,
@@ -26,7 +24,7 @@ use llamatron_strings::labels::{
 use crate::description::details::{UiColumnDescription, UiColumnGroupDescription};
 use crate::looks::measures::LEAST_INFO_CELLS;
 use crate::testing::constants::{PRESET_FIELD, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::{added_generator_name, window_with_every_generator};
+use crate::testing::live_pages::reader_on_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -135,14 +133,6 @@ fn on_track() -> UiDescriptionReader {
     reader
 }
 
-fn on_page_of(kind: &str) -> UiDescriptionReader {
-    let mut window = window_with_every_generator();
-    let address =
-        PageAddress::Item { mode: SidebarMode::Generators, name: added_generator_name(kind) };
-    assert!(window.open(address), "the {kind}'s page opens");
-    UiDescriptionReader::of(window)
-}
-
 fn groups(reader: &UiDescriptionReader) -> &[UiColumnGroupDescription] {
     &reader.details().expect("a page of settings").groups
 }
@@ -174,24 +164,13 @@ fn check_infos(reader: &mut UiDescriptionReader, infos: &UiGeneratorInfos) {
 fn a_generator_says_what_it_does_in_its_mode_wherever_it_is_shown() {
     for entry in GENERATOR_REGISTRY {
         let infos = GENERATORS.iter().find(|infos| infos.kind == entry.name).expect("its texts");
-        check_infos(&mut on_page_of(infos.kind), infos);
+        check_infos(&mut reader_on_generator(infos.kind), infos);
         for mut reader in [on_clip(), on_track()] {
             if reader.click(infos.tab, UiClickCount::Single) && entry.built_in_place.is_some() {
                 check_infos(&mut reader, infos);
             }
         }
     }
-}
-
-/// The open list of a Chords' Mode says beside each mode what the info text says once the mode is chosen.
-#[test]
-fn a_chords_mode_list_says_what_each_mode_does() {
-    let chords = GENERATORS.iter().find(|infos| infos.kind == generators::CHORDS).expect("Chords");
-    let mut reader = on_page_of(chords.kind);
-    assert!(reader.click(MODE, UiClickCount::Single));
-    let shown = reader.subwindow_cells();
-    let expected = chords.by_mode.iter().map(|(mode, info)| [mode.unwrap_or_default(), *info]);
-    assert_eq!(shown, expected.collect::<Vec<_>>());
 }
 
 /// Every tab of a scene, a clip and a track says in its first box what it does to the thing that the page is of, but
@@ -237,7 +216,7 @@ fn a_box_of_an_info_text_alone_spans_the_boxes_under_it_and_the_cursor_passes_it
 #[test]
 fn a_box_with_an_info_text_is_wide_enough_for_it() {
     for infos in &GENERATORS {
-        let reader = on_page_of(infos.kind);
+        let reader = reader_on_generator(infos.kind);
         let measure = first_box(&reader).measure;
         assert!(measure.label_cells + measure.value_cells >= LEAST_INFO_CELLS, "{}", infos.kind);
     }

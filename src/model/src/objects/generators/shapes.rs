@@ -20,7 +20,7 @@ use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::choices::time_lengths::over_lengths;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+    enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
 use crate::objects::scene::{ARTICULATE, DENSITY};
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
@@ -91,7 +91,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         columns.push((shape.shown_name(), ids));
         entries.extend(parts);
     }
-    entries.extend([ObjectSetting::of(&SWELL_ACCENT), ObjectSetting::of(&RESTART)]);
+    entries.extend([ObjectSetting::of(&SWELL_ACCENT), restart_entry()]);
     let tab = SettingsTab::new(tabs::SHAPES_GENERATOR, columns);
     ObjectLayout::filed(entries).with_tab(SettingsTab { top: vec![RESTART.id()], ..tab })
 }

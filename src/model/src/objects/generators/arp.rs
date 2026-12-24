@@ -22,7 +22,7 @@ use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+    enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext,
 };
 use crate::schema::validation::check_time_length;
 
@@ -137,7 +137,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&OCTAVE_RANGE),
         ObjectSetting::of(&OCTAVE_JUMP),
         ObjectSetting::of(&OFFSETS),
-        ObjectSetting::of(&RESTART),
+        restart_entry(),
     ];
     let placed = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];

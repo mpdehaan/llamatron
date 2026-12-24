@@ -107,6 +107,11 @@ pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSetti
     ObjectSetting::of(&ENABLED).defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
 }
 
+/// Its Restart's entry, its picker saying beside each choice when the generator starts over.
+pub(crate) fn restart_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
+    ObjectSetting::of(&RESTART).described_by::<GeneratorRestart>()
+}
+
 /// A generator's settings, held in its store by its kind's declarations.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeneratorSettings {

@@ -28,6 +28,7 @@ use crate::editing::text_limit::TextLimit;
 use crate::editing::value::ValueAccess;
 use crate::editing::value_error::{NearestValueError, ValueError};
 use crate::editing::visibility::{LockRule, UnsetText, Visibility};
+use crate::editing::word::DescribedSet;
 
 /// An object holding its settings in a store, reached by declared setting.
 pub trait HasSettings: Clone + 'static {
@@ -374,15 +375,10 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { picker: PickerText { reset: Some(reset), ..self.picker }, ..self }
     }
 
-    /// The entry, each choice of its picker explained by a text beside it.
-    pub fn described_by(
-        self,
-        descriptions: fn(&str) -> Option<&'static str>,
-    ) -> ObjectSetting<O, C> {
-        ObjectSetting {
-            picker: PickerText { descriptions: Some(descriptions), ..self.picker },
-            ..self
-        }
+    /// The entry, each choice of its picker explained by what its set says the choice does, beside it.
+    pub fn described_by<T: DescribedSet>(self) -> ObjectSetting<O, C> {
+        let picker = PickerText { descriptions: Some(T::description_of), ..self.picker };
+        ObjectSetting { picker, ..self }
     }
 
     /// The entry, its choice of no value showing by a word of its own, such as a shape's whole span.

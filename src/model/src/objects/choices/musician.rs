@@ -5,10 +5,13 @@
 //! range it plays in, and how it plays in a kind of section.
 
 use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::word::ClosedSet;
+use llamatron_core::editing::word::{ClosedSet, DescribedSet};
 
 use crate::file::constants::file_format::ReadyBarWords;
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::musician::{
+    MSG_NONE_SAID, MSG_OFTEN_SAID, MSG_PLAYS_IN_THE_GAPS_SAID, MSG_SOME_SAID,
+};
 
 /// How busy a Musician plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,6 +56,17 @@ impl ClosedSet for GivingWay {
     const WORDS: &'static [&'static str] =
         &[generators::NONE, generators::SOME, generators::OFTEN, generators::PLAYS_IN_THE_GAPS];
     const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+impl DescribedSet for GivingWay {
+    fn description(self) -> &'static str {
+        match self {
+            GivingWay::None => MSG_NONE_SAID,
+            GivingWay::Some => MSG_SOME_SAID,
+            GivingWay::Often => MSG_OFTEN_SAID,
+            GivingWay::PlaysInTheGaps => MSG_PLAYS_IN_THE_GAPS_SAID,
+        }
+    }
 }
 
 /// The beats a Musician accents.

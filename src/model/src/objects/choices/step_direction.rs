@@ -4,7 +4,7 @@
 //! The order a pattern plays its steps in.
 
 use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::word::ClosedSet;
+use llamatron_core::editing::word::{ClosedSet, DescribedSet};
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::StepDirectionWords;
@@ -58,9 +58,8 @@ pub static STEP_DIRECTION_NAMES: &[(&str, &str)] = &[
     (StepDirectionWords::EITHERWAY, labels::MSG_EITHERWAY_DIRECTION),
 ];
 
-impl StepDirection {
-    /// What the direction does, as a picker says beside its name.
-    pub fn description(self) -> &'static str {
+impl DescribedSet for StepDirection {
+    fn description(self) -> &'static str {
         match self {
             StepDirection::Forward => labels::MSG_FORWARD_DIRECTION_SAID,
             StepDirection::ReverseA => labels::MSG_REVERSE_A_DIRECTION_SAID,
@@ -71,10 +70,5 @@ impl StepDirection {
             StepDirection::Brownian => labels::MSG_BROWNIAN_DIRECTION_SAID,
             StepDirection::Eitherway => labels::MSG_EITHERWAY_DIRECTION_SAID,
         }
-    }
-
-    /// What a direction's word in the file does; None for a word no direction has.
-    pub fn description_of(word: &str) -> Option<&'static str> {
-        StepDirection::from_word(word).map(StepDirection::description)
     }
 }

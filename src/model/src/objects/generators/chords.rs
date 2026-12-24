@@ -19,7 +19,7 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_core::editing::word::ClosedSet;
+use llamatron_core::editing::word::{ClosedSet, DescribedSet};
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::text::fill;
@@ -36,8 +36,8 @@ use crate::objects::choices::time_lengths::{over_lengths, IN_BARS};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::progression::{progression_of, ProgressionChord};
 use crate::objects::generators::{
-    enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
-    RESTART,
+    enabled_entry, followed_track_entry, restart_entry, GeneratorSettings,
+    GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
 use crate::objects::pattern::rows::{plain_data, Plain};
 use crate::objects::track::settings::octave;
@@ -113,20 +113,14 @@ impl ClosedSet for ChordsMode {
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
-impl ChordsMode {
-    /// What the mode does, as its page says and a picker beside its name.
-    pub fn description(self) -> &'static str {
+impl DescribedSet for ChordsMode {
+    fn description(self) -> &'static str {
         match self {
             ChordsMode::Voicing => MSG_VOICING_INFO,
             ChordsMode::Progression => MSG_PROGRESSION_INFO,
             ChordsMode::FollowProgression => MSG_FOLLOW_PROGRESSION_INFO,
             ChordsMode::AutoChord => MSG_AUTOCHORD_INFO,
         }
-    }
-
-    /// What a mode's word in the file does; None for a word no mode has.
-    pub fn description_of(word: &str) -> Option<&'static str> {
-        ChordsMode::from_word(word).map(ChordsMode::description)
     }
 }
 
@@ -471,7 +465,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     ];
     ObjectLayout::filed(vec![
         enabled_entry(),
-        ObjectSetting::of(&MODE).described_by(ChordsMode::description_of),
+        ObjectSetting::of(&MODE).described_by::<ChordsMode>(),
         ObjectSetting::of(&PROGRESSION).when(plays_a_progression),
         ObjectSetting::of(&ACCIDENTALS),
         ObjectSetting::of(&INVERSIONS),
@@ -489,7 +483,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&LOWEST_OCTAVE).ranged(lowest_octaves),
         ObjectSetting::of(&HIGHEST_OCTAVE).ranged(highest_octaves),
         ObjectSetting::of(&ROOT_IN_BASS),
-        ObjectSetting::of(&RESTART),
+        restart_entry(),
     ])
     .with_tab(SettingsTab {
         top: vec![MODE.id()],

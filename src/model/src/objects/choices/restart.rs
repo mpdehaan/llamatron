@@ -4,7 +4,7 @@
 //! When a generator starts its run over, a closed set, and the name a page shows each by.
 
 use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::word::ClosedSet;
+use llamatron_core::editing::word::{ClosedSet, DescribedSet};
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::GeneratorRestart;
@@ -17,6 +17,16 @@ impl ClosedSet for GeneratorRestart {
         GeneratorRestart::WholeSong.word(),
     ];
     const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+impl DescribedSet for GeneratorRestart {
+    fn description(self) -> &'static str {
+        match self {
+            GeneratorRestart::EveryClip => labels::MSG_EVERY_CLIP_RESTART_SAID,
+            GeneratorRestart::OnNewScene => labels::MSG_ON_NEW_SCENE_RESTART_SAID,
+            GeneratorRestart::WholeSong => labels::MSG_WHOLE_SONG_RESTART_SAID,
+        }
+    }
 }
 
 /// Each Restart's word and the name a page shows it by.

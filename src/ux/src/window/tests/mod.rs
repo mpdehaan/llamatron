@@ -12,6 +12,7 @@ mod clip_pictures;
 mod closing_question;
 mod damaged_midi;
 mod deleting;
+mod described_lists;
 mod dialog_keys;
 mod drawing_scroll;
 mod dropped_routes;

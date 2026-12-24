@@ -35,7 +35,8 @@ Open `examples/learning/24_musician.yml` to hear a band before and after.
 | Played, in the Sections table | "whole", "softer", "thinned", "head only", "muted", "hits" | "whole" |
 
 On a drum track, a Musician does not have Chords from or Range. Gives way
-shows once Tune from names a track.
+shows once Tune from names a track, and its open list says beside each choice
+how the part plays under the tune.
 
 ### Chords From and Tune From
 

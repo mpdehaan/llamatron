@@ -38,8 +38,8 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::{
-    enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
-    RESTART,
+    enabled_entry, followed_track_entry, restart_entry, GeneratorSettings,
+    GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
 use crate::schema::validation::{
     as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
@@ -529,7 +529,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&LOOSE_TIMING).when(plays_strings),
         ObjectSetting::of(&UPSTROKE).when(plays_strings),
         ObjectSetting::of(&APPROACH).when(plays_a_guitar),
-        ObjectSetting::of(&RESTART).when(plays_strings),
+        restart_entry().when(plays_strings),
     ])
     .with_tab(SettingsTab {
         top: vec![MODE.id(), PRESET.id().again()],

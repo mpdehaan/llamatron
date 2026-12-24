@@ -169,6 +169,15 @@ pub fn added_generator_name(kind: &str) -> String {
     format!("{kind} {ADDED_GENERATOR}")
 }
 
+/// A reader of the window on the tests' set with a generator of every kind added, the page of a kind's open.
+pub fn reader_on_generator(kind: &str) -> UiDescriptionReader {
+    let mut window = window_with_every_generator();
+    let address =
+        PageAddress::Item { mode: SidebarMode::Generators, name: added_generator_name(kind) };
+    assert!(window.open(address), "the {kind}'s page opens");
+    UiDescriptionReader::of(window)
+}
+
 /// A reader of a window on a fixture with a generator of every kind added, its Chords' page open and its Mode stepped
 /// to Progression, which shows the progression and its Every.
 pub fn reader_on_progression(document: Document) -> UiDescriptionReader {

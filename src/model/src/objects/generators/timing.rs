@@ -20,7 +20,7 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+    enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
 use crate::schema::validation::{
     as_value_of, check_number, check_time_length, number, refused_unless, time_length,
@@ -280,7 +280,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         columns.push((heading, vec![step.id(), amount.id(), steps.id()]));
         entries.extend([steps, step, amount]);
     }
-    entries.push(ObjectSetting::of(&RESTART));
+    entries.push(restart_entry());
     let shown = SettingsTab { top: vec![RESTART.id()], ..SettingsTab::new(tabs::TIMING, columns) };
     ObjectLayout::filed(entries).with_tab(shown)
 }

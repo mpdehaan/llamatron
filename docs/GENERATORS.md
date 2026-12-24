@@ -66,7 +66,8 @@ such as `(from pattern)` or `(whole)`.
 
 ## Restart
 
-Restart sets when a generator starts over.
+Restart sets when a generator starts over. The open list says it beside each
+choice.
 
 | Choice | When it starts over |
 | --- | --- |
