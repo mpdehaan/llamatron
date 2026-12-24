@@ -117,7 +117,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `Tab` and `Shift+Tab` Next tab: the tab after and before, round past either end, on every page of more than one tab
 - `PgDn` and `PgUp` Scroll: the page down and up by what its area shows, on every page while the keys are on it
-- `[` and `]` step a value (adjust) · digits type a number · `ENTER` types or opens a choice's picker · `Space` or
+- `[` and `]` step a value (adjust); the presets of an Accompaniment's guitar stepped through one after another are one
+  undo step · digits type a number · `ENTER` types or opens a choice's picker · `Space` or
   `ENTER` flips a toggle · `Bksp` gives the setting back to its default or to the level above (clear)
 - `N` Rename, on a page that shows a name: the box that names what the page shows, wherever its cursor is
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`

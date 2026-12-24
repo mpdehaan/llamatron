@@ -85,13 +85,14 @@ fn load_preset(guitar: &mut GeneratorSettings, preset: &ReadyBar) -> Result<(), 
     preset.setup.map_or(Ok(()), |setup| setup.load(guitar))
 }
 
-/// Preset's entry: the presets by name, the one chosen loaded.
+/// Preset's entry: the presets by name, the one chosen loaded, those stepped through one undo step.
 pub(crate) fn preset_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::with_access(&PRESET, preset_access)
         .again()
         .offering(presets_offered)
         .in_name_order()
         .not_cleared()
+        .joining_steps()
 }
 
 /// The preset read from the guitar's settings, and chosen by writing them.

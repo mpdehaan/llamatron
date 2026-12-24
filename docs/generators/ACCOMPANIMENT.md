@@ -41,7 +41,8 @@ it. In guitar mode they are in two columns, Fingering and Strokes.
 In guitar mode, Preset under the Mode sets the guitar up for a way of playing,
 such as travis pick, gallop or four to the bar. Press `ENTER` on it to choose
 one by name, type part of the name to narrow the list, or step through the
-presets with `[` and `]`.
+presets with `[` and `]`. `Ctrl+Z` takes back all of the presets stepped
+through together.
 
 A preset writes the Bar. Most also set Tuning, Position, Strings, Single
 notes, Let ring, Spread and Fade to what suits the bar. These change the Bar

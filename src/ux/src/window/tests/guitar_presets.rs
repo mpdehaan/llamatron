@@ -261,6 +261,29 @@ fn presets_are_listed_searched_and_stepped_through_by_name() {
     assert_eq!(preset(&reader), Some(PRESETS[first - 1]));
 }
 
+/// Presets stepped through with `]` and `[` one after another are one undo step, and a step after another key starts a
+/// new one.
+#[test]
+fn presets_stepped_through_are_one_undo_step() {
+    let mut reader = on_page();
+    assert!(reader.move_to(PRESET_FIELD));
+    let before = saved(&reader);
+    for key in [STEP_UP, STEP_UP, STEP_UP, STEP_DOWN] {
+        reader.press(key);
+    }
+    let stepped = saved(&reader);
+    assert_ne!(stepped, before);
+    reader.press(Key::Down);
+    assert!(reader.move_to(PRESET_FIELD));
+    for key in [STEP_UP, STEP_UP] {
+        reader.press(key);
+    }
+    reader.press(UNDO_KEY);
+    assert_eq!(saved(&reader), stepped, "one undo takes back the steps since the cursor came back");
+    reader.press(UNDO_KEY);
+    assert_eq!(saved(&reader), before, "and one more those before it left");
+}
+
 /// A preset chosen sets its bar and the settings that go with it to what they are, whatever preset was there before,
 /// and one undo gives back all of them.
 #[test]
