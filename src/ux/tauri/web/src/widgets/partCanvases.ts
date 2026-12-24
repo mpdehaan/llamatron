@@ -6,7 +6,7 @@
 // screen-rate loop (lights.ts), and the points that go along a path by a loop of their own, only while one is shown.
 import { PartDrawingKinds, type PartPictureMoment, type UiLightReport } from '../generated/descriptions';
 import { type DrawnPart, drawPartMovement, drawPartStill, hasPath, movedCurves, type PartMovement } from './drawPart';
-import { Sheet } from './sheet';
+import { placeOf, Sheet, type SheetPlace } from './sheet';
 
 /** The strength of a part that nothing uses. */
 const UNUSED_STRENGTH = 0.4;
@@ -27,10 +27,14 @@ let reading = NOTHING_SOUNDS;
 let milliseconds = 0;
 let isPathLoopRunning = false;
 const canvases = new Set<PartCanvas>();
+/** Those to draw from nothing, all together once the work under way is done and before the window is painted. */
+const waiting = new Set<PartCanvas>();
 
 export class PartCanvas {
   /** What stays, drawn apart, by the pictures whose own curve what sounds now replaces. */
   private readonly still = new Map<string, HTMLCanvasElement>();
+  /** How the canvas was on the page as it was last drawn from nothing. */
+  private place: SheetPlace | null = null;
   private lastMovement = '';
 
   constructor(
@@ -44,6 +48,7 @@ export class PartCanvas {
     startPathLoop();
     return () => {
       canvases.delete(this);
+      waiting.delete(this);
     };
   }
 
@@ -59,22 +64,30 @@ export class PartCanvas {
     return reading.sounding?.parts[this.shown.key] ?? [];
   }
 
-  /** Drawn from nothing: its settings, its size or the glass's color is another. */
+  /** Drawn from nothing with the others that are: its settings, its size or the glass's color is another. */
   draw(): void {
+    if (waiting.size === 0) {
+      queueMicrotask(drawWaiting);
+    }
+    waiting.add(this);
+  }
+
+  /** What was drawn forgotten, and how the canvas is on the page read again. */
+  measure(): void {
     this.still.clear();
     this.lastMovement = '';
-    this.move();
+    this.place = placeOf(this.canvas);
   }
 
   /** What stays, for the pictures whose own curve is replaced, drawn the first time it is needed. */
-  private layer(moved: number[]): HTMLCanvasElement {
+  private layer(place: SheetPlace, moved: number[]): HTMLCanvasElement {
     const key = moved.join();
     const drawn = this.still.get(key);
     if (drawn) {
       return drawn;
     }
     const layer = document.createElement('canvas');
-    const sheet = Sheet.on(layer, this.canvas, this.strength);
+    const sheet = Sheet.on(layer, place, this.strength);
     if (sheet) {
       drawPartStill(sheet, this.shown.part, moved);
     }
@@ -82,36 +95,54 @@ export class PartCanvas {
     return layer;
   }
 
-  /** Drawn as it is now, where what moves of it is elsewhere than it was. */
+  /** Drawn as it is now, where what moves of it is elsewhere than it was: what stays on a layer of its own under what
+   * moves, or on the canvas itself while nothing of it moves. */
   move(): void {
-    const now: PartMovement = {
-      moments: this.moments,
-      routes: reading.sounding?.routes ?? [],
-      output: reading.output,
-      milliseconds: this.hasPath ? milliseconds : 0,
-    };
-    const movement = JSON.stringify(this.movementOf(now));
-    if (movement === this.lastMovement) {
+    const now = this.movement;
+    const movement = JSON.stringify(now);
+    if (!this.place || movement === this.lastMovement) {
       return;
     }
     this.lastMovement = movement;
-    const layer = this.layer(movedCurves(now.moments));
-    const sheet = Sheet.on(this.canvas, this.canvas, this.strength);
-    if (sheet && layer.width > 0) {
-      sheet.copyFrom(layer);
-      drawPartMovement(sheet, this.shown.part, now);
+    const { part } = this.shown;
+    const sheet = Sheet.on(this.canvas, this.place, this.strength);
+    if (!sheet) {
+      return;
+    }
+    if (this.isMoving(now)) {
+      sheet.copyFrom(this.layer(this.place, movedCurves(now.moments)));
+      drawPartMovement(sheet, part, now);
+    } else {
+      drawPartStill(sheet, part, []);
     }
   }
 
-  /** What of a movement this part shows. */
-  private movementOf({ moments, routes, output, milliseconds }: PartMovement): unknown[] {
+  /** What of the reading and of the time gone this part shows. */
+  private get movement(): PartMovement {
     const { kind } = this.shown.part.drawing;
-    return [
-      moments,
-      kind === PartDrawingKinds.Flows ? routes : [],
-      kind === PartDrawingKinds.Output ? output : null,
-      milliseconds,
-    ];
+    return {
+      moments: this.moments,
+      routes: kind === PartDrawingKinds.Flows ? (reading.sounding?.routes ?? []) : [],
+      output: kind === PartDrawingKinds.Output ? reading.output : null,
+      milliseconds: this.hasPath ? milliseconds : 0,
+    };
+  }
+
+  private isMoving({ moments, routes, output }: PartMovement): boolean {
+    return this.hasPath || moments.length > 0 || routes.length > 0 || output !== null;
+  }
+}
+
+/** Draws those that wait from nothing, each measured before any is drawn on, so that the page is laid out once for all
+ * of them and not once for each. */
+function drawWaiting(): void {
+  const drawn = [...waiting];
+  waiting.clear();
+  for (const canvas of drawn) {
+    canvas.measure();
+  }
+  for (const canvas of drawn) {
+    canvas.move();
   }
 }
 

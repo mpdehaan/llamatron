@@ -82,15 +82,35 @@ const isApart = (one: TakenRoom, other: TakenRoom) =>
   one.bottom <= other.top ||
   other.bottom <= one.top;
 
-/** What every part of one sheet shares: the canvas's pen, its dots a pixel, its colors, its type, and its size. */
-type SheetPen = {
-  context: CanvasRenderingContext2D;
-  dots: number;
+/** How a canvas is on the page: its width and its height, the colors and the type its style gives, the size of its texts,
+ * and the room round the sheet and round each part of it, for what is drawn at its edge; every length in pixels. */
+export type SheetPlace = {
+  wide: number;
+  tall: number;
   colors: SheetColors;
   family: string;
   textSize: number;
-  /** The room round the sheet and round each part of it, for what is drawn at its edge, in pixels. */
   beyond: number;
+};
+
+/** How a canvas is on the page now. The browser lays the page out to answer where anything changed since it last did, as
+ * a canvas's size does when it is drawn on, so several canvases are measured before any of them is drawn on. */
+export function placeOf(canvas: HTMLCanvasElement): SheetPlace {
+  const style = getComputedStyle(canvas);
+  return {
+    wide: canvas.clientWidth,
+    tall: canvas.clientHeight,
+    colors: colorsOf(style),
+    family: style.fontFamily,
+    textSize: Number.parseFloat(style.fontSize),
+    beyond: -Number.parseFloat(style.marginLeft),
+  };
+}
+
+/** What every part of one sheet shares: the canvas's pen, its dots a pixel, and how the canvas is on the page. */
+type SheetPen = Pick<SheetPlace, 'colors' | 'family' | 'textSize' | 'beyond'> & {
+  context: CanvasRenderingContext2D;
+  dots: number;
 };
 
 export class Sheet {
@@ -104,13 +124,11 @@ export class Sheet {
     private readonly strength: number,
   ) {}
 
-  /** A canvas as a clear sheet of a size in pixels, in its own style's colors and type; none where it cannot be drawn
-   * on. `styled` is the element whose style it takes, for a canvas that is not on the page. */
-  static on(canvas: HTMLCanvasElement, styled: HTMLElement, strength: number): Sheet | null {
+  /** A canvas as a clear sheet at the place given, its own or that of the canvas it is copied onto; none where it cannot
+   * be drawn on. */
+  static on(canvas: HTMLCanvasElement, place: SheetPlace, strength: number): Sheet | null {
     const context = canvas.getContext('2d');
-    const style = getComputedStyle(styled);
-    const beyond = -Number.parseFloat(style.marginLeft);
-    const [wide, tall] = [styled.clientWidth, styled.clientHeight];
+    const { wide, tall, beyond } = place;
     const [width, height] = [wide - TWICE * beyond, tall - TWICE * beyond];
     if (!context || width <= 0 || height <= 0) {
       return null;
@@ -124,15 +142,7 @@ export class Sheet {
     context.clearRect(-beyond, -beyond, wide, tall);
     context.lineJoin = 'round';
     context.lineCap = 'round';
-    const pen = {
-      context,
-      dots,
-      colors: colorsOf(style),
-      family: style.fontFamily,
-      textSize: Number.parseFloat(style.fontSize),
-      beyond,
-    };
-    return new Sheet(pen, width, height, strength);
+    return new Sheet({ ...place, context, dots }, width, height, strength);
   }
 
   /** The size of the sheet's texts, in pixels. */
