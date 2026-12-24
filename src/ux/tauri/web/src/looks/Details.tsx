@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The details look on the glass, its caption standing above the glass on a strip of its own: first the fields above the
 // object's tabs, where it has any, each in a box of its own, with the page's buttons at their right; then its tabs, on
-// tiles with their parts' pictures where the page has tiles, the chosen part's then large beside its settings; a pattern editor's marks at the tabs' right, each its picture and word, a click on it acting; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
+// tiles with their parts' pictures where the page has tiles, the tab box then in the panel of the chosen part; a pattern editor's marks at the tabs' right, each its picture and word, a click on it acting; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
 // a drawing over the rest, such as a dialog's remarks above its fields; its column groups top to bottom from the left,
 // a group's list first among its columns, such as a clip's patterns before its ORDER, with the marks of the drag under
@@ -22,7 +22,6 @@ import { useRef } from 'preact/hooks';
 import { ABOVE_TABS, PAGE_BUTTONS } from '../classNames';
 import {
   type LineKind,
-  type PartDrawing,
   type ScrolledRows,
   type UiColumnDescription,
   UiColumnFrameValues,
@@ -43,14 +42,14 @@ import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { hasTiles, type PicturesByPart, PartTiles } from '../widgets/PartTiles';
-import { hasLarge, LargeDrawing } from '../widgets/PartDrawing';
+import { PartPanel } from '../widgets/PartPanel';
 import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
 import { dragMarks, dragOf } from '../widgets/dragMarks';
 import { RowsBar } from '../widgets/RowsBar';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { AREA_END, COLUMN_BOX, COLUMN_STACK, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
+import { AREA_END, COLUMN_BOX, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
 
 /** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing; and the
  * drag under way that touches it. */
@@ -113,51 +112,39 @@ function cursorIn(column: UiColumnDescription, cursor: UiTargetId | null): UiTar
 /** The classes of a box of one column or more. */
 const OUTLINED_BOX = `${COLUMN_BOX} box`;
 
-/** Columns side by side, in one box or in none, shown or hidden together with those of the boxes under them. */
-type UiColumnRun = { isBoxed: boolean; columns: UiColumnDescription[]; under: UiColumnDescription[][] };
+/** Columns side by side, in one box or in none. */
+type UiColumnRun = { isBoxed: boolean; columns: UiColumnDescription[] };
 
 /** A group's columns in the runs that are side by side: each unboxed column alone, but the names of a tab's items with
- * the column after them, the chosen item's; and each boxed column with the columns joined to its box after it and the
- * boxes stacked under it, so that a box is shown or hidden whole. */
+ * the column after them, the chosen item's; and each boxed column with the columns joined to its box after it, so that a
+ * box is shown or hidden whole. */
 function columnRuns(columns: UiColumnDescription[]): UiColumnRun[] {
   const runs: UiColumnRun[] = [];
   for (const column of columns) {
     const last = runs.at(-1);
     const isAfterItems = last?.columns.at(-1)?.frame === UiColumnFrameValues.Items;
-    if (last && column.frame === UiColumnFrameValues.Stacked) {
-      last.under.push([column]);
-    } else if (last && (isAfterItems || column.frame === UiColumnFrameValues.Joined)) {
-      (last.under.at(-1) ?? last.columns).push(column);
+    if (last && (isAfterItems || column.frame === UiColumnFrameValues.Joined)) {
+      last.columns.push(column);
     } else {
-      runs.push({ isBoxed: column.frame === UiColumnFrameValues.Boxed, columns: [column], under: [] });
+      runs.push({ isBoxed: column.frame === UiColumnFrameValues.Boxed, columns: [column] });
     }
   }
   return runs;
 }
 
-/** A run's columns, in their box where they have one, and the boxes stacked under it, the marks of a drag that touches
- * the run on each box or in it. */
+/** A run's columns, in their box where they have one, the marks of a drag that touches the run on the box or in it. */
 function ColumnsOfRun({ run, details, isInBoxes, drag }: UiRunShown) {
-  const isInBox = run.isBoxed || run.under.length > 0;
-  const shown = (columns: UiColumnDescription[]) =>
-    columns.map((column) => (
-      <ShownColumn
-        column={column}
-        cursor={cursorIn(column, details.cursor)}
-        isBoxed={!isInBox && isInBoxes}
-        drag={isInBox ? null : dragOf(targetsOf([column]), drag)}
-      />
-    ));
-  const box = (columns: UiColumnDescription[]) => (
-    <div class={[OUTLINED_BOX, ...boxMarks(columns, drag)].join(' ')}>{shown(columns)}</div>
-  );
-  if (run.under.length > 0) {
-    return <div class={COLUMN_STACK}>{[run.columns, ...run.under].map(box)}</div>;
-  }
+  const columns = run.columns.map((column) => (
+    <ShownColumn
+      column={column}
+      cursor={cursorIn(column, details.cursor)}
+      isBoxed={!run.isBoxed && isInBoxes}
+      drag={run.isBoxed ? null : dragOf(targetsOf([column]), drag)}
+    />
+  ));
   if (run.isBoxed) {
-    return box(run.columns);
+    return <div class={[OUTLINED_BOX, ...boxMarks(run.columns, drag)].join(' ')}>{columns}</div>;
   }
-  const columns = shown(run.columns);
   return columns.length > 1 ? <div class="column-run">{columns}</div> : <>{columns}</>;
 }
 
@@ -212,7 +199,7 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
                 <ColumnsOfRun
                   run={run}
                   details={details}
-                  isInBoxes={group.style === UiGroupStyleValues.Columns}
+                  isInBoxes={group.style === UiGroupStyleValues.Columns && details.panel === null}
                   drag={drag}
                 />
               ))}
@@ -310,27 +297,7 @@ function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' |
   );
 }
 
-/** What the part whose tab is chosen shows large; none on a page without tiles. */
-function chosenLarge(details: UiDetailsDescription, pictures: PicturesByPart): PartDrawing | null {
-  const part = details.tabs.labels.find((tab) => tab.is_chosen)?.tile?.part;
-  const drawing = part ? pictures[part] : undefined;
-  return drawing && hasLarge(drawing) ? drawing : null;
-}
-
 const NO_PICTURES: PicturesByPart = {};
-
-/** The chosen tab's box, and under a page's tiles what the chosen part shows large beside it. */
-function UnderTabs(shown: { isUnderTiles: boolean; large: PartDrawing | null; children: ComponentChildren }) {
-  if (!shown.isUnderTiles) {
-    return <>{shown.children}</>;
-  }
-  return (
-    <div class="under-tiles">
-      {shown.children}
-      {shown.large && <LargeDrawing drawing={shown.large} />}
-    </div>
-  );
-}
 
 /** A page's lines from its top: one with a line above its tabs scrolls as a whole where the glass is too short for it. */
 function PageLines({ details, children }: { details: UiDetailsDescription; children: ComponentChildren }) {
@@ -359,25 +326,32 @@ export function Details({ details, depth = 0, pictures = NO_PICTURES, drag = nul
   const page = `${depth} ${tab}`;
   const box = { cursor: details.cursor, lineKind: details.grid?.drawing.line_kind ?? null };
   const contents = <TabContents details={details} drag={drag} />;
+  const tabBox = isRoomFilled ? (
+    <DrawnTab key={page} {...box} rows={details.grid?.drawing.scrolled_rows ?? null}>
+      {contents}
+    </DrawnTab>
+  ) : (
+    <ScrolledTab key={page} {...box} hasBoxes={hasBoxes} hasTable={details.table !== null}>
+      {contents}
+    </ScrolledTab>
+  );
+  const { panel } = details;
+  const remarks = !isRoomFilled && details.tab_box.has_remarks && <Remarks details={details} />;
   return (
     <div class="details">
       <PageLines details={details}>
         {details.tabs.labels.length > 0 && <PageTabs details={details} pictures={pictures} drag={drag} />}
-        {isRoomFilled ? (
-          <DrawnTab key={page} {...box} rows={details.grid?.drawing.scrolled_rows ?? null}>
-            {contents}
-          </DrawnTab>
+        {panel ? (
+          <PartPanel panel={panel} details={details} pictures={pictures} remarks={remarks}>
+            {tabBox}
+          </PartPanel>
         ) : (
-          <UnderTabs isUnderTiles={hasTiles(details.tabs)} large={chosenLarge(details, pictures)}>
-            <ScrolledTab key={page} {...box} hasBoxes={hasBoxes} hasTable={details.table !== null}>
-              {contents}
-            </ScrolledTab>
-          </UnderTabs>
+          tabBox
         )}
       </PageLines>
       {details.above_tabs.length === 0 && <PageButtons details={details} />}
-      {!isRoomFilled && details.tab_box.has_remarks && <Remarks details={details} />}
-      {details.artwork && <PageArtwork artwork={details.artwork} />}
+      {!panel && remarks}
+      {!panel && details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );
 }

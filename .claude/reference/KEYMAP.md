@@ -130,7 +130,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
   onto another takes its place, onto `+ Add` goes last
 - An instrument's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings Down enters; Up
-  from the tiles goes to Engine, Type and Preset above them, where `[` and `]` on Preset load the one before and after
+  from the tiles goes to Engine, Type and Preset above them, where `[` and `]` on Preset load the one before and after.
+  Mouse: a click on the name of a group of settings, at the top of the panel, goes to the group's first setting
 - An instrument's page and a mixer's tab: Mouse: an effect slot dragged, by its tile or, on a mixer, by its heading or
   its Type, onto another slot swaps places with it, each with its effect and settings; an empty slot does not drag
 
@@ -189,7 +190,7 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
 
 ## Pattern Page
 
-Tabs: Details, then Roll and Grid (melodic and drum voice) or Kit (drum kit). `Tab` and `Shift+Tab` Next tab, as on
+Tabs: Roll and Grid (melodic and drum voice) or Kit (drum kit), then Details and Fades. `Tab` and `Shift+Tab` Next tab, as on
 every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
 Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab;

@@ -9,11 +9,12 @@
 
 use std::ops::Range;
 
+use llamatron_drawing::part_picture_request::moments_by_part;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_session::navigation::grid::GridMove;
 
 use crate::description::page::UiPageDescription;
-use crate::lights::{places_of, UiLightReport, UiOutputReading};
+use crate::lights::{height_of, places_of, UiLightReport, UiOutputReading, UiSoundingParts};
 use crate::window::UiWindow;
 
 /// The step the cursor goes to by Left once the Listen has stopped.
@@ -26,25 +27,33 @@ impl UiWindow {
     pub fn frame(&mut self) -> UiLightReport {
         let is_scrolled = self.follow_play_head();
         let has_pictures = self.part_pictures.take_made();
-        let output = self.output_reading();
+        let (output, sounding) = self.output_reading().unzip();
         let lights = self.lights();
         let has_sound = output.as_ref().is_some_and(|output| output.is_sounding);
         let is_moving = lights.is_moving
             || self.is_waiting_for_pictures()
             || has_sound
             || self.session.playback.is_key_playing();
-        UiLightReport { is_page_changed: is_scrolled || has_pictures, is_moving, output, ..lights }
+        let is_page_changed = is_scrolled || has_pictures;
+        let sounding = sounding.flatten();
+        UiLightReport { is_page_changed, is_moving, output, sounding, ..lights }
     }
 
     /// What the instrument whose output the page shows plays, or last played; none where it has played nothing or the
-    /// page shows no output.
-    fn output_reading(&mut self) -> Option<UiOutputReading> {
-        let spectrum = self.session.playback.output_spectrum()?;
-        Some(UiOutputReading {
+    /// page shows no output; with where its newest note is on the pictures of its parts, none while no note sounds.
+    fn output_reading(&mut self) -> Option<(UiOutputReading, Option<UiSoundingParts>)> {
+        let reading = self.session.playback.output_reading()?;
+        let spectrum = reading.spectrum;
+        let output = UiOutputReading {
             levels: places_of(&spectrum.levels),
             peaks: places_of(&spectrum.peaks),
             is_sounding: spectrum.is_sounding,
-        })
+        };
+        let sounding = reading.note.map(|note| UiSoundingParts {
+            parts: moments_by_part(self.part_pictures.shown_entries(), &note),
+            routes: note.routes.iter().map(|share| height_of(*share)).collect(),
+        });
+        Some((output, sounding))
     }
 
     /// The drawing's steps on screen follow the step the pattern's Listen plays; once it has stopped they follow it

@@ -16,6 +16,8 @@ change as it is made. The mixer stays open.
 
 ![Mixer 1's tab of the mixers](screenshots/mixers.png)
 
+![The Master's tab of the mixers](screenshots/mixer_master.png)
+
 | Setting | What it does |
 | --- | --- |
 | Volume | How loud the mixer passes what reaches it, from 0% to 100%. The default is 100%. |

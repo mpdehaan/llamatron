@@ -6,10 +6,13 @@
 
 pub const MSG_EFFECT_BLOCK_LABEL: &str = "FX {number}";
 pub const MSG_EFFECT_MIX_LABEL: &str = "FX {number} mix";
-/// The reverbs' picture: its heading, and the names of its curves.
+/// The reverbs' pictures: their heading, the names of the bands of the tail, and what is written at the foot of the
+/// whole tail.
 pub(crate) const MSG_TAIL_PICTURE: &str = "Tail";
-pub(crate) const MSG_TAIL_BEGINS: &str = "Begins";
-pub(crate) const MSG_TAIL_ENDS: &str = "60 dB down";
+pub(super) const MSG_LOW_BAND: &str = "100 Hz";
+pub(super) const MSG_MIDDLE_BAND: &str = "1 kHz";
+pub(super) const MSG_HIGH_BAND: &str = "6 kHz";
+pub(super) const MSG_TAIL_SECONDS: &str = "60 dB down, over {value}";
 /// A knob a block's effect offers the Mod Matrix, as the Moves picker names it, and the names of the knobs no setting's
 /// short label names.
 pub(crate) const MSG_BLOCK_KNOB: &str = "FX {number} / {name}";

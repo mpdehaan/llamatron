@@ -589,12 +589,16 @@ fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
 }
 
 /// A double click on every place of the tab but its tabs does what ENTER does with the cursor there; a click on a
-/// drawing lands on one of its cells, which its own tests hold, and a place only a drag lands on takes no click.
+/// drawing lands on one of its cells, which its own tests hold, one on the name of a group of settings on its first
+/// field, and a place only a drag lands on takes no click.
 fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
     let places: Vec<Focus> =
         walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
-    let is_walked =
-        |place: &Focus| !matches!(place, Focus::Tab(_) | Focus::GridCell) && !place.is_drop_only();
+    let is_walked = |place: &Focus| {
+        let leads_elsewhere =
+            matches!(place, Focus::Tab(_) | Focus::GridCell | Focus::SettingsGroup(_));
+        !leads_elsewhere && !place.is_drop_only()
+    };
     let places = places.into_iter().filter(is_walked);
     for place in places {
         let change = walk.begin(format!("ENTER on {place:?}"));

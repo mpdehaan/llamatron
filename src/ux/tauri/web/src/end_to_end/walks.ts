@@ -8,7 +8,7 @@ import { RoleValues } from '../generated/descriptions';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { roleClass } from '../widgets/Drawing';
 import type { ChevronEnd } from '../widgets/Chevron';
-import { COLUMN_BOX, COLUMN_ROW, COLUMN_STACK, FIELD } from '../widgets/scrolling';
+import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
 import { shownGlass } from '../shell/shownGlass';
 import {
@@ -102,13 +102,6 @@ function cursorLine(): Element | null {
 /** Whether the glass's cursor is on one of the page's buttons in the line above the tabs, over which is the top bar. */
 function isCursorOnButtonAbove(): boolean {
   return shownGlass()?.querySelector(`.${ABOVE_TABS} .${PAGE_BUTTONS} .${CURSOR}`) !== null;
-}
-
-/** Whether two fields are in different boxes of one stack of boxes. */
-function isInAnotherBox(field: Element, other: Element | null | undefined): boolean {
-  const stack = field.closest(`.${COLUMN_STACK}`);
-  const isInStack = stack !== null && other?.closest(`.${COLUMN_STACK}`) === stack;
-  return isInStack && other.closest(`.${COLUMN_BOX}`) !== field.closest(`.${COLUMN_BOX}`);
 }
 
 /** What the glass shows around its cursor: the side and the tab; and the target the cursor is on. */
@@ -234,8 +227,8 @@ function isCursorOnTab(): boolean {
 }
 
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
- * line of the field's own column where it has one, else on a field of another box of its stack or of a band above or below (Up else on a tab, and Down
- * on one from the line above the tabs), never on another column of the field's own band; Left and Right in the field's
+ * line of the field's own column where it has one, else on a field of a band above or below (Up else on a tab, and Down on one from the line above the
+ * tabs), never on another column of the field's own band; Left and Right in the field's
  * own band. */
 function isRightLanding(field: Element, key: string, landed: Element | null | undefined): boolean {
   const band = field.closest(`.${COLUMN_ROW}`);
@@ -251,8 +244,7 @@ function isRightLanding(field: Element, key: string, landed: Element | null | un
     return landed?.closest(`.${FIELD}`) === next;
   }
   const isBesideTabs = key === UP || field.closest(`.${ABOVE_TABS}`) !== null;
-  const isAcross = landedBand !== band || isInAnotherBox(field, landed);
-  return isAcross || landed === field || (isBesideTabs && !!landed?.matches(TAB));
+  return landedBand !== band || landed === field || (isBesideTabs && !!landed?.matches(TAB));
 }
 
 /** Whether the cursor can stand on an element as the glass is now: once the walk has gone over another of a tab's

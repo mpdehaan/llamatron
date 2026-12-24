@@ -4,9 +4,11 @@
 //! What moves at the screen's rate: each light's state and the clock, asked for once a frame while anything plays or
 //! blinks, read from what the session plays.
 
+use std::collections::BTreeMap;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_drawing::drawn::PlayHeadSpan;
-use llamatron_drawing::part_picture::PART_PICTURE_SIDE;
+use llamatron_drawing::part_picture::{PartPictureMoment, PART_PICTURE_SIDE};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
 use llamatron_playback::clock::clock;
@@ -52,7 +54,8 @@ impl UiLightState {
 /// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
 /// small where that one's is, and whether what the page shows changed with no input, as where the drawing scrolled to
 /// follow the play head or a picture arrived, so that the page asks for its description again; and what the instrument
-/// whose page is shown plays, none where it has played nothing or another page is shown.
+/// whose page is shown plays, none where it has played nothing or another page is shown, with where its newest note is on
+/// the pictures of its parts, none while no note sounds.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -64,6 +67,7 @@ pub struct UiLightReport {
     pub overview_play_head: Option<f64>,
     pub is_page_changed: bool,
     pub output: Option<UiOutputReading>,
+    pub sounding: Option<UiSoundingParts>,
 }
 
 /// The frequencies of an instrument's output, in bands from the lowest: the level of each now, and the highest it reached
@@ -75,6 +79,20 @@ pub struct UiOutputReading {
     pub levels: Vec<u16>,
     pub peaks: Vec<u16>,
     pub is_sounding: bool,
+}
+
+/// Where the note that sounds now is on the pictures of an instrument's parts, by the parts' keys; and how high what each
+/// slot of the Mod Matrix reads is, from the first, in the parts that a picture's height is counted in.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiSoundingParts {
+    pub parts: BTreeMap<String, Vec<PartPictureMoment>>,
+    pub routes: Vec<u16>,
+}
+
+/// How high a share from 0 to 1 is in a part's picture.
+pub(crate) fn height_of(share: f64) -> u16 {
+    (share * f64::from(PART_PICTURE_SIDE)).round() as u16
 }
 
 /// Places in a part's picture, from its top, of levels from 0 at its foot to 1.
@@ -169,6 +187,7 @@ impl UiLightReport {
             overview_play_head,
             is_page_changed: false,
             output: None,
+            sounding: None,
         }
     }
 }

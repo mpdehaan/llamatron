@@ -11,7 +11,7 @@ outside it also play.
 
 | Setting | What it does |
 | --- | --- |
-| Wave | Square, Saw, Sine, Triangle or Pulse. The default is Saw. |
+| Wave | Off, Square, Saw, Sine, Triangle or Pulse. The default is Saw. |
 | Detune | Tunes it in cents, from -100 to +100 |
 | Fine | Tunes it in tenths of a cent, from -10.0 to +10.0 |
 | Level | How loud it is |

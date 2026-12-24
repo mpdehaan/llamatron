@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use llamatron_backend::audio::player::output_names;
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
-use llamatron_backend::engine::metering::SpectrumReading;
+use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
@@ -139,9 +139,9 @@ pub struct BackendSender {
     started: Instant,
     /// The synths' latest load report, stored by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
-    /// The port and channel whose spectrum is told, none where nothing shows one, and the spectrum last told of them.
+    /// The port and channel whose output is told, none where nothing shows one, and what was last told of it.
     metered: Option<(String, i64)>,
-    spectrum: Arc<Mutex<Option<SpectrumReading>>>,
+    output: Arc<Mutex<Option<OutputReading>>>,
     /// The clock a test runs the timeline on in place of the time since the sender started.
     #[cfg(feature = "testing")]
     test_clock: Option<TestClock>,
@@ -186,8 +186,8 @@ impl SynthLoad {
     }
 }
 
-/// Stores the spectrum last told, or none.
-fn store_spectrum(stored: &Mutex<Option<SpectrumReading>>, reading: Option<SpectrumReading>) {
+/// Stores what was last told of the output, or none.
+fn store_output(stored: &Mutex<Option<OutputReading>>, reading: Option<OutputReading>) {
     if let Ok(mut stored) = stored.lock() {
         *stored = reading;
     }
@@ -224,7 +224,7 @@ impl BackendSender {
             started: Instant::now(),
             load: Arc::new(SynthLoad::default()),
             metered: None,
-            spectrum: Arc::default(),
+            output: Arc::default(),
             #[cfg(feature = "testing")]
             test_clock: None,
             #[cfg(feature = "testing")]
@@ -234,14 +234,14 @@ impl BackendSender {
             sender.close();
             return Err(start_refusal(answer.as_ref()));
         }
-        // The sender's later messages are read here: its load reports and its spectra are stored, and the rest, its
+        // The sender's later messages are read here: its load reports and its readings of the output are stored, and the rest, its
         // answer as it closes among them, passed over.
-        let (load, spectrum) = (sender.load.clone(), sender.spectrum.clone());
+        let (load, output) = (sender.load.clone(), sender.output.clone());
         std::thread::spawn(move || {
             while let Ok(answer) = answered.recv() {
                 match answer {
                     BackendAnswer::Load(report) => load.take(&report),
-                    BackendAnswer::Spectrum(reading) => store_spectrum(&spectrum, Some(reading)),
+                    BackendAnswer::Output(reading) => store_output(&output, Some(*reading)),
                     _ => {}
                 }
             }
@@ -260,14 +260,14 @@ impl BackendSender {
         }
     }
 
-    /// Have the spectrum of what a port's channel plays told from now on, or none; sent only where it changes.
+    /// Have the spectrum and the newest note of what a port's channel plays told from now on, or none; sent only where it changes.
     pub(crate) fn meter(&mut self, metered: Option<(&str, i64)>) {
         let current = self.metered.as_ref().map(|(port, channel)| (port.as_str(), *channel));
         if current == metered {
             return;
         }
         self.metered = metered.map(|(port, channel)| (port.to_string(), channel));
-        store_spectrum(&self.spectrum, None);
+        store_output(&self.output, None);
         let channel = metered.and_then(|(port, channel)| {
             let port = *self.places.get(port)?;
             Some(MeteredChannel { port, channel: usize::try_from(channel).ok()? })
@@ -275,9 +275,9 @@ impl BackendSender {
         self.send(LiveRequest::Meter(channel));
     }
 
-    /// The spectrum last told of what is metered; none before the first.
-    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
-        self.spectrum.lock().ok().and_then(|spectrum| *spectrum)
+    /// What was last told of the output that is metered; none before the first.
+    pub(crate) fn output(&self) -> Option<OutputReading> {
+        self.output.lock().ok().and_then(|output| *output)
     }
 
     /// Whether the safety guard has muted the output since last asked, for the status that says so.

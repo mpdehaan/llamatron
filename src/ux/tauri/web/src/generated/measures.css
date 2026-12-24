@@ -15,6 +15,7 @@
   --header-gap: 3ch;
   --toggle-size: 2ch;
   --gauge-width: 15ch;
+  --panel-gauge-width: 9ch;
   --gauge-segments: 20;
   --dots-across: 4;
   --dots-down: 8;

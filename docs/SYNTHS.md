@@ -13,9 +13,9 @@ sound, as [Presets](INSTRUMENTS.md#presets) says.
 
 ![An instrument on a built-in synth, with the tile of each part of its sound](screenshots/instrument_oscillators.png)
 
-To swap the oscillators alone, choose the Oscillators tile and set Type in its
-box. The envelopes, the filter, the Amp and the effects stay as they are. A part
-still as a new instrument starts it follows the synth, so that a new Stringy
+To swap the oscillators alone, choose the Oscillators tile and set its Type.
+The envelopes, the filter, the Amp and the effects stay as they are. A part that
+is still as it is in a new instrument follows the synth, so that a new Stringy
 starts with its Chorus. A synth's page names the envelope or the filter it is
 designed to use. Every other part has a Type of its own in the same way, so any
 of them can be swapped while the rest stays.
@@ -46,8 +46,9 @@ kit on a drum kit track.
 
 ## Tiles
 
-Each part of the sound has a tile, with its name, its type and a picture of what
-it does. The settings of the tile chosen are under the tiles.
+Each part of the sound has a tile, with its name, its type and pictures of what
+it does. The settings of the tile chosen are in the dark panel under the tiles,
+beside its pictures drawn large.
 
 | Tile | What it controls |
 | --- | --- |
@@ -60,13 +61,22 @@ it does. The settings of the tile chosen are under the tiles.
 | [FX 1 to FX 4](synths/EFFECTS.md) | Four effects in order |
 | [Output](INSTRUMENTS.md#output) | Volume, Pan and the submixer |
 
-A drum kit has a tile for each of its twelve drums in place of the oscillators
-and the envelopes.
+A drum kit has one tile with the hits of its twelve drums in place of the
+oscillators and the envelopes. Choose a hit to change that drum.
 
 `Tab` and `Shift+Tab`, Left and Right, or a click choose a tile. Down enters its
 settings, and Up from the tiles reaches Engine, Type and Preset, with the page's
 buttons to their right. A picture follows the settings it shows as you change
-them. A modulator is drawn pale until the Mod Matrix uses it.
+them. A modulator is drawn pale until the Mod Matrix uses it, and an effect slot
+with no effect is pale with a `+`.
+
+While the instrument sounds, a point moves along each envelope and each LFO, the
+filter's curve follows the cutoff, and a band of the Mod Matrix is brighter while
+its source is high. They show the newest note, and stop when it ends.
+
+A part with several groups of settings, such as Drone's oscillators, has their
+names at the top of the panel. A click on a name goes to that group, and so do
+the arrows.
 
 `[` and `]` change a gauge, and `ENTER` types its value. A gauge can also be
 dragged with the mouse, and with `Shift` it moves a tenth as far.
@@ -77,7 +87,7 @@ Each note goes through the oscillator, the filter and the amp. The notes are
 then added together and go through the effects.
 
 By default, Env 1 opens the amp, Env 2 moves the filter, and velocity changes
-loudness. Change these with To Amp and To Filter in the boxes of Env 1 and
+loudness. Change these with To Amp under Env 1 and To Filter under
 Env 2, and add more connections in the Mod Matrix.
 
 ## How the Sound Is Made

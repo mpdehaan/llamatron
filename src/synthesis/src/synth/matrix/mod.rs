@@ -15,6 +15,7 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::format::{Format, Zone};
@@ -75,6 +76,7 @@ static AMOUNT_ZONES: [Zone; 3] = [
 /// How far the route moves its destination, either way, in percent; the tab shows the range it moves it over.
 pub static AMOUNT: Setting<WholeKind> =
     Setting::new(spec::AMOUNT, text::MSG_AMOUNT, WholeKind::between(-MOST_AMOUNT, MOST_AMOUNT))
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .formatted_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
         .short(text::MSG_SHORT_AMOUNT);
 
@@ -466,7 +468,7 @@ pub struct SourceValues {
 
 impl SourceValues {
     #[inline]
-    fn read(&self, source: Source) -> f64 {
+    pub(crate) fn read(&self, source: Source) -> f64 {
         match source {
             Source::Envelope(place) => self.envelopes[place],
             Source::Lfo(place) => self.lfos[place],
@@ -507,10 +509,49 @@ pub struct DestinationSums {
     pub amp: f64,
 }
 
-/// The matrix's routes, and the CC numbers its routes read, each once, in the order Source::Control counts them.
+/// What a route reads: a source of each note, or one of the whole instrument.
+#[derive(Clone, Copy)]
+pub(crate) enum RouteSource {
+    Note(Source),
+    Bank(BankSource),
+}
+
+/// What the route in a slot reads, whatever it moves: its source, its via, and whether a source of -1 to 1 is read from
+/// 0 to 1, as a Unipolar route's is.
+#[derive(Clone, Copy)]
+pub(crate) struct SlotReading {
+    pub(crate) source: RouteSource,
+    pub(crate) via: Option<RouteSource>,
+    pub(crate) is_lifted: bool,
+}
+
+impl SlotReading {
+    /// What a route reads by what the sound's parts offer; none for one that is not complete or has no Amount.
+    fn of(route: &MatrixRoute, offers: &OfferTable) -> Option<SlotReading> {
+        let source_of = |name: &str| match bank_source(name) {
+            Some(source) => Some(RouteSource::Bank(source)),
+            None => offers.source(name).map(RouteSource::Note),
+        };
+        if share(route.get(&AMOUNT)) == 0.0 || destination_named(route.get(&DESTINATION)).is_none()
+        {
+            return None;
+        }
+        let source = source_of(&route.get(&SOURCE))?;
+        let is_bipolar = match source {
+            RouteSource::Note(source) => source.is_bipolar(),
+            RouteSource::Bank(source) => !matches!(source, BankSource::Control(_)),
+        };
+        let is_lifted = is_bipolar && route.get(&POLARITY) == Polarity::Unipolar;
+        Some(SlotReading { source, via: source_of(&route.get(&VIA)), is_lifted })
+    }
+}
+
+/// The matrix's routes, and the CC numbers its routes read, each once, in the order Source::Control counts them; and
+/// what the route in each slot reads.
 pub struct ModMatrix {
     pub routes: Vec<Route>,
     pub controls: Vec<u8>,
+    pub(crate) slots: [Option<SlotReading>; MATRIX_SLOTS as usize],
 }
 
 impl ModMatrix {
@@ -566,7 +607,9 @@ impl ModMatrix {
             };
             routes.push(Route { source, via, destination, reach, offset });
         }
-        ModMatrix { routes, controls }
+        let routes_by_slot = routes_of(slots);
+        let slots = std::array::from_fn(|slot| SlotReading::of(routes_by_slot.get(slot)?, offers));
+        ModMatrix { routes, controls, slots }
     }
 
     /// Whether any route moves a Snail's weighting through a note.

@@ -20,3 +20,5 @@ pub const MSG_HIGHEST: &str = "Highest";
 pub const MSG_LOWEST: &str = "Lowest";
 /// The name of a picture's only curve: none.
 pub const MSG_ONLY_CURVE: &str = "";
+/// A text on a picture that is only its value.
+pub(crate) const MSG_ONLY_VALUE: &str = "{value}";

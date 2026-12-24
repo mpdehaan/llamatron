@@ -72,6 +72,13 @@ pub fn model_of(voice: &impl HasSettings) -> &'static str {
     model.map_or("", |model| voice.get(model))
 }
 
+/// The name of a voice's machine's Model, as its picker shows it; empty for a machine with none.
+pub fn shown_model_of(voice: &impl HasSettings) -> &'static str {
+    let (machine, model) = (voice.get(&MACHINE), model_of(voice));
+    let names = model_names(machine);
+    names.iter().find(|(word, _)| *word == model).map_or("", |(_, shown)| shown)
+}
+
 /// The recipe of a voice's machine and its model, or none for a machine there is not.
 pub fn recipe_of(voice: &impl HasSettings) -> &'static str {
     machine(voice.get(&MACHINE)).map_or("", |machine| machine.recipe(model_of(voice)))

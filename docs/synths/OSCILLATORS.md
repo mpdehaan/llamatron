@@ -36,8 +36,8 @@ Two raw analog oscillators that drive the filter hard. See
 
 ## MechaDrum
 
-A drum machine of eight drums. MechaDrum (Voice) plays one drum on a Drum
-track. See [MechaDrum](oscillators/MECHADRUM.md).
+A drum machine of eight drums. MechaDrum (Voice) plays one drum on a drum
+voice track. See [MechaDrum](oscillators/MECHADRUM.md).
 
 ## MechaDrum Kit
 

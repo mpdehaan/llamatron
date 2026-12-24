@@ -7,7 +7,9 @@
 use llamatron_core::data::Data;
 
 use super::drawn_part::DrawnPart;
-use crate::pictures::{DrawnAt, HeadedPicture, PictureEntry, PictureInputs};
+use crate::pictures::movement::{Follows, NoteOnPictures, PictureMoment, SoundingPlace};
+use crate::pictures::{DrawnAt, FilterSweep, HeadedPicture, Picture, PictureEntry, PictureInputs};
+use crate::synth::filters::CompiledFilter;
 
 /// An entry of a part's pictures asked for: the component's name, the entry, the part's data without the settings that
 /// do not move the entry, and what the rest of the sound and the song give it.
@@ -17,14 +19,16 @@ pub struct PictureRequest {
     entry: PictureEntry,
     part: Data,
     at: DrawnAt,
-    sweep: f64,
+    sweep: FilterSweep,
 }
 
-/// What a request made: its pictures, beside the request and whether they are made from the song's tempo.
+/// What a request made: its pictures, beside the request and whether they are made from the song's tempo and from Env
+/// 2's data.
 pub struct MadePictures {
     request: PictureRequest,
     pictures: Vec<HeadedPicture>,
     is_from_tempo: bool,
+    is_from_envelope: bool,
 }
 
 impl PictureRequest {
@@ -35,7 +39,7 @@ impl PictureRequest {
             entry: *entry,
             part: part.moving_data(entry),
             at,
-            sweep: part.sweep(),
+            sweep: part.sweep().clone(),
         };
         part.plan().entries().iter().map(request).collect()
     }
@@ -47,34 +51,87 @@ impl PictureRequest {
 
     /// Whether another request makes the same pictures.
     pub fn is_same(&self, other: &PictureRequest) -> bool {
-        self.at.tempo == other.at.tempo && self.is_same_at_one_tempo(other)
+        self.is_at_same_tempo(other)
+            && self.is_under_same_envelope(other)
+            && self.is_same_beside_tempo_and_envelope(other)
     }
 
-    /// Whether another request makes the same pictures wherever the tempo is the same.
-    fn is_same_at_one_tempo(&self, other: &PictureRequest) -> bool {
+    fn is_at_same_tempo(&self, other: &PictureRequest) -> bool {
+        self.at.tempo == other.at.tempo
+    }
+
+    fn is_under_same_envelope(&self, other: &PictureRequest) -> bool {
+        self.sweep.envelope == other.sweep.envelope
+    }
+
+    /// Whether another request makes the same pictures wherever the tempo and Env 2 are the same.
+    fn is_same_beside_tempo_and_envelope(&self, other: &PictureRequest) -> bool {
         self.component == other.component
             && self.heading() == other.heading()
             && self.at.rate == other.at.rate
-            && self.sweep == other.sweep
+            && self.sweep.highest == other.sweep.highest
             && self.part == other.part
     }
 
     /// Makes the pictures asked for.
     pub fn make(self) -> MadePictures {
-        let inputs = PictureInputs::new(&self.part, self.at, self.sweep);
+        let inputs = PictureInputs::new(&self.part, self.at, &self.sweep);
         let pictures = self.entry.pictures(&inputs);
-        let is_from_tempo = inputs.is_tempo_read();
-        MadePictures { request: self, pictures, is_from_tempo }
+        let (is_from_tempo, is_from_envelope) = (inputs.is_tempo_read(), inputs.is_envelope_read());
+        MadePictures { request: self, pictures, is_from_tempo, is_from_envelope }
     }
 }
 
 impl MadePictures {
     /// Whether another request would make these same pictures.
     pub fn answers(&self, request: &PictureRequest) -> bool {
-        if self.is_from_tempo {
-            self.request.is_same(request)
-        } else {
-            self.request.is_same_at_one_tempo(request)
+        (!self.is_from_tempo || self.request.is_at_same_tempo(request))
+            && (!self.is_from_envelope || self.request.is_under_same_envelope(request))
+            && self.request.is_same_beside_tempo_and_envelope(request)
+    }
+
+    /// Where a sounding note is on each of the pictures that something moves on, by the picture's place among them.
+    pub fn moments(
+        &self,
+        place: SoundingPlace,
+        note: &NoteOnPictures,
+    ) -> Vec<(usize, PictureMoment)> {
+        let moment = |(at, headed): (usize, &HeadedPicture)| {
+            Some((at, self.moment(&headed.picture, place, note)?))
+        };
+        self.pictures.iter().enumerate().filter_map(moment).collect()
+    }
+
+    fn moment(
+        &self,
+        picture: &Picture,
+        place: SoundingPlace,
+        note: &NoteOnPictures,
+    ) -> Option<PictureMoment> {
+        match (&picture.follows, place) {
+            (Follows::Level(levels), SoundingPlace::Envelope(number)) => {
+                let reported = *note.envelopes.get(number)?;
+                let (time, drawn) = *levels.levels.get(levels.place_of(note, reported))?;
+                let level = reported.unwrap_or(drawn);
+                Some(PictureMoment::Point((time, level.clamp(picture.up.low, picture.up.high))))
+            }
+            (Follows::Cycles(drawn), SoundingPlace::Modulator(number)) => {
+                let read = *note.modulators.get(number)?;
+                let time = drawn.seconds_of(note.age, read);
+                let level = match read {
+                    Some(modulator) => modulator.value,
+                    None => picture.curves.first()?.height_at(time)?,
+                };
+                Some(PictureMoment::Point((time, level.clamp(-1.0, 1.0))))
+            }
+            (Follows::Response, SoundingPlace::Voice) => {
+                let PictureRequest { part, at, .. } = &self.request;
+                Some(CompiledFilter::compiled(part, at.rate)?.sounding_response(note))
+            }
+            (Follows::Moment(levels), SoundingPlace::Voice) => {
+                Some(PictureMoment::Row(levels.place_of(note, note.envelopes[FILTER_ENVELOPE])))
+            }
+            _ => None,
         }
     }
 
@@ -82,6 +139,9 @@ impl MadePictures {
         &self.pictures
     }
 }
+
+/// The place of the envelope that sweeps the filter among the envelopes: Env 2's.
+const FILTER_ENVELOPE: usize = 1;
 
 #[cfg(test)]
 mod tests {
@@ -93,8 +153,6 @@ mod tests {
     use crate::dsp::testing::RATE;
     use crate::dsp::FIRST_TEMPO;
     use crate::effects::multitap;
-    use crate::pictures::Picture;
-
     const AT: DrawnAt = DrawnAt { rate: RATE, tempo: FIRST_TEMPO };
     const FASTER: DrawnAt = DrawnAt { tempo: FIRST_TEMPO + 1.0, ..AT };
 

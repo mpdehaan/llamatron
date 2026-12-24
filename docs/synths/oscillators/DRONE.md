@@ -12,10 +12,12 @@ time.
 Drone's suggested range, the notes it is made for, is F0 to B6. Notes
 outside it also play.
 
-Drone plays one note at a time. Its settings stand in six columns under
-Glide, in the order the sound flows, read left to right and then down. The
-oscillators, the swarm, and the dirt and the band-pass stand on the first
-row. The tone, the sweep and the pulses stand on the second.
+![Drone on the Oscillators tile](../../screenshots/osc_drone.png)
+
+Drone plays one note at a time. Its settings are in groups under Glide, in the
+order the sound flows: the oscillators, the swarm, the dirt and the band-pass,
+the tone, the sweep and the pulses. The names of the groups are at the top of
+the panel, and a click on one goes to it.
 
 | Setting | What it does |
 | --- | --- |

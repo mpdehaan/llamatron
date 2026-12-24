@@ -18,6 +18,7 @@ import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
 import { targetElement } from '../input';
 import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK, SETTINGS_BOX, boxOfPlace } from '../shell/DragBlock';
+import { TILE_CELL, TILE_HEAD } from '../widgets/PartTiles';
 import { SHADE, anchorOf } from '../shell/Subwindow';
 import { DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import {
@@ -179,10 +180,10 @@ let heldDrag: { element: HTMLElement; at: [number, number] } | null = null;
 
 /** A box of Arrange's grid. */
 const ARRANGE_BOX = '.arrange-grid > *';
-/** A row of a box of settings; a field that a thing dragged would land on; and the most of the outline of a landing's
- * place that the block may cover, as a share. */
-const ROW_OF_BOX = '.field';
-const FIELD_ONTO = `${ROW_OF_BOX}.${DRAG_ONTO}`;
+/** A row of a box of settings, or a tile's head; a field that a thing dragged would land on; and the most of the outline
+ * of a landing's place that the block may cover, as a share. */
+const ROW_OF_BOX = `.field, .${TILE_HEAD}`;
+const FIELD_ONTO = `.field.${DRAG_ONTO}`;
 const MOST_COVERED = 0.5;
 
 /** Whether one element is drawn as large as another. */
@@ -252,7 +253,7 @@ function dragShown(start: HTMLElement, end: HTMLElement): object {
   const block = document.querySelector<HTMLElement>(`.${DRAG_BLOCK}`);
   const like = start.closest('.sidebar') ? document.querySelector(CLIP_PLACE) : (start.closest(ARRANGE_BOX) ?? start);
   const isItsSize = (shown: HTMLElement) =>
-    start.matches(SETTINGS_BOX) || end.matches(FIELD_ONTO)
+    start.matches(`${SETTINGS_BOX}, .${TILE_CELL}`) || end.matches(FIELD_ONTO)
       ? isNameAlone(shown, start, end)
       : like !== null && isAsLargeAs(shown, like);
   return {

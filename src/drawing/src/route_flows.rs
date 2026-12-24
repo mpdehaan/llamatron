@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Mod Matrix drawn as what flows from each source to what it moves: a band for each route, as thick as its Amount
-//! and always at one scale, the routes of one source and those that move one thing ending together at its one name.
+//! The Mod Matrix drawn as what flows from each source to what it moves: a band for each route, as thick as its Amount,
+//! all at one scale, the routes of one source and those that move one thing ending together at its one name.
 
 use llamatron_model::pages::matrix_table::NamedRoute;
 use llamatron_synthesis::synth::matrix::MOST_AMOUNT;
@@ -11,10 +11,11 @@ use ts_rs::TS;
 
 use crate::part_picture::PART_PICTURE_SIDE;
 
-/// How thick the band of a route at its full Amount is, how high a route's or a name's line is at most, and the space
-/// between two names, all in parts of the drawing's height.
-const FULL_BAND: f64 = 220.0;
+/// How thick the band of a route at its full Amount is at most, how high a name's line is at most, there where a route has
+/// a Via, whose name is over its band, and the space between two names, all in parts of the drawing's height.
+const FULL_BAND: f64 = 440.0;
 const HIGHEST_LINE: f64 = 300.0;
+const HIGHEST_LINE_WITH_VIA: f64 = 620.0;
 const NAME_SPACE: f64 = 100.0;
 /// The thinnest band, so that a route at a small Amount is seen.
 const THINNEST_BAND: f64 = 30.0;
@@ -32,15 +33,15 @@ pub struct FlowEnd {
     pub middle: u16,
 }
 
-/// A route's band: what its Amount shows, its middle at the source's end and at the other from the drawing's top, how
-/// thick it is, and whether its Amount is below nothing.
+/// A route's band: the number of its slot in the Mod Matrix, from 0; the name of its Via, where it has one; its middle at
+/// the source's end and at the other from the drawing's top; and how thick it is.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct RouteFlow {
-    pub amount: String,
+    pub slot: usize,
+    pub via: Option<String>,
     pub from: u16,
     pub to: u16,
     pub thickness: u16,
-    pub is_minus: bool,
 }
 
 /// The routes that read something and move something: their sources from the top, what they move from the top, their
@@ -124,16 +125,17 @@ impl RouteFlows {
     /// crosses the fewest bands.
     pub fn new(routes: &[NamedRoute]) -> RouteFlows {
         let spaces = NAME_SPACE * routes.len().saturating_sub(1) as f64;
-        let line = (f64::from(PART_PICTURE_SIDE) - spaces) / routes.len().max(1) as f64;
-        let line = line.min(HIGHEST_LINE);
+        let even = (f64::from(PART_PICTURE_SIDE) - spaces) / routes.len().max(1) as f64;
+        let has_via = routes.iter().any(|route| route.via.is_some());
+        let line = even.min(if has_via { HIGHEST_LINE_WITH_VIA } else { HIGHEST_LINE });
+        let full = even.min(FULL_BAND);
         let thick = |route: &NamedRoute| {
             let share = route.amount.unsigned_abs() as f64 / MOST_AMOUNT as f64;
-            (share * FULL_BAND).max(THINNEST_BAND)
+            (share * full).max(THINNEST_BAND)
         };
         let bands: Vec<f64> = routes.iter().map(thick).collect();
-        let lines = vec![line; routes.len()];
-        let of_sources = grouped(routes.iter().map(|route| route.source.as_str()), &lines);
-        let from = PlacedSide::new(of_sources, &lines, line);
+        let of_sources = grouped(routes.iter().map(|route| route.source.as_str()), &bands);
+        let from = PlacedSide::new(of_sources, &bands, line);
         let mut of_moved = grouped(routes.iter().map(|route| route.destination.as_str()), &bands);
         let mean_from = |group: &NameGroup<'_>| {
             let total: f64 = group.routes.iter().map(|route| from.middles[*route]).sum();
@@ -145,11 +147,11 @@ impl RouteFlows {
         }
         let to = PlacedSide::new(of_moved, &bands, line);
         let flow = |(at, route): (usize, &NamedRoute)| RouteFlow {
-            amount: route.amount_text.clone(),
+            slot: route.slot,
+            via: route.via.clone(),
             from: from.middles[at].round() as u16,
             to: to.middles[at].round() as u16,
             thickness: bands[at].round() as u16,
-            is_minus: route.amount < 0,
         };
         let flows = routes.iter().enumerate().map(flow).collect();
         RouteFlows {
@@ -167,10 +169,11 @@ mod tests {
 
     fn route(source: &str, destination: &str, amount: i64) -> NamedRoute {
         NamedRoute {
+            slot: 0,
             source: source.to_string(),
+            via: None,
             destination: destination.to_string(),
             amount,
-            amount_text: amount.to_string(),
         }
     }
 
@@ -192,10 +195,6 @@ mod tests {
         assert_eq!(moved.len(), destinations.len());
         assert!(moved.contains(&"Cutoff".to_string()) && moved.contains(&"Resonance".to_string()));
         assert_eq!(flows[0].thickness, flows[1].thickness * 2);
-        assert_eq!(
-            flows.iter().map(|flow| flow.is_minus).collect::<Vec<_>>(),
-            [false, true, false]
-        );
         assert!(is_named_on_tile);
     }
 

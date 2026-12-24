@@ -7,7 +7,7 @@
 //! and answers the lights' questions.
 
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
-use llamatron_backend::engine::metering::SpectrumReading;
+use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 #[cfg(feature = "testing")]
 use llamatron_core::data::Data;
@@ -471,9 +471,9 @@ impl Transport {
         }
     }
 
-    /// The spectrum of what is metered; none where nothing is, or before the first is told.
-    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
-        self.sender.as_ref()?.spectrum()
+    /// The spectrum and the newest note of what is metered; none where nothing is, or before the first is told.
+    pub(crate) fn output(&self) -> Option<OutputReading> {
+        self.sender.as_ref()?.output()
     }
 
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard

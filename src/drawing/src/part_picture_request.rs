@@ -4,6 +4,8 @@
 //! The pictures that an instrument's parts ask for, each with the part it is of, so that one made before is found again
 //! and a part whose pictures are not made yet is told from the others.
 
+use std::collections::BTreeMap;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::VoicePlace;
@@ -11,14 +13,15 @@ use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::song::settings::TEMPO;
-use llamatron_synthesis::constants::spec::{EFFECTS, LFOS};
+use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS};
+use llamatron_synthesis::pictures::movement::{NoteOnPictures, SoundingPlace};
 use llamatron_synthesis::pictures::DrawnAt;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
 use llamatron_synthesis::synth::sound::picture_request::{MadePictures, PictureRequest};
 use llamatron_synthesis::synth::sound::{SynthSound, ENVELOPE_PARTS, VOICE_PARTS};
 
-use crate::part_picture::PartPicture;
+use crate::part_picture::{PartPicture, PartPictureMoment};
 
 /// The sample rate that pictures are worked out at, in hertz.
 const PICTURE_RATE: f64 = 48_000.0;
@@ -105,15 +108,60 @@ impl MadePartPictures {
     pub fn pictures(&self) -> &[PartPicture] {
         &self.pictures
     }
+
+    /// Where a sounding note is on them, a picture at a time, by its place among them.
+    pub fn moments(&self, note: &NoteOnPictures) -> Vec<PartPictureMoment> {
+        let pictures = self.made.pictures();
+        let placed = |moment: (usize, _)| {
+            PartPicture::placed_moment(moment.clone(), &pictures[moment.0].picture)
+        };
+        self.made.moments(sounding_place(self.place.part), note).into_iter().map(placed).collect()
+    }
+}
+
+/// Where a sounding note is on the pictures shown of an instrument's parts, by the parts' keys, from each entry of
+/// pictures with the request that it is shown for: a picture's place is among all those of its part.
+pub fn moments_by_part<'a>(
+    shown: impl Iterator<Item = (&'a PartPictureRequest, &'a MadePartPictures)>,
+    note: &NoteOnPictures,
+) -> BTreeMap<String, Vec<PartPictureMoment>> {
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut moments: BTreeMap<String, Vec<PartPictureMoment>> = BTreeMap::new();
+    for (request, made) in shown {
+        let count = counts.entry(request.part_key()).or_default();
+        let mut moved = made.moments(note);
+        for moment in &mut moved {
+            moment.picture += *count;
+        }
+        *count += made.pictures().len();
+        if !moved.is_empty() {
+            moments.entry(request.part_key()).or_default().append(&mut moved);
+        }
+    }
+    moments
+}
+
+/// Where a sounding note is read for the pictures of a part: at an envelope or a modulator by its number, and at what
+/// the voice has one of for any other.
+fn sounding_place(part: VoicePlace) -> SoundingPlace {
+    match part {
+        VoicePlace::Item { list: LFOS, number } => SoundingPlace::Modulator(number - 1),
+        VoicePlace::Part(part) => {
+            let envelope = ENVELOPE_PARTS.iter().position(|envelope| *envelope == part);
+            envelope.map_or(SoundingPlace::Voice, SoundingPlace::Envelope)
+        }
+        _ => SoundingPlace::Voice,
+    }
 }
 
 /// The parts of a built-in synth's sound as they are drawn: its voices' parts, with no envelopes where its oscillators
-/// play none, its kit's voices, its effects and its modulators.
+/// play none, its glide beside its oscillators, its kit's voices, its effects and its modulators.
 pub fn synth_parts(sound: &SynthSound) -> Vec<(VoicePlace, DrawnPart)> {
     let is_played = |part: &&'static str| !ENVELOPE_PARTS.contains(part) || sound.has_envelopes();
     let of_part = |part: &'static str| Some((VoicePlace::Part(part), sound.drawn_part(part)?));
     let mut parts: Vec<_> =
         VOICE_PARTS.iter().copied().filter(is_played).filter_map(of_part).collect();
+    parts.extend(sound.drawn_glide().map(|glide| (VoicePlace::Part(OSCILLATORS), glide)));
     let voices = (1..).map_while(|number| {
         Some((VoicePlace::KitVoice { number }, sound.drawn_kit_voice(number)?))
     });

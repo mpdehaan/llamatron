@@ -6,7 +6,9 @@
 
 use std::f64::consts::TAU;
 
-use super::{text, Picture, PictureAxis, PictureCurve, CURVE_POINTS, FREQUENCY, RESPONSE_POINTS};
+use super::{
+    text, Picture, PictureAxis, PictureCurve, PictureKind, CURVE_POINTS, FREQUENCY, RESPONSE_POINTS,
+};
 use crate::dsp::blep::{saw, sine};
 use crate::dsp::response::{decibels_of, Response};
 use crate::dsp::windowed_spectrum::SpectrumReader;
@@ -120,7 +122,7 @@ pub(crate) fn outline_picture(samples: &[f64], rate: f64) -> Picture {
     };
     let curves = vec![edge(text::MSG_HIGHEST, HIGHEST), edge(text::MSG_LOWEST, LOWEST)];
     let across = PictureAxis::time(samples.len() as f64 / rate);
-    Picture::new(across, PictureAxis::wave(highest), curves)
+    Picture::new(across, PictureAxis::wave(highest), curves).drawn_as(PictureKind::Outline)
 }
 
 /// The ranges of samples of a number of even columns, each with at least one sample, fewer columns where there are
@@ -150,25 +152,71 @@ fn extremes(samples: &[f64], column: std::ops::Range<usize>) -> [usize; POINTS_A
 /// How many samples a sound's harmonics are read from at most: a third of a second, where a long hit is loudest.
 const HARMONICS_SAMPLES: usize = 16_384;
 
-/// The picture of the level of each frequency in a sound: its first samples read through a raised-cosine window, the
-/// loudest line of each of RESPONSE_POINTS even steps of pitch against the loudest of all.
+/// How far from a line, in lines, every other is quieter where it is the peak of a frequency: as far as the raised-cosine
+/// window spreads one frequency.
+const PEAK_REACH: usize = 2;
+
+/// The lines of the frequencies in a sound's first samples, read through a raised-cosine window, each against the
+/// loudest of all.
+struct SoundLines {
+    gains: Vec<f64>,
+    hertz_a_line: f64,
+}
+
+impl SoundLines {
+    fn new(samples: &[f64], rate: f64) -> SoundLines {
+        let samples = &samples[..samples.len().min(HARMONICS_SAMPLES)];
+        let sides = samples.iter().map(|sample| [*sample, 0.0]);
+        let mut gains = SpectrumReader::new(samples.len()).line_sizes(sides);
+        let loudest = gains.iter().copied().fold(f64::MIN_POSITIVE, f64::max);
+        for gain in &mut gains {
+            *gain /= loudest;
+        }
+        SoundLines { gains, hertz_a_line: rate / samples.len().max(1) as f64 }
+    }
+
+    /// The loudest of some lines, in decibels.
+    fn loudest_of(&self, lines: std::ops::Range<usize>) -> f64 {
+        let count = self.gains.len();
+        let band = self.gains.get(lines.start.min(count)..lines.end.min(count));
+        let gain = band.unwrap_or_default().iter().copied().fold(0.0, f64::max);
+        decibels_of(Response::new(gain, 0.0))
+    }
+
+    /// The lines that are louder than those beside them, but the first, which is no frequency.
+    fn peaks(&self) -> impl Iterator<Item = usize> + '_ {
+        (1..self.gains.len()).filter(|line| {
+            let beside =
+                line.saturating_sub(PEAK_REACH)..(line + PEAK_REACH + 1).min(self.gains.len());
+            let (gain, others) = (self.gains[*line], beside.filter(|other| other != line));
+            others.into_iter().all(|other| self.gains[other] < gain)
+        })
+    }
+}
+
+/// The picture of the level of each frequency in a sound: the loudest line of each of RESPONSE_POINTS even steps of
+/// pitch.
 pub(super) fn harmonics_picture(samples: &[f64], rate: f64) -> Picture {
-    let samples = &samples[..samples.len().min(HARMONICS_SAMPLES)];
-    let lines =
-        SpectrumReader::new(samples.len()).line_sizes(samples.iter().map(|sample| [*sample, 0.0]));
-    let hertz_a_line = rate / samples.len().max(1) as f64;
-    let loudest = lines.iter().copied().fold(f64::MIN_POSITIVE, f64::max);
+    let lines = SoundLines::new(samples, rate);
     let half_step =
         (FREQUENCY.high / FREQUENCY.low).powf(HALF / RESPONSE_POINTS.saturating_sub(1) as f64);
     let level = |hertz: f64| {
-        let from = (hertz / half_step / hertz_a_line).round() as usize;
-        let to = ((hertz * half_step / hertz_a_line).round() as usize).max(from + 1);
-        let band = lines.get(from.min(lines.len())..to.min(lines.len())).unwrap_or_default();
-        let gain = band.iter().copied().fold(0.0, f64::max) / loudest;
-        decibels_of(Response::new(gain, 0.0))
+        let from = (hertz / half_step / lines.hertz_a_line).round() as usize;
+        let to = ((hertz * half_step / lines.hertz_a_line).round() as usize).max(from + 1);
+        lines.loudest_of(from..to)
     };
     let curve = PictureCurve::along(text::MSG_ONLY_CURVE, &FREQUENCY, RESPONSE_POINTS, level);
     Picture::new(FREQUENCY, HARMONICS_LEVEL, vec![curve])
+}
+
+/// The picture of the frequencies in a sound that repeats: a bar at each, as high as it is loud.
+pub(super) fn harmonic_bars(samples: &[f64], rate: f64) -> Picture {
+    let lines = SoundLines::new(samples, rate);
+    let bar = |line: usize| (line as f64 * lines.hertz_a_line, lines.loudest_of(line..line + 1));
+    let is_drawn = |bar: &(f64, f64)| FREQUENCY.contains(bar.0) && HARMONICS_LEVEL.contains(bar.1);
+    let bars = lines.peaks().map(bar).filter(is_drawn).collect();
+    let curves = vec![PictureCurve::bars(text::MSG_ONLY_CURVE, bars)];
+    Picture::new(FREQUENCY, HARMONICS_LEVEL, curves)
 }
 
 /// How a component passes each frequency, read from what it plays after a click of a small height, small enough that

@@ -7,6 +7,7 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::{spec, tabs as part_tabs};
+use llamatron_synthesis::synth::oscillators::picture_count;
 
 use crate::pages::page_tab::TilePlace;
 
@@ -17,8 +18,10 @@ const EFFECTS_ROW: usize = 2;
 
 /// How many columns of tiles a row has.
 const TILE_COLUMNS: usize = 5;
-/// How many columns the oscillators take, and a kit's drums in place of the oscillators and the envelopes.
-const OSCILLATOR_COLUMNS: usize = 3;
+/// How many columns the oscillators take, the filter as many; and how many where their type has more pictures than its
+/// wave and its harmonics, and a kit's drums in place of the oscillators and the envelopes, the filter then one.
+const OSCILLATOR_COLUMNS: usize = 2;
+const WIDE_OSCILLATOR_COLUMNS: usize = 3;
 /// How many rows a kit's drums take.
 const DRUM_ROWS: usize = 2;
 
@@ -28,14 +31,14 @@ pub const MATRIX_PART: &str = spec::MATRIX;
 pub const OUTPUT_PART: &str = part_tabs::OUTPUT_KEY;
 
 /// How many of a kit's drums are side by side.
-pub(super) const DRUMS_ACROSS: usize = 6;
+pub(super) const DRUMS_ACROSS: usize = 4;
+/// How many of the modulators are side by side.
+pub(super) const MODULATORS_ACROSS: usize = 2;
 
-pub(super) const OSCILLATORS: TilePlace =
-    TilePlace { columns: OSCILLATOR_COLUMNS, ..tile(SOUND_ROW, 0) };
-pub(super) const DRUMS: TilePlace = TilePlace { rows: DRUM_ROWS, ..OSCILLATORS };
-pub(super) const FILTER: TilePlace = tile(SOUND_ROW, OSCILLATOR_COLUMNS);
+pub(super) const DRUMS: TilePlace =
+    TilePlace { rows: DRUM_ROWS, ..oscillators(OscillatorRoom::Wide) };
 pub(super) const AMP: TilePlace = tile(SOUND_ROW, TILE_COLUMNS - 1);
-pub(super) const MODULATORS: TilePlace = tile(MOVEMENT_ROW, OSCILLATOR_COLUMNS);
+pub(super) const MODULATORS: TilePlace = tile(MOVEMENT_ROW, TILE_COLUMNS - 2);
 pub(super) const MATRIX: TilePlace = tile(MOVEMENT_ROW, TILE_COLUMNS - 1);
 pub(super) const OUTPUT: TilePlace = tile(EFFECTS_ROW, TILE_COLUMNS - 1);
 /// The voice of an instrument that plays sampled sounds, which has no other part before its effects.
@@ -44,6 +47,40 @@ pub(super) const VOICE: TilePlace = TilePlace { columns: TILE_COLUMNS, ..tile(SO
 /// A tile one row high and one column wide.
 const fn tile(row: usize, column: usize) -> TilePlace {
     TilePlace { row, column, rows: 1, columns: 1 }
+}
+
+/// How the oscillators and the filter share their row: evenly, or most of it for the oscillators.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum OscillatorRoom {
+    Even,
+    Wide,
+}
+
+impl OscillatorRoom {
+    /// The room of a type of oscillators, by how many pictures it declares: its wave with its harmonics are one.
+    pub(super) fn of(oscillators: &str) -> OscillatorRoom {
+        match picture_count(oscillators) > 1 {
+            true => OscillatorRoom::Wide,
+            false => OscillatorRoom::Even,
+        }
+    }
+
+    const fn columns(self) -> usize {
+        match self {
+            OscillatorRoom::Even => OSCILLATOR_COLUMNS,
+            OscillatorRoom::Wide => WIDE_OSCILLATOR_COLUMNS,
+        }
+    }
+}
+
+pub(super) const fn oscillators(room: OscillatorRoom) -> TilePlace {
+    TilePlace { columns: room.columns(), ..tile(SOUND_ROW, 0) }
+}
+
+/// The tile of the filter, from the oscillators' to the amp's.
+pub(super) const fn filter(room: OscillatorRoom) -> TilePlace {
+    let first = room.columns();
+    TilePlace { columns: TILE_COLUMNS - 1 - first, ..tile(SOUND_ROW, first) }
 }
 
 /// The tile of an envelope, by its place among the voice's three.

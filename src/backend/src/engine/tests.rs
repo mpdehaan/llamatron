@@ -670,7 +670,7 @@ fn one_of_every_oscillators_and_envelope() -> Vec<Box<Patch>> {
     sounds.map(|sound| Box::new(Patch::compiled(&sound, RATE))).collect()
 }
 
-/// The callback allocates nothing, with a tap on one of its instruments' outputs too.
+/// The callback allocates nothing, with a tap on one of its instruments' outputs and newest notes too.
 #[test]
 fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     let patches = one_of_every_oscillators_and_envelope();
@@ -680,7 +680,7 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     for (number, patch) in patches.into_iter().enumerate() {
         engine.set_instrument(number, patch);
     }
-    let (tap, _samples) = OutputTap::new(MeteredOutput::Instrument(0));
+    let (tap, _tapped) = OutputTap::new(MeteredOutput::Instrument(0));
     engine.set_tap(Some(Box::new(tap)));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     // Each note is let go halfway through its chunk.

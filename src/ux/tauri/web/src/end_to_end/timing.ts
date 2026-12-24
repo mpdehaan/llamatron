@@ -4,7 +4,7 @@
 // How long a key takes, from its press to the frame that shows its change.
 import { WINDOW_ID } from '../apply';
 import { lastAnswer } from '../bridge';
-import { HALF } from '../widgets/pictureSide';
+import { HALF } from '../widgets/sheet';
 import { pressKey } from './inputs';
 import { painted } from './reading';
 

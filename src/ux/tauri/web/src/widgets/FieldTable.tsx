@@ -37,7 +37,7 @@ export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiT
         ))}
       </div>
       {table.rows.map((row) => (
-        <div class="table-row">
+        <div class={row.is_idle ? 'table-row idle' : 'table-row'}>
           <span class="cell label">{row.label}</span>
           {row.cells.map((cell) =>
             cell === null ? (

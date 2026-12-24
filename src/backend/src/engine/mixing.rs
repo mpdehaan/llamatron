@@ -110,6 +110,7 @@ impl AudioEngine {
             }
             self.begin(event);
         }
+        self.choose_told_instrument();
         let busy = self.instruments.iter().flatten().filter(|patch| is_busy(patch)).count();
         let shares = self.shares || self.rendering == Rendering::Offline;
         if shares && busy >= FEWEST_SHARED && self.workers.helpers() > 0 {
@@ -127,6 +128,17 @@ impl AudioEngine {
         } else {
             self.light_seconds += budget;
             self.shares = self.shares && self.light_seconds < SHARED_FOR_SECONDS;
+        }
+    }
+
+    /// Have the instrument whose output is shown tell its newest note, and no other.
+    fn choose_told_instrument(&mut self) {
+        let tap = self.tap.as_ref();
+        for (number, patch) in self.instruments.iter_mut().enumerate() {
+            let is_shown = tap.is_some_and(|tap| tap.is_on(MeteredOutput::Instrument(number)));
+            if let Some(patch) = patch {
+                patch.set_tells_note(is_shown);
+            }
         }
     }
 
@@ -168,6 +180,10 @@ impl AudioEngine {
             let Some(patch) = self.instruments[number].as_mut() else {
                 continue;
             };
+            let output = MeteredOutput::Instrument(number);
+            if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
+                tap.tell_note(patch.sounding_note());
+            }
             match patch.worked {
                 BlockOutcome::Silent => {
                     self.instrument_gains[number].rest();
@@ -178,7 +194,6 @@ impl AudioEngine {
                     let (left, right) = patch.sides_mut(frames);
                     self.instrument_gains[number].apply(left, right);
                     patch.mix_into(&mut self.mixers, frames);
-                    let output = MeteredOutput::Instrument(number);
                     if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
                         patch.copy_to(tap, frames);
                     }

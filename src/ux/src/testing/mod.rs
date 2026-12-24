@@ -1047,7 +1047,7 @@ impl UiDescriptionReader {
     }
 
     /// The name a place is found by: a header's as Arrange shows it, a tab's, section's or row's name, a field's label;
-    /// none for the corner, a clip, a `+` cell or a drawing.
+    /// none for the corner, a clip, a `+` cell, a drawing, or a group of settings, whose first field is found by its own.
     fn place_name(&self, place: &Focus) -> String {
         let arrange = match self.page() {
             Some(UiPageDescription::Arrange(arrange)) => Some(arrange),
@@ -1072,6 +1072,7 @@ impl UiDescriptionReader {
                     .unwrap_or_default();
             }
             Focus::Corner
+            | Focus::SettingsGroup(_)
             | Focus::Clip { .. }
             | Focus::AddTrack { .. }
             | Focus::AddScene
@@ -1193,18 +1194,37 @@ pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName>
     details.tabs.labels.iter().filter(|label| label.title == title).find_map(|label| label.name)
 }
 
-/// The field a page shows under a column's heading, where the column has one, and a label, as a person reads them, a
-/// table's column's heading over its cells; none where it shows no such field.
+/// Each field of a page's columns with the heading over it as a person reads it: the last one over it in its column; in the
+/// panel under a page's tiles, whose groups go on from column to column, the last one before it, and the panel's own name
+/// over the first.
+pub fn headed_fields(details: &UiDetailsDescription) -> Vec<(Option<&str>, &UiFieldDescription)> {
+    let mut headed = Vec::new();
+    for column in &details.above_tabs {
+        headed.extend(column.fields.iter().map(|field| (column.heading.as_deref(), field)));
+    }
+    let panel = details.panel.as_ref().map(|panel| panel.title.as_str());
+    let mut above = panel;
+    for column in details.groups.iter().flat_map(|group| &group.columns) {
+        above = column.heading.as_deref().or(above.filter(|_| panel.is_some()));
+        for field in &column.fields {
+            above = field.heading_above.as_deref().or(above);
+            headed.push((above, field));
+        }
+    }
+    headed
+}
+
+/// The field a page shows under a heading, where it is under one, and a label, as a person reads them, a table's column's
+/// heading over its cells; none where it shows no such field.
 pub fn field_named(
     details: &UiDetailsDescription,
     heading: Option<&str>,
     label: &str,
 ) -> Option<FieldId> {
-    let columns = details.groups.iter().flat_map(|group| &group.columns);
-    let columns = columns.chain(&details.above_tabs);
-    let mut headed = columns.filter(|column| column.heading.as_deref() == heading);
-    let in_columns =
-        headed.find_map(|column| column.fields.iter().find(|field| field.label == label));
+    let is_named = |(over, field): &(Option<&str>, &UiFieldDescription)| {
+        *over == heading && field.label == label
+    };
+    let in_columns = headed_fields(details).into_iter().find(is_named).map(|(_, field)| field);
     let in_table = || {
         let table = details.table.as_ref()?;
         let column = table.columns.iter().position(|each| Some(each.title.as_str()) == heading)?;

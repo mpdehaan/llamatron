@@ -35,5 +35,6 @@ fn hit(inputs: &PictureInputs<'_>) -> DrawnSound {
             break;
         }
     }
-    DrawnSound { picture: outline_picture(&samples, inputs.rate), samples, rate: inputs.rate }
+    let picture = outline_picture(&samples, inputs.rate);
+    DrawnSound { picture, samples, rate: inputs.rate, is_steady: false }
 }

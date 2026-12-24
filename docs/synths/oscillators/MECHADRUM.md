@@ -24,9 +24,10 @@ brighter.
 
 ![A MechaDrum kit, with the hit of each of its drums](../../screenshots/kit_oscillators.png)
 
-Each of the kit's twelve voices has a tile with its name and a picture of its
-hit, as high as its Level. Choose one to see its settings under the tiles, and
-press `L` to hear it once. Name is the first setting: `ENTER` types another
+One tile shows the hits of the kit's twelve voices, each with its name and as
+high as its Level, all on one scale of time. Choose a hit to see that voice's
+settings under the tiles, with its hit drawn large, and press `L` to hear it
+once. Name is the first setting: `ENTER` types another
 name, and `Bksp` gives back the drum's own.
 The names are the rows of a [drum kit pattern](../../PATTERNS.md#kit-grid).
 

@@ -38,7 +38,7 @@ use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldTab
 use crate::testing::constants::{
     CHOSEN_VOICE, ENGINE_FIELD, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
-use crate::testing::{test_window, UiDescriptionReader};
+use crate::testing::{headed_fields, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, type_preview_words, TYPED_WORDS};
 use crate::window::tests::choose;
@@ -117,11 +117,9 @@ fn type_name(reader: &mut UiDescriptionReader, name: &str) {
     reader.press(Key::Enter);
 }
 
-/// The headings of the page's columns.
-fn headings(reader: &UiDescriptionReader) -> Vec<String> {
-    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    let columns = groups.into_iter().flat_map(|group| group.columns);
-    columns.filter_map(|column| column.heading).collect()
+/// The name of the part shown, in the panel's top line.
+fn panel_title(reader: &UiDescriptionReader) -> Option<String> {
+    Some(reader.details()?.panel.as_ref()?.title.clone())
 }
 
 /// A track's Instrument page opened on a tab, by clicks.
@@ -140,12 +138,12 @@ fn open_instrument_tab_of(
     reader
 }
 
-/// Name is the first row of a drum's box: ENTER on it types another name, which the tile and the box's heading show at
-/// once; Bksp gives back the drum's own name; and undo reverses each.
+/// Name is the first row of a drum's box: ENTER on it types another name, which the tile and the panel's top line show
+/// at once; Bksp gives back the drum's own name; and undo reverses each.
 #[test]
 fn a_drums_name_is_typed_in_its_first_row_and_given_back_by_backspace() {
     let (mut reader, own_name) = on_drum();
-    assert_eq!(headings(&reader).first(), Some(&own_name));
+    assert_eq!(panel_title(&reader).as_ref(), Some(&own_name));
     let first_row = reader.details().and_then(|page| page.tab_fields().next());
     assert_eq!(first_row.map(|field| field.label.as_str()), Some(MSG_NAME_LABEL));
     assert_eq!(reader.value(MSG_NAME_LABEL), Some(own_name.as_str()));
@@ -154,7 +152,7 @@ fn a_drums_name_is_typed_in_its_first_row_and_given_back_by_backspace() {
     let shows = |reader: &UiDescriptionReader, name: &str| {
         assert_eq!(drum_name(reader), name, "on its tile");
         assert_eq!(reader.value(MSG_NAME_LABEL), Some(name), "in its row");
-        assert_eq!(headings(reader).first().map(String::as_str), Some(name), "over its box");
+        assert_eq!(panel_title(reader).as_deref(), Some(name), "over its settings");
         assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "the cursor on Name");
     };
     shows(&reader, RENAMED_VOICE);
@@ -223,17 +221,15 @@ pub(super) fn cell_label(table: &UiFieldTable, row: usize, column: usize) -> Str
     cell.map(|field| field.label).unwrap_or_default()
 }
 
-/// Where the cursor is, by the field's column's heading, a table's column's for its cell, and its label, as a person reads
+/// Where the cursor is, by the heading over the field, a table's column's for its cell, and its label, as a person reads
 /// them.
 fn cursor_name(reader: &UiDescriptionReader) -> Option<(Option<String>, String)> {
     let Focus::Field(id) = reader.cursor()? else { return None };
     let page = reader.details()?;
     let is_it = |field: &UiFieldDescription| field.id() == Some(&id);
-    let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let in_columns = columns.into_iter().find_map(|column| {
-        let field = column.fields.iter().find(|field| is_it(field))?;
-        Some((column.heading.clone(), field.label.clone()))
-    });
+    let in_columns = headed_fields(page).into_iter().find(|(_, field)| is_it(field));
+    let in_columns =
+        in_columns.map(|(over, field)| (over.map(str::to_string), field.label.clone()));
     let in_table = || {
         let table = page.table.as_ref()?;
         table.rows.iter().find_map(|row| {

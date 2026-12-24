@@ -30,7 +30,7 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; the fields above its tabs,
-/// each in a box of its own; its tabs; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
+/// each in a box of its own; its tabs; the top line of the panel under them, where they are tiles; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at
 /// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
@@ -45,6 +45,7 @@ pub struct UiDetailsDescription {
     pub closing: Option<UiDrawing>,
     pub above_tabs: Vec<UiColumnDescription>,
     pub tabs: UiTabRow,
+    pub panel: Option<UiPartPanel>,
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
     pub cursor: Option<UiTargetId>,
@@ -82,6 +83,7 @@ impl UiDetailsDescription {
             closing: None,
             above_tabs: Vec::new(),
             tabs: UiTabRow::new(Vec::new()),
+            panel: None,
             tab_box: UiTabBoxMeasure { rows: 0, has_remarks: false },
             groups: Vec::new(),
             cursor: None,
@@ -104,6 +106,7 @@ impl UiDetailsDescription {
         places.extend(
             self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
         );
+        places.extend(self.group_places());
         for group in &self.groups {
             places.extend(group.list.as_ref().map(UiListDescription::places).unwrap_or_default());
             for column in &group.columns {
@@ -131,6 +134,15 @@ impl UiDetailsDescription {
                 .filter_map(|grid| Some((grid.target?, Focus::GridCell))),
         );
         places
+    }
+
+    /// The names of the panel's groups of settings, each by the first field of its group.
+    fn group_places(&self) -> impl Iterator<Item = (UiTargetId, Focus)> + '_ {
+        let named = self.panel.iter().flat_map(|panel| &panel.groups);
+        named.filter_map(|group| {
+            let first = self.column_fields().find(|field| field.target == group.first)?;
+            Some((group.target, Focus::SettingsGroup(first.id()?.clone())))
+        })
     }
 
     /// The first target after that of every place on the page.
@@ -262,6 +274,26 @@ pub struct UiTabLabel {
     pub name: Option<TabName>,
 }
 
+/// The top line of the panel under a page's tiles: the name of the part shown, what the part is, such as a filter's type,
+/// and its groups of settings, the way to those that the panel has no room for.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiPartPanel {
+    pub title: String,
+    pub detail: String,
+    pub groups: Vec<UiPanelGroup>,
+}
+
+/// A group of a panel's settings: its name, a place that a click is on, and its first field, which that click moves the
+/// cursor to.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiPanelGroup {
+    pub name: String,
+    pub target: UiTargetId,
+    pub first: UiTargetId,
+}
+
 /// The rows of the longest of the tabs with the same buttons under them, and whether any of those tabs has remarks,
 /// whose room at the page's foot is then left on each, so that the buttons are in one place from tab to tab.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
@@ -296,20 +328,16 @@ impl UiColumnGroupDescription {
         UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
     }
 
-    /// The group's stacks from the left, each its boxes from the top, each box its columns from the left; a column in no
-    /// box is a box of one.
-    pub fn stacks(&self) -> Vec<Vec<Vec<&UiColumnDescription>>> {
-        let mut stacks: Vec<Vec<Vec<&UiColumnDescription>>> = Vec::new();
+    /// The group's boxes from the left, each its columns from the left; a column in no box is a box of one.
+    pub fn boxes(&self) -> Vec<Vec<&UiColumnDescription>> {
+        let mut boxes: Vec<Vec<&UiColumnDescription>> = Vec::new();
         for column in &self.columns {
-            match (column.frame, stacks.last_mut()) {
-                (UiColumnFrame::Joined, Some(stack)) => {
-                    stack.last_mut().into_iter().for_each(|columns| columns.push(column));
-                }
-                (UiColumnFrame::Stacked, Some(stack)) => stack.push(vec![column]),
-                _ => stacks.push(vec![vec![column]]),
+            match (column.frame, boxes.last_mut()) {
+                (UiColumnFrame::Joined, Some(columns)) => columns.push(column),
+                _ => boxes.push(vec![column]),
             }
         }
-        stacks
+        boxes
     }
 
     /// The lines of a header's fields, top to bottom: the field each column has on each line.
@@ -554,14 +582,15 @@ pub struct UiFieldTable {
     pub rows: Vec<UiFieldTableRow>,
 }
 
-/// A row of a table of fields: its label, a field under each column it has one in, and what the row does, said under
-/// the table while the cursor is on it.
+/// A row of a table of fields: its label, a field under each column it has one in, what the row does, said under the
+/// table while the cursor is on it, and whether it does nothing, as a slot of the Mod Matrix with no route.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiFieldTableRow {
     pub label: String,
     pub cells: Vec<Option<UiFieldDescription>>,
     pub remark: Option<String>,
+    pub is_idle: bool,
 }
 
 impl UiFieldTable {
@@ -577,13 +606,12 @@ impl UiFieldTable {
 }
 
 /// The box a column stands in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
-/// item's, is never shown without it; one of its own, as an effect block's; the box of the column before it, as one more
-/// column of the same effect; or one of its own under the box before it.
+/// item's, is never shown without it; one of its own, as an effect block's; or the box of the column before it, as one
+/// more column of the same effect.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiColumnFrame {
     Unboxed,
     Items,
     Boxed,
     Joined,
-    Stacked,
 }

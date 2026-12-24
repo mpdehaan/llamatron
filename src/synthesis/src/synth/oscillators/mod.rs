@@ -460,6 +460,11 @@ pub fn shown_name(name: &str) -> &'static str {
     registry::entry(REGISTRY, name).map_or("", Registered::shown_name)
 }
 
+/// How many entries of pictures a type declares, by its name, its wave with its harmonics one.
+pub fn picture_count(name: &str) -> usize {
+    registry::entry(REGISTRY, name).map_or(0, |entry| entry.pictures.entries().len())
+}
+
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
 pub fn plays(name: &str) -> Polyphony {
     registry::entry(REGISTRY, name).map_or(Polyphony::Voices(MAX_VOICES), |entry| entry.plays)

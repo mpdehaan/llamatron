@@ -20,7 +20,7 @@ use llamatron_strings::{fill, messages, synths};
 use super::offered::{destination_names, OfferPlace, OfferTable};
 use super::route_context::{destinations, sources, vias, RouteContext};
 use super::source_kind::RouteSourceKind;
-use super::text::{MSG_CC_SHOWN, MSG_POLARITY_MARKS, MSG_POLARITY_NAMES};
+use super::text::{MSG_CC_SHOWN, MSG_POLARITIES_SHOWN, MSG_POLARITY_NAMES};
 use super::{
     control_named, control_word, AMOUNT, DEFAULT_CONTROL, DESTINATION, POLARITY, SOURCE, VIA,
 };
@@ -89,12 +89,12 @@ impl MatrixRoute {
     }
 }
 
-/// The polarities, each by its name, its cell showing its mark.
+/// The polarities, each by its name, its cell showing its mark before it.
 fn polarities(_route: &MatrixRoute, _around: &RouteContext) -> Vec<LabeledChoice> {
-    let polarity = |((word, name), mark): (&(&str, &str), &str)| {
-        LabeledChoice::word(word, name.to_string()).with_short(mark.to_string())
+    let polarity = |((word, name), shown): (&(&str, &str), &str)| {
+        LabeledChoice::word(word, name.to_string()).with_short(shown.to_string())
     };
-    MSG_POLARITY_NAMES.iter().zip(MSG_POLARITY_MARKS).map(polarity).collect()
+    MSG_POLARITY_NAMES.iter().zip(MSG_POLARITIES_SHOWN).map(polarity).collect()
 }
 
 /// The number of the CC a Source or Via reads, stored as the source that reads it; nothing starts it on the CC it

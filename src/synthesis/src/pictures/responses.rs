@@ -10,9 +10,11 @@ use super::{
 use crate::dsp::response::{decibels_of, Response};
 
 /// The levels a filter's response is drawn between, which a steep slope falls through and a sharp resonance rises
-/// into, and those of an equalizer's, whose lift and cut are as large, in decibels.
+/// into, and those of an equalizer's, whose lift and cut are as large, in decibels: near ones where its curve is
+/// between them, and else far ones.
 pub(crate) const FILTERED: PictureAxis = PictureAxis::decibels(-48.0, 24.0);
-pub(crate) const EQUALIZED: PictureAxis = PictureAxis::decibels(-24.0, 24.0);
+const EQUALIZED_NEAR: PictureAxis = PictureAxis::decibels(-12.0, 12.0);
+const EQUALIZED_FAR: PictureAxis = PictureAxis::decibels(-24.0, 24.0);
 
 /// The entry of a component's response, worked out by a formula.
 pub(crate) const fn entry(
@@ -27,12 +29,26 @@ pub(crate) const fn entry(
     }
 }
 
-/// The curve of a response under a name.
-pub(crate) fn curve(label: &'static str, response: impl Fn(f64) -> Response) -> PictureCurve {
-    PictureCurve::along(label, &FREQUENCY, RESPONSE_POINTS, |hertz| decibels_of(response(hertz)))
+/// The curve of a response under a name, at a number of frequencies.
+pub(crate) fn curve(
+    label: &'static str,
+    points: usize,
+    response: impl Fn(f64) -> Response,
+) -> PictureCurve {
+    PictureCurve::along(label, &FREQUENCY, points, |hertz| decibels_of(response(hertz)))
 }
 
 /// The picture of one response between some levels.
 pub(crate) fn picture(up: PictureAxis, response: impl Fn(f64) -> Response) -> Picture {
-    Picture::new(FREQUENCY, up, vec![curve(text::MSG_ONLY_CURVE, response)])
+    Picture::new(FREQUENCY, up, vec![curve(text::MSG_ONLY_CURVE, RESPONSE_POINTS, response)])
+}
+
+/// The picture of an equalizer's response.
+pub(crate) fn equalizer_picture(response: impl Fn(f64) -> Response) -> Picture {
+    let far = picture(EQUALIZED_FAR, response);
+    let mut points = far.curves.iter().flat_map(|curve| &curve.points);
+    match points.all(|(_, decibels)| EQUALIZED_NEAR.contains(*decibels)) {
+        true => Picture { up: EQUALIZED_NEAR, ..far },
+        false => far,
+    }
 }

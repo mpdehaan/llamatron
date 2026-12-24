@@ -8,24 +8,26 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::setting::SettingId;
 
-use super::settings::DISCONNECT_FILTER;
-use super::{component_in, SynthSound, VOICE_PARTS};
+use super::settings::{DISCONNECT_FILTER, GLIDE, GLIDES, GLIDE_SHAPE};
+use super::{component_in, glide, SynthSound, VOICE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::pictures::figure::{share_of_range, Figure};
-use crate::pictures::{DrawnAt, HeadedPicture, PictureEntry, PictureInputs, PicturePlan};
+use crate::pictures::{
+    DrawnAt, FilterSweep, HeadedPicture, PictureEntry, PictureInputs, PicturePlan,
+};
 use crate::synth::oscillators::kit::pictures::VOICE_PLAN;
 use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
 
 /// A part of a sound as it is drawn: how its component is drawn, the component's settings that its page shows, its
-/// data, and the highest level that Env 2 sends to the filter.
+/// data, and what Env 2 gives the filter.
 pub struct DrawnPart {
     component: &'static str,
     plan: PicturePlan,
     editor: Option<SavedObjectAccess>,
     settings: Vec<SettingId>,
     part: Data,
-    sweep: f64,
+    sweep: FilterSweep,
 }
 
 impl DrawnPart {
@@ -36,7 +38,20 @@ impl DrawnPart {
         let editor = component.editor();
         let settings = editor.map(|editor| shown_settings(editor, &part)).unwrap_or_default();
         let plan = component.picture_plan()?;
-        Some(DrawnPart { component: component.name(), plan, editor, settings, part, sweep: 1.0 })
+        let sweep = FilterSweep::full(Data::Null);
+        Some(DrawnPart { component: component.name(), plan, editor, settings, part, sweep })
+    }
+
+    /// The glide of a sound by its settings, drawn beside the oscillators that slide.
+    fn from_glide(part: Data) -> DrawnPart {
+        DrawnPart {
+            component: spec::GLIDE,
+            plan: glide::PICTURES,
+            editor: None,
+            settings: vec![GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()],
+            part,
+            sweep: FilterSweep::none(),
+        }
     }
 
     /// A voice of a kit by its data, as its object saves it, so that a value written out and the same one left to its
@@ -50,7 +65,7 @@ impl DrawnPart {
             editor: Some(editor),
             settings: shown_settings(editor, &part),
             part,
-            sweep: 0.0,
+            sweep: FilterSweep::none(),
         }
     }
 
@@ -72,9 +87,9 @@ impl DrawnPart {
         Some(Figure::new((plan.portrait)(&self.part), &shares))
     }
 
-    /// The highest level that Env 2 sends to it, where it is the filter.
-    pub(super) fn sweep(&self) -> f64 {
-        self.sweep
+    /// What Env 2 gives it, where it is the filter.
+    pub(super) fn sweep(&self) -> &FilterSweep {
+        &self.sweep
     }
 
     /// Its data without the settings that do not move an entry of its pictures, of which the entry makes the same
@@ -96,7 +111,7 @@ impl DrawnPart {
 
     /// What its pictures are worked out from.
     pub fn inputs(&self, at: DrawnAt) -> PictureInputs<'_> {
-        PictureInputs::new(&self.part, at, self.sweep)
+        PictureInputs::new(&self.part, at, &self.sweep)
     }
 
     /// Its pictures; none for a part drawn otherwise or not at all.
@@ -122,8 +137,14 @@ impl SynthSound {
     pub fn drawn_part(&self, part: &str) -> Option<DrawnPart> {
         let named = VOICE_PARTS.contains(&part).then(|| self.played_part(part))?;
         let drawn = DrawnPart::from_data(part, named)?;
-        let sweep = if part == SoundWords::FILTER { self.filter_sweep() } else { drawn.sweep };
+        let is_filter = part == SoundWords::FILTER;
+        let sweep = if is_filter { self.filter_sweep() } else { FilterSweep::none() };
         Some(DrawnPart { sweep, ..drawn })
+    }
+
+    /// Its glide as it is drawn; none for oscillators that never slide.
+    pub fn drawn_glide(&self) -> Option<DrawnPart> {
+        self.glide_data().map(DrawnPart::from_glide)
     }
 
     /// An item of one of its lists of effects and modulators as it is drawn, by its number from 1; none for an empty
@@ -142,25 +163,25 @@ impl SynthSound {
         Some(DrawnPart::from_kit_voice(voices.as_list()?.get(number.checked_sub(1)?)?))
     }
 
-    /// Every part of it as it is drawn: its voices' parts, its kit's voices, its effects and its modulators.
+    /// Every part of it as it is drawn: its voices' parts, its glide, its kit's voices, its effects and its modulators.
     pub fn drawn_parts(&self) -> Vec<DrawnPart> {
         let voices = (1..).map_while(|number| self.drawn_kit_voice(number));
         let items = [spec::EFFECTS, spec::LFOS].into_iter().flat_map(|list| {
             (1..=self.items(list).len()).filter_map(move |number| self.drawn_item(list, number))
         });
         let parts = VOICE_PARTS.iter().filter_map(|part| self.drawn_part(part));
-        parts.chain(voices).chain(items).collect()
+        parts.chain(self.drawn_glide()).chain(voices).chain(items).collect()
     }
 
-    /// The highest level that Env 2 sends to the filter: its peak, or nothing where it does not reach the filter.
-    fn filter_sweep(&self) -> f64 {
+    /// What Env 2 gives the filter: nothing where it does not reach it.
+    fn filter_sweep(&self) -> FilterSweep {
         let reaches = self.has_envelopes()
             && self.reaches_filter()
             && !self.connection_off(&DISCONNECT_FILTER);
         if reaches {
-            1.0
+            FilterSweep::full(self.played_part(spec::ENV2))
         } else {
-            0.0
+            FilterSweep::none()
         }
     }
 }
@@ -173,17 +194,19 @@ mod tests {
     use super::*;
     use crate::dsp::testing::RATE;
     use crate::dsp::FIRST_TEMPO;
-    use crate::pictures::PictureEntry;
+    use crate::pictures::{CurveMarks, PictureEntry};
     use crate::synth::oscillators;
 
     const AT: DrawnAt = DrawnAt { rate: RATE, tempo: FIRST_TEMPO };
 
-    /// What is wrong with a part's pictures: one with no curve or no points, or a point that is not on its axes.
+    /// What is wrong with a part's pictures: one with no points, but for the bars of the frequencies in silence, or a
+    /// point that is not on its axes.
     fn faults(name: &str, part: &DrawnPart) -> Vec<String> {
         let mut faults = Vec::new();
         for HeadedPicture { heading, picture, .. } in part.pictures(AT) {
             let points: Vec<_> = picture.curves.iter().flat_map(|curve| &curve.points).collect();
-            if points.is_empty() {
+            let is_bars = picture.curves.iter().all(|curve| curve.marks == CurveMarks::Bars);
+            if points.is_empty() && !is_bars {
                 faults.push(format!("{name}, {heading}: no point"));
             }
             let is_off = |point: &&&(f64, f64)| {

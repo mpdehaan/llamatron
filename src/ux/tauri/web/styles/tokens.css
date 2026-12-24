@@ -120,16 +120,19 @@
   --setting-line: round(calc(38px * var(--glass-scale)), 1px);
   --box-heading-size: calc(14px * var(--glass-scale));
   --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
-  /* A tile of a page that shows its tabs as tiles: its height, the least it has where the glass is
-     short, its head's and the room at its sides; how thick the curves in it are, a part's own and what it is compared
-     with; and a row of the boxes of settings under the tiles. */
-  --tiled-setting-line: round(calc(32.5px * var(--glass-scale)), 1px);
-  --tile-height: round(calc(110px * var(--glass-scale)), 1px);
-  --tile-least-height: round(calc(54px * var(--glass-scale)), 1px);
-  --tile-head: round(calc(24.5px * var(--glass-scale)), 1px);
-  --tile-padding: calc(11px * var(--glass-scale));
-  --curve-own: 1.9px;
-  --curve-compared: 1.3px;
+  /* A page that shows its tabs as tiles over a panel: how the two share the height left by the rest, the least height of
+     a tile, a tile's and the panel's head, the room at their sides, the gap between the tiles and the panel, and the
+     size of the type that a value of the panel is in and the height of its row; and the type of the tiles, and of all of
+     such a page on a small glass. */
+  --tiles-share: 645;
+  --panel-share: 355;
+  --tile-least-height: round(calc(92px * var(--glass-scale)), 1px);
+  --tile-head: round(calc(27px * var(--glass-scale)), 1px);
+  --tile-padding: calc(10px * var(--glass-scale));
+  --panel-gap: round(calc(13px * var(--glass-scale)), 1px);
+  --tile-type: calc(14px * var(--glass-scale));
+  --panel-type: var(--tile-type);
+  --panel-line: round(calc(23px * var(--glass-scale)), 1px);
   /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
      cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
      the blocks meet with no gap, a whole pixel each. */
@@ -177,6 +180,12 @@
   --button-fill: color-mix(in srgb, white 21%, var(--glass-backlight));
   --header-fill: color-mix(in srgb, white 30%, var(--glass-backlight));
   --lit-fill: color-mix(in srgb, white 55%, var(--glass-backlight));
+  /* The chosen tile and its panel, the glass's light and dark changed about: their ground, lighter at its middle, and
+     what is drawn on it. */
+  --turned-ground: color-mix(in srgb, black 10%, var(--glass-ink));
+  --turned-light: color-mix(in srgb, var(--glass-backlight) 10%, var(--turned-ground));
+  --turned-ink: color-mix(in srgb, white 25%, var(--glass-backlight));
+  --turned-fill: radial-gradient(120% 90% at 50% 0, var(--turned-light), var(--turned-ground));
   /* Text and lines over what is filled dark; the ink's tints: a rule inside a box and the light one between its rows, a
      heading's ground, the strip at a box's side, a bar's part not filled, and the words of what does not apply. */
   --pale-ink: color-mix(in srgb, white 40%, var(--glass-backlight));
@@ -188,9 +197,12 @@
   --glass-corner: 6px;
   --glass-padding: 18px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);
-  /* The legend at the foot of every page's glass: its type's size, and the room between two keys. */
+  /* The legend at the foot of every page's glass: its type's size, and the room between two
+     keys, between a key and its title, and between letters. */
   --page-legend-size: calc(15px * var(--glass-scale));
   --page-legend-gap: calc(25px * var(--glass-scale));
+  --page-legend-key-gap: var(--glass-cell);
+  --page-legend-spacing: 0;
   /* One character cell of the type values and lists are in, the unit every measure from Rust counts in. The measures a
      box's parts take in cells (the room inside it, the gaps between its label and its value and between boxes, a
      toggle's square, a gauge's width) are Rust's, in generated/measures.css. */
@@ -481,6 +493,24 @@
     --arrange-gear-size: calc(18px * var(--glass-scale));
     --play-sign-size: calc(17px * var(--glass-scale));
     --path-size: 16px;
+    /* Tiles over a panel, closer on a small glass, their type a little smaller, no text of it under 14 pixels. */
+    --tile-type: max(14px, calc(12px * var(--glass-scale)));
+    --tile-least-height: round(calc(76px * var(--glass-scale)), 1px);
+    --tile-head: round(calc(20px * var(--glass-scale)), 1px);
+    --tile-padding: calc(6px * var(--glass-scale));
+    --panel-gap: round(calc(8px * var(--glass-scale)), 1px);
+    --panel-line: round(calc(16px * var(--glass-scale)), 1px);
+  }
+
+  /* Such a page's edges are nearer the glass's, and its legend set closer, so that its keys are on one line. */
+  .glass-stack > .glass:has(.whole-page) {
+    --glass-padding: 8px;
+    --chevron-margin: 14px;
+    --box-heading-size: var(--tile-type);
+    --page-legend-size: var(--tile-type);
+    --page-legend-gap: calc(10px * var(--glass-scale));
+    --page-legend-key-gap: 0.5ch;
+    --page-legend-spacing: -0.03em;
   }
 
   .glass-stack,

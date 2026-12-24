@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tiles of an instrument's page, a synth's and a kit's, each chosen in turn with its pictures arrived, in the
 //! pictures' window and in the least, there also in the largest type with the cursor among its settings; and an effect's
-//! tile dragged by the pointer onto another and onto an empty one.
+//! tile dragged by the pointer onto another and onto an empty one; and the parts that are drawn in ways of their own.
 
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_ux::lights::UiOutputReading;
 use llamatron_ux::testing::constants::{KIT_TRACK, MATRIX_TRACK, TYPE_FIELD};
 use llamatron_ux::window::UiWindow;
 use serde_json::Value;
@@ -19,13 +20,21 @@ use crate::tour::UiTour;
 use crate::wizard_steps::{check_and_picture, LEAST_SIZE};
 use crate::UiDoorStep;
 
-/// The type of synth whose tiles are pictured, by the name its picker shows.
+/// The type of synth whose tiles are pictured, by the name its picker shows, and its preset, whose sound has a filter
+/// that an envelope sweeps, an effect and routes of the Mod Matrix.
 const SYNTH: &str = "Oh3";
+const PRESET_FIELD: &str = "Preset";
+const PRESET: &str = "Saw bass";
 /// Two effect slots with the effects the tour puts there, and an empty one.
 const CHORUS: (&str, &str) = ("FX 1", "Chorus");
 const ECHOES: (&str, &str) = ("FX 2", "MultiTap");
 const EMPTY: &str = "FX 4";
-const OUTPUT: &str = "Output";
+/// The parts drawn in ways of their own, each chosen on its tile: a reverb's tail, echoes, a Snail's paths, and the
+/// oscillators of a type with more groups of settings than the panel has the room for.
+const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] =
+    [("FX 1", "Reverb 1"), ("FX 2", "MultiTap"), ("Mod 1", "Snail"), ("Oscillators", "Drone")];
+/// The tiles whose pictures move while the instrument sounds.
+const MOVING: [&str; 5] = ["Filter", "Env 2 (filter)", "Mod 1", "Mod Matrix", "Output"];
 /// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
 const MOST_ANSWERS_TO_SILENCE: usize = 1000;
 const DRAGGED: &str = "effect dragged";
@@ -50,12 +59,23 @@ fn wait_for_pictures(tour: &mut UiTour) {
 fn show_the_tiles(tour: &mut UiTour, instrument: &str) {
     let tabs = tour.stop().tabs;
     show_each_tile(tour, (instrument, ""), &tabs, &[]);
+    use_each_tile(tour, instrument, &tabs);
     tour.at_least_size(|tour| {
         show_each_tile(tour, (instrument, LEAST_SIZE), &tabs, &[]);
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
         show_each_tile(tour, (instrument, LARGEST_TYPE), &tabs, &TO_THE_SETTINGS);
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
+}
+
+/// Every setting of each tile of an instrument reached by the arrows and used by the pointer and the keys, each change
+/// taken back.
+fn use_each_tile(tour: &mut UiTour, instrument: &str, tabs: &[String]) {
+    for tab in tabs {
+        tour.click(tab);
+        tour.check_tab(instrument, tab);
+        tour.use_settings();
+    }
 }
 
 /// Each of some tiles of an instrument chosen, some keys pressed on it, and pictured in the window as it is, the picture's
@@ -74,6 +94,9 @@ fn show_each_tile(
     }
 }
 
+/// The frames the page paints until it has drawn what the window last said of the output.
+const FRAMES_TO_DRAW_IT: usize = 2;
+
 /// What a tour waits for the output that the page shows to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum UiAwaitedOutput {
@@ -81,36 +104,65 @@ enum UiAwaitedOutput {
     Silent,
 }
 
+/// The lowest place of an output's loudest band, from the top of its drawing, that a picture shows as sounding: about
+/// halfway down.
+const LOWEST_LOUD_PLACE: u16 = 1000;
+
+/// Whether an output is as it is waited for: well over the foot of its picture in one band, or silent.
+fn is_as_awaited(output: &UiOutputReading, awaited: UiAwaitedOutput) -> bool {
+    match awaited {
+        UiAwaitedOutput::Sounding => {
+            output.is_sounding && output.levels.iter().any(|place| *place <= LOWEST_LOUD_PLACE)
+        }
+        UiAwaitedOutput::Silent => !output.is_sounding,
+    }
+}
+
 /// Waits until the output that the page shows sounds, or no longer sounds, and is drawn so.
 fn wait_for_output(tour: &mut UiTour, awaited: UiAwaitedOutput) {
     let is_awaited = move |window: &mut UiWindow| {
-        let output = window.frame().output;
-        output.is_some_and(|output| output.is_sounding == (awaited == UiAwaitedOutput::Sounding))
+        window.frame().output.is_some_and(|output| is_as_awaited(&output, awaited))
     };
     let arrived = (0..MOST_ANSWERS_TO_SILENCE).any(|_| {
-        let _: Value = tour.ask(&UiDoorStep::Cursor);
+        tour.press(&[]);
         tour.door_window(is_awaited)
     });
     tour.expect(arrived, format!("the output is never shown as {awaited:?}"));
-    let _: Value = tour.ask(&UiDoorStep::Cursor);
+    for _ in 0..FRAMES_TO_DRAW_IT {
+        tour.press(&[]);
+    }
 }
 
-/// The Output tile while the instrument is listened to and once it has stopped, in the window as it is.
-fn show_the_output(tour: &mut UiTour, size: &str) {
-    tour.click(OUTPUT);
-    tour.press(&[LISTEN]);
-    wait_for_output(tour, UiAwaitedOutput::Sounding);
-    tour.picture_named(&format!("{OUTPUT} playing{size}"));
-    tour.press(&[LISTEN]);
-    wait_for_output(tour, UiAwaitedOutput::Silent);
-    check_and_picture(tour, &format!("{OUTPUT} played{size}"));
+/// The tiles whose pictures move while the instrument is listened to, each as it sounds and once it has stopped, in the
+/// window as it is.
+fn show_what_moves(tour: &mut UiTour, size: &str) {
+    for tile in MOVING {
+        tour.click(tile);
+        tour.press(&[LISTEN]);
+        wait_for_output(tour, UiAwaitedOutput::Sounding);
+        tour.picture_named(&format!("{tile} playing{size}"));
+        tour.press(&[LISTEN]);
+        wait_for_output(tour, UiAwaitedOutput::Silent);
+        check_and_picture(tour, &format!("{tile} played{size}"));
+    }
 }
 
-/// An effect chosen in the first field of its slot's box.
-fn choose_effect(tour: &mut UiTour, (slot, effect): (&str, &str)) {
-    tour.click(slot);
+/// What a part is, such as an effect, chosen in the first field of its panel.
+fn choose_on_tile(tour: &mut UiTour, (tile, choice): (&str, &str)) {
+    tour.click(tile);
     tour.press(&[DOWN, ENTER]);
-    tour.click(effect);
+    tour.click(choice);
+}
+
+/// The parts that are drawn in ways of their own, each with its settings, at both sizes; the synth as it was after.
+fn show_parts_drawn_their_own_way(tour: &mut UiTour) {
+    for (tile, choice) in DRAWN_THEIR_OWN_WAY {
+        choose_on_tile(tour, (tile, choice));
+        wait_for_pictures(tour);
+        check_and_picture(tour, choice);
+        tour.at_least_size(|tour| check_and_picture(tour, &format!("{choice}{LEAST_SIZE}")));
+    }
+    tour.press(&[UNDO; DRAWN_THEIR_OWN_WAY.len()]);
 }
 
 /// A slot's tile dragged by the pointer over another's and not let go: the block on the pointer names the effect that
@@ -132,8 +184,8 @@ fn expect_effect(tour: &mut UiTour, slot: (&str, &str)) {
 /// The tile of one effect dragged onto another's, which swap, then onto an empty one, which takes it; one undo puts back
 /// each.
 fn drag_an_effect(tour: &mut UiTour) {
-    choose_effect(tour, CHORUS);
-    choose_effect(tour, ECHOES);
+    choose_on_tile(tour, CHORUS);
+    choose_on_tile(tour, ECHOES);
     drag_over(tour, CHORUS, ECHOES.0);
     check_and_picture(tour, DRAGGED);
     let _: Value = tour.ask(&UiDoorStep::LetGo);
@@ -155,11 +207,14 @@ pub(crate) fn every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(to
     tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
     tour.click(TYPE_FIELD);
     tour.click(SYNTH);
+    tour.click(PRESET_FIELD);
+    tour.click(PRESET);
     show_the_tiles(tour, SYNTH);
-    show_the_output(tour, "");
-    tour.at_least_size(|tour| show_the_output(tour, LEAST_SIZE));
+    show_parts_drawn_their_own_way(tour);
+    show_what_moves(tour, "");
+    tour.at_least_size(|tour| show_what_moves(tour, LEAST_SIZE));
     drag_an_effect(tour);
-    tour.press(&[UNDO]);
+    tour.press(&[UNDO, UNDO]);
     tour.open_track_page(KIT_TRACK, TrackHalf::Instrument);
     show_the_tiles(tour, KIT_TRACK);
     let _: Value = tour.ask(&UiDoorStep::Back);

@@ -37,7 +37,10 @@ use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE, UNSEEDED};
 use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered, RegisteredChoice};
-use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
+use crate::synth::matrix::{
+    BankRoute, BankSource, ModMatrix, RateRoute, RouteSource, SlotReading, SourceValues,
+    WeightRoute, MATRIX_SLOTS,
+};
 use crate::synth::sound::PartType;
 use crate::synth::text as synth_text;
 use crate::Part;
@@ -464,6 +467,32 @@ impl LfoBank {
             BankSource::Snail(slot, output) => self.snail_last[slot][output],
             BankSource::Control(number) => controls.at(number, 0),
         }
+    }
+
+    /// How many cycles an LFO that every voice shares has gone through, none for a slot whose LFO no route reads.
+    pub fn cycles_of(&self, place: usize) -> Option<f64> {
+        self.lfos.get(place)?.as_ref().map(|lfo| lfo.cycles)
+    }
+
+    /// How far the route in each slot of a Mod Matrix moves its destination, as a share of what its Amount can, by what
+    /// a note last read and by the whole instrument's sources.
+    pub fn slot_shares(
+        &self,
+        matrix: &ModMatrix,
+        note: &SourceValues,
+        controls: &ControlBank,
+    ) -> [f64; MATRIX_SLOTS as usize] {
+        let value = |source: RouteSource| match source {
+            RouteSource::Note(source) => note.read(source),
+            RouteSource::Bank(BankSource::Lfo(place)) => note.lfos[place],
+            RouteSource::Bank(source) => self.value_of(source, controls),
+        };
+        let share = |slot: SlotReading| {
+            let read = value(slot.source);
+            let lifted = if slot.is_lifted { f64::midpoint(read, 1.0) } else { read };
+            (lifted * slot.via.map_or(1.0, value)).abs().min(1.0)
+        };
+        matrix.slots.map(|slot| slot.map_or(0.0, share))
     }
 
     /// The bank with the Mod Matrix's routes that move its LFOs' rates.

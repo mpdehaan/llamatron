@@ -51,9 +51,10 @@ struct InstrumentPart<'w> {
     drawing: WrittenDrawing<'w>,
 }
 
-/// How a part is drawn: as a part of the sound, or by a plan alone.
+/// How a part is drawn: as the parts of the sound that its tile shows, such as the oscillators with their glide, or by
+/// a plan alone.
 enum WrittenDrawing<'w> {
-    Part(&'w DrawnPart),
+    Parts(&'w [DrawnPart]),
     Plan(PicturePlan),
 }
 
@@ -61,7 +62,7 @@ enum WrittenDrawing<'w> {
 pub(super) struct InstrumentWriter<'s> {
     scope: ReadScope<'s>,
     engine: PicturePlan,
-    drawn: BTreeMap<String, DrawnPart>,
+    drawn: BTreeMap<String, Vec<DrawnPart>>,
     at: DrawnAt,
 }
 
@@ -78,28 +79,30 @@ impl RowGroup {
 impl WrittenDrawing<'_> {
     fn plan(&self) -> PicturePlan {
         match self {
-            WrittenDrawing::Part(part) => part.plan(),
+            WrittenDrawing::Parts(parts) => parts[0].plan(),
             WrittenDrawing::Plan(plan) => *plan,
         }
     }
 
     fn pictures(&self, at: DrawnAt) -> Vec<HeadedPicture> {
         match self {
-            WrittenDrawing::Part(part) => part.pictures(at),
+            WrittenDrawing::Parts(parts) => {
+                parts.iter().flat_map(|part| part.pictures(at)).collect()
+            }
             WrittenDrawing::Plan(_) => Vec::new(),
         }
     }
 
     fn figure(&self) -> Option<Figure> {
         match self {
-            WrittenDrawing::Part(part) => part.figure(),
+            WrittenDrawing::Parts(parts) => parts[0].figure(),
             WrittenDrawing::Plan(_) => None,
         }
     }
 
     /// Whether a setting moves one of the part's pictures.
     fn is_moved_by(&self, setting: SettingId) -> bool {
-        matches!(self, WrittenDrawing::Part(part) if part.is_moved_by(setting))
+        matches!(self, WrittenDrawing::Parts(parts) if parts.iter().any(|part| part.is_moved_by(setting)))
     }
 }
 
@@ -117,13 +120,14 @@ pub(super) fn instrument_data(
     let kind = instrument
         .is_built_in()
         .then(|| sound.part_type(spec::OSCILLATORS));
+    let mut drawn: BTreeMap<String, Vec<DrawnPart>> = BTreeMap::new();
+    for (place, part) in synth_parts(&sound) {
+        drawn.entry(place.key()).or_default().push(part);
+    }
     let writer = InstrumentWriter {
         scope,
         engine: engine.picture_plan(),
-        drawn: synth_parts(&sound)
-            .into_iter()
-            .map(|(place, part)| (place.key(), part))
-            .collect(),
+        drawn,
         at,
     };
     let shown_tabs = object.instrument_tabs(scope);
@@ -177,8 +181,8 @@ impl InstrumentWriter<'_> {
     /// engine's own way where the tab's tile is of no part, or it has none.
     fn drawing_of(&self, tab: &PageTab) -> WrittenDrawing<'_> {
         let key = tab.tile.as_ref().and_then(|tile| tile.part.as_deref());
-        if let Some(part) = key.and_then(|key| self.drawn.get(key)) {
-            return WrittenDrawing::Part(part);
+        if let Some(parts) = key.and_then(|key| self.drawn.get(key)) {
+            return WrittenDrawing::Parts(parts);
         }
         WrittenDrawing::Plan(match key {
             Some(MATRIX_PART) => matrix::PICTURE_PLAN,

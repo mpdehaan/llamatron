@@ -331,8 +331,8 @@ pub(crate) fn reach_every_region_by_the_arrows(tour: &mut UiTour) {
     the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
 }
 
-/// A pattern's drawings, the top bar, the status, the Instrument page's tab box and Help shown whole from the window's least size
-/// to its larger ones.
+/// A pattern's drawings, the top bar, the status, the Instrument page's tab box, a mixer's boxes and Help shown
+/// whole from the window's least size to its larger ones.
 pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
     let mut walk = UiMainPaths::new(tour);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
@@ -342,6 +342,7 @@ pub(crate) fn show_pages_whole_at_every_size(tour: &mut UiTour) {
         status::every_message_ends_the_paths_strip(walk.tour, clip.target);
     }
     the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
+    a_mixers_boxes_show_whole_at_the_least_size_and_the_pictures(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
     tour.expect_no_idle_rule();
@@ -567,13 +568,15 @@ struct UiRowCellClicked {
 
 /// The Patterns mode's hint under the pointer, and its patterns' names, in the tests' set.
 fn pattern_rows() -> Option<(String, Vec<String>)> {
-    pattern_rows_of(UiDescriptionReader::new())
+    rows_of_mode(UiDescriptionReader::new(), SidebarMode::Patterns)
 }
 
-/// The Patterns mode's hint under the pointer, and its patterns' names, in a window's set.
-fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<String>)> {
-    let mode =
-        crate::first_sidebar().modes.into_iter().find(|mode| mode.id == SidebarMode::Patterns)?;
+/// The hint of a mode of the sidebar under the pointer, and its items' names, in a window's set.
+fn rows_of_mode(
+    mut reader: UiDescriptionReader,
+    shown: SidebarMode,
+) -> Option<(String, Vec<String>)> {
+    let mode = crate::first_sidebar().modes.into_iter().find(|mode| mode.id == shown)?;
     reader.click_mode(&mode.title);
     let names = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
     Some((mode.hint, names))
@@ -1071,6 +1074,19 @@ fn the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     walk.leave();
 }
 
+/// The boxes of the first mixer's page follow every layout rule at the window's least size and at the pictures'.
+fn a_mixers_boxes_show_whole_at_the_least_size_and_the_pictures(walk: &mut UiMainPaths<'_>) {
+    let mixers = rows_of_mode(UiDescriptionReader::new(), SidebarMode::Mixers);
+    let (hint, names) = mixers.unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    walk.tour.click_row(names.first().map_or("", String::as_str));
+    walk.tour.at_least_size(|tour| {
+        tour.stop_in_any_size();
+    });
+    walk.tour.stop_named("a mixer's page");
+    walk.leave();
+}
+
 /// The top bar's buttons where the person is, by their actions' names, from its left.
 fn top_bar_actions(walk: &mut UiMainPaths<'_>) -> Vec<String> {
     let shown = walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &TOP_BAR_ORDER));
@@ -1337,7 +1353,8 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     walk: &mut UiMainPaths<'_>,
 ) {
     let window = UiWindow::on_set(None).expect("a new set opens");
-    let (hint, patterns) = pattern_rows_of(UiDescriptionReader::of(window)).unwrap_or_default();
+    let (hint, patterns) =
+        rows_of_mode(UiDescriptionReader::of(window), SidebarMode::Patterns).unwrap_or_default();
     walk.tour.door_window(|window| window.perform(chosen(Command::NewSet)));
     walk.tour.press(&[NOTHING]);
     // The edits the walk undid leave the set changed since it opened, so that New asks first; YES starts it.

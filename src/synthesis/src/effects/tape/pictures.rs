@@ -10,15 +10,14 @@ use super::settings::TapeEffect;
 use super::side::TapeSide;
 use super::{text, BUMP, DRIVE, SPEED};
 use crate::pictures::measures::Tone;
-use crate::pictures::responses::{self, EQUALIZED};
 use crate::pictures::{
-    DrawFunction, MovedBy, PictureEntry, PictureInputs, PicturePlan, PointsSource,
+    responses, DrawFunction, MovedBy, PictureEntry, PictureInputs, PicturePlan, PointsSource,
 };
 
 pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[
     responses::entry(MovedBy::Only(const { &[SPEED.id(), BUMP.id()] }), |inputs| {
         let side = side(inputs);
-        responses::picture(EQUALIZED, |hertz| side.quiet_response(hertz))
+        responses::equalizer_picture(|hertz| side.quiet_response(hertz))
     }),
     PictureEntry {
         heading: text::MSG_SINE_PICTURE,

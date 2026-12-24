@@ -112,6 +112,10 @@ fn move_of(
                 _ => UiPageMove::Cursor(place.clone()),
             }
         }
+        // The name of a group of settings leads to its first field and leaves it as it is.
+        UiPageInput::Click(Focus::SettingsGroup(first), _) => {
+            UiPageMove::Cursor(Focus::Field(first.clone()))
+        }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         // A click with the secondary button gives a field's value back, as Bksp does (2550 B); nowhere else.
         UiPageInput::SecondaryClick(Focus::Field(name)) => field_key(details, name, Key::Backspace),

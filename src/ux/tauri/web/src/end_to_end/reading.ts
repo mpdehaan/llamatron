@@ -31,7 +31,7 @@ import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, rightEdgeOf } from '../shell/Su
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
 import { TILE_CELL } from '../widgets/PartTiles';
-import { HALF } from '../widgets/pictureSide';
+import { HALF } from '../widgets/sheet';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, boxOfShown } from '../widgets/scrolling';
 import {

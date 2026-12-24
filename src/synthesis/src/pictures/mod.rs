@@ -9,6 +9,7 @@
 mod constants;
 pub mod figure;
 pub(crate) mod measures;
+pub mod movement;
 pub(crate) mod responses;
 pub mod text;
 
@@ -16,10 +17,13 @@ use std::cell::Cell;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::Growth;
+use llamatron_core::editing::format::Format;
 use llamatron_core::editing::setting::SettingId;
 
 use self::figure::FigurePlan;
-use self::measures::harmonics_picture;
+use self::measures::{harmonic_bars, harmonics_picture};
+use self::movement::Follows;
+use crate::effects::pictures::TailTimes;
 
 /// How a component is drawn: by its pictures; by a figure made from its settings, which no picture could show; as what
 /// flows from each source of a route to what the route moves; as the frequencies in what it plays now; as a block of its
@@ -58,19 +62,23 @@ pub struct PictureEntry {
     pub(crate) draw: DrawFunction,
 }
 
-/// What an entry works out: some curves; or a sound, drawn as its wave or its outline with its harmonics beside it,
-/// both from the one run of it.
+/// What an entry works out: some curves; several pictures from one run of the component; a sound, drawn as its wave or
+/// its outline with its harmonics beside it; or a tail, drawn as three bands of it and as all of its frequencies.
 #[derive(Clone, Copy)]
 pub(crate) enum DrawFunction {
     Curves(fn(&PictureInputs<'_>) -> Picture),
+    Several(fn(&PictureInputs<'_>) -> Vec<Picture>),
     Sound(fn(&PictureInputs<'_>) -> DrawnSound),
+    Tail(fn(&PictureInputs<'_>) -> TailTimes),
 }
 
-/// A sound made for a picture: its samples at their rate, and the picture of them over time.
+/// A sound made for a picture: its samples at their rate, the picture of them over time, and whether they repeat, so
+/// that each of their harmonics is a bar.
 pub(crate) struct DrawnSound {
     pub(crate) picture: Picture,
     pub(crate) samples: Vec<f64>,
     pub(crate) rate: f64,
+    pub(crate) is_steady: bool,
 }
 
 /// A picture under its heading, with where its points come from.
@@ -81,17 +89,30 @@ pub struct HeadedPicture {
 }
 
 impl PictureEntry {
-    /// The entry's pictures of a component's data: one, or a sound's and its harmonics'.
+    /// The entry's pictures of a component's data: one, a sound's and its harmonics', a tail's two, or none where it has
+    /// nothing to draw, as the movement of a filter that nothing moves.
     pub fn pictures(&self, inputs: &PictureInputs<'_>) -> Vec<HeadedPicture> {
         let headed = |heading, picture| HeadedPicture { heading, source: self.source, picture };
-        match self.draw {
+        let mut pictures = match self.draw {
             DrawFunction::Curves(draw) => vec![headed(self.heading, draw(inputs))],
-            DrawFunction::Sound(draw) => {
-                let DrawnSound { picture, samples, rate } = draw(inputs);
-                let harmonics = harmonics_picture(&samples, rate);
-                vec![headed(self.heading, picture), headed(text::MSG_HARMONICS, harmonics)]
+            DrawFunction::Several(draw) => {
+                draw(inputs).into_iter().map(|picture| headed(self.heading, picture)).collect()
             }
-        }
+            DrawFunction::Sound(draw) => {
+                let sound = draw(inputs);
+                let harmonics = match sound.is_steady {
+                    true => harmonic_bars(&sound.samples, sound.rate),
+                    false => harmonics_picture(&sound.samples, sound.rate),
+                };
+                vec![headed(self.heading, sound.picture), headed(text::MSG_HARMONICS, harmonics)]
+            }
+            DrawFunction::Tail(draw) => {
+                let tail = draw(inputs);
+                [tail.bands(), tail.surface()].map(|picture| headed(self.heading, picture)).into()
+            }
+        };
+        pictures.retain(|headed| !headed.picture.curves.is_empty());
+        pictures
     }
 }
 
@@ -140,20 +161,58 @@ pub struct DrawnAt {
     pub tempo: f64,
 }
 
-/// What a picture is worked out from: the component's data, the sample rate it would play at, the song's tempo, with
-/// whether the picture asked for it, and the highest level that Env 2 sends to the filter, none where nothing sweeps it.
+/// What a sound's Env 2 gives its filter: the highest level it sends there, none where it does not reach the filter,
+/// and its own data, an unset envelope's where the sound has none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FilterSweep {
+    pub(crate) highest: f64,
+    pub(crate) envelope: Data,
+}
+
+impl FilterSweep {
+    /// The sweep of a filter that Env 2 reaches at its highest, by an envelope's data.
+    pub(crate) fn full(envelope: Data) -> FilterSweep {
+        FilterSweep { highest: 1.0, envelope }
+    }
+
+    /// The sweep of what no envelope moves.
+    pub(crate) fn none() -> FilterSweep {
+        FilterSweep { highest: 0.0, envelope: Data::Null }
+    }
+}
+
+/// What a picture is worked out from: the component's data, the sample rate it would play at, the song's tempo and
+/// Env 2 as it sweeps the filter, each with whether the picture asked for it.
 pub struct PictureInputs<'a> {
     pub part: &'a Data,
     pub rate: f64,
-    pub sweep: f64,
+    sweep: &'a FilterSweep,
     tempo: f64,
     is_tempo_read: Cell<bool>,
+    is_envelope_read: Cell<bool>,
 }
 
-impl PictureInputs<'_> {
-    pub(crate) fn new(part: &Data, at: DrawnAt, sweep: f64) -> PictureInputs<'_> {
+impl<'a> PictureInputs<'a> {
+    pub(crate) fn new(part: &'a Data, at: DrawnAt, sweep: &'a FilterSweep) -> PictureInputs<'a> {
         let DrawnAt { rate, tempo } = at;
-        PictureInputs { part, rate, sweep, tempo, is_tempo_read: Cell::new(false) }
+        let (is_tempo_read, is_envelope_read) = (Cell::new(false), Cell::new(false));
+        PictureInputs { part, rate, sweep, tempo, is_tempo_read, is_envelope_read }
+    }
+
+    /// The highest level that Env 2 sends to the filter, none where nothing sweeps it.
+    pub(crate) fn sweep(&self) -> f64 {
+        self.sweep.highest
+    }
+
+    /// Env 2's own data, of which the picture is then made.
+    pub(crate) fn sweeping_envelope(&self) -> &Data {
+        self.is_envelope_read.set(true);
+        &self.sweep.envelope
+    }
+
+    /// Whether a picture worked out from these asked for Env 2's data.
+    pub(crate) fn is_envelope_read(&self) -> bool {
+        self.is_envelope_read.get()
     }
 
     /// The song's tempo, in quarter notes a minute, of which the picture is then made.
@@ -170,19 +229,71 @@ impl PictureInputs<'_> {
 
 #[cfg(test)]
 impl PictureInputs<'_> {
-    /// What the tests draw a component's data from: the tests' rate, a new song's tempo and Env 2 at its highest.
+    /// What the tests draw a component's data from: the tests' rate, a new song's tempo and an Env 2 as it starts, at
+    /// its highest.
     pub(crate) fn testing(part: &Data) -> PictureInputs<'_> {
+        static SWEEP: std::sync::OnceLock<FilterSweep> = std::sync::OnceLock::new();
+        let envelope = || crate::synth::testing::part_of(crate::constants::spec::ADSR, &[]);
         let at = DrawnAt { rate: crate::dsp::testing::RATE, tempo: crate::dsp::FIRST_TEMPO };
-        PictureInputs::new(part, at, 1.0)
+        PictureInputs::new(part, at, SWEEP.get_or_init(|| FilterSweep::full(envelope())))
     }
 }
 
-/// A picture: its two axes and its curves.
+/// How a picture's curves are drawn together: over one another; one behind another, each at a moment of the axis from
+/// the first at the back; as far above a line as under it, each a band of a tail's frequencies; as the bars of echoes;
+/// as the outline of a sound; or as a path over a plane, drawn as wide as it is high, that a point goes along once in
+/// some seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PictureKind {
+    Curves,
+    Surface,
+    Bands,
+    Echoes,
+    Outline,
+    Path { round_seconds: f64 },
+}
+
+/// Where a picture is shown: on the part's tile, beside the part's settings, or at both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PictureRoom {
+    Tile,
+    Panel,
+    Both,
+}
+
+/// A text with a value in it, such as the time that a picture lasts: the text, whose value is under the name VALUE.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PictureText {
+    pub text: &'static str,
+    pub value: TextValue,
+}
+
+/// The value in a picture's text: a setting's number as its format shows it, or a time.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TextValue {
+    Setting(Format, i64),
+    Seconds(f64),
+}
+
+/// A point marked on a picture, with what is written beside it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PicturePoint {
+    pub place: (f64, f64),
+    pub text: PictureText,
+}
+
+/// A picture: how it is drawn and where it is shown, its two axes, its curves, the points marked on it, what is written
+/// at its foot, and what moves on it while a note sounds.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picture {
+    pub kind: PictureKind,
+    pub room: PictureRoom,
     pub across: PictureAxis,
     pub up: PictureAxis,
     pub curves: Vec<PictureCurve>,
+    pub points: Vec<PicturePoint>,
+    pub caption: Option<PictureText>,
+    pub follows: Follows,
 }
 
 /// One axis of a picture: what it measures, the unit of its numbers, its ends, and whether equal distances on it are
@@ -233,16 +344,13 @@ pub struct PictureCurve {
     pub points: Vec<(f64, f64)>,
 }
 
-/// How a curve's points are drawn: joined by a line, each a bar of its own from the bottom of the picture, each a mark
-/// joined to no other, as a piece of a path over a plane, whose every part is drawn as wide as it is high, or each a
-/// ring at a place on that plane.
+/// How a curve's points are drawn: joined by a line, each a bar of its own from the bottom of the picture, or each a
+/// mark joined to no other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CurveMarks {
     Line,
     Bars,
     Marks,
-    Path,
-    Ring,
 }
 
 impl CurveMarks {
@@ -252,8 +360,6 @@ impl CurveMarks {
             CurveMarks::Line => constants::LINE,
             CurveMarks::Bars => constants::BARS,
             CurveMarks::Marks => constants::MARKS,
-            CurveMarks::Path => constants::PATH,
-            CurveMarks::Ring => constants::RING,
         }
     }
 }
@@ -344,12 +450,41 @@ impl PictureAxis {
 impl Picture {
     /// A picture of some curves, each point limited to the picture's axes, as a drawing is cut off at its edge.
     pub(crate) fn new(across: PictureAxis, up: PictureAxis, curves: Vec<PictureCurve>) -> Picture {
-        let mut picture = Picture { across, up, curves };
+        let mut picture = Picture {
+            kind: PictureKind::Curves,
+            room: PictureRoom::Both,
+            across,
+            up,
+            curves,
+            points: Vec::new(),
+            caption: None,
+            follows: Follows::Nothing,
+        };
         for (place, height) in picture.curves.iter_mut().flat_map(|curve| &mut curve.points) {
             *place = place.clamp(across.low, across.high);
             *height = height.clamp(up.low, up.high);
         }
         picture
+    }
+
+    /// The picture with its curves drawn together in a way.
+    pub(crate) fn drawn_as(self, kind: PictureKind) -> Picture {
+        Picture { kind, ..self }
+    }
+
+    /// The picture shown only at some places.
+    pub(crate) fn shown_on(self, room: PictureRoom) -> Picture {
+        Picture { room, ..self }
+    }
+
+    /// The picture with a text at its foot.
+    pub(crate) fn with_caption(self, caption: PictureText) -> Picture {
+        Picture { caption: Some(caption), ..self }
+    }
+
+    /// The picture with what moves on it while a note sounds.
+    pub(crate) fn following(self, follows: Follows) -> Picture {
+        Picture { follows, ..self }
     }
 }
 
@@ -369,6 +504,12 @@ impl PictureCurve {
         PictureCurve::line(label, axis.places(count).map(|place| (place, value(place))).collect())
     }
 
+    /// How high the curve is at a place across, at the nearest of its points past it, else at its last.
+    pub(crate) fn height_at(&self, across: f64) -> Option<f64> {
+        let past = self.points.partition_point(|(place, _)| *place < across);
+        self.points.get(past).or(self.points.last()).map(|(_, up)| *up)
+    }
+
     /// A bar at each of some points.
     pub(crate) fn bars(label: &'static str, points: Vec<(f64, f64)>) -> PictureCurve {
         PictureCurve { marks: CurveMarks::Bars, ..PictureCurve::line(label, points) }
@@ -377,15 +518,5 @@ impl PictureCurve {
     /// A mark at each of some points.
     pub(crate) fn marks(label: &'static str, points: Vec<(f64, f64)>) -> PictureCurve {
         PictureCurve { marks: CurveMarks::Marks, ..PictureCurve::line(label, points) }
-    }
-
-    /// A piece of a path over a plane.
-    pub(crate) fn path(label: &'static str, points: Vec<(f64, f64)>) -> PictureCurve {
-        PictureCurve { marks: CurveMarks::Path, ..PictureCurve::line(label, points) }
-    }
-
-    /// A ring at a place on a plane.
-    pub(crate) fn ring(label: &'static str, place: (f64, f64)) -> PictureCurve {
-        PictureCurve { marks: CurveMarks::Ring, ..PictureCurve::line(label, vec![place]) }
     }
 }

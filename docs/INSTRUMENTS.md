@@ -18,7 +18,7 @@ the page names the track after the llama, such as `INSTRUMENT: chords`.
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again. With a drum of a kit chosen, plays that drum once. |
 | `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor, or on Speech the [preview words](#preview-words) |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
-| `R` | Resets the box that the cursor is in to how its Type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
+| `R` | Resets the part that the cursor is in to how its Type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
 
 ## Engine
 
@@ -93,7 +93,6 @@ for one more. There is no limit on drum tracks.
 Output is the last tile of a built-in synth and of a FluidSynth instrument. On a
 built-in synth, its picture shows how loud the instrument is from low sounds to
 high ones while it plays, and after that a pale outline of what it last played.
-The line under it shows Pan.
 
 | Setting | What it does |
 | --- | --- |

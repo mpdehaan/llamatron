@@ -16,6 +16,10 @@ pub(crate) static MSG_GLIDE_SHAPE_NAMES: &[(&str, &str)] = &[
     (file_format::GlideShapeWords::FIXED_LINEAR, "fixed linear"),
     (file_format::GlideShapeWords::LINEAR, "linear"),
 ];
+/// The picture of a glide: its heading, what its pitch is measured from, and what is written at its foot.
+pub(crate) const MSG_GLIDE_PICTURE: &str = "Glide";
+pub(crate) const MSG_PITCH_FROM_NOTE: &str = "Pitch from the note's";
+pub(crate) const MSG_GLIDE_TIME: &str = "Glide {value}";
 pub static MSG_PART_NAMES: &[(&str, &str)] = &[
     (OSCILLATORS, "Osc"),
     (file_format::SoundPart::ENV1, "Env 1"),

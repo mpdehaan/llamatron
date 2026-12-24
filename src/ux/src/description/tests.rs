@@ -15,7 +15,8 @@ use llamatron_drawing::drawn::{
 };
 use llamatron_drawing::part_drawing::{FigureShade, OutputPicture, PartDrawing, PartFigure};
 use llamatron_drawing::part_picture::{
-    PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureMark, PART_PICTURE_SIDE,
+    PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureKind, PartPictureMark,
+    PartPictureMoment, PartPicturePoint, PART_PICTURE_SIDE,
 };
 use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_drawing::route_flows::{FlowEnd, RouteFlow, RouteFlows};
@@ -41,8 +42,8 @@ use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable,
-    UiFieldTableRow, UiGroupStyle, UiPageSection, UiPairMeasure, UiSecondPlace, UiTabBoxMeasure,
-    UiTabLabel, UiTabRow,
+    UiFieldTableRow, UiGroupStyle, UiPageSection, UiPairMeasure, UiPanelGroup, UiPartPanel,
+    UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
@@ -61,11 +62,12 @@ use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
 use crate::lights::{
     UiLightId, UiLightReading, UiLightReport, UiLightState, UiOutputReading, UiSceneTime,
+    UiSoundingParts,
 };
 use crate::looks::measures::{
     BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
-    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, TOGGLE_CELLS,
-    VALUE_GAP_CELLS,
+    HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, PANEL_GAUGE_CELLS,
+    TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
@@ -84,7 +86,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 127] = [
+const DECLARATIONS: [fn(&Config) -> String; 133] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -122,6 +124,8 @@ const DECLARATIONS: [fn(&Config) -> String; 127] = [
     RouteFlow::decl,
     OutputPicture::decl,
     PartPicture::decl,
+    PartPictureKind::decl,
+    PartPicturePoint::decl,
     PartPictureMark::decl,
     PartCurve::decl,
     PartCurveRole::decl,
@@ -164,6 +168,8 @@ const DECLARATIONS: [fn(&Config) -> String; 127] = [
     UiColumnDescription::decl,
     UiDetailHeadings::decl,
     UiColumnFrame::decl,
+    UiPartPanel::decl,
+    UiPanelGroup::decl,
     UiColumnMeasure::decl,
     UiPairMeasure::decl,
     UiFieldDescription::decl,
@@ -193,6 +199,8 @@ const DECLARATIONS: [fn(&Config) -> String; 127] = [
     UiLightReading::decl,
     UiSceneTime::decl,
     UiOutputReading::decl,
+    UiSoundingParts::decl,
+    PartPictureMoment::decl,
     UiTargetId::decl,
     UiUserInput::decl,
     UiKeyStroke::decl,
@@ -314,6 +322,7 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--header-gap", cells(HEADER_GAP_CELLS)),
         ("--toggle-size", cells(TOGGLE_CELLS)),
         ("--gauge-width", cells(GAUGE_CELLS)),
+        ("--panel-gauge-width", cells(PANEL_GAUGE_CELLS)),
         ("--gauge-segments", GAUGE_SEGMENTS.to_string()),
         ("--dots-across", DOTS_ACROSS.to_string()),
         ("--dots-down", DOTS_DOWN.to_string()),

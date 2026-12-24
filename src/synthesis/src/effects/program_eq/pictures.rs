@@ -10,8 +10,7 @@ use super::settings::ProgramEqEffect;
 use super::sound::ProgramEq;
 use super::MIX;
 use crate::pictures::measures::ClickResponse;
-use crate::pictures::responses::{self, EQUALIZED};
-use crate::pictures::{MovedBy, PictureEntry, PicturePlan, PointsSource};
+use crate::pictures::{responses, MovedBy, PictureEntry, PicturePlan, PointsSource};
 
 /// How long the click is listened to, in samples: past the end of the deepest bass boost's ring.
 const HEARD: usize = 8_192;
@@ -22,6 +21,6 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
         let effect = ProgramEqEffect::from_data(inputs.part);
         let mut eq = ProgramEq::compiled(&effect, inputs.rate);
         let heard = ClickResponse::measured(HEARD, inputs.rate, |sample| eq.process(sample));
-        responses::picture(EQUALIZED, |hertz| heard.at(hertz))
+        responses::equalizer_picture(|hertz| heard.at(hertz))
     })
 }]);

@@ -20,9 +20,9 @@ use llamatron_strings::synths::{
 };
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
 
-use crate::description::details::{UiColumnDescription, UiColumnFrame, UiFieldDescription};
+use crate::description::details::{UiColumnDescription, UiFieldDescription, UiPanelGroup};
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, PRESET_FIELD, TEST_TRACK};
-use crate::testing::UiDescriptionReader;
+use crate::testing::{headed_fields, press_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::instrument_page::on_drone;
 
@@ -31,16 +31,13 @@ const EFFECTS: [&str; 4] = ["FX 1", "FX 2", "FX 3", "FX 4"];
 /// How many tabs share the Modulators' tile, and a kit's drums' tile.
 const MODULATORS: usize = 4;
 const DRUMS: usize = 12;
-/// Two parts whose types have settings in several boxes, by the title of their tabs, each with the heading and the label
-/// of the field that chooses its type; and the most types that a test goes through.
-const PARTS_OF_MANY_TYPES: [(&str, Option<&str>, &str); 2] = [
-    (MSG_OSCILLATORS_TAB, None, MSG_PART_TYPE_LABEL),
-    (EFFECTS[0], Some(EFFECTS[0]), MSG_PART_TYPE_LABEL),
-];
+/// Two parts whose types have settings in several groups, by the title of their tabs; and the most types that a test goes
+/// through.
+const PARTS_OF_MANY_TYPES: [&str; 2] = [MSG_OSCILLATORS_TAB, EFFECTS[0]];
 const MOST_TYPES: usize = 100;
-/// The headings of Drone's boxes, those one under another together.
-const DRONE_STACKS: [&[&str]; 3] =
-    [&["Oscillators", "PULSES"], &["SWARM", "TONE"], &["DIRT", "SWEEP"]];
+/// The headings of Drone's groups of settings, and the most lines that a column of the panel takes.
+const DRONE_GROUPS: [&str; 6] = ["Oscillators", "SWARM", "DIRT", "TONE", "SWEEP", "PULSES"];
+const LINES_IN_PANEL: u32 = 9;
 const ARROWS: [Key; 4] = [Key::Down, Key::Up, Key::Right, Key::Left];
 
 /// A track's Instrument page, opened by clicks.
@@ -144,6 +141,8 @@ fn reached_by_arrows(reader: &mut UiDescriptionReader) -> Vec<Focus> {
             if !is_on_tab {
                 assert!(reader.click(&tab, UiClickCount::Single));
             }
+            let is_on_name = matches!(cursor, Some(Focus::SettingsGroup(_)));
+            assert!(!is_on_name, "{arrow:?} from {place:?} stops on the name of a group");
             let is_new = cursor.as_ref().is_some_and(|cursor| !reached.contains(cursor));
             reached.extend(cursor.filter(|_| is_new));
         }
@@ -190,17 +189,17 @@ fn the_arrows_reach_every_setting_of_every_part() {
 /// Every type of oscillators and every effect, whose settings are in more boxes than any other part's.
 #[test]
 fn the_arrows_reach_every_setting_of_every_type() {
-    for (part, heading, label) in PARTS_OF_MANY_TYPES {
+    for part in PARTS_OF_MANY_TYPES {
         let mut reader = on_instrument(MATRIX_TRACK);
         assert!(reader.click(part, UiClickCount::Single));
         let mut seen = HashSet::new();
         for _ in 0..MOST_TYPES {
-            let kind = reader.value(label).unwrap_or_default().to_string();
+            let kind = reader.value(MSG_PART_TYPE_LABEL).unwrap_or_default().to_string();
             if !seen.insert(kind.clone()) {
                 break;
             }
             assert_arrows_reach_every_field(&mut reader, &kind);
-            let type_field = reader.field_place(heading, label);
+            let type_field = reader.field_place(Some(part), MSG_PART_TYPE_LABEL);
             assert!(reader.click_place(&type_field, UiClickCount::Single));
             reader.press(Key::Escape);
             reader.press(Key::Character(']'));
@@ -209,29 +208,56 @@ fn the_arrows_reach_every_setting_of_every_type() {
     }
 }
 
-/// Drone has the most settings of any type: its boxes are in four stacks beside each other, the short ones one under
-/// another, so that only down is there more to scroll to.
-#[test]
-fn drones_short_boxes_are_one_under_another() {
-    let reader = on_drone();
-    let page = reader.details().expect("the Instrument page");
-    let headings: Vec<Vec<String>> = page.groups[0]
-        .stacks()
-        .iter()
-        .map(|stack| stack.iter().filter_map(|columns| columns[0].heading.clone()).collect())
-        .collect();
-    assert_eq!(headings, DRONE_STACKS);
+/// The names of the groups of settings in the panel's top line, each with its first field.
+fn panel_groups(reader: &UiDescriptionReader) -> Vec<UiPanelGroup> {
+    let panel = reader.details().and_then(|page| page.panel.as_ref());
+    panel.map(|panel| panel.groups.clone()).unwrap_or_default()
 }
 
-/// Down and then Up comes back to where it began, also from the foot of a box to the box under it and in a box's second
-/// column.
+/// Drone has the most settings of any type: every group of them is named in the panel's top line, a click on a name
+/// puts the cursor on the group's first setting, and a group too long for the panel goes on in the next column.
 #[test]
-fn down_and_then_up_comes_back_in_boxes_one_under_another() {
-    let mut reader = on_instrument(TEST_TRACK);
+fn a_click_on_a_groups_name_goes_to_its_first_setting() {
+    let mut reader = on_drone();
+    let names: Vec<String> = panel_groups(&reader).into_iter().map(|group| group.name).collect();
+    assert_eq!(names, DRONE_GROUPS);
+    for UiPanelGroup { name, .. } in panel_groups(&reader) {
+        let shown = panel_groups(&reader).into_iter().find(|group| group.name == name);
+        let target = shown.map(|group| group.target).expect("the group is still named");
+        reader.send(press_on(target, UiClickCount::Single));
+        assert!(!reader.is_subwindow_open(), "{name} opens nothing");
+        let page = reader.details().expect("the Instrument page");
+        let first = headed_fields(page).into_iter().find(|(over, _)| *over == Some(&name));
+        assert_eq!(page.cursor, first.map(|(_, field)| field.target), "{name}");
+    }
     let page = reader.details().expect("the Instrument page");
-    let is_stacked = |column: &UiColumnDescription| column.frame == UiColumnFrame::Stacked;
-    let mut columns = page.groups.iter().flat_map(|group| &group.columns);
-    assert!(columns.any(is_stacked), "the synth's oscillators have a box under another");
+    let columns = page.groups.iter().flat_map(|group| &group.columns);
+    let lines: Vec<u32> = columns.clone().map(UiColumnDescription::lines).collect();
+    assert!(lines.iter().all(|lines| *lines <= LINES_IN_PANEL), "{lines:?}");
+    assert!(columns.skip(1).any(|column| column.heading.is_none()), "a long group goes on");
+}
+
+/// The panel says which part it shows and what the part is, a drum and a modulator by their own names.
+#[test]
+fn the_panels_top_line_names_the_part_shown() {
+    let mut reader = on_instrument(KIT_TRACK);
+    let shown = |reader: &UiDescriptionReader| {
+        let panel = reader.details().and_then(|page| page.panel.clone());
+        panel.map(|panel| (panel.title, panel.detail)).unwrap_or_default()
+    };
+    let kick = tiles(&reader)[0].clone();
+    assert_eq!(shown(&reader), (kick.label.unwrap_or_default(), kick.detail));
+    assert!(kick.label_detail.is_some_and(|model| !model.is_empty()), "a kick has a Model");
+    assert!(reader.click("Mod 1", UiClickCount::Single));
+    let of_modulator = modulators(&reader).next().and_then(|tile| tile.panel_detail);
+    assert_eq!(shown(&reader), ("Mod 1".to_string(), of_modulator.unwrap_or_default()));
+}
+
+/// Down and then Up comes back to where it began, in every column.
+#[test]
+fn down_and_then_up_comes_back() {
+    let mut reader = on_drone();
+    let page = reader.details().expect("the Instrument page");
     for place in places(page.column_fields()) {
         assert!(reader.click_place(&place, UiClickCount::Single));
         if reader.is_subwindow_open() {
@@ -343,26 +369,22 @@ fn a_drums_pictures_are_as_high_as_its_level() {
     assert_eq!(after[1..], before[1..], "no other drum");
 }
 
-/// Each part's settings are in boxes, the first headed by the part's own name, no two boxes by one name.
+/// The panel names each group of a part's settings, the first by the part's own name, which its top line has, and no two
+/// by one name.
 #[test]
-fn every_parts_settings_are_in_boxes_under_headings() {
+fn every_parts_groups_of_settings_have_names() {
     let mut reader = on_instrument(TEST_TRACK);
     for label in reader.details().map(|page| page.tabs.labels.clone()).unwrap_or_default() {
         assert!(reader.click(&label.title, UiClickCount::Single));
-        let page = reader.details().expect("the Instrument page");
-        let columns: Vec<_> = page.groups.iter().flat_map(|group| &group.columns).collect();
+        let names: Vec<String> =
+            panel_groups(&reader).into_iter().map(|group| group.name.to_uppercase()).collect();
         if label.title == MSG_MATRIX_TAB {
-            assert!(columns.is_empty() && page.table.is_some(), "the table alone");
+            assert!(names.is_empty(), "the table alone");
             continue;
         }
-        let heading = columns.first().and_then(|column| column.heading.clone());
-        assert_eq!(heading, Some(label.title.clone()));
-        let headings: Vec<String> = columns
-            .iter()
-            .filter_map(|column| column.heading.as_ref().map(|heading| heading.to_uppercase()))
-            .collect();
-        let distinct: HashSet<&String> = headings.iter().collect();
-        assert_eq!(distinct.len(), headings.len(), "{}: {headings:?}", label.title);
+        assert_eq!(names.first(), Some(&label.title.to_uppercase()));
+        let distinct: HashSet<&String> = names.iter().collect();
+        assert_eq!(distinct.len(), names.len(), "{}: {names:?}", label.title);
     }
 }
 

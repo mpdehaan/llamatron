@@ -4,7 +4,7 @@
 //! What the backend's serving loops answer playback: ready or failed on opening, the load twice a second while it
 //! plays, what it sent and its timing as it closes, and, offline, FluidSynth ready and what a render wrote.
 
-use crate::engine::metering::SpectrumReading;
+use crate::engine::metering::OutputReading;
 
 /// One answer of the backend to playback.
 #[derive(Clone, Debug, PartialEq)]
@@ -16,8 +16,8 @@ pub enum BackendAnswer {
     },
     Failed(BackendError),
     Load(LoadReport),
-    /// The spectrum of the output asked to be metered, each time it changes.
-    Spectrum(SpectrumReading),
+    /// The spectrum and the newest note of the output asked to be metered, each time they change.
+    Output(Box<OutputReading>),
     Closed(ClosingReport),
     SoundFontReady,
     Rendered(RenderReport),

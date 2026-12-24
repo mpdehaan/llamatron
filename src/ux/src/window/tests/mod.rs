@@ -68,6 +68,7 @@ mod silent_tracks;
 mod single_tab;
 mod song_wizard;
 mod sound_picker;
+mod sounding_parts;
 mod tab_keys;
 mod top_bar_play;
 mod track_halves;

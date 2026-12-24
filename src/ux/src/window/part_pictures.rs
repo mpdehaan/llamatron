@@ -153,15 +153,26 @@ impl UiPartPictures {
         }
     }
 
+    /// The entries of pictures shown of the instrument described, each with what it is asked for: what its requests make,
+    /// or the last ones of the same place until those are made.
+    pub(super) fn shown_entries(
+        &self,
+    ) -> impl Iterator<Item = (&PartPictureRequest, &MadePartPictures)> {
+        let requests = self.instrument.iter().flat_map(|instrument| &instrument.requests);
+        requests.filter_map(|request| {
+            let made = self.made.iter().rev().find(|made| made.is_for_same_place(request))?;
+            Some((request, made))
+        })
+    }
+
     /// The pictures of each part of the instrument described: what its requests make, or the last ones of the same
     /// place until those are made.
     fn shown_pictures(&self) -> UiPicturesByPart {
         let Some(instrument) = &self.instrument else { return UiPicturesByPart::new() };
-        let mut made: BTreeMap<String, Vec<PartPicture>> = BTreeMap::new();
-        for request in &instrument.requests {
-            let of_part = made.entry(request.part_key()).or_default();
-            let last = self.made.iter().rev().find(|made| made.is_for_same_place(request));
-            of_part.extend(last.into_iter().flat_map(MadePartPictures::pictures).cloned());
+        let mut made: BTreeMap<String, Vec<PartPicture>> =
+            instrument.requests.iter().map(|request| (request.part_key(), Vec::new())).collect();
+        for (request, entry) in self.shown_entries() {
+            made.entry(request.part_key()).or_default().extend(entry.pictures().iter().cloned());
         }
         let made = made.into_iter().map(|(part, shown)| (part, PartDrawing::Pictures(shown)));
         made.chain(instrument.ready.iter().cloned()).collect()

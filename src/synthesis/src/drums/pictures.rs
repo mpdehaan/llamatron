@@ -25,7 +25,7 @@ pub(crate) const HIT: PictureEntry = PictureEntry {
         let hit = hit_of(&DrumOscillators::from_data(inputs.part), inputs);
         let samples: Vec<f64> = hit.iter().map(|sample| f64::from(*sample)).collect();
         let picture = outline_picture(&samples, inputs.rate);
-        DrawnSound { picture, samples, rate: inputs.rate }
+        DrawnSound { picture, samples, rate: inputs.rate, is_steady: false }
     }),
 };
 

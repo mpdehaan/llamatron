@@ -22,8 +22,7 @@ use crate::dsp::resample::{Resampler, StereoPair};
 use crate::dsp::response::{fall_seconds, one_pole_low, LoopTrip, UNCHANGED};
 use crate::dsp::smoother::{EditShare, GlidingValue, SETTLED};
 use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
-use crate::effects::pictures::{tail_picture, TailBounds};
-use crate::pictures::Picture;
+use crate::effects::pictures::{TailBounds, TailTimes};
 
 const INNER_RATE: f64 = 40_000.0;
 const BAND_HERTZ: f64 = 16_000.0;
@@ -208,13 +207,13 @@ fn diffusion_of(diffusion: HallDiffusion) -> f64 {
     }
 }
 
-/// The picture of a Reverb 2's tail: its pre-delay, then each frequency's fall round its lines.
-pub(super) fn tail_of(effect: &Reverb2Effect) -> Picture {
+/// The times of a Reverb 2's tail: its pre-delay, then each frequency's fall round its lines.
+pub(super) fn tail_of(effect: &Reverb2Effect) -> TailTimes {
     let tuning = ProgramValues::compiled(effect);
     let lines: [FeedbackDelay; LINES] =
         std::array::from_fn(|index| FeedbackDelay::new(&tuning, index));
     let bounds = TailBounds { begins: tuning.pre_delay, top_hertz: BAND_HERTZ };
-    tail_picture(bounds, |hertz| tail_seconds(&tuning, &lines, hertz))
+    TailTimes::new(bounds, |hertz| tail_seconds(&tuning, &lines, hertz))
 }
 
 /// How long after a click a frequency of it is 60 dB under its loudest, in seconds.

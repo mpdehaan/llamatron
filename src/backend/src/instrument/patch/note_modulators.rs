@@ -4,7 +4,7 @@
 //! What the instrument's own modulators, its LFOs, Snails and CCs, give the Mod Matrix for one note, a sample at a
 //! time, while the note sounds and, for the filter the notes share, after it has ended.
 
-use llamatron_synthesis::synth::matrix::SourceValues;
+use llamatron_synthesis::synth::matrix::{SourceValues, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators;
@@ -42,6 +42,24 @@ impl<'a> NoteModulators<'a> {
             fades,
             is_fading: fades.iter().any(|fade| *fade > 0.0),
         }
+    }
+
+    /// How many cycles each LFO that a route reads has gone through: the note's own, from its phases, and those that
+    /// every voice shares.
+    pub(super) fn cycles(&self, own: &[f64; LFO_COUNT]) -> [Option<f64>; LFO_COUNT] {
+        std::array::from_fn(|place| match self.steps[place] {
+            Some(_) => Some(own[place]),
+            None => self.bank.cycles_of(place),
+        })
+    }
+
+    /// How far each slot of the Mod Matrix moves its destination, by what the note last read.
+    pub(super) fn slot_shares(
+        &self,
+        parts: &PartsVoice,
+        sources: &SourceValues,
+    ) -> [f64; MATRIX_SLOTS as usize] {
+        self.bank.slot_shares(&parts.matrix, sources, self.controls)
     }
 
     /// Give the Mod Matrix the CCs, the LFOs and the Snails' outputs it reads at a sample of the note, the note's own

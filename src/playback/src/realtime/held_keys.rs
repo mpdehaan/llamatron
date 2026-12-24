@@ -8,7 +8,7 @@
 use std::time::{Duration, Instant};
 
 use llamatron_backend::constants::wire;
-use llamatron_backend::engine::metering::SpectrumReading;
+use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::protocol::live::OpenedPort;
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -349,9 +349,9 @@ impl HeldKeys {
         }
     }
 
-    /// The spectrum of the instrument metered; none where none is, or before the first is told.
-    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
-        self.sender.as_ref()?.spectrum()
+    /// The spectrum and the newest note of the instrument metered; none where none is, or before the first is told.
+    pub(crate) fn output(&self) -> Option<OutputReading> {
+        self.sender.as_ref()?.output()
     }
 
     /// Let a key go, where it sounds, ending the note it sounds.

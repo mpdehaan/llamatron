@@ -425,13 +425,20 @@ impl UiTour {
     /// The tab shown: each choice field opened by a click, a dropdown of its choices just below or above it, the page
     /// under it as it was, closed by ESC; and each arrow from each field landing where the fields stand. A tab of a
     /// row of tabs already checked is not checked again.
-    fn check_tab(&mut self, row: &str, tab: &str) {
+    pub(crate) fn check_tab(&mut self, row: &str, tab: &str) {
         if !self.tabs.insert([row, tab].join(KEY_JOIN)) {
             return;
         }
         let mut problems: Vec<String> = self.ask(&UiDoorStep::Dropdowns);
         problems.extend(self.ask::<Vec<String>>(&UiDoorStep::Arrows));
         for problem in problems {
+            self.fault(problem);
+        }
+    }
+
+    /// Every gauge and switch of the page shown used by the pointer and the keys, each change taken back.
+    pub(crate) fn use_settings(&mut self) {
+        for problem in self.ask::<Vec<String>>(&UiDoorStep::UseSettings) {
             self.fault(problem);
         }
     }

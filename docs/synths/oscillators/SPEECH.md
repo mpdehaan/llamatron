@@ -9,6 +9,8 @@ pattern's notes set its pitch.
 > Speech sounds better with no filter in its chain. Set Type on the Filter
 > tile to (none).
 
+![Speech on the Oscillators tile](../../screenshots/osc_speech.png)
+
 ## Words
 
 Type the lines into Words, on the Details tab of the
@@ -119,7 +121,7 @@ The names are written exactly as below, the vowels in capitals.
 
 ## Settings
 
-The Oscillators tile shows Speech's settings in boxes: VOICE, WORDS and the
+The Oscillators tile has Speech's settings in groups: VOICE, WORDS and the
 chosen Mode's own, COMPUTER or TOY. Pitch glide, under Type, sets how long the
 voice takes to slide to each note's pitch, from 0 to 2000 ms. At 0 ms, the
 default, it jumps. Speech says one line at a time, so it has no Voices setting.
@@ -134,6 +136,7 @@ default, it jumps. Speech says one line at a time, so it has no Voices setting.
 | Consonants | How long and loud the hissing and popping consonants are against the vowels. Lower values shorten and soften them, and at 0% their noise is silent. Higher values make words clearer in a dense mix. The default is 60%. |
 | Note trigger | On, each note says the next word of the Words, as [Note Trigger](#note-trigger) describes. Off, each time the pattern plays says the next line. The default is off. |
 | Buzz | Toy only. How loud the voice's buzz is in the voiced sounds. The default is 50%. |
+| Voice | Computer only. Plain is the voice as its sounds are written, with the spoken rise and fall of Pitch and stressed syllables longer and louder. Robot 1 moves the voice's resonances, says every syllable alike in length and loudness, and stays on one pitch. The default is Plain. |
 | Source | Computer only. What buzzes in the throat: Glottal, a vocal fold's pulse, Saw or Pulse. Saw and Pulse sound more synthetic and brighter, Glottal softer and darker. The default is Saw. |
 | Formants | Computer only. How many of the voice's resonances sound, from 3 to 5. Fewer is duller, more is brighter and clearer. The default is 4. |
 | Width | Computer only. How the folds open. Low values are pressed and bright, high values breathy and dark. With Pulse it sets the pulse's width, and with Saw it does nothing. The default is 40%. |

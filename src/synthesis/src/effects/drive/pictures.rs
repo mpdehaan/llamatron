@@ -1,13 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drive's picture: what its curve makes of each level, its loudness matched, from the function that the sound calls.
+//! Drive's picture: what its curve makes of each level, its loudness matched, from the function that the sound calls;
+//! drawn as high as full scale, or twice that where the curve goes past it.
 
 use super::{compiled_drive, text, AMOUNT, CURVE};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureCurve, PictureEntry, PicturePlan, PointsSource,
-    CURVE_POINTS, LEVEL_IN, LEVEL_OUT_PAST_FULL,
+    CURVE_POINTS, LEVEL_IN, LEVEL_OUT, LEVEL_OUT_PAST_FULL,
 };
 
 pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
@@ -18,7 +19,9 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
         let drive = compiled_drive(inputs.part, inputs.rate);
         let level = |level: f64| drive.level_out(level);
         let curve = PictureCurve::along(MSG_ONLY_CURVE, &LEVEL_IN, CURVE_POINTS, level);
-        Picture::new(LEVEL_IN, LEVEL_OUT_PAST_FULL, vec![curve])
+        let is_past_full = curve.points.iter().any(|(_, out)| out.abs() > LEVEL_OUT.high);
+        let up = if is_past_full { LEVEL_OUT_PAST_FULL } else { LEVEL_OUT };
+        Picture::new(LEVEL_IN, up, vec![curve])
     }),
 }]);
 

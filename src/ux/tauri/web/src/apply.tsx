@@ -33,6 +33,7 @@ import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 import { DECLARED_TYPE_SIZE, typeSizeStyle } from './shell/typeSize';
 import { withUnchangedParts } from './unchangedParts';
+import { drawCanvases } from './widgets/partCanvases';
 import { scrollFront } from './widgets/scrolling';
 
 type Regions = Pick<
@@ -144,7 +145,9 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   shownDrag = withUnchangedParts(shownDrag, description.drag ?? null);
-  document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
+  const glassColor = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
+  const isOtherGlass = document.documentElement.dataset.glass !== glassColor;
+  document.documentElement.dataset.glass = glassColor;
   const { system_items_taken: systemItems, chord_keys: chordKeys } = description;
   takeInputs({ systemItems, chordKeys, subwindow: shown.subwindow });
   const hasNewParts = Object.keys(description.part_pictures).length > 0;
@@ -152,6 +155,9 @@ export function apply(description: UiWindowDescription): void {
     forgetLights();
   }
   draw();
+  if (isOtherGlass) {
+    drawCanvases();
+  }
   if (description.scroll) {
     scrollFront(description.scroll);
   }

@@ -22,6 +22,7 @@ use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, VOLUME};
 use llamatron_synthesis::synth::amp;
 use llamatron_synthesis::synth::matrix::MATRIX_SLOTS;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::oscillators::drum_voice::shown_model_of;
 use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, LEVEL};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
@@ -46,7 +47,7 @@ use crate::objects::instrument::{Instrument, GM_SOUND, SOUND_ENGINE};
 use crate::objects::setlist::shown::named_in;
 use crate::pages::matrix_table::{connected_routes, matrix_table};
 use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab, TabTile, TilePlace};
-use crate::pages::part_tiles;
+use crate::pages::part_tiles::{self, OscillatorRoom};
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
@@ -109,9 +110,12 @@ impl SoundTabs<'_> {
     /// The tabs of a built-in synth, a tile for each part: its oscillators and its envelopes, or a kit's drums; its filter,
     /// its amp, its modulators, its Mod Matrix, its effects, and where it goes.
     fn synth_tabs(&self, rows: &SharedRows) -> Vec<PageTab> {
-        let mut tabs =
-            if plays_a_kit(&self.sound) { self.drum_tabs() } else { vec![self.oscillators_tab()] };
-        tabs.extend([self.filter_tab(), self.amp_tab()]);
+        let room = self.oscillator_room();
+        let mut tabs = match plays_a_kit(&self.sound) {
+            true => self.drum_tabs(),
+            false => vec![self.oscillators_tab(room)],
+        };
+        tabs.extend([self.filter_tab(room), self.amp_tab()]);
         if self.sound.synth().has_envelopes() {
             for (place, part) in ENVELOPE_PARTS.into_iter().enumerate() {
                 tabs.push(self.envelope_tab(place, part));
@@ -135,9 +139,17 @@ impl SoundTabs<'_> {
         tabs
     }
 
+    /// How the oscillators, or a kit's drums, and the filter share their row of tiles.
+    fn oscillator_room(&self) -> OscillatorRoom {
+        match plays_a_kit(&self.sound) {
+            true => OscillatorRoom::Wide,
+            false => OscillatorRoom::of(&self.sound.synth().part_type(OSCILLATORS)),
+        }
+    }
+
     /// The Oscillators tab: their type, which changes the oscillators alone where the Type above the tabs loads a whole
     /// sound, then Voices and Glide, or Pitch glide, and the oscillators' settings.
-    fn oscillators_tab(&self) -> PageTab {
+    fn oscillators_tab(&self, room: OscillatorRoom) -> PageTab {
         let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE.id().again(), GLIDE_SHAPE.id()];
         let title = named_in(MSG_PART_HEADINGS, OSCILLATORS);
         let place = VoicePlace::Part(OSCILLATORS);
@@ -148,7 +160,7 @@ impl SoundTabs<'_> {
         let tile = TabTile {
             detail,
             part: Some(place.key()),
-            ..TabTile::new(part_tiles::OSCILLATORS, &title)
+            ..TabTile::new(part_tiles::oscillators(room), &title)
         };
         PageTab { tile: Some(tile), columns, ..PageTab::new(part_tabs::OSCILLATORS) }
     }
@@ -168,6 +180,7 @@ impl SoundTabs<'_> {
             detail: self.shown_value(&self.type_rows(OSCILLATORS)),
             tabs_across: part_tiles::DRUMS_ACROSS,
             label: Some(name.clone()),
+            label_detail: Some(shown_model_of(&object).to_string()),
             part: Some(voice.key()),
             level_percent: u32::try_from(object.get(&LEVEL)).unwrap_or_default(),
             ..TabTile::new(part_tiles::DRUMS, &title)
@@ -193,8 +206,8 @@ impl SoundTabs<'_> {
     }
 
     /// The Filter tab: its type, its settings, and whether the notes share one filter.
-    fn filter_tab(&self) -> PageTab {
-        let tab = self.part_tab(part_tabs::FILTER, part_tiles::FILTER, SoundWords::FILTER);
+    fn filter_tab(&self, room: OscillatorRoom) -> PageTab {
+        let tab = self.part_tab(part_tabs::FILTER, part_tiles::filter(room), SoundWords::FILTER);
         with_last_rows(tab, self.sound_rows(&[FILTER_SHARING.id()]))
     }
 
@@ -211,6 +224,7 @@ impl SoundTabs<'_> {
         let tile = TabTile {
             detail: self.shown_value(&head),
             part: Some(voice.key()),
+            is_empty: self.sound.synth().part_type(part) == spec::NONE,
             short_title: named_in(MSG_PART_NAMES, part).to_uppercase(),
             ..TabTile::new(place, &title)
         };
@@ -218,23 +232,29 @@ impl SoundTabs<'_> {
         PageTab { title: Some(title), tile: Some(tile), columns, ..PageTab::new(name) }
     }
 
-    /// The tab of a modulator, by its place among the sound's, on the tile that they share, pale where no route of the
-    /// Mod Matrix reads it.
+    /// The tab of a modulator, by its place among the sound's, on the tile that they share, which counts those that a
+    /// route of the Mod Matrix reads, pale where none reads it.
     fn modulator_tab(&self, place: usize) -> PageTab {
         let number = place + 1;
         let name = part_tabs::MODULATORS.at(place);
         let rows = SoundItemRef::<ModulatorSlot>::new(self.owner.clone(), number, &self.sound);
         let item = BlockItem { list: LFOS, number, rows: rows.shared(), is_chosen: true };
-        let is_read =
-            connected_routes(&self.sound).iter().any(|route| route.reads_modulator(number));
+        let routes = connected_routes(&self.sound);
+        let is_read = |number: usize| routes.iter().any(|route| route.reads_modulator(number));
+        let used = (1..=LFO_COUNT).filter(|number| is_read(*number)).count();
+        let fills = [(fill::COUNT, used.into()), (fill::TOTAL, LFO_COUNT.into())];
+        let declared = ModulatorSlot::block();
         let tile = TabTile {
-            tabs_across: LFO_COUNT,
+            detail: named(synths::MSG_MODULATORS_USED, &fills),
+            is_count: true,
+            panel_detail: Some(self.shown_value(&PageRow::settings(&item.rows, declared.head()))),
+            tabs_across: part_tiles::MODULATORS_ACROSS,
             label: Some(number.to_string()),
             part: Some(VoicePlace::Item { list: LFOS, number }.key()),
-            is_unused: !is_read,
+            is_unused: !is_read(number),
             ..TabTile::new(part_tiles::MODULATORS, synths::MSG_LFOS_TAB)
         };
-        let columns = self.item_block(&ModulatorSlot::block(), item).into_columns();
+        let columns = self.item_block(&declared, item).into_columns();
         PageTab { tile: Some(tile), columns, ..PageTab::new(name) }
     }
 
@@ -247,6 +267,7 @@ impl SoundTabs<'_> {
         ];
         let tile = TabTile {
             detail: named(synths::MSG_ROUTES_USED, &fills),
+            is_count: true,
             part: Some(part_tiles::MATRIX_PART.to_string()),
             ..TabTile::new(part_tiles::MATRIX, synths::MSG_MATRIX_TAB)
         };
@@ -267,6 +288,7 @@ impl SoundTabs<'_> {
         let tile = TabTile {
             detail: self.shown_value(&PageRow::settings(&item.rows, declared.head())),
             part: Some(VoicePlace::Item { list: EFFECTS, number: item.number }.key()),
+            is_empty: !item.is_chosen,
             ..TabTile::new(part_tiles::effect(place), &title)
         };
         let columns = self.item_block(&declared, item).into_columns();

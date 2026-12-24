@@ -25,8 +25,7 @@ pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::Knob;
 use crate::effects::{text as shared, CompiledEffect, EffectEntry};
-use crate::pictures::responses::{self, EQUALIZED};
-use crate::pictures::{MovedBy, PicturePlan};
+use crate::pictures::{responses, MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
@@ -78,7 +77,7 @@ const HIGH_BAND: ShelfBand =
 pub(crate) const PICTURES: PicturePlan =
     PicturePlan::Pictures(&[responses::entry(MovedBy::Every, |inputs| {
         let eq = ShelfEq::compiled(&ShelfEqEffect::from_data(inputs.part), inputs.rate);
-        responses::picture(EQUALIZED, |hertz| eq.response(hertz))
+        responses::equalizer_picture(|hertz| eq.response(hertz))
     })]);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {

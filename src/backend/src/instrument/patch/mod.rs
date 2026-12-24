@@ -16,13 +16,13 @@
 
 pub(crate) mod compile;
 pub(crate) mod drum;
-pub(crate) mod glide;
 pub(crate) mod kit;
 pub(crate) mod modular;
 mod note_modulators;
 pub(crate) mod pressed_keys;
 pub(crate) mod right;
 pub(crate) mod shared_filter;
+mod sounding;
 pub mod voice;
 pub(crate) mod voice_list;
 
@@ -35,6 +35,7 @@ use llamatron_synthesis::dsp::{
 };
 use llamatron_synthesis::effects::chain::EffectChain;
 use llamatron_synthesis::effects::knobs::UNMOVED;
+use llamatron_synthesis::pictures::movement::NoteOnPictures;
 use llamatron_synthesis::synth::amp::{AmpLevel, AmpState};
 use llamatron_synthesis::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
@@ -48,17 +49,18 @@ use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
     self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
 };
+use llamatron_synthesis::synth::sound::glide::Glide;
 use llamatron_synthesis::synth::struck::{NoteSources, StruckShare, StruckValue};
 
 use crate::engine::metering::OutputTap;
 use crate::engine::safety::is_runaway;
-use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, StereoGains};
 use crate::instrument::patch::modular::{PartsVoice, SharedFilterMove};
 use crate::instrument::patch::note_modulators::{NewestNote, NoteModulators, NoteSample};
 use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::shared_filter::ChunkSamples;
+use crate::instrument::patch::sounding::{sounding_note, LastRead};
 use crate::instrument::patch::voice::Voice;
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::{MixerSend, Mixers, SideLevels};
@@ -116,6 +118,10 @@ pub struct Patch {
     set_aside: Vec<f32>,
     pub(crate) right: Option<Box<RightChannel>>,
     pub(crate) used: bool,
+    /// Whether it tells its newest note, for the pictures of its parts, and that note as the last chunk ended, none
+    /// where it no longer sounds.
+    tells_note: bool,
+    sounding: Option<NoteOnPictures>,
     /// How many more samples the effects keep sounding after the last voice ended, so that a delay's echoes ring out.
     pub(crate) tail_left: usize,
     /// Each MIDI CC, gliding to its last message's value, which the Mod Matrix's CC sources read.
@@ -755,6 +761,20 @@ impl Patch {
         if is_newest && count > 0 {
             modular.newest_bend = last_bend;
         }
+        if is_newest && count > 0 && self.tells_note {
+            let read = LastRead { note: chunk_end, sources: &sources, wants_env2 };
+            self.sounding = Some(sounding_note(modular, voice, &modulators, &read));
+        }
+    }
+
+    /// Have it tell its newest note from the next chunk on, or no longer.
+    pub(crate) fn set_tells_note(&mut self, tells_note: bool) {
+        self.tells_note = tells_note;
+    }
+
+    /// Its newest note as the last chunk ended, where it tells it; none where that note no longer sounds.
+    pub(crate) fn sounding_note(&self) -> Option<NoteOnPictures> {
+        self.sounding.filter(|_| self.tells_note)
     }
 
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
@@ -945,6 +965,7 @@ impl Patch {
         let frames = chunk.frames;
         self.chunk = chunk;
         self.used = false;
+        self.sounding = None;
         self.buffer[..frames].fill(0.0);
         if let Some(channel) = self.right.as_deref_mut() {
             channel.buffer[..frames].fill(0.0);

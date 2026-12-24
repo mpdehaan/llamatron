@@ -1,28 +1,53 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The picture of a reverb's tail: when it begins after a sound, and when each frequency of it has fallen 60 dB.
+//! The pictures of a reverb's tail, from when it begins after a sound and when each frequency of it has fallen 60 dB:
+//! three bands of it over time, and all of its frequencies at each of many moments.
 
 use super::text;
-use crate::pictures::text::MSG_TIME;
+use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
-    AxisUnit, DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry,
-    PictureInputs, PointsSource, FREQUENCY, RESPONSE_POINTS,
+    DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
+    PictureKind, PictureRoom, PictureText, PointsSource, TextValue, CURVE_POINTS, FREQUENCY,
+    RESPONSE_POINTS,
 };
 
 /// The shortest time that a tail is drawn against, in seconds.
 const LEAST_DRAWN_SECONDS: f64 = 0.5;
+/// How far a tail has fallen where it ends, in decibels.
+const FALLEN: f64 = 60.0;
+/// The level of a tail as it falls.
+const TAIL_LEVEL: PictureAxis = PictureAxis::decibels(-FALLEN, 0.0);
+/// How many moments of a tail its surface shows, and the points of each.
+const SURFACE_CURVES: usize = 34;
+const SURFACE_POINTS: usize = 64;
+
+/// A band of a tail: its name, the frequency whose fall it shows, in hertz, and how high it is drawn as it begins, a
+/// higher one less, so that all three are seen.
+struct TailBand {
+    label: &'static str,
+    hertz: f64,
+    height: f64,
+}
+
+const TAIL_BANDS: [TailBand; 3] = [
+    TailBand { label: text::MSG_LOW_BAND, hertz: 100.0, height: 1.0 },
+    TailBand { label: text::MSG_MIDDLE_BAND, hertz: 1_000.0, height: 0.8 },
+    TailBand { label: text::MSG_HIGH_BAND, hertz: 6_000.0, height: 0.55 },
+];
+/// How much of the longest band's fall the bands are drawn over: past it they are too low to see.
+const BANDS_SHARE: f64 = 0.62;
 
 /// The entry of a reverb's tail.
 pub(crate) const fn tail(
     moved_by: MovedBy,
-    draw: fn(&PictureInputs<'_>) -> Picture,
+    draw: fn(&PictureInputs<'_>) -> TailTimes,
 ) -> PictureEntry {
     PictureEntry {
         heading: text::MSG_TAIL_PICTURE,
         source: PointsSource::Formula,
         moved_by,
-        draw: DrawFunction::Curves(draw),
+        draw: DrawFunction::Tail(draw),
     }
 }
 
@@ -33,19 +58,76 @@ pub(crate) struct TailBounds {
     pub(crate) top_hertz: f64,
 }
 
-/// The picture of a tail from how long each frequency takes to fall 60 dB, in seconds.
-pub(crate) fn tail_picture(bounds: TailBounds, fall_seconds: impl Fn(f64) -> f64) -> Picture {
-    let TailBounds { begins, top_hertz } = bounds;
-    let passed = FREQUENCY.places(RESPONSE_POINTS).take_while(|hertz| *hertz <= top_hertz);
-    let ends: Vec<(f64, f64)> = passed.map(|hertz| (hertz, begins + fall_seconds(hertz))).collect();
-    let longest = ends.iter().map(|(_, end)| *end).fold(LEAST_DRAWN_SECONDS, f64::max);
-    let starts = ends.iter().map(|(hertz, _)| (*hertz, begins)).collect();
-    let up = PictureAxis::even(MSG_TIME, AxisUnit::Seconds, 0.0, longest);
-    let curves = vec![
-        PictureCurve::line(text::MSG_TAIL_BEGINS, starts),
-        PictureCurve::line(text::MSG_TAIL_ENDS, ends),
-    ];
-    Picture::new(FREQUENCY, up, curves)
+/// When a tail begins, in seconds after its sound, and when each frequency that the reverb passes, in hertz, has fallen
+/// 60 dB.
+pub(crate) struct TailTimes {
+    begins: f64,
+    ends: Vec<(f64, f64)>,
+}
+
+impl TailTimes {
+    /// The times of a tail from how long each frequency takes to fall 60 dB, in seconds.
+    pub(crate) fn new(bounds: TailBounds, fall_seconds: impl Fn(f64) -> f64) -> TailTimes {
+        let TailBounds { begins, top_hertz } = bounds;
+        let passed = FREQUENCY.places(RESPONSE_POINTS).take_while(|hertz| *hertz <= top_hertz);
+        TailTimes {
+            begins,
+            ends: passed.map(|hertz| (hertz, begins + fall_seconds(hertz))).collect(),
+        }
+    }
+
+    /// When the first frequency at or above one has fallen 60 dB; None above all that the reverb passes.
+    fn end_at(&self, hertz: f64) -> Option<f64> {
+        let place = self.ends.partition_point(|(at, _)| *at < hertz);
+        self.ends.get(place).map(|(_, end)| *end)
+    }
+
+    /// The level of a frequency at a time, in decibels under its loudest; as low as it is drawn where the reverb does
+    /// not pass it, and at its loudest until the tail begins.
+    fn level_at(&self, hertz: f64, seconds: f64) -> f64 {
+        let Some(end) = self.end_at(hertz) else { return -FALLEN };
+        let fall = (end - self.begins).max(f64::MIN_POSITIVE);
+        let since = (seconds - self.begins).max(0.0);
+        (-FALLEN * since / fall).max(-FALLEN)
+    }
+
+    fn longest(&self) -> f64 {
+        self.ends.iter().map(|(_, end)| *end).fold(LEAST_DRAWN_SECONDS, f64::max)
+    }
+
+    /// Three bands of the tail over time, each as loud as it is, the lowest behind the others.
+    pub(crate) fn bands(&self) -> Picture {
+        let shown = TAIL_BANDS.iter().filter_map(|band| Some((band, self.end_at(band.hertz)?)));
+        let shown: Vec<(&TailBand, f64)> = shown.collect();
+        let longest = shown.iter().map(|(_, end)| *end).fold(LEAST_DRAWN_SECONDS, f64::max);
+        let across = PictureAxis::time(longest * BANDS_SHARE);
+        let band_curve = |(band, _): &(&TailBand, f64)| {
+            let level = |seconds: f64| match seconds < self.begins {
+                true => 0.0,
+                false => band.height * crate::dsp::decibel_gain(self.level_at(band.hertz, seconds)),
+            };
+            PictureCurve::along(band.label, &across, CURVE_POINTS, level)
+        };
+        let curves = shown.iter().map(band_curve).collect();
+        Picture::new(across, PictureAxis::level(0.0, 1.0), curves)
+            .drawn_as(PictureKind::Bands)
+            .shown_on(PictureRoom::Tile)
+    }
+
+    /// The level of every frequency of the tail at each of many moments, the first at the back.
+    pub(crate) fn surface(&self) -> Picture {
+        let longest = self.longest();
+        let moments = PictureAxis::time(longest).places(SURFACE_CURVES);
+        let curves = moments.map(|seconds| {
+            let level = |hertz: f64| self.level_at(hertz, seconds);
+            PictureCurve::along(MSG_ONLY_CURVE, &FREQUENCY, SURFACE_POINTS, level)
+        });
+        let value = TextValue::Seconds(longest);
+        Picture::new(FREQUENCY, TAIL_LEVEL, curves.collect())
+            .drawn_as(PictureKind::Surface)
+            .shown_on(PictureRoom::Panel)
+            .with_caption(PictureText { text: text::MSG_TAIL_SECONDS, value })
+    }
 }
 
 #[cfg(test)]
@@ -65,11 +147,11 @@ mod tests {
     /// The frequencies that the tails are read at, low, middling and high.
     const TAIL_HERTZ: [f64; 3] = [250.0, 1_000.0, 4_000.0];
 
-    /// An effect at some settings, with its picture there.
+    /// An effect at some settings, with the entry of its pictures there.
     struct DrawnEffect {
         entry: &'static EffectEntry,
         data: Data,
-        picture: Picture,
+        drawn: PictureEntry,
     }
 
     impl DrawnEffect {
@@ -88,16 +170,25 @@ mod tests {
                 let moved = moving.flat_map(|tried| {
                     tried.values.iter().filter_map(|value| component.stored(start, tried, value))
                 });
-                let data: Vec<Data> = moved.chain([start.clone()]).collect();
-                let picture =
-                    |data: &Data| drawn.pictures(&PictureInputs::testing(data)).remove(0).picture;
-                let with_picture =
-                    |data: Data| DrawnEffect { entry, picture: picture(&data), data };
-                Some(data.into_iter().map(with_picture).collect::<Vec<_>>())
+                let data = moved.chain([start.clone()]);
+                Some(
+                    data.map(|data| DrawnEffect { entry, data, drawn: *drawn }).collect::<Vec<_>>(),
+                )
             };
             let mut components = TriedComponent::every();
             components.retain(|component| component.slot == spec::EFFECTS);
             components.into_iter().filter_map(of_component).flatten().collect()
+        }
+
+        /// Its first picture.
+        fn picture(&self) -> Picture {
+            self.drawn.pictures(&PictureInputs::testing(&self.data)).remove(0).picture
+        }
+
+        /// The times of a reverb's tail, which its pictures are drawn from.
+        fn tail(&self) -> TailTimes {
+            let DrawFunction::Tail(tail) = self.drawn.draw else { panic!("a tail") };
+            tail(&PictureInputs::testing(&self.data))
         }
 
         /// The effect itself, playing a sample at a time.
@@ -129,9 +220,10 @@ mod tests {
             let gain = decibel_gain(effect.entry.gain_decibels);
             let mut playing = effect.playing();
             let click = ClickResponse::measured(heard, RATE, |sample| playing(sample) / gain);
-            for (hertz, drawn) in effect.picture.curves[0].points.iter().step_by(between) {
+            let picture = effect.picture();
+            for (hertz, drawn) in picture.curves[0].points.iter().step_by(between) {
                 let level = decibels_of(click.at(*hertz));
-                let played = level.clamp(effect.picture.up.low, effect.picture.up.high);
+                let played = level.clamp(picture.up.low, picture.up.high);
                 if (drawn - played).abs() > nearest && level > quietest {
                     apart.push(format!(
                         "{}: {hertz:.0} Hz drawn {drawn:.2}, played {played:.2}",
@@ -153,12 +245,11 @@ mod tests {
         let (lower, higher) = (0.8, 1.25);
         let mut apart = Vec::new();
         for effect in DrawnEffect::every(text::MSG_TAIL_PICTURE) {
-            let [begins, ends] = &effect.picture.curves[..] else { panic!("two curves") };
+            let TailTimes { begins: begun, ends } = effect.tail();
             let falls = |hertz: f64| {
-                let place = ends.points.iter().position(|(at, _)| *at >= hertz)?;
-                let begun = begins.points[place].1;
-                let fall = ends.points[place].1 - begun;
-                (shortest..longest).contains(&fall).then_some((ends.points[place].0, begun, fall))
+                let (at, end) = ends.iter().find(|(at, _)| *at >= hertz)?;
+                let fall = end - begun;
+                (shortest..longest).contains(&fall).then_some((*at, begun, fall))
             };
             let asked: Vec<(f64, f64, f64)> = TAIL_HERTZ.into_iter().filter_map(falls).collect();
             let until =
@@ -183,7 +274,7 @@ mod tests {
                     (lower..higher).contains(&(place / hertz))
                         && (heard / (end - begun) - 1.0).abs() < nearest
                 };
-                if !ends.points.iter().any(is_near) {
+                if !ends.iter().any(is_near) {
                     apart.push(format!(
                         "{}: {hertz:.0} Hz drawn {fall:.2} s, played {heard:.2} s",
                         effect.named()
@@ -204,12 +295,11 @@ mod tests {
         let mut apart = Vec::new();
         for mut effect in DrawnEffect::every(text::MSG_TAIL_PICTURE) {
             effect.data.set(spec::MIX, Data::whole(crate::FULL_PERCENT));
-            let [begins, ends] = &effect.picture.curves[..] else { panic!("two curves") };
+            let TailTimes { begins: begun, ends } = effect.tail();
             for asked in TAIL_HERTZ {
-                let Some(place) = ends.points.iter().position(|(at, _)| *at >= asked) else {
+                let Some(&(hertz, ended)) = ends.iter().find(|(at, _)| *at >= asked) else {
                     continue;
                 };
-                let ((hertz, ended), (_, begun)) = (ends.points[place], begins.points[place]);
                 if ended - begun >= longest {
                     continue;
                 }

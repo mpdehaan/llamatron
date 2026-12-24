@@ -14,8 +14,6 @@ pub(crate) const TURNS_A_SECOND: &str = "turns_a_second";
 pub(super) const LINE: &str = "line";
 pub(super) const BARS: &str = "bars";
 pub(super) const MARKS: &str = "marks";
-pub(super) const PATH: &str = "path";
-pub(super) const RING: &str = "ring";
 /// Where the points of a written picture come from.
 pub(super) const FORMULA: &str = "formula";
 pub(super) const MEASURED: &str = "measured";

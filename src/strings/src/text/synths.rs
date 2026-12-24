@@ -22,6 +22,8 @@ pub const MSG_ENVELOPE_TAB: &str = "Env {number}";
 pub const MSG_DRUM_TAB: &str = "Drum {number}";
 /// How many of the Mod Matrix's routes move something, on its tile.
 pub const MSG_ROUTES_USED: &str = "{count} of {total}";
+/// How many of the modulators a route of the Mod Matrix reads, on their tile.
+pub const MSG_MODULATORS_USED: &str = "{count} of {total} used";
 pub const MSG_ENGINE_LABEL: &str = "Engine";
 pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";
 pub const MSG_PART_SETTING_LABEL: &str = "{part} {setting}";
@@ -83,8 +85,6 @@ pub const MSG_TENTHS_DB_SHOWN: &str = "{number:.1f} dB";
 /// The equalizers' frequency steps, a cut that is off, and their slopes, as their pickers show them.
 pub(crate) const MSG_STEP_OFF: &str = "Off";
 pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{number:+}%";
-/// A route's Amount where the Mod Matrix is drawn, in percent.
-pub const MSG_SIGNED_NUMBER_SHOWN: &str = "{number:+}";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
 pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
 pub const MSG_LFO_RATE_SHOWN: &str = "{percent}% ({hertz})";

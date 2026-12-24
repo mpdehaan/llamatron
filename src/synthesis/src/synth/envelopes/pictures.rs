@@ -4,8 +4,11 @@
 //! The picture of every envelope: its level over one note, whose key is down until the level has settled and then up
 //! until the envelope is silent, each point from the function that the voice calls for each sample.
 
+use llamatron_core::data::Data;
+
 use super::{compiled, text, CompiledEnvelope, EnvelopeMemory, NoteTime, StruckNote, SILENT};
 use crate::dsp::smoother::SETTLED;
+use crate::pictures::movement::{Follows, NoteLevels};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
@@ -79,7 +82,20 @@ fn level_picture(envelope: &CompiledEnvelope, notes: &[(&'static str, StruckNote
         .collect();
     let points = curves.iter().flat_map(|curve| &curve.points);
     let highest = points.map(|(_, level)| *level).fold(1.0, f64::max);
+    let own = NoteLevels { key_up: drawn.released, levels: curves[0].points.clone() };
     Picture::new(PictureAxis::time(drawn.silent), PictureAxis::level(0.0, highest), curves)
+        .following(Follows::Level(own))
+}
+
+/// The levels of an envelope at a number of moments evenly over the note that it is drawn by.
+pub(crate) fn drawn_levels(envelope: &Data, count: usize) -> NoteLevels {
+    let envelope = compiled(envelope);
+    let drawn = DrawnNote::of(&envelope, StruckNote::FULL);
+    let times: Vec<f64> = PictureAxis::time(drawn.silent).places(count).collect();
+    NoteLevels {
+        key_up: drawn.released,
+        levels: levels(&envelope, StruckNote::FULL, drawn, &times),
+    }
 }
 
 /// An envelope's level at each of some times into a note.

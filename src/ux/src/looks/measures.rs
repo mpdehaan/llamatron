@@ -33,3 +33,5 @@ pub const TOGGLE_CELLS: u32 = 2;
 /// The segments a gauge is drawn in, and the cells they take together.
 pub const GAUGE_SEGMENTS: u32 = 20;
 pub const GAUGE_CELLS: u32 = 15;
+/// The cells that a gauge takes in the panel under a page's tiles, beside the pictures of what it moves.
+pub const PANEL_GAUGE_CELLS: u32 = 9;

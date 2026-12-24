@@ -7,7 +7,7 @@
 //! `Playback` holds the song's transport, the pattern preview and the keys held, reading the open set and never
 //! changing it.
 
-use llamatron_backend::engine::metering::SpectrumReading;
+use llamatron_backend::engine::metering::OutputReading;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
@@ -467,18 +467,18 @@ impl Playback {
         muted_message.or(song_message).or(preview_message)
     }
 
-    /// Show the spectrum of an instrument's output, by its key, from now on, or of none: measured only while it is
+    /// Show an instrument's output, by its key, from now on, or of none: measured only while it is
     /// asked for, wherever the instrument plays.
     pub fn show_output_of(&mut self, instrument: Option<&str>) {
         self.meter.show(instrument);
     }
 
     /// The spectrum of the output shown, the loudest of what the song, the preview and the keys play through the
-    /// instrument; or, where it has not sounded since it was shown, what it last played. None where it has played
-    /// nothing.
-    pub fn output_spectrum(&mut self) -> Option<SpectrumReading> {
-        let spectra = [self.transport.spectrum(), self.preview.spectrum(), self.keys.spectrum()];
-        self.meter.read(spectra)
+    /// instrument, with the newest note of all; or, where it has not sounded since it was shown, the spectrum of what it
+    /// last played. None where it has played nothing.
+    pub fn output_reading(&mut self) -> Option<OutputReading> {
+        let outputs = [self.transport.output(), self.preview.output(), self.keys.output()];
+        self.meter.read(outputs)
     }
 
     /// Have the output shown measured wherever its instrument plays now.

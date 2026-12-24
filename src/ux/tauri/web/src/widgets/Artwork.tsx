@@ -77,14 +77,17 @@ function* shownBoxes(area: HTMLElement): Generator<DOMRect, void> {
   }
 }
 
-/** Whether the artwork has room on its page: whether it covers none of what the page shows, the first thing it would cover
- * being the answer. */
+/** Whether the artwork has room on its page: whether it is inside its area and covers none of what the page shows, the
+ * first thing it would cover being the answer. */
 function hasRoom(artwork: HTMLElement): boolean {
   const area = artwork.parentElement;
   if (!area) {
     return false;
   }
   const own = artwork.getBoundingClientRect();
+  if (own.top < area.getBoundingClientRect().top) {
+    return false;
+  }
   for (const box of shownBoxes(area)) {
     if (isOverlapping(box, own)) {
       return false;

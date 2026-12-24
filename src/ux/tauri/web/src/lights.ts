@@ -7,14 +7,14 @@
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
 // pattern's to the dot across its drawing; on Arrange, by the share of a scene or a clip its light's reading says has
 // played, the line across a scene's header, the line across a clip once a pass, and a clip's box a pass, written once
-// a pass; the time in each scene's header, once a second while the scene plays; and the bars of each drawing of an
-// instrument's output. Where the
+// a pass; the time in each scene's header, once a second while the scene plays; and what sounds now on the pictures of an
+// instrument's parts. Where the
 // report says that what the page shows changed, as where its drawing scrolled to follow the play head or a picture
 // arrived, it asks for the description again first.
 import { describeAgain, lights } from './bridge';
 import { CLOCK, SCENE_TIME } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
-import { moveOutputBars, OUTPUT_BARS } from './widgets/OutputPicture';
+import { moveCanvases } from './widgets/partCanvases';
 import {
   OVERVIEW_PLAY_HEAD,
   PASSED_TOKEN,
@@ -45,13 +45,11 @@ interface UiPlayedPart {
   filled: number | null;
 }
 /** Each light's elements on the page and the parts of its box that show how much has played, the time in each scene's
- * header by the scene's light, the drawings' play heads, the drawings of an instrument's output and the clock; and the
- * state each light was last given. */
+ * header by the scene's light, the drawings' play heads and the clock; and the state each light was last given. */
 let elements = new Map<number, HTMLElement[]>();
 let playedParts = new Map<number, UiPlayedPart[]>();
 let drawingPlayHeads: HTMLElement[] = [];
 let overviewPlayHeads: HTMLElement[] = [];
-let outputDrawings: Element[] = [];
 let sceneTimes = new Map<number, Element>();
 let clock: Element | null = null;
 let lastStates = new Map<number, UiLightState>();
@@ -93,7 +91,6 @@ function findLights(): void {
   sceneTimes = new Map(
     times.map((time) => [Number(time.closest(`[${LIGHT_ATTRIBUTE}]`)?.getAttribute(LIGHT_ATTRIBUTE)), time]),
   );
-  outputDrawings = [...document.querySelectorAll(`.${OUTPUT_BARS}`)];
   clock = document.querySelector(`.${CLOCK}`);
   lastStates = new Map();
 }
@@ -145,9 +142,6 @@ function show(report: UiLightReport): void {
   }
   for (const line of overviewPlayHeads) {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.overview_play_head);
-  }
-  for (const drawing of outputDrawings) {
-    moveOutputBars(drawing, report.output);
   }
   showTime(clock, report.clock_text);
   for (const time of report.scene_times) {

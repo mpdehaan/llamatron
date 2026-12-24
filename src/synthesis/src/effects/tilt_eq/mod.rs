@@ -22,8 +22,7 @@ pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::Knob;
 use crate::effects::{CompiledEffect, EffectEntry};
-use crate::pictures::responses::{self, EQUALIZED};
-use crate::pictures::{MovedBy, PicturePlan};
+use crate::pictures::{responses, MovedBy, PicturePlan};
 use crate::{declared, MatrixOffers};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.
@@ -44,7 +43,7 @@ pub(crate) static PIVOT: Setting<ListedNumberKind> =
 pub(crate) const PICTURES: PicturePlan =
     PicturePlan::Pictures(&[responses::entry(MovedBy::Every, |inputs| {
         let eq = TiltEq::compiled(&TiltEqEffect::from_data(inputs.part), inputs.rate);
-        responses::picture(EQUALIZED, |hertz| eq.response(hertz))
+        responses::equalizer_picture(|hertz| eq.response(hertz))
     })]);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {

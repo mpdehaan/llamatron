@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
-//! with a stop showing its settings; and pictures of the songs dropped down, Help's keys list and the Export dialog,
+//! with a stop showing its settings, each used there by the pointer and the keys; and pictures of the songs dropped down, Help's keys list and the Export dialog,
 //! and a stop on Arrange while the song plays. The parts are every kind's registry walked (the oscillator types,
 //! envelopes, filters, amps, effects, modulators and drum machines), each chosen in the first picker that offers it on
 //! a track of a kind: the tests' melodic track, and a track of each kind the drums' `+` offers, added.
@@ -26,9 +26,8 @@ use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, RIGHT, UNDO};
 use crate::dialog_tabs::hold_the_cursors_row_whole;
-use crate::lists::UiCursorWords;
 use crate::tour::UiTour;
-use crate::{UiDoorStep, UiMarkScroll, UiScrolledPlace};
+use crate::UiDoorStep;
 
 /// The keys that open Help on its keys list, close what is open and move right, by the web engine's names.
 const HELP_KEY: &str = "F1";
@@ -42,12 +41,9 @@ const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
 const PRESETS_PICTURE: &str = "Drum voice presets dropdown";
 const PLAYING_STOP: &str = "Arrange playing";
-/// The part whose first box is taller than the room under the tiles at the window's least size; a field near the top of
-/// that box and its last; more presses of Down than its tab has fields; and the end of its stop's name at that size.
-const TALL_PART: &str = "Drone";
-const NEAR_ITS_TOP: &str = "Shape 1";
-const ITS_FOOT: &str = "Rasp";
-const MOST_DOWNS: usize = 30;
+/// The part with more groups of settings than its panel shows at the window's least size, and the end of its stop's name
+/// at that size.
+const MANY_GROUPS: &str = "Drone";
 const LEAST_SIZE_STOP: &str = "least size";
 
 /// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it,
@@ -294,11 +290,13 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         let name = format!("{} {} {}", stop.track.kind, stop.field, stop.choice);
         let shown = tour.stop_named(&name).shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
+        tour.check_tab(&name, &stop.tab);
+        tour.use_settings();
         if stop.is_last {
             a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, stop, &name);
         }
-        if stop.choice == TALL_PART {
-            a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(tour, &name);
+        if stop.choice == MANY_GROUPS {
+            every_group_of_a_part_is_reached_in_the_least_window(tour, (&name, &stop.tab));
         }
         if !stop.is_current {
             tour.press(&[UNDO]);
@@ -319,27 +317,17 @@ fn a_picker_opened_on_its_last_choice_shows_its_row_whole(
     tour.press(&[ESCAPE]);
 }
 
-/// At the window's least size, a tab taller than its glass shows the tab box's scroll mark, whose block dragged scrolls
-/// it; Down to the tab's foot keeps the cursor in view, pictured there.
-fn a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(
+/// At the window's least size, where a part has more groups of settings than its panel shows, a click on a group's name
+/// shows its settings, and the arrows and the pickers reach each of them; pictured there.
+fn every_group_of_a_part_is_reached_in_the_least_window(
     tour: &mut UiTour,
-    name: &str,
+    (name, tab): (&str, &str),
 ) {
     tour.at_least_size(|tour| {
-        tour.click(NEAR_ITS_TOP);
-        let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
-        let scrolled: UiMarkScroll = tour.ask(&down);
-        let is_shown = scrolled.overflows && scrolled.is_right();
-        tour.expect(is_shown, format!("{name}'s tab box's scroll mark: {scrolled:?}"));
-        for _ in 0..MOST_DOWNS {
-            tour.press(&[DOWN]);
-            let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
-            tour.expect(cursor.is_in_view, format!("{name}'s cursor out of view: {cursor:?}"));
-            if cursor.text.as_deref().is_some_and(|text| text.contains(ITS_FOOT)) {
-                return tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
-            }
-        }
-        tour.fault(format!("Down from {NEAR_ITS_TOP} never reaches {ITS_FOOT}"));
+        let name = format!("{name} {LEAST_SIZE_STOP}");
+        tour.check_tab(&name, tab);
+        tour.use_settings();
+        tour.picture_named(&name);
     });
 }
 

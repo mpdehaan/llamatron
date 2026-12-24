@@ -41,9 +41,9 @@ use crate::description::details::{
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{
     GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, PAIR_SECOND_CELLS,
-    PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
+    PANEL_GAUGE_CELLS, PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
-use crate::looks::part_tiles::stacked_boxes;
+use crate::looks::part_panel::{panel_columns, panel_of};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
@@ -100,10 +100,15 @@ pub fn describe_sourced_page(
     align_first_boxes(&mut groups, columns.first_mut());
     let first_of_columns = groups.len();
     groups.extend(columns);
-    let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
+    let widest_of = if shown.tile.is_some() { widest_in_panel } else { widest_value };
+    let table =
+        shown.table.as_ref().map(|table| table_of(table, widest_of, document, &mut numbers));
     let cursor = tabs.labels.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
+    let shown_columns: Vec<_> = groups.iter().flat_map(|group| &group.columns).collect();
+    let panel = panel_of(shown, &shown_columns, || numbers.target());
     let mut described = UiDetailsDescription {
         above_tabs,
+        panel,
         tabs,
         tab_box: UiTabBoxMeasure {
             rows: longest.unwrap_or(0),
@@ -178,9 +183,9 @@ fn groups_above_columns(
     header.into_iter().chain(top).collect()
 }
 
-/// A group of a tab's columns: under a page's tiles, their boxes also one under another where that takes less room.
+/// A group of a tab's columns: under a page's tiles, as the panel places them.
 fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
-    let placed = if tab.tile.is_some() { stacked_boxes(columns) } else { columns };
+    let placed = if tab.tile.is_some() { panel_columns(columns) } else { columns };
     UiColumnGroupDescription::new(placed)
 }
 
@@ -760,10 +765,7 @@ fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColu
     };
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
-        UiColumnFrame::Boxed
-        | UiColumnFrame::Joined
-        | UiColumnFrame::Stacked
-        | UiColumnFrame::Items => 0,
+        UiColumnFrame::Boxed | UiColumnFrame::Joined | UiColumnFrame::Items => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
     UiColumnMeasure {
@@ -786,6 +788,15 @@ fn marks_cells(field: &UiFieldDescription) -> u32 {
     }
 }
 
+/// The cells that a field's value takes at its widest in the panel under a page's tiles, whose gauges are narrower.
+fn widest_in_panel(field: &UiFieldDescription) -> u32 {
+    let narrower = match field.control {
+        UiFieldControl::Gauge { .. } => GAUGE_CELLS - PANEL_GAUGE_CELLS,
+        _ => 0,
+    };
+    widest_value(field) - narrower
+}
+
 /// A column on a page of tiles, whose boxes leave room only for the marks that their fields show.
 pub(super) fn tiled_column_of(
     heading: Option<&str>,
@@ -794,7 +805,7 @@ pub(super) fn tiled_column_of(
 ) -> UiColumnDescription {
     let mut column = column_of(heading, fields, frame);
     if column.measure.pair.is_none() {
-        let shown = column.fields.iter().map(|field| widest_value(field) + marks_cells(field));
+        let shown = column.fields.iter().map(|field| widest_in_panel(field) + marks_cells(field));
         column.measure.value_cells = shown.max().unwrap_or(0);
     }
     column
@@ -822,7 +833,7 @@ pub(crate) fn column_of(
 const TABLE_HEADING_LINES: usize = 1;
 
 /// The lines the heading of a box takes.
-const HEADING_LINES: u32 = 1;
+pub(super) const HEADING_LINES: u32 = 1;
 
 /// A column of a tab as the window places it: its heading, its rows, the blank lines above it so that its heading is
 /// beside one lower in the column before it, the box it is in, and the fewest lines it takes.
@@ -905,14 +916,10 @@ fn moves_box(field: &UiFieldDescription) -> bool {
 /// A table's fields, row by row, each cell under its full label, each column as wide as the widest value it can show.
 fn table_of(
     table: &PageTable,
+    widest_of: fn(&UiFieldDescription) -> u32,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> UiFieldTable {
-    let heading = |column: &PageTableColumn| {
-        let widest = column.values.iter().map(|value| cells(value)).max();
-        let width = cells(column.heading).max(widest.unwrap_or(0));
-        UiListHeading::new(column.heading, width)
-    };
     let mut row = |shown: &PageTableRow| UiFieldTableRow {
         label: shown.label.clone(),
         cells: shown
@@ -921,10 +928,18 @@ fn table_of(
             .map(|cell| cell_field(cell.as_ref()?, document, numbers))
             .collect(),
         remark: shown.remark.clone(),
+        is_idle: shown.is_idle,
     };
     let rows: Vec<UiFieldTableRow> = table.rows.iter().map(&mut row).collect();
     let label_cells = rows.iter().map(|row| cells(&row.label)).max().unwrap_or(0);
-    UiFieldTable { columns: table.columns.iter().map(heading).collect(), label_cells, rows }
+    let heading = |(at, column): (usize, &PageTableColumn)| {
+        let shown = rows.iter().filter_map(|row| row.cells.get(at)?.as_ref()).map(widest_of);
+        let widest = column.values.iter().map(|value| cells(value)).chain(shown).max();
+        let width = cells(column.heading).max(widest.unwrap_or(0));
+        UiListHeading::new(column.heading, width)
+    };
+    let columns = table.columns.iter().enumerate().map(heading).collect();
+    UiFieldTable { columns, label_cells, rows }
 }
 
 /// A table's cell: its setting's field under its full label; None for a cell of no setting.

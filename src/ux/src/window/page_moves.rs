@@ -150,7 +150,8 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
     }
 }
 
-/// A details page's places Up and Down move over: the tab shown, then its list's rows or its fields.
+/// A details page's places Up and Down move over: the tab shown, then its list's rows or its fields; never the name of a
+/// group of settings, which only a click is on.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
     let chosen: Vec<Focus> = details
         .tabs
@@ -159,8 +160,12 @@ pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
         .filter(|label| label.is_chosen)
         .filter_map(|label| Some(Focus::Tab(label.name?)))
         .collect();
-    let places = details.places().into_iter().map(|(_, place)| place);
-    places.filter(|place| !matches!(place, Focus::Tab(_)) || chosen.contains(place)).collect()
+    let is_stop = |place: &Focus| match place {
+        Focus::Tab(_) => chosen.contains(place),
+        Focus::SettingsGroup(_) => false,
+        _ => true,
+    };
+    details.places().into_iter().map(|(_, place)| place).filter(is_stop).collect()
 }
 
 /// The cursor on the tab shown, where Up from a field with nothing above it goes.

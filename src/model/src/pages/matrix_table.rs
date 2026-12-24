@@ -15,6 +15,7 @@ use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, synths};
 use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
+use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::matrix::offered::{destination_names, source_names};
 use llamatron_synthesis::synth::matrix::settings::{MatrixRoute, Polarity};
 use llamatron_synthesis::synth::matrix::{
@@ -73,12 +74,14 @@ pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> 
         let route =
             SoundItemRef::<MatrixRoute>::from_context(owner.clone(), number, Arc::clone(&context));
         let label = named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
-        let remark = route_remark(&sound.synth().list_item(number));
+        let route_shown: MatrixRoute = sound.synth().list_item(number);
+        let (remark, is_idle) = (route_remark(&route_shown), !route_shown.is_connected());
         let rows = lane_rows(scope, &route);
         let row = move |(place, cells): (usize, Vec<Option<PageRow>>)| PageTableRow {
             label: if place == 0 { label.clone() } else { String::new() },
             cells,
             remark: Some(remark.clone()),
+            is_idle,
         };
         rows.into_iter().enumerate().map(row).collect::<Vec<_>>()
     };
@@ -86,37 +89,44 @@ pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> 
     PageTable { columns: matrix_columns(), rows }
 }
 
-/// A route that reads something and moves something, as the Mod Matrix is drawn: what it reads and what it moves by the
-/// names that its lane shows, its Amount in percent, and the Amount as a text.
+/// A route that reads something and moves something, as the Mod Matrix is drawn: its slot's number, from 0; what it
+/// reads, its Via where it has one, and what it moves, by the names that its lane shows; and its Amount in percent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamedRoute {
+    pub slot: usize,
     pub source: String,
+    pub via: Option<String>,
     pub destination: String,
     pub amount: i64,
-    pub amount_text: String,
 }
 
 impl NamedRoute {
-    fn new(route: &MatrixRoute) -> NamedRoute {
-        let amount = route.get(&AMOUNT);
+    fn new(slot: usize, route: &MatrixRoute) -> NamedRoute {
         NamedRoute {
-            source: source_text(route),
+            slot,
+            source: source_text(route, &SOURCE),
+            via: (route.get(&VIA) != spec::NONE).then(|| source_text(route, &VIA)),
             destination: named_in(destination_names(), route.get(&DESTINATION)),
-            amount,
-            amount_text: named(synths::MSG_SIGNED_NUMBER_SHOWN, &[(fill::NUMBER, amount.into())]),
+            amount: route.get(&AMOUNT),
         }
     }
 }
 
 /// The routes of a sound's Mod Matrix that read something and move something, as they are drawn.
 pub fn named_routes(sound: &Sound) -> Vec<NamedRoute> {
-    connected_routes(sound).iter().map(NamedRoute::new).collect()
+    let routes = every_route(sound).enumerate();
+    let connected = routes.filter(|(_, route)| route.is_connected());
+    connected.map(|(slot, route)| NamedRoute::new(slot, &route)).collect()
+}
+
+/// The routes of a sound's Mod Matrix, a slot at a time.
+fn every_route(sound: &Sound) -> impl Iterator<Item = MatrixRoute> + '_ {
+    (1..=MATRIX_SLOTS as usize).map(|number| sound.synth().list_item(number))
 }
 
 /// The routes of a sound's Mod Matrix that read something and move something.
 pub(crate) fn connected_routes(sound: &Sound) -> Vec<MatrixRoute> {
-    let routes = (1..=MATRIX_SLOTS as usize).map(|number| sound.synth().list_item(number));
-    routes.filter(MatrixRoute::is_connected).collect()
+    every_route(sound).filter(MatrixRoute::is_connected).collect()
 }
 
 /// A lane's rows: its route's setting under each column, and, where its Source or Via reads a MIDI CC, the row under it
@@ -166,7 +176,7 @@ fn every_destination_label() -> Vec<String> {
 }
 
 fn every_polarity_label() -> Vec<String> {
-    matrix::text::MSG_POLARITY_MARKS.map(str::to_string).to_vec()
+    matrix::text::MSG_POLARITIES_SHOWN.map(str::to_string).to_vec()
 }
 
 fn every_amount_label() -> Vec<String> {
@@ -187,18 +197,18 @@ fn amount_range(route: &MatrixRoute) -> String {
     )
 }
 
-/// What a route reads, by the name that its lane shows, a MIDI CC by its number.
-fn source_text(route: &MatrixRoute) -> String {
-    let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value().own(route));
+/// What a route reads as its Source or its Via, by the name that its lane shows, a MIDI CC by its number.
+fn source_text(route: &MatrixRoute, setting: &Setting<impl ValueKind<Value = String>>) -> String {
+    let control = MatrixRoute::row(setting.id().again()).map(|row| row.value().own(route));
     match control {
         Some(PlainValue::Whole(control)) => control_text(control),
-        _ => named_in(source_names(), &route.get(&SOURCE)),
+        _ => named_in(source_names(), &route.get(setting)),
     }
 }
 
 /// The line saying what a lane does: what it reads, what it moves, and over what range.
 fn route_remark(route: &MatrixRoute) -> String {
-    let source_shown = source_text(route);
+    let source_shown = source_text(route, &SOURCE);
     let destination = named_in(destination_names(), route.get(&DESTINATION));
     let range = amount_range(route);
     named(

@@ -37,13 +37,13 @@ import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '
 import { DRAG_BLOCK } from '../shell/DragBlock';
 import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
+import { PART_PANEL } from '../widgets/PartPanel';
 import { TILE_CELL } from '../widgets/PartTiles';
-import { HALF } from '../widgets/pictureSide';
+import { HALF } from '../widgets/sheet';
 import {
   ACROSS_MARK,
   COLUMN_HEADING,
   COLUMN_ROW,
-  COLUMN_STACK,
   ENDS_ANYWHERE,
   FIELD,
   OVERFLOWS,
@@ -180,9 +180,9 @@ function widthInFontOf(element: HTMLElement, text: string): number {
   return width;
 }
 
-/** The width of one character cell of the glass's pixel type. */
-function cellWidth(glass: HTMLElement): number {
-  return widthInFontOf(glass, CELL.repeat(CELLS_MEASURED)) / CELLS_MEASURED;
+/** The width of one character cell of the glass's pixel type, as large as it is in an element. */
+function cellWidth(element: HTMLElement): number {
+  return widthInFontOf(element, CELL.repeat(CELLS_MEASURED)) / CELLS_MEASURED;
 }
 
 function isOneEdge(edges: number[]): boolean {
@@ -206,6 +206,9 @@ function all(region: HTMLElement, selector: string): HTMLElement[] {
 /** The columns of a settings page's groups: a header's, over a pattern's drawing, set its words as the text UI did. */
 const SETTINGS_ROWS = '.column-row:not(.header)';
 const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
+/** The columns of the panel under a page's tiles, whose values end at the column's right edge, and every other. */
+const PANEL_COLUMNS = `.${PART_PANEL} ${SETTINGS_COLUMNS}`;
+const BOX_COLUMNS = `:not(.${PART_PANEL} *)`;
 const HEADER_COLUMNS = '.column-row.header .column';
 /** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
 const HEADER_GAP = 0;
@@ -218,28 +221,23 @@ const SECOND_CELL = '.pair > .field-cell:nth-child(2)';
 /** The parts of a column's rows that share an edge: what they are, and which edge. */
 type AlignedParts = { selector: string; name: string; edge: 'left' | 'right' };
 const LABELS: AlignedParts = { selector: `.${FIELD} > .label`, name: 'labels', edge: 'left' };
+const VALUES: AlignedParts = { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' };
+const GAUGE_NUMBERS = `.value > .${GAUGE} + *`;
 const ALIGNED_PARTS: [columns: string, parts: AlignedParts[]][] = [
   [
-    `${SETTINGS_COLUMNS}:not(.with-pairs)`,
-    [
-      LABELS,
-      { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' },
-      { selector: `.value > .${GAUGE} + *`, name: "gauges' numbers", edge: 'left' },
-    ],
+    `${SETTINGS_COLUMNS}:not(.with-pairs)${BOX_COLUMNS}`,
+    [LABELS, VALUES, { selector: GAUGE_NUMBERS, name: "gauges' numbers", edge: 'left' }],
   ],
   [
-    `${SETTINGS_COLUMNS}.with-pairs`,
-    [
-      LABELS,
-      { selector: `.${FIELD} > .value`, name: 'values', edge: 'left' },
-      { selector: SECOND_CELL, name: 'second values', edge: 'left' },
-    ],
+    `${PANEL_COLUMNS}:not(.with-pairs)`,
+    [LABELS, VALUES, { selector: GAUGE_NUMBERS, name: "gauges' numbers", edge: 'right' }],
   ],
+  [`${SETTINGS_COLUMNS}.with-pairs`, [LABELS, VALUES, { selector: SECOND_CELL, name: 'second values', edge: 'left' }]],
   [HEADER_COLUMNS, [LABELS]],
 ];
 
 /** Rule 1: every label in a box of settings starts at one left edge, as every label of a header's column does; every
- * value starts at one left edge, as every gauge's number does; and in a box with lines of two fields every second value
+ * value starts at one left edge, as every gauge's number does, or ends at one right edge in the panel; and in a box with lines of two fields every second value
  * too. */
 function rowsAlign(glass: HTMLElement): string[] {
   return ALIGNED_PARTS.flatMap(([columns, parts]) =>
@@ -322,19 +320,17 @@ function isLabelClear(row: HTMLElement): boolean {
 }
 
 /** Rule 2: each row of a box of settings has the room its column's measure in cells says for its label and its value,
- * the gap between them beside it, or less where its row is set closer, or more in a stack of boxes, each as wide as the
- * widest, and its content shows whole in it. */
+ * the gap between them beside it, or less where its row is set closer, and its content shows whole in it. */
 function columnsMeasure(glass: HTMLElement): string[] {
-  const cell = cellWidth(glass);
   return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
+    const cell = cellWidth(column);
     const style = getComputedStyle(column);
     const cells = (part: string) => Number(style.getPropertyValue(`--${part}-cells`));
     const measure = (cells('label') + cells('value')) * cell;
     const isSetCloser = column.closest(`[${SET_CLOSER}]`) !== null;
-    const isInStack = column.closest(`.${COLUMN_STACK}`) !== null;
     return lookedAt(RULE.ColumnsMeasure, all(column, `.${FIELD}`)).flatMap((row) => {
       const room = roomAcross(row) - parseFloat(getComputedStyle(row).columnGap);
-      const isNoWider = isInStack || room - measure <= 1;
+      const isNoWider = room - measure <= 1;
       const isNoNarrower = isSetCloser || measure - room <= 1;
       const isMeasured = isNoWider && isNoNarrower;
       const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value:not(.pair) *').every(isShownWhole);
@@ -1840,13 +1836,14 @@ function acrossMarkBetweenGridAndLegend(glass: HTMLElement): string[] {
     .map((gaps) => `55: the mark across the grid is ${gaps.join(' and ')} pixels from the grid and the legend's line`);
 }
 
-/** Rule 49: a page's remarks end one line of text over the legend's line, at the page's left edge. */
+/** Rule 49: a page's remarks end one line of text over the legend's line, at the page's left edge, but in the panel under a
+ * page's tiles, which has them under its settings. */
 function remarksOverLegend(glass: HTMLElement): string[] {
   const legend = glass.querySelector('.page-legend')?.getBoundingClientRect();
   if (!legend) {
     return [];
   }
-  return lookedAt(RULE.RemarksOverLegend, all(glass, '.page-remarks'))
+  return lookedAt(RULE.RemarksOverLegend, all(glass, `.page-remarks:not(.${PART_PANEL} *)`))
     .filter((remarks) => remarks.textContent !== '')
     .filter((remarks) => {
       const { left, bottom } = remarks.getBoundingClientRect();
@@ -1866,7 +1863,9 @@ function artworkClearOfText(glass: HTMLElement): string[] {
   lookedAt(RULE.ArtworkClearOfText, [artwork]);
   const own = artwork.getBoundingClientRect();
   const range = document.createRange();
-  const texts = document.createTreeWalker(glass, NodeFilter.SHOW_TEXT);
+  // An area that scrolls cuts the picture off at its edges, so that it covers nothing outside it.
+  const area = artwork.parentElement?.closest(`.${SCROLL_AREA}`) ?? glass;
+  const texts = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
   const covered: string[] = [];
   for (let text = texts.nextNode(); text; text = texts.nextNode()) {
     range.selectNodeContents(text);

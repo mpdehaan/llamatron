@@ -1,7 +1,7 @@
 # MIDI Output
 
 This page sets up playing through external MIDI synths, hardware and
-software, chosen on the track page, for a track that uses neither
+software, chosen on the track's Instrument page, for a track that uses neither
 [FluidSynth](FLUIDSYNTH.md) nor a [built-in synth](SYNTHS.md). Those two need
 none of it.
 

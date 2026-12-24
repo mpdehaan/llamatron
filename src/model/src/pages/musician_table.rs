@@ -35,6 +35,7 @@ pub fn musician_table(scope: ReadScope<'_>, address: &GeneratorAddress) -> Optio
             label: kind.word().to_string(),
             cells: vec![cell(PLAYS.id()), cell(PLAYED.id())],
             remark: None,
+            is_idle: false,
         }
     };
     let rows: Vec<PageTableRow> =

@@ -5,6 +5,9 @@ as patch cables do on a modular synth. There are six slots.
 
 ![The Mod Matrix tile of an instrument](../screenshots/instrument_mod_matrix.png)
 
+The picture draws each slot as a band from its source to what it moves, wider
+for a larger Amount. A slot with a Via has a ring on its band.
+
 | Cell | What it does |
 | --- | --- |
 | Source | What does the moving |
@@ -14,7 +17,7 @@ as patch cables do on a modular synth. There are six slots.
 | Amount | How far it moves |
 
 Move with the arrows. `ENTER` opens a list or types the Amount, and `[` and
-`]` step it. The bottom edge of the box describes the slot, such as `Mod 1 to
+`]` step it. The line under the table describes the slot, such as `Mod 1 to
 Osc (All) / Pitch: -30% to +30%`.
 
 The lists offer what the instrument has now. When you change or remove an

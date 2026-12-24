@@ -121,13 +121,14 @@ pub struct PageTableColumn {
     pub values: Vec<String>,
 }
 
-/// A row of a table: its label, a row under each column where it has one there, and the line saying what it does, where
-/// it has one.
+/// A row of a table: its label, a row under each column where it has one there, the line saying what it does, where it
+/// has one, and whether it does nothing.
 #[derive(Clone, Debug)]
 pub struct PageTableRow {
     pub label: String,
     pub cells: Vec<Option<PageRow>>,
     pub remark: Option<String>,
+    pub is_idle: bool,
 }
 
 /// A list of a tab: what it lists, its heading, a row an item, each by the words that name it, which a row that adds
@@ -217,21 +218,28 @@ pub struct TilePlace {
 }
 
 /// The tile a tab is chosen on, on a page that shows its tabs as tiles: where the tile is, its title and what its part
-/// is, such as a filter's type; where several tabs share the tile, how many are side by side on it and what this one is
-/// called there, such as a modulator's number; the key of the part whose pictures it shows, where it shows a part's, and
-/// how loud the part is, in percent of its loudest, which the pictures are as high as; whether nothing uses the part, as
-/// a modulator that no route of the Mod Matrix reads; and a shorter title for a tile too narrow for its own.
+/// is, such as a filter's type; what the panel under the tiles says after this tab's own name, such as a modulator's
+/// type; where several tabs share the tile, how many are side by side on it, what this one is called there, such as a
+/// modulator's number, and what it says at the end of that line, such as a drum's Model; the key of the part whose
+/// pictures it shows, where it shows a part's, and how loud the part is, in percent of its loudest, which the pictures
+/// are as high as; whether nothing uses the part, as a modulator that no route of the Mod Matrix reads; whether the part
+/// has nothing chosen, as an envelope that is off; whether what the part is, is how many of its things are used, as the
+/// Mod Matrix's; and a shorter title for a tile too narrow for its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct TabTile {
     pub place: TilePlace,
     pub title: String,
     pub detail: String,
+    pub panel_detail: Option<String>,
     pub tabs_across: usize,
     pub label: Option<String>,
+    pub label_detail: Option<String>,
     pub part: Option<String>,
     pub level_percent: u32,
     pub is_unused: bool,
+    pub is_empty: bool,
+    pub is_count: bool,
     pub short_title: String,
 }
 
@@ -245,11 +253,15 @@ impl TabTile {
             place,
             title: title.to_uppercase(),
             detail: String::new(),
+            panel_detail: None,
             tabs_across: 1,
             label: None,
+            label_detail: None,
             part: None,
             level_percent: FULL_PERCENT,
             is_unused: false,
+            is_empty: false,
+            is_count: false,
             short_title: title.to_uppercase(),
         }
     }

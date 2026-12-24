@@ -1,80 +1,77 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What a part of an instrument shows, by its kind: on its tile, and large beside its settings.
+// What a part of an instrument shows, on its tile and large beside its settings: a canvas that its pictures, its routes
+// or its output are drawn on, or a figure for a part that no curve can show.
+import { memo } from 'preact/compat';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { type PartDrawing, PartDrawingKinds } from '../generated/descriptions';
-import { CurvePicture, LargePicture } from './CurvePicture';
-import { OutputPicture } from './OutputPicture';
+import { fitAndWatch } from './fitting';
+import { type CanvasPart, PartCanvas } from './partCanvases';
 import { PartFigure } from './PartFigure';
-import { RouteFlows } from './RouteFlows';
+import { tokenOf } from './tokens';
 
-/** A part's drawing on its tile, a picture's curves as high as the part's level, in percent of its loudest. */
-export function TileDrawing({ drawing, level }: { drawing: PartDrawing; level: number }) {
-  switch (drawing.kind) {
-    case PartDrawingKinds.Pictures:
-      return (
-        <>
-          {drawing.drawn.map((picture) => (
-            <CurvePicture picture={picture} level={level} />
-          ))}
-        </>
-      );
-    case PartDrawingKinds.Figure:
-      return <PartFigure figure={drawing.drawn} />;
-    case PartDrawingKinds.Flows:
-      return <RouteFlows flows={drawing.drawn} names="short" />;
-    case PartDrawingKinds.Output:
-      return <OutputPicture output={drawing.drawn} />;
-  }
+/** The class of the canvases. */
+export const PART_CANVAS = 'part-canvas';
+
+/** The style sheet's token of the parts a drawing's width and its height are counted in, written from the Rust. */
+const SIDE_TOKEN = '--part-picture-side';
+/** The loudest a part is, in percent. */
+const FULL_LEVEL = 100;
+
+/** A part to draw: its key and what it shows; whether large, beside its settings; whether it shares its tile with others
+ * and is drawn without marks; whether its tile is the chosen one, and whether nothing uses it; how loud it is, in percent
+ * of the loudest; and the slot of the Mod Matrix that the cursor is on. */
+export type PartShown = {
+  partKey: string;
+  drawing: PartDrawing;
+  isLarge?: boolean;
+  isPlain?: boolean;
+  isChosen?: boolean;
+  isUnused?: boolean;
+  level?: number;
+  slot?: number | null;
+};
+
+function canvasPart(shown: PartShown): CanvasPart {
+  const { drawing, isLarge = false, isPlain = false, isChosen = false, level = FULL_LEVEL, slot = null } = shown;
+  const look = { isLarge, isPlain, isOnDark: isLarge || isChosen };
+  const part = { drawing, look, level: level / FULL_LEVEL, slot, side: tokenOf(SIDE_TOKEN) };
+  return { key: shown.partKey, part, isUnused: shown.isUnused ?? false };
 }
 
-/** Whether a part has anything to show large: a figure says no more there than on its tile. */
-export function hasLarge(drawing: PartDrawing): boolean {
-  switch (drawing.kind) {
-    case PartDrawingKinds.Pictures:
-      return drawing.drawn.length > 0;
-    case PartDrawingKinds.Figure:
-      return false;
-    case PartDrawingKinds.Flows:
-      return drawing.drawn.flows.length > 0;
-    case PartDrawingKinds.Output:
-      return true;
-  }
-}
-
-/** A part's drawing large: each picture under its name, the others alone. */
-function Large({ drawing }: { drawing: PartDrawing }) {
-  switch (drawing.kind) {
-    case PartDrawingKinds.Pictures:
-      return (
-        <>
-          {drawing.drawn.map((picture) => (
-            <LargePicture picture={picture} />
-          ))}
-        </>
-      );
-    case PartDrawingKinds.Figure:
-      return null;
-    case PartDrawingKinds.Flows:
-      return (
-        <div class="large-picture">
-          <RouteFlows flows={drawing.drawn} names="whole" />
-        </div>
-      );
-    case PartDrawingKinds.Output:
-      return (
-        <div class="large-picture">
-          <OutputPicture output={drawing.drawn} />
-        </div>
-      );
-  }
-}
-
-/** The room beside a part's settings with the part's drawing large in it. */
-export function LargeDrawing({ drawing }: { drawing: PartDrawing }) {
+function CanvasDrawing(shown: PartShown) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const element = canvas.current;
+    if (!element) {
+      return;
+    }
+    const drawn = new PartCanvas(element, canvasPart(shown));
+    const forget = drawn.show();
+    const unwatch = fitAndWatch(element, () => {
+      drawn.draw();
+    });
+    return () => {
+      unwatch();
+      forget();
+    };
+  });
   return (
-    <div class="large-pictures">
-      <Large drawing={drawing} />
+    <div class="part-canvas-room">
+      <canvas class={shown.isLarge ? `${PART_CANVAS} large` : PART_CANVAS} ref={canvas} aria-hidden="true" />
     </div>
   );
 }
+
+function Shown(shown: PartShown) {
+  const { drawing } = shown;
+  return drawing.kind === PartDrawingKinds.Figure ? (
+    <PartFigure figure={drawing.drawn} />
+  ) : (
+    <CanvasDrawing {...shown} />
+  );
+}
+
+/** A part drawn again only where anything of it is another. */
+export const PartDrawn = memo(Shown);

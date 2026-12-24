@@ -5,13 +5,15 @@
 //! feedback, the echoes' tone left out.
 
 use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::format::Format;
 
 use super::settings::MultiTapEffect;
 use super::sound::MultiTap;
 use super::{text, DARKNESS, DRIVE, FLUTTER, LOW_CUT, MIX, NOISE, TIME_CHANGE, TONE, WOW};
+use crate::pictures::text::MSG_ONLY_VALUE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
-    PicturePlan, PointsSource,
+    PictureKind, PicturePlan, PicturePoint, PictureText, PointsSource, TextValue,
 };
 
 /// How many times as long as the longest tap the echoes are drawn over.
@@ -40,7 +42,14 @@ fn echoes(inputs: &PictureInputs<'_>) -> Picture {
     let seconds = DRAWN_TRIPS * delay.longest_tap_seconds(tempo);
     let sound = PictureCurve::bars(text::MSG_SOUND_ITSELF, vec![(0.0, 1.0)]);
     let echoes = PictureCurve::bars(text::MSG_ECHOES, delay.echoes(tempo, seconds));
-    Picture::new(PictureAxis::time(seconds), PictureAxis::level(0.0, 1.0), vec![sound, echoes])
+    let first_of_taps = delay.first_echoes(tempo).into_iter().map(|(number, place)| {
+        let value = TextValue::Setting(Format::plain(), number);
+        PicturePoint { place, text: PictureText { text: MSG_ONLY_VALUE, value } }
+    });
+    let points = first_of_taps.collect();
+    let (across, up) = (PictureAxis::time(seconds), PictureAxis::level(0.0, 1.0));
+    let picture = Picture::new(across, up, vec![sound, echoes]).drawn_as(PictureKind::Echoes);
+    Picture { points, ..picture }
 }
 
 #[cfg(test)]

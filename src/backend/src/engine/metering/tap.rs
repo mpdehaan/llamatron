@@ -1,14 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The copy the audio callback makes of one instrument's output, into a queue made before: it waits for nothing and asks
-//! for no memory, and where the queue is full what does not fit is left out.
+//! The copy the audio callback makes of one instrument's output and of its newest note, into queues made before: it
+//! waits for nothing and asks for no memory, and where a queue is full what does not fit is left out.
+
+use llamatron_synthesis::pictures::movement::NoteOnPictures;
 
 use crate::constants::audio::STEREO;
 
 /// How many samples the queue takes: a third of a second at 48 kHz, many times what comes between two looks of the
 /// thread that reads it.
 const QUEUED_SAMPLES: usize = 16_384;
+/// How many notes the queue takes, one a block: many times what comes between two looks.
+const QUEUED_NOTES: usize = 128;
 
 /// The output a meter reads: a built-in instrument's, by its number, or a FluidSynth channel's, from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,17 +21,27 @@ pub(crate) enum MeteredOutput {
     FluidChannel(usize),
 }
 
-/// The callback's end of the queue, and the output it copies.
+/// The callback's ends of the queues, the output it copies, and whether it last told that a note sounds.
 pub struct OutputTap {
     output: MeteredOutput,
     samples: rtrb::Producer<[f32; STEREO]>,
+    notes: rtrb::Producer<Option<NoteOnPictures>>,
+    has_told_note: bool,
+}
+
+/// The ends of a tap's queues that its samples and its notes come out of.
+pub(crate) struct TappedOutput {
+    pub(crate) samples: rtrb::Consumer<[f32; STEREO]>,
+    pub(crate) notes: rtrb::Consumer<Option<NoteOnPictures>>,
 }
 
 impl OutputTap {
-    /// A tap on an output, and the end of its queue that the samples come out of.
-    pub(crate) fn new(output: MeteredOutput) -> (OutputTap, rtrb::Consumer<[f32; STEREO]>) {
+    /// A tap on an output, and what comes out of it.
+    pub(crate) fn new(output: MeteredOutput) -> (OutputTap, TappedOutput) {
         let (samples, taken) = rtrb::RingBuffer::new(QUEUED_SAMPLES);
-        (OutputTap { output, samples }, taken)
+        let (notes, told) = rtrb::RingBuffer::new(QUEUED_NOTES);
+        let tap = OutputTap { output, samples, notes, has_told_note: false };
+        (tap, TappedOutput { samples: taken, notes: told })
     }
 
     /// Whether it copies an output.
@@ -41,5 +55,13 @@ impl OutputTap {
         let Ok(room) = self.samples.write_chunk_uninit(count) else { return };
         let turned = left.iter().zip(right).map(|(left, right)| [left * gains.0, right * gains.1]);
         room.fill_from_iter(turned);
+    }
+
+    /// Tell the output's newest note as a block ended, or once that none sounds any more.
+    pub(crate) fn tell_note(&mut self, note: Option<NoteOnPictures>) {
+        let is_news = note.is_some() || self.has_told_note;
+        if is_news && self.notes.push(note).is_ok() {
+            self.has_told_note = note.is_some();
+        }
     }
 }

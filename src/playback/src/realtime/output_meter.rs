@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The spectrum of the instrument whose output is shown, put together from everything that plays it, and what each
+//! The spectrum and the newest note of the instrument whose output is shown, put together from everything that plays it, and what each
 //! instrument last played, so that it is shown again when the instrument's page is.
 
 use std::collections::HashMap;
 
-use llamatron_backend::engine::metering::{SpectrumReading, SPECTRUM_BANDS};
+use llamatron_backend::engine::metering::{OutputReading, SpectrumReading, SPECTRUM_BANDS};
+use llamatron_synthesis::pictures::movement::NoteOnPictures;
 
 /// The instrument shown, by its key, and the highest level each band of each instrument's last sound reached.
 #[derive(Default)]
@@ -20,13 +21,19 @@ fn louder(one: [f32; SPECTRUM_BANDS], other: [f32; SPECTRUM_BANDS]) -> [f32; SPE
     std::array::from_fn(|band| one[band].max(other[band]))
 }
 
-/// The two spectra as one sound's.
-fn joined(one: SpectrumReading, other: SpectrumReading) -> SpectrumReading {
-    SpectrumReading {
-        levels: louder(one.levels, other.levels),
-        peaks: louder(one.peaks, other.peaks),
-        is_sounding: one.is_sounding || other.is_sounding,
-    }
+/// The one of two notes that began last.
+fn newer(one: Option<NoteOnPictures>, other: Option<NoteOnPictures>) -> Option<NoteOnPictures> {
+    one.into_iter().chain(other).min_by(|one, other| one.age.total_cmp(&other.age))
+}
+
+/// The readings of two sounds as one's.
+fn joined(one: OutputReading, other: OutputReading) -> OutputReading {
+    let spectrum = SpectrumReading {
+        levels: louder(one.spectrum.levels, other.spectrum.levels),
+        peaks: louder(one.spectrum.peaks, other.spectrum.peaks),
+        is_sounding: one.spectrum.is_sounding || other.spectrum.is_sounding,
+    };
+    OutputReading { spectrum, note: newer(one.note, other.note) }
 }
 
 impl OutputMeter {
@@ -42,19 +49,22 @@ impl OutputMeter {
         self.shown.as_deref()
     }
 
-    /// What the instrument shown plays, from the spectra of all that may play it: those that sound now, as one; else
+    /// What the instrument shown plays, from the readings of all that may play it: those that sound now, as one; else
     /// what it last played. None where it has played nothing.
     pub(crate) fn read(
         &mut self,
-        spectra: impl IntoIterator<Item = Option<SpectrumReading>>,
-    ) -> Option<SpectrumReading> {
+        outputs: impl IntoIterator<Item = Option<OutputReading>>,
+    ) -> Option<OutputReading> {
         let shown = self.shown.as_ref()?;
-        let sounding = spectra.into_iter().flatten().filter(|reading| reading.is_sounding);
+        let is_sounding = |reading: &OutputReading| reading.spectrum.is_sounding;
+        let sounding = outputs.into_iter().flatten().filter(is_sounding);
         if let Some(reading) = sounding.reduce(joined) {
-            self.last_played.insert(shown.clone(), reading.peaks);
+            self.last_played.insert(shown.clone(), reading.spectrum.peaks);
             return Some(reading);
         }
         let peaks = *self.last_played.get(shown)?;
-        Some(SpectrumReading { levels: [0.0; SPECTRUM_BANDS], peaks, is_sounding: false })
+        let levels = [0.0; SPECTRUM_BANDS];
+        let spectrum = SpectrumReading { levels, peaks, is_sounding: false };
+        Some(OutputReading { spectrum, note: None })
     }
 }

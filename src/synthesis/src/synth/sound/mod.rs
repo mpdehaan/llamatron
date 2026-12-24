@@ -7,6 +7,7 @@
 
 pub mod block;
 pub mod drawn_part;
+pub mod glide;
 mod kind;
 pub mod list_item;
 pub mod modulator_slot;

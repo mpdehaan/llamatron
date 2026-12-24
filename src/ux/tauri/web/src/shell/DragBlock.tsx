@@ -24,6 +24,7 @@ import {
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ClipPicture } from '../widgets/ClipPicture';
 import { DRAG_FROM } from '../widgets/dragMarks';
+import { TILE_HEAD } from '../widgets/PartTiles';
 import { placesOf } from './shownGlass';
 import { typeSizeStyle } from './typeSize';
 
@@ -98,6 +99,10 @@ function copyOf(box: HTMLElement): HTMLElement {
   return copy;
 }
 
+/** The heading of a tile, or of a box of settings, which is the place that names it. */
+const headingOf = (place: HTMLElement | undefined) =>
+  place?.querySelector<HTMLElement>(`.${TILE_HEAD}`) ?? place ?? null;
+
 /** The thing of the window whose size the block takes: a clip of Arrange for an item of the sidebar's, the heading of a
  * box of settings, the row of an item over a field, and else the thing dragged. */
 function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement | null {
@@ -106,7 +111,7 @@ function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement
       return document.querySelector<HTMLElement>(CLIP_PLACE);
     case UiDragLookKinds.NamedBox:
     case UiDragLookKinds.NameAtCorner:
-      return placesOf(from)[0] ?? null;
+      return headingOf(placesOf(from)[0]);
     case UiDragLookKinds.AsItsBox:
     case UiDragLookKinds.Named:
       return boxOfPlace(from, look);

@@ -31,6 +31,7 @@ use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
 use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
+use llamatron_synthesis::synth::sound::glide::Glide;
 use llamatron_synthesis::synth::sound::settings::{
     FilterSharing, DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDES, VOICES, VOLUME,
 };
@@ -39,7 +40,6 @@ use llamatron_synthesis::synth::struck::{StruckShare, StruckValue};
 use llamatron_synthesis::synth::{amp, oscillators};
 
 use crate::instrument::patch::drum::Drum;
-use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::note_modulators::NewestNote;
@@ -256,6 +256,8 @@ impl Patch {
             buffer: vec![0.0; MOST_FRAMES],
             set_aside: vec![0.0; MOST_FRAMES],
             used: false,
+            tells_note: false,
+            sounding: None,
             tail_left: 0,
             controls: ControlBank::compiled(&routes, rate),
             edit_glide: EditGlide::settled(rate),

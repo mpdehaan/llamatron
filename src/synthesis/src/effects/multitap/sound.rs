@@ -239,6 +239,14 @@ impl MultiTap {
         echoes
     }
 
+    /// The first echo of each tap that sounds at a tempo, by the tap's number from 1: its time in seconds and its level.
+    pub(super) fn first_echoes(&self, tempo: f64) -> Vec<(i64, (f64, f64))> {
+        let times = self.targets(tempo).map(|samples| samples / self.rate);
+        let numbered = (1..).zip(self.taps.iter().zip(times));
+        let sounding = numbered.filter(|(_, (tap, _))| tap.on);
+        sounding.map(|(number, (tap, time))| (number, (time, tap.level))).collect()
+    }
+
     /// Stand every tap at its time, with no move to it under way or waiting.
     fn place_taps(&mut self, targets: [f64; TAP_COUNT]) {
         for (tap, target) in self.taps.iter_mut().zip(targets) {

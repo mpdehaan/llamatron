@@ -10,7 +10,7 @@
 //! for as many passes as the pattern's direction takes to come round, in the scale of the first clip that uses the
 //! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
 
-use llamatron_backend::engine::metering::SpectrumReading;
+use llamatron_backend::engine::metering::OutputReading;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -310,9 +310,9 @@ impl PatternPreview {
         self.transport.meter(|_, _| is_metered);
     }
 
-    /// The spectrum of the instrument metered; none where none is, or before the first is told.
-    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
-        self.transport.spectrum()
+    /// The spectrum and the newest note of the instrument metered; none where none is, or before the first is told.
+    pub(crate) fn output(&self) -> Option<OutputReading> {
+        self.transport.output()
     }
 
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing

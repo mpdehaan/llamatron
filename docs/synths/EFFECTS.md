@@ -4,7 +4,7 @@ An instrument has four effect slots, the tiles FX 1 to FX 4, applied in order
 from FX 1 to FX 4 to the whole instrument. Most effects have a Mix,
 which sets how much of the effect is heard. Every slot is empty by default,
 except on [Stringy](oscillators/STRINGY.md), which starts with a Chorus in FX 1.
-Each also has Bypass, at the foot of its box. When Bypass is on, the sound
+Each also has Bypass, its last setting. When Bypass is on, the sound
 passes through to the next effect unchanged. It is off by default. Switching
 Bypass while the music plays fades the effect out or in over a few
 milliseconds, so the switch never clicks. The [mixers](../MIXERS.md) and

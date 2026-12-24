@@ -29,8 +29,7 @@ the rest 0%. The sections share one level, so raising one makes the others a
 little quieter.
 
 Each key swells and fades by its own Crescendo and Sustain, in place of the
-Amp's envelope, by default. To Amp in the box of Env 1 switches it back
-on. A new Stringy instrument starts with no filter and the
+Amp's envelope, by default. To Amp under Env 1 switches it back on. A new Stringy instrument starts with no filter and the
 [Chorus](../effects/CHORUS.md) in Ensemble on its first effect, which
 is the string machine's own sound. Turning the Chorus off leaves the plain,
 organ-like tone.

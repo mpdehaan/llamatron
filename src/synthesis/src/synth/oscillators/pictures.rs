@@ -31,10 +31,10 @@ const LEAST_SWEPT: f64 = SEMITONES_AN_OCTAVE;
 
 /// A note's wave and harmonics.
 pub(crate) const fn note(moved_by: MovedBy) -> PictureEntry {
-    sound_entry(moved_by, |inputs| drawn_note(inputs, HEARD))
+    sound_entry(moved_by, |inputs| DrawnSound { is_steady: true, ..drawn_note(inputs, HEARD) })
 }
 
-/// A note's wave and harmonics, for a type whose sound repeats slowly.
+/// A note's wave and harmonics, for a type whose sound repeats slowly, with frequencies between its harmonics.
 pub(crate) const fn long_note(moved_by: MovedBy) -> PictureEntry {
     sound_entry(moved_by, |inputs| drawn_note(inputs, HEARD_LONGER))
 }
@@ -83,7 +83,7 @@ fn drawn_note(inputs: &PictureInputs<'_>, heard: usize) -> DrawnSound {
     let across = PictureAxis::time(drawn.len() as f64 / inputs.rate);
     let curve = wave_curve(MSG_ONLY_CURVE, drawn, inputs.rate);
     let picture = Picture::new(across, PictureAxis::wave(highest), vec![curve]);
-    DrawnSound { picture, samples, rate: inputs.rate }
+    DrawnSound { picture, samples, rate: inputs.rate, is_steady: false }
 }
 
 /// What a sample's two sides add up to in the middle.
