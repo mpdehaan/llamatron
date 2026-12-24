@@ -31,7 +31,9 @@ llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-synthesis = { path = "../synthesis" }
-yaml-rust2 = "0.10"
+# Without its default feature, encoding, which reads text in other character sets through encoding_rs: a set file is
+# UTF-8, as the program writes it.
+yaml-rust2 = { version = "0.10", default-features = false }
 serde = { version = "1", features = ["derive"], optional = true }
 ts-rs = { version = "12", features = ["no-serde-warnings"], optional = true }
 
