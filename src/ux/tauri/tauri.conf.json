@@ -2,7 +2,8 @@
   "productName": "llamatron",
   "identifier": "net.laserllama.llamatron",
   "build": {
-    "frontendDist": "web/dist"
+    "frontendDist": "web/dist",
+    "removeUnusedCommands": true
   },
   "app": {
     "windows": [

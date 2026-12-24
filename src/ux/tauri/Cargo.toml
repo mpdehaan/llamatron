@@ -30,6 +30,9 @@ end-to-end = ["dep:serde"]
 
 # Tauri's and tauri-build's lines are written as Tauri's command-line tool writes them when it packages the app
 # (`make build-app`), with the features `tauri.conf.json` asks for, none, so that packaging leaves this file as it is.
+# Tauri's defaults are off but for the window's runtime and what Windows and Linux need: no compression of the page's
+# files into the program (brotli), and the page's permissions fixed when the program is built (no dynamic-acl), which
+# `removeUnusedCommands` in `tauri.conf.json` needs; the file chooser is opened from Rust, which no permission covers.
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -37,7 +40,7 @@ tauri-build = { version = "2", features = [] }
 llamatron-ux = { path = ".." }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = "1"
-tauri = { version = "2", features = [] }
+tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6", "x11", "dbus"] }
 tauri-plugin-dialog = "2"
 
 # The system's own About, asked of the application on macOS (src/platform.rs).
@@ -54,7 +57,7 @@ llamatron-synthesis = { path = "../../synthesis" }
 llamatron-tests = { path = "../../tests" }
 llamatron-ux = { path = "..", features = ["testing"] }
 serde = { version = "1", features = ["derive"] }
-tauri = { version = "2", features = ["test"] }
+tauri = { version = "2", default-features = false, features = ["test"] }
 
 [lints]
 workspace = true
