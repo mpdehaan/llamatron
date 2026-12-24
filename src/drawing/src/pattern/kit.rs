@@ -4,8 +4,6 @@
 //! Draws a kit pattern's grid, a row a voice over the lanes of the voice a hit was last put on, under the line of its
 //! steps and voices on screen; lays it out to keep the cursor in sight, and finds the row and step under a character.
 
-use std::ops::Range;
-
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::kit_hits::{HitStrength, HitVelocity, KitHit};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
@@ -37,6 +35,13 @@ const LINES_AROUND_VOICES: usize = 9;
 struct KitView<'a> {
     steps: StepSpan<'a>,
     height: usize,
+}
+
+/// A kit's page as drawn: the line of the steps and voices on screen, the grid under it, and which voices are on screen.
+struct DrawnKit {
+    above: Vec<Text>,
+    grid: StepGrid,
+    voices: ScrollingList,
 }
 
 /// The one line of a voice's row or a lane's.
@@ -98,13 +103,18 @@ impl<'a> PatternDrawing<'a> {
         }
     }
 
-    /// The lines of voices a height shows, scrolled only to keep the cursor's voice in sight.
+    /// The lines of voices a height shows: from the line a person moved the view to, else scrolled only as far as shows
+    /// the cursor's voice.
     fn voices_window(&self, count: usize, height: usize) -> ScrollingList {
+        let (previous_first, cursor) = match self.moved.top_voice_line {
+            Some(line) => (line, line),
+            None => (self.scroll.first_line, voice_line(self.cursor.kit.voice(), count)),
+        };
         ScrollingList {
             item_count: count,
             visible_count: visible_voices(height),
-            previous_first: self.scroll.first_line,
-            cursor: voice_line(self.cursor.kit.voice(), count),
+            previous_first,
+            cursor,
         }
     }
 
@@ -192,10 +202,12 @@ impl<'a> PatternDrawing<'a> {
 
     /// The kit's grid under the line of its steps and voices on screen in a body of a size.
     pub fn kit_body(&self, pattern: &Pattern, size: Size) -> PageImage {
-        let (lines, grid) = self.kit_drawn(pattern, size);
+        let DrawnKit { above, grid, voices } = self.kit_drawn(pattern, size);
         let mut map = Map::default();
-        let drawing = grid.drawing(&lines, &mut map);
-        PageImage { drawing, map: map.below(lines.len()) }
+        let mut drawing = grid.drawing(&above, &mut map);
+        drawing.scrolled_rows =
+            grid.scrolled_rows(above.len(), voices.visible_items(), voices.item_count);
+        PageImage { drawing, map: map.below(above.len()) }
     }
 
     /// The row of the kit's grid and the step of the cell a window draws at a line and a column of its drawing, in the
@@ -207,19 +219,18 @@ impl<'a> PatternDrawing<'a> {
         size: Size,
         (line, column): (usize, usize),
     ) -> Option<(KitCursorRow, usize)> {
-        let (header, grid) = self.kit_drawn(pattern, size);
-        let (row, step) = grid.cell_at(line.checked_sub(header.len())?, column)?;
-        let count = self.voices().len();
-        let voices: Range<usize> = self.voices_window(count, size.height).visible_items();
-        let kit_row = match row.checked_sub(voices.len()) {
-            None => KitCursorRow::Voice(voice_line(voices.start + row, count)),
+        let DrawnKit { above, grid, voices } = self.kit_drawn(pattern, size);
+        let (row, step) = grid.cell_at(line.checked_sub(above.len())?, column)?;
+        let shown = voices.visible_items();
+        let kit_row = match row.checked_sub(shown.len()) {
+            None => KitCursorRow::Voice(voice_line(shown.start + row, voices.item_count)),
             Some(lane) => KitCursorRow::Lane { voice: self.lanes_voice, lane: *LANES.get(lane)? },
         };
         Some((kit_row, step))
     }
 
-    /// The line of the steps and voices on screen over a kit's grid, and the grid in the room a window has.
-    fn kit_drawn(&self, pattern: &Pattern, size: Size) -> (Vec<Text>, StepGrid) {
+    /// A kit's page as it is drawn in the room a window has.
+    fn kit_drawn(&self, pattern: &Pattern, size: Size) -> DrawnKit {
         let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, widths.steps_across(size.width));
@@ -234,8 +245,8 @@ impl<'a> PatternDrawing<'a> {
             beats: beats.clone(),
             widths,
         };
-        let window = self.voices_window(self.voices().len(), height);
-        let places = [steps_shown_text(count, first, last), voices_shown_text(&window)];
-        (vec![places_line(&places, size.width)], grid)
+        let voices = self.voices_window(self.voices().len(), height);
+        let places = [steps_shown_text(count, first, last), voices_shown_text(&voices)];
+        DrawnKit { above: vec![places_line(&places, size.width)], grid, voices }
     }
 }

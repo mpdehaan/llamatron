@@ -365,6 +365,8 @@ solid box, and its Velocity lane shows `?`.
 | `Space` or `ENTER` | Adds a hit at the Default velocity, or removes it |
 | `[`, `]` | Make the hit softer or harder |
 | `Bksp` | Removes the hit |
+| `PgUp`, `PgDn` | Move to the top drum, or to the [lanes](#kit-lanes) under the drums |
+| Mouse wheel | Scrolls the drums, as the bar at their right does when you drag it or click on it. The cursor stays where it is, and the next key that moves it shows its row again. |
 | `H` | Plays the drum under the cursor |
 | `I` | Opens the Instrument page of the track that plays the pattern, with the voice under the cursor chosen |
 

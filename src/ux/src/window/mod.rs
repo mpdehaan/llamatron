@@ -338,7 +338,7 @@ impl UiWindow {
             UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
             UiUserInput::Room(room) => self.room = Some(room),
-            UiUserInput::Rows(rows) => self.scroll_roll(rows),
+            UiUserInput::Rows(rows) => self.scroll_rows(rows),
             UiUserInput::HiddenButtons(hidden) => self.hide_top_bar_buttons(hidden.actions),
             UiUserInput::Closing => self.quit(),
         }

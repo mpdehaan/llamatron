@@ -261,16 +261,13 @@ impl UiWindow {
         Some((PatternCursor { row, step, ..shown.view.cursor() }, level))
     }
 
-    /// The rows of the piano roll shown scrolled so that a row is the first on screen, or as far as they go, the cursor
-    /// staying; nothing on any other drawing.
-    pub(crate) fn scroll_roll(&mut self, rows: UiRowsScroll) {
-        let Some(shown) = self.shown_pattern().filter(|shown| shown.tab == tabs::ROLL) else {
-            return;
-        };
-        let roll = shown.page(&self.session.document).roll();
-        let pitches = roll.rows(shown.view.fixed_rows());
-        if let Some(pitch) = pitches.get(rows.first as usize).or(pitches.last()) {
-            self.session.navigation.trail_mut().top_mut().pattern.show_from_pitch(*pitch);
+    /// The rows of the piano roll or the kit shown scrolled so that a row is the first on screen, or as far as they go,
+    /// the cursor staying; nothing on any other page.
+    pub(crate) fn scroll_rows(&mut self, rows: UiRowsScroll) {
+        let Some(shown) = self.shown_pattern() else { return };
+        let scrolled = shown.page(&self.session.document).scrolled_to(rows.first as usize);
+        if let Some(view) = scrolled {
+            self.session.navigation.trail_mut().top_mut().pattern = view;
         }
     }
 

@@ -132,6 +132,11 @@ impl PatternView {
         self.moved.top_pitch = Some(pitch);
     }
 
+    /// Move the kit's view so that the first of its voices on screen is on a line from their top, the cursor staying.
+    fn show_from_voice_line(&mut self, line: usize) {
+        self.moved.top_voice_line = Some(line);
+    }
+
     /// Move the view of the steps so that the first on screen is a step, the cursor staying.
     pub fn show_from_step(&mut self, step: usize) {
         self.moved.first_step = Some(step);

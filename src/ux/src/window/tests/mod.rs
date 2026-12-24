@@ -32,6 +32,7 @@ mod home;
 mod import_midi;
 mod instrument_page;
 mod keyswitch_map;
+mod kit_scrolling;
 mod large_song;
 mod launches;
 mod legend_rooms;

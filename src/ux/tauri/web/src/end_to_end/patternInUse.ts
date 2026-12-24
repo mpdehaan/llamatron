@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the tests read of a pattern's Roll and Grid as they are used, the rows on screen, the row the cursor is on, how
-// far the tab box is scrolled and the bar of the Roll's rows; and the wheel turned over them and the bar dragged.
+// What the tests read of a pattern's drawing as it is used, the rows on screen, the row the cursor is on, how far the
+// tab box is scrolled and the bar of the rows; and the wheel turned over them and the bar dragged.
 import { CURSOR } from '../classNames';
 import { describeAgain, lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
@@ -30,8 +30,9 @@ function isCursorInView(box: HTMLElement): boolean {
   return place !== undefined && place.top >= room.top - 1 && place.bottom <= room.bottom + 1;
 }
 
-/** The bar of the Roll's rows: where its block starts and ends, as shares of its track, and whether the bar is whole
- * inside the glass, right beside the grid's right side and level with its rows; none where the page shows no such bar. */
+/** The bar of the rows Rust scrolls: where its block starts and ends, as shares of its track, and whether the bar is
+ * whole inside the glass, right beside the grid's right side and level with its rows; none where the page shows no such
+ * bar. */
 function barShown(glass: HTMLElement, drawing: HTMLElement): object | null {
   const track = glass.querySelector(`.${ROWS_BAR}`)?.getBoundingClientRect();
   const block = glass.querySelector(`.${ROWS_BAR} > .${SCROLL_BLOCK}`)?.getBoundingClientRect();
@@ -54,7 +55,7 @@ function barShown(glass: HTMLElement, drawing: HTMLElement): object | null {
 
 /** The first drawing's lines and the line its cursor is on; how far down the tab box is scrolled and could be, in
  * pixels; whether the cursor is in view; and each section's heading, with how many lines it is under the top of the tab
- * box and whether the cursor is on it; the bar of the Roll's rows; and how the Roll's rows are shaded. */
+ * box and whether the cursor is on it; the bar of the rows; and how the Roll's rows are shaded. */
 export function patternShown(): object {
   const glass = shownGlass();
   const box = glass?.querySelector<HTMLElement>('.tab-box');
@@ -113,7 +114,7 @@ export async function turnWheel(lines: number, turns: number): Promise<object> {
   return answered();
 }
 
-/** The bar of the Roll's rows pressed at a share of its track, moved to another and let go, as a person clicks or drags
+/** The bar of the rows pressed at a share of its track, moved to another and let go, as a person clicks or drags
  * it: what the page shows after. */
 export async function dragBar(from: number, to: number): Promise<object> {
   const bar = shownGlass()?.querySelector(`.${ROWS_BAR}`);

@@ -380,12 +380,11 @@ impl UiWindow {
     }
 
     /// Whether PgUp and PgDn scroll what is shown: the dialog open, or the page where the keys are on it, but in a
-    /// pattern's Grid, where they go to the section before and after, and in its Roll, where they go an octave up and
-    /// down.
+    /// pattern's drawing, where they go to the section before and after, or on its Roll an octave up and down.
     fn scrolls(&self) -> bool {
         match self.key_scope() {
             KeyScope::Dialog => true,
-            KeyScope::Page => !matches!(self.drawing_with_cursor(), Some(tabs::GRID | tabs::ROLL)),
+            KeyScope::Page => self.drawing_with_cursor().is_none(),
             _ => false,
         }
     }

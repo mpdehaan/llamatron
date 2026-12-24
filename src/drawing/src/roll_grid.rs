@@ -6,16 +6,14 @@
 
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 
-use crate::drawn::{
-    DotArea, Drawing, Primitive, Role, RoleRun, ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
-};
+use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern::chord_row::ChordRow;
 use crate::pattern_grid::{
-    cell_down, column_middle, roll_row_line, rule_middle, spans_around, step_numbers_line,
-    with_keyswitch_lights, CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns,
-    StepSpan, CELL_DOTS, CELL_WIDTH, MARK_COLUMN,
+    cell_down, roll_row_line, rule_middle, spans_around, step_numbers_line, with_keyswitch_lights,
+    CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS,
+    CELL_WIDTH, MARK_COLUMN,
 };
 use crate::text::{cell_width, Text};
 use crate::SPACE;
@@ -381,15 +379,9 @@ impl RollGrid {
             })
             .collect();
         let (Some((first, _)), Some((last, _))) = (rows.first(), rows.last()) else { return };
+        let shown = self.first_row..self.first_row + rows.len();
         drawing.play_head = self.columns().play_head_span((*first, *last));
-        drawing.scrolled_rows = Some(ScrolledRows {
-            first: self.first_row as u32,
-            shown: rows.len() as u32,
-            count: self.row_count as u32,
-            top: first * DOTS_DOWN,
-            bottom: (last + 1) * DOTS_DOWN,
-            right: column_middle(self.columns().right_column()),
-        });
+        drawing.scrolled_rows = Some(self.columns().scrolled_rows(*first, shown, self.row_count));
         let top = top as u32;
         self.add_outside_rows(drawing, top, &rows);
         self.add_chord_cells(drawing, top, &rows);

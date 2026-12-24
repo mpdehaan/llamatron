@@ -193,8 +193,9 @@ Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), 
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab;
 Left from the drawing's first step to the sidebar. `Home`, `End` the first and last step; in the Grid `PgUp`, `PgDn` the
 section before and after, the page scrolled to its heading;
-in the Roll an octave up and down, the rows on screen moving with the cursor; elsewhere Scroll. In the Roll the mouse
-wheel, and the bar at the right of its rows dragged or clicked, scroll the rows, the cursor staying; the next key that
+in the Roll an octave up and down, the rows on screen moving with the cursor; in the Kit the first voice from the top and
+the lanes under the voices; elsewhere Scroll. In the Roll and the Kit the mouse
+wheel, and the bar at the right of the rows dragged or clicked, scroll the rows, the cursor staying; the next key that
 moves the cursor shows its row again. A click on the whole pattern drawn small over the Roll shows the steps there, and
 a drag on it scrolls them; the cursor stays, and the next key that moves it shows its step again. On Chords from and
 Compare with `ENTER` or a click opens the list, `[` and `]` step, and `Bksp` gives the one it starts on; a pattern

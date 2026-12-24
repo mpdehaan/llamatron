@@ -4,9 +4,11 @@
 //! Draws a grid of steps, the pattern editor's rows view and a kit's grid: its labels and cells as text, and its
 //! rules, the lines between its steps, its cursor and the step playing as shapes over the text.
 
+use std::ops::Range;
+
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 
-use crate::drawn::{Drawing, PlayHeadSpan, DOTS_DOWN};
+use crate::drawn::{Drawing, PlayHeadSpan, ScrolledRows, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
@@ -239,6 +241,18 @@ impl StepGrid {
     /// first; none past the last.
     pub fn row_top(&self, row: usize) -> Option<usize> {
         self.rows().nth(row).map(|(top, _)| top)
+    }
+
+    /// The rows on screen of a grid whose first rows, a line each, scroll by themselves, drawn from a line of a drawing:
+    /// those of a range of a count of rows; none on a grid of no rows.
+    pub fn scrolled_rows(
+        &self,
+        top: usize,
+        shown: Range<usize>,
+        count: usize,
+    ) -> Option<ScrolledRows> {
+        let first = top + self.row_top(0)?;
+        Some(self.columns().scrolled_rows(first as u32, shown, count))
     }
 
     /// The grid's rows from its first, each with the line its first line is drawn on.

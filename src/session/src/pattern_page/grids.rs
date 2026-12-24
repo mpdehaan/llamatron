@@ -295,6 +295,18 @@ impl Grid for KitCells<'_> {
         PatternCursor { step: place.step, kit, ..self.0.view.cursor() }
     }
 
+    /// The first line of the voices or of the lanes, before the cursor's line or after it; the last lane after both.
+    fn section_line(&self, by: isize) -> Option<usize> {
+        let line = self.place().line;
+        let starts = [0, self.0.voice_count()];
+        if by < 0 {
+            starts.into_iter().rfind(|start| *start < line).or(Some(0))
+        } else {
+            let last = self.line_count().checked_sub(1);
+            starts.into_iter().find(|start| *start > line).or(last)
+        }
+    }
+
     /// `[` and `]` step the hit's velocity or the lane's number; on a voice Space and ENTER put a hit or take it away
     /// and `Bksp` erases it; on a lane Accent's Space and ENTER flip it, Velocity's and Chance's Space put a hit on a
     /// step with none, Chance's `Bksp` clears it, and ENTER asks Velocity's and Chance's number.
@@ -348,6 +360,23 @@ impl<'a> PatternPage<'a> {
         let cursor = self.grid().moved(way)?;
         let mut view = self.view.clone();
         view.go_to(cursor);
+        Some(view)
+    }
+
+    /// The view with the rows of the drawing the page shows scrolled so that one, counted from the first, is the highest
+    /// on screen, the last where there are fewer, the cursor staying; none on the steps, which scroll with their page.
+    pub fn scrolled_to(&self, row: usize) -> Option<PatternView> {
+        let mut view = self.view.clone();
+        match self.shown() {
+            PatternShown::PianoRoll => {
+                let pitches = RollCells(*self).pitches();
+                view.show_from_pitch(*pitches.get(row).or(pitches.last())?);
+            }
+            PatternShown::KitGrid => {
+                view.show_from_voice_line(row.min(self.voice_count().saturating_sub(1)));
+            }
+            PatternShown::Steps => return None,
+        }
         Some(view)
     }
 
