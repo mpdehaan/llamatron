@@ -47,6 +47,8 @@ mod pictures;
 #[cfg(test)]
 mod roll;
 #[cfg(test)]
+mod single_tab;
+#[cfg(test)]
 mod status;
 #[cfg(test)]
 mod step_dialogs;

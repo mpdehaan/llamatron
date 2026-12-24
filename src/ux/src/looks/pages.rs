@@ -99,8 +99,8 @@ mod tests {
 
     use super::*;
 
-    /// Every kind of named generator opens from its sidebar row on a page of its own: its name above its kind's tab,
-    /// each field as the generator's own rows show it, its tab marked on or off as it plays.
+    /// Every kind of named generator opens from its sidebar row on a page of its own: its name above its rows,
+    /// each field as the generator's own rows show it, Enabled among them, with no row of its one tab.
     #[test]
     fn a_named_generator_of_every_kind_shows_its_name_above_its_rows() {
         let mut document = empty_set();
@@ -119,8 +119,7 @@ mod tests {
             let enabled = generator.row(document.scope(), ENABLED.id()).expect("an Enabled row");
             let shown = shown_row(&enabled, document.setlist());
             assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
-            let tab = page.chosen_tab().expect("a tab");
-            assert_eq!(tab.is_on, Some(generator.is_enabled(document.scope())), "{}", entry.name);
+            assert!(page.tabs.labels.is_empty(), "{}", entry.name);
             assert_eq!(page.color, PageGroup::Generators);
         }
         let missing =

@@ -66,13 +66,25 @@ const ADD_SCENE: UiPlaceFacts =
     &[Fact::OnAddScene, Fact::OnSceneOrClip, Fact::Playing, Fact::CanAdd, Fact::AddKeyReaches];
 
 /// The places of a page of settings: a setting; one beside the page's name; one beside a list a person adds to; a row
-/// of such a list on a tab of no settings; and a setting of a part of a sound that starts again.
+/// of such a list on a tab of no settings.
 const SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear];
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
 const LISTED_SETTING: UiPlaceFacts =
     &[Fact::CanAdjust, Fact::CanClear, Fact::CanAdd, Fact::AddKeyReaches];
 const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
-const SOUND_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::OnReset];
+
+/// The places of an instrument's page, with all that one engine or another adds to them, so that the room is the same
+/// whichever engine is chosen: a setting of a part of a sound that starts again, and one of a sound that says words.
+const SOUND_SETTING: UiPlaceFacts =
+    &[Fact::CanAdjust, Fact::CanClear, Fact::OnReset, Fact::HasOwnSound, Fact::HasOtherTabs];
+const WORDS_SETTING: UiPlaceFacts = &[
+    Fact::CanAdjust,
+    Fact::CanClear,
+    Fact::OnReset,
+    Fact::HasOwnSound,
+    Fact::SaysWords,
+    Fact::HasOtherTabs,
+];
 
 /// The places of a new song's pages: a setting beside its sections and its name, and a section, which moves.
 const NEW_SONG_SETTING: UiPlaceFacts =
@@ -90,9 +102,9 @@ const ROLL_CELL: UiPlaceFacts = &[Fact::OnRoll, Fact::CanAdjust, Fact::CanClear,
 const KIT_CELL: UiPlaceFacts =
     &[Fact::OnKit, Fact::HasKitInstrument, Fact::CanAdjust, Fact::CanClear, Fact::CanEditCell];
 
-/// The facts that differ from one place of a page to another, or from one of its tabs to another, none of which the
-/// place the cursor is on gives to the others.
-const OF_PLACES: [Fact; 32] = [
+/// The facts that differ from one place of a page to another, from one of its tabs to another, or from one engine of an
+/// instrument to another, none of which the place the cursor is on gives to the others.
+const OF_PLACES: [Fact; 34] = [
     Fact::KeysTaken,
     Fact::CanAdd,
     Fact::AddKeyReaches,
@@ -107,6 +119,8 @@ const OF_PLACES: [Fact; 32] = [
     Fact::OnAddTrack,
     Fact::OnAddScene,
     Fact::OnReset,
+    Fact::HasOwnSound,
+    Fact::SaysWords,
     Fact::OnSection,
     Fact::HasSections,
     Fact::OnGrid,
@@ -133,7 +147,7 @@ impl UiWindow {
     pub(super) fn legend_rooms(&self) -> Vec<Vec<UiLegendKey>> {
         let page = self.page_context();
         let mut legends: Vec<Vec<UiLegendKey>> = Vec::new();
-        for facts in self.page_places(&page) {
+        for facts in self.page_places() {
             let context = place_context(page, &facts);
             let legend = legend_of(&CommandDispatcher::new(context, KeyScope::Page));
             if !legends.iter().any(|other| has_keys_of(other, &legend)) {
@@ -144,8 +158,8 @@ impl UiWindow {
         legends
     }
 
-    /// The facts the places of the page shown can have, a kind of place each, on a page whose own facts are given.
-    fn page_places(&self, page: &CommandContext) -> Vec<Vec<Fact>> {
+    /// The facts the places of the page shown can have, a kind of place each.
+    fn page_places(&self) -> Vec<Vec<Fact>> {
         if let Some(edited) = self.page_address().edited_setting() {
             return self.row_places(&edited);
         }
@@ -153,13 +167,10 @@ impl UiWindow {
             PageAddress::Arrange => {
                 vec![CORNER, TRACK_HEADER, SCENE_HEADER, CLIP, EMPTY_CELL, ADD_TRACK, ADD_SCENE]
             }
-            PageAddress::Track { half: TrackHalf::Instrument, .. }
-                if page.has(Fact::HasOwnSound) =>
-            {
-                vec![SOUND_SETTING]
+            PageAddress::Track { half: TrackHalf::Instrument, .. } => {
+                vec![SOUND_SETTING, WORDS_SETTING]
             }
-            PageAddress::Track { half: TrackHalf::Instrument, .. }
-            | PageAddress::Item { mode: SidebarMode::Mixers, .. } => vec![SETTING],
+            PageAddress::Item { mode: SidebarMode::Mixers, .. } => vec![SETTING],
             PageAddress::Track { half: TrackHalf::Track, .. } | PageAddress::Scene { .. } => {
                 vec![NAMED_SETTING, LIST_ROW]
             }
@@ -206,11 +217,14 @@ impl UiWindow {
     }
 }
 
-/// The facts of a place of the page, by those the place has: the page's own, but for each that differs from place to
-/// place. The page has values where a place of it takes the keys that edit one, whichever tab is shown.
+/// The facts of a place of the page, by those the place has: the page's own, without those that differ from place to
+/// place, and the place's. The page has values where a place of it takes the keys that edit one, whichever tab is
+/// shown.
 fn place_context(page: CommandContext, place: &[Fact]) -> CommandContext {
-    let context =
-        OF_PLACES.into_iter().fold(page, |context, fact| context.with(fact, place.contains(&fact)));
+    let context = OF_PLACES
+        .iter()
+        .chain(place)
+        .fold(page, |context, fact| context.with(*fact, place.contains(fact)));
     let edits = [Fact::CanAdjust, Fact::CanClear, Fact::HasName];
     context.with(Fact::HasValues, edits.iter().any(|fact| place.contains(fact)))
 }

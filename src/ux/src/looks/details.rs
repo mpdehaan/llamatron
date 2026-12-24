@@ -68,18 +68,6 @@ impl UiDetailsNumbers {
         self.given += 1;
         target
     }
-
-    /// A tab's or a side's label, with the icon its name declares, its target the next number, neither chosen nor
-    /// starting a group; none for the lone tab of a page that shows no row of tabs, whose name has no label, which still
-    /// takes its number.
-    fn tab_label(&mut self, name: TabName) -> Option<UiTabLabel> {
-        let target = self.target();
-        let title = name.label();
-        let (icon, is_chosen, is_group_start, is_on) = (name.icon(), false, false, None);
-        let label =
-            UiTabLabel { target, icon, title, is_chosen, is_group_start, is_on, name: Some(name) };
-        (!label.title.is_empty()).then_some(label)
-    }
 }
 
 /// A page of the model's tabs: its group, its tabs, and the item chosen on each tab that lists items.
@@ -102,16 +90,16 @@ pub fn describe_sourced_page(
     let mut with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
     let longest = with_its_buttons.clone().map(|tab| tab_lines(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
-    let tabs = tab_labels(page, chosen, &mut numbers);
+    let tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
     let mut groups = groups_above_columns(shown, document, &mut numbers);
     let mut columns = page.column_groups(shown, document, &mut numbers);
     align_first_boxes(&mut groups, columns.first_mut());
     let first_of_columns = groups.len();
     groups.extend(columns);
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
-    let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
+    let cursor = tabs.labels.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut described = UiDetailsDescription {
-        tabs: UiTabRow::new(tabs),
+        tabs,
         tab_box: UiTabBoxMeasure {
             rows: longest.unwrap_or(0),
             has_remarks: with_its_buttons.any(PageTab::has_remarks),
@@ -419,18 +407,22 @@ fn shown_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>
     facts
 }
 
-/// The page's tabs in order, each of a kind the window draws, with its marks, the chosen one marked chosen.
+/// The page's tabs in order, each with its icon and its marks, the chosen one marked chosen.
 fn tab_labels(
     page: &UiSourcedPage,
     chosen: usize,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
-    let label = |(place, tab): (usize, &PageTab)| {
-        let label = numbers.tab_label(tab.name)?;
-        let is_group_start = place == 0 || tab.is_group_start;
-        Some(UiTabLabel { is_chosen: place == chosen, is_group_start, is_on: tab.is_on, ..label })
+    let label = |(place, tab): (usize, &PageTab)| UiTabLabel {
+        target: numbers.target(),
+        icon: tab.name.icon(),
+        title: tab.name.label(),
+        is_chosen: place == chosen,
+        is_group_start: place == 0 || tab.is_group_start,
+        is_on: tab.is_on,
+        name: Some(tab.name),
     };
-    page.tabs.iter().enumerate().filter_map(label).collect()
+    page.tabs.iter().enumerate().map(label).collect()
 }
 
 /// The fields of what stands first above a tab's columns: the current song's choice where the page offers it, then the

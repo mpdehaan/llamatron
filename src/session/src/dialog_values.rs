@@ -17,7 +17,6 @@ use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::commands::dialog::{
     Answer, Choice, ChoiceRow, Dialog, DialogInput, TextInput,
 };
-use llamatron_model::constants::tabs::NO_TAB;
 use llamatron_model::fields::field_edits::{edit_object, FieldEdit, SettingEdit};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::text::labels::{MSG_CHOICE_LABEL, MSG_TEXT_LABEL};
@@ -120,20 +119,17 @@ impl HasLayout<Dialog> for DialogValues {
     /// dialog's title and the rows' own, with each row's text under them and those that cannot be taken told, playing
     /// the cursor's row while none is chosen; the box takes the text its check allows.
     fn layout() -> ObjectLayout<DialogValues, Dialog> {
-        ObjectLayout::column(
-            NO_TAB,
-            vec![
-                ObjectSetting::of(&CHOICE)
-                    .offering(choice_rows)
-                    .detailed_by(second_cell)
-                    .footnoted_by(footnote)
-                    .unavailable(rows_not_taken)
-                    .titled_by(title)
-                    .list_titled_by(list_title)
-                    .defaulting_by(cursor_row),
-                ObjectSetting::of(&TEXT).titled_by(title).text_limited_by(box_limit),
-            ],
-        )
+        ObjectLayout::filed(vec![
+            ObjectSetting::of(&CHOICE)
+                .offering(choice_rows)
+                .detailed_by(second_cell)
+                .footnoted_by(footnote)
+                .unavailable(rows_not_taken)
+                .titled_by(title)
+                .list_titled_by(list_title)
+                .defaulting_by(cursor_row),
+            ObjectSetting::of(&TEXT).titled_by(title).text_limited_by(box_limit),
+        ])
     }
 }
 

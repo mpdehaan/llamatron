@@ -35,7 +35,7 @@ pub static KIND: Setting<CheckedKind<String>> =
 /// A scale's settings in the file's order, its root, then its type, which its page's one tab shows under its name.
 pub(crate) fn scale_layout() -> ObjectLayout<NamedScale> {
     ObjectLayout::column(
-        tabs::NO_TAB,
+        tabs::SCALE,
         vec![
             ObjectSetting::of(&ROOT)
                 .offering(root_names)

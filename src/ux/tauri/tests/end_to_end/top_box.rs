@@ -19,7 +19,7 @@ use crate::UiDoorStep;
 
 /// The tab of the current song, and the labels of its fields and of a named generator's that a person goes through.
 const SONG_TAB: &str = "Song";
-const NAME: &str = "Name";
+pub(crate) const NAME: &str = "Name";
 const DESCRIPTION: &str = "Description";
 /// The rows under a song's name in its box, then the first row under the box; and those under a named generator's name
 /// that are in its box.
@@ -54,7 +54,8 @@ fn walk_under_the_name(tour: &mut UiTour, under: &[&str]) {
     expect_cursor_on(tour, NAME);
 }
 
-fn expect_cursor_on(tour: &mut UiTour, label: &str) {
+/// The cursor is on the field of a label, in view.
+pub(crate) fn expect_cursor_on(tour: &mut UiTour, label: &str) {
     let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     let is_there = cursor.text.as_deref() == Some(label) && cursor.is_in_view;
     tour.expect(is_there, format!("the cursor is on {:?}, not on {label} in view", cursor.text));

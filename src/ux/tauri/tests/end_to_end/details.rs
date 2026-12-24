@@ -165,18 +165,22 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
 }
 
 /// The first track's Instrument page on each other engine its Engine offers, such as the General MIDI player and MIDI,
-/// a stop on every tab the engine shows, the set put back by Undo after each, so that every sound tab of every engine is
-/// pictured.
+/// a stop on every tab the engine shows, or on its page where it has no row of tabs, the set put back by Undo after
+/// each, so that every sound tab of every engine is pictured.
 pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) {
-    let (track, _) = crate::first_track_tabs();
+    let (track, shown) = crate::first_track_tabs();
+    let mut of_instrument = shown.iter().filter(|(half, _)| *half == TrackHalf::Instrument);
+    let first = of_instrument.next().and_then(|(_, page)| page.chosen_tab());
+    let first = first.expect("the track's own engine has tabs").title.clone();
     tour.open_track_page(&track, TrackHalf::Instrument);
     for (engine, tabs) in crate::first_track_engines() {
-        // The Engine stands on every engine's first tab, the instrument's settings.
-        if let Some(first) = tabs.first() {
-            tour.click(first);
-        }
+        // The Engine is on the first tab of the track's own engine, which the Undo before went back to.
+        tour.click(&first);
         tour.click(ENGINE_FIELD);
         tour.click(&engine);
+        if tabs.is_empty() {
+            tour.stop_named(&engine);
+        }
         for tab in &tabs {
             tour.click(tab);
             tour.stop_named(&format!("{engine} {tab}"));

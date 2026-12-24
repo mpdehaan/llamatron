@@ -189,7 +189,8 @@ pub fn page_color(object: &PageObject) -> PageGroup {
     Page::of(object).stripe().group
 }
 
-/// A row of tabs as the page draws it: its labels.
+/// A row of tabs as the page draws it: its labels; none of a page or a dialog of one tab, where there is no other to
+/// choose.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabRow {
@@ -197,8 +198,8 @@ pub struct UiTabRow {
 }
 
 impl UiTabRow {
-    pub fn new(labels: Vec<UiTabLabel>) -> UiTabRow {
-        UiTabRow { labels }
+    pub fn new(tabs: Vec<UiTabLabel>) -> UiTabRow {
+        UiTabRow { labels: if tabs.len() > 1 { tabs } else { Vec::new() } }
     }
 }
 

@@ -67,8 +67,9 @@ pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon:
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB).with_icon(Icon::Grid);
 
-/// The one tab a scale's or a draw's page places its settings on, which shows no row of tabs.
-pub const NO_TAB: TabName = TabName::new("none", "");
+/// The one tab a scale's page places its settings on, and the one a draw's does.
+pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);
+pub const DRAW: TabName = TabName::new("draw", labels::PageName::DRAW);
 
 /// Help's two tabs: the keys list and About.
 pub const HELP_KEYS: TabName = TabName::new("help_keys", MSG_WINDOW_HELP_KEYS);

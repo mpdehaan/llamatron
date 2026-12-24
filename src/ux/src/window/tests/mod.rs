@@ -58,6 +58,7 @@ mod sidebar_groups;
 mod sidebar_listening;
 mod silenced_output;
 mod silent_tracks;
+mod single_tab;
 mod song_wizard;
 mod sound_picker;
 mod tab_keys;

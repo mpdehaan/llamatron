@@ -38,8 +38,8 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, joined_tabs,
-    keyboard, lists, main_paths, menus, page_buttons, roll, top_box, wizard_band, wizard_form,
-    UiDoorStep, UiPageDoor,
+    keyboard, lists, main_paths, menus, page_buttons, roll, single_tab, top_box, wizard_band,
+    wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -748,6 +748,18 @@ fn the_arrows_go_from_a_pages_name_through_the_rows_of_its_box_and_on_in_both_si
     let mut tour = UiTour::start_with_every_generator();
     top_box::the_arrows_go_through_the_box_over_the_columns(&mut tour);
     tour.at_least_size(top_box::the_arrows_go_through_the_box_over_the_columns);
+    tour.finish();
+}
+
+#[test]
+fn a_page_of_one_tab_has_no_row_of_tabs_in_both_sizes() {
+    let mut tour = UiTour::start_with_every_generator();
+    single_tab::a_generator_of_every_kind_has_no_row_of_tabs(&mut tour);
+    single_tab::an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine(&mut tour);
+    tour.at_least_size(|tour| {
+        single_tab::a_generator_of_every_kind_has_no_row_of_tabs(tour);
+        single_tab::an_instruments_row_of_tabs_goes_and_comes_back_with_its_engine(tour);
+    });
     tour.finish();
 }
 

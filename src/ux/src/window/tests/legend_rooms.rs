@@ -6,8 +6,11 @@
 
 use std::collections::BTreeSet;
 
+use llamatron_model::pages::track_half::TrackHalf;
+
 use super::*;
 use crate::description::legend::UiLegendKey;
+use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::live_pages::{
     details, every_tab, live_addresses, open_page, window_with_every_generator,
 };
@@ -59,16 +62,27 @@ fn legends_on_page(window: &mut UiWindow) -> BTreeSet<UiLegendKeySet> {
 /// What is wrong with the rooms of the page shown: a legend with a key that no room is for, or a room longer than every
 /// legend.
 fn room_faults(window: &UiWindow, legends: &BTreeSet<UiLegendKeySet>) -> Vec<String> {
+    let address = window.page_address();
+    let unused = rooms(window)
+        .into_iter()
+        .filter(|room| !legends.contains(room))
+        .map(|room| format!("no place of {address:?} has the legend {room:?}"));
+    legends_without_room(window, legends).into_iter().chain(unused).collect()
+}
+
+/// Each legend of the page shown with a key that no room is for.
+fn legends_without_room(window: &UiWindow, legends: &BTreeSet<UiLegendKeySet>) -> Vec<String> {
     let (address, rooms) = (window.page_address(), rooms(window));
-    let without = legends
+    legends
         .iter()
         .filter(|legend| !legend.is_empty() && !rooms.iter().any(|room| room.is_superset(legend)))
-        .map(|legend| format!("{address:?} has no room for {legend:?}"));
-    let unused = rooms
-        .iter()
-        .filter(|room| !legends.contains(*room))
-        .map(|room| format!("no place of {address:?} has the legend {room:?}"));
-    without.chain(unused).collect()
+        .map(|legend| format!("{address:?} has no room for {legend:?}"))
+        .collect()
+}
+
+/// Whether a page is an instrument's, whose room is for the legends it has on every engine.
+fn is_instruments(address: &PageAddress) -> bool {
+    matches!(address, PageAddress::Track { half: TrackHalf::Instrument, .. })
 }
 
 #[test]
@@ -79,12 +93,38 @@ fn every_page_has_room_for_the_longest_legend_of_its_places_and_no_more() {
         open_page(&mut window, &address);
         let legends = legends_on_page(&mut window);
         open_page(&mut window, &address);
-        faults.extend(room_faults(&window, &legends));
+        faults.extend(if is_instruments(&address) {
+            legends_without_room(&window, &legends)
+        } else {
+            room_faults(&window, &legends)
+        });
     }
     window.perform(choose(Command::SongWizard));
     let legends = legends_on_page(&mut window);
     faults.extend(room_faults(&window, &legends));
     assert!(faults.is_empty(), "{faults:#?}");
+}
+
+/// An instrument's page put on each engine its Engine offers has the same rooms on all of them, for the longest legend
+/// that one of them has.
+#[test]
+fn an_instruments_page_has_room_for_the_longest_legend_of_every_engine() {
+    let with_engines_shown = || {
+        let mut reader = UiDescriptionReader::new();
+        assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+        reader
+    };
+    let first = with_engines_shown();
+    let roomed = rooms(first.window());
+    let mut legends = BTreeSet::new();
+    for engine in first.subwindow_rows() {
+        let mut reader = with_engines_shown();
+        assert!(reader.click_subwindow_row(&engine), "{engine} is offered");
+        assert_eq!(rooms(reader.window()), roomed, "the rooms on {engine}");
+        legends.extend(legends_on_page(&mut reader.into_window()));
+    }
+    assert_eq!(room_faults(first.window(), &legends), Vec::<String>::new());
 }
 
 #[test]
