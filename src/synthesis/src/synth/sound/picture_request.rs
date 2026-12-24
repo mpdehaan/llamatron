@@ -115,15 +115,6 @@ impl MadePictures {
                 let level = reported.unwrap_or(drawn);
                 Some(PictureMoment::Point((time, level.clamp(picture.up.low, picture.up.high))))
             }
-            (Follows::Cycles(drawn), SoundingPlace::Modulator(number)) => {
-                let read = *note.modulators.get(number)?;
-                let time = drawn.seconds_of(note.age, read);
-                let level = match read {
-                    Some(modulator) => modulator.value,
-                    None => picture.curves.first()?.height_at(time)?,
-                };
-                Some(PictureMoment::Point((time, level.clamp(-1.0, 1.0))))
-            }
             (Follows::Response, SoundingPlace::Voice) => {
                 let PictureRequest { part, at, .. } = &self.request;
                 Some(CompiledFilter::compiled(part, at.rate)?.sounding_response(note))

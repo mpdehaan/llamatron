@@ -16,6 +16,7 @@ use llamatron_model::objects::song::settings::TEMPO;
 use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS};
 use llamatron_synthesis::pictures::movement::{NoteOnPictures, SoundingPlace};
 use llamatron_synthesis::pictures::DrawnAt;
+use llamatron_synthesis::synth::envelopes::ENV1_PLACE;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
 use llamatron_synthesis::synth::sound::picture_request::{MadePictures, PictureRequest};
@@ -115,7 +116,8 @@ impl MadePartPictures {
         let placed = |moment: (usize, _)| {
             PartPicture::placed_moment(moment.clone(), &pictures[moment.0].picture)
         };
-        self.made.moments(sounding_place(self.place.part), note).into_iter().map(placed).collect()
+        let moments = sounding_place(self.place.part).map(|place| self.made.moments(place, note));
+        moments.into_iter().flatten().map(placed).collect()
     }
 }
 
@@ -141,16 +143,14 @@ pub fn moments_by_part<'a>(
     moments
 }
 
-/// Where a sounding note is read for the pictures of a part: at an envelope or a modulator by its number, and at what
-/// the voice has one of for any other.
-fn sounding_place(part: VoicePlace) -> SoundingPlace {
-    match part {
-        VoicePlace::Item { list: LFOS, number } => SoundingPlace::Modulator(number - 1),
-        VoicePlace::Part(part) => {
-            let envelope = ENVELOPE_PARTS.iter().position(|envelope| *envelope == part);
-            envelope.map_or(SoundingPlace::Voice, SoundingPlace::Envelope)
-        }
-        _ => SoundingPlace::Voice,
+/// Where a sounding note is read for the pictures of a part: nowhere for the Amp's envelope, whose picture stays still;
+/// at any other envelope by its place; and at what the voice has one of for any other part.
+fn sounding_place(part: VoicePlace) -> Option<SoundingPlace> {
+    let envelope = ENVELOPE_PARTS.iter().position(|envelope| part == VoicePlace::Part(envelope));
+    match envelope {
+        Some(ENV1_PLACE) => None,
+        Some(place) => Some(SoundingPlace::Envelope(place)),
+        None => Some(SoundingPlace::Voice),
     }
 }
 

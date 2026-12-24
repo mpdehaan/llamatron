@@ -70,9 +70,9 @@ buttons to their right. A picture follows the settings it shows as you change
 them. A modulator is drawn pale until the Mod Matrix uses it, and an effect slot
 with no effect is pale with a `+`.
 
-While the instrument sounds, a point moves along each envelope and each LFO, the
-filter's curve follows the cutoff, and a band of the Mod Matrix is brighter while
-its source is high. They show the newest note, and stop when it ends.
+While the instrument sounds, the filter's curve follows the cutoff, a point moves
+along Env 2 and Env 3, and a band of the Mod Matrix is brighter while its source
+is high. They show the newest note, and stop when it ends.
 
 A part with several groups of settings, such as Drone's oscillators, has their
 names at the top of the panel. A click on a name goes to that group, and so do

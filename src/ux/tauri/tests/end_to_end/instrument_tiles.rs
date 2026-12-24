@@ -34,7 +34,7 @@ const EMPTY: &str = "FX 4";
 const DRAWN_THEIR_OWN_WAY: [(&str, &str); 4] =
     [("FX 1", "Reverb 1"), ("FX 2", "MultiTap"), ("Mod 1", "Snail"), ("Oscillators", "Drone")];
 /// The tiles whose pictures move while the instrument sounds.
-const MOVING: [&str; 5] = ["Filter", "Env 2 (filter)", "Mod 1", "Mod Matrix", "Output"];
+const MOVING: [&str; 4] = ["Filter", "Env 2 (filter)", "Mod Matrix", "Output"];
 /// The most answers of the page a tour waits for until an instrument has rung out and been silent for a moment.
 const MOST_ANSWERS_TO_SILENCE: usize = 1000;
 const DRAGGED: &str = "effect dragged";

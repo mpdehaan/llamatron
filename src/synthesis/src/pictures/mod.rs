@@ -241,16 +241,15 @@ impl PictureInputs<'_> {
 
 /// How a picture's curves are drawn together: over one another; one behind another, each at a moment of the axis from
 /// the first at the back; as far above a line as under it, each a band of a tail's frequencies; as the bars of echoes;
-/// as the outline of a sound; or as a path over a plane, drawn as wide as it is high, that a point goes along once in
-/// some seconds.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// as the outline of a sound; or as a path over a plane, drawn as wide as it is high.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PictureKind {
     Curves,
     Surface,
     Bands,
     Echoes,
     Outline,
-    Path { round_seconds: f64 },
+    Path,
 }
 
 /// Where a picture is shown: on the part's tile, beside the part's settings, or at both.
@@ -502,12 +501,6 @@ impl PictureCurve {
         mut value: impl FnMut(f64) -> f64,
     ) -> PictureCurve {
         PictureCurve::line(label, axis.places(count).map(|place| (place, value(place))).collect())
-    }
-
-    /// How high the curve is at a place across, at the nearest of its points past it, else at its last.
-    pub(crate) fn height_at(&self, across: f64) -> Option<f64> {
-        let past = self.points.partition_point(|(place, _)| *place < across);
-        self.points.get(past).or(self.points.last()).map(|(_, up)| *up)
     }
 
     /// A bar at each of some points.

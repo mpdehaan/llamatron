@@ -469,11 +469,6 @@ impl LfoBank {
         }
     }
 
-    /// How many cycles an LFO that every voice shares has gone through, none for a slot whose LFO no route reads.
-    pub fn cycles_of(&self, place: usize) -> Option<f64> {
-        self.lfos.get(place)?.as_ref().map(|lfo| lfo.cycles)
-    }
-
     /// How far the route in each slot of a Mod Matrix moves its destination, as a share of what its Amount can, by what
     /// a note last read and by the whole instrument's sources.
     pub fn slot_shares(

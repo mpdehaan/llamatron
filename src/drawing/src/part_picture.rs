@@ -75,16 +75,15 @@ pub struct PartPicture {
 
 /// How a picture's curves are drawn together: over one another; one behind another, the first at the back; mirrored
 /// about the middle, as bands; as the bars of echoes; as the two edges of an outline; or as a path, drawn as wide as it
-/// is high, that a point goes along once in some milliseconds.
+/// is high.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(tag = "kind", content = "round_milliseconds")]
 pub enum PartPictureKind {
     Curves,
     Surface,
     Bands,
     Echoes,
     Outline,
-    Path(u32),
+    Path,
 }
 
 /// A mark along a picture's foot: where it is from the left, and what it says, empty for one that is only a line.
@@ -280,9 +279,7 @@ fn kind_of(kind: PictureKind) -> PartPictureKind {
         PictureKind::Bands => PartPictureKind::Bands,
         PictureKind::Echoes => PartPictureKind::Echoes,
         PictureKind::Outline => PartPictureKind::Outline,
-        PictureKind::Path { round_seconds } => {
-            PartPictureKind::Path((round_seconds * MILLISECONDS_A_SECOND) as u32)
-        }
+        PictureKind::Path => PartPictureKind::Path,
     }
 }
 

@@ -44,15 +44,6 @@ impl<'a> NoteModulators<'a> {
         }
     }
 
-    /// How many cycles each LFO that a route reads has gone through: the note's own, from its phases, and those that
-    /// every voice shares.
-    pub(super) fn cycles(&self, own: &[f64; LFO_COUNT]) -> [Option<f64>; LFO_COUNT] {
-        std::array::from_fn(|place| match self.steps[place] {
-            Some(_) => Some(own[place]),
-            None => self.bank.cycles_of(place),
-        })
-    }
-
     /// How far each slot of the Mod Matrix moves its destination, by what the note last read.
     pub(super) fn slot_shares(
         &self,

@@ -1,21 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What moves on an instrument's page while Listen plays it: a point on each envelope, the filter's curve as it is now
-//! and the bands of the Mod Matrix, none of which makes a picture again; and nothing once the sound has ended.
+//! What moves on an instrument's page while Listen plays it: a point on Env 2 and on Env 3, the filter's curve as it is
+//! now and the bands of the Mod Matrix, none of which makes a picture again; and nothing once the sound has ended.
 
 use std::time::{Duration, Instant};
 
 use llamatron_drawing::part_picture::PartPictureMoment;
 use llamatron_session::input::key::Key;
-use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_LFOS_TAB};
+use llamatron_strings::synths::MSG_FILTER_TAB;
 
 use crate::lights::UiLightReport;
 use crate::testing::constants::{MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 
 const LISTEN_KEY: Key = Key::Character('l');
-const AMP_ENVELOPE: &str = "Env 1 (amp)";
+const ENVELOPES: [&str; 2] = ["Env 2 (filter)", "Env 3"];
 /// The longest a test waits for a sound to move or end, and how long between two frames.
 const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const FRAME: Duration = Duration::from_millis(16);
@@ -71,15 +71,18 @@ fn on_instrument(track: &str) -> UiDescriptionReader {
 }
 
 #[test]
-fn a_point_on_the_envelope_and_the_filters_curve_move_with_listen_and_end_with_it() {
+fn a_point_on_env_2_and_env_3_and_the_filters_curve_move_with_listen_and_end_with_it() {
     let mut reader = on_instrument(TEST_TRACK);
-    let (envelope, filter) = (part_of(&reader, AMP_ENVELOPE), part_of(&reader, MSG_FILTER_TAB));
+    let envelopes = ENVELOPES.map(|envelope| part_of(&reader, envelope));
+    let filter = part_of(&reader, MSG_FILTER_TAB);
     let pictures = reader.part_pictures().clone();
 
     reader.press(LISTEN_KEY);
-    let first = first_moving(&mut reader, &envelope);
-    assert!(moments(&first, &envelope).iter().all(|moment| moment.point.is_some()));
-    assert!(!first.is_page_changed, "no picture is made or described again");
+    for envelope in envelopes {
+        let first = first_moving(&mut reader, &envelope);
+        assert!(moments(&first, &envelope).iter().all(|moment| moment.point.is_some()));
+        assert!(!first.is_page_changed, "no picture is made or described again");
+    }
     let swept = first_moving(&mut reader, &filter);
     let on_filter = moments(&swept, &filter);
     let curve = on_filter.iter().find(|moment| !moment.curve.is_empty());
@@ -92,21 +95,10 @@ fn a_point_on_the_envelope_and_the_filters_curve_move_with_listen_and_end_with_i
     assert_eq!(reader.part_pictures(), &pictures, "the pictures stay as they were");
 }
 
-/// A modulator that no route reads moves as one that a route reads does, a point along its own curve.
 #[test]
-fn a_point_on_a_modulator_that_nothing_uses_moves_with_listen() {
-    let mut reader = on_instrument(TEST_TRACK);
-    let modulator = part_of(&reader, MSG_LFOS_TAB);
-    reader.press(LISTEN_KEY);
-    first_moving(&mut reader, &modulator);
-}
-
-#[test]
-fn a_point_on_the_modulator_and_the_band_that_reads_it_move_with_listen() {
+fn the_band_that_reads_a_modulator_moves_with_listen() {
     let mut reader = on_instrument(MATRIX_TRACK);
-    let modulator = part_of(&reader, MSG_LFOS_TAB);
     reader.press(LISTEN_KEY);
-    first_moving(&mut reader, &modulator);
     let has_high_source = |frame: &UiLightReport| {
         let routes = frame.sounding.as_ref().map(|sounding| sounding.routes.as_slice());
         routes.is_some_and(|routes| routes.iter().any(|share| *share > 0))

@@ -10,7 +10,6 @@ use llamatron_core::editing::edited::SavedObject;
 use super::lfo::LfoModulator;
 use super::{draw_held, faded_in, shaped, tempo_step, text, CompiledLfo, HELD_VALUES, ON};
 use crate::dsp::UNSEEDED;
-use crate::pictures::movement::{DrawnCycles, Follows};
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
     DrawFunction, MovedBy, Picture, PictureAxis, PictureCurve, PictureEntry, PictureInputs,
@@ -47,9 +46,7 @@ fn lfo_picture(inputs: &PictureInputs<'_>) -> Picture {
     };
     let across = PictureAxis::time(seconds);
     let curve = PictureCurve::along(MSG_ONLY_CURVE, &across, CURVE_POINTS, value);
-    let count = (seconds * cycles_a_second).floor() as usize;
     Picture::new(across, PictureAxis::wave(1.0), vec![curve])
-        .following(Follows::Cycles(DrawnCycles { a_second: cycles_a_second, count }))
 }
 
 impl CompiledLfo {

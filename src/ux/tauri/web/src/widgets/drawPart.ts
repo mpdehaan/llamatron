@@ -8,11 +8,11 @@ import {
   PartDrawingKinds,
   type PartPicture,
   type PartPictureMoment,
-  PartPictureKindKinds,
+  PartPictureKindValues,
   type UiOutputReading,
 } from '../generated/descriptions';
 import { type DrawnOutput, drawOutput, drawOutputLevels } from './drawOutput';
-import { type DrawnPicture, drawMovement, drawStill, isPath, type PartLook } from './drawPicture';
+import { type DrawnPicture, drawMoment, drawStill, isPath, type PartLook } from './drawPicture';
 import { type DrawnRoutes, drawRouteLevels, drawRoutes } from './drawRoutes';
 import { HALF, type Area, type Sheet } from './sheet';
 
@@ -28,12 +28,11 @@ export type DrawnPart = {
 };
 
 /** What of a part moves now: where the note that sounds is on each of its pictures; how high what each slot of the Mod
- * Matrix reads is, in the parts a drawing's sides are counted in; the output; and the time gone, in milliseconds. */
+ * Matrix reads is, in the parts a drawing's sides are counted in; and the output. */
 export type PartMovement = {
   moments: PartPictureMoment[];
   routes: number[];
   output: UiOutputReading | null;
-  milliseconds: number;
 };
 
 /** The room between two pictures, and the least width of a surface, of a path and of any other, in the sheet's type
@@ -47,7 +46,7 @@ const FIRST_SHARES = { surface: 0.55, curves: 0.6, outline: 0.66 };
 const LEAST_HEIGHT = 0.3;
 /** The name over a large picture that is not the first and says nothing of itself, and the room of its line. */
 const NAME = { alpha: 0.85, room: 1.4 };
-const isSurface = ({ kind }: PartPicture) => kind.kind === PartPictureKindKinds.Surface;
+const isSurface = ({ kind }: PartPicture) => kind === PartPictureKindValues.Surface;
 
 /** A part's picture by its place among them, in its area. */
 type Pane = { at: number; picture: PartPicture; area: Area };
@@ -87,7 +86,7 @@ function sharesOf(pictures: PartPicture[]): number[] {
   if (!first || !second || pictures.length > 1 + 1 || isPath(first)) {
     return pictures.map(() => 1 / pictures.length);
   }
-  const isOutline = first.kind.kind === PartPictureKindKinds.Outline;
+  const isOutline = first.kind === PartPictureKindValues.Outline;
   const isSwept = first.points.length > 0;
   const curves = isSurface(second) ? FIRST_SHARES.surface : isSwept ? FIRST_SHARES.curves : HALF;
   const share = isOutline ? FIRST_SHARES.outline : curves;
@@ -98,8 +97,8 @@ function sharesOf(pictures: PartPicture[]): number[] {
 function panesOf(sheet: Sheet, pictures: PartPicture[], { isLarge, isPlain }: PartLook): Pane[] {
   const numbered = pictures.map((picture, at) => ({ at, picture }));
   const placed = numbered.filter(({ picture }) => (isLarge ? picture.is_in_panel : picture.is_on_tile));
-  const kind = placed[0]?.picture.kind.kind;
-  const shown = isPlain ? placed.filter(({ picture }) => picture.kind.kind === kind) : placed;
+  const kind = placed[0]?.picture.kind;
+  const shown = isPlain ? placed.filter(({ picture }) => picture.kind === kind) : placed;
   const fitted = fitting(sheet, shown, isLarge);
   const drawn = fitted.map(({ picture }) => picture);
   const [shares, gap] = [sharesOf(drawn), gapOf(sheet, drawn, isLarge)];
@@ -116,7 +115,7 @@ function panesOf(sheet: Sheet, pictures: PartPicture[], { isLarge, isPlain }: Pa
 /** The area of a kit's sound in its cell: as wide as its share of the time that the kit's are drawn over, and as high as
  * its level. */
 function soundArea(area: Area, picture: PartPicture, { look, level, side }: DrawnPart): Area {
-  if (!look.isPlain || picture.kind.kind !== PartPictureKindKinds.Outline) {
+  if (!look.isPlain || picture.kind !== PartPictureKindValues.Outline) {
     return area;
   }
   const height = area.height * Math.min(1, LEAST_HEIGHT + level);
@@ -174,10 +173,6 @@ export function hasDrawing(drawing: PartDrawing | undefined): boolean {
   }
 }
 
-/** Whether a part has a point that moves without any sound. */
-export const hasPath = ({ drawing }: DrawnPart) =>
-  drawing.kind === PartDrawingKinds.Pictures && drawing.drawn.some(isPath);
-
 /** The pictures, by their places, whose own curve the note that sounds now replaces. */
 export const movedCurves = (moments: PartPictureMoment[]) =>
   moments.flatMap(({ picture, curve }) => (curve.length > 0 ? [picture] : []));
@@ -212,6 +207,8 @@ export function drawPartMovement(sheet: Sheet, part: DrawnPart, now: PartMovemen
   }
   onPanes(sheet, part, ({ at }, area, drawn) => {
     const moment = now.moments.find(({ picture }) => picture === at);
-    drawMovement(area, drawn, { moment, milliseconds: now.milliseconds });
+    if (moment) {
+      drawMoment(area, drawn, moment);
+    }
   });
 }

@@ -2,13 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One picture of an instrument's part drawn on a sheet by its kind: its lines of level and its marks, its curves, and
-// over them what moves, which is where the note that sounds now is, and the point that goes along a path.
+// over them where the note that sounds now is.
 import {
   type PartCurve,
   PartCurveRoleValues,
   PartCurveShapeValues,
   type PartPicture,
-  PartPictureKindKinds,
+  PartPictureKindValues,
   type PartPictureMoment,
 } from '../generated/descriptions';
 import { HALF, TWICE, type Place, type Sheet, type Stroke } from './sheet';
@@ -18,10 +18,6 @@ import { HALF, TWICE, type Place, type Sheet, type Stroke } from './sheet';
 export type PartLook = { isPlain: boolean; isLarge: boolean; isOnDark: boolean };
 /** How one of its pictures is drawn: with its own curve in amber too. */
 export type PictureLook = PartLook & { isAmber: boolean };
-
-/** What of a picture moves: where the note that sounds now is on it, and the time that a point along a path has gone,
- * in milliseconds. */
-export type Movement = { moment: PartPictureMoment | undefined; milliseconds: number };
 
 /** The parts a picture's width and its height are counted in: the drawings' own measure. */
 type Side = { side: number };
@@ -74,11 +70,8 @@ const MOMENT_ROW = { alpha: 1, width: 2.6, isRaised: true };
 const RING = { large: 5.5, small: 4, width: 2 };
 const POINT_BESIDE = { across: 11, over: 9, scale: 1.08 };
 const MOVING_POINT = { large: 5, small: 3.6 };
-/** A path: its own thin line, its last part bright up to its point, how long that is, where the point starts, and the
- * room left round it. */
+/** A path: its thin line, and the room left round it. */
 const PATH_LINE = { alpha: 0.3, width: 0.8 };
-const PATH_TRAIL = { share: 0.06, large: 2.2, small: 1.4 };
-const PATH_POINT = { large: 6, small: 2.6, start: 0.62 };
 const PATH_ROOM = { large: 14, small: 1.5 };
 
 /** The height of a sheet's line for nothing or its foot: over the texts of the marks, or its end where it has none. */
@@ -90,7 +83,7 @@ const markTextAt = (sheet: Sheet) => sheet.height - sheet.textSize * FOOT_TEXT;
 /** Where a picture's points are on a sheet with a foot. */
 function placer({ picture, look, side }: DrawnPicture, sheet: Sheet) {
   const foot = footOf(sheet, look.isPlain);
-  const from = picture.kind.kind === PartPictureKindKinds.Curves && picture.base === null ? TOP_ROOM : 1;
+  const from = picture.kind === PartPictureKindValues.Curves && picture.base === null ? TOP_ROOM : 1;
   const down = (place: number) => from + (place / side) * (foot - from);
   const at = ([across, height]: [number, number]): Place => [(across / side) * sheet.width, down(height)];
   return { foot, down, at };
@@ -289,7 +282,7 @@ function pathPlaces(sheet: Sheet, { picture, look, side }: DrawnPicture): Place[
   return points.map(([across, down]) => [left + (across / side) * size, top + (down / side) * size]);
 }
 
-/** A path that a point goes along, its time round written under it where it is large. */
+/** A path, its speed written under it where it is large. */
 function drawPath(sheet: Sheet, drawn: DrawnPicture): void {
   sheet.line(pathPlaces(sheet, drawn), PATH_LINE);
   if (drawn.look.isLarge) {
@@ -298,54 +291,35 @@ function drawPath(sheet: Sheet, drawn: DrawnPicture): void {
   }
 }
 
-/** The point of a path where it is at a time, and the way it came. */
-function movePath(sheet: Sheet, drawn: DrawnPicture, round: number, milliseconds: number): void {
-  const places = pathPlaces(sheet, drawn);
-  const { isLarge, isAmber } = drawn.look;
-  const count = places.length;
-  const at = Math.floor((PATH_POINT.start + milliseconds / round) * count) % count;
-  const length = Math.round(count * PATH_TRAIL.share);
-  const trail = Array.from({ length: length + 1 }, (_, back) => places[(at - length + back + count) % count]);
-  const width = isLarge ? PATH_TRAIL.large : PATH_TRAIL.small;
-  sheet.line(
-    trail.flatMap((place) => (place ? [place] : [])),
-    { alpha: 1, width, isRaised: true, isAmber },
-  );
-  const place = places[at];
-  if (place) {
-    sheet.dot(place, isLarge ? PATH_POINT.large : PATH_POINT.small, isAmber);
-  }
-}
-
-/** Whether a picture has a point that moves without any sound. */
-export const isPath = ({ kind }: PartPicture) => kind.kind === PartPictureKindKinds.Path;
+/** Whether a picture is of a path. */
+export const isPath = ({ kind }: PartPicture) => kind === PartPictureKindValues.Path;
 
 /** What of a picture stays as it is until its settings change; `isMoved`, whether the note that sounds now is drawn in
  * place of the part's own curve. */
 export function drawStill(sheet: Sheet, drawn: DrawnPicture, isMoved: boolean): void {
-  switch (drawn.picture.kind.kind) {
-    case PartPictureKindKinds.Curves:
+  switch (drawn.picture.kind) {
+    case PartPictureKindValues.Curves:
       drawCurves(sheet, drawn, isMoved);
       return;
-    case PartPictureKindKinds.Surface:
+    case PartPictureKindValues.Surface:
       drawSurface(sheet, drawn);
       return;
-    case PartPictureKindKinds.Bands:
+    case PartPictureKindValues.Bands:
       drawBands(sheet, drawn);
       return;
-    case PartPictureKindKinds.Echoes:
+    case PartPictureKindValues.Echoes:
       drawEchoes(sheet, drawn);
       return;
-    case PartPictureKindKinds.Outline:
+    case PartPictureKindValues.Outline:
       drawOutline(sheet, drawn);
       return;
-    case PartPictureKindKinds.Path:
+    case PartPictureKindValues.Path:
       drawPath(sheet, drawn);
   }
 }
 
-/** Where the note that sounds now is on a picture. */
-function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictureMoment): void {
+/** Where the note that sounds now is on a picture, over what stays. */
+export function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictureMoment): void {
   const { foot, at } = placer(drawn, sheet);
   const { picture } = drawn;
   const look = { ...drawn.look, isAmber: drawn.look.isOnDark };
@@ -364,15 +338,5 @@ function drawMoment(sheet: Sheet, drawn: DrawnPicture, moment: PartPictureMoment
     } else {
       sheet.dot(place, look.isLarge ? MOVING_POINT.large : MOVING_POINT.small, look.isAmber);
     }
-  }
-}
-
-/** What of a picture moves, over what stays. */
-export function drawMovement(sheet: Sheet, drawn: DrawnPicture, { moment, milliseconds }: Movement): void {
-  const { kind } = drawn.picture;
-  if (kind.kind === PartPictureKindKinds.Path) {
-    movePath(sheet, drawn, kind.round_milliseconds, milliseconds);
-  } else if (moment) {
-    drawMoment(sheet, drawn, moment);
   }
 }

@@ -5,7 +5,7 @@
 //! out once a chunk, only for the instrument whose output is shown.
 
 use llamatron_synthesis::dsp::smoother::SETTLED;
-use llamatron_synthesis::pictures::movement::{NoteOnPictures, SoundingModulator};
+use llamatron_synthesis::pictures::movement::NoteOnPictures;
 use llamatron_synthesis::synth::envelopes::{NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE};
 use llamatron_synthesis::synth::matrix::SourceValues;
 
@@ -37,7 +37,6 @@ pub(super) fn sounding_note(
         let sweep = Env2Sweep { env2: envelopes[ENV2_PLACE], edit_left: SETTLED };
         moved.cutoff + cutoff_octaves(modular, voice, sweep)
     };
-    let cycles = modulators.cycles(&voice.lfo_cycles);
     NoteOnPictures {
         age: note.age,
         released: note.released.map(|released| note.age - released).filter(|since| *since >= 0.0),
@@ -46,9 +45,6 @@ pub(super) fn sounding_note(
             wants_env2.then_some(envelopes[ENV2_PLACE]),
             modular.reads_env3.then_some(envelopes[ENV3_PLACE]),
         ],
-        modulators: std::array::from_fn(|place| {
-            Some(SoundingModulator { value: sources.lfos[place], cycles: cycles[place]? })
-        }),
         octaves,
         resonance: moved.resonance,
         routes: modulators.slot_shares(modular, sources),
