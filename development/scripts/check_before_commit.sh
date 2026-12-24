@@ -19,6 +19,9 @@ set -e
 cd "$(git rev-parse --show-toplevel)"
 . development/scripts/checked_files.sh
 check_started=$(date +%s)
+# The lock file brought up to date with every Cargo.toml first: cargo rewrites src/Cargo.lock on its first build after
+# a change of a library's features, which would otherwise change a checked file while the check ran (3953 A).
+PATH="$HOME/.cargo/bin:$PATH" cargo metadata --manifest-path src/Cargo.toml --format-version 1 >/dev/null
 # The files as they stand when the check starts, which must stand so when it ends.
 stamp=$(sh development/scripts/tree_stamp.sh)
 # Each step's output, kept for reading after a failure, in a folder of this run's own, so that two checks running at
