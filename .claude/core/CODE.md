@@ -19,7 +19,8 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 - A constructor MUST be `new`, or `from_` and its source, followed by at most two modifiers.
 - A name MUST be the ordinary word a Rust programmer would search for (error, index, default, label), one word for each idea and one idea for each word, never taken from these rules or the user's words.
 - A function that acts MUST be named a verb and its object; a getter a bare noun; a yes or no `is_`, `has_` or `can_`; a conversion `to_`, `into_` or `as_`.
-- A file MUST hold one responsibility, stated in one sentence in its first comment.
+- A file MUST have one responsibility, stated in one sentence in its first comment.
+- A comment MUST describe only the file, type or function it is in, never the others of its kind: a kind's list is its registry.
 - Every text the program shows MUST be a named constant, in its registered component's own folder or else in `src/strings/src/text/`, and a list of several components' texts MUST be built by walking their registry.
 - Lengths and times MUST be rationals.
 - A tool or analysis that reads Rust's structure MUST parse it with syn or the cross-reference index (`development/checks/src/scip.rs`); grep, sed and wc MAY do plain searches.
@@ -33,7 +34,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 ## Objects and settings
 
 **MUST**
-- Every thing the program holds MUST be an object with private state, changed only through its own methods, which reject a bad value with an error and supply its defaults, so that no caller checks or fills them.
+- Every thing the program stores MUST be an object with private state, changed only through its own methods, which reject a bad value with an error and supply its defaults, so that no caller checks or fills them.
 - Each setting MUST be declared once beside its object (key, label, kind, limits, default, error text) and reached only through that declaration (`scene.get(&REPEAT)`).
 - An object MUST list its settings once, as tabs of column groups of columns of rows; reading, writing, checking and rows derive from that list.
 - A component MUST live whole in its own folder, registered by one line in its kind's registry.
@@ -42,7 +43,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 - Code MUST reach an object by name or by the row a cursor is on.
 
 **MUST NOT**
-- A description MUST NOT hold what only one front end has.
+- A description MUST NOT contain what only one front end has.
 
 ## The layers
 
@@ -61,7 +62,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 
 ## TypeScript (the window's page)
 
-Its type check and lint hold strict types, unused names and switches that miss a case.
+Its type check and its lint both test for strict types, unused names and switches that miss a case.
 
 **MUST**
 - Every name or number used as a value MUST be a named constant.
@@ -75,7 +76,7 @@ Its type check and lint hold strict types, unused names and switches that miss a
 ## Crates
 
 **MUST**
-- A crate MUST hold only what its line below states.
+- A crate MUST contain only what its line below states.
 - A change that adds, removes or changes a crate MUST change its line, and the table in `development/checks/src/crate_lines.rs`, in the same commit.
 
 **Crates** (one line a crate, in the form the check reads; *today* marks where a crate still breaks its line, until the named step of `../llamatron_designs/WINDOW_ARCHITECTURE.md`).
@@ -87,13 +88,13 @@ Its type check and lint hold strict types, unused names and switches that miss a
 - `synthesis`: every built-in sound part, its settings and layout declared. Uses `core`, `math`, `midi`, `music_theory`, `strings`. Never a page or a command.
 - `model`: everything that exists and every operation on it: the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. Uses `core`, `synthesis`, `music_theory`, `midi`, `math`, `strings`. Never UI state, a key, playback, a size or a position on the glass.
 - `engine`: realizes a song into timed notes, and answers what follows from a realized song. Uses `model` and the crates below it. Never UI state, a file format or sound.
-- `importers`, `exporters`: files in and files out; `exporters` holds the one table of export kinds and alone the WAV file's format. Use `engine`, `model` and the crates below them; `exporters` also `playback` and `document`, for the sound the WAV file holds. Never UI state.
+- `importers`, `exporters`: files in and files out; `exporters` contains the one table of export kinds and alone the WAV file's format. Use `engine`, `model` and the crates below them; `exporters` also `playback` and `document`, for the sound the WAV file contains. Never UI state.
 - `song_writing`: the song wizard's music, and the choices a song is made from. Uses `model` and the crates below it. Never UI state.
 - `backend`: makes sound, on the sound card and offline. Uses `synthesis` and the crates below it. Never UI state.
 - `drawing`: describes once, for every front end, each picture on a page that is not a field, list, table or button (the piano roll, the pattern grid, the gauges, the one-row editors, the keyboards): its text in character cells, what each run of that text is, and the lines drawn over it. Uses `model`, `synthesis`, `music_theory`, `core`, `math`, `strings`. Never a key, an edit, or which page owns a cursor.
 - `document`: the open set, its file, its undo history and the random source its edits draw from, every change passing through it; and the program's global settings and their file. Uses `model`, `core`, `math`, `strings`; its testing feature, the sets every crate's tests start from, also `song_writing`. Never UI state or playback.
 - `playback`: turns the open set into sound: the transport, the player, the preview, the offline renderer. Uses `document` (read only), `engine`, `backend`, `model` and below. Never UI state or a change of the set.
-- `session`: one person's use of the program: their place (pages, cursors, focus), the open dialog, the drag, the clipboard, the status message, the start options; and their input: the key table, the dispatcher, a command's result applied once. Uses `document`, `playback`, `exporters`, `importers`, `song_writing`, `model`, `core`, `strings`, `math`. Never what a command is, its text or whether it can be used; an edit's logic; drawing or describing; the text a value shows; the writing of the set's file; the backend or the engine; a function that only passes a call on; a type that only carries another crate's data in another shape. *Today* it holds pattern editing until C4.
-- `ux`: describes and places for the page what the session and the model say. Uses `session`, `drawing`, `model`, `core`, `strings`. Never what an input means, a change of the set, or a type that only carries the model's or the session's data in another shape. *Today* it also uses `engine` (a gap until N6), and `document`, `playback` and `exporters`, read only, until N8 routes them through the session; it carries out the commands' actions that read where the cursor stands or a dialog it holds until C4 and C5, and the pattern page's commands' actions until their C2.
+- `session`: one person's use of the program: their place (pages, cursors, focus), the open dialog, the drag, the clipboard, the status message, the start options; and their input: the key table, the dispatcher, a command's result applied once. Uses `document`, `playback`, `exporters`, `importers`, `song_writing`, `model`, `core`, `strings`, `math`. Never what a command is, its text or whether it can be used; an edit's logic; drawing or describing; the text a value shows; the writing of the set's file; the backend or the engine; a function that only passes a call on; a type that only carries another crate's data in another shape. *Today* it contains pattern editing until C4.
+- `ux`: describes and places for the page what the session and the model say. Uses `session`, `drawing`, `model`, `core`, `strings`. Never what an input means, a change of the set, or a type that only carries the model's or the session's data in another shape. *Today* it also uses `engine` (a gap until N6), and `document`, `playback` and `exporters`, read only, until N8 routes them through the session; it carries out the commands' actions that read where the cursor stands or a dialog it stores until C4 and C5, and the pattern page's commands' actions until their C2.
 - `ux_tauri`: the window program. Uses `ux`. Never behavior.
 - `tests`: tests that read sets or use several crates. `development/helper`, `development/checks`: development tools.
