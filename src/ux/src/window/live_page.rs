@@ -337,7 +337,8 @@ mod tests {
         let visit = window.session.navigation.trail().top();
         assert_eq!(visit.tab, Some(tabs::GRID), "the Grid stays shown");
         assert_ne!(cursor_row(&window).0, row, "PgDn goes to the next section");
-        assert_eq!(window.dispatcher().command_for(Key::PageDown), None, "PgDn is the Grid's own");
+        let goes_on = window.dispatcher().command_for(Key::PageDown);
+        assert_eq!(goes_on, Some(Command::Section), "PgDn is the Grid's own");
         for _ in 0..MOST_UPS {
             if matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))) {
                 break;

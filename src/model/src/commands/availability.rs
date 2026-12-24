@@ -83,6 +83,8 @@ pub enum Fact {
     HasSections,
     HasOtherTabs,
     Scrolls,
+    PagesOctaves,
+    PagesSections,
     OnSection,
     CanAdd,
     AddKeyReaches,

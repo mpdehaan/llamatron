@@ -28,8 +28,9 @@ use llamatron_strings::text::legends::{KeyName, LegendWord};
 use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_GRID_TAB,
-    MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT,
-    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KIT_TAB,
+    MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
+    MSG_WINDOW_NOT_BUILT, MSG_WINDOW_ROLL_TAB,
 };
 
 use crate::actions::{hint, is_built, perform, shown_keys, title};
@@ -468,6 +469,30 @@ fn pages_of_values() -> Vec<(&'static str, UiDescriptionReader, bool)> {
         ("a kit's Grid", opened(KIT_TRACK), true),
         ("a groove's cells", groove, false),
     ]
+}
+
+/// What PgUp and PgDn do in each drawing of a pattern, by its tab, and the titles F1's keys list has for them.
+const PAGING_KEYS: &str = "PgUp/PgDn";
+const PAGED_DRAWINGS: [(&str, &str); 3] = [
+    (MSG_WINDOW_ROLL_TAB, ActionTitle::OCTAVE),
+    (MSG_WINDOW_GRID_TAB, ActionTitle::SECTION),
+    (MSG_WINDOW_KIT_TAB, ActionTitle::SECTION),
+];
+
+/// F1's keys list says what PgUp and PgDn do where the cursor is: Octave on a pattern's Roll, Section on its Grid and on
+/// a kit's, and Scroll on a page they scroll.
+#[test]
+fn the_keys_list_says_what_pgup_and_pgdn_do_in_each_drawing() {
+    for (page, mut reader, _) in pages_of_values() {
+        let tab = reader.chosen_tab().map(str::to_string);
+        let drawing = PAGED_DRAWINGS.iter().find(|(name, _)| tab.as_deref() == Some(name));
+        let expected = drawing.map_or(ActionTitle::SCROLL, |(_, title)| title);
+        let list = opened_keys_list(&mut reader);
+        for title in [ActionTitle::SCROLL, ActionTitle::OCTAVE, ActionTitle::SECTION] {
+            let is_listed = is_key_listed(&list, PAGING_KEYS, title);
+            assert_eq!(is_listed, title == expected, "{title} on {page}");
+        }
+    }
 }
 
 /// F1's keys list and the legend name the common editing keys of a page of values: `[` and `]`, `Bksp`, and on a

@@ -105,6 +105,8 @@ pub enum Command {
     ResetPart,
     SwitchTab,
     Scroll,
+    Octave,
+    Section,
     InsertStep,
     RemoveStep,
     CellLength,
@@ -262,7 +264,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 102] = [
+static DEFINITIONS: [(Command, CommandDefinition); 104] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -388,6 +390,15 @@ static DEFINITIONS: [(Command, CommandDefinition); 102] = [
         everywhere(ActionTitle::SCROLL, None, &Navigate(Scroll))
             .keyed_when(Fact::Scrolls)
             .in_dialog_when(Fact::KeysTaken),
+    ),
+    // What the keys that scroll elsewhere do in a pattern's drawing, whose cursor they move.
+    (
+        Command::Octave,
+        everywhere(ActionTitle::OCTAVE, None, &PressHere).keyed_when(Fact::PagesOctaves),
+    ),
+    (
+        Command::Section,
+        everywhere(ActionTitle::SECTION, None, &PressHere).keyed_when(Fact::PagesSections),
     ),
     (
         Command::Undo,

@@ -230,11 +230,11 @@ impl UiWindow {
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
-                (Fact::Scrolls, self.scrolls()),
                 (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
             .chain(self.dialog_facts())
+            .chain(self.paging_facts())
             .chain(self.item_facts(self.key_scope()))
             .chain(self.arrange_facts())
             .chain(self.steps_facts())
@@ -379,14 +379,17 @@ impl UiWindow {
         matches!(&*page, UiPageDescription::Details(details) if details.tabs.labels.len() > 1)
     }
 
-    /// Whether PgUp and PgDn scroll what is shown: the dialog open, or the page where the keys are on it, but in a
-    /// pattern's drawing, where they go to the section before and after, or on its Roll an octave up and down.
-    fn scrolls(&self) -> bool {
-        match self.key_scope() {
-            KeyScope::Dialog => true,
-            KeyScope::Page => self.drawing_with_cursor().is_none(),
-            _ => false,
-        }
+    /// What PgUp and PgDn do: scroll what is shown, the dialog open or the page where the keys are on it; in a pattern's
+    /// drawing, go an octave up and down on the Roll, and to the section before and after on the Grid and the Kit.
+    fn paging_facts(&self) -> Vec<(Fact, bool)> {
+        let scope = self.key_scope();
+        let drawing = self.drawing_with_cursor().filter(|_| scope == KeyScope::Page);
+        let is_on_page = scope == KeyScope::Page && drawing.is_none();
+        vec![
+            (Fact::Scrolls, scope == KeyScope::Dialog || is_on_page),
+            (Fact::PagesOctaves, drawing == Some(tabs::ROLL)),
+            (Fact::PagesSections, matches!(drawing, Some(tabs::GRID | tabs::KIT))),
+        ]
     }
 
     /// Whether headings that open and close show: the sections of the page shown, or the groups' headings of the
