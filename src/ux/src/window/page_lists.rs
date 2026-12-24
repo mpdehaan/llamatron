@@ -91,9 +91,11 @@ impl UiWindow {
         Some((list, at))
     }
 
-    /// Whether the page's tab shows a list a person adds to.
+    /// Whether the page's tab shows a list a person adds to, by the row that adds to it.
     pub(super) fn has_page_list(&self) -> bool {
-        self.page_list(None).is_some()
+        self.page_targets()
+            .places()
+            .any(|place| matches!(place, Focus::NewItem | Focus::Field(FieldId::NewItem)))
     }
 
     /// The row that adds to the page's list, pressed, or Ctrl+N, the cursor going to that row: a clip asks where its new

@@ -40,7 +40,7 @@ use crate::testing::live_pages::{
 };
 use crate::testing::{click_on, gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// The keys this file presses, each by what it does here.
 const RENAME_KEY: Key = Key::Character('n');

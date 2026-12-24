@@ -112,6 +112,12 @@ pub trait Grid {
         }
     }
 
+    /// The cursor on each line of the grid, from the top, at the step it is on.
+    fn on_each_line(&self) -> Vec<Self::Cursor> {
+        let step = self.place().step;
+        (0..self.line_count()).map(|line| self.cursor_at(GridPlace { line, step })).collect()
+    }
+
     /// The cursor moved; none where it stands at the grid's edge that way.
     fn moved(&self, way: GridMove) -> Option<Self::Cursor> {
         let place = self.place();

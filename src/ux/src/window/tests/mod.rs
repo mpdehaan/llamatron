@@ -34,6 +34,7 @@ mod instrument_page;
 mod keyswitch_map;
 mod large_song;
 mod launches;
+mod legend_rooms;
 mod listening;
 mod live_edits;
 mod looping;

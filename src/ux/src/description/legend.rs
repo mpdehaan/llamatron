@@ -8,11 +8,14 @@ use llamatron_model::commands::command::Command;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The legend at the foot of the page shown: its keys in the key table's order, none where no key of the page's own acts.
+/// The legend at the foot of the page shown: its keys in the key table's order, none where no key of the page's own
+/// acts; and the legends the page's places can have, whose longest its lines have room for, so that nothing over it
+/// moves as the cursor does.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct UiLegendDescription {
     pub keys: Vec<UiLegendKey>,
+    pub rooms: Vec<Vec<UiLegendKey>>,
 }
 
 /// A key of the legend: the command a click on it gives, as its keys do (2474); its keys as the key table names them,

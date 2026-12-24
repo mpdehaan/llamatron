@@ -215,6 +215,11 @@ impl EditorPage<'_> {
         self.cells()?.moved(way)
     }
 
+    /// The cursor on each line of the row, from the top, at the step it is on.
+    pub fn on_each_line(&self) -> Vec<StepPlace> {
+        self.cells().map(|cells| cells.on_each_line()).unwrap_or_default()
+    }
+
     /// What a key does on the cursor's place, with the digits typed on it so far; none for a key the place takes
     /// nothing from.
     pub fn act(&self, key: Key, typed: &str) -> Option<EditorAct> {

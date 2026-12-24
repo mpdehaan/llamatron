@@ -9,6 +9,7 @@ use llamatron_model::commands::outcome::Outcome;
 
 use crate::dragging::DragPlace;
 use crate::movable_rows::MovableRows;
+use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
@@ -49,6 +50,10 @@ impl SetSession {
     fn movable_row(&self) -> Option<usize> {
         let cursor = self.page().cursor.as_ref()?;
         if self.navigation.region() != KeyRegion::Page {
+            return None;
+        }
+        // Only a row of a list or an item of a tab moves, so that the page's lists are not worked out elsewhere.
+        if !matches!(cursor, Focus::Row(_) | Focus::Field(FieldId::Item(_))) {
             return None;
         }
         let rows = self.movable_rows()?;

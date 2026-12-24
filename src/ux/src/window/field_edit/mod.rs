@@ -28,7 +28,6 @@ use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSub
 use crate::description::page::UiPageDescription;
 use crate::window::input::{UiDragPhase, UiDragStep};
 use crate::window::page_moves::{details_stops, step_along, UiPageMove};
-use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 #[cfg(test)]
@@ -128,12 +127,10 @@ impl UiWindow {
 
     /// The field the page's cursor is on, by its identity; none where the cursor is on no field of the page shown.
     pub(crate) fn field_under_cursor(&self) -> Option<(FieldId, UiFieldDescription)> {
-        let page = self.live_page()?;
-        let table = UiTargetTable::of(page.places());
-        let Some(Focus::Field(id)) = table.place(page.cursor?).cloned() else {
-            return None;
-        };
-        let field = page.field(&id)?.clone();
+        let Some(Focus::Field(id)) = self.page_cursor_place() else { return None };
+        let (_, page) = self.laid_out_page();
+        let UiPageDescription::Details(details) = &*page else { return None };
+        let field = details.field(&id)?.clone();
         Some((id, field))
     }
 

@@ -173,8 +173,7 @@
   --glass-corner: 6px;
   --glass-padding: 18px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);
-  /* The legend at the foot of every page's glass: the lines it stands on at least, and the room between two keys. */
-  --page-legend-lines: 3;
+  /* The legend at the foot of every page's glass: its type's size, and the room between two keys. */
   --page-legend-size: calc(15px * var(--glass-scale));
   --page-legend-gap: calc(25px * var(--glass-scale));
   /* One character cell of the type values and lists are in, the unit every measure from Rust counts in. The measures a

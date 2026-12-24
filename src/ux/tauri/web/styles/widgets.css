@@ -1217,8 +1217,10 @@
   grid-area: down;
 }
 
+/* As far over the legend's line as it is under the grid. */
 .arrange-frame > .across-mark {
   grid-area: across;
+  margin-bottom: var(--gap);
 }
 
 /* A status light: dark when stopped, green while playing, blinking green or amber while queued, the red ban icon
@@ -1913,17 +1915,26 @@
 
 /* The legend at the foot of every page's glass (LOOP-1.2), under a rule in the glass's ink: its page's own keys one
    after another along its lines, each key's keys inverted beside its whole title, a key that does not fit the line's
-   room going onto the next line (3622 A); at least its lines, and as many more as its keys take where the glass is
-   narrow, so that no key is cut. */
+   room going onto the next line (3622 A). Each legend that a place of the page can have lies in the same room, not
+   seen, so that the legend is as tall as the longest of them, and a line at least. */
 .page-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  column-gap: var(--page-legend-gap);
-  min-height: calc(var(--page-legend-lines) * var(--glass-line));
+  display: grid;
   padding-top: calc(var(--gap) / 2);
   border-top: var(--box-outline);
   font-size: var(--page-legend-size);
+}
+
+.page-legend-line {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: 1 / 1;
+  min-height: var(--glass-line);
+  align-content: flex-start;
+  column-gap: var(--page-legend-gap);
+}
+
+.page-legend-line.room {
+  visibility: hidden;
 }
 
 .page-legend-key {

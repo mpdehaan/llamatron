@@ -23,6 +23,7 @@ pub mod instrument_page;
 pub mod keyboard_keys;
 pub mod kit_keys;
 mod legend;
+mod legend_rooms;
 pub mod list_edits;
 pub mod live_page;
 mod midi_marks;
@@ -221,7 +222,7 @@ pub struct UiWindow {
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     described_page_cache: UiDescriptionCache<(UiShownVisit, UiPageAdditions), UiPageDescription>,
-    cursor_place_cache: UiDescriptionCache<UiShownVisit, Option<Focus>>,
+    page_targets_cache: UiDescriptionCache<UiShownVisit, UiTargetTable>,
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
     placed_sidebar_cache: UiDescriptionCache<UiSidebarPlacing, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
@@ -271,7 +272,7 @@ impl UiWindow {
             page_cache: UiDescriptionCache::default(),
             placed_page_cache: UiDescriptionCache::default(),
             described_page_cache: UiDescriptionCache::default(),
-            cursor_place_cache: UiDescriptionCache::default(),
+            page_targets_cache: UiDescriptionCache::default(),
             sidebar_cache: UiDescriptionCache::default(),
             placed_sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
@@ -374,7 +375,7 @@ impl UiWindow {
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
         let top_bar = self.top_bar();
         let path = self.path();
-        let legend = UiLegendDescription { keys: self.page_legend() };
+        let legend = UiLegendDescription { keys: self.page_legend(), rooms: self.legend_rooms() };
         let status = self.status();
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
@@ -670,18 +671,13 @@ impl UiWindow {
         (laid_out, page)
     }
 
-    /// What the page's cursor is on, found among the page's places once for the set and the visit, as its description
-    /// is laid out; on the stress table, which shows the window's revision, every time.
+    /// What the page's cursor is on: the place the visit puts it, where the page shows that place, or where the page's
+    /// own description puts it where the visit puts it nowhere.
     pub(crate) fn page_cursor_place(&self) -> Option<Focus> {
-        let shown = self.shown_visit();
-        if shown.visit.address == PageAddress::StressTable {
-            return self.describe_page().cursor_place();
+        match self.session.navigation.trail().top().cursor.as_ref() {
+            Some(place) => self.page_targets().target(place).map(|_| place.clone()),
+            None => self.laid_out_page().1.cursor_place(),
         }
-        let revision = self.session.document.revision();
-        let place = self
-            .cursor_place_cache
-            .description(revision, &shown, || self.describe_page().cursor_place());
-        Option::clone(&place)
     }
 
     /// The page shown, described now, its cursor where the visit puts it.
@@ -1303,9 +1299,16 @@ impl UiWindow {
         is_done
     }
 
-    /// What each target of the page shown stands for.
-    pub(crate) fn page_targets(&self) -> UiTargetTable {
-        UiTargetTable::of(self.describe_page().places())
+    /// What each target of the page shown stands for, worked out once for the page as it is laid out; on the stress
+    /// table, which shows the window's revision, every time.
+    pub(crate) fn page_targets(&self) -> Arc<UiTargetTable> {
+        let (laid_out, page) = self.laid_out_page();
+        if laid_out.visit.address == PageAddress::StressTable {
+            return Arc::new(UiTargetTable::of(page.places()));
+        }
+        let revision = self.session.document.revision();
+        let targets = || UiTargetTable::of(page.places());
+        self.page_targets_cache.description(revision, &laid_out, targets)
     }
 
     /// The place a target of the page stands for.

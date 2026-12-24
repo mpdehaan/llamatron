@@ -65,6 +65,15 @@ fn region_buttons(
     bar_buttons(&dispatcher, bars).into_iter().filter(is_offered).collect()
 }
 
+/// The facts of the common editing keys, where a place takes some of them: the brackets, Backspace, and Space or ENTER.
+pub(super) fn taken_facts(takes: impl Fn(Key) -> bool) -> Vec<(Fact, bool)> {
+    vec![
+        (Fact::CanAdjust, takes(Key::Character('[')) || takes(Key::Character(']'))),
+        (Fact::CanClear, takes(Key::Backspace)),
+        (Fact::CanEditCell, takes(Key::Space) || takes(Key::Enter)),
+    ]
+}
+
 /// The facts for a region's buttons: as they are where the keys edit the region's items; elsewhere, where they edit
 /// another region's, their keys reaching no button that adds, copies or deletes one.
 fn region_context(context: CommandContext, edits_items: bool) -> CommandContext {
@@ -85,7 +94,7 @@ impl UiWindow {
     }
 
     /// The facts of where the person is as if no dialog were open.
-    fn page_context(&self) -> CommandContext {
+    pub(super) fn page_context(&self) -> CommandContext {
         self.item_facts(self.page_key_scope())
             .into_iter()
             .chain([(Fact::KeysTaken, self.session.is_carrying_row())])
@@ -315,23 +324,21 @@ impl UiWindow {
     /// The facts of a page of values: whether it has any, what the one under the cursor takes of the common editing
     /// keys, and whether the page names what it shows.
     fn values_facts(&self) -> Vec<(Fact, bool)> {
-        let page = self.describe_page();
+        let (_, page) = self.laid_out_page();
         let UiPageDescription::Details(details) = &*page else { return Vec::new() };
-        let field = match page.cursor_place() {
+        let field = match self.page_cursor_place() {
             Some(Focus::Field(id)) => details.field(&id),
             _ => None,
         };
-        let takes = |keys: &[Key]| keys.iter().any(|key| self.takes_key(field, *key));
-        vec![
-            (Fact::HasValues, details.fields().next().is_some() || self.own_editor().is_some()),
-            (Fact::CanAdjust, takes(&[Key::Character('['), Key::Character(']')])),
-            (Fact::CanClear, takes(&[Key::Backspace])),
-            (Fact::CanEditCell, field.is_none() && takes(&[Key::Space, Key::Enter])),
-            (
-                Fact::HasName,
-                self.pending_name().is_some() || details.field(&FieldId::Name).is_some(),
-            ),
-        ]
+        // Space and ENTER on a field are the field's own, which the legend does not name.
+        let is_cells = |fact: &Fact| field.is_none() || *fact != Fact::CanEditCell;
+        let has_name = self.pending_name().is_some() || details.field(&FieldId::Name).is_some();
+        let has_values = details.fields().next().is_some() || self.own_editor().is_some();
+        taken_facts(|key| self.takes_key(field, key))
+            .into_iter()
+            .filter(|(fact, _)| is_cells(fact))
+            .chain([(Fact::HasValues, has_values), (Fact::HasName, has_name)])
+            .collect()
     }
 
     /// Whether a person is filling in an object on the page shown before it changes the set.
@@ -368,7 +375,8 @@ impl UiWindow {
 
     /// Whether the page shown has more than one tab.
     fn has_other_tabs(&self) -> bool {
-        matches!(&*self.describe_page(), UiPageDescription::Details(details) if details.tabs.labels.len() > 1)
+        let (_, page) = self.laid_out_page();
+        matches!(&*page, UiPageDescription::Details(details) if details.tabs.labels.len() > 1)
     }
 
     /// Whether PgUp and PgDn scroll what is shown: the dialog open, or the page where the keys are on it, but in a
@@ -384,7 +392,7 @@ impl UiWindow {
     /// Whether headings that open and close show: the sections of the page shown, or the groups' headings of the
     /// sidebar's list.
     fn has_sections(&self) -> bool {
-        let has_page_sections = match &*self.describe_page() {
+        let has_page_sections = match &*self.laid_out_page().1 {
             UiPageDescription::Details(details) => !details.sections.is_empty(),
             _ => false,
         };

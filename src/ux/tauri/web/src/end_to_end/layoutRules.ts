@@ -47,6 +47,7 @@ import {
   SCROLL_FRAME,
   SCROLL_MARK,
   SET_CLOSER,
+  ACROSS_MARK,
   FIELD_REMARK,
   TAB_ROW,
   boxOfShown,
@@ -135,6 +136,8 @@ const RULE = {
   WordsApart: 51,
   DrawingsAsTallAsTheirLines: 52,
   PicturesInTheirRoom: 53,
+  LegendStaysInPlace: 54,
+  AcrossMarkBetweenGridAndLegend: 55,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1557,6 +1560,8 @@ export function brokenRules(): string[] {
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
+    ...legendInPlace(glass),
+    ...acrossMarkBetweenGridAndLegend(glass),
     ...wordsApart(),
     ...drawingsAsTallAsTheirLines(glass),
     ...picturesInTheirRoom(),
@@ -1699,6 +1704,49 @@ function tabsDrawnAsTabs(): string[] {
       .map((tab) => `48: the corner of the tab ${tab.textContent} is not cut by ${TAB_CUT} of its height`);
     return [...(isLined ? [] : ['48: no line runs under a whole row of tabs']), ...uncut, ...apart];
   });
+}
+
+/** Where the legend's line was last seen on each page, by the page's path and the size of the glass and its type. */
+const legendTops = new Map<string, number>();
+
+/** Rule 54: the legend's line is at one place on a page wherever the page's cursor is, on each of its tabs, while the
+ * glass and its type have the same size; and the legend is as tall as the longest legend of the page's places, a line
+ * at least, and no taller. */
+export function legendInPlace(glass: HTMLElement): string[] {
+  const [legend] = lookedAt(RULE.LegendStaysInPlace, all(glass, '.page-legend'));
+  if (!legend) {
+    return [];
+  }
+  const { top, bottom } = legend.getBoundingClientRect();
+  const path = document.querySelector(`.${PATH}`)?.textContent ?? '';
+  const page = [path, glass.clientWidth, glass.clientHeight, getComputedStyle(legend).fontSize].join(' ');
+  const was = legendTops.get(page) ?? top;
+  legendTops.set(page, top);
+  const line = lineOf(legend);
+  const lowest = Math.max(
+    top + line,
+    ...all(legend, '.page-legend-key').map((key) => key.getBoundingClientRect().bottom),
+  );
+  const isRoomUsed = bottom - lowest < line * HALF;
+  return [
+    ...(isOneEdge([was, top]) ? [] : [`54: the legend's line moved from ${was} to ${top}`]),
+    ...(isRoomUsed ? [] : ['54: the legend has a line that no legend of the page fills']),
+  ];
+}
+
+/** Rule 55: the scroll mark across Arrange, where it is shown, is as far over the legend's line as it is under the
+ * grid. */
+function acrossMarkBetweenGridAndLegend(glass: HTMLElement): string[] {
+  const [grid, legend] = ['.arrange-grid', '.page-legend'].map((part) => glass.querySelector(part));
+  if (!grid || !legend) {
+    return [];
+  }
+  return lookedAt(RULE.AcrossMarkBetweenGridAndLegend, all(glass, `.arrange-frame > .${ACROSS_MARK}`))
+    .map((mark) => mark.getBoundingClientRect())
+    .filter((mark) => mark.height > 0)
+    .map((mark) => [mark.top - grid.getBoundingClientRect().bottom, legend.getBoundingClientRect().top - mark.bottom])
+    .filter((gaps) => !isOneEdge(gaps))
+    .map((gaps) => `55: the mark across the grid is ${gaps.join(' and ')} pixels from the grid and the legend's line`);
 }
 
 /** Rule 49: a page's remarks end one line of text over the legend's line, at the page's left edge. */

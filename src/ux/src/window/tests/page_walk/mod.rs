@@ -41,6 +41,7 @@ use llamatron_song_writing::choices::WizardChoices;
 use llamatron_synthesis::dsp::threads::{map_on_threads, thread_count};
 
 use crate::description::details::UiFieldDescription;
+use crate::description::legend::UiLegendKey;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{TEST_SET, WIZARD_SEED};
 use crate::testing::live_pages::{live_addresses, with_every_generator};
@@ -118,6 +119,11 @@ impl UiPageWalk {
         if *self.window.describe_page() != self.window.build_placed_page(&self.window.shown_visit())
         {
             self.problem(&format!("after {said} the stored page is not the page built now"));
+        }
+        let legend = self.window.page_legend();
+        let has_room = |room: &Vec<UiLegendKey>| legend.iter().all(|key| room.contains(key));
+        if !legend.is_empty() && !self.window.legend_rooms().iter().any(has_room) {
+            self.problem(&format!("after {said} the legend is one the page has no room for"));
         }
     }
 

@@ -9,7 +9,7 @@ import { RoleValues } from '../generated/descriptions';
 import { SECONDARY_BUTTON, targetElement } from '../input';
 import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { shownGlass } from '../shell/shownGlass';
-import { FIELD_PLACE, HALF } from './layoutRules';
+import { FIELD_PLACE, HALF, legendInPlace } from './layoutRules';
 import { DRAWING, EDGE_GRAIN, characterMiddle, middle, painted, subwindow, words } from './reading';
 import { pointer, pressKey } from './inputs';
 
@@ -68,6 +68,8 @@ export async function places(): Promise<string[]> {
     if (document.contains(place) && !isCursorAt(place)) {
       problems.push(`a click in the middle of ${name} leaves the cursor elsewhere`);
     }
+    const glass = shownGlass();
+    problems.push(...(glass ? legendInPlace(glass).map((problem) => `on ${name}, ${problem}`) : []));
   }
   return problems;
 }

@@ -67,6 +67,11 @@ impl UiTargetTable {
         UiTargetTable { entries }
     }
 
+    /// Every place of the description, in its order.
+    pub fn places(&self) -> impl Iterator<Item = &Focus> {
+        self.entries.iter().map(|(_, place)| place)
+    }
+
     /// The place a target stands for.
     pub fn place(&self, target: UiTargetId) -> Option<&Focus> {
         lookup(&self.entries, &target)
