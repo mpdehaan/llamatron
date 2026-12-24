@@ -79,6 +79,8 @@ The built-in generators run first, in the order of their tabs. The More
 Generators list runs next, then the scene's, then the track's. See
 [Generators](GENERATORS.md).
 
+![A clip's More Generators tab](screenshots/clip_more_generators.png)
+
 ## Pattern Lists
 
 A clip can play several patterns one after another, such as a riff three times

@@ -59,6 +59,8 @@ to the scene's last bar.
 
 `Bksp` clears a setting. The tempo changes smoothly, at every step.
 
+![A scene's Tempo Ramps tab](screenshots/scene_tempo_ramps.png)
+
 A ramp runs once across all of a scene's repeats. If the two overlap, Ramp In
 is used. The next scene starts at its own tempo, so set that scene's Tempo to
 stay at the tempo a ramp reached.
@@ -128,6 +130,8 @@ fade and a pattern's multiply: 50% and 50% play at 25%. See
 Fades are heard in live playback, Listen and the WAV export. They do not apply
 to external MIDI instruments, nor to MIDI and Ableton Live set exports, as the
 line under the tab's settings says.
+
+![A scene's Fades tab](screenshots/scene_fades.png)
 
 ## Section Shapes
 
