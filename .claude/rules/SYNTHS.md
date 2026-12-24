@@ -24,7 +24,9 @@ For every built-in engine, effect, filter and modulator, here called a device. T
 
 **MUST**
 - Every engine and drum MUST have its own settings; a variant of another engine's sound MUST be a preset of that engine.
-- A built-in synth MUST declare its presets in its own folder, the first its plain sound, at most eight unless the user sets that aside, each stating the whole sound.
+- A built-in synth MUST have its presets in one YAML file in its own folder, `presets.yml`, built into the program and written as a set file writes a sound, the first its plain sound, at most eight unless the user sets that aside.
+- A preset MUST name every component it uses, and MUST list every setting of each of those components, including a setting at its starting value.
+- A preset's name MUST be in that file, in place of a named constant.
 - A preset MUST have a plain name that says what it sounds like or is for.
 - A design for a new type of oscillators MUST include its presets: Claude MUST show the user their list with a sound file, have the user's yes to each name, and land the presets in the same change as the oscillators, so that a person finds the new sound in the Preset list over the tiles.
 - One part of a voice MUST move another only through a setting shown on its page or a Mod Matrix route; a fixed connection MUST have the user's yes and be shown on screen, with its way out.
