@@ -91,16 +91,16 @@ impl UiWindow {
         Some((list, at))
     }
 
-    /// Whether the page's tab shows a list a person adds to, by the row that adds to it.
-    pub(super) fn has_page_list(&self) -> bool {
-        self.page_targets()
-            .places()
-            .any(|place| matches!(place, Focus::NewItem | Focus::Field(FieldId::NewItem)))
+    /// Whether the page's tab shows a list that an item can be added to now, by the row that adds to it.
+    pub(super) fn can_add_to_page_list(&self) -> bool {
+        let (_, page) = self.laid_out_page();
+        let UiPageDescription::Details(details) = &*page else { return false };
+        details.has_adding_row() || details.field(&FieldId::NewItem).is_some()
     }
 
     /// The row that adds to the page's list, pressed, or Ctrl+N, the cursor going to that row: a clip asks where its new
-    /// pattern comes from; More Generators offers the generators its holder may list, refused in the status where the
-    /// set has none; a new song adds a section, the cursor then on it.
+    /// pattern comes from; More Generators offers the generators its holder may list; a new song adds a section, the
+    /// cursor then on it.
     pub(crate) fn add_on_page(&mut self) {
         let Some((list, _)) = self.page_list(None) else { return };
         self.session.navigation.trail_mut().top_mut().cursor = Some(list.adding_row());

@@ -38,7 +38,7 @@ use crate::description::details::{
     UiFieldTable, UiFieldTableRow, UiGroupStyle, UiInfoText, UiPairMeasure, UiSecondPlace,
     UiTabBoxMeasure, UiTabLabel, UiTabRow, HEADING_ABOVE_LINES,
 };
-use crate::description::list::{UiListDescription, UiListHeading};
+use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
 use crate::looks::info_box::fit_info_box;
 use crate::looks::measures::{
     GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, LEAST_INFO_CELLS, MARKS_CELLS, PAIR_MARK_CELLS,
@@ -160,12 +160,15 @@ fn place_list(groups: &mut Vec<UiColumnGroupDescription>, at: usize, list: UiLis
 const SCROLLED_LIST_ROWS: u32 = 8;
 const LIST_CELLS: u32 = 40;
 
-/// A tab's list under its heading, the row that adds an item last, its rows' targets numbered from a first, as wide as
-/// a long name at least.
+/// A tab's list under its heading, the row that adds an item last, gray where there is none to add, its rows' targets
+/// numbered from a first, as wide as a long name at least.
 fn list_of(list: &PageList, first: u32) -> UiListDescription {
     let mut described = UiListDescription::adding(list.heading, list.rows.clone(), first);
     if let Some(heading) = described.headings.first_mut() {
         heading.cells = heading.cells.max(LIST_CELLS);
+    }
+    if let Some(adding) = described.rows.last_mut() {
+        adding.tint = (!list.can_add).then_some(UiRowTint::Unavailable);
     }
     described.shown_rows = list.is_scrolled.then_some(SCROLLED_LIST_ROWS);
     described

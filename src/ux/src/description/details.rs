@@ -24,7 +24,7 @@ use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
 use crate::description::drawing::UiDrawing;
-use crate::description::list::{UiListDescription, UiListHeading};
+use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The lines a heading over a field takes: a blank one, and its own.
@@ -204,6 +204,11 @@ impl UiDetailsDescription {
     /// The tab's list, standing first in its column group, such as a clip's patterns; none on a tab of no list.
     pub fn list(&self) -> Option<&UiListDescription> {
         self.groups.iter().find_map(|group| group.list.as_ref())
+    }
+
+    /// Whether the page's list ends in a row that adds an item to it now.
+    pub fn has_adding_row(&self) -> bool {
+        self.list().into_iter().flat_map(|list| &list.rows).any(UiListRow::adds_item)
     }
 
     /// The field of an identity.

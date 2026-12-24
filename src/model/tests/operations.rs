@@ -361,10 +361,21 @@ fn first_scene() -> Target {
     Target::Generators(GeneratorOwner::Scene(SceneRef { index: 0 }))
 }
 
+/// Whether the song's first scene has a generator to list.
+fn has_one_to_list(set: &Setlist) -> bool {
+    match (first_scene(), ReadScope::new(set, &GLOBAL, SONG)) {
+        (Target::Generators(holder), Some(scope)) => holder.has_offered(scope),
+        _ => false,
+    }
+}
+
 #[test]
-fn listing_a_generator_is_refused_where_the_set_has_none() {
-    let set = one_song_set().expect("a set of one song");
-    assert!(first_prompt(&set, &LIST_GENERATOR, first_scene()).is_err());
+fn a_scene_has_a_generator_to_list_only_where_the_set_has_one() {
+    let mut set = one_song_set().expect("a set of one song");
+    assert!(!has_one_to_list(&set), "the set has no generators");
+    let arp = vec![Answer::Word(generators::ARP)];
+    apply(&mut set, &ADD_GENERATOR, Target::Song, arp).expect("an arp added");
+    assert!(has_one_to_list(&set), "the set has an arp");
 }
 
 #[test]

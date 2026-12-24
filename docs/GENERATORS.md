@@ -20,7 +20,8 @@ The first box of a generator's tab or page says what the generator does. Where
 it has a Mode, the text is about the Mode chosen.
 
 On a More Generators tab, `Ctrl+N`, or `ENTER` on `+ Add`, adds one of the
-set's generators to the list, and `Bksp` takes one out.
+set's generators to the list, and `Bksp` takes one out. `+ Add` is gray while
+the set has no generators to add: make one first, in the sidebar's Generators.
 
 ## Generator List
 

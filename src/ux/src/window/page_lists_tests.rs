@@ -14,8 +14,10 @@ use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_USER_TAB,
 };
-use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTION};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTION};
 
+use crate::description::details::UiDetailsDescription;
+use crate::description::list::UiRowTint;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
@@ -42,6 +44,13 @@ fn listed(reader: &UiDescriptionReader) -> Vec<String> {
     let rows = reader.details().and_then(|page| page.list().cloned()).map(|list| list.rows);
     let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
     rows.map(|row| row.name().to_string()).collect()
+}
+
+/// Whether the row that adds to the page's list is gray.
+fn is_add_gray(reader: &UiDescriptionReader) -> bool {
+    let rows = reader.details().and_then(UiDetailsDescription::list).map(|list| &list.rows);
+    let added = rows.into_iter().flatten().find(|row| row.is_new_item);
+    added.expect("the list ends in the row that adds").tint == Some(UiRowTint::Unavailable)
 }
 
 fn undo(reader: &mut UiDescriptionReader) {
@@ -188,6 +197,41 @@ fn more_generators_adds_by_ctrl_n_opens_by_enter_and_takes_out_by_backspace() {
     assert!(reader.click(&row, UiClickCount::Single));
     reader.press(Key::Backspace);
     assert_eq!(listed(&reader), before);
+}
+
+/// On a track's, a scene's and a clip's More Generators of a set with no generators, "+ Add" is gray, and neither a
+/// click on it, ENTER, Ctrl+N nor the legend adds, with no message; with a generator in the set it is not gray, and a
+/// click on it asks which.
+#[test]
+fn add_on_more_generators_is_gray_in_a_set_with_no_generators() {
+    let openings: Vec<fn(&mut UiDescriptionReader) -> bool> = vec![
+        |reader| reader.click(TEST_TRACK, UiClickCount::Double),
+        |reader| reader.click(TEST_SCENE, UiClickCount::Double),
+        |reader| reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double),
+    ];
+    let offers_add = |reader: &UiDescriptionReader| {
+        reader.legend_entries().iter().any(|(_, title)| *title == ActionTitle::ADD)
+    };
+    for open in openings {
+        let mut reader = UiDescriptionReader::new();
+        assert!(open(&mut reader) && reader.click(MSG_USER_TAB, UiClickCount::Single));
+        assert!(is_add_gray(&reader), "the set has no generators");
+        assert!(!offers_add(&reader), "{:?}", reader.legend_entries());
+        assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
+        for key in [Key::Enter, ADD_KEY] {
+            assert!(!reader.is_subwindow_open(), "nothing asks for a generator");
+            reader.press(key);
+        }
+        assert!(!reader.is_subwindow_open(), "nothing asks for a generator");
+        assert!(reader.status().is_none_or(|status| status.text.is_empty()), "nothing is said");
+        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+        let window = UiWindow::new(SetSession::new(with_every_generator(document)));
+        let mut reader = UiDescriptionReader::of(window);
+        assert!(open(&mut reader) && reader.click(MSG_USER_TAB, UiClickCount::Single));
+        assert!(!is_add_gray(&reader) && offers_add(&reader), "the set has generators");
+        assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
+        assert!(reader.is_subwindow_open(), "the generators are offered");
+    }
 }
 
 /// A double click on a field that ENTER types into opens the box its value is typed in, as ENTER does.

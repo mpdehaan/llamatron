@@ -188,18 +188,13 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
 /// lists; nothing for any other place.
 pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
     match place {
-        Focus::NewItem if has_adding_row(details) => UiPageMove::AddRow,
+        Focus::NewItem if details.has_adding_row() => UiPageMove::AddRow,
         Focus::Field(FieldId::NewItem) => UiPageMove::AddRow,
         Focus::Row(_) if details.places().into_iter().any(|(_, listed)| listed == *place) => {
             UiPageMove::OpenRow(place.clone())
         }
         _ => UiPageMove::Nothing,
     }
-}
-
-/// Whether the page's list ends in a row that adds to it.
-fn has_adding_row(details: &UiDetailsDescription) -> bool {
-    details.list().into_iter().flat_map(|list| &list.rows).any(|row| row.is_new_item)
 }
 
 /// `Bksp` on a row of the page's list that names an item: the item taken out of the list, a tab's item, which the cursor

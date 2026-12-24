@@ -133,13 +133,14 @@ pub struct PageTableRow {
 }
 
 /// A list of a tab: what it lists, its heading, a row an item, each by the words that name it, which a row that adds
-/// one follows; and whether it scrolls in a box of its own, as a clip's patterns do, rather than standing open as the
-/// generators a page lists do (1634 A).
+/// one follows; whether there is anything to add; and whether it scrolls in a box of its own, as a clip's patterns do,
+/// or shows every row, as the generators a page lists do (1634 A).
 #[derive(Clone, Debug)]
 pub struct PageList {
     pub kind: PageListKind,
     pub heading: &'static str,
     pub rows: Vec<String>,
+    pub can_add: bool,
     pub is_scrolled: bool,
 }
 

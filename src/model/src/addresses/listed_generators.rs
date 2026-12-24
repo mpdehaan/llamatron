@@ -7,7 +7,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_strings::text::errors::ERR_MAKE_A_GENERATOR_FIRST;
 use llamatron_strings::text::messages::MSG_ADD_GENERATOR_TITLE;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -17,27 +16,23 @@ use crate::addresses::GeneratorOwner;
 use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::objects::generators::registry::{listed_generator, GENERATOR_REGISTRY};
+use crate::objects::generators::registry::{listed_generator, GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::naming::name_order;
 use crate::objects::{clip, scene, track};
 use crate::pages::lists::row_ids;
 
-/// Add, on More Generators: a generator chosen among those the holder may list, by its kind and name; refused where the
-/// set has none. The cursor then on its row.
+/// Add, on More Generators, where the holder has a generator to list: one chosen among those it may, by its kind and
+/// name. The cursor then on its row.
 pub static LIST_GENERATOR: Operation =
     Operation::asks_once(ActionTitle::ADD, generator_choice, Change::Edit(list_chosen));
 
 /// `Bksp` on a row of More Generators: the generator of the row taken out of those the holder lists.
 pub static UNLIST_GENERATOR: Operation = Operation::on_cell(unlist_generator);
 
-/// The generators the holder may list, each by its kind and name; refused where the set has none.
+/// The generators the holder may list, each by its kind and name.
 fn generator_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some(holder) = GeneratorOwner::of_target(target) else { return Ok(None) };
-    let offered = holder.offered(scope);
-    if offered.is_empty() {
-        return Err(Refused::said(ERR_MAKE_A_GENERATOR_FIRST.to_string()));
-    }
-    let rows = offered.into_iter().map(|name| {
+    let rows = holder.offered(scope).into_iter().map(|name| {
         ChoiceRow::new(vec![listed_generator(scope.setlist(), &name)], Answer::Name(name))
     });
     Ok(Some(Dialog::choice(MSG_ADD_GENERATOR_TITLE, rows.collect())))
@@ -95,15 +90,24 @@ impl GeneratorOwner {
     /// The names the holder may list: every generator of the set of a kind its track suits, ordered by their kinds'
     /// labels and then their names.
     pub fn offered(&self, scope: ReadScope<'_>) -> Vec<String> {
-        let setlist = scope.setlist();
-        let track = self.track_kind(scope.song());
         let mut found: Vec<(&str, String)> = Vec::new();
-        for entry in GENERATOR_REGISTRY.iter().filter(|entry| track.suits(entry.name)) {
-            let names = setlist.items(entry.section).iter().map(|(name, _)| name.clone());
+        for entry in self.suited_kinds(scope) {
+            let names = scope.setlist().items(entry.section).iter().map(|(name, _)| name.clone());
             found.extend(names.map(|name| (entry.label, name)));
         }
         found.sort_by_key(|(label, name)| (name_order(label), name_order(name)));
         found.into_iter().map(|(_, name)| name).collect()
+    }
+
+    /// Whether there is a generator the holder may list.
+    pub fn has_offered(&self, scope: ReadScope<'_>) -> bool {
+        self.suited_kinds(scope).any(|entry| !scope.setlist().items(entry.section).is_empty())
+    }
+
+    /// The kinds of generator that suit the holder's track.
+    fn suited_kinds(&self, scope: ReadScope<'_>) -> impl Iterator<Item = &'static GeneratorEntry> {
+        let track = self.track_kind(scope.song());
+        GENERATOR_REGISTRY.iter().filter(move |entry| track.suits(entry.name))
     }
 
     /// List a generator after those the holder lists; refused, nothing changed, where the holder refuses it.

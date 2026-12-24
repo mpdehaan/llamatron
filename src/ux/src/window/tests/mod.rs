@@ -1929,22 +1929,16 @@ fn enter_on_the_more_generators_add_row(
 
 /// A track's, a scene's and a clip's More Generators tab lists the generators each lists, the row that adds one last:
 /// ENTER there opens the picker of the set's generators, choosing one lists it, one undo step, the cursor
-/// on its row, and undo takes it out again. On a set of no generators, ENTER there is refused in the status.
+/// on its row, and undo takes it out again.
 #[test]
 fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
-    let mut window = test_window();
+    let path = std::path::Path::new(TEST_SET);
+    let document = Document::open(path).expect("the tests' set opens");
+    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
     let clip = PageAddress::Clip { track, scene };
     let (track, scene) =
         (PageAddress::Track { track, half: TrackHalf::Track }, PageAddress::Scene { scene });
-    enter_on_the_more_generators_add_row(&mut window, &track);
-    assert!(
-        window.session.picker().is_none() && window.session.status().is_refusal,
-        "no generators: refused"
-    );
-    let path = std::path::Path::new(TEST_SET);
-    let document = Document::open(path).expect("the tests' set opens");
-    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
     for address in [track, scene, clip] {
         let before = enter_on_the_more_generators_add_row(&mut window, &address);
         assert!(

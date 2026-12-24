@@ -217,6 +217,7 @@ const LISTED_GENERATORS: TabList = TabList {
     heading: labels::MSG_GENERATORS_FIELD_LABEL,
     info: listed_generators_info,
     rows: listed_generators,
+    can_add: has_generator_to_list,
     is_scrolled: false,
 };
 
@@ -227,6 +228,7 @@ const CLIP_PATTERNS: TabList = TabList {
     heading: labels::MSG_PATTERNS_LABEL,
     info: |_| None,
     rows: clip_patterns,
+    can_add: |_, _| true,
     is_scrolled: true,
 };
 
@@ -244,6 +246,11 @@ fn listed_generators_info(object: &PageObject) -> Option<&'static str> {
 fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
     let PageObject::Holder(holder) = object else { return Vec::new() };
     holder.listed_rows(scope)
+}
+
+/// Whether the set has a generator that a track, a scene or a clip may list; false for another object.
+fn has_generator_to_list(object: &PageObject, scope: ReadScope<'_>) -> bool {
+    matches!(object, PageObject::Holder(holder) if holder.has_offered(scope))
 }
 
 /// A clip's caption: its track and its scene, as Arrange shows them, which name it; none for another object.

@@ -163,7 +163,8 @@ pub struct UiListRow {
     pub tint: Option<UiRowTint>,
 }
 
-/// The tint of a list's row: that of a choice that cannot be taken where the cursor stands.
+/// The tint of a list's row: that of a choice that cannot be taken where the cursor is, or of the row that adds an item
+/// where there is none to add.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiRowTint {
     Unavailable,
@@ -188,5 +189,10 @@ impl UiListRow {
     /// Whether the row stands for an item of the list, neither a group's heading nor the row that adds one.
     pub fn is_item(&self) -> bool {
         self.group.is_none() && !self.is_new_item
+    }
+
+    /// Whether the row adds an item to the list now: false where it is gray, there being none to add.
+    pub fn adds_item(&self) -> bool {
+        self.is_new_item && self.tint.is_none()
     }
 }
