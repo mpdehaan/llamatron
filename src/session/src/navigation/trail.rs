@@ -218,10 +218,7 @@ impl PageVisit {
     pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
         self.tab.or_else(|| {
             let object = self.address.page_object(scope)?;
-            Page::of(&object)
-                .tabs(&object, scope, &self.preset_choice())
-                .first()
-                .map(|tab| tab.name)
+            Page::of(&object).shown_tab(&object, scope, (&self.preset_choice(), None))
         })
     }
 

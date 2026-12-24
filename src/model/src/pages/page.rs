@@ -64,6 +64,11 @@ impl PageTabs {
         PageTabs { buttons, ..self }
     }
 
+    /// The names of the object's own tabs that a source of the page places on their own.
+    fn names_placed_later(&self) -> Vec<TabName> {
+        self.sources.iter().filter_map(TabSource::own_tab_name).collect()
+    }
+
     /// Each tab the page names given the buttons of its own.
     fn give_buttons(&self, tabs: &mut [PageTab]) {
         for tab in tabs {
@@ -137,7 +142,7 @@ impl Page {
         preset: &PresetChoice,
     ) -> Vec<PageTab> {
         let sources = self.tabs.sources;
-        let later: Vec<TabName> = sources.iter().filter_map(TabSource::own_tab_name).collect();
+        let later = self.tabs.names_placed_later();
         let asked = TabsAsked { later: &later, preset };
         let mut tabs = Vec::new();
         let mut first_shown = None;
@@ -159,6 +164,33 @@ impl Page {
         self.tabs.mark_group_starts(&mut tabs);
         self.tabs.give_buttons(&mut tabs);
         tabs
+    }
+
+    /// The name of the tab the page shows for an object as it is now: the one chosen, where the page has it, else its
+    /// first; none for a page of no tabs.
+    pub fn shown_tab(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        (preset, chosen): (&PresetChoice, Option<TabName>),
+    ) -> Option<TabName> {
+        let mut names = self.tab_names(object, scope, preset);
+        let first = names.next()?;
+        let Some(chosen) = chosen.filter(|chosen| *chosen != first) else { return Some(first) };
+        names.find(|name| *name == chosen).or(Some(first))
+    }
+
+    /// The names of the page's tabs for an object as it is now, in order, each source asked only once a name of it is.
+    fn tab_names<'p>(
+        &'p self,
+        object: &'p PageObject,
+        scope: ReadScope<'p>,
+        preset: &'p PresetChoice,
+    ) -> impl Iterator<Item = TabName> + 'p {
+        let later = self.tabs.names_placed_later();
+        self.tabs.sources.iter().flat_map(move |source| {
+            source.tab_names(object, scope, &TabsAsked { later: &later, preset })
+        })
     }
 }
 
@@ -310,6 +342,19 @@ impl TabSource {
     /// song's own; none for another source.
     fn artwork(&self) -> Option<PageArtwork> {
         matches!(self, TabSource::CurrentSong).then_some(SONG_ARTWORK)
+    }
+
+    /// The names of the tabs the source gives for an object as it is now, a drawing's without the fields over it.
+    fn tab_names(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        asked: &TabsAsked<'_>,
+    ) -> Vec<TabName> {
+        match self {
+            TabSource::Drawings(drawings) => (drawings.names)(object, scope).to_vec(),
+            _ => self.tabs(object, scope, asked).into_iter().map(|tab| tab.name).collect(),
+        }
     }
 
     /// The tabs the source gives for an object as it stands, as its page asks for them, those placed on settings on the

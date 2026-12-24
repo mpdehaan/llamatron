@@ -4,6 +4,8 @@
 //! The row over a piano roll's steps: each bar's number, and the name and the notes of the chord that sounds under the
 //! pattern, where the bar starts or the chord's name is.
 
+use std::collections::BTreeSet;
+
 use llamatron_model::objects::pattern::chord_spans::SoundingChord;
 use llamatron_model::objects::pattern::roll::Roll;
 
@@ -75,11 +77,20 @@ pub(super) struct ChordPlace<'a> {
     pub(super) chord: Option<&'a SoundingChord>,
 }
 
+/// The steps, among some, that a bar starts on or a chord's name starts or ends on, and the first of them.
+fn changing_steps(roll: &Roll<'_>, span: StepSpan<'_>) -> BTreeSet<usize> {
+    let bars = span.beats.bar_starts().map(|start| start.ceil() as usize);
+    let names = roll.chords().iter().map(SoundingChord::named_steps);
+    let ends = names.flat_map(|steps| [steps.start, steps.end]);
+    let steps = bars.chain(ends).chain([span.first]);
+    steps.filter(|step| (span.first..span.last).contains(step)).collect()
+}
+
 /// The places among some steps where a bar starts or a chord's name is, the first of the steps always one.
 pub(super) fn chord_places<'a>(roll: &Roll<'a>, span: StepSpan<'_>) -> Vec<ChordPlace<'a>> {
     let mut places: Vec<ChordPlace<'a>> = Vec::new();
     let mut before = None;
-    for step in span.first..span.last {
+    for step in changing_steps(roll, span) {
         let now = span.beats.bar(step);
         let bar = (before != Some(now)).then_some(now);
         let chord = roll.chord_named_at(step);

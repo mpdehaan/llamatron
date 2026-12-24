@@ -124,16 +124,20 @@ impl<'a> PatternDrawing<'a> {
     /// The drawing with its cursor's step held to the pattern, its pitch placed, and scrolled to show both in a body of
     /// a size.
     pub fn roll_laid_out(&self, body: Size) -> PatternDrawing<'a> {
-        let roll = self.roll();
+        self.laid_out_on(&self.roll(), body)
+    }
+
+    /// The drawing laid out on its pattern's roll in a body of a size.
+    fn laid_out_on(&self, roll: &Roll<'_>, body: Size) -> PatternDrawing<'a> {
         let count = roll.pattern.step_count() as usize;
         let mut laid = *self;
         laid.cursor.step = self.cursor_step(count);
-        let widths = PatternGridWidths::with_label(laid.label_width(&self.rows(), &roll));
+        let widths = PatternGridWidths::with_label(laid.label_width(&self.rows(), roll));
         laid.scroll.first_step = laid.shown_steps(count, widths.steps_across(body.width)).0;
         let rows = roll.rows(self.fixed_rows);
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
         laid.cursor.pitch = Some(pitch);
-        let (top, span) = self.pitch_span(&roll, (&rows, pitch), body.height);
+        let (top, span) = self.pitch_span(roll, (&rows, pitch), body.height);
         laid.scroll.roll_top = RollTop::Pitch(scroll_top_pitch(top, &span));
         laid
     }
@@ -149,15 +153,21 @@ impl<'a> PatternDrawing<'a> {
         scroll_top_pitch(top, &PitchSpan { pitch, ..shown })
     }
 
-    /// The piano roll in a body of a size, with the line describing the cursor's step under it, its lines rows that
-    /// notes stand on as bars.
+    /// The piano roll laid out in a body of a size, with the line describing the cursor's step under it, its lines rows
+    /// that notes are on as bars.
     pub fn roll_body(&self, body: Size) -> PageImage {
-        let drawn = self.roll_drawn(body);
+        let roll = self.roll();
+        self.laid_out_on(&roll, body).body_on(&roll, body)
+    }
+
+    /// The body drawn from its pattern's roll, as it is laid out.
+    fn body_on(&self, roll: &Roll<'_>, body: Size) -> PageImage {
+        let drawn = self.roll_drawn(roll, body);
         let mut lines = drawn.lines_above();
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(drawn.grid.draw(&mut map));
-        let said = step_description(&self.roll(), self.scope.song(), self.cursor.step);
+        let said = step_description(roll, self.scope.song(), self.cursor.step);
         let mut drawing = Drawing::from_lines(&append_description(lines, &said, body));
         drawing.line_kind = LineKind::NoteRow;
         if let Some(overview) = &drawn.overview {
@@ -170,13 +180,13 @@ impl<'a> PatternDrawing<'a> {
     /// The cell of the piano roll a window draws at a line and a dot across of its drawing, in the room it has; none
     /// where no cell is drawn there, such as a label or a rule.
     pub fn roll_spot(&self, body: Size, line: usize, x: u32) -> Option<RollSpot> {
-        let drawn = self.roll_drawn(body);
+        let drawn = self.roll_drawn(&self.roll(), body);
         drawn.grid.cell_at(line.checked_sub(drawn.height_above())?, x)
     }
 
     /// The step of the whole pattern drawn small at a line and a dot across of the roll's drawing; none off it.
     pub fn overview_step(&self, body: Size, line: usize, x: u32) -> Option<usize> {
-        let overview = self.roll_drawn(body).overview?;
+        let overview = self.roll_drawn(&self.roll(), body).overview?;
         let is_on_line = (OVERVIEW_TOP..OVERVIEW_TOP + OVERVIEW_LINES).contains(&line);
         overview.step_at(x).filter(|_| is_on_line)
     }
@@ -184,7 +194,7 @@ impl<'a> PatternDrawing<'a> {
     /// The step of the whole pattern drawn small a drag on it is over at a dot across, on whatever line, its first or
     /// last step past either end; none where it is not drawn.
     pub fn overview_step_toward(&self, body: Size, x: u32) -> Option<usize> {
-        Some(self.roll_drawn(body).overview?.step_toward(x))
+        Some(self.roll_drawn(&self.roll(), body).overview?.step_toward(x))
     }
 
     /// The steps the roll shows, from the first to before the last.
@@ -200,9 +210,10 @@ impl<'a> PatternDrawing<'a> {
     /// window has: the cell drawn there, else past the steps drawn the step next beyond them; none past the pattern's
     /// steps.
     pub fn roll_drag_spot(&self, body: Size, line: usize, x: u32) -> Option<RollSpot> {
-        let drawn = self.roll_drawn(body);
+        let roll = self.roll();
+        let drawn = self.roll_drawn(&roll, body);
         let spot = drawn.grid.drag_cell_at(line.checked_sub(drawn.height_above())?, x)?;
-        (spot.step < self.roll().pattern.step_count() as usize).then_some(spot)
+        (spot.step < roll.pattern.step_count() as usize).then_some(spot)
     }
 
     fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &VisibleSteps) -> RollPart {
@@ -240,17 +251,16 @@ impl<'a> PatternDrawing<'a> {
         })
     }
 
-    /// The piano roll in the room a window has.
-    fn roll_drawn(&self, body: Size) -> RollDrawn {
+    /// The piano roll in the room a window has, drawn from its pattern's roll.
+    fn roll_drawn(&self, roll: &Roll<'_>, body: Size) -> RollDrawn {
         let Size { width, height } = body;
-        let roll = self.roll();
         let rows = roll.rows(self.fixed_rows);
         let pitch = roll.cursor_pitch(self.cursor.pitch, &rows);
-        let label_width = self.label_width(&self.rows(), &roll);
+        let label_width = self.label_width(&self.rows(), roll);
         let count = roll.pattern.step_count() as usize;
         let shown = PatternGridWidths::with_label(label_width).steps_across(width);
         let (first, last) = self.shown_steps(count, shown);
-        let (top, span) = self.pitch_span(&roll, (&rows, pitch), height);
+        let (top, span) = self.pitch_span(roll, (&rows, pitch), height);
         let pitches = visible_pitches(top, &span);
         let first_row = rows.iter().position(|row| pitches.first() == Some(row)).unwrap_or(0);
         let beats = BeatSteps::of(roll.pattern, self.scope);
@@ -259,15 +269,15 @@ impl<'a> PatternDrawing<'a> {
         let widths = PatternGridWidths::with_label(label_width);
         let columns = (label_width, StepColumns { span, widths }.right_column());
         let overview =
-            has_overview(&roll, height).then(|| Overview::new(&roll, &beats, first..last, columns));
+            has_overview(roll, height).then(|| Overview::new(roll, &beats, first..last, columns));
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
             RollPart::Rule(RuledLineKind::Top),
-            RollPart::Chords(ChordRow::new(&roll, span)),
+            RollPart::Chords(ChordRow::new(roll, span)),
             RollPart::StepNumbers,
             RollPart::Rule(RuledLineKind::Heading),
         ];
-        parts.extend(pitches.iter().map(|each| self.pitch_row(&roll, *each, &window)));
+        parts.extend(pitches.iter().map(|each| self.pitch_row(roll, *each, &window)));
         parts.push(RollPart::Rule(RuledLineKind::Bottom));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
         let row_count = rows.len();

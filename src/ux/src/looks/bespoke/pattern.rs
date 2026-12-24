@@ -66,17 +66,6 @@ fn pattern_name<'a>(document: &Document, visit: &'a PageVisit) -> Option<&'a str
     }
 }
 
-/// The tabs of the pattern's page a visit shows, as the model declares them, and the place of the one shown: the
-/// visit's, else the first; none for another page.
-fn tabs_of(document: &Document, visit: &PageVisit) -> Option<(Vec<TabName>, usize)> {
-    pattern_name(document, visit)?;
-    let object = visit.address.page_object(document.scope())?;
-    let tabs = Page::of(&object).tabs(&object, document.scope(), &visit.preset_choice());
-    let names: Vec<TabName> = tabs.into_iter().map(|tab| tab.name).collect();
-    let chosen = names.iter().position(|name| Some(*name) == visit.tab).unwrap_or(0);
-    Some((names, chosen))
-}
-
 /// A pattern's page as a visit shows it: the pattern's name, the tab shown, the view of the pattern that tab draws, and
 /// the clip that opened the page, where one did.
 pub(crate) struct UiShownPattern {
@@ -150,8 +139,10 @@ pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<Ui
 
 /// The tab of a pattern's page a visit shows; none for another page.
 pub fn shown_tab(document: &Document, visit: &PageVisit) -> Option<TabName> {
-    let (tabs, chosen) = tabs_of(document, visit)?;
-    Some(tabs[chosen])
+    pattern_name(document, visit)?;
+    let object = visit.address.page_object(document.scope())?;
+    let chosen = (&visit.preset_choice(), visit.tab);
+    Page::of(&object).shown_tab(&object, document.scope(), chosen)
 }
 
 fn describe(
@@ -220,7 +211,7 @@ fn draw(
         PatternShown::KitGrid => {
             page.pattern().map(|held| pattern.kit_laid_out(body, held).kit_body(held, body))
         }
-        PatternShown::PianoRoll => Some(pattern.roll_laid_out(body).roll_body(body)),
+        PatternShown::PianoRoll => Some(pattern.roll_body(body)),
         PatternShown::Steps => None,
     };
     if let Some(drawn) = drawn {
