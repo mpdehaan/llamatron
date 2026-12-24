@@ -18,7 +18,7 @@ use crate::tour::UiTour;
 use crate::UiDoorStep;
 
 /// The tab of the current song, and the labels of its fields and of a named generator's that a person goes through.
-const SONG_TAB: &str = "Song";
+pub(crate) const SONG_TAB: &str = "Song";
 pub(crate) const NAME: &str = "Name";
 const DESCRIPTION: &str = "Description";
 /// The rows under a song's name in its box, then the first row under the box; and those under a named generator's name

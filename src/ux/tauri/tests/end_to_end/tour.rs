@@ -701,6 +701,20 @@ fn every_place_of_every_page_is_seen_whole_and_takes_a_click_in_the_least_window
 }
 
 #[test]
+fn no_chevron_covers_a_page_of_any_kind_in_the_largest_type_and_the_least_window() {
+    let mut tour = UiTour::start_with_every_generator();
+    tour.at_least_size(every_page::no_chevron_is_over_a_page_in_the_largest_type);
+    tour.finish();
+}
+
+#[test]
+fn a_box_scrolled_to_its_last_row_stays_there_as_the_cursor_goes_on_to_the_buttons() {
+    let mut tour = UiTour::start();
+    tour.at_least_size(details::a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it);
+    tour.finish();
+}
+
+#[test]
 fn every_setting_edited_as_a_row_takes_keys_and_the_pointer_in_every_cell() {
     let mut tour = UiTour::start_with_every_generator();
     edits::every_row_takes_keys_and_the_pointer(&mut tour);

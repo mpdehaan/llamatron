@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every page a set has, opened by its address: each follows every rule of the window; and each look of a page, by its
 //! kind, its tabs and its labels, once, has every place a cursor can be on at least a line of text high, reached by the
-//! arrows, and given the cursor by a press in its middle on whatever the page shows there.
+//! arrows, and given the cursor by a press in its middle on whatever the page shows there; and in the largest type no
+//! chevron covers a page of any kind.
 
 use std::collections::BTreeSet;
 
@@ -13,19 +14,28 @@ use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::testing::live_pages::{added_generator_name, every_page_address, open_page};
 
-use crate::constants::NOTHING;
+use crate::constants::{LARGER_TYPE, NOTHING, SMALLER_TYPE, STEPS_TO_THE_LARGEST_TYPE};
+use crate::dialog_tabs::problems_of_rule;
 use crate::tour::{kind_of, UiTour};
 use crate::window::UiStopReport;
 use crate::UiDoorStep;
+
+/// The layout rule that a chevron is clear of its row, by the start of its problems.
+const CHEVRONS_IN_THE_MARGIN_RULE: &str = "25:";
 
 /// What parts the words of a look.
 const LOOK_JOIN: &str = "|";
 
 /// A page opened by its address, the page shown answering a key that does nothing.
-pub(crate) fn open(tour: &mut UiTour, address: &PageAddress) -> UiStopReport {
+fn show(tour: &mut UiTour, address: &PageAddress) {
     let opened = address.clone();
     tour.door_window(move |window| open_page(window, &opened));
     tour.press(&[NOTHING]);
+}
+
+/// A page opened by its address, every rule of the window checked on it.
+pub(crate) fn open(tour: &mut UiTour, address: &PageAddress) -> UiStopReport {
+    show(tour, address);
     tour.stop_in_any_size()
 }
 
@@ -83,6 +93,31 @@ pub(crate) fn every_page_takes_the_pointer_in_every_place(tour: &mut UiTour) {
             }
         }
     }
+}
+
+/// Each tab of the first page that shows each kind of thing, in the window's least size with the glass's largest type:
+/// every chevron is in the margin, clear of the boxes, lists and texts of its row.
+pub(crate) fn no_chevron_is_over_a_page_in_the_largest_type(tour: &mut UiTour) {
+    tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+    let mut met = BTreeSet::new();
+    for address in every_page_address() {
+        let Some(thing) = thing_shown(&address).filter(|thing| met.insert(thing.clone())) else {
+            continue;
+        };
+        show(tour, &address);
+        let tabs = tour.read_stop().tabs;
+        check_chevrons(tour, &thing);
+        for title in &tabs {
+            tour.click(title);
+            check_chevrons(tour, &format!("{thing} {title}"));
+        }
+    }
+    tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+}
+
+fn check_chevrons(tour: &mut UiTour, place: &str) {
+    let covering = problems_of_rule(tour, CHEVRONS_IN_THE_MARGIN_RULE);
+    tour.expect(covering.is_empty(), format!("{place}: {covering:?}"));
 }
 
 /// A look of a page: its kind, its tabs, the one chosen, and its labels.

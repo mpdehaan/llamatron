@@ -644,6 +644,11 @@
   min-width: 0;
 }
 
+/* A list in such a row has half the gap between its columns. */
+[data-set-closer] > .table {
+  --table-gap: 1ch;
+}
+
 /* A box on the glass: one outline and one small shadow, filled a shade lighter than the glass. */
 .box {
   border: var(--box-outline);
@@ -876,8 +881,8 @@
   flex: none;
 }
 
-/* Text of several lines in a box of rows (a scroll box) as many rows tall and columns wide as its field declares;
-   its label stands at its first line. */
+/* Text of several lines in a box of rows (a scroll box) as many rows tall and columns wide as its field declares, and
+   no wider than the value's room in a row set closer; its label is at its first line. */
 .column > .field:has(.text-area) {
   align-items: start;
   padding-block: calc((var(--setting-line) - var(--glass-line)) / 2);
@@ -886,6 +891,7 @@
 .text-area {
   display: block;
   width: calc(var(--area-columns) * var(--glass-cell));
+  max-width: 100%;
 }
 
 .text-area > .scroll-box {

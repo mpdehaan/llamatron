@@ -17,17 +17,20 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{
-    DOUBLE_CLICK, DOWN, ENTER, INSTRUMENT_PAGE, LARGER_TYPE, LEFT, RIGHT, SMALLER_TYPE,
+    DOUBLE_CLICK, DOWN, ENTER, ESCAPE, INSTRUMENT_PAGE, LARGER_TYPE, LEFT, RIGHT, SMALLER_TYPE,
     STEPS_TO_THE_LARGEST_TYPE, UNDO, UP,
 };
 use crate::dialog_tabs::problems_of_rule;
+use crate::every_page::open;
 use crate::lists::{cursor_after, UiSidebarShown};
+use crate::top_box::SONG_TAB;
 use crate::tour::UiTour;
 use crate::window::UiShown;
 use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
@@ -48,6 +51,8 @@ const PAST_THE_EDGE: &str = "Glide step";
 const SHOWN_WHOLE: [&str; 4] = ["Enabled", "Rush", "Drag", "Shorten"];
 /// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
 const ARROWS_IN_VIEW_RULE: &str = "56:";
+/// The label of the last row of the Song tab.
+const LAST_SONG_ROW: &str = "Default Preview Instrument";
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last.
@@ -65,8 +70,6 @@ const DESCRIPTION: &str = "Description";
 const JOINED_LETTERS: &str = "Off, flat fifths";
 /// A switch on a track's page's first tab.
 const SWITCH: &str = "Mute";
-/// ESC, by the web engine's name.
-const ESCAPE_KEY: &str = "Escape";
 /// The layout rule that every key of the legend shows whole, by the start of its problems.
 const LEGEND_WHOLE_RULE: &str = "35:";
 /// The layout rule that a table's columns are whole pixels wide.
@@ -225,6 +228,33 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
     }
 }
 
+/// On the Song tab at the least size and the largest type: the box scrolled to its last row by the cursor stays
+/// scrolled there as the cursor goes on to the page's buttons.
+pub(crate) fn a_scrolled_box_stays_where_it_is_as_the_cursor_leaves_it(tour: &mut UiTour) {
+    open(tour, &PageAddress::SetFile);
+    tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+    tour.click(SONG_TAB);
+    // The click opens the row's picker, which ESC closes.
+    tour.click(LAST_SONG_ROW);
+    tour.press(&[ESCAPE]);
+    let with_cursor = tab_box_scrolled(tour);
+    tour.press(&[UP, DOWN, DOWN]);
+    let without = tab_box_scrolled(tour);
+    tour.expect(with_cursor > 0.0, "the Song tab's last row is in view without scrolling");
+    tour.expect(
+        (with_cursor - without).abs() < f64::EPSILON,
+        format!("the box is scrolled {with_cursor}, and {without} once the cursor left it"),
+    );
+    tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+}
+
+/// How far down the tab box is scrolled; asking drags its scroll mark's block, which scrolls it elsewhere.
+fn tab_box_scrolled(tour: &mut UiTour) -> f64 {
+    let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
+    let scrolled: UiMarkScroll = tour.ask(&down);
+    scrolled.stood_at
+}
+
 /// Each tab of a track's pages checked in turn, given its page's half of the track's header and its description, the
 /// page of each half opened from Arrange before the first of its tabs.
 fn check_each_tab(
@@ -339,14 +369,14 @@ pub(crate) fn letters_typed_into_a_box_are_each_drawn_alone(tour: &mut UiTour) {
         format!("the Description's box holds {:?}", typed.text),
     );
     tour.expect(typed.joined.is_empty(), format!("{:?} join {JOINED_LETTERS}", typed.joined));
-    tour.press(&[ESCAPE_KEY, UNDO]);
+    tour.press(&[ESCAPE, UNDO]);
 }
 
 /// A double click on a field by its label gives its box the caret, and ESC closes the box.
 fn double_click_opens_its_box(tour: &mut UiTour, label: &str) {
     let focus: UiBoxFocus = tour.ask(&UiDoorStep::DoubleClick { text: label.into() });
     tour.expect(focus.is_box_focused, format!("a double click on {label} gives its box the caret"));
-    tour.press(&[ESCAPE_KEY]);
+    tour.press(&[ESCAPE]);
 }
 
 /// On the tab with the gauge, which starts in its middle: the drag moves its value by steps from there.
@@ -636,7 +666,7 @@ pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_th
         shown.is_bar_drawn(&another, LandingKind::Before),
         format!("the drag of {another} over {first} on the clip's Patterns is drawn: {shown:?}"),
     );
-    tour.press(&[ESCAPE_KEY]);
+    tour.press(&[ESCAPE]);
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 

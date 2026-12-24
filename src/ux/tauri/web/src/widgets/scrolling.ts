@@ -136,11 +136,9 @@ function reachInRow(item: HTMLElement): number {
 }
 
 /** Give a row's area, every item shown, its height as its least: the height of its tallest item, in the size of its
- * type, so that the area changes size with the type, larger or smaller, and is then fitted and measured again; and no
- * least width, so that it is measured by its room. */
+ * type, so that the area changes size with the type, larger or smaller, and is then fitted and measured again. */
 function holdTallestHeight(area: HTMLElement): void {
   area.style.minHeight = '';
-  area.style.minWidth = '';
   const style = getComputedStyle(area);
   const edges = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const;
   const around = edges.reduce((sum, edge) => sum + padding(style[edge]), 0);
@@ -187,15 +185,36 @@ function markShownHeight(area: HTMLElement, shown: HTMLElement[]): void {
   holder.style.setProperty(SHOWN_HEIGHT, `${bottom - holder.getBoundingClientRect().top}px`);
 }
 
+/** The property of a row's least width, which only a row wider than its room has. */
+const LEAST_WIDTH = 'min-width';
+
 /** Set a row's area closer round the one item it shows, which is wider than the room; one wider all the same is shown
- * whole: the area runs on past the room, which scrolls across. */
+ * whole: the row is as wide as the item, past the room, which scrolls across, so that the chevron at the row's end is
+ * past the item. */
 function setCloser(area: HTMLElement, item: HTMLElement, room: number): void {
   area.toggleAttribute(SET_CLOSER, true);
   holdTallestHeight(area);
   const reach = reachInRow(item);
   if (reach > room + ROUNDING) {
-    area.style.minWidth = `${Math.ceil(reach)}px`;
+    area.parentElement?.style.setProperty(LEAST_WIDTH, `${Math.ceil(reach)}px`);
   }
+}
+
+/** Measure what is in an area that scrolls, which can be shorter while it is measured, and leave the area scrolled as far
+ * as it was, or to its end where it now contains less. */
+function measureInPlace(area: HTMLElement | null, measure: () => void): void {
+  const scrolled = area?.scrollTop ?? 0;
+  measure();
+  if (area) {
+    area.scrollTop = scrolled;
+  }
+}
+
+/** Fit a row to its area, what the row is in staying scrolled where it was. */
+export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
+  measureInPlace(area.closest<HTMLElement>(`.${SCROLL_AREA}`), () => {
+    showRun(area, first, kept);
+  });
 }
 
 /** Show the run of whole items of a row, a row of tabs or of columns, that fits its area, one item at least: from
@@ -205,12 +224,13 @@ function setCloser(area: HTMLElement, item: HTMLElement, room: number): void {
  * whole, never cut at the area's edge, and each end of the row with items past it is marked, which shows its mark. The
  * area is as tall as its tallest item, shown or hidden, so that fitting it does not change its size, which would fit it
  * again, but ends with the room it scrolls in where only a hidden item reaches past it. */
-export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
+function showRun(area: HTMLElement, first: number | null, kept: number): void {
   const items = itemsIn(area);
   if (items.length === 0) {
     return;
   }
   area.removeAttribute(SET_CLOSER);
+  area.parentElement?.style.removeProperty(LEAST_WIDTH);
   for (const item of items) {
     item.hidden = false;
   }
@@ -375,11 +395,10 @@ export function lineOf(area: HTMLElement): number {
  * as the whole lines its holder has room for beside its margins, or as tall as its holder where it holds no more than
  * it shows. */
 function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
-  // Measured unbounded, the area would let go of how far it is scrolled past what it then shows; it scrolls back.
-  const scrolled = area.scrollTop;
-  area.style.maxHeight = '';
-  measureWholeLines(holder, area);
-  area.scrollTop = scrolled;
+  measureInPlace(area, () => {
+    area.style.maxHeight = '';
+    measureWholeLines(holder, area);
+  });
 }
 
 /** The height of a holder's mark under its area, with its margins, which the area's room leaves to it; none where the
