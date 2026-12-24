@@ -243,9 +243,11 @@
   --playing-glow: 0 0 13px 5px color-mix(in srgb, white 88%, var(--glass-backlight));
   --passes-height: 6px;
   --passes-gap: 3px;
-  /* A clip's picture: the tint of its notes and strikes, lighter than its words and signs; the most room a row of it
-     takes, a melody's, a lone sound's and a kit's; and its steps that are not struck, a beat's first the darker. */
-  --picture-ink: color-mix(in srgb, var(--glass-ink) 60%, var(--glass-backlight));
+  /* A clip's picture: the tint of its notes and strikes, lighter than its words and signs, and on the dark box under
+     the cursor; the most room a row of it takes, a melody's, a lone sound's and a kit's; and its steps that are not
+     struck, a beat's first the darker. */
+  --picture-ink: color-mix(in srgb, var(--glass-ink) 42%, var(--glass-backlight));
+  --picture-ink-under-cursor: color-mix(in srgb, var(--pale-ink) 70%, var(--glass-ink));
   --picture-note-row: calc(9px * var(--glass-scale));
   --picture-lone-row: calc(26px * var(--glass-scale));
   --picture-strike-row: calc(16px * var(--glass-scale));
@@ -254,11 +256,12 @@
   --header-tint: rgb(255 255 255 / 25%);
   /* The dashes of an empty cell and of the places that add. */
   --empty-line: color-mix(in srgb, var(--glass-ink) 38%, transparent);
-  /* A drag under way (3356 A): the dashes and the dim words of the box it came from; the heavy outline of the box it
-     would be dropped on and the heavy bar of a move; and how much of what lies under it the block on the pointer
-     covers. */
+  /* A drag under way (3356 A): the dashes, the dim words and the dimmer notes of the box it came from; the heavy
+     outline of the box it would be dropped on and the heavy bar of a move; and how much of what lies under it the block
+     on the pointer covers. */
   --drag-from-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
   --drag-from-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --drag-from-notes: color-mix(in srgb, var(--glass-ink) 31.5%, transparent);
   --landing-line: calc(2 * var(--heavy-line));
   --drag-block-opacity: 0.85;
   /* The line before the drum tracks, standing in the middle of the room between the groups: that room each side of

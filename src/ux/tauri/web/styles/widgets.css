@@ -1325,7 +1325,7 @@
 .arrange-grid > .cursor {
   --arrange-fill: var(--glass-ink);
   --arrange-ink: var(--pale-ink);
-  --arrange-notes: var(--pale-ink);
+  --arrange-notes: var(--picture-ink-under-cursor);
   color: var(--amber-light);
 }
 
@@ -1789,7 +1789,7 @@
 .arrange-grid > .drag-from {
   --arrange-fill: var(--glass-backlight);
   --arrange-ink: var(--drag-from-ink);
-  --arrange-notes: var(--drag-from-ink);
+  --arrange-notes: var(--drag-from-notes);
   color: var(--drag-from-ink);
 }
 
