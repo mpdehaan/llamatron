@@ -40,7 +40,7 @@ use super::pattern_edits_tests::{
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEP, WAIT_STEPS};
 use super::*;
 use crate::description::details::{
-    UiColumnDescription, UiFieldDescription, UiGroupStyle, UiPageSection,
+    UiColumnDescription, UiFieldControl, UiFieldDescription, UiGroupStyle, UiPageSection,
 };
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -214,7 +214,7 @@ fn on_every_drawing() -> Vec<(TabName, UiWindow)> {
 
 /// Over a melodic pattern's Roll and Grid its fields are in two lines, the lower directly under the upper: Steps, Step
 /// size, Kind and Direction over Time, Scale and Entry; a drum voice's and a kit's pattern leave Scale out. The Roll
-/// has two more, Chords from under Direction and Compare with after it.
+/// has two more in the lower line, Chords from under Direction and Compare with after it.
 #[test]
 fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_drums() {
     for (tab, window) in on_every_drawing() {
@@ -227,12 +227,44 @@ fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_dr
             if is_drum { DRUM_LOWER_LINE.to_vec() } else { MELODIC_LINES[1].to_vec() };
         let mut expected = [MELODIC_LINES[0].to_vec(), lower];
         if tab == tabs::ROLL {
-            expected[0].push(MSG_COMPARE_WITH_LABEL);
-            expected[1].push(MSG_CHORDS_FROM_LABEL);
+            expected[1].extend([MSG_CHORDS_FROM_LABEL, MSG_COMPARE_WITH_LABEL]);
         }
         let shown: Vec<Vec<&str>> =
             lines.iter().map(|labels| labels.iter().map(String::as_str).collect()).collect();
         assert_eq!(shown, expected, "the fields over {tab:?}");
+    }
+}
+
+/// The fields over the drawings whose ENTER opens a list, the Roll's own two last.
+const LISTED_FIELDS: [&str; 6] = [
+    MSG_STEP_SIZE_LABEL,
+    MSG_DIRECTION_SHORT_LABEL,
+    MSG_TIME_SHORT_LABEL,
+    MSG_ENTRY_SHORT_LABEL,
+    MSG_CHORDS_FROM_LABEL,
+    MSG_COMPARE_WITH_LABEL,
+];
+
+/// Over every drawing the fields whose ENTER opens a list are described as a field of choices, which the page draws with
+/// its mark, and no other field is.
+#[test]
+fn over_each_drawing_every_field_that_opens_a_list_has_its_mark() {
+    for (tab, window) in on_every_drawing() {
+        let mut reader = UiDescriptionReader::of(window);
+        let labels: Vec<String> = field_lines(reader.window()).into_iter().flatten().collect();
+        for label in &labels {
+            assert!(click_field(&mut reader, label), "{label} on {tab:?}");
+            close_picker(&mut reader);
+            reader.press(ENTER_KEY);
+            let opens_list = !reader.subwindow_rows().is_empty();
+            assert_eq!(opens_list, LISTED_FIELDS.contains(&label.as_str()), "{label} on {tab:?}");
+            if reader.is_subwindow_open() {
+                reader.press(Key::Escape);
+            }
+            let control = reader.field(label).map(|field| field.control.clone());
+            let has_mark = matches!(control, Some(UiFieldControl::Choice { .. }));
+            assert_eq!(has_mark, opens_list, "the mark of {label} on {tab:?}");
+        }
     }
 }
 

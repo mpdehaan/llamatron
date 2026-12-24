@@ -7,6 +7,7 @@
 
 use serde_json::Value;
 
+use crate::arrange::UiDragShown;
 use crate::constants::{
     ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
 };
@@ -24,8 +25,6 @@ const COMPARE_FIELD: &str = "Compare with";
 const COMPARED: &str = "lift tune";
 const ROWS_DOWN: usize = 6;
 const NONE: &str = "(none)";
-/// Compare with is in the upper of the two lines of fields over the Roll.
-const LINES_TO_THE_ROLL: usize = 2;
 /// The steps of the pattern as it opens, wider than the page, and a number of them narrower than it.
 const MANY_STEPS: &str = "128";
 const FEW_STEPS: &str = "8";
@@ -69,6 +68,7 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     the_rows_of_a_chord_have_one_shade(tour, size);
     the_overview_scrolls_the_steps(tour, size);
     the_bar_is_beside_a_roll_of_any_steps(tour, size);
+    a_pattern_dragged_over_compare_with_outlines_it(tour, size);
     a_pattern_chosen_is_compared(tour, size);
 }
 
@@ -177,22 +177,42 @@ fn the_bar_is_beside_a_roll_of(tour: &mut UiTour, count: &str) {
     tour.expect(is_beside, format!("no bar beside a Roll of {count} steps: {:?}", roll.bar));
 }
 
+/// A pattern of the sidebar dragged over Compare with outlines the field, and let go there it is compared until Bksp
+/// takes it away.
+fn a_pattern_dragged_over_compare_with_outlines_it(tour: &mut UiTour, size: &str) {
+    tour.click(COMPARE_FIELD);
+    tour.press(&[ESCAPE]);
+    let (from, onto) = (COMPARED.to_string(), COMPARE_FIELD.to_string());
+    let dragged: UiDragShown = tour.ask(&UiDoorStep::DragRowOver { from, onto });
+    let is_drawn = dragged.is_outline_drawn(COMPARED);
+    tour.expect(is_drawn, format!("{COMPARED} over {COMPARE_FIELD} is drawn {dragged:?}"));
+    tour.picture_named(&format!("roll with a pattern dragged over {COMPARE_FIELD}{size}"));
+    let _: Value = tour.ask(&UiDoorStep::LetGo);
+    expect_compared(tour, COMPARED);
+    tour.press(&[DELETE]);
+    expect_compared(tour, NONE);
+}
+
+/// Compare with shows a pattern's name, or that none is chosen.
+fn expect_compared(tour: &mut UiTour, expected: &str) {
+    let compared = value_of(tour, COMPARE_FIELD).value;
+    let is_shown = compared.as_deref() == Some(expected);
+    tour.expect(is_shown, format!("Compare with shows {compared:?}, not {expected}"));
+}
+
 /// A pattern chosen in the list Compare with opens is drawn behind the notes until Bksp takes it away.
 fn a_pattern_chosen_is_compared(tour: &mut UiTour, size: &str) {
     tour.click(COMPARE_FIELD);
     tour.press(&[DOWN; ROWS_DOWN]);
     tour.picture_named(&format!("list of patterns to compare{size}"));
     tour.press(&[ENTER]);
-    let compared = value_of(tour, COMPARE_FIELD).value;
-    let is_chosen = compared.as_deref() == Some(COMPARED);
-    tour.expect(is_chosen, format!("Compare with shows {compared:?}, not {COMPARED}"));
-    tour.press(&[DOWN; LINES_TO_THE_ROLL]);
+    expect_compared(tour, COMPARED);
+    tour.press(&[DOWN]);
     go_to_a_chord(tour, size);
     tour.stop_in_any_size();
     tour.picture_named(&format!("roll with a pattern compared{size}"));
     tour.click(COMPARE_FIELD);
     tour.press(&[ESCAPE]);
     tour.press(&[DELETE]);
-    let left = value_of(tour, COMPARE_FIELD).value;
-    tour.expect(left.as_deref() == Some(NONE), format!("Bksp leaves {left:?} compared"));
+    expect_compared(tour, NONE);
 }

@@ -12,8 +12,10 @@ use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::{DragPlace, LandingKind};
+use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::pattern_page::roll_behind::RollSource;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{PageName, MSG_WIZARD_FORM_TAB};
 use llamatron_strings::synths::MSG_FX_TAB;
@@ -25,25 +27,31 @@ use crate::testing::constants::{ADD_KEY, KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{
     click_tab, details, live_addresses, open_page, window_with_every_generator,
 };
-use crate::testing::{click_on, drag_step, press_on, subwindow_list, UiDescriptionReader};
+use crate::testing::{
+    click_on, drag_step, key_stroke, press_on, subwindow_list, UiDescriptionReader,
+};
 use crate::window::input::{UiChosenAction, UiClickCount, UiDragPhase, UiUserInput};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
 
 /// The scene and the melodic track the drags use beside the tests' own, the groups of patterns one is dragged between,
-/// a groove of the program's own, and the kinds of page whose effects are dragged, as the drags are named.
+/// the pattern whose Roll one is dragged over and a kit's, a groove of the program's own, and the kinds of page whose
+/// effects are dragged, as the drags are named.
 mod test_names {
     pub(super) const NEXT_SCENE: &str = "verse";
     pub(super) const OTHER_TRACK: &str = "lead";
     pub(super) const OWN_GROUP: &str = "chords";
     pub(super) const OTHER_GROUP: &str = "bass";
     pub(super) const UNGROUPED: &str = "drive";
+    pub(super) const TUNE: &str = "verse tune";
+    pub(super) const KIT_PATTERN: &str = "verse beat";
     pub(super) const GROOVE: &str = "8th swing 58";
     pub(super) const INSTRUMENT: &str = "instrument";
     pub(super) const MIXER: &str = "mixer";
 }
 use test_names::{
-    GROOVE, INSTRUMENT, MIXER, NEXT_SCENE, OTHER_GROUP, OTHER_TRACK, OWN_GROUP, UNGROUPED,
+    GROOVE, INSTRUMENT, KIT_PATTERN, MIXER, NEXT_SCENE, OTHER_GROUP, OTHER_TRACK, OWN_GROUP, TUNE,
+    UNGROUPED,
 };
 
 /// The slot an effect is dragged from, the empty one and another effect's it is dragged onto, side by side, and what
@@ -68,15 +76,33 @@ enum UiDragPage {
     SongWizard(&'static str),
 }
 
-/// What letting a drag go does: it lands there, or it changes nothing, refused or over no place it can land on.
+/// What letting a drag go does: it lands there, a change of the set or of the items a tab lists, which Undo takes back;
+/// it chooses what a field shows, which is no change of the set and Bksp takes back; or it changes nothing, refused or
+/// over no place it can land on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiDragEnd {
     Lands,
+    Chooses,
     ChangesNothing,
 }
 
+impl UiDragEnd {
+    /// What a drag did, from what it could change before it and after it.
+    pub fn from_states(before: &UiDragState, after: &UiDragState) -> UiDragEnd {
+        let is_chosen_alone = UiDragState { chosen: before.chosen.clone(), ..after.clone() };
+        if after == before {
+            UiDragEnd::ChangesNothing
+        } else if is_chosen_alone == *before {
+            UiDragEnd::Chooses
+        } else {
+            UiDragEnd::Lands
+        }
+    }
+}
+
 /// The windows a drag can be made in: every size, or only one wide enough to show both its places, as the slots of
-/// effects, which a narrow window shows one at a time.
+/// effects, which a narrow window shows one at a time, or the last of the fields over a piano roll, which it shows once
+/// the cursor is on one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiDragRoom {
     AnyWindow,
@@ -99,17 +125,18 @@ pub struct UiDragCase {
     pub downs: Option<usize>,
 }
 
-/// What a drag can change: the set, and the names of the items a tab of the page lists, such as the sections of a song
-/// not yet in it.
+/// What a drag can change: the set; the names of the items a tab of the page lists, such as the sections of a song not
+/// yet in it; and what the fields over a piano roll show that say where what is behind its notes is from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiDragState {
     setlist: Setlist,
     items: Vec<String>,
+    chosen: Vec<String>,
 }
 
 /// A drag as the window makes it: the targets pressed and let go on, how the block on the pointer looks, the name of the
 /// thing dragged, where it would land and how, none where it cannot; and what it could change, before it, after it, and
-/// after Undo where it changed something.
+/// after it is taken back where it changed something.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiDragMade {
     pub from: UiTargetId,
@@ -127,8 +154,17 @@ impl UiDragState {
     pub fn of(window: &UiWindow) -> UiDragState {
         let setlist = window.session.document.setlist().clone();
         let items = listed_items(window).into_iter().map(|(name, _)| name).collect();
-        UiDragState { setlist, items }
+        UiDragState { setlist, items, chosen: roll_sources(window) }
     }
+}
+
+/// What the fields over a piano roll show that say where what is behind its notes is from; nothing on any other page.
+fn roll_sources(window: &UiWindow) -> Vec<String> {
+    let is_source =
+        |field: &&UiFieldDescription| matches!(field.id(), Some(FieldId::RollSource(_)));
+    let page = details(window);
+    let fields = page.iter().flat_map(|page| page.fields()).filter(is_source);
+    fields.map(|field| field.value_text.clone()).collect()
 }
 
 /// The items a tab of the page lists, in order, each its name and its place; none on any other page.
@@ -160,15 +196,17 @@ impl UiDragPage {
 }
 
 impl UiDragCase {
-    /// The page shown and the sidebar listing what the drag needs, from any page.
+    /// The page shown and the sidebar listing what the drag needs, from any page, a piano roll laid out with what is
+    /// behind its notes, as before each description of the window.
     pub fn open(&self, window: &mut UiWindow) {
         self.page.open(window);
         show_mode(window, self.sidebar);
         self.folded.iter().for_each(|group| fold(window, group));
+        window.lay_out_roll();
     }
 
-    /// The drag made whole by the inputs the page sends, and then undone; none where the window does not show both its
-    /// places, or drags nothing.
+    /// The drag made whole by the inputs the page sends, and then taken back; none where the window does not show both
+    /// its places, or drags nothing.
     pub fn make(&self, window: &mut UiWindow) -> Option<UiDragMade> {
         self.open(window);
         let before = UiDragState::of(window);
@@ -180,8 +218,12 @@ impl UiDragCase {
         let shown = describe_drag(window.session.drag()?, &page, &window.sidebar().list);
         window.perform(drag_step(from, UiDragPhase::End, onto));
         let after = UiDragState::of(window);
-        if after != before {
-            act(window, Command::Undo);
+        match UiDragEnd::from_states(&before, &after) {
+            UiDragEnd::Lands => act(window, Command::Undo),
+            UiDragEnd::Chooses => {
+                window.perform(UiUserInput::Key(key_stroke(Key::Backspace)));
+            }
+            UiDragEnd::ChangesNothing => {}
         }
         let landing = shown.landing.map(|landing| (landing.target, landing.kind));
         let undone = UiDragState::of(window);
@@ -223,19 +265,27 @@ fn fold(window: &mut UiWindow, group: &ListGroupKind) {
     }
 }
 
-/// The drags as they are listed: the page, the sidebar's list and the group folded the next ones are made with.
+/// The drags as they are listed: the page, the sidebar's list, the group folded and the windows the next ones are made
+/// with.
 struct UiDragCases {
     cases: Vec<UiDragCase>,
     page: UiDragPage,
     sidebar: &'static str,
     folded: Option<ListGroupKind>,
+    room: UiDragRoom,
 }
 
 impl UiDragCases {
     /// No drags yet, on Arrange with the sidebar's patterns.
     fn new() -> UiDragCases {
         let page = UiDragPage::At(PageAddress::Arrange);
-        UiDragCases { cases: Vec::new(), page, sidebar: PageName::PATTERNS, folded: None }
+        UiDragCases {
+            cases: Vec::new(),
+            page,
+            sidebar: PageName::PATTERNS,
+            folded: None,
+            room: UiDragRoom::AnyWindow,
+        }
     }
 
     fn add(&mut self, name: &str, (from, onto): (DragPlace, DragPlace), end: UiDragEnd) {
@@ -247,7 +297,7 @@ impl UiDragCases {
             from,
             onto,
             end,
-            room: UiDragRoom::AnyWindow,
+            room: self.room,
             downs: None,
         });
     }
@@ -268,6 +318,11 @@ impl UiDragCases {
     /// A row of the sidebar's list dragged onto a place of the page, landing there.
     fn item_lands(&mut self, name: &str, item: &str, onto: &Focus) {
         self.add(name, (in_sidebar(item), on_page(onto)), UiDragEnd::Lands);
+    }
+
+    /// A row of the sidebar's list dragged onto a field of the page, which it chooses.
+    fn item_is_chosen(&mut self, name: &str, item: &str, onto: &Focus) {
+        self.add(name, (in_sidebar(item), on_page(onto)), UiDragEnd::Chooses);
     }
 
     /// A row of the sidebar's list dragged onto a place of the page that refuses it.
@@ -501,6 +556,22 @@ fn of_kind(name: &str, kind: &str) -> String {
     [name, kind].join(NAME_JOIN)
 }
 
+/// The drags of a pattern of the sidebar onto the fields over a melodic pattern's Roll: onto Compare with, which chooses
+/// it, a kit's onto Compare with and one onto Chords from, which take none.
+fn add_roll_cases(cases: &mut UiDragCases) {
+    let name = TUNE.to_string();
+    cases.page = UiDragPage::At(PageAddress::Item { mode: SidebarMode::Patterns, name });
+    let field = |source| Focus::Field(FieldId::RollSource(source));
+    let (compared, chords) = (field(RollSource::CompareWith), field(RollSource::ChordsFrom));
+    let [melodic, kit, onto_chords] =
+        ["a pattern onto Compare with", "a kit's onto Compare with", "a pattern onto Chords from"];
+    cases.room = UiDragRoom::WideWindow;
+    cases.item_is_chosen(melodic, UNGROUPED, &compared);
+    cases.item_is_refused(kit, KIT_PATTERN, &compared);
+    cases.item_is_refused(onto_chords, UNGROUPED, &chords);
+    cases.room = UiDragRoom::AnyWindow;
+}
+
 /// The drags in the sidebar's list of patterns: a pattern onto the heading of another group, open and folded, among its
 /// patterns, and onto the heading of the patterns in no group.
 fn add_group_cases(cases: &mut UiDragCases, window: &UiWindow) {
@@ -532,14 +603,13 @@ fn add_slot_cases(cases: &mut UiDragCases, window: &mut UiWindow, page: UiDragPa
         choose_effect(window, number, effect);
     }
     let first = slot(window, FIRST_SLOT);
+    cases.room = UiDragRoom::WideWindow;
     for (name, number) in
         [("an effect onto another", OTHER_SLOT), ("an effect onto an empty slot", EMPTY_SLOT)]
     {
         cases.lands(&of_kind(name, kind), &first, &slot(window, number));
-        if let Some(case) = cases.cases.last_mut() {
-            case.room = UiDragRoom::WideWindow;
-        }
     }
+    cases.room = UiDragRoom::AnyWindow;
 }
 
 /// The drags of a section of the song wizard's Form tab: down, up and onto the row that adds one.
@@ -573,6 +643,7 @@ pub fn every_drag() -> (UiWindow, Vec<UiDragCase>) {
     for (clip, kind) in &clips {
         add_clip_cases(&mut cases, &mut window, clip, kind);
     }
+    add_roll_cases(&mut cases);
     add_group_cases(&mut cases, &window);
     for (page, kind) in slot_pages(&window) {
         add_slot_cases(&mut cases, &mut window, page, kind);

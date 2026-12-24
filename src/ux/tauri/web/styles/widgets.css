@@ -613,17 +613,21 @@
 
 /* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
    a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
-   each column as wide as its measure and the mark of a field whose picker opens on it, with no rule, other mark or
-   blank line; the cursor's field inverted. */
+   each column as wide as its measure and the mark of a field whose picker opens on it, with no rule or other mark, and
+   a blank line only over a field whose line is longer than the one over it; the cursor's field inverted. */
 .column-row.header {
+  display: flow-root;
   padding-left: var(--header-indent);
   font-family: var(--font-grid);
   font-size: var(--grid-size);
   line-height: var(--grid-line);
 }
 
+/* It cuts off what is past it, but for the outline around a field that a thing dragged would land on. */
 .column-row.header .columns {
   gap: var(--header-gap);
+  margin: calc(-1 * var(--landing-line));
+  padding: var(--landing-line);
   overflow: hidden;
 }
 
@@ -638,6 +642,7 @@
   width: calc(
     (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + 2 * var(--value-gap) + var(--picker-mark-size)
   );
+  margin-top: calc(var(--blank-lines) * var(--grid-line));
 }
 
 .column-row.header .field {
@@ -1881,6 +1886,7 @@
 }
 
 .table-row.drag-onto,
+.field.drag-onto,
 .box.drag-onto,
 .arrange-grid > .drag-onto::before {
   outline: var(--landing-line) solid var(--glass-ink);
@@ -1892,7 +1898,8 @@
 }
 
 /* A table's row and a page's box can be as wide as the box that scrolls them, which cuts off what is outside it: their
-   outline is drawn inside them, as the dashed one of the row or box it came from is. */
+   outline is drawn inside them, as the dashed one of the row or box it came from is. A field's is around it, clear of
+   its label. */
 .table-row.drag-onto,
 .box.drag-onto {
   outline-offset: calc(-1 * var(--landing-line));
@@ -1968,6 +1975,18 @@
 
 .drag-block > .named::before {
   align-self: stretch;
+}
+
+.drag-block > .named > .icon {
+  grid-area: 1 / 1;
+  width: var(--arrange-icon-size);
+  height: var(--arrange-icon-size);
+  margin-left: var(--arrange-word-room);
+}
+
+/* A name at the pointer is as high as its row, with no margin round it. */
+.drag-block > .named.at-corner {
+  --arrange-margin: 0px;
 }
 
 .drag-block > .named > .name {

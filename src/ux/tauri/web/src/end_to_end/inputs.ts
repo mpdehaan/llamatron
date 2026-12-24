@@ -179,8 +179,10 @@ let heldDrag: { element: HTMLElement; at: [number, number] } | null = null;
 
 /** A box of Arrange's grid. */
 const ARRANGE_BOX = '.arrange-grid > *';
-/** A row of a box of settings; and the most of the outline of a landing's box that the block may cover, as a share. */
+/** A row of a box of settings; a field that a thing dragged would land on; and the most of the outline of a landing's
+ * place that the block may cover, as a share. */
 const ROW_OF_BOX = '.field';
+const FIELD_ONTO = `${ROW_OF_BOX}.${DRAG_ONTO}`;
 const MOST_COVERED = 0.5;
 
 /** Whether one element is drawn as large as another. */
@@ -204,12 +206,12 @@ function coveredOutline(block: Element, place: Element): number {
   return (across * rows + down * columns) / (box.width + box.height + box.width + box.height);
 }
 
-/** Whether a block names a box of settings by one row of it, and leaves more than half of the outline of the place it
- * is over seen. */
-function isNameAlone(block: Element, box: Element, place: Element): boolean {
-  const row = box.querySelector(ROW_OF_BOX)?.getBoundingClientRect();
+/** Whether a block names a box of settings by one row of it, or a row of the sidebar's, and leaves more than half of the
+ * outline of the place it is over seen. */
+function isNameAlone(block: Element, dragged: Element, place: Element): boolean {
+  const row = (dragged.querySelector(ROW_OF_BOX) ?? dragged).getBoundingClientRect();
   const { height } = block.getBoundingClientRect();
-  return row !== undefined && height <= row.height + 1 && coveredOutline(block, place) < MOST_COVERED;
+  return height <= row.height + 1 && coveredOutline(block, place) < MOST_COVERED;
 }
 
 /** Whether an element is drawn around a place in the window. */
@@ -220,12 +222,11 @@ function isAround(element: Element, [x, y]: [number, number]): boolean {
 
 /** The named thing pressed and moved over another named thing, as a person drags it, not yet let go: what the window
  * then draws of the drag: the name on the block at the pointer, whether the block is as large as the thing dragged, as
- * a clip where it came from the sidebar, or a box of settings' name alone, and is under the pointer, whether the place
- * it came from is marked, the
- * kind of the move's bar
- * where one stands and whether it stands on the edge of the place dragged onto that its kind names, whether a box is
- * outlined as where it would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether
- * the pointer says it cannot land. Each named thing is looked for on the glass first, or in the sidebar first. */
+ * a clip where it came from the sidebar, or the name alone of a box of settings or of an item over a field that takes
+ * it, and is under the pointer, whether the place it came from is marked, the kind of the move's bar where there is one
+ * and whether it is on the edge of the place dragged onto that its kind names, whether a box is outlined as where it
+ * would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether the pointer says it
+ * cannot land. Each named thing is looked for on the glass first, or in the sidebar first. */
 export async function dragOver(from: string, onto: string, first: 'glass' | 'sidebar' = 'glass'): Promise<object> {
   const [start, end] = [named(from, first), named(onto, first)];
   if (!start || !end) {
@@ -251,7 +252,9 @@ function dragShown(start: HTMLElement, end: HTMLElement): object {
   const block = document.querySelector<HTMLElement>(`.${DRAG_BLOCK}`);
   const like = start.closest('.sidebar') ? document.querySelector(CLIP_PLACE) : (start.closest(ARRANGE_BOX) ?? start);
   const isItsSize = (shown: HTMLElement) =>
-    start.matches(SETTINGS_BOX) ? isNameAlone(shown, start, end) : like !== null && isAsLargeAs(shown, like);
+    start.matches(SETTINGS_BOX) || end.matches(FIELD_ONTO)
+      ? isNameAlone(shown, start, end)
+      : like !== null && isAsLargeAs(shown, like);
   return {
     name: block?.querySelector('.name')?.textContent ?? null,
     is_its_size: block !== null && isItsSize(block),

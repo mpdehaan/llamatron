@@ -174,6 +174,12 @@ impl UiColumnDescription {
         self.blank_lines_above + before + u32::from(self.heading.is_some()) + above
     }
 
+    /// The field whose row is on a line of the column; none on a line of no field.
+    fn field_on(&self, line: u32) -> Option<&UiFieldDescription> {
+        let row = (0..self.fields.len()).find(|row| self.line_of(*row) == line)?;
+        self.fields.get(row)
+    }
+
     /// The lines the column takes: its blank lines above, its heading and its fields, each with the line under it.
     pub fn lines(&self) -> u32 {
         let fields: u32 = self.fields.iter().map(UiFieldDescription::lines).sum();
@@ -251,11 +257,11 @@ impl UiColumnGroupDescription {
         UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
     }
 
-    /// The lines of a header's fields, top to bottom: each column's field at each place.
+    /// The lines of a header's fields, top to bottom: the field each column has on each line.
     pub fn header_lines(&self) -> Vec<Vec<UiFieldDescription>> {
-        let tallest = self.columns.iter().map(|column| column.fields.len()).max().unwrap_or(0);
-        let line = |place: usize| {
-            self.columns.iter().filter_map(|column| column.fields.get(place).cloned()).collect()
+        let tallest = self.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0);
+        let line = |line: u32| {
+            self.columns.iter().filter_map(|column| column.field_on(line).cloned()).collect()
         };
         (0..tallest).map(line).collect()
     }
@@ -271,8 +277,8 @@ pub struct UiDetailHeadings {
 
 /// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
 /// measure; the field a press on its heading takes, where a drag of that field moves the whole box; blank lines at its
-/// top, so that its heading is beside a heading lower in the column before it; and the box it is in, where it is in
-/// one.
+/// top, so that its heading is beside a heading lower in the column before it, or a field over a pattern's drawing is on
+/// its own line; and the box it is in, where it is in one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {

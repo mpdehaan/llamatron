@@ -36,6 +36,8 @@ const FIELD_COLUMNS: [(&str, &str); 3] =
 const TIME_FIELD: &str = "Time";
 const ENTRY_FIELD: &str = "Entry";
 const DIRECTION_FIELD: &str = "Direction";
+const CHORDS_FIELD: &str = "Chords from";
+const COMPARE_FIELD: &str = "Compare with";
 const STEPPED_VALUES: usize = 4;
 /// The heading of the line of the steps' numbers.
 pub(crate) const STEP_HEADING: &str = "Step ";
@@ -213,6 +215,9 @@ fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
     }
     let is_apart = opened.get(DIRECTION_FIELD) != opened.get(ENTRY_FIELD);
     tour.expect(is_apart || size == LEAST_SIZE, format!("Direction has no column: {opened:?}"));
+    if size != LEAST_SIZE {
+        the_rolls_own_fields_are_on_the_lower_line(tour);
+    }
     for label in [TIME_FIELD, ENTRY_FIELD] {
         tour.click(label);
         tour.press(&[ESCAPE]);
@@ -225,6 +230,16 @@ fn the_fields_over_the_drawing_are_in_columns(tour: &mut UiTour, size: &str) {
         }
     }
     tour.picture_named(&format!("roll with its fields stepped{size}"));
+}
+
+/// Chords from and Compare with are on the line of Time, in a window that shows them beside the other fields.
+fn the_rolls_own_fields_are_on_the_lower_line(tour: &mut UiTour) {
+    let boxes: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
+    let line = boxes.fields.get(TIME_FIELD).map(|place| place.top);
+    for label in [CHORDS_FIELD, COMPARE_FIELD] {
+        let top = boxes.fields.get(label).map(|place| place.top);
+        tour.expect(top == line, format!("{label} is at {top:?}, not on Time's line, {line:?}"));
+    }
 }
 
 /// PgUp puts the cursor on the same note an octave higher and the rows on screen climb as far, the cursor's row staying

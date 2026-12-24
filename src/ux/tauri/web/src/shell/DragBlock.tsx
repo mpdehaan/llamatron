@@ -4,11 +4,12 @@
 // The block on the pointer while a drag is under way, one for every drag, Arrange's and the sidebar's (3356 A), the
 // size of what is dragged: a copy of the box of Arrange it came from; a clip of Arrange for an item of the sidebar's,
 // its icon where a clip's play sign is, its name and a pattern's picture; a box of the icon and the name, as large as
-// the row it came from; or, for a whole box of settings, its name alone, as high as the box's heading and as wide as
-// the name, so that the outline of the box it would swap with is seen around it. It is made once, as the drag starts,
-// and then only moved. The glass shows
-// through it, so that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer
-// is what lies under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
+// the row it came from; for a whole box of settings, its name alone, as high as the box's heading and as wide as
+// the name, so that the outline of the box it would swap with is seen around it; or, for an item of the sidebar's over
+// a field that takes it, its icon and name, as high as its row, under the pointer and right of it, so that the outline
+// of the field is seen. It is made once for each of these looks, and then only moved. The glass shows through it, so
+// that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer is what lies
+// under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { CURSOR } from '../classNames';
@@ -98,12 +99,13 @@ function copyOf(box: HTMLElement): HTMLElement {
 }
 
 /** The thing of the window whose size the block takes: a clip of Arrange for an item of the sidebar's, the heading of a
- * box of settings, and else the thing dragged. */
+ * box of settings, the row of an item over a field, and else the thing dragged. */
 function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement | null {
   switch (look) {
     case UiDragLookKinds.AsAClip:
       return document.querySelector<HTMLElement>(CLIP_PLACE);
     case UiDragLookKinds.NamedBox:
+    case UiDragLookKinds.NameAtCorner:
       return placesOf(from)[0] ?? null;
     case UiDragLookKinds.AsItsBox:
     case UiDragLookKinds.Named:
@@ -112,16 +114,20 @@ function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement
 }
 
 /** The block's size and what of it is at the pointer: as large as what it was made from and pressed where that was; or
- * as large as a clip of Arrange, or as high as a heading and as wide as its name, its middle at the pointer. */
+ * as large as a clip of Arrange, or as high as a heading and as wide as its name, its middle at the pointer; or as high
+ * as its row and as wide as its name, its corner there. */
 function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTargetId | null): void {
   const thing = sizedAs(look, from);
-  const isNameWide = look === UiDragLookKinds.NamedBox;
+  const isAtCorner = look === UiDragLookKinds.NameAtCorner;
+  const isNameWide = isAtCorner || look === UiDragLookKinds.NamedBox;
   if (thing) {
     const { left, top, width, height } = thing.getBoundingClientRect();
     Object.assign(block.style, { width: isNameWide ? 'max-content' : `${width}px`, height: `${height}px` });
     intoBlock = { x: pressed.x - left, y: pressed.y - top };
   }
-  if (isNameWide || look === UiDragLookKinds.AsAClip) {
+  if (isAtCorner) {
+    intoBlock = { x: 0, y: 0 };
+  } else if (isNameWide || look === UiDragLookKinds.AsAClip) {
     intoBlock = { x: block.offsetWidth * HALF, y: block.offsetHeight * HALF };
   }
   if (thing && look === UiDragLookKinds.AsItsBox) {
@@ -148,8 +154,9 @@ function BlockLook({ look, icon, name, picture }: Pick<Shown, 'look' | 'icon' | 
       );
     case UiDragLookKinds.Named:
     case UiDragLookKinds.NamedBox:
+    case UiDragLookKinds.NameAtCorner:
       return (
-        <div class="named">
+        <div class={look === UiDragLookKinds.NameAtCorner ? 'named at-corner' : 'named'}>
           {drawing}
           <span class="name">{name}</span>
         </div>
@@ -166,7 +173,7 @@ type Shown = {
   typeSize: number;
 };
 
-/** The block, drawn once for a drag, whose steps change where it would land alone. */
+/** The block, drawn once for a drag and each look it takes, whose other steps change where it would land alone. */
 const Block = memo(({ from, typeSize, ...shown }: Shown) => {
   const box = useRef<HTMLDivElement>(null);
   const { look } = shown;

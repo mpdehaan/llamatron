@@ -8,7 +8,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_model::addresses::effect_moves;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_session::dragging::{Carried, Drag, DragPlace};
+use llamatron_session::dragging::{Carried, Drag, DragPlace, Landing};
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
 use crate::description::arrange::{UiArrangeDescription, UiTrackHeader};
@@ -39,7 +39,9 @@ pub fn describe_drag(
     sidebar: &UiListDescription,
 ) -> UiDragDescription {
     let block = match (drag.carried(), page) {
-        (Carried::Item { mode, name }, _) => item_block(*mode, name, sidebar),
+        (Carried::Item { mode, name }, _) => {
+            item_block(item_look(drag, *mode, name), (*mode, name), sidebar)
+        }
         (carried, UiPageDescription::Arrange(arrange)) => arrange_block(carried, arrange),
         (carried, UiPageDescription::Details(details)) => details_block(carried, details),
         (_, UiPageDescription::List(_)) => block(UiDragLook::Named, None, "", None),
@@ -57,15 +59,28 @@ fn block(
     UiDragDescription { look, icon, name: name.to_string(), from, landing: None }
 }
 
-/// The block of an item of the sidebar's list: a clip, by its row's first cell and its row's icon, else its mode's, a
-/// pattern with its picture.
-fn item_block(mode: SidebarMode, name: &str, sidebar: &UiListDescription) -> UiDragDescription {
+/// How the block of an item of the sidebar's list looks: a clip, a pattern with its picture; over a field of a page that
+/// it would land on, its name at the pointer.
+fn item_look(drag: &Drag, mode: SidebarMode, name: &str) -> UiDragLook {
+    let landing = drag.landing().filter(|landing| landing.can_land());
+    if let Some(DragPlace::Page(Focus::Field(_))) = landing.map(Landing::place) {
+        return UiDragLook::NameAtCorner;
+    }
+    let picture = (mode == SidebarMode::Patterns).then(|| name.to_string());
+    UiDragLook::AsAClip { picture }
+}
+
+/// The block of an item of the sidebar's list, by its row's first cell and its row's icon, else its mode's.
+fn item_block(
+    look: UiDragLook,
+    (mode, name): (SidebarMode, &str),
+    sidebar: &UiListDescription,
+) -> UiDragDescription {
     let from = UiTargetTable::of(sidebar.places()).target(&Focus::Row(ListRowId::new(name)));
     let row = sidebar.rows.iter().find(|row| Some(row.target) == from);
     let shown = row.and_then(|row| row.cells.first()).map_or(name, String::as_str);
     let icon = row.and_then(|row| row.icon).unwrap_or(mode.icon());
-    let picture = (mode == SidebarMode::Patterns).then(|| name.to_string());
-    block(UiDragLook::AsAClip { picture }, Some(icon), shown, from)
+    block(look, Some(icon), shown, from)
 }
 
 /// The block of a thing of Arrange: a scene and a track as their headers and a clip as its cell, a scene and a clip by

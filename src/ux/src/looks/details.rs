@@ -270,13 +270,18 @@ fn line_fields(
 }
 
 /// Lines of fields over a pattern's drawing: each column the fields at one place of every line, so that the fields of
-/// every line start at the columns' starts.
+/// every line start at the columns' starts, each field on its own line though the lines over it are shorter.
 pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDescription {
     let widest = lines.iter().map(Vec::len).max().unwrap_or(0);
     let column = |place: usize| {
         let fields: Vec<_> = lines.iter().filter_map(|line| line.get(place).cloned()).collect();
         let measure = header_measure(&fields);
-        UiColumnDescription { measure, ..column_of(None, fields, UiColumnFrame::Unboxed) }
+        let shorter = lines.iter().take_while(|line| line.len() <= place).count();
+        UiColumnDescription {
+            measure,
+            blank_lines_above: shorter as u32,
+            ..column_of(None, fields, UiColumnFrame::Unboxed)
+        }
     };
     UiColumnGroupDescription {
         list: None,

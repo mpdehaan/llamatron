@@ -189,7 +189,7 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
 
 Tabs: Details, then Roll and Grid (melodic and drum voice) or Kit (drum kit). `Tab` and `Shift+Tab` Next tab, as on
 every page with tabs. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
-Time, Scale, Entry; on the Roll also Compare with, and Chords from under Direction), each edited as on Details, and Down
+Time, Scale, Entry; on the Roll also Chords from and Compare with after Entry), each edited as on Details, and Down
 from their lower row into the drawing; Up from the drawing's top goes to the fields, from their upper row to the tab;
 Left from the drawing's first step to the sidebar. `Home`, `End` the first and last step; in the Grid `PgUp`, `PgDn` the
 section before and after, the page scrolled to its heading;

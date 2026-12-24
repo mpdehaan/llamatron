@@ -25,8 +25,9 @@ pub struct UiDragDescription {
 
 /// How the block on the pointer looks: as the box of Arrange it came from, that box's size; as a clip on Arrange, a
 /// clip's size, with the picture of a pattern by its name where it is one; as a box of its icon and name, the size of the
-/// row it came from; or, for a whole box of settings, as its name alone, one row high, so that the outline of the box
-/// it would swap with is seen around it.
+/// row it came from; for a whole box of settings, as its name alone, one row high, so that the outline of the box it
+/// would swap with is seen around it; or, for an item of the sidebar's over a field it would land on, as its icon and
+/// name, one row high, its upper left corner at the pointer, so that the field's outline is seen however long the name.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiDragLook {
@@ -34,6 +35,7 @@ pub enum UiDragLook {
     AsAClip { picture: Option<String> },
     Named,
     NamedBox,
+    NameAtCorner,
 }
 
 /// Where a drag would land: the target of the place, and how: a heavy bar before it or after it for a move, a heavy

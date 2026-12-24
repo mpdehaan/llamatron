@@ -2,16 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every drag a person can make, by the mouse on the real page: pressed on what the page shows there, moved, let go, and
-//! what it changed read from the set and undone. Each is made first by the window's own inputs, whose tests say what it
+//! what it changed read from the set and the page and taken back. Each is made first by the window's own inputs, whose tests say what it
 //! does, and must come to the same by the mouse, its landing drawn on the way; ESC puts each back; and a row moved down
 //! its list by a drag is moved there by the keys too.
 
 use llamatron_session::dragging::LandingKind;
-use llamatron_ux::window::testing::{UiDragCase, UiDragMade, UiDragState};
+use llamatron_ux::window::testing::{UiDragCase, UiDragEnd, UiDragMade, UiDragState};
 use serde_json::Value;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{DOWN, ENTER, ESCAPE, MOVE_ROW, NOTHING, SINGLE_CLICK, UNDO};
+use crate::main_paths::DELETE;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -33,10 +34,12 @@ pub(crate) fn every_drag_lands_where_it_is_let_go(tour: &mut UiTour, cases: &[Ui
         let_go(tour);
         expect_state(tour, &made.after, &format!("{}: let go", case.name));
         tour.stop_in_any_size();
-        if made.after != made.before {
-            tour.press(&[UNDO]);
+        match case.end {
+            UiDragEnd::Lands => tour.press(&[UNDO]),
+            UiDragEnd::Chooses => tour.press(&[DELETE]),
+            UiDragEnd::ChangesNothing => {}
         }
-        expect_state(tour, &made.before, &format!("{}: undone", case.name));
+        expect_state(tour, &made.before, &format!("{}: taken back", case.name));
         if let Some(downs) = case.downs {
             move_by_keys(tour, (case, &made), downs);
         }

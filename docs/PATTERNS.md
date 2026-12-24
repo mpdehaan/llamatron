@@ -78,7 +78,7 @@ the same settings Details shows and edit the same way; Steps opens Size.
 Kind is shown only. Scale shows the scale the pattern plays in, and is left
 out on a drum voice's or a kit's pattern. Down from the lower row goes into
 the drawing, and Up from the drawing's top comes back. The Roll has two more
-fields after them, [Chords from](#chords-under-the-notes) and
+fields after Entry, [Chords from](#chords-under-the-notes) and
 [Compare with](#comparing-two-patterns).
 
 The line under the fields shows which steps are in view when they do not

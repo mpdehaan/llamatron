@@ -15,6 +15,7 @@ use llamatron_strings::marks::MSG_NONE_SHOWN;
 
 use super::constants::{BORROWED_SCALE, CHOICES, COMPARED_EXPORT_FOLDER, SPARE_LETTERS};
 use super::*;
+use crate::description::drag::UiDragLook;
 use crate::testing::box_areas;
 use crate::testing::roll::UiRollNote;
 use crate::window::input::UiRowsScroll;
@@ -132,6 +133,8 @@ fn a_pattern_dragged_from_the_sidebar_onto_compare_with_is_chosen() {
 
     let letting_go = reader.carry(SPARE, &onto).expect("the sidebar lists it");
     assert_eq!(reader.landing(), Some((onto, LandingKind::Onto)), "the field is outlined");
+    let look = reader.dragged().map(|drag| &drag.look);
+    assert_eq!(look, Some(&UiDragLook::NameAtCorner), "its outline is seen over the name");
     reader.send(letting_go);
     assert_eq!(reader.value(MSG_COMPARE_WITH_LABEL), Some(SPARE));
     assert!(!behind(&reader).is_empty(), "its notes are drawn");
