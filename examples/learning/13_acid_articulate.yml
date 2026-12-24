@@ -11,7 +11,8 @@ description: |-
   Articulate scales how long each note sounds, as a percentage of what the pattern writes, from
   10% to 200%. Shorter leaves a gap before the next note; longer holds a note over the rests
   after it, but a note never runs past where the next one starts, so 200% joins the notes end
-  to end, and a synth with glide turned on slides between them. It is set three ways, and this
+  to end. The line's synth has Glide on, and slides from each step with Glide on into the note
+  right after it. Articulate is set three ways, and this
   demo uses all three: on the Scene page for every clip of the scene, on the clip page for the
   line alone, and as a Shapes generator's Articulate in a clip's "More Generators" section, which wins over both.
 
@@ -70,7 +71,7 @@ patterns:
     octave: [2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, ~, 2, 2, ~, 1]
     velocity: [94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, 67, ~, 67, ~, 67, 94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, ~, 94, 67, ~, 67]
     accent: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, true, false, true, false, false, false, true, false, false, false]
-    glide: [false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false]
+    glide: [false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false, false]
     cc1: [127, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: acid filtered
     steps: 32
@@ -80,7 +81,7 @@ patterns:
     octave: [2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, ~, 2, 2, ~, 1]
     velocity: [94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, 67, ~, 67, ~, 67, 94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, ~, 94, 67, ~, 67]
     accent: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, true, false, true, false, false, false, true, false, false, false]
-    glide: [false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false]
+    glide: [false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false, false]
     cc1: [100, ~, ~, ~, ~, ~, 127, ~, ~, ~, 92, ~, ~, ~, ~, ~, 120, ~, ~, ~, ~, ~, 86, ~, ~, ~, ~, ~, 127, ~, ~, 105]
     slide: [true, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false]
   - name: stab
@@ -113,7 +114,7 @@ songs:
       - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
       - { id: 2, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
       - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
-      - { id: 4, name: acid, accent: 0, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate, accent: 0 }], filter: { type: diode, cutoff: 531, resonance: 60, env_amount: 15 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: accent, destination: cutoff, amount: 46 }] } } }
+      - { id: 4, name: acid, accent: 0, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, glides: true, glide: 60, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate, accent: 0 }], filter: { type: diode, cutoff: 531, resonance: 60, env_amount: 15 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: accent, destination: cutoff, amount: 46 }] } } }
       - { id: 5, name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
       - { id: 6, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
