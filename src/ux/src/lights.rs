@@ -164,22 +164,16 @@ impl UiLightReport {
             });
             lights.extend(clips);
         }
-        let looping = session
-            .playback
-            .looping_name(session.playing_document())
-            .map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
-        let clock_text = looping.or_else(|| session.playback.transport().playing_clock());
         let place = played.pattern.and_then(|pattern| session.playback.playing_place(pattern));
         let dot = |span: Option<PlayHeadSpan>| {
             let (span, place) = (span?, place?);
             span.dot(u32::try_from(place.step).ok()?, place.across())
         };
         let (play_head, overview_play_head) = (dot(played.span), dot(played.overview));
-        let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
         let is_moving =
             session.playback.is_playing() || lights.iter().any(|reading| reading.state.is_moving());
         UiLightReport {
-            clock_text,
+            clock_text: clock_text(session, arrangement),
             lights,
             scene_times,
             is_moving,
@@ -190,6 +184,15 @@ impl UiLightReport {
             sounding: None,
         }
     }
+}
+
+/// The clock's text: what is looped, else where the song is and how long it lasts while it plays, else its length.
+fn clock_text(session: &SetSession, arrangement: &UiArrangement) -> String {
+    let looping = session.playback.looping_name(session.playing_document());
+    let looping =
+        looping.map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
+    let playing = looping.or_else(|| session.playback.transport().playing_clock());
+    playing.unwrap_or_else(|| arrangement.length_text.clone())
 }
 
 /// What the session plays now, asked once for every light and by a play button clicked: the scenes and clips queued to

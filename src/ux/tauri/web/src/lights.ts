@@ -143,6 +143,7 @@ function show(report: UiLightReport): void {
   for (const line of overviewPlayHeads) {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.overview_play_head);
   }
+  moveCanvases(report);
   showTime(clock, report.clock_text);
   for (const time of report.scene_times) {
     showTime(sceneTimes.get(time.light), time.time_text);

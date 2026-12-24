@@ -11,8 +11,9 @@ import { cellDots, roleClass } from '../widgets/Drawing';
 import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
 import { ROWS_BAR } from '../widgets/RowsBar';
 import { SCROLL_BLOCK, lineOf } from '../widgets/scrolling';
+import { HALF } from '../widgets/sheet';
 import { pointer } from './inputs';
-import { HALF, gridPlace } from './layoutRules';
+import { gridPlace } from './layoutRules';
 import { DRAWING, middle, painted } from './reading';
 import { rollShades } from './rollShades';
 

@@ -6,7 +6,7 @@
 import type { Role } from '../generated/descriptions';
 import { RoleValues } from '../generated/descriptions';
 import { SHAPES_CLASS, cellDots, roleClass } from '../widgets/Drawing';
-import { HALF } from './layoutRules';
+import { HALF } from '../widgets/sheet';
 
 /** The roles of the boxes that are notes, whose cells show a note and not the row's shade. */
 const NOTE_ROLES: Role[] = [RoleValues.Note, RoleValues.ChordNote, RoleValues.HollowNote, RoleValues.NoteBehind];

@@ -245,6 +245,8 @@ const POINTER_STEPS = [
   STEP.PointOver,
   STEP.HoldPlace,
   STEP.ClickTabCorner,
+  STEP.TurnWheel,
+  STEP.DragBar,
 ] as const;
 
 type PointerStep = Extract<DoorStep, { step: (typeof POINTER_STEPS)[number] }>;
@@ -300,6 +302,10 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return holdPlace(step.target);
     case STEP.ClickTabCorner:
       return clickTabCorner(step.text);
+    case STEP.TurnWheel:
+      return turnWheel(step.lines, step.turns);
+    case STEP.DragBar:
+      return dragBar(step.from, step.to);
   }
 }
 
@@ -343,10 +349,6 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return boxesChanged(step.keys, step.frames);
     case STEP.DescribedAgain:
       return patternDescribedAgain();
-    case STEP.TurnWheel:
-      return turnWheel(step.lines, step.turns);
-    case STEP.DragBar:
-      return dragBar(step.from, step.to);
     case STEP.PatternShown:
       return patternShown();
     case STEP.Names:
