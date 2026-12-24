@@ -12,6 +12,7 @@ impl GlobalWords {
     pub const AUDITION_NOTES: &'static str = "audition_notes";
     pub const CHORDS_ENABLED: &'static str = "chords_enabled";
     pub const AUDITION_VELOCITY: &'static str = "audition_velocity";
+    pub const TYPE_SIZE: &'static str = "type_size";
 }
 
 /// How a MIDI keyboard's keys write into the pattern editor: not at all, at the cursor moving it on, or at the cursor

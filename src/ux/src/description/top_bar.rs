@@ -31,7 +31,8 @@ pub struct UiTopBarDescription {
     pub cursor: Option<Command>,
     pub glass_color: UiGlassColor,
     /// The size of the glass's type, as a percentage of the size its tokens declare.
-    pub type_size_percent: u16,
+    #[ts(type = "number")]
+    pub type_size_percent: i64,
 }
 
 /// The current song's button, split in two: its main part shows the song's name and opens the song's settings page;

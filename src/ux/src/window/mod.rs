@@ -170,7 +170,7 @@ use crate::window::command_context::UiFootShown;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress};
 use crate::window::engine_request::UiEngineRequest;
-use crate::window::glass::{UiGlassColor, UiTypeSize};
+use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
     UiEdgeCrossing, UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
@@ -223,7 +223,6 @@ pub struct UiWindow {
     asked: Vec<UiEngineRequest>,
     scroll: Option<UiScroll>,
     glass_color: UiGlassColor,
-    type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     described_page_cache: UiDescriptionCache<(UiShownVisit, UiPageAdditions), UiPageDescription>,
@@ -274,7 +273,6 @@ impl UiWindow {
             asked: Vec::new(),
             scroll: None,
             glass_color: UiGlassColor::default(),
-            type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
             placed_page_cache: UiDescriptionCache::default(),
             described_page_cache: UiDescriptionCache::default(),
@@ -557,7 +555,7 @@ impl UiWindow {
                 .then(|| self.top_bar_action())
                 .flatten(),
             glass_color: self.glass_color,
-            type_size_percent: self.type_size.percent(),
+            type_size_percent: self.type_size(),
         }
     }
 

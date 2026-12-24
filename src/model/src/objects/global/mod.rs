@@ -1,11 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The global settings: what holds for every set the program opens and no set's file holds, namely what a MIDI
-//! keyboard plugged into the computer does; their layout on the Global tab, what they start as, and their file's text.
+//! The global settings: what applies to every set the program opens and no set's file contains, namely what a MIDI
+//! keyboard plugged into the computer does and how large the window's type is; their layout on the Global tab, what they
+//! start as, and their file's text.
 
 pub mod midi_input;
 pub mod midi_marks;
+pub mod type_size;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -13,6 +15,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels};
 
 use self::midi_input::{midi_input_entries, AUDITION_VELOCITY, STARTING_AUDITION_VELOCITY};
+use self::type_size::type_size_entry;
 use crate::constants::tabs;
 use crate::file::data::loading::load;
 use crate::file::writing::dump_settings;
@@ -84,10 +87,12 @@ impl HasLayout for GlobalSettings {
         GlobalSettings { settings }
     }
 
-    /// The global settings in their file's order, and the Global tab: the MIDI Input group.
+    /// The global settings in their file's order, and the Global tab: the MIDI Input group. The type's size is on no
+    /// tab.
     fn layout() -> ObjectLayout<GlobalSettings> {
-        let entries = midi_input_entries();
+        let mut entries = midi_input_entries();
         let midi_input = entries.iter().map(ObjectSetting::id).collect();
+        entries.push(type_size_entry());
         ObjectLayout::filed(entries)
             .tab(tabs::GLOBAL, vec![(labels::MSG_MIDI_INPUT_HEADING, midi_input)])
     }

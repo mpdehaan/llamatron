@@ -2,8 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the glass looks, which a person changes from the window: the color of its backlight, which the top bar's paint
-//! roller steps through, and the size of its type.
+//! roller steps through, and the size of its type, which is a global setting.
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -29,18 +31,6 @@ impl UiGlassColor {
     }
 }
 
-/// The sizes of the glass's type that Larger Type and Smaller Type step through, as percentages of the size its tokens
-/// declare.
-pub const TYPE_SIZES: [u16; 9] = [80, 90, 100, 110, 120, 130, 140, 150, 160];
-/// The size the glass's type starts at, one step above its tokens' size.
-const FIRST_TYPE_SIZE: usize = 3;
-
-/// The size of the glass's type, one of `TYPE_SIZES` by its place.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct UiTypeSize {
-    at: usize,
-}
-
 /// A step of the glass's type size: a size larger or a size smaller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiTypeSizeStep {
@@ -48,25 +38,14 @@ pub enum UiTypeSizeStep {
     Smaller,
 }
 
-impl Default for UiTypeSize {
-    fn default() -> UiTypeSize {
-        UiTypeSize { at: FIRST_TYPE_SIZE }
-    }
-}
-
-impl UiTypeSize {
-    /// The size a step from this one, staying at the largest or smallest.
-    fn stepped(self, step: UiTypeSizeStep) -> UiTypeSize {
-        let at = match step {
-            UiTypeSizeStep::Larger => (self.at + 1).min(TYPE_SIZES.len() - 1),
-            UiTypeSizeStep::Smaller => self.at.saturating_sub(1),
+impl UiTypeSizeStep {
+    /// The size this step from another, the same at the largest or smallest.
+    fn after(self, size: i64) -> i64 {
+        let next = match self {
+            UiTypeSizeStep::Larger => TYPE_SIZES.into_iter().find(|each| *each > size),
+            UiTypeSizeStep::Smaller => TYPE_SIZES.into_iter().rfind(|each| *each < size),
         };
-        UiTypeSize { at }
-    }
-
-    /// The size as a percentage of the size the glass's tokens declare.
-    pub fn percent(self) -> u16 {
-        TYPE_SIZES[self.at]
+        next.unwrap_or(size)
     }
 }
 
@@ -76,8 +55,17 @@ impl UiWindow {
         self.glass_color = self.glass_color.next();
     }
 
-    /// Make the glass's type a size larger or smaller.
+    /// The size of the glass's type, as a percentage of the size its tokens declare.
+    pub(crate) fn type_size(&self) -> i64 {
+        self.session.document.global().get(&TYPE_SIZE)
+    }
+
+    /// Make the glass's type a size larger or smaller, saved with the global settings.
     pub(crate) fn step_type_size(&mut self, step: UiTypeSizeStep) {
-        self.type_size = self.type_size.stepped(step);
+        let size = step.after(self.type_size());
+        let edited = self.session.edit(|scope, _| Ok(scope.global.set(&TYPE_SIZE, Some(size))?));
+        if let Err(refusal) = edited {
+            self.session.show_refusal(refusal);
+        }
     }
 }

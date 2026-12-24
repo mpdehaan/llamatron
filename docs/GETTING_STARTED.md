@@ -164,7 +164,8 @@ give its command, as its key does.
 - `Ctrl+Z` undoes, and `Ctrl+Y` redoes. On a Mac, `Cmd+Z` and `Shift+Cmd+Z`
   do the same.
 - `Ctrl+T` stops every sound at once.
-- `Ctrl++` and `Ctrl+-` make the type larger and smaller.
+- `Ctrl++` and `Ctrl+-` make the type larger and smaller. The program starts
+  with the size you last chose.
 - The `Ctrl` keys of the top bar's buttons work on every page. A plain letter
   keeps its meaning on the page shown.
 

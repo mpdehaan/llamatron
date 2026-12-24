@@ -4,6 +4,7 @@
 //! The keys that work everywhere, pressed as a person does: each Command key, which the menu bar takes, does what the
 //! Ctrl or function key beside it does, and Ctrl+T silences.
 
+use llamatron_document::global_file::GlobalFile;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
@@ -14,7 +15,7 @@ use super::set_page::saved_path;
 use crate::description::menu_bar::UiShortcut;
 use crate::keys::key_names::key_of;
 use crate::testing::constants::{TEST_SCENE, UNDO_KEY};
-use crate::testing::{key_stroke, menu_items, UiDescriptionReader};
+use crate::testing::{key_stroke, menu_items, test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
 
@@ -138,6 +139,40 @@ fn the_keys_of_the_type_size_step_it() {
         reader.press(smaller);
         assert_eq!(type_size(&reader), before, "{smaller:?}");
     }
+}
+
+/// The type's size is remembered: a window opened after another, under the same global settings' file, has the size the
+/// other's keys left; the change is no change of the set and no undo step.
+#[test]
+fn the_type_size_is_the_same_the_next_time_the_program_starts() {
+    let file = saved_path("type_size_settings.yml");
+    // An earlier run of the test may have left it.
+    let _ = std::fs::remove_file(&file);
+    let start = || {
+        let mut window = test_window();
+        let global = GlobalFile::open(&file).expect("the global settings open");
+        window.session.document.use_global_file(global);
+        UiDescriptionReader::of(window)
+    };
+    let type_size =
+        |reader: &UiDescriptionReader| reader.top_bar().map(|bar| bar.type_size_percent);
+    let mut sizes = Vec::new();
+    for (larger, smaller) in TYPE_SIZE_PAIRS {
+        for keys in [vec![larger, larger], vec![smaller]] {
+            let mut reader = start();
+            for key in keys {
+                reader.press(key);
+            }
+            assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");
+            let left = type_size(&reader);
+            reader.press(UNDO_KEY);
+            assert_eq!(type_size(&reader), left, "Undo leaves the type's size");
+            assert_eq!(type_size(&start()), left, "the next window's type");
+            sizes.push(left);
+        }
+    }
+    let mut each_and_next = sizes.iter().zip(sizes.iter().skip(1));
+    assert!(each_and_next.all(|(each, next)| each != next), "each step is saved: {sizes:?}");
 }
 
 /// With nothing unsaved, Cmd+N starts a new set, which has no file, and Cmd+Q quits.

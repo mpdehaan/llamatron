@@ -15,9 +15,10 @@ caption is `GLOBAL/FILE SETTINGS`. It opens on the Global tab, followed by the
 The Global tab holds the settings that apply to every set. Its **MIDI Input**
 group sets up a MIDI keyboard plugged into the computer. See
 [MIDI Input](MIDI_INPUT.md). These settings are stored in
-`~/.llamatron/settings.yml`, never in a set's file. A change is saved at once,
-and Undo does not take it back. Saving the set leaves them alone, and quitting
-never asks about them.
+`~/.llamatron/settings.yml`, never in a set's file, with the size of the type
+that `Ctrl++` and `Ctrl+-` choose. A change is saved at once, and Undo does not
+take it back. Saving the set leaves them alone, and quitting never asks about
+them.
 
 ## Set Tab
 

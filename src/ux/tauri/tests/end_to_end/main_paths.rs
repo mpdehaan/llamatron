@@ -25,6 +25,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::{TopBarPart, TOP_BAR_LEAVING, TOP_BAR_ORDER};
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::global::type_size::{TYPE_SIZE, TYPE_SIZES};
 use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -37,7 +38,7 @@ use llamatron_ux::description::details::{
 };
 use llamatron_ux::testing::constants::ENGINE_FIELD;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
-use llamatron_ux::window::glass::{UiGlassColor, UiTypeSize, TYPE_SIZES};
+use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
@@ -603,13 +604,13 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
             hold_a_patterns_drawing(walk, tab, least, percent);
             walk.tour.press(&[LARGER_TYPE]);
         }
-        let first = TYPE_SIZES.iter().position(|each| *each == UiTypeSize::default().percent());
+        let starting = TYPE_SIZE.default_value();
+        let first = TYPE_SIZES.iter().position(|each| *each == starting);
         let larger = TYPE_SIZES.len() - 1 - first.unwrap_or_default();
         walk.tour.press(&vec![SMALLER_TYPE; larger]);
         for (width, height) in LARGER_PATTERN_WINDOWS {
             let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-            let percent = UiTypeSize::default().percent();
-            hold_a_patterns_drawing(walk, tab, (width, height), percent);
+            hold_a_patterns_drawing(walk, tab, (width, height), starting);
         }
         let _: String = walk
             .tour
@@ -624,7 +625,7 @@ fn hold_a_patterns_drawing(
     walk: &mut UiMainPaths<'_>,
     tab: &str,
     (width, height): (u32, u32),
-    percent: u16,
+    percent: i64,
 ) {
     let report = walk.tour.read_stop();
     let broken: Vec<&String> = report
