@@ -5,19 +5,27 @@
 //! over its bar.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::labels;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::ChipDirection;
 
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
+use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format;
+use crate::objects::choices::guitar::{GuitarTuning, SingleNotes};
 use crate::objects::generators::accompaniment::{played_ready_bar, ACCENTS, BAR, CELL};
+use crate::objects::generators::guitar_presets::GuitarSetup;
+use crate::objects::generators::GeneratorSettings;
+use crate::objects::naming::name_order;
 use crate::pages::own_editors::HeldSteps;
+use crate::values::written_length::WrittenLength;
 
 /// Ready-made bar, on an Accompaniment's bar editor: a choice of the ready-made bars by name, opened on the one its
 /// bar plays where it plays one, the bar chosen written over its strokes, accents and cell as one undo step.
@@ -39,12 +47,10 @@ fn ready_bar_prompt(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dial
         }
         _ => None,
     };
-    let current =
-        READY_BARS.iter().position(|ready| Some(ready.shown) == played.map(|bar| bar.shown));
-    let rows = READY_BARS
-        .iter()
-        .map(|ready| ChoiceRow::new(vec![ready.shown.to_string()], Answer::Word(ready.shown)));
-    let dialog = Dialog::choice(ActionTitle::READY_MADE_BAR, rows.collect());
+    let bars = bars_by_name();
+    let current = bars.iter().position(|ready| Some(ready.shown) == played.map(|bar| bar.shown));
+    let names = bars.iter().map(|ready| ready.shown);
+    let dialog = Dialog::of_words(ActionTitle::READY_MADE_BAR, names);
     Ok(Some(match current {
         Some(at) => dialog.with_current(at),
         None => dialog,
@@ -64,26 +70,75 @@ fn write_ready_bar(
     let (Some(ready), Some(rows)) = (chosen, request.target.rows()) else {
         return Ok(Outcome::default());
     };
-    let strokes = ready.strokes.iter().map(|stroke| Data::text(stroke)).collect();
-    let accents = ready.accents.iter().map(|accent| Data::Bool(*accent)).collect();
-    rows.write_data(scope, &BAR, Some(Data::List(strokes)))?;
-    rows.write_data(scope, &ACCENTS, Some(Data::List(accents)))?;
+    rows.write_data(scope, &BAR, Some(ready.strokes_data()))?;
+    rows.write_data(scope, &ACCENTS, Some(ready.accents_data()))?;
     rows.write(scope, CELL.id(), Some(Data::text(ready.cell)))?;
     Ok(Outcome::default())
 }
 
-/// A ready-made bar: its name, its cell, its strokes and its accents.
+/// A ready-made bar, which is also a preset of the guitar's: its name, the settings that go with it as a preset, none
+/// where the preset is the bar alone, its cell, its strokes and its accents.
 #[derive(Clone, Copy, Debug)]
 pub struct ReadyBar {
     pub shown: &'static str,
+    pub setup: Option<GuitarSetup>,
     pub cell: &'static str,
     pub strokes: &'static [&'static str],
     pub accents: &'static [bool],
 }
 
+impl ReadyBar {
+    /// Its strokes as an Accompaniment saves them.
+    fn strokes_data(&self) -> Data {
+        Data::List(self.strokes.iter().map(|stroke| Data::text(stroke)).collect())
+    }
+
+    /// Its accents as an Accompaniment saves them.
+    fn accents_data(&self) -> Data {
+        Data::List(self.accents.iter().map(|accent| Data::Bool(*accent)).collect())
+    }
+
+    /// Writes the bar over a guitar's.
+    pub(crate) fn load(&self, guitar: &mut GeneratorSettings) -> Result<(), ValueError> {
+        guitar.set(&BAR, Some(self.strokes_data()))?;
+        guitar.set(&ACCENTS, Some(self.accents_data()))?;
+        guitar.set(&CELL, WrittenLength::from_plain(&PlainValue::Text(self.cell.to_string())))
+    }
+
+    /// Whether its strokes, accents and cell are another's, as those of presets that share a bar are.
+    pub(crate) fn has_same_bar(&self, other: &ReadyBar) -> bool {
+        (self.strokes, self.accents, self.cell) == (other.strokes, other.accents, other.cell)
+    }
+}
+
+/// The bars by name, each once, by the name of the first of the presets that share it.
+fn bars_by_name() -> Vec<&'static ReadyBar> {
+    let is_first = |(at, ready): &(usize, &ReadyBar)| {
+        READY_BARS[..*at].iter().all(|earlier| !earlier.has_same_bar(ready))
+    };
+    let firsts = READY_BARS.iter().enumerate().filter(is_first);
+    let mut bars: Vec<&ReadyBar> = firsts.map(|(_, ready)| ready).collect();
+    bars.sort_by_key(|ready| name_order(ready.shown));
+    bars
+}
+
+/// The setup of a preset whose strings ring.
+const RINGING: GuitarSetup = GuitarSetup { let_ring: Some(true), ..GuitarSetup::DEFAULTS };
+/// The setup of a strum in an open tuning, its strings ringing.
+const OPEN_STRUM: GuitarSetup = GuitarSetup { spread: Some(14), ..RINGING };
+/// The setup of a preset of power chords, struck nearly at once.
+const POWER_CHORDS: GuitarSetup = GuitarSetup {
+    single_notes: Some(SingleNotes::PowerChord),
+    spread: Some(2),
+    ..GuitarSetup::DEFAULTS
+};
+/// The setup of a preset of power chords with every string as loud.
+const HEAVY: GuitarSetup = GuitarSetup { fade: Some(0), ..POWER_CHORDS };
+
 /// The bar a new Accompaniment plays, and the one a bar left out of its settings takes.
 pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     shown: labels::MSG_FOLK_STRUM_BAR,
+    setup: Some(GuitarSetup::DEFAULTS),
     cell: "1/8",
     strokes: &[
         ChipDirection::DOWN,
@@ -98,11 +153,72 @@ pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     accents: &[true, false, false, false, false, false, true, false],
 };
 
-/// Each ready-made bar of strokes an Accompaniment offers, by its name: its cell, its strokes and its accents.
+/// Each ready-made bar of strokes an Accompaniment offers, by its name, with the settings that make it a preset. Where
+/// presets share a bar, the bar has the name of the first of them.
 pub static READY_BARS: &[ReadyBar] = &[
     DEFAULT_READY_BAR,
     ReadyBar {
+        shown: labels::MSG_OPEN_G_STRUM,
+        setup: Some(GuitarSetup { tuning: Some(GuitarTuning::OpenG), ..OPEN_STRUM }),
+        ..DEFAULT_READY_BAR
+    },
+    ReadyBar {
+        shown: labels::MSG_OPEN_D_STRUM,
+        setup: Some(GuitarSetup { tuning: Some(GuitarTuning::OpenD), ..OPEN_STRUM }),
+        ..DEFAULT_READY_BAR
+    },
+    ReadyBar {
+        shown: labels::MSG_DADGAD_STRUM,
+        setup: Some(GuitarSetup { tuning: Some(GuitarTuning::Dadgad), ..OPEN_STRUM }),
+        ..DEFAULT_READY_BAR
+    },
+    ReadyBar {
+        shown: labels::MSG_PICK_THEN_STRUM_BAR,
+        setup: Some(RINGING),
+        cell: "1/8",
+        strokes: &[
+            file_format::PatternRowWords::BASS,
+            file_format::StrokeWords::STRING_3,
+            file_format::StrokeWords::STRING_2,
+            file_format::StrokeWords::STRING_1,
+            file_format::StrokeWords::STRING_2,
+            file_format::StrokeWords::STRING_3,
+            file_format::StrokeWords::STRING_2,
+            file_format::StrokeWords::STRING_1,
+            file_format::PatternRowWords::BASS,
+            file_format::StrokeWords::STRING_3,
+            file_format::StrokeWords::STRING_2,
+            file_format::StrokeWords::STRING_1,
+            file_format::StrokeWords::STRING_2,
+            file_format::StrokeWords::STRING_3,
+            file_format::StrokeWords::STRING_2,
+            file_format::StrokeWords::STRING_1,
+            ChipDirection::DOWN,
+            file_format::StrokeWords::NOTHING,
+            ChipDirection::DOWN,
+            ChipDirection::UP,
+            file_format::StrokeWords::NOTHING,
+            ChipDirection::UP,
+            ChipDirection::DOWN,
+            ChipDirection::UP,
+            ChipDirection::DOWN,
+            file_format::StrokeWords::NOTHING,
+            ChipDirection::DOWN,
+            ChipDirection::UP,
+            file_format::StrokeWords::NOTHING,
+            ChipDirection::UP,
+            ChipDirection::DOWN,
+            ChipDirection::UP,
+        ],
+        accents: &[
+            false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, true, false, true, false, false, false, true, false, true,
+            false, true, false, false, false, true, false,
+        ],
+    },
+    ReadyBar {
         shown: labels::MSG_BOOM_CHICK_BAR,
+        setup: Some(GuitarSetup::DEFAULTS),
         cell: "1/8",
         strokes: &[
             file_format::PatternRowWords::BASS,
@@ -118,6 +234,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_TRAVIS_PICK_BAR,
+        setup: Some(RINGING),
         cell: "1/8",
         strokes: &[
             file_format::PatternRowWords::BASS,
@@ -133,6 +250,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_CROSSPICK_BAR,
+        setup: Some(RINGING),
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::STRING_3,
@@ -148,6 +266,12 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_FOUR_TO_THE_BAR_BAR,
+        setup: Some(GuitarSetup {
+            position: Some(3),
+            strings: Some(4),
+            spread: Some(4),
+            ..GuitarSetup::DEFAULTS
+        }),
         cell: "1/4",
         strokes: &[
             ChipDirection::DOWN,
@@ -159,6 +283,12 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_BACKBEAT_BAR,
+        setup: Some(GuitarSetup {
+            position: Some(4),
+            strings: Some(4),
+            spread: Some(3),
+            ..GuitarSetup::DEFAULTS
+        }),
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::NOTHING,
@@ -174,6 +304,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_BACKBEAT_EIGHTHS_BAR,
+        setup: Some(POWER_CHORDS),
         cell: "1/8",
         strokes: &[
             ChipDirection::DOWN,
@@ -189,6 +320,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_SHUFFLE_BAR,
+        setup: Some(GuitarSetup { strings: Some(4), spread: Some(4), ..GuitarSetup::DEFAULTS }),
         cell: "1/12",
         strokes: &[
             ChipDirection::DOWN,
@@ -210,6 +342,12 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_SCRATCH_BAR,
+        setup: Some(GuitarSetup {
+            position: Some(6),
+            strings: Some(4),
+            spread: Some(2),
+            ..GuitarSetup::DEFAULTS
+        }),
         cell: "1/16",
         strokes: &[
             ChipDirection::DOWN,
@@ -236,6 +374,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_ALL_DOWN_BAR,
+        setup: Some(HEAVY),
         cell: "1/8",
         strokes: &[
             ChipDirection::DOWN,
@@ -251,6 +390,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_ARENA_BAR,
+        setup: Some(GuitarSetup { let_ring: Some(true), ..POWER_CHORDS }),
         cell: "1/8",
         strokes: &[
             ChipDirection::DOWN,
@@ -266,6 +406,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_CHUG_BAR,
+        setup: None,
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::MUTED_BASS,
@@ -281,6 +422,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_GALLOP_BAR,
+        setup: Some(HEAVY),
         cell: "1/16",
         strokes: &[
             file_format::StrokeWords::MUTED_BASS,
@@ -307,6 +449,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_THRASH_BAR,
+        setup: Some(HEAVY),
         cell: "1/16",
         strokes: &[
             ChipDirection::DOWN,
@@ -333,6 +476,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_TREMOLO_BAR,
+        setup: Some(GuitarSetup { position: Some(5), ..GuitarSetup::DEFAULTS }),
         cell: "1/16",
         strokes: &[
             file_format::StrokeWords::STRING_1,
@@ -359,6 +503,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_CHIME_BAR,
+        setup: Some(RINGING),
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::STRING_4,
@@ -374,6 +519,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_ROLL_UP_BAR,
+        setup: Some(RINGING),
         cell: "1/8",
         strokes: &[
             file_format::PatternRowWords::BASS,
@@ -389,6 +535,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_ROLL_DOWN_BAR,
+        setup: None,
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::STRING_1,
@@ -404,6 +551,11 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_WHOLE_NOTES_BAR,
+        setup: Some(GuitarSetup {
+            tuning: Some(GuitarTuning::DropD),
+            let_ring: Some(true),
+            ..HEAVY
+        }),
         cell: "1/4",
         strokes: &[
             ChipDirection::DOWN,
@@ -415,6 +567,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_OFFBEAT_STABS_BAR,
+        setup: None,
         cell: "1/8",
         strokes: &[
             file_format::StrokeWords::NOTHING,
@@ -430,6 +583,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_DISCO_BAR,
+        setup: None,
         cell: "1/16",
         strokes: &[
             file_format::TrackWords::MUTE,
@@ -456,6 +610,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_PEDAL_RIFF_BAR,
+        setup: None,
         cell: "1/8",
         strokes: &[
             ChipDirection::DOWN,
@@ -471,6 +626,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_FIVE_BEAT_BAR,
+        setup: None,
         cell: "1/16",
         strokes: &[
             ChipDirection::DOWN,
@@ -497,6 +653,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_STRUM_AND_CLICK_BAR,
+        setup: None,
         cell: "1/8",
         strokes: &[
             ChipDirection::DOWN,
@@ -512,6 +669,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_SLOW_PICK_BAR,
+        setup: None,
         cell: "1/8",
         strokes: &[
             file_format::PatternRowWords::BASS,
@@ -527,6 +685,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_FOUR_STOMPS_BAR,
+        setup: None,
         cell: "1/4",
         strokes: &[
             ChipDirection::DOWN,
@@ -538,6 +697,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_POWER_GROOVE_BAR,
+        setup: None,
         cell: "1/16",
         strokes: &[
             file_format::StrokeWords::MUTED_BASS,

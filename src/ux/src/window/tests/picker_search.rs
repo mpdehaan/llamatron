@@ -30,7 +30,7 @@ const ADDED_PATTERN: &str = "7z";
 const ADDED_STEPS: i64 = 16;
 
 /// Type a text a key at a time.
-fn type_text(reader: &mut UiDescriptionReader, text: &str) {
+pub(super) fn type_text(reader: &mut UiDescriptionReader, text: &str) {
     for letter in text.chars() {
         reader.press(Key::Character(letter));
     }

@@ -27,6 +27,7 @@ mod form_tab;
 mod fracture;
 mod generator_uses;
 mod global_tab;
+mod guitar_presets;
 mod head_fields;
 mod home;
 mod import_midi;

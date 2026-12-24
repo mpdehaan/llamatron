@@ -34,7 +34,25 @@ in [Settings by Genre](#settings-by-genre).
 
 By default, the Mode is guitar. Change it with `[` and `]` on the Mode field
 of the Accompaniment's page or tab. The settings under the Mode change with
-it. In guitar mode they stand in two columns, Fingering and Strokes.
+it. In guitar mode they are in two columns, Fingering and Strokes.
+
+## Presets
+
+In guitar mode, Preset under the Mode sets the guitar up for a way of playing,
+such as travis pick, gallop or four to the bar. Press `ENTER` on it to choose
+one by name, type part of the name to narrow the list, or step through the
+presets with `[` and `]`.
+
+A preset writes the Bar. Most also set Tuning, Position, Strings, Single
+notes, Let ring, Spread and Fade to what suits the bar. These change the Bar
+alone: chug, disco, five beat, four stomps, offbeat stabs, pedal riff, power
+groove, roll down, slow pick, and strum and click. No preset changes any other
+setting, so a Capo or a track in Chords from stays.
+
+Change any of the settings afterward to make the part your own. Preset is then
+blank, and names the preset again when the settings are back. The settings of
+most presets are listed in [Settings by Genre](#settings-by-genre). DADGAD
+strum and open D strum are open G strum in those tunings.
 
 ## Keys/Band Styles
 
@@ -155,12 +173,9 @@ Each edit is one undo step.
 | squeal | `^` | A short, loud note two octaves above the lowest |
 | string 1 to string 4 | `1` to `4` | One string, counted from the highest |
 
-The ready-made bars are folk strum, boom-chick, travis pick, crosspick, four
-to the bar, backbeat, backbeat eighths, shuffle, scratch, all down, arena, chug,
-gallop, thrash, tremolo, chime, roll up, roll down, whole notes, offbeat stabs,
-disco, pedal riff, five beat, strum and click, slow pick, four stomps and power
-groove. Choosing one replaces the bar. For a rolled chord, use roll up or roll
-down with Let ring on.
+The ready-made bars are the bars of the [presets](#presets), by name. Choosing
+one replaces the bar and changes no other setting. For a rolled chord, use roll
+up or roll down with Let ring on.
 
 ## Settings by Genre
 
@@ -168,27 +183,27 @@ These are the examples in `examples/learning/21_guitarify.yml`, one to a
 scene after the first, which strums the chords as written. Settings not
 listed are at their defaults.
 
-| Genre | Example Name | Guitar | BPM | Fingering | Strokes |
-| --- | --- | --- | --- | --- | --- |
-| country | porch | steel | 104 | | Bar: boom-chick, 8 cells of 1/8 |
-| country | thumb and fingers | steel | 96 | | Bar: travis pick, 8 cells of 1/8<br>Let ring: on |
-| bluegrass | crosspick | steel | 126 | | Bar: crosspick, 8 cells of 1/8<br>Let ring: on |
-| jazz | four to the bar | jazz | 132 | Position: fret 3<br>Strings: 4 | Bar: four to the bar, 4 cells of 1/4<br>Spread: 4 ms |
-| blues | open g | steel | 84 | Tuning: open G | Bar: folk strum, 8 cells of 1/8<br>Let ring: on<br>Spread: 14 ms |
-| rock and roll | backbeat eighths | clean | 152 | Single notes: power chord | Bar: backbeat eighths, 8 cells of 1/8<br>Spread: 2 ms |
-| surf | tremolo | clean | 150 | Position: fret 5 | Bar: tremolo, 16 cells of 1/16 |
-| folk | campfire | steel | 96 | | Bar: folk strum, 8 cells of 1/8 |
-| folk rock | chime | clean | 116 | | Bar: chime, 8 cells of 1/8<br>Let ring: on |
-| soul | backbeat | clean | 104 | Position: fret 4<br>Strings: 4 | Bar: backbeat, 8 cells of 1/8<br>Spread: 3 ms |
-| funk | scratch | muted | 100 | Position: fret 6<br>Strings: 4 | Bar: scratch, 16 cells of 1/16<br>Spread: 2 ms |
-| singer-songwriter | harp | nylon | 80 | | Bar: roll up, 8 cells of 1/8<br>Let ring: on |
-| hard rock | arena | overdriven | 120 | Single notes: power chord | Bar: arena, 8 cells of 1/8<br>Let ring: on<br>Spread: 2 ms |
-| punk | three chords loud | distortion | 184 | Single notes: power chord | Bar: all down, 8 cells of 1/8<br>Spread: 2 ms<br>Fade: 0 |
-| metal | gallop | distortion | 150 | Single notes: power chord | Bar: gallop, 16 cells of 1/16<br>Spread: 2 ms<br>Fade: 0 |
-| metal | thrash | distortion | 190 | Single notes: power chord | Bar: thrash, 16 cells of 1/16<br>Spread: 2 ms<br>Fade: 0 |
-| metal | low and slow | distortion | 70 | Tuning: drop D<br>Single notes: power chord | Bar: whole notes, 4 cells of 1/4<br>Let ring: on<br>Spread: 2 ms<br>Fade: 0 |
-| alternative | quiet loud | overdriven | 110 | | Bar: custom, 32 cells of 1/8<br>Let ring: on |
-| blues | shuffle | clean | 120 | Strings: 4 | Bar: shuffle, 12 cells of 1/12<br>Spread: 4 ms |
-| finale | last chord | steel | 92 | | Bar: custom, 32 cells of 1/8<br>Let ring: on |
+| Genre | Example Name | Guitar | BPM | Preset | Fingering | Strokes |
+| --- | --- | --- | --- | --- | --- | --- |
+| country | porch | steel | 100 | boom-chick | | Bar: boom-chick, 8 cells of 1/8 |
+| country | thumb and fingers | steel | 92 | travis pick | | Bar: travis pick, 8 cells of 1/8<br>Let ring: on |
+| bluegrass | crosspick | steel | 121 | crosspick | | Bar: crosspick, 8 cells of 1/8<br>Let ring: on |
+| jazz | four to the bar | jazz | 127 | four to the bar | Position: fret 3<br>Strings: 4 | Bar: four to the bar, 4 cells of 1/4<br>Spread: 4 ms |
+| blues | open g | steel | 81 | open G strum | Tuning: open G | Bar: folk strum, 8 cells of 1/8<br>Let ring: on<br>Spread: 14 ms |
+| rock and roll | backbeat eighths | clean | 146 | backbeat eighths | Single notes: power chord | Bar: backbeat eighths, 8 cells of 1/8<br>Spread: 2 ms |
+| surf | tremolo | clean | 144 | tremolo | Position: fret 5 | Bar: tremolo, 16 cells of 1/16 |
+| folk | campfire | steel | 92 | folk strum | | Bar: folk strum, 8 cells of 1/8 |
+| folk rock | chime | clean | 112 | chime | | Bar: chime, 8 cells of 1/8<br>Let ring: on |
+| soul | backbeat | clean | 100 | backbeat | Position: fret 4<br>Strings: 4 | Bar: backbeat, 8 cells of 1/8<br>Spread: 3 ms |
+| funk | scratch | muted | 96 | scratch | Position: fret 6<br>Strings: 4 | Bar: scratch, 16 cells of 1/16<br>Spread: 2 ms |
+| singer-songwriter | harp | nylon | 77 | roll up | | Bar: roll up, 8 cells of 1/8<br>Let ring: on |
+| hard rock | arena | overdriven | 115 | arena | Single notes: power chord | Bar: arena, 8 cells of 1/8<br>Let ring: on<br>Spread: 2 ms |
+| punk | three chords loud | distortion | 177 | all down | Single notes: power chord | Bar: all down, 8 cells of 1/8<br>Spread: 2 ms<br>Fade: 0 |
+| metal | gallop | distortion | 144 | gallop | Single notes: power chord | Bar: gallop, 16 cells of 1/16<br>Spread: 2 ms<br>Fade: 0 |
+| metal | thrash | distortion | 183 | thrash | Single notes: power chord | Bar: thrash, 16 cells of 1/16<br>Spread: 2 ms<br>Fade: 0 |
+| metal | low and slow | distortion | 67 | whole notes | Tuning: drop D<br>Single notes: power chord | Bar: whole notes, 4 cells of 1/4<br>Let ring: on<br>Spread: 2 ms<br>Fade: 0 |
+| alternative | quiet loud | overdriven | 106 | pick, then strum | | Bar: pick, then strum, 32 cells of 1/8<br>Let ring: on |
+| blues | shuffle | clean | 115 | shuffle | Strings: 4 | Bar: shuffle, 12 cells of 1/12<br>Spread: 4 ms |
+| finale | last chord | steel | 88 | | | Bar: custom, 32 cells of 1/8<br>Let ring: on |
 
-A bar listed as custom was written in the bar editor.
+A bar listed as custom was written in the bar editor, and is no preset's.

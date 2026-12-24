@@ -5,7 +5,7 @@
 //! cell and the line under it the cursor's cell's stroke; `[` and `]` step a cell's stroke round the strokes; Space
 //! accents a cell as one undo step, and a click on the cursor's cell does the same; Insert step puts in a cell playing
 //! nothing; Cell length makes the cells the next length, after the last the first; Ready-made bar writes the bar chosen
-//! from every ready-made bar.
+//! from every ready-made bar, each offered once, by name.
 
 use std::path::Path;
 
@@ -25,6 +25,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
+use llamatron_strings::labels::{MSG_DADGAD_STRUM, MSG_OPEN_D_STRUM, MSG_OPEN_G_STRUM};
 
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
 use crate::testing::live_pages::with_every_generator;
@@ -52,6 +53,9 @@ const INSERT_STEP_KEY: Key = Key::Character('i');
 /// The keys of Cell length and Ready-made bar.
 const CELL_LENGTH_KEY: Key = Key::Character('s');
 const READY_MADE_KEY: Key = Key::Character('r');
+
+/// The presets that share the folk strum's bar, which is offered once, by its own name.
+const SHARING_A_BAR: [&str; 3] = [MSG_OPEN_G_STRUM, MSG_OPEN_D_STRUM, MSG_DADGAD_STRUM];
 
 /// The name of the Accompaniment the tests edit.
 fn accompaniment_name() -> String {
@@ -178,7 +182,9 @@ fn cell_length_makes_the_bars_cells_the_next_length_after_the_last_the_first() {
 fn ready_made_bar_offers_every_ready_made_bar_and_writes_the_one_chosen_as_one_undo_step() {
     let mut reader = on_bar();
     reader.press(READY_MADE_KEY);
-    let shown: Vec<String> = READY_BARS.iter().map(|ready| ready.shown.to_string()).collect();
+    let mut shown: Vec<&str> = READY_BARS.iter().map(|ready| ready.shown).collect();
+    shown.retain(|name| !SHARING_A_BAR.contains(name));
+    shown.sort_by_key(|name| name.to_lowercase());
     assert_eq!(reader.subwindow_rows(), shown);
     let chosen = READY_BARS.last().expect("ready-made bars");
     assert!(reader.click_subwindow_row(chosen.shown), "the bar is chosen");

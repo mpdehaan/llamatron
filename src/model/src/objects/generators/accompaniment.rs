@@ -35,6 +35,7 @@ use crate::objects::choices::guitar::{
 };
 use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::{
     enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
@@ -429,9 +430,13 @@ pub fn accents_of(bar: Option<&Data>, accents: Option<&Data>) -> Vec<bool> {
 
 /// Its bar's name: the name of the ready-made bar it plays, else the word for a bar of its own.
 pub fn bar_name(accompaniment: &GeneratorSettings) -> &'static str {
+    ready_bar(accompaniment).map_or(MSG_OWN_BAR, |ready| ready.shown)
+}
+
+/// The ready-made bar it plays; none where its bar is one of its own.
+pub(crate) fn ready_bar(accompaniment: &GeneratorSettings) -> Option<&'static ReadyBar> {
     let cell = accompaniment.get(&CELL).as_written().to_string();
-    let played = played_ready_bar(&bar(accompaniment), &accents(accompaniment), &cell);
-    played.map_or(MSG_OWN_BAR, |ready| ready.shown)
+    played_ready_bar(&bar(accompaniment), &accents(accompaniment), &cell)
 }
 
 /// The ready-made bar that plays strokes, accented as given, each lasting a cell as written; none where they are a bar
@@ -455,8 +460,8 @@ pub fn cell(accompaniment: &GeneratorSettings) -> Result<BarsOrLength, NearestVa
     time_length(&cell)
 }
 
-/// An Accompaniment's settings in its file's order; its page showing its Mode, then the column of its mode: keys/band's
-/// Style, a strum's settings, or a guitar's fingering beside its strokes.
+/// An Accompaniment's settings in its file's order; its page showing its Mode with a guitar's Preset under it, then the
+/// column of its mode: keys/band's Style, a strum's settings, or a guitar's fingering beside its strokes.
 pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let keys_band = vec![STYLE.id(), CHORDS_FROM.id()];
     let strum = vec![
@@ -495,6 +500,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         followed_track_entry(&CHORDS_FROM).when(follows_chords),
         ObjectSetting::of(&DIRECTION).when(strums),
         ObjectSetting::of(&BAR).when(plays_a_guitar).shown_by(|bar, _| bar_name(bar).to_string()),
+        preset_entry().when(plays_a_guitar),
         ObjectSetting::of(&ACCENTS),
         ObjectSetting::of(&CELL),
         ObjectSetting::of(&TUNING).when(plays_a_guitar),
@@ -514,7 +520,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&RESTART).when(plays_strings),
     ])
     .with_tab(SettingsTab {
-        top: vec![MODE.id()],
+        top: vec![MODE.id(), PRESET.id().again()],
         ..SettingsTab::new(
             tabs::ACCOMPANIMENT,
             vec![

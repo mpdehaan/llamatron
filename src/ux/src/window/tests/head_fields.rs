@@ -14,6 +14,7 @@ use llamatron_strings::labels::{
     MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_GENRE_LABEL, MSG_NAME_LABEL, MSG_RESTART_LABEL,
     MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
 };
+use llamatron_strings::synths::MSG_PRESET_LABEL;
 
 use crate::description::details::{UiColumnGroupDescription, UiColumnMeasure};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
@@ -23,12 +24,13 @@ use crate::testing::live_pages::{
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
-/// The kinds of generator that have a row under Enabled over their columns, and that row.
-const UNDER_ENABLED: [(&str, &str); 4] = [
+/// The kinds of generator that have rows under Enabled over their columns, and each of those rows in order.
+const UNDER_ENABLED: [(&str, &str); 5] = [
     (generators::TIMING, MSG_RESTART_LABEL),
     (generators::SHAPES, MSG_RESTART_LABEL),
     (generators::CHORDS, chords::MSG_MODE_LABEL),
     (generators::ACCOMPANIMENT, accompaniment::MSG_MODE_LABEL),
+    (generators::ACCOMPANIMENT, MSG_PRESET_LABEL),
 ];
 
 /// The labels of each box of a row of boxes.
