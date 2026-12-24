@@ -158,7 +158,7 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
 
 /** A kind of a drawing's lines as its class, made from its name, which the style sheet gives its lines' height. */
 const LINES_CLASS_PREFIX = 'lines-';
-const linesClass = (kind: LineKind) => `${LINES_CLASS_PREFIX}${kind}`;
+export const linesClass = (kind: LineKind) => `${LINES_CLASS_PREFIX}${kind}`;
 
 export function Drawing({ shown, cursor }: { shown: UiDrawing; cursor: UiTargetId | null }) {
   const { lines, line_kind, runs, centered, primitives, play_head } = shown.drawing;

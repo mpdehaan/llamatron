@@ -9,18 +9,18 @@ import type { RefObject } from 'preact';
 import { send } from '../bridge';
 import { CHARACTER_GRID, SUBWINDOW } from '../classNames';
 import type { LineKind, UiGridCell } from '../generated/descriptions';
-import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
-import { cellDots, OVER_HANDLE_CLASS, roleClass } from './Drawing';
+import { LineKindValues, RoleValues, UiUserInputKinds } from '../generated/descriptions';
+import { cellDots, linesClass, OVER_HANDLE_CLASS, roleClass } from './Drawing';
 import { fitAndWatch } from './fitting';
 
 /** The room last told to Rust, so that a size unchanged is told once. */
 let toldRoom = { lines: 0, columns: 0 };
 
-/** The size of one character of a drawing, measured by a character drawn inside the drawing, or inside a box as a
- * drawing of text would draw one. */
-export function characterSize(box: HTMLElement): DOMRect {
+/** The size of one character of a drawing, measured by a character drawn inside the drawing, or beside it in its box as a
+ * drawing with its kind of lines draws one. */
+export function characterSize(box: HTMLElement, lineKind: LineKind = LineKindValues.Text): DOMRect {
   const probe = document.createElement('pre');
-  probe.className = CHARACTER_GRID;
+  probe.className = `${CHARACTER_GRID} ${linesClass(lineKind)}`;
   Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', flex: 'none' });
   probe.textContent = '0';
   box.append(probe);
@@ -95,13 +95,14 @@ export function markPointerOverHandle(event: PointerEvent): void {
 }
 
 /** The lines and characters of a line of a drawing that show inside a box's padding, under whatever stands above the
- * drawing in the box, such as the fields over a pattern's piano roll; each character as large as the drawing's own. */
-function room(box: HTMLElement): { lines: number; columns: number } {
-  const drawing = box.querySelector<HTMLElement>(`:scope > .${CHARACTER_GRID}`);
-  const cell = characterSize(drawing ?? box);
+ * drawing in the box, such as the fields over a pattern's piano roll; each character as large as the drawing's own, but
+ * measured beside it, since one inside it has the whole drawing laid out again. */
+function room(box: HTMLElement, lineKind: LineKind): { lines: number; columns: number } {
+  const cell = characterSize(box, lineKind);
   if (cell.width === 0 || cell.height === 0) {
     return toldRoom;
   }
+  const drawing = box.querySelector(`:scope > .${CHARACTER_GRID}`);
   const style = getComputedStyle(box);
   const across = (start: string, end: string) => Number.parseFloat(start) + Number.parseFloat(end);
   const contentTop = box.getBoundingClientRect().top + Number.parseFloat(style.paddingTop) - box.scrollTop;
@@ -120,7 +121,7 @@ export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: Li
       return undefined;
     }
     const tell = () => {
-      const now = room(box);
+      const now = room(box, lineKind);
       if (now.lines === toldRoom.lines && now.columns === toldRoom.columns) {
         return;
       }
