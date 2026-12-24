@@ -59,7 +59,9 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>) -> Edited {
         }
         FieldEdit::Switch(name) if row.control == ControlKind::MultiPicker => switched(row, name),
         FieldEdit::Type(text) => typed(row, text),
-        FieldEdit::Clear if can_clear(row) => Edited::Stores(None),
+        FieldEdit::Clear if can_clear(row) && row.own != PlainValue::Nothing => {
+            Edited::Stores(None)
+        }
         FieldEdit::Flip | FieldEdit::Switch(_) | FieldEdit::Clear => Edited::Keeps,
     }
 }
@@ -184,9 +186,9 @@ fn typed(row: &ResolvedRow, text: &str) -> Edited {
     }
 }
 
-/// Whether `Bksp` gives the setting back: where its row takes it, the object holds a value of its own, and a switch, a
-/// choice or a gauge plays something when left out.
-fn can_clear(row: &ResolvedRow) -> bool {
+/// Whether `Bksp` gives the setting back once it has a value of its own: where its row takes `Bksp` and is not locked,
+/// and a switch, a choice or a gauge plays something when left out.
+pub fn can_clear(row: &ResolvedRow) -> bool {
     let plays_left_out = row.default.is_some()
         || row.inherited.is_some()
         || row.unset_text.is_some()
@@ -194,7 +196,7 @@ fn can_clear(row: &ResolvedRow) -> bool {
         || row.picker.reset.is_some();
     let needs_something =
         row.choices.is_some() || matches!(row.control, ControlKind::Toggle | ControlKind::Gauge(_));
-    row.can_clear && row.own != PlainValue::Nothing && (plays_left_out || !needs_something)
+    row.can_clear && row.locked.is_none() && (plays_left_out || !needs_something)
 }
 
 /// A choice as the setting stores it: the value of the choice with its key, else the word picked, such as a name

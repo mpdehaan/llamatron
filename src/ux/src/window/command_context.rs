@@ -13,6 +13,7 @@ use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
+use llamatron_model::fields::field_edits::can_clear;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -27,7 +28,7 @@ use crate::description::button_bar::{bar_buttons, UiBarButton};
 use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::UiEdit;
-use crate::window::live_page::is_taken_by_field;
+use crate::window::live_page::can_step;
 use crate::window::UiWindow;
 
 /// For a region's buttons that edit one item: whether the region's item takes an edit of a kind, which lights its
@@ -361,7 +362,24 @@ impl UiWindow {
         if self.own_editor().is_some() {
             return !self.is_own_editor_locked() && self.is_taken_by_step(key);
         }
-        field.is_some_and(|field| is_taken_by_field(field, key))
+        field.is_some_and(|field| match key {
+            Key::Character('[' | ']') => can_step(field),
+            Key::Backspace => self.can_clear_field(field),
+            _ => false,
+        })
+    }
+
+    /// Whether `Bksp` can clear a field: a setting whose row can be cleared, and a choice of what is behind a piano
+    /// roll's notes.
+    fn can_clear_field(&self, field: &UiFieldDescription) -> bool {
+        match field.id() {
+            Some(FieldId::Setting { .. }) => {
+                let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
+                row.is_some_and(|row| can_clear(&row))
+            }
+            Some(FieldId::RollSource(_)) => true,
+            _ => false,
+        }
     }
 
     /// The tab of a pattern's page whose drawing the cursor is in, so that the drawing's commands take their keys

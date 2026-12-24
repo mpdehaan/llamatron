@@ -65,10 +65,11 @@ const ADD_TRACK: UiPlaceFacts =
 const ADD_SCENE: UiPlaceFacts =
     &[Fact::OnAddScene, Fact::OnSceneOrClip, Fact::Playing, Fact::CanAdd, Fact::AddKeyReaches];
 
-/// The places of a page of settings: a setting; one beside the page's name; one beside a list a person adds to; a row
-/// of such a list on a tab of no settings.
+/// The places of a page of settings: a setting; one beside the page's name; one that always has a value, as a scale's
+/// do; one beside a list a person adds to; a row of such a list on a tab of no settings.
 const SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear];
 const NAMED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::CanClear, Fact::HasName];
+const REQUIRED_SETTING: UiPlaceFacts = &[Fact::CanAdjust, Fact::HasName];
 const LISTED_SETTING: UiPlaceFacts =
     &[Fact::CanAdjust, Fact::CanClear, Fact::CanAdd, Fact::AddKeyReaches];
 const LIST_ROW: UiPlaceFacts = &[Fact::CanAdd, Fact::AddKeyReaches];
@@ -180,6 +181,7 @@ impl UiWindow {
                 let drawings = self.tab_names().into_iter().flat_map(drawing_places);
                 [NAMED_SETTING].into_iter().chain(drawings.copied()).collect()
             }
+            PageAddress::Item { mode: SidebarMode::Scales, .. } => vec![REQUIRED_SETTING],
             PageAddress::SetFile | PageAddress::Item { .. } => vec![NAMED_SETTING],
             PageAddress::OwnEditor(_) | PageAddress::StressTable => Vec::new(),
         };

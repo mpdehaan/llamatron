@@ -8,6 +8,7 @@ mod arrange_deleting;
 mod artwork;
 mod band_tab;
 mod button_keys;
+mod clear_key;
 mod clip_pictures;
 mod closing_question;
 mod damaged_midi;

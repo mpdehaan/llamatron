@@ -182,24 +182,16 @@ fn changed_as(field: &UiFieldDescription) -> &UiFieldControl {
     }
 }
 
-/// Whether a field takes one of the common editing keys: `[` and `]` step a gauge, a stepped value, a choice and a
-/// switch, and `Bksp` gives a setting, or where what is behind a piano roll's notes is from, back; none on a locked
-/// field.
-pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
-    let is_changed = match key {
-        Key::Character('[' | ']') => matches!(
-            changed_as(field),
-            UiFieldControl::Gauge { .. }
-                | UiFieldControl::Stepped
-                | UiFieldControl::Choice { .. }
-                | UiFieldControl::Toggle { .. }
-        ),
-        Key::Backspace => {
-            matches!(field.id(), Some(FieldId::Setting { .. } | FieldId::RollSource(_)))
-        }
-        _ => false,
-    };
-    is_changed && !field.is_locked
+/// Whether `[` and `]` step a field: a gauge, a stepped value, a choice and a switch, where it is not locked.
+pub(crate) fn can_step(field: &UiFieldDescription) -> bool {
+    let is_stepped = matches!(
+        changed_as(field),
+        UiFieldControl::Gauge { .. }
+            | UiFieldControl::Stepped
+            | UiFieldControl::Choice { .. }
+            | UiFieldControl::Toggle { .. }
+    );
+    is_stepped && !field.is_locked
 }
 
 /// The setting a field edits on a page of its own, where the model declares that page; none for any other field.
