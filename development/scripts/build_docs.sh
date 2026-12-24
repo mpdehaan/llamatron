@@ -12,7 +12,8 @@
 # development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages
 # with the screenshots development/scripts/make_screenshots.sh makes from a fresh record of the window,
 # and builds the site into output/web_docs/, replacing what was there; the VitePress config builds the sidebar from the
-# guide's tables (development/scripts/docs_site/vitepress_config/sidebar.mjs).
+# guide's tables (development/scripts/docs_site/vitepress_config/sidebar.mjs). Last it writes the commit it built from
+# into output/web_docs/built_from_commit. make site builds the helper that the screenshots need before it runs this.
 #
 #     development/scripts/build_docs.sh
 #     development/scripts/build_docs.sh preview     # build, then serve output/web_docs/ at http://localhost:4173/llamatron/
@@ -102,6 +103,9 @@ echo "Building the site into output/web_docs/"
 (cd "$SITE" && LLAMATRON_SITE_OUT="$OUT" npx vitepress build site)
 # GitHub Pages runs a site through Jekyll unless it holds .nojekyll, and Jekyll leaves out files starting with an underscore.
 touch "$OUT/.nojekyll"
+# The commit the site was built from, which development/scripts/check_site_commit.sh compares with the commit that is
+# published.
+git rev-parse HEAD > "$OUT/built_from_commit"
 
 if [ "${1:-}" = 'preview' ]; then
     (cd "$SITE" && LLAMATRON_SITE_OUT="$OUT" npx vitepress preview site)

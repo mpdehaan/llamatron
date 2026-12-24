@@ -126,9 +126,13 @@ make -f Makefile.dev dead-code                   # development/scripts/dead_code
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
-                                                 #   the sidebar built from the guide's tables by its VitePress config, Node.js offered and VitePress kept in .cache/docs_site/
+                                                 #   the sidebar built from the guide's tables by its VitePress config, Node.js offered and VitePress kept in .cache/docs_site/;
+                                                 #   make site builds llamatron-helper first (make -f Makefile.dev helper), which pictures the window for the
+                                                 #   screenshots, and the build writes the commit it was made from into output/web_docs/built_from_commit
 make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a video of llamatron playing a set, OPTIONS= as docs/RECORDING.md says
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
+                                                 #   and, through check_site_commit.sh, a website built from another commit
+sh development/scripts/check_site_commit.sh      # fails unless output/web_docs/ was built from the commit checked out; reads only
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
                                                  #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
                                                  #   make site, the list of dead code

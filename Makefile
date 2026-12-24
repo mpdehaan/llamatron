@@ -55,7 +55,8 @@ fetch-corpus:  ## download the public domain tune collections, asking for each, 
 record:  ## record a video of a set playing, SET= such as examples/learning/08_tie.yml, OPTIONS= as docs/RECORDING.md says
 	sh user_scripts/record.sh $(SET) $(OPTIONS)
 
-site:  ## build the documentation website into output/web_docs/
+site:  ## build the documentation website into output/web_docs/, with the development helper that pictures the window
+	$(MAKE) -f Makefile.dev helper
 	development/scripts/build_docs.sh
 
 serve-docs:  ## open the built website in the browser, with the options in OPTIONS=

@@ -12,6 +12,7 @@
 # development/scripts/build_docs.sh first.
 # The website never goes up ahead of the code it describes: the script refuses while main holds
 # commits that GitHub's main doesn't, and make -f Makefile.dev push pushes main and then publishes, in that order.
+# Nor does a website built from another commit go up: development/scripts/check_site_commit.sh refuses it.
 
 set -eu
 cd "$(dirname "$0")/../.."
@@ -21,6 +22,7 @@ if [ ! -f "$SITE/index.html" ]; then
     echo "$SITE/index.html isn't built: run development/scripts/build_docs.sh first" >&2
     exit 1
 fi
+sh development/scripts/check_site_commit.sh
 git fetch --quiet origin main 2>/dev/null || true
 waiting=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo unknown)
 if [ "$waiting" != "0" ]; then
