@@ -27,7 +27,19 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// Whether a dialog is shown over the page: one of the session's own, or the prompt waiting's.
     pub(crate) fn has_subwindow(&self) -> bool {
-        self.session.dialog().is_some() || self.session.prompt().is_some()
+        self.subwindows() > 0
+    }
+
+    /// How many dialogs and dropdowns are open one over another over the page: one of the session's own, the prompt
+    /// waiting's, and the dialog whose field that prompt's dropdown is of.
+    pub(crate) fn subwindows(&self) -> usize {
+        let dropdown = self.session.prompt().and_then(PromptState::dropdown);
+        let open = [
+            self.session.dialog().is_some(),
+            self.session.prompt().is_some(),
+            matches!(dropdown, Some(Dropdown::DialogField(_))),
+        ];
+        open.into_iter().filter(|is_open| *is_open).count()
     }
 
     /// Whether the dialog shown takes an answer, YES or NO, OK or Cancel: a pattern's step dialog, or the prompt's

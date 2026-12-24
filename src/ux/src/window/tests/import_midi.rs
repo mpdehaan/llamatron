@@ -5,8 +5,8 @@
 //! chooser for a MIDI file, and a file dropped on the window needs no chooser; a file that is not MIDI is refused under
 //! its title; the dialog shows what the file contains above its choices and what they make below them, `[` and `]`
 //! stepping a choice, Space flipping a switch, ENTER typing the song's name in its box and listing the choices of a
-//! field that has them; Import adds the song, makes it current and says what it made, and Cancel or ESC adds nothing; a
-//! click puts the cursor on a field and a double click opens it.
+//! field that has them, which a click on the field lists too; Import adds the song, makes it current and says what it
+//! made, and Cancel or ESC adds nothing.
 
 use std::path::{Path, PathBuf};
 
@@ -351,13 +351,21 @@ fn esc_closes_the_box_then_the_dialog_adding_nothing() {
     assert_eq!(song_names(&reader), songs, "no song is added");
 }
 
-/// A click puts the cursor on a field, and a double click on Song name opens its box.
+/// A click puts the cursor on a field and opens the list of one with choices, as on a page; the second click of two
+/// leaves the list open, and a click on another field closes it alone. A double click on Song name opens its box.
 #[test]
-fn a_click_puts_the_cursor_on_a_field_and_a_double_click_opens_it() {
+fn a_click_opens_the_list_of_a_field_of_choices_and_a_double_click_the_songs_name() {
     let test = "clicks";
     let mut reader = import_dialog(test);
     assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Single));
     assert!(reader.is_dialog_cursor_on(MSG_IMPORT_LONGEST));
+    let offered = reader.subwindow_rows();
+    assert!(offered.len() > 1, "the choices are listed: {offered:?}");
+    assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Double));
+    assert_eq!(reader.subwindow_rows(), offered, "the second click leaves the list open");
+    assert!(reader.click_dialog_field(MSG_IMPORT_CHORDS, UiClickCount::Single));
+    assert!(reader.subwindow_rows().is_empty(), "a click beside the list closes it");
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "and leaves the dialog");
     assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double));
     assert!(reader.type_in_box(TYPED_NAME), "the double click opens the name's box");
 }

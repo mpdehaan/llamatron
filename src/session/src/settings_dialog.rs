@@ -43,6 +43,13 @@ pub struct DialogField {
     pub row: ResolvedRow,
 }
 
+impl DialogField {
+    /// Whether the field is changed by choosing from a list, as every field with choices but a switch is.
+    fn has_list(&self) -> bool {
+        self.row.control != ControlKind::Toggle && self.row.choices.is_some()
+    }
+}
+
 /// What a key or a click on a settings dialog asks of the session: the dialog answered with a button, an edit of the
 /// field under its cursor, the list of that field's choices opened, or the text typed in that field's box stored.
 #[derive(Clone, Debug, PartialEq)]
@@ -171,10 +178,13 @@ impl SettingsDialog {
     /// ENTER on the field under the cursor: a switch flipped; the list of a field of choices asked for; a text field's
     /// box opened with its value in it.
     fn open_field(&mut self, scope: ReadScope<'_>) -> Option<DialogPress> {
-        let row = self.field(scope)?.row;
+        let field = self.field(scope)?;
+        if field.has_list() {
+            return Some(DialogPress::OpenChoices);
+        }
+        let row = field.row;
         match row.control {
             ControlKind::Toggle => return Some(DialogPress::Edit(FieldEdit::Flip)),
-            _ if row.choices.is_some() => return Some(DialogPress::OpenChoices),
             ControlKind::Typed => {
                 self.typed = Some(row.own.choice_text().unwrap_or_default());
             }
@@ -204,7 +214,8 @@ impl SettingsDialog {
         self.typed.take().is_some()
     }
 
-    /// A click on a field, the cursor put there; a double click's second click opens it as ENTER does.
+    /// A click on a field, the cursor put there and the list of a field of choices asked for, as on a settings page; a
+    /// double click's second click opens any other field as ENTER does.
     pub fn click_field(
         &mut self,
         setting: SettingId,
@@ -219,7 +230,7 @@ impl SettingsDialog {
         if is_opening && was_there {
             return self.open_field(scope);
         }
-        None
+        self.field(scope)?.has_list().then_some(DialogPress::OpenChoices)
     }
 }
 
@@ -271,6 +282,72 @@ impl SetSession {
         let key = field.and_then(|field| FieldPicker::of(&field.row).keys.get(row).cloned());
         if let Some(key) = key {
             self.edit_dialog_field(FieldEdit::Choose(key.as_deref()));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use llamatron_document::testing::fixtures::{arena_rock, wizard_song};
+    use llamatron_exporters::constants::export_kinds::ExportKind;
+    use llamatron_importers::import_choices::{
+        CHORDS, CONTROLS, LONGEST_PATTERN, SONG_NAME, UNIQUE_NAMES,
+    };
+    use llamatron_model::fields::field_edits::FieldEdit;
+    use llamatron_model::objects::pattern::STEP_SIZE;
+
+    use super::{DialogPlace, DialogPress, SettingsDialog};
+    use crate::open_dialog::OpenDialog;
+    use crate::set_session::SetSession;
+
+    /// Where the test saves the MIDI file it imports, in the top folder's scratch folder, which git ignores.
+    const WORKING_FOLDER: &str = "../../scratch/settings_dialog_tests";
+    const SEED: i64 = 3;
+
+    /// A session with the Import MIDI dialog open on its own song, exported as a MIDI file.
+    fn importing_session() -> SetSession {
+        let mut session = SetSession::new(wizard_song(arena_rock(), SEED));
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(WORKING_FOLDER);
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        let file = ExportKind::GeneralMidi.write(&session.document, &folder);
+        let file = file.expect("the song exports").display().to_string();
+        assert!(session.take_dropped(file).is_none(), "a MIDI file asks for its import");
+        session
+    }
+
+    fn settings_dialog(session: &SetSession) -> SettingsDialog {
+        match session.dialog() {
+            Some(OpenDialog::Settings(dialog)) => dialog.as_ref().clone(),
+            _ => unreachable!("the Import MIDI dialog is open"),
+        }
+    }
+
+    /// One click puts the cursor on a field, and asks for the list of a field of choices; the second click of two flips a
+    /// switch and opens the box of a text field.
+    #[test]
+    fn one_click_lists_a_fields_choices_and_two_open_any_other_field() {
+        let session = importing_session();
+        let scope = session.document.scope();
+        let flips = || Some(DialogPress::Edit(FieldEdit::Flip));
+        let lists = || Some(DialogPress::OpenChoices);
+        let fields = [
+            (SONG_NAME.id(), None, None),
+            (LONGEST_PATTERN.id(), lists(), lists()),
+            (STEP_SIZE.id(), lists(), lists()),
+            (UNIQUE_NAMES.id(), None, flips()),
+            (CHORDS.id(), None, flips()),
+            (CONTROLS.id(), None, flips()),
+        ];
+        assert_eq!(settings_dialog(&session).fields(scope).len(), fields.len());
+        for (setting, one, two) in fields {
+            let mut dialog = settings_dialog(&session);
+            assert_eq!(dialog.click_field(setting, false, scope), one, "one click on {setting:?}");
+            assert_eq!(dialog.place(), DialogPlace::Field(setting));
+            assert_eq!(dialog.typed(), None, "one click opens no box");
+            assert_eq!(dialog.click_field(setting, true, scope), two, "two clicks on {setting:?}");
+            assert_eq!(dialog.typed().is_some(), setting == SONG_NAME.id(), "{setting:?}'s box");
         }
     }
 }

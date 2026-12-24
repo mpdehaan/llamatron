@@ -217,8 +217,8 @@ impl SetSession {
 
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
     /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it, a Keyswitch Map's cell
-    /// stood on or opened, its note picker's key taken, or a settings dialog's field stood on or opened; a click
-    /// elsewhere, none, closes the dialog as ESC does, as a click on the glass round it does (2559).
+    /// stood on or opened, its note picker's key taken, or a settings dialog's field clicked as a settings page's is; a
+    /// click elsewhere, none, closes the dialog as ESC does, as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
             return self.go_back();

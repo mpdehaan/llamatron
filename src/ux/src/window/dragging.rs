@@ -81,27 +81,27 @@ impl UiPressOrigin {
     }
 }
 
-/// What a target clicked once showed as it was clicked: the target, the page, whether something stood open over it,
-/// and the place of the page the target stood for, none where it stood for none, as a drawing of the steps the cursor
-/// was not in.
+/// What a target clicked once showed as it was clicked: the target, the page, how many things were open one over
+/// another over it, and the place of the page the target stood for, none where it stood for none, as a drawing of the
+/// steps the cursor was not in.
 #[derive(Clone, PartialEq)]
 pub struct UiClickedPlace {
     target: UiTargetId,
     address: PageAddress,
-    has_subwindow: bool,
+    subwindows: usize,
     place: Option<Focus>,
 }
 
 impl UiWindow {
-    /// Whether a press is the second of two clicks on a target whose first acted there: opening something over the
-    /// page, as a row of choices' cell opens its picker under it; or, on a place of the page, showing another page or
+    /// Whether a press is the second of two clicks on a target whose first acted there: opening something over what was
+    /// shown, as a field of choices opens its list under it; or, on a place of the page, showing another page or
     /// putting something else in the place, as a `+` of Arrange adds a track where the `+` stood. It is let be, so that
     /// two clicks do what ENTER does. A first click is noted.
     pub(crate) fn is_second_click_let_be(&mut self, press: &UiPointerPress) -> bool {
         let shown = UiClickedPlace {
             target: press.target,
             address: self.page_address().clone(),
-            has_subwindow: self.has_subwindow(),
+            subwindows: self.subwindows(),
             place: self.page_place(press.target),
         };
         let first = std::mem::take(&mut self.first_click);
@@ -110,7 +110,7 @@ impl UiWindow {
             return false;
         }
         first.is_some_and(|first| {
-            let has_opened = !first.has_subwindow && shown.has_subwindow;
+            let has_opened = first.subwindows < shown.subwindows;
             let has_acted = first.place.is_some() && first != shown;
             first.target == press.target && (has_opened || has_acted)
         })

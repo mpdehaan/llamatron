@@ -45,13 +45,16 @@ pub(crate) fn a_midi_file_dropped_on_the_window_opens_import_midi(tour: &mut UiT
     tour.press(&[ESCAPE]);
 }
 
-/// ESC, ENTER on the next choice, a click on a choice and a click beside the list of Longest pattern each close the
-/// list alone.
+/// A click on Longest pattern opens its list, and the second click of two leaves it open; ESC, ENTER on the next choice,
+/// a click on a choice and a click beside the list each close the list alone.
 fn each_way_out_of_a_fields_list_leaves_the_dialog(tour: &mut UiTour) {
-    tour.press(&[DOWN, ENTER]);
-    let choice = expect_open(tour, LONGEST, ENTER).into_iter().next().unwrap_or_default();
+    tour.click(LONGEST);
+    let choice = expect_open(tour, LONGEST, "one click").into_iter().next().unwrap_or_default();
     tour.press(&[ESCAPE]);
     expect_open(tour, DIALOG, ESCAPE);
+    let _: Value = tour.ask(&UiDoorStep::DoubleClick { text: LONGEST.into() });
+    expect_open(tour, LONGEST, "two clicks");
+    tour.press(&[ESCAPE]);
     tour.press(&[ENTER, DOWN, ENTER]);
     expect_open(tour, DIALOG, "ENTER on a choice");
     tour.press(&[ENTER]);

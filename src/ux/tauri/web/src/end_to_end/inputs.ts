@@ -76,12 +76,17 @@ export function pointer(
 }
 
 /** Clicks in a row on an element's middle, through the page's one pointer listener, each counting the clicks so far
- * (two a double click). */
-function clickTimes(element: HTMLElement, count: number): void {
+ * (two a double click), answered and painted: each after the first on what is under the pointer by then, as a person's
+ * is, such as what the first opened. */
+async function clickTimes(element: HTMLElement, count: number): Promise<void> {
   const [x, y] = middle(element);
+  let pressed: Element = element;
   for (let detail = 1; detail <= count; detail += 1) {
-    pointer('pointerdown', element, x, y, { detail });
-    pointer('pointerup', element, x, y, { detail });
+    pointer('pointerdown', pressed, x, y, { detail });
+    pointer('pointerup', pressed, x, y, { detail });
+    await lastAnswer;
+    await painted();
+    pressed = document.elementFromPoint(x, y) ?? element;
   }
 }
 
@@ -91,9 +96,7 @@ export async function clickPlace(target: number, count: number): Promise<object>
   if (!element) {
     return { error: `no place is the target ${target}` };
   }
-  clickTimes(element, count);
-  await lastAnswer;
-  await painted();
+  await clickTimes(element, count);
   return {};
 }
 
@@ -104,9 +107,7 @@ export async function doubleClick(text: string): Promise<object> {
   if (!element) {
     return { error: `nothing on the glass is named ${text}` };
   }
-  clickTimes(element, DOUBLE_CLICK);
-  await lastAnswer;
-  await painted();
+  await clickTimes(element, DOUBLE_CLICK);
   return { is_box_focused: document.activeElement?.classList.contains('dialog-box') ?? false };
 }
 

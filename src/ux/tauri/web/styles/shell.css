@@ -694,9 +694,14 @@ body {
   z-index: 1;
 }
 
-/* A dialog under the dropdown of its field takes no click, which goes to the glass around it and closes the dropdown. */
+/* A dialog under the dropdown of its field takes no click but on its fields: any other goes to the glass around it. Each
+   closes the dropdown, but for the second click of the two that opened it. */
 .subwindow-shade.under-dropdown > .subwindow {
   pointer-events: none;
+}
+
+.subwindow-shade.under-dropdown .field[data-target] {
+  pointer-events: auto;
 }
 
 /* Every dialog is a box drawn on the glass itself, centered on it, with a box's outline and shadow, in the glass's own

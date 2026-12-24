@@ -254,8 +254,8 @@ dragged from the sidebar onto Compare with is chosen.
   a click outside it keep what is typed, the cursor staying on the field · `Tab` keeps what is typed, the cursor moving
   on to the next field · Cancel leaves the field as it was (3502 A)
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
-- The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys · `Ctrl+Z` puts the last setting
-  changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
+- The Import MIDI dialog: Up and Down pick a setting, changed by a settings page's keys and clicks · `Ctrl+Z` puts the
+  last setting changed there back, and `Ctrl+Y` changes it again, but not while the box of the song's name is open
 - The Chord dialog: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
   opens a Borrow scale row · `ENTER` opens a Borrow scale row, else chooses · in the fly-out, arrows move, Left or `ESC`
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back
