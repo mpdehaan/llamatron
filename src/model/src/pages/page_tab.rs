@@ -271,10 +271,11 @@ impl TabTile {
 /// drum, the tile it is chosen on where its page has tiles, the settings above the tabs, what is above its rows, its
 /// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
 /// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
-/// columns are first among its columns, its columns in rows, its blocks side by side under them, its table under them,
-/// its list in their place, its remarks under everything, the bars of buttons under it, its mark where it has one,
-/// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
-/// it is shown, where there is one.
+/// columns are first among its columns, its columns in rows, the rows that its first column can have as the object's
+/// settings change, whose labels it has room for, where it names them, its blocks side by side under them, its table
+/// under them, its list in their place, its remarks under everything, the bars of buttons under it, its mark where it
+/// has one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the
+/// glass while it is shown, where there is one.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -287,6 +288,7 @@ pub struct PageTab {
     pub info: Option<&'static str>,
     pub items: Option<TabItems>,
     pub columns: Vec<PageColumn>,
+    pub first_rows: Vec<PageRow>,
     pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
@@ -322,6 +324,7 @@ impl PageTab {
             info: None,
             items: None,
             columns: Vec::new(),
+            first_rows: Vec::new(),
             blocks: Vec::new(),
             table: None,
             list: None,

@@ -222,6 +222,23 @@ fn a_box_with_an_info_text_is_wide_enough_for_it() {
     }
 }
 
+/// Choosing another mode moves nothing in the first box of a generator: its labels and its values start where they did,
+/// and the values of the box under it start in line with them.
+#[test]
+fn a_mode_chosen_leaves_the_first_box_where_it_is() {
+    for infos in &GENERATORS {
+        let mut reader = reader_on_generator(infos.kind);
+        let shown = first_box(&reader).measure;
+        for mode in infos.by_mode.iter().filter_map(|(mode, _)| *mode) {
+            assert!(reader.click(MODE, UiClickCount::Single));
+            assert!(reader.click_subwindow_row(mode), "{mode} is offered");
+            assert_eq!(first_box(&reader).measure, shown, "{} in {mode}", infos.kind);
+            let under = groups(&reader)[1].columns[0].measure.label_cells;
+            assert_eq!(under, shown.label_cells, "{} in {mode}: the box under it", infos.kind);
+        }
+    }
+}
+
 /// Velocity is the last setting of Playing on a scene's and a clip's Settings, and not on Velocity Ramps.
 #[test]
 fn velocity_is_the_last_of_playing_on_settings() {

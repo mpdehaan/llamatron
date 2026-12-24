@@ -525,6 +525,11 @@ impl<O, C> ObjectSetting<O, C> {
         self.visibility.is_visible(object, context)
     }
 
+    /// Whether the setting's row shows whatever the object's settings are and wherever the object is.
+    pub fn is_always_visible(&self) -> bool {
+        self.visibility.is_always()
+    }
+
     /// What a text typed into the row's box may hold: the limit the object gives where it stands, else its control's.
     pub(crate) fn text_limit(&self, object: &O, context: &C) -> TextLimit {
         self.text_limit_by

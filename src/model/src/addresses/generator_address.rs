@@ -21,7 +21,7 @@ use crate::addresses::GeneratorOwner;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::registry::GeneratorEntry;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
-use crate::pages::page_tab::PageTab;
+use crate::pages::page_tab::{PageRow, PageTab};
 
 /// A generator by where it is: one of a section of the set by its name, or one of a kind built into a track or a clip.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,15 +103,33 @@ impl GeneratorAddress {
         Some(placed)
     }
 
-    /// The generator's tab as it is now, on its own rows, with the info text and the table that its kind declares, marked
-    /// on or off as it plays; None for no kind.
+    /// The settings that the first column of the generator's tab can have, whatever its mode is: those of each column as
+    /// its layout places them, down to the first with a setting that always shows. None for no kind.
+    fn first_settings(&self, scope: ReadScope<'_>) -> Option<Vec<SettingId>> {
+        let layout = self.settings(scope)?.layout()?;
+        let placed = layout.tab_placements().into_iter().next()?;
+        let always_shows =
+            |id: &SettingId| layout.setting(*id).is_some_and(|setting| setting.is_always_visible());
+        let mut first = Vec::new();
+        for (_, ids) in placed.columns() {
+            first.extend(ids);
+            if ids.iter().any(always_shows) {
+                break;
+            }
+        }
+        Some(first)
+    }
+
+    /// The generator's tab as it is now, on its own rows, with the info text and the table that its kind declares, the
+    /// room for the labels of its first column in each of its modes, marked on or off as it plays; None for no kind.
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
-        let placed = self.shown_tab(scope)?;
+        let (placed, rows) = (self.shown_tab(scope)?, self.shared());
+        let first_rows = PageRow::settings(&rows, &self.first_settings(scope)?);
         let is_on = Some(self.is_enabled(scope));
         let entry = self.kind().and_then(GeneratorEntry::of_kind)?;
         let info = Some((entry.info)(&self.settings(scope)?));
         let table = entry.table.and_then(|table| table(scope, self));
-        Some(PageTab { info, is_on, table, ..PageTab::from_placed(placed, &self.shared()) })
+        Some(PageTab { info, first_rows, is_on, table, ..PageTab::from_placed(placed, &rows) })
     }
 
     /// The name the set holds the generator by; None for one built in.

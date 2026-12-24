@@ -98,7 +98,8 @@ pub fn describe_sourced_page(
     let tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
     let mut groups = groups_above_columns(shown, document, &mut numbers);
     let mut columns = page.column_groups(shown, document, &mut numbers);
-    align_first_boxes(&mut groups, columns.first_mut());
+    let first_label = longest_label(&shown.first_rows, document);
+    align_first_boxes(&mut groups, columns.first_mut(), first_label);
     let first_of_columns = groups.len();
     groups.extend(columns);
     let widest_of = if shown.tile.is_some() { widest_in_panel } else { widest_value };
@@ -437,8 +438,15 @@ fn row_lines(rows: &[PageRow], document: &Document) -> u32 {
 }
 
 /// The facts of each setting's row among rows, in order, where it shows for its object as it is; None for one that does
-/// not show and for a row of no setting. The rows of one address standing together are worked out together.
+/// not show and for a row of no setting.
 fn shown_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>> {
+    let shown = |row: Option<ResolvedRow>| row.filter(|row| row.is_visible);
+    all_facts(rows, document).into_iter().map(shown).collect()
+}
+
+/// The facts of each setting's row among rows, in order, whether it shows or not; None for a row of no setting. The
+/// rows of one address that are together are worked out together.
+fn all_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>> {
     let mut facts = Vec::with_capacity(rows.len());
     let mut rest = rows;
     while let Some((first, after)) = rest.split_first() {
@@ -452,8 +460,7 @@ fn shown_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>
             _ => None,
         };
         let settings: Vec<SettingId> = rest.iter().map_while(together).collect();
-        let shown = |row: Option<ResolvedRow>| row.filter(|row| row.is_visible);
-        facts.extend(source.rows(document.scope(), &settings).into_iter().map(shown));
+        facts.extend(source.rows(document.scope(), &settings));
         rest = &rest[settings.len()..];
     }
     facts
@@ -499,13 +506,24 @@ fn head_fields(
     songs.into_iter().chain([own]).collect()
 }
 
+/// The cells of the longest label of the settings among rows, whether each shows or not.
+fn longest_label(rows: &[PageRow], document: &Document) -> u32 {
+    let label = |(row, facts): (&PageRow, Option<ResolvedRow>)| match row {
+        PageRow::Setting { rows, .. } => Some(cells(&rows.labels(&facts?).shown)),
+        PageRow::Fixed { .. } | PageRow::Heading(_) => None,
+    };
+    rows.iter().zip(all_facts(rows, document)).filter_map(label).max().unwrap_or(0)
+}
+
 /// The box above a page's columns (the page's name, the rows above its columns) and the first box of settings under it,
-/// each with the room of the wider, so that they are as wide as each other and their values start in one line; a list
-/// of a tab's items under it stays as wide as it is. A box that ends with the tab's info text is as wide as such a text
-/// needs, and lines up the first box's values with its own and leaves it as wide as its own values need.
+/// each with the room of the wider, and of the longest label the first box can have, so that they are as wide as each
+/// other and their values start in one line; a list of a tab's items under it stays as wide as it is. A box that ends
+/// with the tab's info text is as wide as such a text needs, and lines up the first box's values with its own and leaves
+/// it as wide as its own values need.
 fn align_first_boxes(
     above: &mut [UiColumnGroupDescription],
     columns: Option<&mut UiColumnGroupDescription>,
+    longest_label: u32,
 ) {
     let first = columns.and_then(|group| group.columns.first_mut());
     let Some(first) = first else { return };
@@ -513,7 +531,8 @@ fn align_first_boxes(
     let spanning = above.iter_mut().filter(|group| group.style == UiGroupStyle::Columns);
     let columns = spanning.flat_map(|group| group.columns.iter_mut());
     for column in columns.filter(|column| !column.fields.is_empty()) {
-        let label_cells = column.measure.label_cells.max(first.measure.label_cells);
+        let shown_label = column.measure.label_cells.max(first.measure.label_cells);
+        let label_cells = shown_label.max(longest_label);
         let value_cells = column.measure.value_cells.max(first.measure.value_cells);
         let (above_cells, first_cells) = match column.info {
             Some(_) => {
