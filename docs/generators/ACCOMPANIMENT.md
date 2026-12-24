@@ -165,7 +165,8 @@ down with Let ring on.
 ## Settings by Genre
 
 These are the examples in `examples/learning/21_guitarify.yml`, one to a
-scene. Settings not listed are at their defaults.
+scene after the first, which strums the chords as written. Settings not
+listed are at their defaults.
 
 | Genre | Example Name | Guitar | BPM | Fingering | Strokes |
 | --- | --- | --- | --- | --- | --- |

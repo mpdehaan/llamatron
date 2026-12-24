@@ -51,9 +51,9 @@ the top bar shows the time.
 
 ![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00 of 1:57](screenshots/arrange_playing.png)
 
-How busy the built-in synths are, and how often the sound was interrupted
-because the computer was too slow: (not available in the application yet,
-porting in progress)
+While the built-in synths play, the clock also shows how busy they are, such
+as `synth 12%`. Once the sound has been interrupted because the computer was
+too slow, it shows how often as well, such as `synth 12%, 3 dropouts`.
 
 ## Live Editing
 

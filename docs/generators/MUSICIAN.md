@@ -40,8 +40,8 @@ shows once Tune from names a track.
 ### Chords From and Tune From
 
 Chords from chooses a track whose chords the part follows, whatever the
-track's sound. Write the part over chord I, and set Chords from: until you do,
-the part stays on chord I. It works the same as
+track's sound. Write the part as it plays on chord I, and set Chords from:
+until you do, the part plays as written. It works the same as
 [Follow Progression](CHORDS.md#follow-progression), so no Chords generator is
 needed.
 

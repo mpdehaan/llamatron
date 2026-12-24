@@ -47,8 +47,9 @@ Generators field.
 
 ## Progression
 
-Write a figure over chord I, and set Mode to Progression. The progression
-repeats for as long as the clip plays.
+Write the part as it plays on chord I, and set Mode to Progression. Every
+note of the part moves with each chord, so the part may contain several
+chords. The progression repeats for as long as the clip plays.
 
 ### Chord Movement
 
@@ -104,7 +105,8 @@ Use this to write a song's chords once and have every part follow them.
 1. Put the chords on a track of their own, and mute it with `M` on its name
    on Arrange. Write a chord on each step, or use a Chords generator in
    Progression mode.
-2. Write each other part as a figure over chord I.
+2. Write each other part as it plays on chord I. Every note of the part
+   moves with the chord track, so the part may contain several chords.
 3. Turn on the Chords tab of those clips in Follow Progression mode, and
    choose the chord track with Chords from.
 

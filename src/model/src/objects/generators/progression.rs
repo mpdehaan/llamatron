@@ -32,7 +32,8 @@ use crate::objects::song;
 pub const MSG_CHORD_ROW_LABEL: &str = "Chord";
 pub const MSG_DEGREE_ROW_LABEL: &str = "Degree";
 pub const MSG_NAME_ROW_LABEL: &str = "Name";
-pub const MSG_CHORDS_NOTE: &str = "each chord moves the clip from chord I, in the song's scale";
+pub const MSG_CHORDS_NOTE: &str =
+    "all notes move with the chord; chord I plays the clip as written";
 pub const MSG_RESTING_CHORD: &str = "chord {chord}";
 
 /// The degree a progression plays where it names no chord.

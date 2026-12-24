@@ -31,7 +31,7 @@ These options of the take are taken but have no effect yet: the details view
 (`--detail`), scrolling text (`--scroll-text`), naming each scene as it
 starts (`--announce`) and recording a window chosen by its id
 (`--window-id`). A take played through a DAW (`--sound daw`) stops before it
-records. (not available in the application yet, porting in progress)
+records.
 
 ## Launch Options
 
@@ -47,5 +47,4 @@ llamatron's own command line takes these options with a set.
 - `--interactive`, with `--launch-for-recording`, plays nothing by itself. It
   quits once the song has been played and stopped, or Arrange is left.
 
-Routing every track to a MIDI port from the command line: (not available in
-the application yet, porting in progress)
+The command line cannot yet route every track to a MIDI port.

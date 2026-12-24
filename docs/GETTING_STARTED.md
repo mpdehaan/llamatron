@@ -88,8 +88,9 @@ The keys of the buttons that leave still work.
 a search box over it and buttons under it. The heading over the list names
 the mode after a small circle in the mode's color, such as red for Patterns.
 A dim picture of the mode, such as a record for Grooves, is printed at the
-foot of the list, behind its rows. In Patterns, the box beside the
-search chooses which group of patterns the list shows. Click a row, or press
+foot of the list, behind its rows. In Patterns, the patterns of each group
+are under the group's heading, which starts with `-`. Click the `-` to fold
+the group, and the `+` to open it again. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
 a clip of it there. When the list holds more rows than fit, a thin track at
 its right edge shows where the list stands, a block on the track marking the
@@ -114,7 +115,7 @@ under the glass, with the kind's name in large type, such as a paperclip and
 room shows none.
 
 **The legend.** The foot of every page lists the page's own keys that act
-where the cursor is, such as `L loop` on a scene's name on Arrange. The keys
+where the cursor is, such as `L Loop` on a scene's name on Arrange. The keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
 give its command, as its key does.
 
