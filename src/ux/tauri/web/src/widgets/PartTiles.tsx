@@ -5,6 +5,8 @@
 // its right over its pictures; the one chosen dark, a line from it to the panel under the tiles. Several tabs may share a
 // tile, each in a cell of its own under the tile's head, by its own name, as a kit's drums do. A part with nothing chosen
 // has a "+" in place of pictures. A drag under way marks the tile it came from and the one it would land on.
+import { memo } from 'preact/compat';
+import { useRef } from 'preact/hooks';
 import { CURSOR } from '../classNames';
 import {
   type PartDrawing,
@@ -15,7 +17,8 @@ import {
   type UiTabRow,
   type UiTargetId,
 } from '../generated/descriptions';
-import { dragMarks } from './dragMarks';
+import { withUnchangedParts } from '../unchangedParts';
+import { dragMarks, dragOf } from './dragMarks';
 import { PartDrawn } from './PartDrawing';
 
 /** The class of the tiles, of one of them, of its head, and of the place in it that a tab is chosen on. */
@@ -172,14 +175,34 @@ function Tile({ sharing, rows, ...shown }: { sharing: TiledTab[]; rows: number[]
   );
 }
 
-export function PartTiles({ tabs, ...shown }: { tabs: UiTabRow } & Shown) {
+/** A tile drawn again only where its tabs, its pictures or the rows are others than those drawn, or the cursor or a drag
+ * enters it, moves in it or leaves it. */
+const ShownTile = memo(Tile);
+
+/** The tiles of a page with the rows they are in, the very ones drawn before wherever they are the same. */
+function useTiles(tabs: UiTabRow): { tiles: TiledTab[][]; rows: number[] } {
+  const drawn = useRef<{ tiles: TiledTab[][]; rows: number[] } | null>(null);
   const tiles = tilesOf(tabs.labels);
-  const rows = rowsUsed(tiles);
+  drawn.current = withUnchangedParts(drawn.current, { tiles, rows: rowsUsed(tiles) });
+  return drawn.current;
+}
+
+export function PartTiles({ tabs, cursor, pictures, drag }: { tabs: UiTabRow } & Shown) {
+  const { tiles, rows } = useTiles(tabs);
   return (
     <nav class={PART_TILES} style={{ '--tile-rows': rows.length }}>
-      {tiles.map((sharing) => (
-        <Tile sharing={sharing} rows={rows} {...shown} />
-      ))}
+      {tiles.map((sharing) => {
+        const targets = sharing.map(({ tab }) => tab.target);
+        return (
+          <ShownTile
+            sharing={sharing}
+            rows={rows}
+            cursor={cursor !== null && targets.includes(cursor) ? cursor : null}
+            pictures={pictures}
+            drag={dragOf(targets, drag)}
+          />
+        );
+      })}
     </nav>
   );
 }
