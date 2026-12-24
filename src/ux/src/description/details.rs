@@ -358,6 +358,8 @@ pub struct UiColumnDescription {
 pub struct UiColumnMeasure {
     pub label_cells: u32,
     pub value_cells: u32,
+    /// The widest text that any of its gauges can show beside it, none where it has no gauge.
+    pub gauge_text_cells: u32,
     /// The widths of its lines of two fields, where it has such lines.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

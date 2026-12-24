@@ -653,6 +653,7 @@
 
   .under-tiles .column-box > .column {
     min-width: 100%;
+    max-width: 100%;
   }
 
   .under-tiles .column-box > .column + .column {
@@ -665,6 +666,11 @@
     max-width: calc(
       (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-value-gap) + var(--box-paddings)
     );
+  }
+
+  /* A picture under its cell's name has the height that the gaps over it and under it take elsewhere. */
+  .tile-label + .tile-pictures {
+    padding-block: calc(var(--tile-padding) * 0.2);
   }
 
   /* A tile too narrow for words shows the routes' bands and the output's bars alone. */
@@ -1523,6 +1529,12 @@
   min-height: var(--glass-line);
   padding-right: calc(var(--marks-width) + var(--value-gap));
   white-space: pre-wrap;
+}
+
+/* There the text of a gauge takes the room of the widest that any gauge of its box can show, so that all of them are
+   beside their gauges, or, where that one has no room there, all of them under, and stepping a value moves no row. */
+[data-set-closer] .column:not(.with-pairs) > .field > .value > .gauge + * {
+  min-width: min(100%, calc(var(--gauge-text-cells) * var(--glass-cell)));
 }
 
 [data-set-closer] .column:not(.with-pairs) > .field .marks {

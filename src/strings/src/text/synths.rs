@@ -16,6 +16,8 @@ pub const MSG_FILTER_TAB: &str = "Filter";
 pub const MSG_AMP_TAB: &str = "Amp";
 pub const MSG_FX_TAB: &str = "FX";
 pub const MSG_VOICE_TAB: &str = "Voice";
+/// The heading of the box on the Voice tab.
+pub const MSG_VOICE_HEADING: &str = "Sound";
 pub const MSG_MATRIX_TAB: &str = "Mod Matrix";
 pub const MSG_OUTPUT_TAB: &str = "Output";
 pub const MSG_ENVELOPE_TAB: &str = "Env {number}";

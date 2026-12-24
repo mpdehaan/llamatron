@@ -20,6 +20,7 @@ use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
 use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem, TabItemId, TabItems};
+use llamatron_model::pages::part_tiles::drum_on_tab;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
@@ -201,6 +202,11 @@ impl PageVisit {
             let object = self.address.page_object(scope)?;
             Page::of(&object).shown_tab(&object, scope, None)
         })
+    }
+
+    /// The drum whose tab the page shows, by its General MIDI number; none on any other tab.
+    pub fn shown_drum(&self, scope: ReadScope<'_>) -> Option<i64> {
+        drum_on_tab(self.shown_page_tab(scope)?.name)
     }
 
     /// The tab the page shows as its object declares it; none for a page of no tabs.

@@ -78,8 +78,13 @@ function boxMarks(columns: UiColumnDescription[], drag: UiDragDescription | null
 
 /** A column with the marks of the drag under way, on its box or on its rows by what the drag moves. */
 function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
-  const { label_cells: label, value_cells: value, pair } = column.measure;
-  const cells = { '--label-cells': label, '--value-cells': value, '--blank-lines': column.blank_lines_above };
+  const { label_cells: label, value_cells: value, gauge_text_cells: gaugeText, pair } = column.measure;
+  const cells = {
+    '--label-cells': label,
+    '--value-cells': value,
+    '--gauge-text-cells': gaugeText,
+    '--blank-lines': column.blank_lines_above,
+  };
   const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
   const isItems = column.frame === UiColumnFrameValues.Items;
   const rowDrag = isOfBoxes(drag) ? null : drag;

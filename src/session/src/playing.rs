@@ -151,7 +151,8 @@ impl SetSession {
     /// Listen to what the page shows, as L does: with an instrument's sound picker open, the sound under its cursor
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
-    /// the way up; on a track's Instrument page, its instrument through its preview pattern; on a page of a song being made, the part of it chosen, looped; nothing on any other page.
+    /// the way up; on a track's Instrument page, its instrument, or the one drum of it chosen; on a page of a song being
+    /// made, the part of it chosen, looped; nothing on any other page.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
@@ -176,11 +177,22 @@ impl SetSession {
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
                 Some(self.playback.listen_to_scale(document, &name))
             }
-            PageAddress::Track { .. } => {
-                let instrument = self.sounding_instrument()?;
-                Some(self.playback.listen_to_instrument(&self.document, &instrument))
-            }
+            PageAddress::Track { .. } => self.listen_to_shown_instrument(),
             _ => None,
+        }
+    }
+
+    /// Listen to the instrument of the Instrument page shown: the drum of a kit whose tab is shown, once; else its
+    /// preview pattern, again and again. Nothing on any other page.
+    fn listen_to_shown_instrument(&mut self) -> Started {
+        let instrument = self.sounding_instrument()?;
+        let document = &self.document;
+        match self.navigation.trail().top().shown_drum(document.scope()) {
+            Some(drum) => {
+                let struck = self.playback.listen_to_drum(document, &instrument, drum);
+                Some(struck.map(|()| String::new()))
+            }
+            None => Some(self.playback.listen_to_instrument(document, &instrument)),
         }
     }
 

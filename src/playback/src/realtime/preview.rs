@@ -243,14 +243,34 @@ impl PatternPreview {
         &mut self,
         document: &Document,
         listened: &PatternToHear,
+        hit: (i64, i64),
+    ) -> Result<(), PlaybackError> {
+        self.play_hit(document, &listened.instrument(document), hit)
+    }
+
+    /// Play one hit of a kit's sound, by its number and at a velocity, through the kit's instrument, by its key.
+    pub fn play_drum(
+        &mut self,
+        document: &Document,
+        instrument: &str,
+        hit: (i64, i64),
+    ) -> Result<(), PlaybackError> {
+        self.play_hit(document, &ListenInstrument::Held(instrument.to_string()), hit)
+    }
+
+    /// Play one hit of a sound, by its number and at a velocity, through an instrument, in place of whatever the preview
+    /// played.
+    fn play_hit(
+        &mut self,
+        document: &Document,
+        instrument: &ListenInstrument,
         (sound, velocity): (i64, i64),
     ) -> Result<(), PlaybackError> {
         self.stop();
-        let instrument = listened.instrument(document);
-        let setting = instrument_setting(&instrument);
+        let setting = instrument_setting(instrument);
         let pattern = one_hit_pattern(sound, velocity);
         let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;
-        self.play_one_clip(document, &one, pattern_route(&one.copy, &instrument, one.track))?;
+        self.play_one_clip(document, &one, pattern_route(&one.copy, instrument, one.track))?;
         self.now_playing(PreviewSource::Voice(sound), instrument.key(), None);
         Ok(())
     }

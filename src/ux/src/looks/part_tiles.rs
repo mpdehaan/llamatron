@@ -12,7 +12,7 @@ use crate::looks::measures::{BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, LABEL_GAP_CEL
 /// The whole lines and the cells of the glass under the tiles, the gaps between boxes one under another taking the part
 /// of a line left over.
 const LINES_DOWN: u32 = 9;
-const CELLS_ACROSS: u32 = 156;
+const CELLS_ACROSS: u32 = 140;
 /// How many cells wider than a stack a box put under it may be.
 const WIDER_CELLS: u32 = 4;
 

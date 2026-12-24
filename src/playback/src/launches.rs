@@ -16,7 +16,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, scale_instrument, ListenInstrument,
 };
-use llamatron_model::objects::instrument::owner::instrument_label;
+use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::song::TEMPO;
@@ -367,6 +367,24 @@ impl Playback {
         self.preview.play_instrument(document, instrument)?;
         let name = instrument_label(document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
+    }
+
+    /// Listen to one drum of a kit once, by its General MIDI number, through the kit's instrument, by its key, at the
+    /// Default velocity of the instrument's track, in place of the song where it plays; refused where the instrument
+    /// cannot sound.
+    pub fn listen_to_drum(
+        &mut self,
+        document: &Document,
+        instrument: &str,
+        drum: i64,
+    ) -> Result<(), Refused> {
+        if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
+            return Err(refusal);
+        }
+        self.transport.stop_all();
+        let track = InstrumentOwner::of_key(instrument).map(|owner| owner.track);
+        let velocity = document.song().default_velocity_of(track);
+        Ok(self.preview.play_drum(document, instrument, (drum, velocity))?)
     }
 
     /// Try a General MIDI sound once, by its number, through an instrument's own route with its program set to the

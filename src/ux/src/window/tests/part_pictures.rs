@@ -8,14 +8,17 @@ use std::collections::BTreeMap;
 
 use llamatron_drawing::part_drawing::{PartDrawing, PartFigure};
 use llamatron_drawing::part_picture::PartPicture;
+use llamatron_drawing::route_flows::RouteFlows;
 use llamatron_model::pages::part_tiles::MATRIX_PART;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_MATRIX_TAB};
 
 use crate::testing::constants::{KIT_TRACK, MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::on_speech;
+use crate::window::tests::dropped_routes::choose_route;
 use crate::window::tests::instrument_page::{cell_label, open_instrument_tab, table};
 
 const STEP_UP: Key = Key::Character(']');
@@ -28,6 +31,9 @@ const DRUM_DECAY: &str = "Decay";
 const SPEECH_BREATH: &str = "Breath";
 /// The steps of a key pressed again and again.
 const FAST_STEPS: usize = 8;
+/// The most routes whose ends the Mod Matrix's tile names, and a route the tests add, by what its pickers offer.
+const MOST_NAMED: usize = 5;
+const ADDED_ROUTE: (&str, &str) = ("Velocity", "Amp / Level");
 /// The steps of a route's Amount from +1% to more than the thinnest band shows.
 const STEPS_TO_A_WIDER_BAND: usize = 30;
 
@@ -162,14 +168,49 @@ fn speechs_blocks_follow_a_setting_at_once() {
     assert_ne!(after[0].blocks, before[0].blocks);
 }
 
+/// The routes of the Mod Matrix as they are drawn.
+fn route_flows(reader: &UiDescriptionReader) -> RouteFlows {
+    match reader.part_pictures().get(MATRIX_PART) {
+        Some(PartDrawing::Flows(flows)) => flows.clone(),
+        other => panic!("the Mod Matrix is drawn as {other:?}"),
+    }
+}
+
+/// The Mod Matrix's tile names the ends of up to five routes, and of six shows the bands alone.
+#[test]
+fn the_mod_matrixs_tile_names_up_to_five_routes() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    for lane in 1..table(&reader).rows.len() {
+        choose_route(&mut reader, lane, ADDED_ROUTE);
+        let drawn = route_flows(&reader);
+        assert_eq!(drawn.flows.len(), lane + 1);
+        assert_eq!(drawn.is_named_on_tile, drawn.flows.len() <= MOST_NAMED, "{drawn:?}");
+    }
+}
+
+/// With another tile chosen, the Mod Matrix's tile draws as many routes as its heading counts.
+#[test]
+fn the_mod_matrixs_tile_draws_every_route_its_heading_counts_while_another_tile_is_chosen() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    for lane in 1..MOST_NAMED {
+        choose_route(&mut reader, lane, ADDED_ROUTE);
+        assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single), "the Filter tile is chosen");
+        let drawn = route_flows(&reader).flows.len();
+        let tabs = &reader.details().expect("the Instrument page").tabs;
+        let mut tiles = tabs.labels.iter().filter_map(|tab| tab.tile.as_ref());
+        let matrix = tiles.find(|tile| tile.part.as_deref() == Some(MATRIX_PART));
+        let counted = matrix.and_then(|tile| tile.detail.split(' ').next());
+        assert_eq!(counted, Some(drawn.to_string().as_str()));
+        assert_eq!(drawn, lane + 1);
+        assert!(reader.click(MSG_MATRIX_TAB, UiClickCount::Single), "the Mod Matrix is chosen");
+    }
+}
+
 /// The bands of the Mod Matrix follow a route's Amount at the key itself.
 #[test]
 fn the_mod_matrixs_band_follows_its_routes_amount_at_once() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
-    let flows = |reader: &UiDescriptionReader| match reader.part_pictures().get(MATRIX_PART) {
-        Some(PartDrawing::Flows(flows)) => flows.flows.clone(),
-        other => panic!("the Mod Matrix is drawn as {other:?}"),
-    };
+    let flows = |reader: &UiDescriptionReader| route_flows(reader).flows;
     let before = flows(&reader);
     assert_eq!(before.len(), 1, "the track's one route");
     let lanes = table(&reader);
@@ -192,6 +233,30 @@ fn an_arrow_makes_no_picture() {
         assert!(reader.wait_for_pictures());
     }
     assert_eq!(made_count(&reader), made);
+}
+
+/// Undo on Arrange changes the instrument whose page was left, and no picture of it is made until its page opens again.
+#[test]
+fn an_instrument_changed_while_another_page_is_shown_is_drawn_once_its_page_opens() {
+    let mut reader = on_cutoff();
+    for _ in 0..FAST_STEPS {
+        reader.press(STEP_UP);
+    }
+    let value = reader.value(CUTOFF).map(str::to_string);
+    reader.press(Key::Escape);
+    assert_eq!(*reader.window().page_address(), PageAddress::Arrange);
+    assert!(reader.wait_for_pictures());
+    let made = made_count(&reader);
+    reader.press(UNDO_KEY);
+    assert!(reader.wait_for_pictures());
+    assert_eq!(*reader.window().page_address(), PageAddress::Arrange);
+    assert_eq!(made_count(&reader), made, "none is made on Arrange");
+
+    assert!(reader.open_instrument(TEST_TRACK));
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    assert_ne!(reader.value(CUTOFF).map(str::to_string), value, "undo moved the Cutoff");
+    assert!(reader.wait_for_pictures());
+    assert!(reader.part_pictures().values().any(|shown| !shown.pictures().is_empty()));
 }
 
 #[test]

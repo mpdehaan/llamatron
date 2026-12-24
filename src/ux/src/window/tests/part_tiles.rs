@@ -37,8 +37,8 @@ const PARTS_OF_MANY_TYPES: [(&str, Option<&str>, &str); 2] =
     [(MSG_OSCILLATORS_TAB, None, MSG_PART_TYPE_LABEL), (EFFECTS[0], Some(EFFECTS[0]), EFFECTS[0])];
 const MOST_TYPES: usize = 100;
 /// The headings of Drone's boxes, those one under another together.
-const DRONE_STACKS: [&[&str]; 4] =
-    [&["OSCILLATORS"], &["SWARM", "SWEEP"], &["DIRT"], &["TONE", "PULSES"]];
+const DRONE_STACKS: [&[&str]; 3] =
+    [&["OSCILLATORS", "PULSES"], &["SWARM", "TONE"], &["DIRT", "SWEEP"]];
 const ARROWS: [Key; 4] = [Key::Down, Key::Up, Key::Right, Key::Left];
 
 /// A track's Instrument page, opened by clicks.

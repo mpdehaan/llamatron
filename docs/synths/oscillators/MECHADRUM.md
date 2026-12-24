@@ -25,8 +25,9 @@ brighter.
 ![A MechaDrum kit, with the hit of each of its drums](../../screenshots/kit_oscillators.png)
 
 Each of the kit's twelve voices has a tile with its name and a picture of its
-hit, as high as its Level. Choose one to see its settings under the tiles. Name
-is the first: `ENTER` types another name, and `Bksp` gives back the drum's own.
+hit, as high as its Level. Choose one to see its settings under the tiles, and
+press `L` to hear it once. Name is the first setting: `ENTER` types another
+name, and `Bksp` gives back the drum's own.
 The names are the rows of a [drum kit pattern](../../PATTERNS.md#kit-grid).
 
 By default, the voices are Kick, Kick 2, Snare, Karplus, Low tom, Mid tom, High

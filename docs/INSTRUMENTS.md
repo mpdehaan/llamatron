@@ -15,7 +15,7 @@ the page names the track after the llama, such as `INSTRUMENT: chords`.
 
 | Key | What it does |
 | --- | --- |
-| `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
+| `L` | Listens to the preview pattern, over and over, until `L` is pressed again. With a drum of a kit chosen, plays that drum once. |
 | `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor, or on Speech the [preview words](#preview-words) |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
 | `R` | Resets the box that the cursor is in to how its Type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
@@ -133,6 +133,9 @@ sound before there is any music. By default it is a run up and down C major
 from middle C. For a synth made for chords it is the chords C, F, G and C. For
 a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
 heard while Listen plays. Listen is refused when the Engine is Off.
+
+With a drum of a kit chosen, `L` plays that drum alone, once for each press. To
+hear the beat, choose another tile, such as Output.
 
 `P` on the Instrument page, or the Preview pattern button at its top or in the
 top bar, opens the preview pattern in the pattern editor, to write it as any

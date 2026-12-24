@@ -4,6 +4,8 @@
 //! Where the tile of each part of an instrument's sound is among the tiles of its page: what sounds first, then what
 //! moves it, then its effects and where it goes.
 
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::{spec, tabs as part_tabs};
 
 use crate::pages::page_tab::TilePlace;
@@ -47,6 +49,12 @@ const fn tile(row: usize, column: usize) -> TilePlace {
 /// The tile of an envelope, by its place among the voice's three.
 pub(super) const fn envelope(place: usize) -> TilePlace {
     tile(MOVEMENT_ROW, place)
+}
+
+/// The drum of a kit that a tab shows, by its General MIDI number; none for a tab of anything else.
+pub fn drum_on_tab(tab: TabName) -> Option<i64> {
+    let place = (0..MECHADRUM_SOUNDS.len()).find(|place| part_tabs::DRUMS.at(*place) == tab)?;
+    MECHADRUM_SOUNDS.get(place).copied()
 }
 
 /// The tile of an effect block, by its place among the sound's four.

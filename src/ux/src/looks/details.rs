@@ -325,7 +325,12 @@ fn header_measure(fields: &[UiFieldDescription]) -> UiColumnMeasure {
         fields.iter().map(|field| (cells(&field.label), widest_header_value(field))).collect();
     let label_cells = widths.iter().map(|(label, _)| *label).max().unwrap_or(0);
     let whole = widths.iter().map(|(label, value)| label + value).max().unwrap_or(0);
-    UiColumnMeasure { label_cells, value_cells: whole - label_cells, pair: None }
+    UiColumnMeasure {
+        label_cells,
+        value_cells: whole - label_cells,
+        gauge_text_cells: 0,
+        pair: None,
+    }
 }
 
 /// The cells a field's value takes as it shows now, with where a value from above comes from.
@@ -719,6 +724,17 @@ fn widest_value(field: &UiFieldDescription) -> u32 {
     }
 }
 
+/// The cells of the widest text that any gauge of some fields can show, none where they have no gauge.
+fn widest_gauge_text(fields: &[UiFieldDescription]) -> u32 {
+    let texts = fields.iter().filter_map(|field| match field.control {
+        UiFieldControl::Gauge { widest_cells, .. } => {
+            Some(widest_cells.max(cells(&field.value_text)))
+        }
+        _ => None,
+    });
+    texts.max().unwrap_or(0)
+}
+
 /// The widths of a column's lines of two fields: every first value as wide as the widest any of them can show, and the
 /// second's room; None for a column with no such line.
 fn pair_measure(fields: &[UiFieldDescription]) -> Option<UiPairMeasure> {
@@ -746,7 +762,12 @@ fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColu
         | UiColumnFrame::Items => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
-    UiColumnMeasure { label_cells, value_cells: value_cells.max(least), pair }
+    UiColumnMeasure {
+        label_cells,
+        value_cells: value_cells.max(least),
+        gauge_text_cells: widest_gauge_text(fields),
+        pair,
+    }
 }
 
 /// The cells the marks a field shows after its value take, with the gap before them: those of a value from above or of a

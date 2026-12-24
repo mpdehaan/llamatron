@@ -156,6 +156,10 @@ export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined" | "Stacked"
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", Stacked: "Stacked", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 
 /**
+ * The widest text that any of its gauges can show beside it, none where it has no gauge.
+ */
+gauge_text_cells: number, 
+/**
  * The widths of its lines of two fields, where it has such lines.
  */
 pair?: UiPairMeasure, };

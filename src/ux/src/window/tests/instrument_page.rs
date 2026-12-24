@@ -7,12 +7,17 @@
 //! of its range with no message; Growl's oscillators at their defaults; and the Growl and Ladder filters each starting at
 //! its own values.
 
+use std::time::Duration;
+
 use llamatron_document::Document;
+use llamatron_midi::drums::GmDrum;
+use llamatron_midi::NOTE_ON;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_model::pages::track_half::TrackHalf;
+use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -24,8 +29,8 @@ use llamatron_strings::labels::{
 };
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
-    MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_PREVIEW_WORDS,
-    MSG_PREVIEW_WORDS_LABEL,
+    MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB,
+    MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS_LABEL,
 };
 use llamatron_strings::{fill, named};
 
@@ -47,6 +52,9 @@ pub(super) const RESET_PART_KEY: Key = Key::Character('r');
 const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
 const LISTEN_KEY: Key = Key::Character('l');
 const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
+/// The clock's steps while a kit is listened to, enough for a bar of its preview pattern, and how far apart they are.
+const HEARD_STEPS: usize = 30;
+const HEARD_STEP: Duration = Duration::from_millis(100);
 
 /// The name of the drum the tests choose, as the kit's tile shows it: the tiles start with the kit's drums, in the kit's
 /// order.
@@ -63,6 +71,42 @@ fn on_drum() -> (UiDescriptionReader, String) {
     assert!(reader.click(&name, UiClickCount::Single));
     assert_eq!(reader.chosen_tab(), Some(name.as_str()));
     (reader, name)
+}
+
+/// The drums, by their numbers, that L sends once it is pressed, on a clock moved on by hand.
+fn drums_listened_to(reader: &mut UiDescriptionReader, clock: &TestClock) -> Vec<i64> {
+    let sent_before = reader.window().session.playback.preview().sent_events().len();
+    reader.press(LISTEN_KEY);
+    for _ in 0..HEARD_STEPS {
+        clock.advance(HEARD_STEP);
+        reader.tick();
+    }
+    let sent = reader.window().session.playback.preview().sent_events().iter().skip(sent_before);
+    let struck = sent.filter(|event| event.kind == i64::from(NOTE_ON));
+    struck.map(|event| event.number).collect()
+}
+
+/// L on a kit's drum plays that drum once, and again at the next press; on another tile it plays the preview pattern,
+/// again and again until it is pressed again.
+#[test]
+fn listen_on_a_drums_tile_plays_that_drum_once_and_elsewhere_the_preview_pattern() {
+    let (clock, mut window) = (TestClock::default(), test_window());
+    window.session.playback.use_test_clock(&clock);
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.open_instrument(KIT_TRACK), "the page opens on the first drum");
+    let first = drums_listened_to(&mut reader, &clock);
+    assert_eq!(first, [GmDrum::KICK]);
+    assert_eq!(drums_listened_to(&mut reader, &clock), first, "the next press plays it again");
+    let name = drum_name(&reader);
+    assert!(reader.click(&name, UiClickCount::Single));
+    assert_eq!(drums_listened_to(&mut reader, &clock), [GmDrum::SNARE], "{name}");
+
+    assert!(reader.click(MSG_OUTPUT_TAB, UiClickCount::Single));
+    let beat = drums_listened_to(&mut reader, &clock);
+    assert!(beat.len() > first.len() && beat.iter().any(|drum| *drum != beat[0]), "{beat:?}");
+    assert!(reader.window().session.playback.is_listening());
+    reader.press(LISTEN_KEY);
+    assert!(!reader.window().is_playing(), "L again stops it");
 }
 
 /// The drum's name typed in the box that ENTER on Name opens.
