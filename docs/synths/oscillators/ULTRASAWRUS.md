@@ -7,7 +7,7 @@ chords.
 > Ultrasawrus sounds better with no filter in its chain. Set Type on the
 > Filter tab to (none).
 
-Ultrasawrus's suggested range, the notes it is made for, is G1 to F#9. Notes
+Ultrasawrus's suggested range, the notes it is made for, is G0 to F#8. Notes
 outside it also play.
 
 ![Ultrasawrus on the Oscillators tab, with its saws and layers](../../screenshots/osc_ultrasawrus.png)

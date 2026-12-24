@@ -508,7 +508,7 @@ fn fields_of(
             if facts.control == ControlKind::MultiPicker {
                 return switches_of(&facts, (rows, *setting), numbers);
             }
-            let field = setting_field((rows, *setting), &facts, document, numbers);
+            let field = setting_field((rows, *setting), &facts, numbers);
             let second = second_place(rows, &facts, document, numbers);
             vec![UiFieldDescription { second, ..field }]
         }
@@ -524,12 +524,11 @@ fn fields_of(
 fn setting_field(
     (rows, setting): (&SharedRows, SettingId),
     facts: &ResolvedRow,
-    document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> UiFieldDescription {
     let subject = Some(UiFieldSubject::setting(rows, setting));
     let label = rows.labels(facts).shown;
-    UiFieldDescription { subject, ..field_of(facts, label, document, numbers.target()) }
+    UiFieldDescription { subject, ..field_of(facts, label, numbers.target()) }
 }
 
 /// The second place of the line of a field, by its facts, where the line has one: the second setting's field where it
@@ -543,7 +542,7 @@ fn second_place(
     let setting = first.second_field?;
     let facts = rows.row(document.scope(), setting).filter(|facts| facts.is_visible);
     let field = facts.map(|facts| {
-        let field = setting_field((rows, setting), &facts, document, numbers);
+        let field = setting_field((rows, setting), &facts, numbers);
         Box::new(UiFieldDescription { source_text: None, ..field })
     });
     let names = first.choices.iter().flatten().map(|choice| cells(&choice.label));
@@ -599,18 +598,13 @@ fn switch_count(row: &ResolvedRow) -> usize {
 
 /// A row as its field shows it under a label, its value as the session shows it with its source apart, and how it is
 /// changed; what it changes is the caller's to give.
-pub(crate) fn field_of(
-    row: &ResolvedRow,
-    label: String,
-    document: &Document,
-    target: UiTargetId,
-) -> UiFieldDescription {
-    let ShownValue { text, source } = shown_row(row, document.setlist());
+pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> UiFieldDescription {
+    let ShownValue { text, source } = shown_row(row);
     UiFieldDescription {
         target,
         label,
         value_text: text,
-        control: control_of(row, document),
+        control: control_of(row),
         source_text: source.and_then(InheritedFrom::source_text),
         is_locked: row.locked.is_some(),
         remark: row.remark.clone(),
@@ -621,7 +615,7 @@ pub(crate) fn field_of(
 }
 
 /// How a row's field is changed, as its row draws it.
-fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
+fn control_of(row: &ResolvedRow) -> UiFieldControl {
     if row.locked.is_some() {
         return UiFieldControl::Fixed;
     }
@@ -630,7 +624,7 @@ fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
         ControlKind::Prompted => UiFieldControl::Prompted,
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
-        _ if row.gauge().is_some() => gauge_of(row, document),
+        _ if row.gauge().is_some() => gauge_of(row),
         ControlKind::TextArea(area) => UiFieldControl::TextArea(area),
         _ if row.choices.is_some() => {
             UiFieldControl::Choice { choices: Some(FieldPicker::of(row)) }
@@ -642,10 +636,10 @@ fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
 
 /// A row's gauge: the number that plays, else what it shows while left out, with the cells of the widest text it can
 /// show.
-fn gauge_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
+fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
     let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
     let (number, range) = row.choice_place().unwrap_or_else(|| gauge_number(row));
-    let texts = gauge_texts(row, document.setlist());
+    let texts = gauge_texts(row);
     gauge_at(growth, number, range, texts.iter().map(|text| cells(text)).max().unwrap_or(0))
 }
 
@@ -857,7 +851,7 @@ fn cell_field(
     let facts = rows.row(document.scope(), *setting)?;
     let label = rows.labels(&facts).full;
     let subject = Some(UiFieldSubject::setting(rows, *setting));
-    Some(UiFieldDescription { subject, ..field_of(&facts, label, document, numbers.target()) })
+    Some(UiFieldDescription { subject, ..field_of(&facts, label, numbers.target()) })
 }
 
 /// The width of a text in character cells.

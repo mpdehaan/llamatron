@@ -28,22 +28,18 @@ use crate::addresses::sound_addresses::{SoundItemRef, SoundOwner};
 use crate::fields::shown_numbers::shown_number;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::setlist::shown::named_in;
-use crate::objects::setlist::Setlist;
 use crate::pages::page_tab::{PageRow, PageTable, PageTableColumn, PageTableRow};
 
 /// A column of the Mod Matrix: the route's setting under it, its heading, and every value it can show.
 struct MatrixColumn {
     setting: SettingId,
     heading: &'static str,
-    values: fn(&Setlist) -> Vec<String>,
+    values: fn() -> Vec<String>,
 }
 
 impl MatrixColumn {
     /// The column of a route's setting, under its shorter label where it has one.
-    fn new<K: ValueKind>(
-        setting: &Setting<K>,
-        values: fn(&Setlist) -> Vec<String>,
-    ) -> MatrixColumn {
+    fn new<K: ValueKind>(setting: &Setting<K>, values: fn() -> Vec<String>) -> MatrixColumn {
         let heading = setting.short_label().unwrap_or(setting.label());
         MatrixColumn { setting: setting.id(), heading, values }
     }
@@ -61,10 +57,10 @@ fn every_matrix_column() -> Vec<MatrixColumn> {
 }
 
 /// The Mod Matrix's columns, each under its heading, with every value it can show.
-pub fn matrix_columns(setlist: &Setlist) -> Vec<PageTableColumn> {
+pub fn matrix_columns() -> Vec<PageTableColumn> {
     let column = |column: MatrixColumn| PageTableColumn {
         heading: column.heading,
-        values: (column.values)(setlist),
+        values: (column.values)(),
     };
     every_matrix_column().into_iter().map(column).collect()
 }
@@ -77,7 +73,7 @@ pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> 
         let route =
             SoundItemRef::<MatrixRoute>::from_context(owner.clone(), number, Arc::clone(&context));
         let label = named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
-        let remark = route_remark(&sound.synth().list_item(number), scope.setlist());
+        let remark = route_remark(&sound.synth().list_item(number));
         let rows = lane_rows(scope, &route);
         let row = move |(place, cells): (usize, Vec<Option<PageRow>>)| PageTableRow {
             label: if place == 0 { label.clone() } else { String::new() },
@@ -87,7 +83,7 @@ pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> 
         rows.into_iter().enumerate().map(row).collect::<Vec<_>>()
     };
     let rows = (1..=MATRIX_SLOTS as usize).flat_map(lane).collect();
-    PageTable { columns: matrix_columns(scope.setlist()), rows }
+    PageTable { columns: matrix_columns(), rows }
 }
 
 /// A lane's rows: its route's setting under each column, and, where its Source or Via reads a MIDI CC, the row under it
@@ -112,8 +108,8 @@ fn lane_rows(scope: ReadScope<'_>, route: &SoundItemRef<MatrixRoute>) -> Vec<Vec
 }
 
 /// A route's Amount as its cell shows it.
-fn amount_text(amount: i64, setlist: &Setlist) -> String {
-    shown_number(&AMOUNT.format(), amount, setlist)
+fn amount_text(amount: i64) -> String {
+    shown_number(&AMOUNT.format(), amount)
 }
 
 /// A CC a route reads, as its cell names it.
@@ -125,33 +121,33 @@ fn names_of(table: &[(&str, &str)]) -> Vec<String> {
     table.iter().map(|(_, name)| name.to_string()).collect()
 }
 
-fn every_source_label(_setlist: &Setlist) -> Vec<String> {
+fn every_source_label() -> Vec<String> {
     let mut sources = names_of(source_names());
     sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
     sources.push(control_text(MAX_CC_NUMBER));
     sources
 }
 
-fn every_destination_label(_setlist: &Setlist) -> Vec<String> {
+fn every_destination_label() -> Vec<String> {
     names_of(destination_names())
 }
 
-fn every_polarity_label(_setlist: &Setlist) -> Vec<String> {
+fn every_polarity_label() -> Vec<String> {
     matrix::text::MSG_POLARITY_MARKS.map(str::to_string).to_vec()
 }
 
-fn every_amount_label(setlist: &Setlist) -> Vec<String> {
-    [-MOST_AMOUNT, MOST_AMOUNT].map(|amount| amount_text(amount, setlist)).to_vec()
+fn every_amount_label() -> Vec<String> {
+    [-MOST_AMOUNT, MOST_AMOUNT].map(amount_text).to_vec()
 }
 
 /// The range a route moves its destination over: both ways where it reads a source swinging both ways and is not
 /// Unipolar, else from none.
-fn amount_range(route: &MatrixRoute, setlist: &Setlist) -> String {
+fn amount_range(route: &MatrixRoute) -> String {
     let amount = route.get(&AMOUNT);
     let both_ways = route.get(&POLARITY) != Polarity::Unipolar
         && BIPOLAR_SOURCES.contains(&route.get(&SOURCE).as_str());
     let low = if both_ways { -amount } else { 0 };
-    let (low, high) = (amount_text(low, setlist), amount_text(amount, setlist));
+    let (low, high) = (amount_text(low), amount_text(amount));
     named(
         synths::MSG_PERCENT_RANGE_SHOWN,
         &[(fill::LOW, low.as_str().into()), (fill::HIGH, high.as_str().into())],
@@ -159,14 +155,14 @@ fn amount_range(route: &MatrixRoute, setlist: &Setlist) -> String {
 }
 
 /// The line saying what a lane does: what it reads, what it moves, and over what range.
-fn route_remark(route: &MatrixRoute, setlist: &Setlist) -> String {
+fn route_remark(route: &MatrixRoute) -> String {
     let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value().own(route));
     let source_shown = match control {
         Some(PlainValue::Whole(control)) => control_text(control),
         _ => named_in(source_names(), &route.get(&SOURCE)),
     };
     let destination = named_in(destination_names(), route.get(&DESTINATION));
-    let range = amount_range(route, setlist);
+    let range = amount_range(route);
     named(
         matrix::text::MSG_ROUTE_REMARK,
         &[

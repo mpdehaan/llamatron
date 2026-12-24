@@ -100,7 +100,7 @@ impl PatternRows<'_> {
         match description.cell {
             CellText::Degree => self.degree_text(step),
             CellText::Octave | CellText::NoteValue if !note => String::new(),
-            CellText::Octave => shown_octave(self.setlist, self.played_octave(step)).to_string(),
+            CellText::Octave => shown_octave(self.played_octave(step)).to_string(),
             CellText::NoteValue => held.map(data_text).unwrap_or_default(),
             CellText::DrawUse => draw_use_text(held),
             CellText::Value if !shows_on_rest => String::new(),

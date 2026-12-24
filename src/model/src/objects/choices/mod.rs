@@ -15,7 +15,6 @@ pub(crate) mod live_responsiveness;
 pub mod morph_style;
 pub mod musician;
 pub mod note_doubling;
-pub(crate) mod octave_labels;
 pub mod pattern_order;
 pub mod ramp;
 pub(crate) mod restart;

@@ -56,9 +56,7 @@ impl UiWindow {
                 Some(chord_subwindow(chord, &self.session.document))
             }
             (Some(OpenDialog::Keyswitch(picker)), _) => Some(keyswitch_subwindow(picker)),
-            (Some(OpenDialog::KeyswitchMap(map)), _) => {
-                Some(keyswitch_map_subwindow(map, &self.session.document))
-            }
+            (Some(OpenDialog::KeyswitchMap(map)), _) => Some(keyswitch_map_subwindow(map)),
             (Some(OpenDialog::Settings(dialog)), _) => {
                 Some(settings_subwindow(dialog, &self.session.document))
             }
@@ -123,7 +121,7 @@ impl UiWindow {
             Some(OpenDialog::Settings(dialog)) => {
                 settings_dialog_spot(dialog, &self.session.document, press)
             }
-            Some(dialog) => step_dialog_spot(dialog, &self.session.document, press),
+            Some(dialog) => step_dialog_spot(dialog, press),
             None => {
                 let (choices, _) = self.session.picker()?;
                 picker_row_at(press.target, choices.choices.len()).map(DialogSpot::Row)

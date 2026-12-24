@@ -17,7 +17,6 @@ use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::{Outcome, Status};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
@@ -178,14 +177,14 @@ impl PromptState {
 
     /// The answer a reply gives the dialog: YES, a field's choice or text, or the dialog's own choice or text stored in
     /// its values and read back, a box left as YES answers it; nothing where the reply does not answer this dialog.
-    fn answer(&mut self, reply: Reply, setlist: &Setlist) -> Option<Result<Answer, Refused>> {
+    fn answer(&mut self, reply: Reply) -> Option<Result<Answer, Refused>> {
         let text = self.values.text();
         match (self.dialog.input(), reply) {
             (Some(DialogInput::Choice(_)), Reply::Choice(key)) => {
-                self.values.answer(&self.dialog, FieldEdit::Choose(key.as_deref()), setlist)
+                self.values.answer(&self.dialog, FieldEdit::Choose(key.as_deref()))
             }
             (Some(DialogInput::TextInput(_)), Reply::Yes | Reply::Leave(_)) => {
-                self.values.answer(&self.dialog, FieldEdit::Type(&text), setlist)
+                self.values.answer(&self.dialog, FieldEdit::Type(&text))
             }
             (None, Reply::Yes) => Some(Ok(Answer::Yes)),
             (Some(DialogInput::Field { .. }), Reply::Yes | Reply::Leave(_)) => {
@@ -371,7 +370,7 @@ impl SetSession {
         }
         let mut state = self.prompt.take()?;
         let after = reply.cursor_after();
-        let answer = match state.answer(reply, self.document.setlist())? {
+        let answer = match state.answer(reply)? {
             Ok(answer) => answer,
             Err(refused) => {
                 self.show_refusal(refused);

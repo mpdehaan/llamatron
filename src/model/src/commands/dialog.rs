@@ -17,7 +17,6 @@ use llamatron_strings::{fill, messages, named};
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
 use crate::fields::shown_numbers::numbered;
 use crate::objects::naming::NAME_LIMIT;
-use crate::objects::setlist::Setlist;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
 /// its buttons.
@@ -208,15 +207,15 @@ impl Dialog {
     }
 
     /// A setting of the operation's target asked as its field asks it, as `of_field` titles it and fills its box.
-    pub fn field(setting: SettingId, row: &ResolvedRow, setlist: &Setlist) -> Dialog {
-        let (title, first_text) = field_prompt(row, setlist);
+    pub fn field(setting: SettingId, row: &ResolvedRow) -> Dialog {
+        let (title, first_text) = field_prompt(row);
         let input = DialogInput::Field { setting, first_text };
         Dialog::new(title, Vec::new(), vec![input], CONFIRM_BUTTONS)
     }
 
-    /// A page's field typed in its box: titled as its prompt, the box holding its value.
-    pub fn of_field(row: &ResolvedRow, setlist: &Setlist) -> Dialog {
-        let (title, first_text) = field_prompt(row, setlist);
+    /// A page's field typed in its box: titled as its prompt, its value in the box.
+    pub fn of_field(row: &ResolvedRow) -> Dialog {
+        let (title, first_text) = field_prompt(row);
         Dialog::text_input(title, first_text, Check::Text(row.text_limit))
     }
 
@@ -257,10 +256,10 @@ impl Dialog {
 
 /// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
 /// value, in the numbering its field shows, or the text that plays where the object leaves a text out.
-fn field_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, String) {
+fn field_prompt(row: &ResolvedRow) -> (String, String) {
     let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
     let text = match &row.own {
-        PlainValue::Whole(held) => numbered(&row.format, *held, setlist).to_string(),
+        PlainValue::Whole(held) => numbered(&row.format, *held).to_string(),
         PlainValue::Nothing => match &row.default {
             Some(PlainValue::Text(text)) => text.clone(),
             _ => String::new(),

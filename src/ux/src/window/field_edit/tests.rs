@@ -231,8 +231,7 @@ impl UiFieldEditWalk {
         let stride = ((highest - lowest) / PERCENT_STEPS).max(1);
         let moved = after.zip(before).map(|(after, before)| after - before);
         let is_stepped = moved.is_some_and(|moved| (1..=stride).contains(&moved));
-        let setlist = self.window.session.document.setlist();
-        let is_at_end = before == Some(numbered(&row.format, highest, setlist));
+        let is_at_end = before == Some(numbered(&row.format, highest));
         let is_kept = is_at_end && moved == Some(0);
         assert!(is_stepped || is_kept, "{at}: `]` moves {before:?} to {after:?}");
         assert!(!self.is_refused(), "{at}: `]` is refused");
@@ -244,7 +243,7 @@ impl UiFieldEditWalk {
     fn shown_number(&self, row: &ResolvedRow) -> Option<i64> {
         let unset = row.unset_value.as_ref().and_then(whole_part);
         let held = whole_part(&row.effective).or(unset)?;
-        Some(numbered(&row.format, held, self.window.session.document.setlist()))
+        Some(numbered(&row.format, held))
     }
 }
 
@@ -461,7 +460,7 @@ fn a_drag_along_a_gauge_moves_it_the_steps_of_its_brackets_from_where_it_stood()
     // At its lowest, as an envelope's Attack of none, the drag starting near the gauge's far end.
     let row = walk.row(&gauge).expect("the gauge's row");
     let (lowest, _) = row.range.expect("the gauge's range");
-    let typed = numbered(&row.format, lowest, walk.window.session.document.setlist());
+    let typed = numbered(&row.format, lowest);
     assert!(walk.type_in_box(&gauge, &typed.to_string()), "ENTER opens the gauge's box");
     let start = value(&walk);
     walk.drag(&gauge, &STILL, UiModifiers::default());

@@ -84,8 +84,8 @@ impl KeyswitchMap {
     }
 
     /// The slots as edited so far, as every keyswitch dialog lists them.
-    pub fn slots(&self, setlist: &Setlist) -> KeyswitchSlots {
-        KeyswitchSlots::new(setlist, &self.keyswitches)
+    pub fn slots(&self) -> KeyswitchSlots {
+        KeyswitchSlots::new(&self.keyswitches)
     }
 
     /// Where the cursor stands.

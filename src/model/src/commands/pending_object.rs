@@ -364,7 +364,7 @@ pub static NAME_PENDING: Operation = Operation::asks_once(
     |scope, target| {
         let Target::Edited(EditedSetting { rows, setting }) = target else { return Ok(None) };
         let row = rows.row(scope, *setting);
-        Ok(row.map(|row| Dialog::field(*setting, &row, scope.setlist())))
+        Ok(row.map(|row| Dialog::field(*setting, &row)))
     },
     Change::Edit(|edited, request, _| match &request.target {
         Target::Edited(name) => store_field(edited, request, name.setting),

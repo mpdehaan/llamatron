@@ -362,10 +362,10 @@ impl PatternRows<'_> {
 
     fn type_octave(&self, step: usize, press: &RowInput<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
-        let shown = |octave| shown_octave(self.setlist(), octave);
-        let digits =
-            typed_number(press.typed, &press.typed_character(), shown(lowest), shown(highest));
-        write_typed(digits, |number| self.put_octave(step, Some(Data::whole(number - shown(0)))))
+        let (lowest, highest) = (shown_octave(lowest), shown_octave(highest));
+        let digits = typed_number(press.typed, &press.typed_character(), lowest, highest);
+        let stored = |number| Data::whole(number - shown_octave(0));
+        write_typed(digits, |number| self.put_octave(step, Some(stored(number))))
     }
 
     /// A step's Octave written, none for the pattern's own, its degree staying the one its cell shows.
@@ -431,15 +431,14 @@ impl PatternRows<'_> {
         RowEdit::question(RowQuestion::Number(asked))
     }
 
-    /// The Octave asked in a box holding the one shown, numbered by the set's labels as its digits type it.
+    /// The Octave asked in a box that contains the one shown, by the number its digits type it as.
     fn octave_prompt(&self, step: usize) -> RowEdit {
         let row = PatternRowWords::OCTAVE;
         let (lowest, highest) = Self::octave_range();
-        let shown = |octave| shown_octave(self.setlist(), octave);
-        let now = shown(self.played_octave(step));
-        let asked = number_question(row, (shown(lowest), shown(highest)), now);
+        let now = shown_octave(self.played_octave(step));
+        let asked = number_question(row, (shown_octave(lowest), shown_octave(highest)), now);
         let alongside = self.shown_degree_write(step).into_iter().collect();
-        let asked = NumberQuestion { shown_offset: shown(0), alongside, ..asked };
+        let asked = NumberQuestion { shown_offset: shown_octave(0), alongside, ..asked };
         RowEdit::question(RowQuestion::Number(asked))
     }
 

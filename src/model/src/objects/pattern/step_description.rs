@@ -116,12 +116,11 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
     let octave = value(roll.pattern, PatternRowWords::OCTAVE, step)
         .and_then(Data::as_i64)
         .unwrap_or(roll.context.default_octave);
-    let setlist = roll.setlist;
     if roll.pattern.is_drum() {
         let name = letter_name(degree, accidental);
-        return Some(shown_note_name(setlist, Spelling { name: &name, octave }));
+        return Some(shown_note_name(Spelling { name: &name, octave }));
     }
-    let scale = scale?;
+    let (setlist, scale) = (roll.setlist, scale?);
     let own_scale = setlist.named_scale(scale)?.chord_scale();
     let step_scale = step_scale(roll.pattern, step, own_scale.as_ref())?;
     let in_first_octave = (degree.as_i64()?, 0, Some(accidental.to_string()));
@@ -132,5 +131,5 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         .half_step(moved)
         .ok()?;
     let octave = note.octave_number() - REFERENCE_OCTAVE + octave;
-    Some(shown_note_name(setlist, Spelling { name: note.name(), octave }))
+    Some(shown_note_name(Spelling { name: note.name(), octave }))
 }

@@ -26,7 +26,6 @@ use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
-use crate::objects::choices::octave_labels::{OctaveLabels, OCTAVE_LABELS_NAMES};
 use crate::objects::pattern::MAX_STEP_SIZE;
 use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
 use crate::values::note::{self, MAX_OCTAVE, MIN_OCTAVE};
@@ -69,14 +68,6 @@ pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = octave(
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
     note::DEFAULT_DRUM_OCTAVE,
 );
-/// How the pages number octaves, by where middle C falls.
-pub static OCTAVE_LABELS: Setting<ChoiceKind<OctaveLabels>> = Setting::new(
-    SetlistWords::OCTAVE_LABELS,
-    labels::MSG_OCTAVE_LABELS_LABEL,
-    ChoiceKind::named(OCTAVE_LABELS_NAMES),
-)
-.defaulting_to(OctaveLabels::Live)
-.error_text(errors::ERR_SONG_BAD_OCTAVE_LABELS);
 /// What a clip does when it ends where it says nothing.
 pub static DEFAULT_FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::new(
     SetlistWords::DEFAULT_FOLLOW_ACTION,
@@ -106,8 +97,8 @@ pub static PROTECTED: Setting<FlagKind> =
     Setting::new(SetlistWords::PROTECTED, labels::MSG_PROTECTED_LABEL, FlagKind)
         .error_text(errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE);
 
-/// The octave a note of a kind is entered in, stepped between the octaves a note may have and shown as the set numbers
-/// them.
+/// The octave a note of a kind is entered in, stepped between the octaves a note may have and shown as every page
+/// numbers them.
 const fn octave(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
         .defaulting_to(default)
@@ -134,8 +125,7 @@ impl HasLayout for Setlist {
 
     /// The set's settings in the file's order, and its page's Set tab.
     fn layout() -> ObjectLayout<Setlist> {
-        let general =
-            vec![TITLE.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id(), OCTAVE_LABELS.id()];
+        let general = vec![TITLE.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id()];
         let starting = vec![
             DEFAULT_FOLLOW_ACTION.id(),
             DEFAULT_DRUM_OCTAVE.id(),
@@ -150,7 +140,6 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&STEP_SIZE),
             ObjectSetting::of(&DEFAULT_OCTAVE),
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),
-            ObjectSetting::of(&OCTAVE_LABELS),
             ObjectSetting::of(&DEFAULT_FOLLOW_ACTION),
             ObjectSetting::of(&REAL_TIME),
             ObjectSetting::of(&GENERATOR_ORDER),

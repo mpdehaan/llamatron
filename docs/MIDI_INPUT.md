@@ -48,7 +48,7 @@ key is let go. In the Grid it writes the step's Degree, `#/b` and Octave. On
 the [piano roll](PATTERNS.md#piano-roll) it writes a note of the Entry size.
 On a drum voice pattern it writes the step's Note in the set's Drum octave,
 whatever octave the key is in, so that any C writes the C the drum plays as
-C1 with [Octave labels](MODEL.md#octave-numbering) at Live. Each entry is one
+C1 ([Octave Numbering](MODEL.md#octave-numbering)). Each entry is one
 undo step. How hard a key is struck is not written.
 
 | Recording | What happens after an entry |
@@ -97,10 +97,10 @@ the instrument's preview words.
 
 On a drum track, the octave a key is in makes no difference, so the drums
 sound right whatever octave the keyboard plays in. The notes here are named
-with [Octave labels](MODEL.md#octave-numbering) at Live. On a drum voice track, a
-key plays the drum in the set's Drum octave, so that any C plays the drum as
-C1 (MIDI note 36) does. On a MechaDrum kit, the keys play the kit's voices in
-the order the kit lists them. Any C plays the first voice, the kick, any C#
+with middle C as C3 ([Octave Numbering](MODEL.md#octave-numbering)). On a drum
+voice track, a key plays the drum in the set's Drum octave, so that any C plays
+the drum as C1 (MIDI note 36) does. On a MechaDrum kit, the keys play the kit's
+voices in the order the kit lists them. Any C plays the first voice, the kick, any C#
 the second, and so on up to B, the twelfth. On a kit of more than twelve
 voices, the keys from C2 up play the voices past the twelfth, C2 the
 thirteenth, C#2 the fourteenth, and so on. Every other track plays each key's

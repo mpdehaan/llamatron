@@ -17,7 +17,6 @@ use llamatron_model::objects::pattern::keyswitches::{
 };
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite};
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{fill, messages, named};
 
 use crate::input::key::Key;
@@ -32,12 +31,10 @@ pub struct KeyswitchSlots {
 }
 
 impl KeyswitchSlots {
-    /// The slots of a keyswitch map, their notes named as the set names notes.
-    pub fn new(setlist: &Setlist, keyswitches: &[NamedKeyswitch]) -> KeyswitchSlots {
+    /// The slots of a keyswitch map, their notes named as every page names notes.
+    pub fn new(keyswitches: &[NamedKeyswitch]) -> KeyswitchSlots {
         let names = keyswitches.iter().map(|keyswitch| keyswitch.own(&NAME));
-        let notes = keyswitches
-            .iter()
-            .map(|keyswitch| keyswitch.own(&NOTE).map(|note| note_text(setlist, note)));
+        let notes = keyswitches.iter().map(|keyswitch| keyswitch.own(&NOTE).map(note_text));
         KeyswitchSlots { names: names.collect(), notes: notes.collect() }
     }
 
@@ -162,7 +159,7 @@ pub fn step_keyswitch_dialog(
     KeyswitchPicker {
         title: named(messages::MSG_KEYSWITCH_DIALOG_TITLE, &[(fill::STEP, (step + 1).into())]),
         instrument_text,
-        slots: KeyswitchSlots::new(document.setlist(), &keyswitches),
+        slots: KeyswitchSlots::new(&keyswitches),
         picked,
         cursor: 0,
         pattern: pattern.to_string(),

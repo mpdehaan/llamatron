@@ -12,7 +12,6 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::marks;
 
 use crate::fields::shown_numbers::{shown_measured, shown_value, whole_part, ReadoutNumber};
-use crate::objects::setlist::Setlist;
 
 /// A row's value as a page shows it, and where it comes from where the object leaves it out and a level above gives it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,8 +20,8 @@ pub struct ShownValue {
     pub source: Option<InheritedFrom>,
 }
 
-/// A row's value as a page shows it, its numbers as the set numbers them.
-pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
+/// A row's value as a page shows it.
+pub fn shown_row(row: &ResolvedRow) -> ShownValue {
     if let Some(text) = row.locked {
         return own_text(text.to_string());
     }
@@ -38,8 +37,8 @@ pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
         ControlKind::TextArea(_) => typed_text(row, |text| text),
         ControlKind::OwnEditor => own_editor_text(row),
         _ if row.choices.is_some() => choice_text(row),
-        ControlKind::Gauge(_) => gauge_text(row, setlist),
-        _ if row.range.is_some() => number_text(row, setlist),
+        ControlKind::Gauge(_) => gauge_text(row),
+        _ if row.range.is_some() => number_text(row),
         _ => typed_text(row, |text| text.lines().next().unwrap_or_default().to_string()),
     }
 }
@@ -107,8 +106,8 @@ fn switch_text(row: &ResolvedRow) -> ShownValue {
 
 /// A number as its format shows it: the object's own, the level above's, the row's own text where it plays nothing
 /// left out, else what it plays left out, or none.
-fn number_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
-    let shown = |value: &PlainValue| shown_value(&row.format, value, row.measured, setlist);
+fn number_text(row: &ResolvedRow) -> ShownValue {
+    let shown = |value: &PlainValue| shown_value(&row.format, value, row.measured);
     if let Some((source, value)) = from_above(row) {
         return ShownValue { text: shown(value).unwrap_or_default(), source: Some(*source) };
     }
@@ -126,21 +125,20 @@ fn number_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
 
 /// The texts a gauge shows at the values where they are widest, so that its column can take the room of any: each of
 /// its choices by both its names, else its number at each of its format's widest numbers, with its measure as now.
-pub fn gauge_texts(row: &ResolvedRow, setlist: &Setlist) -> Vec<String> {
+pub fn gauge_texts(row: &ResolvedRow) -> Vec<String> {
     if let Some(keys) = row.choice_values() {
         let names = |key: &String| [row.cell_name(key), row.value_label(key)];
         return keys.iter().flat_map(names).flatten().collect();
     }
     let range = row.range.unwrap_or_default();
-    let shown =
-        |held| shown_measured(&row.format, ReadoutNumber { held, measured: row.measured }, setlist);
+    let shown = |held| shown_measured(&row.format, ReadoutNumber { held, measured: row.measured });
     let numbers = row.format.widest_numbers(range).into_iter().map(shown);
     numbers.chain(row.unset_text.clone()).collect()
 }
 
 /// A gauge's number that plays, as its format shows it, with its measure and the level above that gives it, if one
 /// does; the row's own text where it plays no number left out.
-fn gauge_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
+fn gauge_text(row: &ResolvedRow) -> ShownValue {
     let unset = row.unset_text.as_ref().filter(|_| row.own == PlainValue::Nothing);
     if let Some(text) = unset.filter(|_| row.inherited.is_none()) {
         return own_text(text.clone());
@@ -148,6 +146,6 @@ fn gauge_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
     let lowest = row.range.map_or(0, |(lowest, _)| lowest);
     let held = whole_part(row.played()).unwrap_or(lowest);
     let number = ReadoutNumber { held, measured: row.measured };
-    let text = shown_measured(&row.format, number, setlist);
+    let text = shown_measured(&row.format, number);
     ShownValue { text, source: from_above(row).map(|(source, _)| *source) }
 }

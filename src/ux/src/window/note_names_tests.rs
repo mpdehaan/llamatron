@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A note's name, the same wherever a person reads it, its octave numbered as the set's Octave labels say: on a
-//! pattern's Roll, on the line under it, on its Grid, and in the dialog that says why the song cannot play.
+//! A note's name, the same wherever a person reads it, middle C being C3: on a pattern's Roll, on the line under it, on
+//! its Grid, and in the dialog that says why the song cannot play.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
@@ -19,8 +19,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
-    PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_LIVE_OCTAVES, MSG_LLAMATRON_OCTAVES,
-    MSG_OCTAVE_LABELS_LABEL, MSG_OCTAVE_PATTERN_ROW_LABEL, MSG_SET_TAB,
+    PageName, MSG_DEFAULT_DRUM_OCTAVE_LABEL, MSG_OCTAVE_PATTERN_ROW_LABEL, MSG_SET_TAB,
 };
 use llamatron_strings::marks::MSG_DRUM_LETTER_ROW;
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
@@ -42,49 +41,20 @@ const B_KEY: Key = Key::Character('b');
 /// The key of the pattern's Listen.
 const LISTEN_KEY: Key = Key::Character('l');
 
-/// One choice of Octave labels, by its name on the Set tab, and what a person reads under it: the name of the kick's
-/// note, how the line under the Roll starts where the first step plays it, and its octave; and the highest octave a
-/// step is put in, with what the dialog says of the B there.
-struct UiOctaveNames {
-    labels: &'static str,
-    kick: &'static str,
-    kick_described: &'static str,
-    kick_octave: &'static str,
-    highest_octave: &'static str,
-    b_refused: &'static str,
-}
+/// The name of the kick's note, how the line under the Roll starts where the first step plays it, and its octave.
+const KICK_NAME: &str = "C1";
+const KICK_DESCRIBED: &str = "Step 1: C1";
+const KICK_OCTAVE: &str = "1";
+/// The highest octave a step is put in, and what the dialog says of the B there.
+const HIGHEST_OCTAVE: &str = "8";
+const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
 
-const OCTAVE_NAMES: [UiOctaveNames; 2] = [
-    UiOctaveNames {
-        labels: MSG_LIVE_OCTAVES,
-        kick: "C1",
-        kick_described: "Step 1: C1",
-        kick_octave: "1",
-        highest_octave: "8",
-        b_refused: "B8 is outside the MIDI range: its number would be 131",
-    },
-    UiOctaveNames {
-        labels: MSG_LLAMATRON_OCTAVES,
-        kick: "C3",
-        kick_described: "Step 1: C3",
-        kick_octave: "3",
-        highest_octave: "10",
-        b_refused: "B10 is outside the MIDI range: its number would be 131",
-    },
-];
-
-/// The window on a set whose Octave labels are Live's, as by default, those of a name chosen on the Set tab.
-fn with_octave_labels(set: Setlist, labels: &str) -> UiDescriptionReader {
+/// The window on a set, its Set tab open.
+fn on_set_tab(set: Setlist) -> UiDescriptionReader {
     let document = Document::new(set, None);
     let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
     reader.send(choose(Command::SetSettings));
     assert!(reader.click(MSG_SET_TAB, UiClickCount::Single), "the set's page has its Set tab");
-    assert_eq!(reader.value(MSG_OCTAVE_LABELS_LABEL), Some(MSG_LIVE_OCTAVES), "Live's by default");
-    assert!(reader.move_to(MSG_OCTAVE_LABELS_LABEL), "the Set tab has Octave labels");
-    if labels != MSG_LIVE_OCTAVES {
-        reader.press(Key::Character(']'));
-    }
-    assert_eq!(reader.value(MSG_OCTAVE_LABELS_LABEL), Some(labels));
     reader
 }
 
@@ -155,54 +125,47 @@ fn assert_play_refused(reader: &mut UiDescriptionReader, refusal: &str) {
 }
 
 /// The kick's note, MIDI note 36, in a drum voice's pattern has one name: C1 on the Roll's row and on the line under
-/// the Roll, and 1 on the Grid's Octave row and as the set's Drum octave, under Live's Octave labels; C3 and 3 under
-/// llamatron's.
+/// the Roll, and 1 on the Grid's Octave row and as the set's Drum octave.
 #[test]
 fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_grid() {
-    for names in OCTAVE_NAMES {
-        let mut reader = with_octave_labels(read_set(DRUM_VOICES), names.labels);
-        assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(names.kick_octave));
-        go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
-        let sounded = Roll::of(reader.window().session.document.scope(), HIT_BEAT).pitch_of(0);
-        assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
-        assert!(cursor_line(&reader).starts_with(&[names.kick]), "its row is {}", names.kick);
-        let text = reader.details_text();
-        let is_described = |line: &str| line.trim() == names.kick_described;
-        assert!(text.lines().any(is_described), "{} in {text}", names.kick_described);
-        go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
-        let text = reader.details_text();
-        let octave = [MSG_OCTAVE_PATTERN_ROW_LABEL, names.kick_octave];
-        assert!(text.lines().any(|line| words(line).starts_with(&octave)), "{octave:?} in {text}");
-    }
+    let mut reader = on_set_tab(read_set(DRUM_VOICES));
+    assert_eq!(reader.value(MSG_DEFAULT_DRUM_OCTAVE_LABEL), Some(KICK_OCTAVE));
+    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_ROLL_TAB);
+    let sounded = Roll::of(reader.window().session.document.scope(), HIT_BEAT).pitch_of(0);
+    assert_eq!(sounded, Some(GmDrum::KICK), "the first step sounds the kick's note");
+    assert!(cursor_line(&reader).starts_with(&[KICK_NAME]), "its row is {KICK_NAME}");
+    let text = reader.details_text();
+    let is_described = |line: &str| line.trim() == KICK_DESCRIBED;
+    assert!(text.lines().any(is_described), "{KICK_DESCRIBED} in {text}");
+    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
+    let text = reader.details_text();
+    let octave = [MSG_OCTAVE_PATTERN_ROW_LABEL, KICK_OCTAVE];
+    assert!(text.lines().any(|line| words(line).starts_with(&octave)), "{octave:?} in {text}");
 }
 
 /// Where a song cannot play because a note is above the highest MIDI note, the dialog names the note as its pattern's
-/// Grid shows it: a B typed on the Grid in the highest octave, 8 under Live's Octave labels, is B8.
+/// Grid shows it: a B typed on the Grid in the highest octave, 8, is B8.
 #[test]
 fn the_dialog_that_a_drums_note_cannot_play_names_it_in_the_octave_the_grid_shows() {
-    for names in OCTAVE_NAMES {
-        let mut reader = with_octave_labels(read_set(DRUM_VOICES), names.labels);
-        go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
-        reader.press(B_KEY);
-        assert!(cursor_line(&reader).starts_with(&[MSG_DRUM_LETTER_ROW, B_LETTER]), "B is typed");
-        type_highest_octave(&mut reader, names.highest_octave);
-        assert_play_refused(&mut reader, names.b_refused);
-    }
+    let mut reader = on_set_tab(read_set(DRUM_VOICES));
+    go_to_drawing(&mut reader, HIT_BEAT, MSG_WINDOW_GRID_TAB);
+    reader.press(B_KEY);
+    assert!(cursor_line(&reader).starts_with(&[MSG_DRUM_LETTER_ROW, B_LETTER]), "B is typed");
+    type_highest_octave(&mut reader, HIGHEST_OCTAVE);
+    assert_play_refused(&mut reader, B_REFUSED);
 }
 
 /// A melodic pattern's note in the highest octave of a scale whose root is B, above the highest MIDI note, is refused
 /// by the root's name in the octave the Grid shows.
 #[test]
 fn the_dialog_that_a_scales_root_cannot_play_names_it_in_the_octave_the_grid_shows() {
-    for names in OCTAVE_NAMES {
-        let mut set = read_set(DRUM_VOICES);
-        for scale in set.names_of(SetSectionWords::SCALES) {
-            let scale = set.named_scale_mut(&scale).expect("a scale of the set");
-            scale.set(&ROOT, Some(B_LETTER.to_string())).expect("B is a root");
-        }
-        let mut reader = with_octave_labels(set, names.labels);
-        go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
-        type_highest_octave(&mut reader, names.highest_octave);
-        assert_play_refused(&mut reader, names.b_refused);
+    let mut set = read_set(DRUM_VOICES);
+    for scale in set.names_of(SetSectionWords::SCALES) {
+        let scale = set.named_scale_mut(&scale).expect("a scale of the set");
+        scale.set(&ROOT, Some(B_LETTER.to_string())).expect("B is a root");
     }
+    let mut reader = on_set_tab(set);
+    go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
+    type_highest_octave(&mut reader, HIGHEST_OCTAVE);
+    assert_play_refused(&mut reader, B_REFUSED);
 }

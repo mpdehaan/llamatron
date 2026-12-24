@@ -3,7 +3,7 @@
 Oh3 is an acid bass. It plays one note at a time through a squelchy filter,
 with accents and slides.
 
-Oh3's suggested range, the notes it is made for, is C-1 to G9. Notes outside
+Oh3's suggested range, the notes it is made for, is C-2 to G8. Notes outside
 it also play.
 
 ![Oh3 on the Oscillators tab, with Glide and its oscillator's settings](../../screenshots/osc_oh3.png)

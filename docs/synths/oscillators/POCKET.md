@@ -3,7 +3,7 @@
 Pocket is one voice of a small 4-bit sound chip, for bright melodies, chirps
 and zaps.
 
-Pocket's suggested range, the notes it is made for, is C-1 to B8. Notes
+Pocket's suggested range, the notes it is made for, is C-2 to B7. Notes
 outside it also play.
 
 ![Pocket on the Oscillators tab, with its voice, noise and sweep settings](../../screenshots/osc_pocket.png)
@@ -25,7 +25,7 @@ farther than the Pulse on the same note, so a sweep up can stop a high Wave note
 at once, before any rise is heard. A higher Sweep step moves it less each time.
 
 Pitches are the chip's own, and are slightly out of tune. The Pulse and the
-Noise go no lower than C2, and the Wave no lower than C1. Lower notes play at
+Noise go no lower than C1, and the Wave no lower than C0. Lower notes play at
 that pitch. The Noise has only the chip's own speeds, so neighboring notes can
 sound the same.
 

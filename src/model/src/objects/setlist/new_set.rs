@@ -110,7 +110,6 @@ pub fn new_set() -> Result<Setlist, SongFileError> {
         (SetlistWords::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
         (SetlistWords::DEFAULT_OCTAVE, Data::Whole(i128::from(DEFAULT_OCTAVE))),
         (SetlistWords::DEFAULT_DRUM_OCTAVE, Data::Whole(DEFAULT_DRUM_OCTAVE)),
-        (SetlistWords::OCTAVE_LABELS, Data::text(file_format::OctaveLabelsWords::LIVE)),
         (
             SetSectionWords::SCALES,
             Data::List(vec![Data::map_of(vec![

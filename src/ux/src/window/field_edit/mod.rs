@@ -254,7 +254,7 @@ impl UiWindow {
                     return;
                 };
                 let area = row.control.typing_area();
-                (Dialog::of_field(&row, self.session.document.setlist()), area)
+                (Dialog::of_field(&row), area)
             }
             FieldId::Switch { .. }
             | FieldId::NoSwitches { .. }

@@ -32,7 +32,6 @@ The Set tab holds the set's title, description and defaults.
 | Title, Author | The set's name, and who wrote it. `Bksp` clears either. |
 | Description | What the set is, in any number of lines. See [Description](#description). |
 | Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
-| Octave labels | How octaves are numbered on screen. See [Octave Numbering](#octave-numbering). |
 
 **Defaults**
 
@@ -55,9 +54,7 @@ on to the next field.
 
 ### Octave Numbering
 
-By default, octaves are numbered as in Live, where middle C is C3 and octaves
-run from -2 to 8. The other choice numbers them from 0, where middle C is C5.
-Change it with Octave labels on the Set tab. It changes only what is shown.
+Middle C is C3, as in Live, and octaves run from -2 to 8.
 
 ## Songs
 

@@ -106,8 +106,7 @@ pub struct Spelling<'n> {
 }
 
 /// Why no note can be made: a value refused, in the words that say why, or a note outside the MIDI range, by its
-/// spelling and the number it would have, which is worded where the set is known (`note_error_text`), since the set's
-/// Octave labels number its octave.
+/// spelling and the number it would have, which `note_error_text` words, naming the note as the pages do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum NoteError {
     Value(ValueError),

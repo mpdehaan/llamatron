@@ -127,7 +127,6 @@ pub const ERR_NOT_A_SONG: &str = "expected a song's settings, got {value!r}";
 pub const ERR_NOT_TEXT: &str = "{name} must be text, got {value!r}";
 pub const ERR_SONG_BAD_VERSION: &str = "version must be three integers separated by dots, such as 1.0.2, got {value!r}";
 pub const ERR_PROTECTED_NOT_TRUE_OR_FALSE: &str = "protected must be true or false, got {value!r}";
-pub const ERR_SONG_BAD_OCTAVE_LABELS: &str = "expected one of: {choices}, got {value!r}";
 pub const ERR_BAD_DEFAULT_FOLLOW_ACTION: &str = "default_follow_action must be one of: {choices}, got {value!r}";
 pub const ERR_SONG_NO_SUCH_SCALE: &str = "scale: no scale called ({scale})";
 pub const ERR_SONG_NO_SUCH_GROOVE: &str = "groove: no groove called ({name})";

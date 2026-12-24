@@ -3,7 +3,7 @@
 SID is one voice of an 8-bit sound chip, for fast arpeggiated chords, buzzy
 leads and swept pulse basses.
 
-SID's suggested range, the notes it is made for, is C-1 to C9. Notes outside
+SID's suggested range, the notes it is made for, is C-2 to C8. Notes outside
 it also play.
 
 ![SID on the Oscillators tab, with its wave, Ring, Sync and Arpeggio](../../screenshots/osc_sid.png)

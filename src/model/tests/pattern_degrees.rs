@@ -30,8 +30,7 @@ const NOTE_PUT: &str = "a note past the scale's top";
 const ROWS: &str = "the pattern's rows";
 const WRITTEN: &str = "the step is written";
 /// A degree past the top of a scale of seven notes and the octave stored with it, and the degree and octave they are:
-/// the scale's second note, an octave up, its octave as the cells number it, by the set's Octave labels, which number the
-/// one stored 3.
+/// the scale's second note, an octave up, its octave as the cells number it, which show the one stored as 3.
 const PAST_THE_TOP: i64 = 9;
 const STORED_OCTAVE: i64 = 5;
 const HEARD_DEGREE: i64 = 2;

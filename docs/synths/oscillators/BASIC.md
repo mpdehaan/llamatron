@@ -4,7 +4,7 @@ Basic is one plain oscillator through a ladder filter. Start here for a simple
 bass, lead or chord, and use [Asheville](ASHEVILLE.md) for several oscillators
 beating against each other.
 
-Basic's suggested range, the notes it is made for, is C-1 to C9. Notes
+Basic's suggested range, the notes it is made for, is C-2 to C8. Notes
 outside it also play.
 
 ![Basic on the Oscillators tab, with its one oscillator](../../screenshots/osc_basic.png)

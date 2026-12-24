@@ -117,7 +117,7 @@ mod tests {
             assert_eq!(fields[0].value_text, name);
             let generator = GeneratorAddress::Named { section: entry.section, name: name.clone() };
             let enabled = generator.row(document.scope(), ENABLED.id()).expect("an Enabled row");
-            let shown = shown_row(&enabled, document.setlist());
+            let shown = shown_row(&enabled);
             assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
             assert!(page.tabs.labels.is_empty(), "{}", entry.name);
             assert_eq!(page.color, PageGroup::Generators);

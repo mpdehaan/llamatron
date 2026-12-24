@@ -187,7 +187,7 @@ pub trait SettingRows: std::fmt::Debug {
         let Some(row) = self.row(scope, setting) else {
             return Ok(());
         };
-        match edited(&row, edit, scope.setlist()) {
+        match edited(&row, edit) {
             Edited::Stores(value) => self.write(edit_scope, setting, value),
             Edited::Keeps => Ok(()),
             Edited::Refused(line) => Err(Refused::said(line)),

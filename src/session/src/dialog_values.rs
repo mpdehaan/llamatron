@@ -18,7 +18,6 @@ use llamatron_model::commands::dialog::{
     Answer, Choice, ChoiceRow, Dialog, DialogInput, TextInput,
 };
 use llamatron_model::fields::field_edits::{edit_object, FieldEdit, SettingEdit};
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::text::labels::{MSG_CHOICE_LABEL, MSG_TEXT_LABEL};
 
 use crate::constants::DialogValueWords;
@@ -82,10 +81,9 @@ impl DialogValues {
         &mut self,
         dialog: &Dialog,
         edit: FieldEdit<'_>,
-        setlist: &Setlist,
     ) -> Option<Result<Answer, Refused>> {
         let edit = SettingEdit { setting: asked_by(dialog)?, edit };
-        if let Err(refusal) = edit_object(self, dialog, edit, setlist) {
+        if let Err(refusal) = edit_object(self, dialog, edit) {
             return Some(Err(refusal));
         }
         match dialog.input()? {
@@ -212,7 +210,6 @@ fn box_limit(_values: &DialogValues, dialog: &Dialog) -> TextLimit {
 #[cfg(test)]
 mod tests {
     use llamatron_core::editing::typed::WholeRange;
-    use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
     use llamatron_model::fields::field_edits::FieldEdit;
     use llamatron_model::fields::picker::FieldPicker;
@@ -239,7 +236,6 @@ mod tests {
     /// row with none chosen; choosing a row answers with that row's answer.
     #[test]
     fn a_dialogs_choice_is_picked_as_a_field_and_answers_with_its_row() {
-        let document = empty_set();
         let cursor = 1;
         let dialog = words_dialog().with_cursor(cursor);
         let mut values = DialogValues::of(&dialog);
@@ -252,20 +248,19 @@ mod tests {
         assert!(!values.has_choice(), "nothing is chosen yet");
         let last = WORDS.len() - 1;
         let key = picker.keys[last].clone();
-        let answer = values.answer(&dialog, FieldEdit::Choose(key.as_deref()), document.setlist());
+        let answer = values.answer(&dialog, FieldEdit::Choose(key.as_deref()));
         assert_eq!(answer, Some(Ok(Answer::Word(WORDS[last]))));
     }
 
     /// Choosing the row the cursor started on answers with it, though the values then leave the choice out.
     #[test]
     fn choosing_the_cursors_row_answers_with_it() {
-        let document = empty_set();
         let cursor = 2;
         let dialog = words_dialog().with_cursor(cursor);
         let mut values = DialogValues::of(&dialog);
         let picker = FieldPicker::of(&values.row(&dialog).expect("the choice's row"));
         let key = picker.keys[cursor].clone();
-        let answer = values.answer(&dialog, FieldEdit::Choose(key.as_deref()), document.setlist());
+        let answer = values.answer(&dialog, FieldEdit::Choose(key.as_deref()));
         assert_eq!(answer, Some(Ok(Answer::Word(WORDS[cursor]))));
     }
 
@@ -284,7 +279,6 @@ mod tests {
     /// checked into the answer, a whole number past either end of its range taking that end and a word refused.
     #[test]
     fn a_dialogs_box_holds_its_first_text_and_checks_what_is_typed() {
-        let document = empty_set();
         let name = "bass";
         let first_text = String::from(name);
         let named = Dialog::text_input(TITLE.to_string(), first_text.clone(), Check::Name);
@@ -296,15 +290,15 @@ mod tests {
         let number = Dialog::text_input(TITLE.to_string(), lowest.to_string(), Check::Whole(range));
         let mut values = DialogValues::of(&number);
         let typed = highest.to_string();
-        let answer = values.answer(&number, FieldEdit::Type(&typed), document.setlist());
+        let answer = values.answer(&number, FieldEdit::Type(&typed));
         assert_eq!(answer, Some(Ok(Answer::Number(highest))));
         for (past, limit) in [(highest + 1, highest), (lowest - 1, lowest)] {
             let typed = past.to_string();
-            let answer = values.answer(&number, FieldEdit::Type(&typed), document.setlist());
+            let answer = values.answer(&number, FieldEdit::Type(&typed));
             assert_eq!(answer, Some(Ok(Answer::Number(limit))), "{past} takes the nearer limit");
         }
         let word = "many";
-        let refused = values.answer(&number, FieldEdit::Type(word), document.setlist());
+        let refused = values.answer(&number, FieldEdit::Type(word));
         assert!(matches!(refused, Some(Err(_))), "a word is refused");
     }
 }

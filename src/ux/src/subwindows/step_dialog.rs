@@ -5,7 +5,6 @@
 //! on the glass as the text UI draws it, its cursor marked, a fly-out laid over it where one is open, with OK and Cancel
 //! at its foot; and the place of its drawing under the pointer.
 
-use llamatron_document::Document;
 use llamatron_drawing::drawn::{Drawing, DOTS_ACROSS};
 use llamatron_drawing::pattern_grid::{frame, outline};
 use llamatron_drawing::text::Text;
@@ -110,11 +109,7 @@ pub fn drawing_dialog(
 /// a slot of the Keyswitch dialog, the Keyswitch Map's place, else the drawing; none off its drawing. The second click of
 /// a double click lands on the drawing alone, so that a double click flips a tension or a slot once (2554), except on
 /// the Keyswitch Map, where it opens the cell its first click stood on.
-pub fn step_dialog_spot(
-    dialog: &OpenDialog,
-    document: &Document,
-    press: &UiPointerPress,
-) -> Option<DialogSpot> {
+pub fn step_dialog_spot(dialog: &OpenDialog, press: &UiPointerPress) -> Option<DialogSpot> {
     let range = match dialog {
         OpenDialog::Chord(_) => UiTargetRange::ChordDrawing,
         OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_) => UiTargetRange::KeyswitchDrawing,
@@ -125,7 +120,7 @@ pub fn step_dialog_spot(
     }
     let single = press.cell.filter(|_| press.clicks == UiClickCount::Single);
     let spot = match (dialog, single) {
-        (OpenDialog::KeyswitchMap(map), _) => keyswitch_map_spot(map, document, press),
+        (OpenDialog::KeyswitchMap(map), _) => keyswitch_map_spot(map, press),
         (OpenDialog::Chord(chord), Some(cell)) => chord_spot(chord, cell),
         (OpenDialog::Keyswitch(_), Some(cell)) => keyswitch_spot(cell),
         _ => None,

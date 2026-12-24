@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Values of the set as its pages and messages show them: an octave and a note's name in the set's Octave labels, a
-//! number, a choice's name and a list of names; and the notes the set's drum octave gives a drum voice.
+//! Values of the set as its pages and messages show them: an octave's number, a note's name, a number, a choice's name
+//! and a list of names; and the notes the set's drum octave gives a drum voice.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::rational::Rational;
@@ -16,27 +16,27 @@ use crate::objects::naming::name_order;
 use crate::objects::setlist::{self, Setlist};
 use crate::values::note::{NoteError, Spelling};
 
-/// An octave a pattern stores, numbered as the set's Octave labels say.
-pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
-    octave - setlist.get(&setlist::OCTAVE_LABELS).octave_offset()
+/// How much higher the number a set stores an octave as is than the number a person reads: a set counts octaves from 0,
+/// and middle C, in the octave it stores as 5, is C3.
+const STORED_ABOVE_SHOWN: i64 = 2;
+
+/// An octave a set stores, by the number every page and message shows it as.
+pub fn shown_octave(octave: i64) -> i64 {
+    octave - STORED_ABOVE_SHOWN
 }
 
-/// A note's name as every page and message shows it, such as C#1: its letter with its sign, and its octave numbered as
-/// the set's Octave labels say.
-pub fn shown_note_name(setlist: &Setlist, spelling: Spelling<'_>) -> String {
-    format!("{}{}", spelling.name, shown_octave(setlist, spelling.octave))
+/// A note's name as every page and message shows it, such as C#1: its letter with its sign, and its octave's number.
+pub fn shown_note_name(spelling: Spelling<'_>) -> String {
+    format!("{}{}", spelling.name, shown_octave(spelling.octave))
 }
 
-/// Why no note can be made, as a person reads it, a note outside the MIDI range by the name the set shows it by.
-pub fn note_error_text(setlist: &Setlist, error: NoteError) -> String {
+/// Why no note can be made, as a person reads it, a note outside the MIDI range by the name the pages show it by.
+pub fn note_error_text(error: NoteError) -> String {
     match error {
         NoteError::Value(refused) => refused.into_message(),
         NoteError::OutsideMidi { spelling, number } => named(
             errors::ERR_OUTSIDE_MIDI,
-            &[
-                (fill::NAME, shown_note_name(setlist, spelling).into()),
-                (fill::NUMBER, number.into()),
-            ],
+            &[(fill::NAME, shown_note_name(spelling).into()), (fill::NUMBER, number.into())],
         ),
     }
 }

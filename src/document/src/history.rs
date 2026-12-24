@@ -60,14 +60,13 @@ const SETLIST_SECTIONS: [&str; 12] = [
     file_format::SetSectionWords::SONGS,
 ];
 /// The set's settings an undo names, each with what its message says changed.
-const SET_SETTINGS: [(SettingId, &str); 8] = [
+const SET_SETTINGS: [(SettingId, &str); 7] = [
     (setlist::TITLE.id(), messages::MSG_TITLE_CHANGED),
     (setlist::AUTHOR.id(), messages::MSG_AUTHOR_CHANGED),
     (setlist::DESCRIPTION.id(), messages::MSG_DESCRIPTION_CHANGED),
     (setlist::STEP_SIZE.id(), messages::MSG_STEP_SIZE_CHANGED),
     (setlist::DEFAULT_OCTAVE.id(), messages::MSG_DEFAULT_OCTAVE_CHANGED),
     (setlist::DEFAULT_DRUM_OCTAVE.id(), messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
-    (setlist::OCTAVE_LABELS.id(), messages::MSG_OCTAVE_LABELS_CHANGED),
     (setlist::PROTECTED.id(), messages::MSG_PROTECTED_CHANGED),
 ];
 

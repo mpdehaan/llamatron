@@ -20,6 +20,7 @@ use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ORCHESTRAL_POP, POP, SIXTIES_POP};
@@ -56,6 +57,12 @@ const OLD_WORDS: [(&str, &str); 6] = [
     (drone::SPREAD, "Osc / Spread"),
     (drone::DRIFT, "Osc / Drift"),
 ];
+
+/// The lines a set's file had for how its octaves are numbered: middle C as C3, and as C5.
+const MIDDLE_C_AS_C3: &str = "octave_labels: live";
+const MIDDLE_C_AS_C5: &str = "octave_labels: llamatron";
+/// How the pages name middle C on a row of the Roll, before its degree.
+const MIDDLE_C: &str = "C3 ";
 
 /// The set a file of `data/opening/` holds, opened.
 fn opened(file: &str) -> Setlist {
@@ -146,6 +153,35 @@ fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
     let song = song_of(&setlist);
     let lead = song.track(track_id(song, test_names::LEAD)).expect("the track");
     assert_eq!((lead.own(&LOWEST_OCTAVE), lead.own(&HIGHEST_OCTAVE)), (None, None));
+}
+
+/// A set whose file says how octaves are numbered, in either word of the versions that had that setting, opens as the
+/// same set without it: it plays the same notes, its saved file does not say it, and the C its tune starts on, middle
+/// C, is C3.
+#[test]
+fn a_set_that_says_how_octaves_are_numbered_opens_as_one_that_does_not() {
+    let file = "track_octaves_backwards.yml";
+    let played = |set: &Setlist| {
+        let mut document = Document::new(set.clone(), None);
+        document.select_song(test_names::SONG);
+        let scope = document.scope();
+        let roll = Roll::of(scope, test_names::TUNE);
+        let first = roll.pitch_of(0).map(|pitch| roll.row_label(pitch));
+        let grid = rendered_song(&document, Some(TEST_SEED)).expect("the song plays");
+        let written = song_file(&grid, test_names::SONG, SongFileKind::GeneralMidi);
+        (first, written.expect("the file writes").1)
+    };
+    let without = opened(file);
+    let (first, notes) = played(&without);
+    assert!(first.is_some_and(|label| label.starts_with(MIDDLE_C)), "the tune starts on C3");
+    for line in [MIDDLE_C_AS_C3, MIDDLE_C_AS_C5] {
+        let text = format!("{line}\n{}", set_text(&format!("opening/{file}")));
+        let set = Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message));
+        assert_eq!(set.to_data(), without.to_data(), "{line}");
+        let (first, played) = played(&set);
+        assert!(first.is_some_and(|label| label.starts_with(MIDDLE_C)), "{line}");
+        assert_eq!(played, notes, "{line}");
+    }
 }
 
 /// A Chords generator voicing from an octave above the one it voices up to opens with both at their defaults.

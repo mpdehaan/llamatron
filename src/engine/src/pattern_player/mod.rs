@@ -615,7 +615,7 @@ impl<'a> PatternPlayer<'a> {
                 }
             }
         }
-        let problem = note_error_text(self.setlist, problem);
+        let problem = note_error_text(problem);
         Err(refused(
             errors::ERR_CANT_PLAY,
             &[(problem_keys::WHERE, &where_), (problem_keys::PROBLEM, &problem)],

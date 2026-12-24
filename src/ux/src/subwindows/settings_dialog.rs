@@ -35,9 +35,7 @@ fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescr
     let fields = shown
         .iter()
         .enumerate()
-        .map(|(at, DialogField { row, .. })| {
-            field_of(row, row.label.to_string(), document, field_target(at))
-        })
+        .map(|(at, DialogField { row, .. })| field_of(row, row.label.to_string(), field_target(at)))
         .collect();
     let cursor = match dialog.place() {
         DialogPlace::Field(setting) if dialog.typed().is_none() => {

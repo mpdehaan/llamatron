@@ -416,8 +416,7 @@ impl<'a> Roll<'a> {
     /// degree where the pattern plays in no scale.
     pub fn row_label(&self, pitch: i64) -> String {
         let (degree, octave, accidental) = self.degree_at(&self.context.scale_steps, pitch);
-        let shown =
-            |name: &str, octave: i64| shown_note_name(self.setlist, Spelling { name, octave });
+        let shown = |name: &str, octave: i64| shown_note_name(Spelling { name, octave });
         let label = |note: String, degree: String| {
             named(
                 labels::MSG_ROLL_ROW_LABEL,
@@ -459,8 +458,7 @@ impl<'a> Roll<'a> {
 
     /// An octave as a row's label shows it where the pattern plays in no scale, and so names no note.
     fn octave_label(&self, octave: i64) -> String {
-        let octave = shown_octave(self.setlist, octave);
-        named(marks::MSG_ROLL_OCTAVE_ONLY, &[(fill::OCTAVE, octave.into())])
+        named(marks::MSG_ROLL_OCTAVE_ONLY, &[(fill::OCTAVE, shown_octave(octave).into())])
     }
 
     /// The labels of the rows whose labels are the widest a row of the pattern can have, which a front end measures
@@ -470,7 +468,7 @@ impl<'a> Roll<'a> {
         let octave = [MIN_OCTAVE, MAX_OCTAVE].into_iter().max_by_key(width).unwrap_or(MAX_OCTAVE);
         let mut notes = vec![self.octave_label(octave)];
         let named_notes = ROOT_NAMES.iter().map(|name| Spelling { name, octave });
-        notes.extend(named_notes.map(|note| shown_note_name(self.setlist, note)));
+        notes.extend(named_notes.map(shown_note_name));
         notes
             .iter()
             .map(|note| {

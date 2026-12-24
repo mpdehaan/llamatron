@@ -21,7 +21,6 @@ use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::KEYSWITCHES;
 use crate::objects::setlist::shown::{shown_note_name, shown_octave};
 use crate::objects::setlist::uses::clip_slots_naming;
-use crate::objects::setlist::Setlist;
 use crate::values::note::Spelling;
 use crate::values::tables::note::SHARP_NAMES;
 
@@ -63,23 +62,23 @@ pub fn slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
     }
 }
 
-pub fn note_text(setlist: &Setlist, note: i64) -> String {
-    let name = note_name(setlist, note);
+pub fn note_text(note: i64) -> String {
+    let name = note_name(note);
     named(
         marks::MSG_KEYSWITCH_NOTE,
         &[(fill::NAME, name.as_str().into()), (fill::NUMBER, note.into())],
     )
 }
 
-/// A MIDI note's name with its octave, in the set's numbering of octaves, such as C#3.
-pub fn note_name(setlist: &Setlist, note: i64) -> String {
+/// A MIDI note's name with its octave, as every page shows it, such as C#3.
+pub fn note_name(note: i64) -> String {
     let name = SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
-    shown_note_name(setlist, Spelling { name, octave: note.div_euclid(HALF_STEPS_PER_OCTAVE) })
+    shown_note_name(Spelling { name, octave: note.div_euclid(HALF_STEPS_PER_OCTAVE) })
 }
 
-/// A MIDI note's octave, in the set's numbering of octaves.
-pub fn note_octave(setlist: &Setlist, note: i64) -> i64 {
-    shown_octave(setlist, note.div_euclid(HALF_STEPS_PER_OCTAVE))
+/// A MIDI note's octave, by the number every page shows it as.
+pub fn note_octave(note: i64) -> i64 {
+    shown_octave(note.div_euclid(HALF_STEPS_PER_OCTAVE))
 }
 
 /// A keyswitch's note moved by some semitones within its octave, as the Keyswitch Map's note picker moves it, stopping

@@ -199,7 +199,6 @@ pub const MSG_DESCRIPTION_CHANGED: &str = "description";
 pub const MSG_STEP_SIZE_CHANGED: &str = "step size";
 pub const MSG_DEFAULT_OCTAVE_CHANGED: &str = "default octave";
 pub const MSG_DEFAULT_DRUM_OCTAVE_CHANGED: &str = "default drum octave";
-pub const MSG_OCTAVE_LABELS_CHANGED: &str = "octave labels";
 pub const MSG_PROTECTED_CHANGED: &str = "protected";
 pub const MSG_SONG_TEMPO_CHANGED: &str = "tempo";
 pub const MSG_SONG_TIME_SIGNATURE_CHANGED: &str = "time signature";

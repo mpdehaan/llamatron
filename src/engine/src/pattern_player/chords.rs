@@ -15,7 +15,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::error::{refused, RenderError, Rendered};
+use crate::error::{refused, Rendered};
 use crate::pattern_player::step_values::{BassAbove, BorrowedScale, StepValues};
 use crate::pattern_player::PatternPlayer;
 use crate::positions::notes_of;
@@ -186,9 +186,7 @@ impl<'a> PatternPlayer<'a> {
             return Ok(sound);
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
-        let scale = self
-            .scale_at(&asked)?
-            .map_err(|problem| RenderError::from_note_error(self.setlist, problem))?;
+        let scale = self.scale_at(&asked)??;
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = ScaleNote::new(degree + steps, shift, half_steps, first.velocity)
             .with_length(first.length)
@@ -220,10 +218,7 @@ impl<'a> PatternPlayer<'a> {
         if let Some(size) = self.scale_size.get() {
             return Ok(size);
         }
-        let scale = self
-            .named_scale(name)?
-            .scale_at(MIN_OCTAVE)
-            .map_err(|problem| RenderError::from_note_error(self.setlist, problem))?;
+        let scale = self.named_scale(name)?.scale_at(MIN_OCTAVE)?;
         let size = scale.scale_type().shape().len() as i64;
         self.scale_size.set(Some(size));
         Ok(size)

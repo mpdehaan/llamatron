@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A number as its row's format shows it: numbered as the set numbers octaves where it is an octave, filled into the
+//! A number as its row's format shows it: numbered as the pages number octaves where it is an octave, filled into the
 //! row's text, with its measure beside it, such as a frequency in hertz, or with its sign.
 
 use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKind, Sign};
@@ -12,7 +12,6 @@ use llamatron_strings::{marks, named, shown, TemplateValue};
 
 use crate::objects::pattern::keyswitches::note_name;
 use crate::objects::setlist::shown::{exact_text, shown_octave};
-use crate::objects::setlist::Setlist;
 
 /// A time in whole seconds as a clock shows it, in minutes and seconds, such as 3:05.
 pub fn clock_text(seconds: i64) -> String {
@@ -28,9 +27,9 @@ pub fn clock_from_rational(seconds: Rational) -> String {
     clock_text(i64::try_from(seconds.round()).unwrap_or(i64::MAX))
 }
 
-/// A number as the field shows it, from the number the object holds.
-pub fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
-    shown_measured(format, ReadoutNumber { held, measured: None }, setlist)
+/// A number as the field shows it, from the number the object stores.
+pub fn shown_number(format: &Format, held: i64) -> String {
+    shown_measured(format, ReadoutNumber { held, measured: None })
 }
 
 /// A number the object holds, and the measure its row works out beside it, where it has one.
@@ -42,15 +41,14 @@ pub struct ReadoutNumber {
 
 /// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
 /// as its format says, with its measure beside it, or with its sign.
-pub fn shown_measured(format: &Format, number: ReadoutNumber, setlist: &Setlist) -> String {
-    let shown = numbered(format, number.held, setlist);
+pub fn shown_measured(format: &Format, number: ReadoutNumber) -> String {
+    let shown = numbered(format, number.held);
     if let Some(zero) = format.zero().filter(|_| shown == 0) {
         return zero.to_string();
     }
     if let Some(template) = format.template_for(shown) {
         let mut fields = vec![(template.field, divided(format, shown))];
-        let measure =
-            format.measure().and_then(|field| measure_value(field, shown, number, setlist));
+        let measure = format.measure().and_then(|field| measure_value(field, shown, number));
         fields.extend(measure);
         return named(template.text, &fields);
     }
@@ -67,13 +65,12 @@ fn measure_value(
     measure: ReadoutField,
     shown: i64,
     number: ReadoutNumber,
-    setlist: &Setlist,
 ) -> Option<(&'static str, TemplateValue)> {
     let value: TemplateValue = match measure.kind {
         ReadoutKind::Hertz => shown::measured_hertz(number.measured?).into(),
         ReadoutKind::Exact => exact_text(Rational::from_float(number.measured?)).into(),
         ReadoutKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
-        ReadoutKind::NoteName => note_name(setlist, shown).into(),
+        ReadoutKind::NoteName => note_name(shown).into(),
     };
     Some((measure.field, value))
 }
@@ -88,29 +85,19 @@ fn divided(format: &Format, number: i64) -> TemplateValue {
 
 /// A value as the field shows it, with the measure its row works out beside it: a whole number as its format shows it,
 /// an exact one filled into the format's text; None for a value that is not a number.
-pub fn shown_value(
-    format: &Format,
-    value: &PlainValue,
-    measured: Option<f64>,
-    setlist: &Setlist,
-) -> Option<String> {
+pub fn shown_value(format: &Format, value: &PlainValue, measured: Option<f64>) -> Option<String> {
     match value {
         PlainValue::Whole(whole) => {
-            Some(shown_measured(format, ReadoutNumber { held: *whole, measured }, setlist))
+            Some(shown_measured(format, ReadoutNumber { held: *whole, measured }))
         }
-        PlainValue::Exact(exact) => Some(shown_exact(format, *exact, measured, setlist)),
+        PlainValue::Exact(exact) => Some(shown_exact(format, *exact, measured)),
         _ => None,
     }
 }
 
 /// An exact number, whole as it is and to two places where it is not, filled into the format's text with its measure
 /// beside it where the format has one.
-fn shown_exact(
-    format: &Format,
-    exact: Rational,
-    measured: Option<f64>,
-    setlist: &Setlist,
-) -> String {
+fn shown_exact(format: &Format, exact: Rational, measured: Option<f64>) -> String {
     let text = if exact.is_whole() {
         exact.numerator().to_string()
     } else {
@@ -121,9 +108,7 @@ fn shown_exact(
     };
     let mut fields = vec![(template.field, text.as_str().into())];
     let number = ReadoutNumber { held: whole_number(exact), measured };
-    fields.extend(
-        format.measure().and_then(|field| measure_value(field, number.held, number, setlist)),
-    );
+    fields.extend(format.measure().and_then(|field| measure_value(field, number.held, number)));
     named(template.text, &fields)
 }
 
@@ -142,27 +127,27 @@ pub fn whole_part(value: &PlainValue) -> Option<i64> {
     }
 }
 
-/// A number the object holds in the numbering the field shows and takes typed.
-pub fn numbered(format: &Format, held: i64, setlist: &Setlist) -> i64 {
+/// A number the object stores in the numbering the field shows and takes typed.
+pub fn numbered(format: &Format, held: i64) -> i64 {
     match format.numbering() {
         Numbering::AsHeld => held,
-        Numbering::Octave => shown_octave(setlist, held),
+        Numbering::Octave => shown_octave(held),
     }
 }
 
-/// A typed text as the object holds it: a whole number typed in the field's numbering in the object's, any other text
+/// A typed text as the object stores it: a whole number typed in the field's numbering in the object's, any other text
 /// as typed.
-pub fn held_text(format: &Format, text: &str, setlist: &Setlist) -> String {
+pub fn held_text(format: &Format, text: &str) -> String {
     match (format.numbering(), text.parse::<i64>()) {
-        (Numbering::Octave, Ok(number)) => held_number(format, number, setlist).to_string(),
+        (Numbering::Octave, Ok(number)) => held_number(format, number).to_string(),
         _ => text.to_string(),
     }
 }
 
-/// The number the object holds for one typed or stepped in the field's numbering.
-pub fn held_number(format: &Format, number: i64, setlist: &Setlist) -> i64 {
+/// The number the object stores for one typed or stepped in the field's numbering.
+pub fn held_number(format: &Format, number: i64) -> i64 {
     match format.numbering() {
         Numbering::AsHeld => number,
-        Numbering::Octave => number - shown_octave(setlist, 0),
+        Numbering::Octave => number - shown_octave(0),
     }
 }

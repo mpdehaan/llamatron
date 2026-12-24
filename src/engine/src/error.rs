@@ -6,7 +6,7 @@
 use std::fmt::Display;
 
 use llamatron_model::objects::setlist::shown::note_error_text;
-use llamatron_model::objects::setlist::{Setlist, SongFileError};
+use llamatron_model::objects::setlist::SongFileError;
 use llamatron_model::values::note::NoteError;
 use llamatron_strings::{named, TemplateValue};
 
@@ -28,10 +28,10 @@ impl Display for RenderError {
     }
 }
 
-impl RenderError {
-    /// A note that cannot be made refuses the render, saying why, the note named as the set shows it.
-    pub(crate) fn from_note_error(setlist: &Setlist, error: NoteError) -> RenderError {
-        RenderError::Refused(note_error_text(setlist, error))
+impl From<NoteError> for RenderError {
+    /// A note that cannot be made refuses the render, saying why, the note named as the pages show it.
+    fn from(error: NoteError) -> RenderError {
+        RenderError::Refused(note_error_text(error))
     }
 }
 

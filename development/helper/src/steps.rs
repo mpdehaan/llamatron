@@ -6,7 +6,6 @@
 use std::fmt::Write;
 
 use llamatron_engine::realizer::COMPARISON_SEED;
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::generators::constants::generators;
@@ -129,7 +128,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         commands::TIMELINE => Ok(line(
             &timelines(&setlist_of(text)?).map_err(render_refusal)?,
         )),
-        file_format::OctaveLabelsWords::LIVE => Ok(line(
+        commands::LIVE => Ok(line(
             &exported_live(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         commands::MIDI => {

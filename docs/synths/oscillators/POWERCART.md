@@ -3,7 +3,7 @@
 PowerCart is one voice of an early home console's sound chip, for bright leads,
 round basses, and chip drums.
 
-PowerCart's suggested range, the notes it is made for, is C-1 to A#8. Notes
+PowerCart's suggested range, the notes it is made for, is C-2 to A#7. Notes
 outside it also play.
 
 ![PowerCart on the Oscillators tab, with the CHIP and SWEEP columns](../../screenshots/osc_powercart.png)

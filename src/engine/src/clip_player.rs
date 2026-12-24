@@ -575,10 +575,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         })?;
         let pattern = self.first_pattern()?;
         let octave = pattern.first_octave().unwrap_or(setlist.get(&setlist::DEFAULT_OCTAVE));
-        named
-            .scale_at(octave)
-            .map(Some)
-            .map_err(|problem| RenderError::from_note_error(setlist, problem))
+        Ok(Some(named.scale_at(octave)?))
     }
 
     fn seed_for(&self, template: &str) -> Option<String> {

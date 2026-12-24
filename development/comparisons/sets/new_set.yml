@@ -1,7 +1,6 @@
 step_size: 1/16
 default_octave: 5
 default_drum_octave: 3
-octave_labels: live
 
 scales:
   - { name: scale-1, root: C, type: major }

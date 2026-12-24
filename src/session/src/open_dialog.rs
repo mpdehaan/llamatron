@@ -379,7 +379,7 @@ mod tests {
     /// A box of several lines, as the set's Notes are typed in, asked with a text typed into it.
     fn area_typed_in(session: &mut SetSession, typed: &str) {
         let row = object_row(session.document.setlist(), &(), DESCRIPTION.id()).expect("its row");
-        let dialog = Dialog::of_field(&row, session.document.setlist());
+        let dialog = Dialog::of_field(&row);
         session.ask_in_box(FieldId::Name, dialog, Some(AREA));
         session.type_in_box(typed);
     }

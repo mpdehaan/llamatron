@@ -310,7 +310,7 @@ fn check_change(
         UiExpected::Refused | UiExpected::Changed | UiExpected::Anything => {}
     }
     if let Some(row) = &row {
-        let shown = shown_row(row, walk.window.session.document.setlist()).text;
+        let shown = shown_row(row).text;
         let on_page = walk.field(field).map(|shown| shown.value_text);
         if on_page.as_ref() != Some(&shown) {
             walk.problem(&format!("{at} shows {on_page:?}, not {shown:?}"));
@@ -382,8 +382,7 @@ fn enter_numbers(
     row: &ResolvedRow,
     (lowest, highest): (i64, i64),
 ) {
-    let setlist = walk.window.session.document.setlist();
-    let typed = |held: i64| numbered(&row.format, held, setlist);
+    let typed = |held: i64| numbered(&row.format, held);
     let ends = [(lowest, typed(lowest), UiOutward::Down), (highest, typed(highest), UiOutward::Up)];
     let past = [(typed(highest) + 1, highest), (typed(lowest) - 1, lowest)];
     for (held, shown, outward) in ends {
@@ -460,9 +459,8 @@ fn light_gauge(
         return;
     }
     let origin = if lowest < 0 && highest > 0 { 0 } else { lowest };
-    let setlist = walk.window.session.document.setlist();
     let samples = [(origin, false), (origin + 1, true)]
-        .map(|(held, is_lit)| (numbered(&row.format, held, setlist).to_string(), held, is_lit));
+        .map(|(held, is_lit)| (numbered(&row.format, held).to_string(), held, is_lit));
     for (typed, held, is_lit) in samples.into_iter().filter(|(_, held, _)| *held <= highest) {
         let change = walk.begin(format!("{typed} typed into a gauge"));
         if !walk.type_in_box(&field.name, &typed) {

@@ -198,7 +198,7 @@ impl Operation {
             Prompting::Field => match self.change {
                 Change::Field(setting) => {
                     let row = request.target.rows().and_then(|rows| rows.row(scope, setting));
-                    Ok(row.map(|row| Dialog::field(setting, &row, scope.setlist())))
+                    Ok(row.map(|row| Dialog::field(setting, &row)))
                 }
                 Change::Edit(_) | Change::Request(_) => Ok(None),
             },

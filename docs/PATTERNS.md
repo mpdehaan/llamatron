@@ -226,8 +226,8 @@ note names.
 ### Drum Voice Patterns
 
 On a drum voice pattern, the Roll's rows are every note in every octave, such
-as `C1`, `C#1` and `D1`, with no degrees. The kick's note is `C1` with
-[Octave labels](MODEL.md#octave-numbering) at Live. A note drawn there writes
+as `C1`, `C#1` and `D1`, with no degrees. The kick's note is `C1`
+([Octave Numbering](MODEL.md#octave-numbering)). A note drawn there writes
 its letter, sharp or flat and octave in the step's Note row. A drum voice has no chords,
 so `H` and the other notes of a chord are not offered. Where the track's drum
 rings out on its own whatever a note's length, as MechaDrum's does, each note

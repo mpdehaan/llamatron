@@ -8,7 +8,7 @@ flat, and each oscillator wanders a little on its own. Growl plays one note
 at a time, or two with Duo. It is designed to use the filter
 [Growl](../filters/GROWL.md).
 
-Growl's suggested range, the notes it is made for, is C-1 to B8. Notes
+Growl's suggested range, the notes it is made for, is C-2 to B7. Notes
 outside it also play.
 
 ![Growl on the Oscillators tab](../../screenshots/osc_growl.png)

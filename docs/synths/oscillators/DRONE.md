@@ -9,7 +9,7 @@ cycle of each oscillator comes out a little different, the dirt tears at the
 band, no two pulses are quite alike, and every setting strays slightly over
 time.
 
-Drone's suggested range, the notes it is made for, is F1 to B7. Notes
+Drone's suggested range, the notes it is made for, is F0 to B6. Notes
 outside it also play.
 
 Drone plays one note at a time. Its settings stand in six columns under
