@@ -32,9 +32,9 @@ changing a mashup.
   new, in its genre's manner.
 - **Sounds and range.** Each mashup has its genre's instruments, never the same five. Every pitch stays between 21 and 108, a lead in
   the range the real instrument has. It lasts about three minutes.
-- **The notes of the demo** say, in this order: what is borrowed, from whom and when, and that it is public domain; how it was read
-  (from a score of the corpus, or from Claude's knowledge of the score); what is new; then the Subgenre paragraph (drums first, the
-  kick first, tempo, bass, sounds, and the form), and the checklist with the hook, the lift and the contrast.
+- **The notes of the demo** say, in this order: what is borrowed, from whom and when, and that it is public domain; what is new;
+  then the Subgenre paragraph (drums first, the kick first, tempo, bass, sounds, and the form), and the hook, the lift and the
+  contrast, as plain sentences.
 
 ## Bringing a Classical Work's Notes In
 
