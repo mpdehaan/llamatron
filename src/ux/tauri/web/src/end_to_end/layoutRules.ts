@@ -29,6 +29,7 @@ import {
 } from '../classNames';
 import { LineKindValues, RoleValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
+import { LEGEND_ROOM } from '../shell/Legend';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { HOME } from '../shell/pageColor';
 import { characters } from '../widgets/characters';
@@ -1764,7 +1765,7 @@ export function legendInPlace(glass: HTMLElement): string[] {
   const line = lineOf(legend);
   const lowest = Math.max(
     top + line,
-    ...all(legend, '.page-legend-key').map((key) => key.getBoundingClientRect().bottom),
+    ...all(legend, `.page-legend-key, .${LEGEND_ROOM}`).map((part) => part.getBoundingClientRect().bottom),
   );
   const isRoomUsed = bottom - lowest < line * HALF;
   return [

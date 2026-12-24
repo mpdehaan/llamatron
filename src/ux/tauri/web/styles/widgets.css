@@ -1925,8 +1925,9 @@
 
 /* The legend at the foot of every page's glass (LOOP-1.2), under a rule in the glass's ink: its page's own keys one
    after another along its lines, each key's keys inverted beside its whole title, a key that does not fit the line's
-   room going onto the next line (3622 A). Each legend that a place of the page can have lies in the same room, not
-   seen, so that the legend is as tall as the longest of them, and a line at least. */
+   room going onto the next line (3622 A). The room of each legend that a place of the page can have is under it, not
+   seen, so that the legend is as tall as the longest of them, and a line at least: a text with a word as wide as each
+   key, the words as far apart as the keys. */
 .page-legend {
   display: grid;
   padding-top: calc(var(--gap) / 2);
@@ -1943,8 +1944,11 @@
   column-gap: var(--page-legend-gap);
 }
 
-.page-legend-line.room {
+.page-legend-room {
+  grid-area: 1 / 1;
+  align-self: start;
   visibility: hidden;
+  word-spacing: calc(var(--page-legend-gap) - var(--glass-cell));
 }
 
 .page-legend-key {
