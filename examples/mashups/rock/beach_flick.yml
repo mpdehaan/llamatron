@@ -1,14 +1,13 @@
 version: 1.0.591
 title: Beach flick
 description: |-
-  the Hungarian Dance No
+  the Hungarian Dance No. 5 as sixties surf rock
 
   Beach flick: the Hungarian Dance No. 5 as sixties surf rock. The opening tune and its second
-  strain from the Hungarian Dance No. 5 (Johannes Brahms, 1869) are public domain and are played
-  from Claude's knowledge of the score, an octave down on the guitar's low strings; the tremolo
-  picking is how the guitar plays them, and the riff with its flat second, the saxophone's answers,
-  the solos and the tom-tom breaks are new, with nothing of the reference's own tune quoted. Version
-  1.
+  strain from the Hungarian Dance No. 5 (Johannes Brahms, 1869) are public domain and are played an
+  octave down on the guitar's low strings; the tremolo picking is how the guitar plays them, and the
+  riff with its flat second, the saxophone's answers, the solos and the tom-tom breaks are new, with
+  nothing of the reference's own tune quoted.
 
   Subgenre: instrumental surf rock of the early sixties. Drums: the surf beat, a kick on one and
   three, a snare twice on two and once on four, a ride in eighths; it opens on floor tom-toms alone,
@@ -40,12 +39,6 @@ description: |-
   Scene 15, last theme, 8 bars.
   Scene 16, last strain, 8 bars.
   Scene 17, ending, 4 bars.
-
-  When changing this demo:
-  - Keep the borrowed work's notes as written: their pitches and their places in the bar.
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook, the lift and the contrast.
-  - Write nothing of the reference work's own tunes or riffs: the band's parts here are new.
 real_time: true
 protected: true
 

@@ -15,11 +15,6 @@ description: |-
   triads. The first scenes paint the tune with one generator each, "doubled" playing the
   ratcheted tune instead; the triad scenes arpeggiate its chords; the last scene plays the tune
   once more as it is written, so that every change can be heard against it.
-
-  When changing this demo:
-  Keep it to one track, with generators doing the work, a plain workout of them rather
-  than a song that leaves the tune. Morphing and directions have their own demos, so they
-  don't belong here.
 real_time: true
 protected: true
 

@@ -25,11 +25,8 @@ description: |-
 
   The pad sends its filter on CC 74, so put a synth with a low-pass filter on that track.
 
-  When changing this demo:
-  - Keep the pad's chords and the ending's bass note drawn with the Tie row, not gates, since
-    that's what this demo shows.
-  - It has no seed, so the drums' ghost notes come out differently each render. Set a seed on
-    the Song page to keep a take.
+  It has no seed, so the drums' ghost notes come out differently each render. Set a seed on the Song
+  page to keep a take.
 real_time: true
 protected: true
 

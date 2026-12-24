@@ -23,10 +23,6 @@ description: |-
 
   Try it: open scene 7's lead clip, go to its Phrasing tab and change one setting at a time while
   scene 7 plays.
-
-  When changing this demo:
-  - Keep the tune the same pattern in scenes 1 to 4 and 7, and verse tune short the same notes with gaps.
-  - Keep scenes 2, 3, 4 and 6 changing one setting each.
 real_time: true
 protected: true
 

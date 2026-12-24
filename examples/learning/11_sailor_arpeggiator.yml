@@ -18,11 +18,6 @@ description: |-
   Each scene's chords clip sets its arpeggiator on its Arp tab, and the scene's name says what
   it demonstrates. The first scenes change one setting at a time, from the step length and
   the order to the octave range, the octave jump and the offsets. The last ones combine them.
-
-  When changing this demo:
-  Keep one arpeggiator per scene, on the chords clip's Arp tab, and scene names that say
-  what changed. Up to about 30 scenes is fine. The single D at the end of the chords is
-  there on purpose, to show what offsets and octave ranges do to a single note.
 real_time: true
 protected: true
 

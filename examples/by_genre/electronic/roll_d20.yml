@@ -3,8 +3,6 @@ title: Roll d20
 description: |-
   dungeon synth, an original: one theme carried through a tavern, a road, a crypt and a dragon, on the sounds of an old keyboard pretending to be a medieval band
 
-  Version 2.
-
   An original piece, not a homage to any one work. A prologue for organ and bells; the theme on a
   recorder over a harp; the tavern, a dance for harpsichord and recorder; the road, the theme as a
   march for horn; the crypt, organ and choir; the dragon, a battle; the return, the theme with
@@ -41,11 +39,6 @@ description: |-
   Scene 6, the dragon, 16 bars.
   Scene 7, the return, 16 bars.
   Scene 8, epilogue, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original: it follows a genre and no one work.
 real_time: true
 protected: true
 

@@ -16,11 +16,6 @@ description: |-
   Scene 3: E major, the same kind of scale on another root, so the tune moves up a third.
   Scene 4: whole tone on F#, a scale of six even steps with no home note, so the tune sounds
   like a dream sequence.
-
-  When changing this demo:
-  - Keep one pattern each for the tune and the bass, shared by every scene, since the point is
-    that only the scenes' scales change.
-  - Keep the first scene in the song's own scale, so that it plays the tune as everyone knows it.
 real_time: true
 protected: true
 

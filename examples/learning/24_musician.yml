@@ -22,10 +22,6 @@ description: |-
 
   Try it: open the generator called rhythm guitar, open the heading In a verse, and change Played
   while scene 2 plays. Then change Gives way on the generator called lead guitar to none.
-
-  When changing this demo:
-  - Keep every pattern the same in all seven scenes, and scene 1 without a Musician.
-  - Keep the SILENT Chords track muted and every scene's kind of section set.
 real_time: true
 protected: true
 

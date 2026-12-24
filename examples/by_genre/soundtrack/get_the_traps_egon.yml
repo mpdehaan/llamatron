@@ -3,8 +3,6 @@ title: Get the traps Egon
 description: |-
   a mid-eighties spooky funk-pop film theme
 
-  Rebuild version 4.
-
   Every bar goes I for two beats, then bVII and IV for one each: synth brass hits and a muted funk
   guitar on the chords, a synth bass riff, a line that a shout answers, a middle on IV and V, and
   ghostly whistles over the drums.
@@ -40,11 +38,6 @@ description: |-
   Scene 9, middle 2, 8 bars.
   Scene 10, last hook, 16 bars.
   Scene 11, riff out, 8 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

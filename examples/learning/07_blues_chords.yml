@@ -21,10 +21,6 @@ description: |-
   Scene 4: the riff an octave up, on a track transposed up seven scale steps.
   Scene 5: the twelve-bar blues again, everything playing.
   Scene 6: the last chorus, its progression ending on I instead of the turnaround's V.
-
-  When changing this demo:
-  - Keep the bass, the comp and the riff one bar long, written over chord I.
-  - Keep the comp's chord a dom7, so that every chord of the blues is a dominant seventh.
 real_time: true
 protected: true
 

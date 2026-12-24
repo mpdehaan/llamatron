@@ -3,8 +3,6 @@ title: Spot over there
 description: |-
   an early 2000s power-pop song: muted power chords in the verse, open chords in the chorus, and a key change for the solo
 
-  Rebuild version 5.
-
   A muted verse on I IV V IV, two chords a bar; a pre-chorus on iii IV; a chorus on IV I V vi; the
   solo and last chorus a minor third higher.
 
@@ -37,11 +35,6 @@ description: |-
   Scene 8, solo, 8 bars.
   Scene 9, last chorus, 16 bars.
   Scene 10, outro, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

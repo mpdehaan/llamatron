@@ -34,11 +34,6 @@ description: |-
   All of this changes velocity, and how loud a velocity sounds is up to the instrument. Use
   velocity-sensitive instruments, such as most pianos, strings, brass and drum kits, or the
   swell won't be heard: some synth presets ignore velocity.
-
-  When changing this demo:
-  - Keep every pattern's velocity as written, so that every change of loudness is a scene's velocity or the Swell.
-  - Keep the table: each scene's Velocity Ramp In starts near where the scene before ended.
-  - Keep the first three scenes' instruments the same.
 real_time: true
 protected: true
 

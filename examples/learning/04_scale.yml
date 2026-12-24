@@ -14,11 +14,6 @@ description: |-
   There's one pattern for each size of scale, because a run of 1 to 8 only covers an octave
   in a seven-note scale. A degree past the top of the scale wraps up an octave, so each run
   goes from degree 1 up to the next octave's 1 and back. All of it is one track.
-
-  When changing this demo:
-  Keep it to scale runs only, one scene per distinct scale, in the order of the scale
-  picker (SCALE_PAGES in src/llamatron/interface/tracker/screens/set/scale_page.py). A scale added to llamatron needs a
-  scene here, and a new size of scale needs its own run pattern.
 real_time: true
 protected: true
 

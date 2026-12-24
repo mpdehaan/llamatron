@@ -3,8 +3,6 @@ title: UK butler
 description: |-
   a saloon-piano ragtime sitcom theme
 
-  Rebuild version 3.
-
   A honky-tonk piano opens alone with a rag figure over a low note and a chord by turns; a lazy tune
   over ragtime chords, the piano filling each gap; the piano takes a chorus in octaves; a scatted tag
   on a muted trumpet.
@@ -42,11 +40,6 @@ description: |-
   Scene 7, A 3, 16 bars.
   Scene 8, scat, 8 bars.
   Scene 9, piano ending, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

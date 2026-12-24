@@ -3,8 +3,6 @@ title: Come on down
 description: |-
   a bright seventies game-show theme
 
-  Rebuild version 4.
-
   A brass section and a synthesizer in unison on a leaping tune, a clavinet chopping sixteenths, funky
   bass octaves and a busy drum kit with a tambourine; a bridge, a flute chorus and a drum break.
 
@@ -37,11 +35,6 @@ description: |-
   Scene 8, drum break, 4 bars.
   Scene 9, A 4, 8 bars.
   Scene 10, tag, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

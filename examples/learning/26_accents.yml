@@ -18,16 +18,13 @@ description: |-
   Scene 5, the bass and the keys: the bass accents its syncopations and the keys two of their stabs.
   Scene 6, hats in threes: the hats accent every third sixteenth, across the beat.
   Scene 7, no accents again: the first scene once more, to hear what the switches did.
+  The first scene and the last are four bars each; the scenes between are ten bars.
 
   The bass has no Default velocity of its own: the track editor shows the value of its
   instrument, finger bass. The bass track's Accent is added to that instrument's Accent.
 
   Try it: open the track editor of the hats and raise Accent, or open the pattern hats on the beat
   and move the switches on the Accent row.
-
-  When changing this demo:
-  - Type no velocity on any step: loudness comes from Default velocity and Accent alone.
-  - Keep the first scene and the last with no accents, four bars each; the scenes between are ten bars.
 real_time: true
 protected: true
 

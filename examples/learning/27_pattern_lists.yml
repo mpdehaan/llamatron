@@ -25,10 +25,7 @@ description: |-
   Try it: open the riff's clip in the verse, press A to add riff-tail, and M to carry a pattern
   to another place in the list. Change a note of riff-a and every scene follows.
 
-  When changing this demo:
-  - Every pattern is one bar, so that a list of four is a phrase of four bars.
-  - The riff's clip times each scene; the other clips loop.
-  - The notes of the riff are the demo's own.
+  The riff's clip times each scene; the other clips loop. The notes of the riff are the demo's own.
 real_time: true
 protected: true
 

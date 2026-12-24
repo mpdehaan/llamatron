@@ -23,12 +23,6 @@ description: |-
   voices it, such as the left hand's three-finger sevenths and the right hand's octaves. A
   note held while the hand plays on rings with its gate under the next notes. "up b" holds
   the few notes the right hand keeps down after the others struck with them are let go.
-
-  When changing this demo:
-  This is the long piece, for getting a feel of a full composition, so keep every bar and
-  the eight-bar phrases that line up with the sheet music. The patterns were cut from
-  examples/midi/entertainer.mid by the MIDI import, which tests/data/demo_sources/make_demos.py
-  runs; running it overwrites changes made by hand, so improve the import instead.
 real_time: true
 protected: true
 

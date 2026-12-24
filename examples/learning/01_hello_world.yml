@@ -11,9 +11,6 @@ description: |-
   It is the set to record first (docs/RECORDING.md), and the set to open when something seems
   wrong with playback, since there is nothing in it to wonder about: two tracks, three patterns,
   three scenes.
-
-  When changing this demo:
-  - Keep it this small. Anything that needs explaining belongs in another demo.
 real_time: true
 protected: true
 

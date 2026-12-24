@@ -3,8 +3,6 @@ title: Not werewolves
 description: |-
   an upbeat honky-tonk piano rock song of outlaws, opening like saloon music
 
-  Rebuild version 3.
-
   The piano is the star: a stride left hand, a bass note and a chord for each chord of the song, moved
   by a progression and voiced by Voice leading, under a ragtime right hand; the verse two chords a bar
   on vi I, V I, vi V, IV I; a ballad in the middle; ends on vi.
@@ -44,11 +42,6 @@ description: |-
   Scene 11, chorus 2, 8 bars.
   Scene 12, last chorus, 8 bars.
   Scene 13, ending, 2 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

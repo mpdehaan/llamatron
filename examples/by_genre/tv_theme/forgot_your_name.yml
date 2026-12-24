@@ -3,8 +3,6 @@ title: Forgot your name
 description: |-
   a warm piano sitcom theme
 
-  Rebuild version 5.
-
   A piano alone under a quiet verse on I, V and vi, then the band, strings and a choir for a chorus
   that opens out on I bVII IV V, and the piano alone to end.
 
@@ -33,11 +31,6 @@ description: |-
   Scene 2, verse, 8 bars.
   Scene 3, chorus, 8 bars.
   Scene 4, piano ending, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

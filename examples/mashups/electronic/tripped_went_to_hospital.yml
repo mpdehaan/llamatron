@@ -1,12 +1,11 @@
 version: 1.0.591
 title: "Tripped, went to hospital"
 description: |-
-  St
+  St. James Infirmary as nineties trip hop
 
-  Tripped, went to hospital: St. James Infirmary as nineties trip hop. The tune of St. James Infirmary
-  (traditional) is public domain and is played as written, with its chords, read from the corpus's
-  lead sheet; the slow breakbeat, the bass, the electric piano, the vibraphone's answers and the solos
-  are new. Version 2.
+  Tripped, went to hospital: St. James Infirmary as nineties trip hop. The tune of St. James
+  Infirmary (traditional) is public domain and is played as written, with its chords; the slow
+  breakbeat, the bass, the electric piano, the vibraphone's answers and the solos are new.
 
   Subgenre: trip hop of the middle nineties. Drums: a slow, dusty breakbeat, the kick late, a snare on
   two and four with a ghost note before the bar turns. Tempo 80, lightly swung. Bass: an upright, one
@@ -33,12 +32,6 @@ description: |-
   Scene 9, the break again, 2 bars.
   Scene 10, last tune, 8 bars.
   Scene 11, the break, out, 4 bars.
-
-  When changing this demo:
-  - Keep the borrowed work's notes as written: their pitches and their places in the bar.
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook, the lift and the contrast.
-  - Write nothing of the reference work's own tunes or riffs: the band's parts here are new.
 real_time: true
 protected: true
 

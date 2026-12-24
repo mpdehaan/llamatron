@@ -26,10 +26,6 @@ description: |-
   So to change the tune, edit melody_verse or melody_chorus, and the lead, harmony and
   counter all change. To change the harmony, edit a chord pattern, and the pad, pluck and
   bass all follow. Each scene is a verse or a chorus and adds or swaps a part.
-
-  When changing this demo:
-  The point is how few patterns it needs, so add parts by reusing the four note patterns
-  with a track setting, a clip's Arp tab or a grab, rather than with new note patterns.
 real_time: true
 protected: true
 

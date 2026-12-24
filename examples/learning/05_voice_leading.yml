@@ -20,10 +20,6 @@ description: |-
   Scenes 4 to 6: Pachelbel's eight chords, the same three ways.
   Scenes 7 to 9: the circle, vi-ii-V-I, the same three ways, the last voice-led with the root
   kept in the bass, so that the right hand moves above the bass's roots.
-
-  When changing this demo:
-  - Keep one chord pattern for every scene, so that only the voicing changes.
-  - Keep each progression's three scenes together, in root position, by hand and voice-led.
 real_time: true
 protected: true
 

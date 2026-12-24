@@ -16,10 +16,6 @@ description: |-
   the bass between a one-note pulse and a walking line. CC 1 on both is sent to CC 74,
   usually the filter cutoff, and a morph uses the target's CC values where the target plays,
   so the filter opens as the morph arrives. The last scene morphs both parts over 16 bars.
-
-  When changing this demo:
-  Every pattern is 16 sixteenth notes, so that any two can morph. It should sound like
-  slowly evolving minimal techno.
 real_time: true
 protected: true
 

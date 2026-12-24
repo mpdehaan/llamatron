@@ -32,10 +32,6 @@ description: |-
   Scene 4: verse, the lead from the arpeggiator.
   Scene 5: turnaround, IV-iv-I-V, the lead from ratchets.
   Scene 6: last chorus, up a half step.
-
-  When changing this demo:
-  - Keep the organ's chords the only notes entered, and every other melodic part Grab steps.
-  - Keep the three ways of making the lead, a scene each.
 real_time: true
 protected: true
 

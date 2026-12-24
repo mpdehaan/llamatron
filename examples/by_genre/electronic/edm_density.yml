@@ -26,11 +26,6 @@ description: |-
   Scene 7, second drop, 16 bars: the arp running rise (0% to 100%) and the lead running fall
   (100% to 0%), so they trade places across the drop.
   Scene 8, outro, 16 bars: from 100% down to 25%.
-
-  When changing this demo:
-  - Keep every pattern written at full density, so that what thins it is always Density.
-  - Keep the same seven patterns in every scene: only the densities change.
-  - Keep the scenes' lengths: 96 bars at 128 beats a minute is three minutes.
 real_time: true
 protected: true
 

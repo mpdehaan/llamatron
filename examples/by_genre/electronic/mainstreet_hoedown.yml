@@ -3,8 +3,6 @@ title: Mainstreet hoedown
 description: |-
   an original Baroque hoedown for a synthesizer
 
-  Rebuild version 2.
-
   A hoedown first, cheerful and bouncing, played on old synthesizers: a boom-chick bass and
   harpsichord, a fiddle tune in sixteenths on a square lead, a baroque sequence round the circle of
   fifths, a lyrical middle in the dominant key and a last time a step higher. No club effects.
@@ -40,11 +38,6 @@ description: |-
   Scene 10, a step higher, 16 bars.
   Scene 11, last sequence, 8 bars.
   Scene 12, ending, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

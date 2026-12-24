@@ -27,12 +27,6 @@ description: |-
   Scenes 16 to 18: metal, galloping, thrashing, then slow in drop D.
   Scene 19: alternative, two bars picked quietly and two strummed hard, one bar of 32 strokes.
   Scene 20: a twelve bar blues shuffle, the bar in triplets. Scene 21: the last chord, rolled.
-
-  When changing this demo:
-  - Keep it guitars only, one guitar a scene, and every scene its own Accompaniment in guitar mode, the
-    first in strum mode.
-  - Keep the patterns plain chords, so that everything heard between them is the generator's.
-  - Each scene is an original progression: none is taken from an existing song.
 real_time: true
 protected: true
 

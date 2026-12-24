@@ -3,8 +3,6 @@ title: Dangerous to go alone
 description: |-
   an adventure game's two themes run end to end, a heroic overworld march and an eerie dungeon
 
-  Rebuild version 2.
-
   A fanfare on I, VII, VI and V; the march, its second strain and the march again; a fall down the
   stairs; the dungeon's figure on i VII VI V, then with its slow tune; a climb back; the march once
   more with everything.
@@ -46,11 +44,6 @@ description: |-
   Scene 12, second strain again, 8 bars.
   Scene 13, last march, 8 bars.
   Scene 14, ending, 2 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

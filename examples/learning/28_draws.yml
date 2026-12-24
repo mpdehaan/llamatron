@@ -43,10 +43,6 @@ description: |-
   Try it: on the Draws page, change AD's Direction to any, and the rows repeat pitches. Give DD a
   fifth slot, and the count-in still counts four, then the melodies take the new value. Turn BD's
   Conditions redraw off, and the last scene's gate only looks at BD, which nothing else draws there.
-
-  When changing this demo:
-  - Keep every note written as C: what moves is the draws' doing.
-  - Keep the count-in first, and DD forward with four slots, so that it counts 1, 2, 3, 4.
 real_time: true
 protected: true
 

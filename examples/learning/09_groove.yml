@@ -35,14 +35,6 @@ description: |-
   than the factory 8th swing 66.
   Scene 5, Bubbling pads: back to the song's shuffle, the pads bubbling up through their
   arpeggiator.
-
-  When changing this demo:
-  Keep one scene that is straight (groove off on the scene), one where a scene's groove
-  reaches only the tracks that chose none, and tracks with their own grooves, so that the
-  priority can be heard. Keep the drums off and the kick and snare on the beat, so that the
-  dragged scene has something to drag behind. The grooves section should keep at least one
-  groove of the set's own in use. The tune is original, so it can change freely as long as it
-  stays a shuffle with off-beat eighths for the swing to move.
 real_time: true
 protected: true
 

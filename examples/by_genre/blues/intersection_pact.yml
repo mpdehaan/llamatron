@@ -3,8 +3,6 @@ title: Intersection pact
 description: |-
   a hard-driving blues for one guitar and a voice
 
-  Rebuild version 3.
-
   A twelve-bar blues on dominant chords for one guitar: a driving riff on the low strings, slide
   answers on the high strings, a foot on every beat; the sung line twice and an answer; stop time
   under the pleading verses; two guitar choruses.
@@ -46,11 +44,6 @@ description: |-
   Scene 7, pleading again, 12 bars.
   Scene 8, last verse, 12 bars.
   Scene 9, ending, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

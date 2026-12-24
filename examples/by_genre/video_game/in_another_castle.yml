@@ -3,25 +3,23 @@ title: In another castle
 description: |-
   a platform game's four worlds and a victory, each with sounds of its own
 
-  Rebuild version 2.
-
   World one, the bouncing tune and its middle; a pipe down; world two, the underground riff, then with
   a creeping answer; a pipe; world three, the waltz twice, the second time with harp and strings; a
   pipe; the castle; the victory fanfare and a last chord.
 
-  Subgenre: the music of a mid-eighties platform game, written for two square voices, a triangle bass
-  and noise, here given different sounds for each world as the request for this demo asked. Drums:
-  above ground a light kit, a kick, a snare on the backbeat and a ticking hat; underground only a
-  click; under water none; in the castle timpani; a crash for the victory. Tempo: 100 above and below
-  ground, 120 for the waltz, 132 for the castle, 120 for the fanfare. Bass: bouncing root and fifth
-  above ground; the underground riff is its own bass; oom-pah-pah under water; a held organ pedal in
-  the castle. Sounds: square leads above ground; a slap bass and a marimba underground; a music box, a
-  harp and strings under water; an organ, a harpsichord and low brass in the castle; brass and bells
-  for the victory. Melody manner: above ground a syncopated, bouncing tune that never lands on the
-  beat twice running; underground a riff of octave jumps and silences that slides down by half steps;
-  under water a sweet waltz of long notes; in the castle a fast figure coiling round the key note and
-  its flat second, climbing by minor thirds; then rising arpeggios on I, the flat VI, the flat VII and
-  I.
+  Subgenre: the music of a mid-eighties platform game, written for two square voices, a triangle
+  bass and noise, here given different sounds for each world. Drums: above ground a light kit, a
+  kick, a snare on the backbeat and a ticking hat; underground only a click; under water none; in
+  the castle timpani; a crash for the victory. Tempo: 100 above and below ground, 120 for the waltz,
+  132 for the castle, 120 for the fanfare. Bass: bouncing root and fifth above ground; the
+  underground riff is its own bass; oom-pah-pah under water; a held organ pedal in the castle.
+  Sounds: square leads above ground; a slap bass and a marimba underground; a music box, a harp and
+  strings under water; an organ, a harpsichord and low brass in the castle; brass and bells for the
+  victory. Melody manner: above ground a syncopated, bouncing tune that never lands on the beat
+  twice running; underground a riff of octave jumps and silences that slides down by half steps;
+  under water a sweet waltz of long notes; in the castle a fast figure coiling round the key note
+  and its flat second, climbing by minor thirds; then rising arpeggios on I, the flat VI, the flat
+  VII and I.
 
   Checklist: it is good and memorable because each world is a different band and a different feeling,
   joined by one falling figure, the pipe. The hook is the first world's bouncing tune; the emotion
@@ -50,11 +48,6 @@ description: |-
   Scene 13, the castle, the bridge, 8 bars.
   Scene 14, victory, 4 bars.
   Scene 15, the last chord, 2 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

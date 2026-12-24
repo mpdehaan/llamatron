@@ -32,12 +32,6 @@ description: |-
   Scene 7, drop: everything, the line through squelch again.
   Scene 8, peak: the line from 100% to 200%.
   Scene 9, outro: the scene's Articulate from 200% back down to 10%.
-
-  When changing this demo:
-  - Keep one acid line throughout, its gates as written, so that every change of length is
-    an Articulate: acid filtered is acid's notes and gates with the moving filter added.
-  - Keep the three places an Articulate is set: the scenes', the line's own, and the generator.
-  - Keep the filter's CC 1 row mostly wide open, never below about two-thirds, for synths that cut deep.
 real_time: true
 protected: true
 

@@ -3,8 +3,6 @@ title: Incoming message
 description: |-
   nine minutes of an action game's intro and boss themes: ten stages, each a theme of its own, ending on the first
 
-  Rebuild version 3.
-
   Ten stages, each in a key of its own, changing theme exactly nine times, with a one-bar fill and a
   rising chip arpeggio between each, and the last a reprise of the first with everything playing.
   Every theme is its own. Each stage's patterns are named after it, stage_0 to stage_9, and a
@@ -62,11 +60,6 @@ description: |-
   Scene 27, to stage_9, 1 bars.
   Scene 28, stage_9, dawn again, 16 bars.
   Scene 29, stage_9, doubled, 16 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

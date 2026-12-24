@@ -3,8 +3,6 @@ title: Three hour tour
 description: |-
   a sea-shanty sitcom theme of the sixties
 
-  Rebuild version 4.
-
   A shanty in minor on i and VII, strummed by a Guitarify on an acoustic guitar; a refrain in which a
   line from the singer is answered by the men; a turn of four bars on VI, III, iv and V; each verse a
   half step higher, from D minor to E minor, in about a minute.
@@ -38,11 +36,6 @@ description: |-
   Scene 4, the turn, 4 bars.
   Scene 5, verse 3, 8 bars.
   Scene 6, last refrain, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

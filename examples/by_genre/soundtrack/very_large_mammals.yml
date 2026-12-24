@@ -3,8 +3,6 @@ title: Very large mammals
 description: |-
   a lumbering boogie-woogie film tune
 
-  Rebuild version 3.
-
   A twelve-bar blues: a boogie bass doubled by a tuba, so that it lumbers, an organ on the offbeats, a
   comic tune high on a calliope that leaves gaps, and brass answering in the gaps.
 
@@ -31,11 +29,6 @@ description: |-
   Scene 5, tune 2, 12 bars.
   Scene 6, stomp, 12 bars.
   Scene 7, last tune, 12 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

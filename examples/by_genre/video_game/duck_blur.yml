@@ -3,16 +3,13 @@ title: Duck blur
 description: |-
   an 8-bit game theme, on the built-in synths
 
-  Rebuild version 2: each part's phrasing follows the theme's shape as the user gave it, its words
-  never used: a verse of long lines answered by short punchy tags, a lift of two parallel lines
+  Phrasing: a verse of long lines answered by short punchy tags, a lift of two parallel lines
   rising, a chorus of a two-note hook and its answer then a long running line, twice, and a tag, a
   bridge that stutters four quick hits into a held note and trades calls and answers, and a last
-  line before the final hook; the chorus driven, the form grown to about two minutes.
+  line before the final hook; the chorus driven, the form about two minutes long.
 
-  The chords were taken from what chord charts' search results report (the key of E, the chorus's C and D up to the E of
-  its hook, a full chart in F of F, Eb, G, Gm, C and Bb), since the charts' sites forbid automated reading, and set here in
-  G: the verse I, bVII and IV, the lift ii and V, the chorus I, bVI, bVII and I, the Mixolydian brass of a cartoon
-  adventure.
+  The chords are in G: the verse I, bVII and IV, the lift ii and V, the chorus I, bVI, bVII and I,
+  the Mixolydian brass of a cartoon adventure.
 
   Subgenre: an 8-bit console game's title theme. Drums: a noise-channel beat, the verse's kick on one and the and of two
   and three, the chorus's pushed, a snare on two and four that builds through the lift, hats in eighths, in sixteenths when
@@ -33,12 +30,9 @@ description: |-
   the contrast is the patter of the verse against the shout of the chorus; the sounds are a square lead, pulse and saw
   chords and a triangle bass.
 
-  Run it with: llamatron examples/by_genre/video_game/duck_blur.yml
+  Every part is on the built-in synths, the drums on one track of MechaDrum as a kit.
 
-  When changing this demo:
-  - Keep every part on the built-in synths, the drums on one track of MechaDrum as a kit.
-  - Keep the verse's long lines and short tags, and the chorus's hook short and shouted, its answer high.
-  - Keep every tune original, and the demo out of the key of the work it follows.
+  Run it with: llamatron examples/by_genre/video_game/duck_blur.yml
 real_time: true
 protected: true
 

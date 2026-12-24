@@ -27,12 +27,6 @@ description: |-
 
   Try it: open the pattern chords written, change a step's degree, and hear the bass, the pad and
   the arpeggio all move.
-
-  When changing this demo:
-  - Keep the SILENT Chords track muted, and keep every chord of a scene on that track alone, but
-    for scene 1, where the pad plays the same pattern to be heard.
-  - Keep the three figures one bar long, written over chord I.
-  - Keep scene 2 without Follow Progression and scene 3 with it on the bass's clip alone.
 real_time: true
 protected: true
 

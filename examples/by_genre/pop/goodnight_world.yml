@@ -3,8 +3,6 @@ title: Goodnight world
 description: |-
   an early eighties synth-pop song
 
-  Rebuild version 5.
-
   A two-bar synth riff in eighths, two synths an octave apart, over i for a bar and VI and v for half
   a bar each; a pre-chorus on VI V i iv and a bridge on a suspended i and a major IV.
 
@@ -41,11 +39,6 @@ description: |-
   Scene 9, verse 3, 8 bars.
   Scene 10, instrumental 2, 8 bars.
   Scene 11, outro, 8 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

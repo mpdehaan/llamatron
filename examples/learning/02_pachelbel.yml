@@ -10,17 +10,13 @@ description: |-
   might copy a score in. The notes and the tempo of 44 come from the flutetunes.com
   transcription, and the last scene slows to 36, as that transcription does at the end.
   Put string sounds on the tracks.
+  Pattern names say what each part does.
 
   A canon is one line played by several voices, each starting later. So the three violin
   tracks share the same three patterns, and each scene moves every pattern down one violin:
   violin 2 plays in each scene what violin 1 played in the scene before. Every scene is two
   bars, one pass of the ground bass that the cello repeats under everything. Because every
   line fits over the ground bass, the lines can keep rotating, which is how the Canon goes on.
-
-  When changing this demo:
-  Keep it to patterns, tracks and scenes, with no generators, grabs or ratchets. Pattern names
-  say what each part does. It was meant to be Ravel's Bolero, but no transcription of its
-  melody could be checked, so it's the Canon instead until one can.
 real_time: true
 protected: true
 

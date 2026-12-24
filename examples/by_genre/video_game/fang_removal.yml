@@ -3,8 +3,6 @@ title: Fang removal
 description: |-
   a gothic eight-bit stage theme
 
-  Rebuild version 3.
-
   Three voices and noise, as the old console had: a square lead with a jumping, syncopated tune, a
   bass in octaves in sixteenths, and a second square that plays each chord as a fast arpeggio; the
   chords fall i VII VI to a major V.
@@ -35,11 +33,6 @@ description: |-
   Scene 9, B 3, 8 bars.
   Scene 10, last A, 16 bars.
   Scene 11, ending, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

@@ -3,11 +3,10 @@ title: The bucket
 description: |-
   the Funeral March as a New Orleans brass band's funeral
 
-  The march theme of the third
-  movement of the Piano Sonata No. 2 (Frédéric Chopin, 1837) is public domain and is played as written
-  at a walk, from Claude's knowledge of the score; then the band turns it into the major, which is
-  this demo's own doing, and dances home. The sousaphone's lines, the saxophones' riffs, the shouts,
-  the solos and the parade drums are new. Version 1.
+  The march theme of the third movement of the Piano Sonata No. 2 (Frédéric Chopin, 1837) is public
+  domain and is played as written at a walk; then the band turns it into the major, which is this
+  demo's own doing, and dances home. The sousaphone's lines, the saxophones' riffs, the shouts, the
+  solos and the parade drums are new.
 
   Subgenre: a New Orleans brass band at a funeral: a dirge to the graveyard, then the second line
   home. Drums: for the dirge a bass drum on one and a muffled snare on three with a short roll before;
@@ -35,12 +34,6 @@ description: |-
   Scene 11, street beat, 4 bars.
   Scene 12, out chorus, 8 bars.
   Scene 13, ending, 2 bars.
-
-  When changing this demo:
-  - Keep the borrowed work's notes as written: their pitches and their places in the bar.
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook, the lift and the contrast.
-  - Write nothing of the reference work's own tunes or riffs: the band's parts here are new.
 real_time: true
 protected: true
 

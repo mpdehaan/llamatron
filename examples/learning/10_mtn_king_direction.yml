@@ -20,10 +20,6 @@ description: |-
   direction overrides its pattern's, which the last scenes show. So "Pattern direction:
   pendulum" sounds like "Clip direction: pendulum", and "Clip forward overrides pattern"
   sounds like "Clip direction: forward", on purpose. The last scene reverses the pedal too.
-
-  When changing this demo:
-  Two pairs of scenes sound alike on purpose: a direction set on the pattern and the same
-  one on the clip, and a clip's forward overriding a pendulum pattern.
 real_time: true
 protected: true
 

@@ -3,8 +3,6 @@ title: Sax reindeer
 description: |-
   a breakneck novelty saxophone romp
 
-  Rebuild version 5.
-
   A tenor sax running in sixteenths over a country two-beat, bass on one and three and the piano and
   guitar on the offbeats, a train beat on the snare; a second part that wails on long notes over IV, I
   and a dominant II; the last time a step higher.
@@ -35,11 +33,6 @@ description: |-
   Scene 8, A 4, 16 bars.
   Scene 9, a step higher, 16 bars.
   Scene 10, tag, 4 bars.
-
-  When changing this demo:
-  - Keep the drums as the Subgenre paragraph describes them, the kick first.
-  - Keep what the Checklist paragraph calls the hook and the lift.
-  - Keep every tune original, and the demo out of the key of the work it follows.
 real_time: true
 protected: true
 

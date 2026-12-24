@@ -23,11 +23,6 @@ description: |-
   F with C at the bottom), so the chords move less, eight bars.
   Scene 6: Pop once more, the pad through the Chords generator called smooth, whose Voice leading, which picks
   each chord's inversion nearest the chord before by itself, eight bars.
-
-  When changing this demo:
-  - Keep the three patterns one bar long, written over chord I, so that every section comes from
-    a progression.
-  - Keep one progression a scene, set on each clip's Chords tab.
 real_time: true
 protected: true
 

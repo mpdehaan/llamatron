@@ -19,11 +19,6 @@ description: |-
   note, starting again with the first voice at each scene. Put a different sound on each
   voice, or four patches of one synth, to hear the tune pass between them. Changing a note in
   melody_verse or melody_chorus changes it for whichever voice plays it.
-
-  When changing this demo:
-  Keep the voices on patterns of rests, so that every note they play is the Hocket's, and
-  add or take away voices scene by scene to show the turns. The muted track has SILENT in
-  its name, which a test checks.
 real_time: true
 protected: true
 
