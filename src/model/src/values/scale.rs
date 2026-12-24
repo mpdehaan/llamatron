@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, MINOR_THIRD};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, marks, messages, TemplateValue};
@@ -61,6 +62,16 @@ impl ScaleType {
             .filter(|entry| entry.is_member() && entry.shape().len() == SEVEN_NOTES)
             .map(|entry| ScaleType { name: entry.member(), shape: entry.shape() })
             .collect()
+    }
+
+    /// The scale type of seven notes that gives another's notes their letters: the first that has each of its notes,
+    /// natural minor and major before the rest, which are in the table's order; none where no such type has them all.
+    pub(crate) fn lettering(shape: &[i64]) -> Option<ScaleType> {
+        [ScaleTypeWords::MINOR, ScaleTypeWords::MAJOR]
+            .into_iter()
+            .filter_map(ScaleType::named)
+            .chain(ScaleType::seven_note_types())
+            .find(|kind| shape.iter().all(|note| kind.shape.contains(note)))
     }
 
     /// Whether the scale's third degree is a minor third above its root, as the minor modes' is.

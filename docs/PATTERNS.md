@@ -270,7 +270,7 @@ you let the button go. A chord's note that has no row shows only then.
 | A hollow bar | The written note of a chord that has an inversion. Its root plays an octave higher. |
 | Lines down | The start of each step: heavy where a bar starts, thin where a beat starts, faint between |
 | A heavy line across | The boundary between two octaves, under each octave's lowest note, over shaded rows too |
-| A row such as `D#3` | A note outside the scale. The row shows only while a note uses it. |
+| A row such as `D#3` | A note outside the scale, a flat such as `Eb3` in a scale that has flats. The row shows only while a note uses it. |
 | A bar marked `G` | A note that grabs its pitch |
 | `◆` at the top | A step with keyswitches |
 | Dim rows | Notes outside the track's octaves |

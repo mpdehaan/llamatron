@@ -72,15 +72,19 @@ impl ChordScale {
     fn degree_name(&self, degree: i64) -> String {
         root_name(Some(self), degree, None)
     }
+
+    /// Whether the name of one of its notes has a flat.
+    fn has_flats(&self) -> bool {
+        self.note_names().iter().any(|name| name.contains(marks::MSG_FLAT_SPELLED))
+    }
 }
 
 /// The name of the note a MIDI number sounds beside a scale: the scale's own for a note of it, else a black key's with
-/// a flat where the scale's root has one and with a sharp elsewhere; with no scale, as C major's degrees write it.
+/// a flat where the scale's notes have flats and with a sharp elsewhere, so that their names do not mix the two; with
+/// no scale, as C major's degrees write it.
 pub(crate) fn key_name(scale: Option<&ChordScale>, key: i64) -> String {
     match scale {
-        Some(scale) => scale
-            .note_name(key)
-            .unwrap_or_else(|| pitch_name(key, scale.root.contains(marks::MSG_FLAT_SPELLED))),
+        Some(scale) => scale.note_name(key).unwrap_or_else(|| pitch_name(key, scale.has_flats())),
         None => pitch_class_name(None, key.rem_euclid(HALF_STEPS_PER_OCTAVE)),
     }
 }
@@ -210,18 +214,25 @@ fn degree_pitch(scale: Option<&ChordScale>, degree: i64, accidental: Option<&str
         .rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
+/// How many letters over its root's a scale's note on a degree is written: a note a letter in a scale of seven notes, and
+/// in another as in the scale of seven notes that has all of its notes; none where no scale has them.
+fn letters_over_root(shape: &[i64], degree: i64) -> Option<usize> {
+    let place = degree_place(shape, degree);
+    if shape.len() == LETTER_PER_NOTE_SIZE {
+        return Some(place);
+    }
+    ScaleType::lettering(shape)?.shape().iter().position(|note| *note == shape[place])
+}
+
 /// The letter a degree's note, raised or lowered by an accidental, is written on, with its sharps (above zero) or flats
-/// (below): where the scale has one letter a note and at most one sign reaches the note.
+/// (below): where the scale has a letter for the note and at most one sign reaches it.
 fn degree_letter(
     scale: Option<&ChordScale>,
     degree: i64,
     accidental: Option<&str>,
 ) -> Option<(char, i64)> {
-    let shape = scale_shape(scale);
-    if shape.len() != LETTER_PER_NOTE_SIZE {
-        return None;
-    }
-    let letter = nth_letter(letter_index(scale_root(scale)) + degree_place(&shape, degree));
+    let over_root = letters_over_root(&scale_shape(scale), degree)?;
+    let letter = nth_letter(letter_index(scale_root(scale)) + over_root);
     let signs = accidentals_needed(degree_pitch(scale, degree, accidental), letter);
     (signs.abs() <= MAX_SIGNS).then_some((letter, signs))
 }

@@ -51,10 +51,25 @@ const LISTEN_KEY: Key = Key::Character('l');
 const KICK_NAME: &str = "C1";
 const KICK_DESCRIBED: &str = "Step 1: C1";
 const KICK_OCTAVE: &str = "1";
-/// Major scales by their roots, each with the notes its key signature gives it: one of flats, one whose Cb is in the
-/// octave over that of the B it sounds as, one of sharps.
-const MAJOR_SCALES: [(&str, &str); 3] =
-    [("F", "F G A Bb C D E"), ("Gb", "Gb Ab Bb Cb Db Eb F"), ("D", "D E F# G A B C#")];
+/// Scales by their roots and kinds, each with its notes as its key signature writes them: a major scale of flats, one
+/// whose Cb is in the octave over that of the B it sounds as, one of sharps; and scales of five and of six notes, which
+/// have the names of the scale of seven notes they are part of.
+const SPELLED_SCALES: [(&str, &str, &str); 6] = [
+    ("F", ScaleTypeWords::MAJOR, "F G A Bb C D E"),
+    ("Gb", ScaleTypeWords::MAJOR, "Gb Ab Bb Cb Db Eb F"),
+    ("D", ScaleTypeWords::MAJOR, "D E F# G A B C#"),
+    ("C", ScaleTypeWords::MINOR_PENTATONIC, "C Eb F G Bb"),
+    ("E", ScaleTypeWords::MAJOR_PENTATONIC, "E F# G# B C#"),
+    ("C", ScaleTypeWords::PROMETHEUS, "C D E F# A Bb"),
+];
+/// Scales with the note a half step over the root, which is in none of them: a flat beside flats, a sharp beside sharps.
+const NOTES_OUTSIDE: [(&str, &str, &str); 3] = [
+    ("F", ScaleTypeWords::MAJOR, "Gb"),
+    ("D", ScaleTypeWords::MAJOR, "D#"),
+    ("C", ScaleTypeWords::MINOR_PENTATONIC, "Db"),
+];
+/// The key that sharpens a note of the Roll.
+const SHARP_KEY: Key = Key::Character('.');
 /// The letter an octave starts on.
 const FIRST_LETTER: &str = "C";
 /// The highest octave a step is put in, and what the dialog says of the B there.
@@ -173,31 +188,38 @@ fn is_described(reader: &UiDescriptionReader, note: &str) -> bool {
     reader.details_text().contains(&[SPACE, note, &in_scale].concat())
 }
 
-/// A major scale's notes have the names its key signature gives them, such as Bb in F and Cb in Gb, wherever a person
-/// reads them: on the Roll's rows, whose octaves' numbers change at the letter C; on the line under the Roll, for a note
+/// The reader on the tests' tune, the set's scales all of one root and kind.
+fn on_tune_in(root: &str, kind: &str) -> UiDescriptionReader {
+    let mut set = read_set(DRUM_VOICES);
+    for scale in set.names_of(SetSectionWords::SCALES) {
+        let scale = set.named_scale_mut(&scale).expect("a scale of the set");
+        scale.set(&ROOT, Some(root.to_string())).expect("a root");
+        scale.set(&KIND, Some(kind.to_string())).expect("a kind");
+    }
+    let mut reader = on_set_tab(set);
+    reader.send(UiUserInput::Room(TALL_ROOM));
+    go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
+    reader
+}
+
+/// A scale's notes have the names its key signature gives them, such as Bb in F and Cb in Gb, wherever a person reads
+/// them: on the Roll's rows, whose octaves' numbers change at the letter C; on the line under the Roll, for a note
 /// drawn on each of its rows; at the Grid's Degree row; and on the scale's page.
 #[test]
 fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_on_the_grid_and_on_its_page() {
-    for (root, notes) in MAJOR_SCALES {
-        let mut set = read_set(DRUM_VOICES);
-        for scale in set.names_of(SetSectionWords::SCALES) {
-            let scale = set.named_scale_mut(&scale).expect("a scale of the set");
-            scale.set(&ROOT, Some(root.to_string())).expect("a root");
-            scale.set(&KIND, Some(ScaleTypeWords::MAJOR.to_string())).expect("a kind");
-        }
-        let scales = set.names_of(SetSectionWords::SCALES);
-        let mut reader = on_set_tab(set);
-        reader.send(UiUserInput::Room(TALL_ROOM));
-        go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
+    for (root, kind, notes) in SPELLED_SCALES {
+        let mut reader = on_tune_in(root, kind);
+        let document = &reader.window().session.document;
+        let scales = document.setlist().names_of(SetSectionWords::SCALES);
         let expected: BTreeSet<&str> = words(notes).into_iter().collect();
         let rows = roll_rows(&reader);
         let named: BTreeSet<&str> = rows.iter().map(|note| name_and_octave(note).0).collect();
-        assert_eq!(named, expected, "the Roll's rows in {root} major: {rows:?}");
+        assert_eq!(named, expected, "the Roll's rows in {root} {kind}: {rows:?}");
         for (upper, lower) in rows.iter().zip(rows.iter().skip(1)) {
             let (name, above) = name_and_octave(upper);
             let (_, below) = name_and_octave(lower);
             let is_c = name.starts_with(FIRST_LETTER);
-            assert_eq!(above - below, i64::from(is_c), "{upper} over {lower} in {root} major");
+            assert_eq!(above - below, i64::from(is_c), "{upper} over {lower} in {root} {kind}");
         }
         for _ in &expected {
             reader.press(Key::Down);
@@ -205,18 +227,40 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_on_the_grid_and_on
             if !is_described(&reader, &row) {
                 reader.press(Key::Space);
             }
-            assert!(is_described(&reader, &row), "{row} drawn in {root} major");
+            assert!(is_described(&reader, &row), "{row} drawn in {root} {kind}");
         }
         go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
         let text = reader.details_text();
         for note in &expected {
             let has_note = text.lines().any(|line| words(line).contains(note));
-            assert!(has_note, "{note} beside the Degree row in {root} major: {text}");
+            assert!(has_note, "{note} beside the Degree row in {root} {kind}: {text}");
         }
         assert!(reader.click_mode(PageName::SCALES), "the sidebar has its Scales");
         assert!(reader.click(&scales[0], UiClickCount::Double), "the sidebar lists the scale");
         let text = reader.details_text();
         assert!(text.contains(notes), "{notes} in {text}");
+    }
+}
+
+/// A note outside its scale, a half step over the root, is named with a flat where the scale's own notes have flats and
+/// with a sharp elsewhere, on its row of the Roll and in the line under it.
+#[test]
+fn a_note_outside_its_scale_is_a_flat_beside_flats_and_a_sharp_beside_sharps() {
+    for (root, kind, outside) in NOTES_OUTSIDE {
+        let mut reader = on_tune_in(root, kind);
+        let is_on_root = |reader: &UiDescriptionReader| {
+            let line = cursor_line(reader);
+            line.first().is_some_and(|note| name_and_octave(note).0 == root)
+        };
+        press_down_until(&mut reader, is_on_root);
+        let root_row = cursor_line(&reader).first().expect("the cursor's row").to_string();
+        if !is_described(&reader, &root_row) {
+            reader.press(Key::Space);
+        }
+        reader.press(SHARP_KEY);
+        let row = cursor_line(&reader).first().expect("the cursor's row").to_string();
+        assert_eq!(name_and_octave(&row).0, outside, "the row in {root} {kind}");
+        assert!(is_described(&reader, &row), "{row} under the Roll in {root} {kind}");
     }
 }
 
