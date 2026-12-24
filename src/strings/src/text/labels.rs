@@ -466,7 +466,27 @@ pub const MSG_DETAILS_TAB: &str = "Details";
 pub const MSG_TRACK_SETTINGS_TAB: &str = "Track Settings";
 pub const MSG_USER_TAB: &str = "More Generators";
 pub const MSG_SHAPES_TAB: &str = "Shapes";
-pub const MSG_VELOCITY_TAB: &str = "Velocity";
+pub const MSG_VELOCITY_RAMPS_TAB: &str = "Velocity Ramps";
+/// What each tab of a scene, a clip and a track but its Settings does, as its first box tells a person.
+pub const MSG_SCENE_VELOCITY_RAMPS_INFO: &str =
+    "Changes how hard notes play at the start and end of the scene.";
+pub const MSG_CLIP_VELOCITY_RAMPS_INFO: &str =
+    "Changes how hard notes play at the start and end of the clip.";
+pub const MSG_SCENE_FADES_INFO: &str =
+    "Turns the volume up or down at the start and end of the scene.";
+pub const MSG_SCENE_TEMPO_RAMPS_INFO: &str =
+    "Speeds up or slows down the start and end of the scene.";
+pub const MSG_SCENE_SHAPES_INFO: &str = "Changes note density and length over the scene.";
+pub const MSG_CLIP_SHAPES_INFO: &str = "Changes note density and length over the clip.";
+pub const MSG_SCENE_RESET_DRAWS_INFO: &str = "Restarts the chosen draws when the scene starts.";
+pub const MSG_CLIP_RESET_DRAWS_INFO: &str = "Restarts the chosen draws when the clip starts.";
+pub const MSG_SCENE_GENERATORS_INFO: &str =
+    "Runs generators on all clips in the scene, after those of the clip.";
+pub const MSG_CLIP_GENERATORS_INFO: &str =
+    "Runs generators on the clip, after those on the other tabs.";
+pub const MSG_TRACK_GENERATORS_INFO: &str =
+    "Runs generators on all clips in the track, after those of the scene.";
+pub const MSG_TRACK_CC_LANES_INFO: &str = "Sets the CC numbers that patterns send.";
 pub const MSG_ORDER_HEADING: &str = "Order";
 pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_PLAYING_HEADING: &str = "Playing";

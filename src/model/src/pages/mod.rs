@@ -215,6 +215,7 @@ const LISTED_GENERATORS: TabList = TabList {
     name: tabs::MORE_GENERATORS,
     kind: PageListKind::Generators,
     heading: labels::MSG_GENERATORS_FIELD_LABEL,
+    info: listed_generators_info,
     rows: listed_generators,
     is_scrolled: false,
 };
@@ -224,9 +225,20 @@ const CLIP_PATTERNS: TabList = TabList {
     name: tabs::SETTINGS,
     kind: PageListKind::ClipPatterns,
     heading: labels::MSG_PATTERNS_LABEL,
+    info: |_| None,
     rows: clip_patterns,
     is_scrolled: true,
 };
+
+/// What the generators that a track, a scene or a clip lists run on, and after which others; none for another object.
+fn listed_generators_info(object: &PageObject) -> Option<&'static str> {
+    let PageObject::Holder(holder) = object else { return None };
+    Some(match holder {
+        GeneratorOwner::Track(_) => labels::MSG_TRACK_GENERATORS_INFO,
+        GeneratorOwner::Scene(_) => labels::MSG_SCENE_GENERATORS_INFO,
+        GeneratorOwner::Clip(_) => labels::MSG_CLIP_GENERATORS_INFO,
+    })
+}
 
 /// The generators a track, a scene or a clip lists, each by its kind and name; none for another object.
 fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {

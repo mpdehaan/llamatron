@@ -34,12 +34,15 @@ the page plays the song from this scene.
 | Scale | A scale for this scene, in place of the song's. `Bksp` goes back to the song's. |
 | Groove | A groove for this scene, in place of the song's. `off` plays it straight. `Bksp` goes back to the song's. See [Choosing a Groove](GROOVES.md#choosing-a-groove). |
 | Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. A scene that sets none shows `100% (120 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
+| Velocity | How loud the scene is, from 0% to 200%. The default is 100%. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
 
 **Other tabs**
 
+The first box of each of these tabs says what the tab does.
+
 | Tab | What it is for |
 | --- | --- |
-| Velocity | How loud the scene is, and fading in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
+| Velocity Ramps | Fading the scene in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
 | Fades | Turning the scene's sound up and down. See [Fades](#fades). |
 | Tempo Ramps | Speeding up and slowing down. See [Tempo Ramps](#tempo-ramps). |
 | Shapes | Density and Articulate over the scene. See [Section Shapes](#section-shapes). |
@@ -78,16 +81,16 @@ A Live set follows tempo ramps only in Arrangement View. See
 
 ## Velocity and Velocity Ramps
 
-Velocity sets how loud the scene is, as a percentage of each note's written
-velocity. At 100% notes play as written, at 50% they play half as hard, and
-above 100% they play harder, up to MIDI's limit.
+Velocity, on the Settings tab, sets how loud the scene is, as a percentage of
+each note's written velocity. At 100% notes play as written, at 50% they play
+half as hard, and above 100% they play harder, up to MIDI's limit.
 
 The velocities of the instrument, the track, the scene and the clip multiply.
 In an example scenario, a scene at 80% has a clip at 50%, so the clip plays at
 40%.
 
-Ramp In fades the scene in from its first bar. Ramp Out fades it up to its
-last bar.
+The ramps are on the Velocity Ramps tab. Ramp In fades the scene in from its
+first bar. Ramp Out fades it up to its last bar.
 
 | Setting | What it does |
 | --- | --- |
@@ -106,7 +109,7 @@ shown as `50% (from scene)`.
 Open `examples/learning/14_bolero_swell.yml` to hear one long crescendo made
 this way.
 
-![A scene's Velocity tab](screenshots/scene_velocity.png)
+![A scene's Velocity Ramps tab](screenshots/scene_velocity_ramps.png)
 
 Some synth presets ignore velocity.
 

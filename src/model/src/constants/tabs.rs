@@ -24,8 +24,8 @@ pub const TRACK_SETTINGS: TabName =
     TabName::new("track_settings", labels::MSG_TRACK_SETTINGS_TAB).with_icon(Icon::Wrench);
 pub const CC_LANES: TabName =
     TabName::new("cc_lanes", labels::MSG_CC_LANES_TAB).with_icon(Icon::ChartLine);
-pub const VELOCITY: TabName =
-    TabName::new("velocity", labels::MSG_VELOCITY_TAB).with_icon(Icon::Gauge);
+pub const VELOCITY_RAMPS: TabName =
+    TabName::new("velocity_ramps", labels::MSG_VELOCITY_RAMPS_TAB).with_icon(Icon::Gauge);
 pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);
 pub const TEMPO_RAMPS: TabName =
     TabName::new("tempo_ramps", labels::MSG_TEMPO_RAMPS_TAB).with_icon(Icon::SimpleGauge);

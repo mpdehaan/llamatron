@@ -12,6 +12,11 @@ pub const LABEL_GAP_CELLS: u32 = 2;
 pub const COLUMN_GAP_CELLS: u32 = 2;
 /// The least room the labels and values of a box of settings take together, so that a tab's short boxes are one width.
 pub const LEAST_BOX_CELLS: u32 = 29;
+/// The least room the labels and values of a box with a tab's info text take together, so that every such text is on one
+/// line where the glass has the room.
+pub const LEAST_INFO_CELLS: u32 = 58;
+/// Before the names of a list: the cursor's mark, and the gap after it.
+pub const LIST_MARK_CELLS: u32 = 3;
 /// After a value, inside its room: the gap before its marks, and the marks of a value from above, a lock and a picker,
 /// each kind in one place down a box.
 pub const MARKS_CELLS: u32 = 5;

@@ -224,10 +224,9 @@ const fn tempo(name: &'static str, label: &'static str) -> Setting<ExactKind> {
         .formatted_as(TEMPO_SHOWN)
 }
 
-/// The loudness tab a scene and a clip share: the loudness above the ramps in and out.
-pub fn velocity_tab() -> SettingsTab {
-    let ramps = [VELOCITY_IN.ids(), VELOCITY_OUT.ids()];
-    ramps_tab(tabs::VELOCITY, vec![VELOCITY.id()], RAMP_HEADINGS, ramps)
+/// The tab that a scene and a clip share of the loudness ramps in and out.
+pub fn velocity_ramps_tab() -> SettingsTab {
+    ramps_tab(tabs::VELOCITY_RAMPS, RAMP_HEADINGS, [VELOCITY_IN.ids(), VELOCITY_OUT.ids()])
 }
 
 /// The tab of the draws a scene and a clip start again.
@@ -360,20 +359,25 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.extend(FADE_OUT.entries());
         entries.extend(shape_entries::<_, _, { Shape::Density as usize }>());
         entries.extend(shape_entries::<_, _, { Shape::Articulate as usize }>());
-        let playing =
-            [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
+        let playing = vec![
+            SECTION.id(),
+            REPEAT.id(),
+            LAUNCH_TOGETHER.id(),
+            SCALE.id(),
+            GROOVE.id(),
+            TEMPO.id(),
+            VELOCITY.id(),
+        ];
+        let fades = fades_tab([FADE_IN.ids(), FADE_OUT.ids()]);
+        let tempo_ramps =
+            ramps_tab(tabs::TEMPO_RAMPS, RAMP_HEADINGS, TEMPO_RAMPS.map(RampSettings::ids));
         ObjectLayout::filed(entries)
-            .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing.to_vec())])
-            .with_tab(velocity_tab())
-            .with_tab(fades_tab([FADE_IN.ids(), FADE_OUT.ids()]))
-            .with_tab(ramps_tab(
-                tabs::TEMPO_RAMPS,
-                Vec::new(),
-                RAMP_HEADINGS,
-                TEMPO_RAMPS.map(RampSettings::ids),
-            ))
-            .with_tab(shapes_tab())
-            .with_tab(reset_draws_tab())
+            .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing)])
+            .with_tab(velocity_ramps_tab().with_info(labels::MSG_SCENE_VELOCITY_RAMPS_INFO))
+            .with_tab(fades.with_info(labels::MSG_SCENE_FADES_INFO))
+            .with_tab(tempo_ramps.with_info(labels::MSG_SCENE_TEMPO_RAMPS_INFO))
+            .with_tab(shapes_tab().with_info(labels::MSG_SCENE_SHAPES_INFO))
+            .with_tab(reset_draws_tab().with_info(labels::MSG_SCENE_RESET_DRAWS_INFO))
     }
 }
 

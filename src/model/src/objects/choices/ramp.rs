@@ -74,20 +74,18 @@ pub(crate) const fn loudness(name: &'static str, label: &'static str) -> Setting
         .formatted_as(PERCENT_SHOWN)
 }
 
-/// A tab of a ramp in and a ramp out, each a column of its keys under its heading, below the keys above them.
+/// A tab of a ramp in and a ramp out, each a column of its keys under its heading.
 pub(crate) fn ramps_tab(
     name: TabName,
-    top: Vec<SettingId>,
     headings: [&'static str; RAMPS_IN_A_TAB],
     ramps: [Vec<SettingId>; RAMPS_IN_A_TAB],
 ) -> SettingsTab {
-    let columns = headings.into_iter().zip(ramps).collect();
-    SettingsTab { top, ..SettingsTab::new(name, columns) }
+    SettingsTab::new(name, headings.into_iter().zip(ramps).collect())
 }
 
 /// The Fades tab a scene and a pattern show: a column of the fade in's keys and one of the fade out's, and what fades
 /// leave alone under them.
 pub(crate) fn fades_tab(fades: [Vec<SettingId>; RAMPS_IN_A_TAB]) -> SettingsTab {
-    let tab = ramps_tab(tabs::FADES, Vec::new(), FADE_HEADINGS, fades);
+    let tab = ramps_tab(tabs::FADES, FADE_HEADINGS, fades);
     SettingsTab { remarks: &FADES_REMARKS, ..tab }
 }

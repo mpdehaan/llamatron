@@ -41,6 +41,7 @@ import { ColumnHeading, FieldRow } from '../widgets/FieldRow';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
+import { InfoRow } from '../widgets/InfoRow';
 import { hasTiles, type PicturesByPart, PartTiles } from '../widgets/PartTiles';
 import { PartPanel } from '../widgets/PartPanel';
 import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
@@ -85,6 +86,7 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
     '--blank-lines': column.blank_lines_above,
   };
   const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
+  const spanned = column.info && { '--spanned-boxes': column.info.spanned_boxes };
   const isItems = column.frame === UiColumnFrameValues.Items;
   const rowDrag = isOfBoxes(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
@@ -92,9 +94,10 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
   const marks = isBoxed ? boxMarks([column], drag) : [];
   const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items', ...marks].filter(Boolean);
   return (
-    <div class={classes.join(' ')} style={{ ...cells, ...pairCells }}>
+    <div class={classes.join(' ')} style={{ ...cells, ...pairCells, ...spanned }}>
       {heading !== null && <ColumnHeading heading={heading} details={details} target={target} />}
       {column.fields.map(field)}
+      {column.info && <InfoRow text={column.info.text} />}
     </div>
   );
 }

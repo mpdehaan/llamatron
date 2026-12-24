@@ -389,12 +389,14 @@ impl TabSource {
 
 /// A list of an object's on a tab: the tab's name, a tab of its own unless an earlier source of the page gives a tab of
 /// that name, which the list then joins as its first column (a clip's patterns on its Settings); what it lists; its
-/// heading; the words naming each item the object lists; and whether the list scrolls in a box of its own.
+/// heading; the sentence that tells a person what the object's list is for on a tab of its own, where it has one; the
+/// words naming each item the object lists; and whether the list scrolls in a box of its own.
 #[derive(Clone, Copy)]
 pub struct TabList {
     pub name: TabName,
     pub kind: PageListKind,
     pub heading: &'static str,
+    pub info: fn(&PageObject) -> Option<&'static str>,
     pub rows: fn(&PageObject, ReadScope<'_>) -> Vec<String>,
     pub is_scrolled: bool,
 }
@@ -402,7 +404,8 @@ pub struct TabList {
 impl TabList {
     /// The tab of the list as the object holds it.
     fn tab(&self, object: &PageObject, scope: ReadScope<'_>) -> PageTab {
-        PageTab { list: Some(self.list(object, scope)), ..PageTab::new(self.name) }
+        let (info, list) = ((self.info)(object), Some(self.list(object, scope)));
+        PageTab { info, list, ..PageTab::new(self.name) }
     }
 
     /// The list as the object holds it.

@@ -227,10 +227,12 @@ impl UiColumnDescription {
         self.fields.get(row)
     }
 
-    /// The lines the column takes: its blank lines above, its heading and its fields, each with the line under it.
+    /// The lines the column takes: its blank lines above, its heading, its fields, each with the line under it, and its
+    /// info text.
     pub fn lines(&self) -> u32 {
         let fields: u32 = self.fields.iter().map(UiFieldDescription::lines).sum();
-        self.blank_lines_above + u32::from(self.heading.is_some()) + fields
+        let around = u32::from(self.heading.is_some()) + u32::from(self.info.is_some());
+        self.blank_lines_above + around + fields
     }
 }
 
@@ -359,9 +361,10 @@ pub struct UiDetailHeadings {
 }
 
 /// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
-/// measure; the field a press on its heading takes, where a drag of that field moves the whole box; blank lines at its
-/// top, so that its heading is beside a heading lower in the column before it, or a field over a pattern's drawing is on
-/// its own line; and the box it is in, where it is in one.
+/// measure; the tab's info text under its fields, where the tab has one, which may be all there is in the box at its top;
+/// the field a press on its heading takes, where a drag of that field moves the whole box; blank lines at its top, so
+/// that its heading is beside a heading lower in the column before it, or a field over a pattern's drawing is on its own
+/// line; and the box it is in, where it is in one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -374,9 +377,21 @@ pub struct UiColumnDescription {
     pub fields: Vec<UiFieldDescription>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
+    pub info: Option<UiInfoText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub heading_target: Option<UiTargetId>,
     pub blank_lines_above: u32,
     pub frame: UiColumnFrame,
+}
+
+/// The sentence that tells a person what a tab is for, and how many boxes side by side the box it is in is as wide as,
+/// whose outlines are in that width too.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiInfoText {
+    pub text: String,
+    pub spanned_boxes: u32,
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source and the marks

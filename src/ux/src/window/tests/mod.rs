@@ -31,6 +31,7 @@ mod guitar_presets;
 mod head_fields;
 mod home;
 mod import_midi;
+mod info_texts;
 mod instrument_page;
 mod keyswitch_map;
 mod kit_scrolling;

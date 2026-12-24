@@ -58,6 +58,10 @@ pub const MAX_PROGRESSION_INVERSION: i64 = 2;
 pub const MSG_LABEL: &str = "Chords";
 pub const MSG_CAPTION_WORD: &str = "chords";
 pub const MSG_CHANGED_WORD: &str = "Chords";
+pub const MSG_VOICING_INFO: &str = "Inverts chords for smaller jumps between them.";
+pub const MSG_PROGRESSION_INFO: &str = "Moves the clip through a list of chords.";
+pub const MSG_FOLLOW_PROGRESSION_INFO: &str = "Moves the clip to the chords of another track.";
+pub const MSG_AUTOCHORD_INFO: &str = "Turns single notes into chords.";
 pub const MSG_TAB_LABEL: &str = "Chords";
 pub const MSG_PROGRESSION_HEADING: &str = "Progression";
 pub const MSG_FOLLOW_HEADING: &str = "Follow";
@@ -107,6 +111,23 @@ impl ClosedSet for ChordsMode {
         generators::AUTO_CHORD,
     ];
     const ORDER: PickerOrder = PickerOrder::ByName;
+}
+
+impl ChordsMode {
+    /// What the mode does, as its page says and a picker beside its name.
+    pub fn description(self) -> &'static str {
+        match self {
+            ChordsMode::Voicing => MSG_VOICING_INFO,
+            ChordsMode::Progression => MSG_PROGRESSION_INFO,
+            ChordsMode::FollowProgression => MSG_FOLLOW_PROGRESSION_INFO,
+            ChordsMode::AutoChord => MSG_AUTOCHORD_INFO,
+        }
+    }
+
+    /// What a mode's word in the file does; None for a word no mode has.
+    pub fn description_of(word: &str) -> Option<&'static str> {
+        ChordsMode::from_word(word).map(ChordsMode::description)
+    }
 }
 
 /// Each mode's word and the name a page shows it by, in the order a page lists them, by name.
@@ -387,6 +408,11 @@ fn every_lengths(held: Option<&str>) -> Vec<LabeledChoice> {
     choices
 }
 
+/// What a Chords does in its mode, as its page tells a person.
+pub(crate) fn info(chords: &GeneratorSettings) -> &'static str {
+    chords.get(&MODE).description()
+}
+
 /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
 pub fn voices(chords: &GeneratorSettings) -> bool {
     chords.own(&VOICE_LEADING).unwrap_or_else(|| voices_in_its_mode(chords))
@@ -445,7 +471,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     ];
     ObjectLayout::filed(vec![
         enabled_entry(),
-        ObjectSetting::of(&MODE),
+        ObjectSetting::of(&MODE).described_by(ChordsMode::description_of),
         ObjectSetting::of(&PROGRESSION).when(plays_a_progression),
         ObjectSetting::of(&ACCIDENTALS),
         ObjectSetting::of(&INVERSIONS),

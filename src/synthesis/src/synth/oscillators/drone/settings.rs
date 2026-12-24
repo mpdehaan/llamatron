@@ -234,7 +234,8 @@ impl HasLayout for DroneOscillators {
             }
             column_groups.push(placed);
         }
-        let tab = SettingsTab { name: tabs::OSCILLATORS, top, column_groups, remarks: &[] };
+        let empty = SettingsTab::new(tabs::OSCILLATORS, Vec::new());
+        let tab = SettingsTab { top, column_groups, ..empty };
         ObjectLayout::filed(filed).with_tab(tab)
     }
 

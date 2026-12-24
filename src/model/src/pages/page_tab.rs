@@ -269,11 +269,12 @@ impl TabTile {
 
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the settings above the tabs, what is above its rows, its
-/// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, its list of items, whose chosen item's columns stand first
-/// among its columns, its columns in rows, its blocks side by side under them, its
-/// table under them, its list in their place, its remarks under everything, the bars of buttons under it, its mark where
-/// it has one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the
-/// glass while it is shown, where there is one.
+/// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
+/// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
+/// columns are first among its columns, its columns in rows, its blocks side by side under them, its table under them,
+/// its list in their place, its remarks under everything, the bars of buttons under it, its mark where it has one,
+/// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
+/// it is shown, where there is one.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -283,6 +284,7 @@ pub struct PageTab {
     pub head: Option<TabHead>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
+    pub info: Option<&'static str>,
     pub items: Option<TabItems>,
     pub columns: Vec<PageColumn>,
     pub blocks: Vec<PageBlock>,
@@ -317,6 +319,7 @@ impl PageTab {
             head: None,
             lines: Vec::new(),
             top: Vec::new(),
+            info: None,
             items: None,
             columns: Vec::new(),
             blocks: Vec::new(),
@@ -372,6 +375,7 @@ impl PageTab {
         }
         PageTab {
             top: PageRow::settings(rows, &placed.top),
+            info: placed.info,
             columns,
             remarks: placed.remarks,
             ..PageTab::new(placed.name)

@@ -11,7 +11,7 @@ use llamatron_strings::labels::{
     MSG_APPLY_RAMP_PART, MSG_DETAILS_TAB, MSG_EACH_TIME_FADE_APPLY, MSG_END_RAMP_PART,
     MSG_FADES_REMARK, MSG_FADES_TAB, MSG_FADE_IN_HEADING, MSG_FADE_OUT_HEADING,
     MSG_ONCE_FADE_APPLY, MSG_OVER_RAMP_PART, MSG_START_RAMP_PART, MSG_TEMPO_RAMPS_TAB,
-    MSG_VELOCITY_TAB,
+    MSG_VELOCITY_RAMPS_TAB,
 };
 use llamatron_strings::text::window::{MSG_WINDOW_GRID_TAB, MSG_WINDOW_ROLL_TAB};
 
@@ -51,14 +51,14 @@ fn on_pattern_page() -> UiDescriptionReader {
     UiDescriptionReader::of(window)
 }
 
-/// A scene's page shows Fades right after Velocity, a column of the fade in's Start, End and Over and one of the fade
-/// out's, and under them the line saying fades leave external MIDI and MIDI exports alone.
+/// A scene's page shows Fades right after Velocity Ramps, a column of the fade in's Start, End and Over and one of the
+/// fade out's, and under them the line saying fades leave external MIDI and MIDI exports alone.
 #[test]
-fn a_scenes_fades_tab_follows_velocity_with_a_fade_in_and_out_and_its_remark() {
+fn a_scenes_fades_tab_follows_velocity_ramps_with_a_fade_in_and_out_and_its_remark() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     let titles = reader.tab_titles();
-    let velocity = titles.iter().position(|title| title == MSG_VELOCITY_TAB);
+    let velocity = titles.iter().position(|title| title == MSG_VELOCITY_RAMPS_TAB);
     assert_eq!(
         titles.get(velocity.map_or(usize::MAX, |at| at + 1)).map(String::as_str),
         Some(MSG_FADES_TAB)
@@ -70,12 +70,12 @@ fn a_scenes_fades_tab_follows_velocity_with_a_fade_in_and_out_and_its_remark() {
     assert!(reader.details_text().contains(MSG_FADES_REMARK), "{}", reader.details_text());
 }
 
-/// A scene's Velocity tab, beside Fades, shows no remark: only a tab that declares remarks shows them.
+/// A scene's Velocity Ramps tab, beside Fades, shows no remark: only a tab that declares remarks shows them.
 #[test]
-fn a_scenes_velocity_tab_shows_no_remark() {
+fn a_scenes_velocity_ramps_tab_shows_no_remark() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_VELOCITY_TAB, UiClickCount::Single));
+    assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
     assert!(!reader.details_text().contains(MSG_FADES_REMARK), "{}", reader.details_text());
 }
 

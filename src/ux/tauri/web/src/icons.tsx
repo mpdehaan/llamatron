@@ -90,6 +90,11 @@ const PIANO_KEYBOARD: Drawing = {
   ],
 };
 
+/** A small letter i in a square frame, the mark before a tab's info text, on the set's square. */
+const BOXED_I: Drawing = {
+  icon: [SQUARE, SQUARE, [], '', 'M0 0H512V512H0Z M48 48V464H464V48Z M228 128H284V184H228Z M228 220H284V384H228Z'],
+};
+
 /** A capital A, as tall as the free set's icons, drawn in their solid style, its counter cut out. */
 const LETTER_A = 'M488 480L640 32H720L872 480H796L762 380H598L564 480Z M618 316H742L680 128Z';
 
@@ -159,6 +164,7 @@ export const ICONS = {
   muted: faBan,
   before: faChevronLeft,
   after: faChevronRight,
+  info: BOXED_I,
 } as const;
 
 /** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers

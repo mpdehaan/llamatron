@@ -690,15 +690,22 @@ impl UiDescriptionReader {
         self.buttons(KeyRegion::PageButtons).into_iter().map(|button| button.action).collect()
     }
 
-    /// Every word the details page shows, a line each: its caption, its tabs' titles, its list's rows, its
-    /// fields' labels and values, its drawing's lines, its sections' titles, each open one's lines after it, and its
-    /// remarks.
+    /// The info text of the tab shown.
+    pub fn info_text(&self) -> Option<&str> {
+        let mut columns = self.details()?.groups.iter().flat_map(|group| &group.columns);
+        columns.find_map(|column| column.info.as_ref()).map(|info| info.text.as_str())
+    }
+
+    /// Every word the details page shows, a line each: its caption, its tabs' titles, its info text, its list's rows,
+    /// its fields' labels and values, its drawing's lines, its sections' titles, each open one's lines after it, and
+    /// its remarks.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
             return String::new();
         };
         let mut lines: Vec<String> = self.caption().into_iter().collect();
         lines.extend(details.tabs.labels.iter().map(|tab| tab.title.clone()));
+        lines.extend(self.info_text().map(str::to_string));
         let rows = details.list().into_iter().flat_map(|list| &list.rows);
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));

@@ -153,7 +153,8 @@ export type UiColumnDescription = { heading: string | null,
 /**
  * The headings beside its own, where it lists a tab's items with a gauge and a text each.
  */
-detail_headings?: UiDetailHeadings, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, heading_target?: UiTargetId, blank_lines_above: number, frame: UiColumnFrame, };
+detail_headings?: UiDetailHeadings, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, info?: UiInfoText, heading_target?: UiTargetId, blank_lines_above: number, frame: UiColumnFrame, };
+export type UiInfoText = { text: string, spanned_boxes: number, };
 export type UiDetailHeadings = { gauge: string, text: string, };
 export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined";
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", } as const;

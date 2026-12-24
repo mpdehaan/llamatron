@@ -62,6 +62,9 @@ const MAX_GUITAR_STRINGS: i64 = 6;
 pub const MSG_LABEL: &str = "Accompaniment";
 pub const MSG_CAPTION_WORD: &str = "accompaniment";
 pub const MSG_CHANGED_WORD: &str = "Accompaniment";
+pub const MSG_GUITAR_INFO: &str = "Plays chords as a strummed or picked guitar.";
+pub const MSG_STRUM_INFO: &str = "Strums chords as written.";
+pub const MSG_KEYS_BAND_INFO: &str = "Plays chords in a keyboard or band style.";
 pub const MSG_DIRECTION_LABEL: &str = "Direction";
 pub const MSG_TAB_LABEL: &str = "Accompaniment";
 pub const MSG_MODE_LABEL: &str = "Mode";
@@ -364,6 +367,15 @@ fn eighth() -> WrittenLength {
 /// Whether it plays as a guitar plays, fretted and struck.
 fn plays_a_guitar(accompaniment: &GeneratorSettings) -> bool {
     accompaniment.get(&MODE) == AccompanimentMode::Guitar
+}
+
+/// What an Accompaniment does in its mode, as its page tells a person.
+pub(crate) fn info(accompaniment: &GeneratorSettings) -> &'static str {
+    match accompaniment.get(&MODE) {
+        AccompanimentMode::Guitar => MSG_GUITAR_INFO,
+        AccompanimentMode::Strum => MSG_STRUM_INFO,
+        AccompanimentMode::KeysBand => MSG_KEYS_BAND_INFO,
+    }
 }
 
 /// Whether it strums the chords as written.

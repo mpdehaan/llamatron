@@ -59,12 +59,15 @@ is not installed.
 | Follow action | What happens after the clip plays live. See [Follow Action](#follow-action). |
 | Scale | A scale for this clip, in place of the scene's. `Bksp` goes back to the scene's, shown as `A Minor (from scene)`. |
 | Grab track | A track to take notes from. See [Grabbing Notes](#grabbing-notes). `Bksp` sets none. |
+| Velocity | How loud the clip is, from 0% to 200%. The default is 100%. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
 
 **Other tabs**
 
+The first box of each of these tabs says what the tab does.
+
 | Tab | What it is for |
 | --- | --- |
-| Velocity | How loud the clip is, and fading it in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
+| Velocity Ramps | Fading the clip in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
 | Shapes | Density and Articulate over the clip. A shape set here replaces the scene's. |
 | Reset Draws | The draws to start again when the clip starts. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
 | Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` after its name when its generator is on, and `□` when it is off. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |

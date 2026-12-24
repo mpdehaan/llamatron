@@ -42,8 +42,8 @@ use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable,
-    UiFieldTableRow, UiGroupStyle, UiPageSection, UiPairMeasure, UiPanelGroup, UiPartPanel,
-    UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow,
+    UiFieldTableRow, UiGroupStyle, UiInfoText, UiPageSection, UiPairMeasure, UiPanelGroup,
+    UiPartPanel, UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::drag::{UiDragDescription, UiDragLook, UiLanding};
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
@@ -86,7 +86,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 133] = [
+const DECLARATIONS: [fn(&Config) -> String; 134] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -166,6 +166,7 @@ const DECLARATIONS: [fn(&Config) -> String; 133] = [
     UiColumnGroupDescription::decl,
     UiGroupStyle::decl,
     UiColumnDescription::decl,
+    UiInfoText::decl,
     UiDetailHeadings::decl,
     UiColumnFrame::decl,
     UiPartPanel::decl,

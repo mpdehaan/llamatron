@@ -35,7 +35,7 @@ fn tops_pictured(tour: &mut UiTour, page: &str, names: &[String], size: &str) ->
 fn show_the_buttons(tour: &mut UiTour, size: &str) {
     tour.press(&[ARRANGE_KEY]);
     open_tests_clip(tour);
-    let of_a_clip = [tabs::SETTINGS, tabs::VELOCITY, tabs::SHAPES].map(|tab| tab.label());
+    let of_a_clip = [tabs::SETTINGS, tabs::VELOCITY_RAMPS, tabs::SHAPES].map(|tab| tab.label());
     buttons_are_in_one_place(tour, "Buttons clip", &of_a_clip, size);
     tour.open_track_page(MATRIX_TRACK, TrackHalf::Instrument);
     let of_an_instrument = [part_tabs::OSCILLATORS, part_tabs::FILTER, part_tabs::MATRIX];

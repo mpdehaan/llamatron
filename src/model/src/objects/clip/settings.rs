@@ -242,15 +242,15 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 tabs::SETTINGS,
                 vec![
                     (labels::MSG_ORDER_HEADING, order),
-                    (labels::MSG_PLAYING_HEADING, vec![SCALE.id(), GRAB_TRACK.id()]),
+                    (labels::MSG_PLAYING_HEADING, vec![SCALE.id(), GRAB_TRACK.id(), VELOCITY.id()]),
                 ],
             )
         };
         ObjectLayout::filed(entries)
             .with_tab(settings)
-            .with_tab(scene::velocity_tab())
-            .with_tab(scene::shapes_tab())
-            .with_tab(scene::reset_draws_tab())
+            .with_tab(scene::velocity_ramps_tab().with_info(labels::MSG_CLIP_VELOCITY_RAMPS_INFO))
+            .with_tab(scene::shapes_tab().with_info(labels::MSG_CLIP_SHAPES_INFO))
+            .with_tab(scene::reset_draws_tab().with_info(labels::MSG_CLIP_RESET_DRAWS_INFO))
     }
 }
 

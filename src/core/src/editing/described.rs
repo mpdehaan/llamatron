@@ -607,12 +607,13 @@ fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Opt
 /// A column a tab places: what it is under, and the settings it shows, top to bottom.
 pub type PlacedColumn = (ColumnHeading, Vec<SettingId>);
 
-/// A page's tab as its settings are placed: its name, the settings it shows above its columns, its column groups, each
-/// a row of columns side by side and each after the first starting a new row under the one before, and its remarks,
-/// the lines under them.
+/// A page's tab as its settings are placed: its name, the sentence that tells a person what the tab is for, where it has
+/// one, the settings it shows above its columns, its column groups, each a row of columns side by side and each after the
+/// first starting a new row under the one before, and its remarks, the lines under them.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
+    pub info: Option<&'static str>,
     pub top: Vec<SettingId>,
     pub column_groups: Vec<Vec<PlacedColumn>>,
     pub remarks: &'static [&'static str],
@@ -625,7 +626,12 @@ impl SettingsTab {
             (ColumnHeading::Own(heading.to_string()), settings)
         };
         let column_groups = vec![columns.into_iter().map(placed).collect()];
-        SettingsTab { name, top: Vec::new(), column_groups, remarks: &[] }
+        SettingsTab { name, info: None, top: Vec::new(), column_groups, remarks: &[] }
+    }
+
+    /// The tab with the sentence that tells a person what it is for.
+    pub fn with_info(self, info: &'static str) -> SettingsTab {
+        SettingsTab { info: Some(info), ..self }
     }
 
     /// A tab of one column under the heading of the place that shows the object.

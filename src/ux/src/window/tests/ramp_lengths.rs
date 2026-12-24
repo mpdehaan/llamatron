@@ -6,7 +6,7 @@
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    MSG_OVER_RAMP_PART, MSG_RAMP_IN_HEADING, MSG_TEMPO_RAMPS_TAB, MSG_VELOCITY_TAB,
+    MSG_OVER_RAMP_PART, MSG_RAMP_IN_HEADING, MSG_TEMPO_RAMPS_TAB, MSG_VELOCITY_RAMPS_TAB,
 };
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
@@ -127,13 +127,13 @@ fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
         let mut reader = UiDescriptionReader::new();
         if let Some(length) = scene_over {
             assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-            assert!(reader.click(MSG_VELOCITY_TAB, UiClickCount::Single));
+            assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
             assert!(reader.move_to(MSG_OVER_RAMP_PART));
             typed(&mut reader, length);
             reader.press(Key::Escape);
         }
         assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-        assert!(reader.click(MSG_VELOCITY_TAB, UiClickCount::Single));
+        assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
         assert!(reader.move_to(MSG_OVER_RAMP_PART));
         typed(&mut reader, HALF_TYPED);
         (over(&reader).0, segments(&reader))
