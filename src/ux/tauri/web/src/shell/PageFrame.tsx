@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the page's glass shows, right under the path's strip (PageCaption.tsx).
 // Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
-// when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
-// comes and the glass that leaves takes no pointer. Each glass shows its page's legend at its foot, the one it had as
-// it slides away. A dialog stands boxed inside the glass over them all, drawn on it, and may cover the legend (3537).
+// when it opens, and the very same glass, nothing on it drawn again, slides away when it closes; the slide never delays
+// an input, since every input goes to Rust as it comes and the glass that leaves takes no pointer. Each glass shows its
+// page's legend at its foot, the one it had as it slides away, and is drawn again only where what it shows is another
+// than before. A dialog is boxed inside the glass over them all, drawn on it, and may cover the legend (3537).
+import { memo } from 'preact/compat';
 import { useRef, useState } from 'preact/hooks';
 import { ARRIVING, GLASS_PAGE, LEAVING } from '../classNames';
 import {
@@ -37,47 +39,64 @@ type Frame = {
 /** A page's glass in the look it was described in, with the legend at its foot as the page left it. */
 type Shown<Page> = { page: Page; legend: UiLegendDescription | null };
 
+/** A details page's glass: how many pages are open up to it, how many glasses opened before it left the last one, which
+ * tells it from one that opens while another slides away, and whether it slides away. */
+type DetailsGlass = Shown<UiDetailsDescription> & { depth: number | undefined; opening: number; isLeaving: boolean };
+
+/** What each glass shows, drawn again only where it is another than before. */
+const ShownLook = memo(Look);
+const ShownDetails = memo(Details);
+const ShownLegend = memo(Legend);
+
+/** The glass of the details page shown, or of the last one shown while it slides away, given the one before it. */
+function nextGlass(
+  before: DetailsGlass | null,
+  shown: (Shown<UiDetailsDescription> & Pick<DetailsGlass, 'depth'>) | null,
+): DetailsGlass | null {
+  if (!shown) {
+    return before && { ...before, isLeaving: true };
+  }
+  const opening = before?.isLeaving ? before.opening + 1 : (before?.opening ?? 0);
+  return { ...shown, opening, isLeaving: false };
+}
+
 export function PageFrame({ path, page, pictures, partPictures, legend, subwindow, drag }: Frame) {
   const details = page?.look === UiPageDescriptionLooks.Details ? page : null;
   const under = useRef<Shown<UiPageDescription> | null>(null);
-  const before = useRef<Shown<UiDetailsDescription> | null>(null);
-  const leaving = useRef<Shown<UiDetailsDescription> | null>(null);
+  const over = useRef<DetailsGlass | null>(null);
   const [, settle] = useState(0);
   if (page && !details) {
     under.current = { page, legend };
   }
-  if (details) {
-    leaving.current = null;
-  } else if (before.current) {
-    leaving.current = before.current;
-  }
-  before.current = details && { page: details, legend };
+  over.current = nextGlass(over.current, details && { page: details, legend, depth: path?.parts.length });
+  const glass = over.current;
   const left = () => {
-    leaving.current = null;
+    over.current = null;
     settle((count) => count + 1);
   };
   return (
     <>
       <div class="glass">
         <div class={GLASS_PAGE}>
-          {under.current && <Look page={under.current.page} pictures={pictures} drag={details ? null : drag} />}
+          {under.current && <ShownLook page={under.current.page} pictures={pictures} drag={details ? null : drag} />}
         </div>
-        <Legend legend={under.current?.legend ?? null} />
+        <ShownLegend legend={under.current?.legend ?? null} />
       </div>
-      {details && (
-        <div class={`glass ${ARRIVING}`} key="details">
+      {glass && (
+        <div
+          class={`glass ${glass.isLeaving ? LEAVING : ARRIVING}`}
+          key={glass.opening}
+          onAnimationEnd={glass.isLeaving ? left : undefined}
+        >
           <div class={GLASS_PAGE}>
-            <Details details={details} depth={path?.parts.length} pictures={partPictures} drag={drag} />
+            <ShownDetails
+              details={glass.page}
+              depth={glass.depth}
+              pictures={partPictures}
+              drag={glass.isLeaving ? null : drag}
+            />
           </div>
-          <Legend legend={legend} />
-        </div>
-      )}
-      {leaving.current && (
-        <div class={`glass ${LEAVING}`} onAnimationEnd={left}>
-          <div class={GLASS_PAGE}>
-            <Details details={leaving.current.page} pictures={partPictures} />
-          </div>
-          <Legend legend={leaving.current.legend} />
+          <ShownLegend legend={glass.legend} />
         </div>
       )}
       <Subwindow subwindow={subwindow} />

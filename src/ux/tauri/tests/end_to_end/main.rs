@@ -33,6 +33,8 @@ mod every_page;
 #[cfg(test)]
 mod instrument_tiles;
 #[cfg(test)]
+mod instrument_work;
+#[cfg(test)]
 mod joined_tabs;
 #[cfg(test)]
 mod keyboard;
@@ -362,6 +364,7 @@ pub enum UiDoorStep {
     DescribedAgain,
     TurnWheel { lines: f64, turns: u32 },
     DragBar { from: f64, to: f64 },
+    KeyWork { key: String },
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

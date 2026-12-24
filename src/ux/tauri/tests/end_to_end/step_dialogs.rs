@@ -9,14 +9,13 @@
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::track_half::TrackHalf;
 
-use crate::constants::{CHORD_KEY, DOWN, KEYSWITCH_KEY, RENAME, UNDO};
+use crate::constants::{CHORD_KEY, DOWN, KEYSWITCH_KEY, RENAME, TAB, UNDO};
 use crate::roll::drag;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiSubwindowShown};
 
 const ENTER_KEY: &str = "Enter";
 const ESCAPE_KEY: &str = "Escape";
-const TAB_KEY: &str = "Tab";
 /// The rows walked down each of the Chord dialog's lists, past the ten a list shows at once.
 const ROWS_WALKED: usize = 14;
 /// The keys that make the glass's type a size larger and smaller, by the web engine's names; the keys pressed before
@@ -121,7 +120,7 @@ pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &
         return;
     };
     a_borrow_scale_row_clicked_opens_its_flyout_which_esc_closes_alone(tour, &lines);
-    tour.press(&[TAB_KEY, ENTER_KEY]);
+    tour.press(&[TAB, ENTER_KEY]);
     let is_shown = is_open(tour, CHORD_TITLE);
     tour.expect(!is_shown, "ENTER on Quality leaves the Chord dialog open");
     tour.press(&[CHORD_KEY]);
@@ -165,7 +164,7 @@ fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
                 ),
             );
         }
-        tour.press(&[TAB_KEY]);
+        tour.press(&[TAB]);
     }
     tour.press(&[ESCAPE_KEY, UNDO]);
 }

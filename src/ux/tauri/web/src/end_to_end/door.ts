@@ -6,6 +6,7 @@ import { onDoorStep } from '../bridge';
 import type { UiDragLook } from '../generated/descriptions';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { boxesChanged, boxesShown, holdPlace } from './arrangeInUse';
+import { keyWork } from './keyWork';
 import {
   SCROLLED_PLACES,
   type UiScrolledPlace,
@@ -131,6 +132,7 @@ const STEP = {
   DescribedAgain: 'DescribedAgain',
   TurnWheel: 'TurnWheel',
   DragBar: 'DragBar',
+  KeyWork: 'KeyWork',
 } as const;
 
 type DoorStep =
@@ -199,7 +201,8 @@ type DoorStep =
   | { step: typeof STEP.PatternShown }
   | { step: typeof STEP.DescribedAgain }
   | { step: typeof STEP.TurnWheel; lines: number; turns: number }
-  | { step: typeof STEP.DragBar; from: number; to: number };
+  | { step: typeof STEP.DragBar; from: number; to: number }
+  | { step: typeof STEP.KeyWork; key: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
@@ -349,6 +352,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return boxesChanged(step.keys, step.frames);
     case STEP.DescribedAgain:
       return patternDescribedAgain();
+    case STEP.KeyWork:
+      return keyWork(step.key);
     case STEP.PatternShown:
       return patternShown();
     case STEP.Names:

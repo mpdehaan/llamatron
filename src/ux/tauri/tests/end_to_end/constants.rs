@@ -64,6 +64,8 @@ pub(crate) const UP: &str = "ArrowUp";
 pub(crate) const DOWN: &str = "ArrowDown";
 pub(crate) const LEFT: &str = "ArrowLeft";
 pub(crate) const RIGHT: &str = "ArrowRight";
+/// The key that shows the next tab, by the web engine's name.
+pub(crate) const TAB: &str = "Tab";
 /// The clipboard events the web engine raises for the system's Copy, Cut and Paste, in the order that leaves a clip
 /// where it was.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];

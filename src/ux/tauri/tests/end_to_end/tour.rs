@@ -38,8 +38,8 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
-    joined_tabs, keyboard, lists, main_paths, menus, page_buttons, pattern_in_use, roll,
-    roll_behind, single_tab, top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    instrument_work, joined_tabs, keyboard, lists, main_paths, menus, page_buttons, pattern_in_use,
+    roll, roll_behind, single_tab, top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -681,6 +681,13 @@ fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_eve
 fn a_tour_of_an_instruments_tiles_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     instrument_tiles::every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_key_on_an_instruments_page_makes_and_draws_only_what_it_changes() {
+    let mut tour = UiTour::start();
+    instrument_work::a_page_draws_only_what_a_key_changes(&mut tour);
     tour.finish();
 }
 
