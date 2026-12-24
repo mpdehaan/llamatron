@@ -277,6 +277,21 @@
   outline-offset: calc(var(--hairline) / -2);
 }
 
+/* The size of each of these comes from the page's alone, never from what is in it, so that what changes in one lays out
+   nothing outside it. */
+.part-tile,
+.tile-cells,
+.tile-pictures,
+.part-canvas-room,
+.panel-pictures {
+  contain: size layout;
+}
+
+.tile-head,
+.panel-head {
+  contain: size;
+}
+
 /* A tile of a part with nothing chosen: darker, its head pale, with a plus in the middle. */
 .part-tile.empty:not(.chosen) {
   background: var(--strip-tint);

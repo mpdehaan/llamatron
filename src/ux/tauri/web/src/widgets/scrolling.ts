@@ -167,7 +167,6 @@ function reachInRow(item: HTMLElement): number {
 /** Give a row's area, every item shown, its height as its least: the height of its tallest item, in the size of its
  * type, so that the area changes size with the type, larger or smaller, and is then fitted and measured again. */
 function holdTallestHeight(area: HTMLElement): void {
-  area.style.minHeight = '';
   const style = getComputedStyle(area);
   const edges = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const;
   const around = edges.reduce((sum, edge) => sum + padding(style[edge]), 0);
@@ -222,6 +221,7 @@ const LEAST_WIDTH = 'min-width';
  * past the item. */
 function setCloser(area: HTMLElement, item: HTMLElement, room: number): void {
   area.toggleAttribute(SET_CLOSER, true);
+  area.style.minHeight = '';
   holdTallestHeight(area);
   const reach = reachInRow(item);
   if (reach > room + ROUNDING) {
@@ -260,14 +260,16 @@ function showRun(area: HTMLElement, first: number | null, kept: number): void {
   }
   area.removeAttribute(SET_CLOSER);
   area.parentElement?.style.removeProperty(LEAST_WIDTH);
+  area.style.minHeight = '';
   for (const item of items) {
     item.hidden = false;
   }
-  holdTallestHeight(area);
   const style = getComputedStyle(area);
   const gap = padding(style.columnGap);
   const room = area.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
   const sizes = items.map((item) => ({ width: widthInRow(item), reach: reachInRow(item) }));
+  // Everything is measured before the height is given, so that the page is laid out once.
+  holdTallestHeight(area);
   // A run fits where the text of each of its items, standing after the ones before it, reaches no further than the room.
   const fits = (start: number, end: number) => {
     let left = 0;
@@ -313,14 +315,14 @@ function showRun(area: HTMLElement, first: number | null, kept: number): void {
 }
 
 /** The reference for a row's area of whole items, keeping the item a function picks: fitted again where the row is
- * drawn from another description than it was last fitted to, where the item kept is another or hidden, where the
- * area's width changes, and once the glass's type has loaded; a page drawn again with the row as it was, such as a
- * move of the cursor that stays on the item kept, leaves it as fitted. */
+ * drawn from another description than it was last fitted to, where the item kept is hidden, where the area's width
+ * changes, and once the glass's type has loaded; a page drawn again with the row as it was, such as a move of the
+ * cursor to another item that the row shows or off the row, leaves it as fitted. */
 export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) => number, shown: object) {
   const area = useRef<Area>(null);
   const now = useRef({ shown, kept });
   now.current = { shown, kept };
-  const fitted = useRef<{ shown: object; kept: number } | null>(null);
+  const fitted = useRef<object | null>(null);
   // The first of the two effects, so that a row just drawn is fitted once and the second finds it as fitted.
   useLayoutEffect(() => {
     const row = area.current;
@@ -328,9 +330,8 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
       return undefined;
     }
     return fitAndWatch(row, () => {
-      const item = now.current.kept(itemsIn(row));
-      fitted.current = { shown: now.current.shown, kept: item };
-      fitRow(row, null, item);
+      fitted.current = now.current.shown;
+      fitRow(row, null, now.current.kept(itemsIn(row)));
     });
   }, []);
   useLayoutEffect(() => {
@@ -340,11 +341,10 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
     }
     const items = itemsIn(row);
     const item = kept(items);
-    const isAsFitted = fitted.current?.shown === shown && fitted.current.kept === item;
-    if (isAsFitted && !items[item]?.hidden) {
+    if (fitted.current === shown && !items[item]?.hidden) {
       return;
     }
-    fitted.current = { shown, kept: item };
+    fitted.current = shown;
     fitRow(row, null, item);
   });
   return area;
