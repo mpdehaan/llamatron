@@ -89,8 +89,8 @@ a search box over it and buttons under it. The heading over the list names
 the mode after a small circle in the mode's color, such as red for Patterns.
 A dim picture of the mode, such as a record for Grooves, is printed at the
 foot of the list, behind its rows. In Patterns, the patterns of each group
-are under the group's heading, which starts with `-`. Click the `-` to fold
-the group, and the `+` to open it again. Click a row, or press
+are under the group's heading, which starts with `▾`. Click the `▾` to fold
+the group, and the `▸` to open it again. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
 a clip of it there. When the list holds more rows than fit, a thin track at
 its right edge shows where the list stands, a block on the track marking the

@@ -51,8 +51,8 @@ pub const MSG_KEY_OUT_OF_SCALE: &str = "░░░";
 pub const MSG_KEY_OF_SCALE_OUTLINED: &str = "▒▒▒";
 pub const MSG_KEY_IN_CHORD: &str = "███";
 pub const MSG_ROOT_KEY_NAME: &str = "[{name}]";
-pub const MSG_SECTION_CLOSED_MARK: &str = "+";
-pub const MSG_SECTION_OPEN_MARK: &str = "-";
+pub const MSG_SECTION_CLOSED_MARK: &str = "▸";
+pub const MSG_SECTION_OPEN_MARK: &str = "▾";
 /// The gap between the steps and the voices on screen, in the line over a kit's grid.
 pub const MSG_PLACES_GAP: &str = "   ";
 pub const MSG_STEPS_SHOWN: &str = "{before}steps {first}-{last}{after}";

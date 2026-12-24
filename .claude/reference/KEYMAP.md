@@ -92,7 +92,7 @@ is fixed.
 - Patterns: `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the
   pattern under the cursor left in its own; a name another group has refused, and `ungrouped`, "the name
   (ungrouped) is reserved", 3403 A) · on a group's heading in the
-  list, `Space` or `ENTER` open/close, as a click on its `-` or `+` mark does, `N` Rename group, as a double click on
+  list, `Space` or `ENTER` open/close, as a click on its `▾` or `▸` mark does, `N` Rename group, as a double click on
   its name does (a click on the name only moves the cursor there), `Bksp` Delete group (asks `DELETE Pattern Group
   (name)?`, warning `Warning: patterns are used in N clips` where clips play them; YES deletes every pattern of the
   group, taking each out of its clips); a pattern dragged onto a group's heading, folded or

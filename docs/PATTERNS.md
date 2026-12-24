@@ -7,9 +7,9 @@ play patterns, and many clips can play the same one.
 
 Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. Where the set has groups, each group's patterns
-stand under its shaded heading, such as `- BASS`, the patterns in no group last
-under `- UNGROUPED`. `ENTER`, or a click on the `-` at a heading's left, folds
-its group, shown `+ BASS`, and again opens it. A click on the group's name
+are under its shaded heading, such as `▾ BASS`, the patterns in no group last
+under `▾ UNGROUPED`. `ENTER`, or a click on the `▾` at a heading's left, folds
+its group, shown `▸ BASS`, and again opens it. A click on the group's name
 only moves the cursor to the heading. While
 the search box has text, every group shows the patterns that match it, folded
 groups included. Clearing the search folds those groups again.
@@ -490,7 +490,7 @@ F G H and the cursor is on C.
 ## Rows and Sections
 
 Below Degree and Octave, the Grid's rows are in sections. An open section's
-heading is drawn `- Basics`, and a closed one's `+ Basics`. `Space` or `ENTER`
+heading is drawn `▾ Basics`, and a closed one's `▸ Basics`. `Space` or `ENTER`
 on a heading opens or closes it. `PgUp` and `PgDn` move to the section before
 and after, and scroll the page to its heading. By default, Basics and Timing are open.
 

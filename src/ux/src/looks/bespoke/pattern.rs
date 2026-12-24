@@ -21,6 +21,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::labels;
+use llamatron_strings::shown::{section_heading, SectionState};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::details::{
@@ -232,7 +233,10 @@ fn draw(
         .map(|((section, grid), target)| UiPageSection {
             target,
             section: Some(section.section),
-            title: section.section.shown_name().to_string(),
+            title: section_heading(
+                section.section.shown_name(),
+                SectionState::from_is_open(section.is_open),
+            ),
             line: section.heading.text(),
             is_open: section.is_open,
             grid,

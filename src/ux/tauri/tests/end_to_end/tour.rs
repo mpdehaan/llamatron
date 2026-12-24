@@ -48,8 +48,8 @@ const ONLY_PAGES: &str = "TOUR_PAGES";
 const ARRANGE: &str = "Arrange";
 /// The tab of a pattern's page that shows its steps, and the marks of an open and a closed section before its title.
 pub(crate) const STEPS_TAB: &str = "Grid";
-const OPEN_MARK: &str = "-";
-const CLOSED_MARK: &str = "+";
+const OPEN_MARK: &str = "▾";
+const CLOSED_MARK: &str = "▸";
 
 /// A key's or a click's answer: what went wrong where nothing has the words clicked, and what then holds the web
 /// engine's focus, where anything but the page or a text box typed into does.

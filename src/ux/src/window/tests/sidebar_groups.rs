@@ -7,7 +7,9 @@
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::tabs::GRID;
 use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
@@ -26,8 +28,15 @@ mod test_names {
     pub(super) const GROUP: &str = "chords";
     pub(super) const FIRST_OF_GROUP: &str = "pushes";
     pub(super) const RENAMED: &str = "harmony";
+    /// The group's heading open and folded, and the first section's of a pattern's Grid.
+    pub(super) const OPEN_GROUP: &str = "▾ chords";
+    pub(super) const FOLDED_GROUP: &str = "▸ chords";
+    pub(super) const OPEN_SECTION: &str = "▾ Basics";
+    pub(super) const FOLDED_SECTION: &str = "▸ Basics";
 }
-use test_names::{FIRST_OF_GROUP, GROUP, RENAMED};
+use test_names::{
+    FIRST_OF_GROUP, FOLDED_GROUP, FOLDED_SECTION, GROUP, OPEN_GROUP, OPEN_SECTION, RENAMED,
+};
 /// The most rows Up passes on its way to a heading.
 const MOST_ROWS: usize = 100;
 /// The list's key that renames the row under its cursor.
@@ -124,6 +133,30 @@ fn enter_on_a_groups_heading_folds_its_patterns_and_enter_again_shows_them() {
     let rows = reader.sidebar_rows();
     assert!(rows.contains(&section_heading(GROUP, SectionState::Open)), "{rows:?}");
     assert!(rows.iter().any(|row| row == FIRST_OF_GROUP), "open again: {rows:?}");
+}
+
+/// Every heading that folds starts with an arrow: down while it is open, right while it is folded. The headings of the
+/// sidebar's groups and of the sections of a pattern's Grid do.
+#[test]
+fn a_heading_that_folds_has_a_down_arrow_open_and_a_right_arrow_folded() {
+    let mut reader = reader_on_heading();
+    let group = |reader: &UiDescriptionReader| {
+        let rows = reader.sidebar_rows();
+        rows.into_iter().find(|row| row.ends_with(GROUP)).expect("the group has its heading")
+    };
+    assert_eq!(group(&reader), OPEN_GROUP);
+    reader.press(Key::Enter);
+    assert_eq!(group(&reader), FOLDED_GROUP);
+    reader.press(Key::Enter);
+    assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Double), "the pattern opens");
+    assert!(reader.click(GRID.label().as_str(), UiClickCount::Single), "its Grid shows");
+    let section = |reader: &UiDescriptionReader| {
+        let shown = reader.details().and_then(|page| page.sections.first());
+        shown.map(|section| section.title.clone()).expect("the Grid has sections")
+    };
+    assert_eq!(section(&reader), OPEN_SECTION);
+    assert!(reader.click(RowSection::Basics.shown_name(), UiClickCount::Single));
+    assert_eq!(section(&reader), FOLDED_SECTION);
 }
 
 /// A click on a group's heading's mark folds its patterns, the cursor going to the heading, and a second click there

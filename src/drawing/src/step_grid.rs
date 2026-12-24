@@ -480,7 +480,7 @@ mod tests {
     #[test]
     fn the_grid_reports_a_section_heading_under_the_cursor_as_the_cursors_place() {
         let (first, last) = (0, 4);
-        let heading = "- Advanced";
+        let heading = "▾ Advanced";
         let row = RowLines {
             labels: vec![heading.to_string()],
             label_kinds: vec![LabelKind::Reversed],

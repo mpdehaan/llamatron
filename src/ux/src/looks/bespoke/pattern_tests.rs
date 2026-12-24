@@ -127,6 +127,11 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     reader.press(Key::Escape);
 }
 
+/// The name of a section of a pattern's steps, without its mark open or closed.
+fn section_name(section: &UiPageSection) -> &'static str {
+    section.section.expect("a section of the steps").shown_name()
+}
+
 /// A pattern's steps open with the sections the text UI opens at the start; a click on a closed one's heading opens it,
 /// ENTER closes it and opens it again, and a second click closes it, the page keeping what is open while it stays open.
 #[test]
@@ -135,7 +140,10 @@ fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     assert!(reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
     let is_open = |reader: &UiDescriptionReader, title: &str| {
         let sections = reader.details().map(|page| page.sections.clone()).unwrap_or_default();
-        sections.iter().find(|section| section.title == title).map(|section| section.is_open)
+        sections
+            .iter()
+            .find(|section| section_name(section) == title)
+            .map(|section| section.is_open)
     };
     let (opened, closed) = ("Basics", "Chord");
     assert_eq!(is_open(&reader, opened), Some(true));
@@ -176,7 +184,8 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
         }
         for section in sections(&reader) {
             let check_heading = |reader: &UiDescriptionReader| {
-                let shown = sections(reader).into_iter().find(|each| each.title == section.title);
+                let shown =
+                    sections(reader).into_iter().find(|each| each.section == section.section);
                 let shown = shown.expect("the section stays");
                 let at = format!("{name}: {} ({})", shown.title, shown.is_open);
                 let ends = (Some(0), shown.line.chars().count().checked_sub(1));
@@ -189,7 +198,7 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
                 assert!(shown.line.starts_with(SPACE) && shown.line.ends_with(SPACE), "{at}");
             };
             check_heading(&reader);
-            assert!(reader.click(&section.title, UiClickCount::Single));
+            assert!(reader.click(section_name(&section), UiClickCount::Single));
             check_heading(&reader);
             reader.press(Key::Enter);
         }
@@ -247,7 +256,7 @@ fn the_play_head_runs_through_every_section_and_the_steps_box_closes_under_the_l
             last.is_open
         );
         assert_eq!(closing.is_some(), !last.is_open, "{name}: one rule closes the box");
-        assert!(reader.click(&last.title, UiClickCount::Single));
+        assert!(reader.click(section_name(last), UiClickCount::Single));
         reader.press(Key::Enter);
     }
 }

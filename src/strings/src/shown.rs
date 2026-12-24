@@ -134,7 +134,7 @@ impl SectionState {
     }
 }
 
-/// The heading of a part that opens and closes, with its open or closed mark: "- Basics", "+ chords".
+/// The heading of a part that opens and closes, with its open or closed mark: "▾ Basics", "▸ chords".
 pub fn section_heading(name: &str, state: SectionState) -> String {
     let mark = section_mark(state);
     named(labels::MSG_SECTION_LABEL, &[(fill::MARK, mark.into()), (fill::NAME, name.into())])

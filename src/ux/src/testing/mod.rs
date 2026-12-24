@@ -1108,7 +1108,7 @@ impl UiDescriptionReader {
         named.next().map(|label| label.title.clone()).unwrap_or_default()
     }
 
-    /// A group's heading in the sidebar's list as it shows, its open or folded mark included: "- chords".
+    /// A group's heading in the sidebar's list as it shows, its open or folded mark included: "▾ chords".
     fn group_title(&self, group: &ListGroupKind) -> String {
         let rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
         let mut headings = rows.filter(|row| row.group.as_ref() == Some(group));
