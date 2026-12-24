@@ -27,9 +27,10 @@ use crate::constants::shell_command::{
     COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
     FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HERE_STRING, HOME, HOME_START,
     INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, NOT_IN_A_COMMIT,
-    OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS, REDIRECT,
-    REDIRECT_MARKS, SCRATCH, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND,
-    THE_CHECK, TOOL_INPUT, WORD_AND_NEXT, WORKTREES, WRITES,
+    NOT_RULE_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS,
+    REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH, SHELL,
+    SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORD_AND_NEXT,
+    WORKTREES, WRITES,
 };
 use crate::open_lanes::WorkLanes;
 use crate::text::{
@@ -172,11 +173,37 @@ pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
 }
 
 /// Why a line runs a command the shell rule refuses wherever it stands: a commit in another form than its own, one
-/// followed after it ran, or a forbidden one.
+/// followed after it ran, or a forbidden one, but for a commit of rule files alone in its one form.
 fn run_refusal(line: &str, folder: &Path) -> Option<String> {
     misformed_commit(line)
         .or_else(|| followed(line))
-        .or_else(|| forbidden(line, folder))
+        .or_else(|| forbidden(line, folder).filter(|_| !is_rule_commit_call(line)))
+}
+
+/// Whether a line commits rule files alone in its one form: `git commit -F - --`, then each file's path typed out,
+/// every one a rule file, and no redirect but the one heredoc of the message.
+fn is_rule_commit_call(line: &str) -> bool {
+    let Some(rest) = line.trim().strip_prefix(RULE_COMMIT_CALL) else {
+        return false;
+    };
+    let Some((paths, _)) = rest.split_once(HEREDOC) else {
+        return false;
+    };
+    let files = words_of(paths);
+    let typed_out = rest.replacen(HEREDOC, "", 1);
+    typed_out.starts_with(is_space)
+        && !typed_out.contains(NOT_IN_A_COMMIT)
+        && !files.is_empty()
+        && files.iter().all(|file| is_rule_file(file))
+}
+
+/// Whether a path from the top folder names a rule file, never climbing out of the folder it names.
+fn is_rule_file(path: &str) -> bool {
+    let climbs = Path::new(path)
+        .components()
+        .any(|part| part == Component::ParentDir);
+    let is_rule_folders = path.starts_with(RULE_FOLDER) && !NOT_RULE_FILES.contains(&path);
+    !climbs && (path == RULE_FILE || is_rule_folders)
 }
 
 /// Why a line runs the commit script in another form than a call that starts with its path and has each file's path
@@ -1043,6 +1070,39 @@ mod tests {
             "sh development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM",
             "FILE=src/lib.rs development/scripts/commit.sh src/lib.rs <<'M'\nText.\nM",
             "git commit -m text -- src/lib.rs",
+        ] {
+            let refused = Some(MSG_COMMIT_FORM.to_string());
+            assert_eq!(refusal_at_top(command), refused, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_git_commit_of_rule_files_alone_with_its_message_in_a_heredoc_passes() {
+        for command in [
+            "git commit -F - -- CLAUDE.md <<'MESSAGE'\nThe rule.\n\ngit add\nMESSAGE",
+            "git commit -F - -- CLAUDE.md .claude/core/CODE.md <<'M'\nText.\nM",
+            "git commit -F - -- .claude/settings.json <<'M'\nText.\nM",
+        ] {
+            assert_eq!(refusal_at_top(command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_git_commit_of_any_file_but_a_rule_file_or_in_any_other_form_is_refused() {
+        for command in [
+            "git commit -F - -- src/lib.rs <<'M'\nText.\nM",
+            "git commit -F - -- CLAUDE.md src/lib.rs <<'M'\nText.\nM",
+            "git commit -F - -- .claude/reference/COMMANDS.md <<'M'\nText.\nM",
+            "git commit -F - -- .claude/reference/KEYMAP.md <<'M'\nText.\nM",
+            "git commit -F - -- .claude/../src/lib.rs <<'M'\nText.\nM",
+            "git commit -F - -- .claude/*.md <<'M'\nText.\nM",
+            "git commit -F - -- $(git diff --name-only) <<'M'\nText.\nM",
+            "git commit -F - -- <<'M'\nText.\nM",
+            "git commit -F - -- CLAUDE.md <<'M' && git log\nText.\nM",
+            "git commit -F - -- CLAUDE.md <<'M'\nText.\nM\ngit log",
+            "git commit -F - -- CLAUDE.md < scratch/message.txt",
+            "git commit -m text -- CLAUDE.md",
+            "git commit -a -F - -- CLAUDE.md <<'M'\nText.\nM",
         ] {
             let refused = Some(MSG_COMMIT_FORM.to_string());
             assert_eq!(refusal_at_top(command), refused, "{command}");

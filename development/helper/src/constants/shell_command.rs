@@ -57,6 +57,16 @@ pub(crate) const ALONE: [&str; 12] = [
 /// pattern matches), what joins another command to it, and what sends its input or its output to a file.
 pub(crate) const COMMIT_SCRIPT: &str = "commit.sh";
 pub(crate) const COMMIT_SCRIPT_PATH: &str = "development/scripts/commit.sh";
+/// The call that commits rule files alone, its message read from a heredoc on standard input (`CLAUDE.md`, "The check,
+/// commits and pushes"); and the rule files: `CLAUDE.md` and every file under `.claude/` but the two references that
+/// change in the commits of the scripts and keys they describe (`CLAUDE.md`, "The rules").
+pub(crate) const RULE_COMMIT_CALL: &str = "git commit -F - --";
+pub(crate) const RULE_FILE: &str = "CLAUDE.md";
+pub(crate) const RULE_FOLDER: &str = ".claude/";
+pub(crate) const NOT_RULE_FILES: [&str; 2] = [
+    ".claude/reference/COMMANDS.md",
+    ".claude/reference/KEYMAP.md",
+];
 pub(crate) const NOT_IN_A_COMMIT: [char; 13] = [
     '$', '`', '*', '?', '[', '{', '~', ';', '&', '|', '<', '>', '\n',
 ];

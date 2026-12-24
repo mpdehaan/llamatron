@@ -52,5 +52,8 @@ for file in "$@"; do
 done
 git commit -q -F - -- "$@"
 git log --oneline -1
-# The builds a newer build of the same thing replaced go, so that the build folder stops growing.
-sh development/scripts/prune_builds.sh
+# The builds a newer build of the same thing replaced go, so that the build folder stops growing; a commit of no code
+# leaves no build behind, so it removes none.
+if [ -n "$code" ]; then
+    sh development/scripts/prune_builds.sh
+fi

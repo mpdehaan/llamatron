@@ -113,8 +113,8 @@ scratch/scripts/ and run it by its path";
 pub(crate) const MSG_GIT_ADD: &str =
     "git add stages files outside a rebase stopped mid-way: name each file to the commit script, which stages it";
 pub(crate) const MSG_COMMIT_FORM: &str = "a commit is a call that starts with \
-development/scripts/commit.sh, the path of each file typed out after it with no $(...), variable or *, its message \
-in a heredoc and nothing joined to it";
+development/scripts/commit.sh, or with git commit -F - -- for rule files alone, the path of each file typed out after \
+it with no $(...), variable or *, its message in a heredoc and nothing joined to it";
 pub(crate) const MSG_GIT_RM: &str =
     "git rm stages a removal: remove the file with rm on its exact path";
 pub(crate) const MSG_GIT_RESET: &str =
