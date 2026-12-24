@@ -22,10 +22,11 @@ while [ "$#" -gt 0 ]; do
 done
 
 # The site is built where it isn't yet, and again when any document is newer than it, so that what opens is current; the
-# build offers to install Node.js first, as it needs it.
+# build is make site, which builds first the development helper that pictures the window, and offers to install
+# Node.js, as it needs it.
 SITE_PAGE='output/web_docs/index.html'
 if [ ! -f "$SITE_PAGE" ] || [ -n "$(find docs development/developer_docs -newer "$SITE_PAGE" -print -quit)" ]; then
-    sh development/scripts/build_docs.sh
+    make site
 fi
 
 # VitePress's own preview serves the built site as GitHub Pages does, under /llamatron/, from the folder the build

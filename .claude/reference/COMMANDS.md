@@ -72,7 +72,8 @@ sh user_scripts/fetch_corpus.sh [COLLECTION ...] [--all]   # the public domain c
 sh user_scripts/install_fluidsynth.sh            # FluidSynth and the GeneralUser GS SoundFont on a Mac, offering Homebrew first
 sh user_scripts/install_blackhole.sh             # BlackHole 2ch, the loopback device the recorder records from, offering Homebrew first
 sh user_scripts/launch_docs.sh [--port N] [--no-browser]   # the website served at http://localhost:4173/llamatron/ by
-                                                 #   VitePress's own preview, built first where missing or older than a document
+                                                 #   VitePress's own preview, built first by make site, with the helper, where missing or
+                                                 #   older than a document
 sh user_scripts/record.sh SET [options]          # a video of llamatron playing a set, in sh, llamatron rerouting the take itself and
                                                  #   user_scripts/audio_inputs.swift finding the audio input's id, user_scripts/screen_recording.exp
                                                  #   running screencapture in a terminal of its own and stopping it (docs/RECORDING.md):
