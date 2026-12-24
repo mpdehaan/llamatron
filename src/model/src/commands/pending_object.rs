@@ -26,7 +26,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::Dialog;
 use crate::commands::operation::{store_field, Change, Operation, Target};
 use crate::commands::outcome::Outcome;
-use crate::commands::pending_items::{ChangedItem, PendingItemEdit};
+use crate::commands::pending_items::PendingItemEdit;
 use crate::pages::own_editors::EditedSetting;
 use crate::pages::page::Caption;
 use crate::pages::page_tab::{PageRow, PageTab, PlacedRow, TabItemId};
@@ -85,24 +85,14 @@ pub struct PlacedField {
     pub field: PendingField,
 }
 
-/// What differs between two copies of a pending object: an item of a list only one contains, or that
-/// is elsewhere there; a field, by where it is placed and its label; or the name of what it makes, which is on
-/// no tab, by its label.
+/// What differs between two copies of a pending object: an item of a list only one contains, or that is elsewhere
+/// there, by where the cursor goes to show it; a field, by where it is placed; or the name of what it makes, which is
+/// on no tab.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PendingChange {
-    Item(ChangedItem),
-    Field { placed: PlacedField, label: String },
-    Name(String),
-}
-
-impl PendingChange {
-    /// The words for what changed, as undo says it.
-    pub fn words(&self) -> &str {
-        match self {
-            PendingChange::Item(changed) => &changed.words,
-            PendingChange::Field { label, .. } | PendingChange::Name(label) => label,
-        }
-    }
+    Item(TabItemId),
+    Field(PlacedField),
+    Name,
 }
 
 /// What an object holds of its own in a field, by the field's row: its value, and whether it sets one.
@@ -188,7 +178,7 @@ pub trait PendingObject: Any + Debug + Send + Sync {
 
     /// The first such item that is elsewhere in another object of the same kind, or nowhere, where their lists
     /// differ in more than what one item is set to; none where they do not.
-    fn changed_item(&self, _other: &SharedPending) -> Option<ChangedItem> {
+    fn changed_item(&self, _other: &SharedPending) -> Option<TabItemId> {
         None
     }
 
@@ -258,28 +248,19 @@ impl SharedPending {
 
     /// The first field, as its tabs place them, whose value differs in another copy of the object.
     fn changed_field(&self, other: &SharedPending, scope: ReadScope<'_>) -> Option<PendingChange> {
-        let fields = [self, other].into_iter().flat_map(|object| object.placed_fields(scope));
-        fields.into_iter().find_map(|placed| {
-            let label = self.changed_label(other, placed.field, scope)?;
-            Some(PendingChange::Field { placed, label })
-        })
+        let mut fields = [self, other].into_iter().flat_map(|object| object.placed_fields(scope));
+        fields.find(|placed| self.differs_in(other, placed.field, scope)).map(PendingChange::Field)
     }
 
     /// The name of what the object makes, where another copy of it names that differently.
     fn changed_name(&self, other: &SharedPending, scope: ReadScope<'_>) -> Option<PendingChange> {
-        self.changed_label(other, self.name_field()?, scope).map(PendingChange::Name)
+        self.differs_in(other, self.name_field()?, scope).then_some(PendingChange::Name)
     }
 
-    /// The label of a field whose value differs in another copy of the object; none where the two values are the same.
-    fn changed_label(
-        &self,
-        other: &SharedPending,
-        field: PendingField,
-        scope: ReadScope<'_>,
-    ) -> Option<String> {
+    /// Whether the value of a field differs in another copy of the object.
+    fn differs_in(&self, other: &SharedPending, field: PendingField, scope: ReadScope<'_>) -> bool {
         let (row, others) = (self.row(field, scope), other.row(field, scope));
-        let is_changed = own_value(row.as_ref()) != own_value(others.as_ref());
-        row.or(others).filter(|_| is_changed).map(|row| row.label.to_string())
+        own_value(row.as_ref()) != own_value(others.as_ref())
     }
 
     /// Every field of the object's tabs, in order.

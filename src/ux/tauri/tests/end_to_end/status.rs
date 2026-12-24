@@ -15,7 +15,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, LEFT, PICTURES_WINDOW, RENAME, SINGLE_CLICK, UNDO,
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, LEFT, LISTEN, PICTURES_WINDOW, REDO, RENAME,
+    SINGLE_CLICK, UNDO,
 };
 use crate::details::UiGlassType;
 use crate::dialog_tabs::problems_of_rule;
@@ -28,6 +29,8 @@ use crate::{least_window, UiDoorStep, UiSubwindowShown};
 const STATUS_RULE: &str = "45:";
 /// The keys that open Help, and that make the glass's type a size larger and smaller.
 const HELP: &str = "F1";
+/// The key of Silence, which does the same on every page and always tells what it silenced.
+const SILENCE: &str = "Control+t";
 const LARGER_TYPE: &str = "Control+=";
 const SMALLER_TYPE: &str = "Control+-";
 /// The sizes of the type from the first to the largest.
@@ -120,16 +123,18 @@ pub(crate) fn every_message_ends_the_paths_strip(tour: &mut UiTour, clip: UiTarg
     a_path_too_long_for_the_strip_is_cut_and_still_clicked(tour, clip);
 }
 
-/// Undo on Arrange tells what it undid, or that there is nothing to undo; the next key clears it.
+/// Silence on Arrange tells what it silenced; the next key clears it, and Undo and Redo tell nothing.
 fn on_arrange(tour: &mut UiTour) -> Vec<f64> {
-    tour.press(&[ARRANGE_KEY, UNDO]);
-    let shown = at_each_size(tour, "undo on Arrange");
+    tour.press(&[ARRANGE_KEY, SILENCE]);
+    let shown = at_each_size(tour, "silence on Arrange");
     let is_told =
         shown.iter().all(|status| !status.is_refusal && !status.is_cut && !status.is_separated);
-    tour.expect(is_told, format!("undo on Arrange tells {shown:?}"));
-    tour.press(&[DOWN]);
-    let after: Option<UiStatusShown> = tour.ask(&UiDoorStep::Status);
-    tour.expect(after.is_none(), format!("the next key leaves the status {after:?}"));
+    tour.expect(is_told, format!("silence on Arrange tells {shown:?}"));
+    for key in [DOWN, UNDO, REDO] {
+        tour.press(&[SILENCE, key]);
+        let after: Option<UiStatusShown> = tour.ask(&UiDoorStep::Status);
+        tour.expect(after.is_none(), format!("{key} leaves the status {after:?}"));
+    }
     rooms_after(&shown)
 }
 
@@ -140,15 +145,15 @@ fn open_clips_pattern(tour: &mut UiTour, clip: UiTargetId) {
     tour.press(&[ENTER, JUMP]);
 }
 
-/// Undo on a clip's pattern: at the least size the path gives the message its room, and is whole again once the next
-/// key clears it; nothing but the strip changes as the message comes.
+/// A clip's pattern listened to and stopped: at the least size the path gives the message its room, and is whole again
+/// once the next key clears it; nothing but the strip changes as the message comes.
 fn beside_the_longest_path(tour: &mut UiTour, clip: UiTargetId) -> Vec<f64> {
     open_clips_pattern(tour, clip);
     tour.at_least_size(|tour| {
         let path: UiPathShown = tour.ask(&UiDoorStep::Path);
         tour.expect(path.cut.is_empty(), format!("with no message the path is cut: {path:?}"));
         let before = parts_beside_the_strip(tour);
-        tour.press(&[UNDO]);
+        tour.press(&[LISTEN, LISTEN]);
         let beside: UiPathShown = tour.ask(&UiDoorStep::Path);
         let gives_way = !beside.cut.is_empty() && !beside.is_last_cut && beside.title == path.title;
         tour.expect(gives_way, format!("beside a message the path is {beside:?}"));
@@ -160,10 +165,10 @@ fn beside_the_longest_path(tour: &mut UiTour, clip: UiTargetId) -> Vec<f64> {
         let left: UiPathShown = tour.ask(&UiDoorStep::Path);
         tour.expect(left == path, format!("the message gone, the path is {left:?}"));
     });
-    tour.press(&[UNDO]);
-    let shown = at_each_size(tour, "undo on a clip's pattern");
+    tour.press(&[LISTEN, LISTEN]);
+    let shown = at_each_size(tour, "stop on a clip's pattern");
     let is_whole = shown.iter().all(|status| !status.is_cut);
-    tour.expect(is_whole, format!("undo on a clip's pattern tells {shown:?}"));
+    tour.expect(is_whole, format!("stop on a clip's pattern tells {shown:?}"));
     rooms_after(&shown)
 }
 
@@ -174,8 +179,8 @@ fn beside_the_longest_path_in_the_largest_type(tour: &mut UiTour, clip: UiTarget
     let largest: UiGlassType = tour.ask(&UiDoorStep::GlassType);
     tour.expect(largest.size > first.size, format!("{LARGER_TYPE} makes {first:?} {largest:?}"));
     open_clips_pattern(tour, clip);
-    tour.press(&[UNDO]);
-    let shown = at_each_size(tour, "undo in the largest type");
+    tour.press(&[SILENCE]);
+    let shown = at_each_size(tour, "silence in the largest type");
     tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     rooms_after(&shown)
 }

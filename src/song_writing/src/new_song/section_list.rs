@@ -8,7 +8,7 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::commands::pending_items::{ChangedItem, PendingItemEdit};
+use llamatron_model::commands::pending_items::PendingItemEdit;
 use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_strings::text::fill;
 use llamatron_strings::{messages, named};
@@ -115,15 +115,13 @@ impl NewSong {
     }
 
     /// The first section that another song, chosen alike but for its form, does not have there: one added, copied, moved
-    /// or deleted, named from the form that contains it, this song's for one moved.
-    pub(super) fn changed_section(&self, other: &NewSong) -> Option<ChangedItem> {
+    /// or deleted; this song's last section where its form ends before that place.
+    pub(super) fn changed_section(&self, other: &NewSong) -> Option<TabItemId> {
         if !self.choices.differs_in_form_alone(&other.choices) {
             return None;
         }
-        let (form, others) = (self.charts.form(), other.charts.form());
-        let place = place_apart(form, others)?;
-        let with_it = if form.len() < others.len() { other } else { self };
-        let item = section_item(place.min(form.len().saturating_sub(1)));
-        Some(ChangedItem { item, words: with_it.section_words(place)? })
+        let form = self.charts.form();
+        let place = place_apart(form, other.charts.form())?;
+        Some(section_item(place.min(form.len().saturating_sub(1))))
     }
 }

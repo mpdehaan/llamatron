@@ -30,14 +30,6 @@ pub enum PendingItemEdit<'a> {
     MoveOnto(&'a TabItemId),
 }
 
-/// An item that differs between the lists of two copies of a pending object: where the cursor goes to show it, and the words
-/// for it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ChangedItem {
-    pub item: TabItemId,
-    pub words: String,
-}
-
 /// An item a tab of a pending object lists, and the object as it was when the item was reached.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingItem {

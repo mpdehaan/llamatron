@@ -61,7 +61,6 @@ const MAX_GUITAR_STRINGS: i64 = 6;
 
 pub const MSG_LABEL: &str = "Accompaniment";
 pub const MSG_CAPTION_WORD: &str = "accompaniment";
-pub const MSG_CHANGED_WORD: &str = "Accompaniment";
 pub const MSG_GUITAR_INFO: &str = "Plays chords as a strummed or picked guitar.";
 pub const MSG_STRUM_INFO: &str = "Strums chords as written.";
 pub const MSG_KEYS_BAND_INFO: &str = "Plays chords in a keyboard or band style.";

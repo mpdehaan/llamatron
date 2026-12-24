@@ -18,7 +18,6 @@ use crate::objects::ids::TrackId;
 
 pub const MSG_LABEL: &str = "Hocket";
 pub const MSG_CAPTION_WORD: &str = "hocket";
-pub const MSG_CHANGED_WORD: &str = "Hocket";
 pub const MSG_INFO: &str = "Splits the notes of one track among several tracks.";
 pub const MSG_SOURCE_HEADING: &str = "Source";
 pub const MSG_SOURCE_TRACK_LABEL: &str = "Source track";

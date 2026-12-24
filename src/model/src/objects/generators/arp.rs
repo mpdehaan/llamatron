@@ -31,7 +31,6 @@ const MAX_OCTAVE_RANGE: i64 = 4;
 
 pub const MSG_LABEL: &str = "Arpeggiator";
 pub const MSG_CAPTION_WORD: &str = "arpeggiator";
-pub const MSG_CHANGED_WORD: &str = "arp";
 pub const MSG_INFO: &str = "Plays chords one note at a time.";
 pub const MSG_NOTES_HEADING: &str = "Notes";
 pub const MSG_TAB_LABEL: &str = "Arp";

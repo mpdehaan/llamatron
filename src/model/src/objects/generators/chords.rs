@@ -57,7 +57,6 @@ pub const MAX_PROGRESSION_INVERSION: i64 = 2;
 
 pub const MSG_LABEL: &str = "Chords";
 pub const MSG_CAPTION_WORD: &str = "chords";
-pub const MSG_CHANGED_WORD: &str = "Chords";
 pub const MSG_VOICING_INFO: &str = "Inverts chords for smaller jumps between them.";
 pub const MSG_PROGRESSION_INFO: &str = "Moves the clip through a list of chords.";
 pub const MSG_FOLLOW_PROGRESSION_INFO: &str = "Moves the clip to the chords of another track.";

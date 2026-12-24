@@ -21,7 +21,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::addresses::pending_rows::PendingField;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::commands::pending_items::{ChangedItem, PendingItemEdit};
+use llamatron_model::commands::pending_items::PendingItemEdit;
 use llamatron_model::commands::pending_object::{PartRows, PendingObject, SharedPending};
 use llamatron_model::fields::field_edits::{object_row, store_value};
 use llamatron_model::objects::setlist::Setlist;
@@ -211,7 +211,7 @@ impl PendingObject for NewSong {
         self.edit_sections(item, edit)
     }
 
-    fn changed_item(&self, other: &SharedPending) -> Option<ChangedItem> {
+    fn changed_item(&self, other: &SharedPending) -> Option<TabItemId> {
         self.changed_section(other.downcast()?)
     }
 

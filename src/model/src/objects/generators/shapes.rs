@@ -30,7 +30,6 @@ const MAX_SWELL_ACCENT: i64 = 50;
 
 pub const MSG_LABEL: &str = "Shapes";
 pub const MSG_CAPTION_WORD: &str = "shapes";
-pub const MSG_CHANGED_WORD: &str = "Shapes";
 pub const MSG_INFO: &str = "Changes note density, loudness and length over time.";
 pub const MSG_SWELL_ACCENT_LABEL: &str = "Swell accent";
 

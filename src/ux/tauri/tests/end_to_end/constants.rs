@@ -43,8 +43,9 @@ pub(crate) const ARRANGE_KEY: &str = "Control+a";
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";
-/// Undo's key, by the web engine's name, which puts the set back as a test found it.
+/// Undo's key, by the web engine's name, which puts the set back as a test found it; and Redo's.
 pub(crate) const UNDO: &str = "Control+z";
+pub(crate) const REDO: &str = "Control+y";
 /// The keys that show the next glass color, listen to the pattern shown, and add an item to a list.
 pub(crate) const NEXT_GLASS: &str = "Control+k";
 pub(crate) const LISTEN: &str = "l";

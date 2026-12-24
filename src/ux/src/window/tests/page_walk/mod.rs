@@ -243,7 +243,7 @@ impl UiPageWalk {
         let differing =
             filled_in.zip(now).and_then(|(before, now)| now.first_change(&before, scope));
         if let Some(changed) = differing {
-            self.problem(&format!("undo after {what} does not give {} back", changed.words()));
+            self.problem(&format!("undo after {what} does not give {changed:?} back"));
         }
     }
 

@@ -2,20 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Undo and Redo, a step at a time, of what is shown: the steps of filling in an object, such as the song wizard's new
-//! song, where its page or its dialog is shown; else the set's history; the one place that says which. The status says
-//! what was undone or restored, or that there is nothing to; the cursor goes to the field of the object that changed, or
-//! to the item of its list, its tab shown; and after a change of the set every page follows what it renamed, and a page drawn from the set whose
-//! object the change took away closes, with every page over it but one a person has filled in.
+//! song, where its page or its dialog is shown; else the set's history; the one place that says which. Neither says
+//! anything in the status: the cursor goes to the field of the object that changed, or to the item of its list, its tab
+//! shown; and after a change of the set every page follows what it renamed, and a page drawn from the set whose object
+//! the change took away closes, with every page over it but one a person has filled in.
 
 use llamatron_document::history::{History, Renames};
-use llamatron_document::HistoryStep;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::commands::pending_object::{PendingChange, PlacedField, SharedPending};
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
-use llamatron_strings::text::messages::{
-    MSG_NOTHING_TO_REDO, MSG_NOTHING_TO_UNDO, MSG_RESTORED, MSG_UNDONE,
-};
 
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::Navigation;
@@ -60,65 +54,54 @@ impl SetSession {
         }
     }
 
-    /// Whether what is shown takes a step back or forward: an object being filled in where it has one; the set always,
-    /// its status saying where there is none.
+    /// Whether what is shown takes a step back or forward: an object being filled in where it has one; the set always.
     pub fn takes_history_step(&self, direction: HistoryDirection) -> bool {
         self.pending_steps().is_none_or(|steps| direction.has_step(steps))
     }
 
-    /// Step the history of what is shown back or forward, the status saying what it changed. A number being typed and
+    /// Step the history of what is shown back or forward; nothing where it has no such step. A number being typed and
     /// steps through a field's values end.
     pub fn step_history(&mut self, direction: HistoryDirection) {
         let visit = self.navigation.trail_mut().top_mut();
         visit.typed = None;
         visit.steps = None;
-        let stepped = if self.pending_steps().is_some() {
-            self.step_pending(direction)
+        if self.pending_steps().is_some() {
+            self.step_pending(direction);
         } else {
-            self.step_set(direction)
-        };
-        let (done, nothing) = match direction {
-            HistoryDirection::Undo => (MSG_UNDONE, MSG_NOTHING_TO_UNDO),
-            HistoryDirection::Redo => (MSG_RESTORED, MSG_NOTHING_TO_REDO),
-        };
-        self.tell(match stepped {
-            Some(what) => named(done, &[(fill::WHAT, what.as_str().into())]),
-            None => nothing.to_string(),
-        });
+            self.step_set(direction);
+        }
     }
 
-    /// Step the set's history, the pages open following it; what changed.
-    fn step_set(&mut self, direction: HistoryDirection) -> Option<String> {
+    /// Step the set's history, the pages open following it.
+    fn step_set(&mut self, direction: HistoryDirection) {
         let was_live = self.live_pages();
-        let HistoryStep { what, renames } = match direction {
+        let stepped = match direction {
             HistoryDirection::Undo => self.document.undo(),
             HistoryDirection::Redo => self.document.redo(),
-        }?;
-        self.follow_set_change(&was_live, &renames);
-        Some(what)
+        };
+        if let Some(renames) = stepped {
+            self.follow_set_change(&was_live, &renames);
+        }
     }
 
-    /// Step the filling in of the object shown, the item or the first field that changed shown under the cursor; the
-    /// words for it.
-    fn step_pending(&mut self, direction: HistoryDirection) -> Option<String> {
-        let steps = shown_steps(&mut self.dialog, &mut self.navigation)?;
+    /// Step the filling in of the object shown, the item or the first field that changed shown under the cursor.
+    fn step_pending(&mut self, direction: HistoryDirection) {
+        let Some(steps) = shown_steps(&mut self.dialog, &mut self.navigation) else { return };
         let leaving = steps.current().clone();
         let arriving = match direction {
             HistoryDirection::Undo => steps.undo(),
             HistoryDirection::Redo => steps.redo(),
-        }?
-        .clone();
-        let changed = arriving.first_change(&leaving, self.document.scope())?;
-        let words = changed.words().to_string();
-        match changed {
-            PendingChange::Item(changed) => {
-                self.navigation.trail_mut().top_mut().show_item(changed.item);
-            }
-            PendingChange::Field { placed, .. } => self.show_placed_field(placed),
-            // The path over the page shows the name, and no cursor is on it.
-            PendingChange::Name(_) => {}
         }
-        Some(words)
+        .cloned();
+        let scope = self.document.scope();
+        match arriving.and_then(|arriving| arriving.first_change(&leaving, scope)) {
+            Some(PendingChange::Item(item)) => {
+                self.navigation.trail_mut().top_mut().show_item(item);
+            }
+            Some(PendingChange::Field(placed)) => self.show_placed_field(placed),
+            // The path over the page shows the name, and no cursor is on it.
+            Some(PendingChange::Name) | None => {}
+        }
     }
 
     /// Put the cursor on a field of the object shown, its tab shown on the item whose columns contain it.

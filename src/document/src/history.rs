@@ -1,24 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Undo and redo, of the open set and of an object filled in before it changes the set, and descriptions of what they
-//! change in the set.
+//! Undo and redo, of the open set and of an object filled in before it changes the set, and the items they rename in the
+//! set.
 
 use std::collections::VecDeque;
 
-use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
-use llamatron_core::editing::setting::SettingId;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GeneratorEntry;
-use llamatron_model::objects::setlist::{self, Setlist};
-use llamatron_model::objects::song::{self, Song};
-use llamatron_model::objects::track::Track;
-use llamatron_strings::text::fill;
-use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{messages, named};
+use llamatron_model::objects::setlist::Setlist;
 
 pub(crate) const HISTORY_DEPTH: usize = 100;
 
@@ -58,16 +48,6 @@ const SETLIST_SECTIONS: [&str; 12] = [
     generators::TIMINGS,
     file_format::SetSectionWords::GROOVES,
     file_format::SetSectionWords::SONGS,
-];
-/// The set's settings an undo names, each with what its message says changed.
-const SET_SETTINGS: [(SettingId, &str); 7] = [
-    (setlist::TITLE.id(), messages::MSG_TITLE_CHANGED),
-    (setlist::AUTHOR.id(), messages::MSG_AUTHOR_CHANGED),
-    (setlist::DESCRIPTION.id(), messages::MSG_DESCRIPTION_CHANGED),
-    (setlist::STEP_SIZE.id(), messages::MSG_STEP_SIZE_CHANGED),
-    (setlist::DEFAULT_OCTAVE.id(), messages::MSG_DEFAULT_OCTAVE_CHANGED),
-    (setlist::DEFAULT_DRUM_OCTAVE.id(), messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
-    (setlist::PROTECTED.id(), messages::MSG_PROTECTED_CHANGED),
 ];
 
 impl<T> History<T> {
@@ -174,111 +154,6 @@ impl<T> History<T> {
         let after = self.redo.pop()?;
         self.undo.push_back(std::mem::replace(&mut self.current, after));
         Some(&self.current)
-    }
-}
-
-fn changed_word(section: &str) -> String {
-    let word = match GeneratorEntry::of_section(section) {
-        Some(entry) => entry.changed_word,
-        None => SetSection::from_word(section).map_or(section, |value| value.shown_name()),
-    };
-    word.to_string()
-}
-
-/// The name of the first track, of either list, that the other holds differently or not at all.
-fn differing_track(before: &[Track], after: &[Track]) -> Option<String> {
-    let found = |tracks: &[Track], id| tracks.iter().find(|track| track.id() == id).cloned();
-    let differs = |track: &&Track| found(before, track.id()) != found(after, track.id());
-    before.iter().chain(after).find(differs).map(Track::name)
-}
-
-/// The first name whose item differs between two lists of named items: changed, added or taken out.
-fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -> Option<String> {
-    before
-        .iter()
-        .chain(after)
-        .map(|(name, _)| name)
-        .find(|name| lookup(before, name.as_str()) != lookup(after, name.as_str()))
-        .cloned()
-}
-
-/// What an undo says changed for the first of the song's settings that differs between two copies of the song.
-fn changed_song_setting(leaving: &Song, arriving: &Song) -> Option<&'static str> {
-    let changes = [
-        (messages::MSG_SONG_TEMPO_CHANGED, leaving.own(&song::TEMPO) != arriving.own(&song::TEMPO)),
-        (
-            messages::MSG_SONG_TIME_SIGNATURE_CHANGED,
-            leaving.own(&song::TIME_SIGNATURE) != arriving.own(&song::TIME_SIGNATURE),
-        ),
-        (messages::MSG_SONG_SCALE_CHANGED, leaving.own(&song::SCALE) != arriving.own(&song::SCALE)),
-        (
-            messages::MSG_SONG_GROOVE_CHANGED,
-            leaving.own(&song::GROOVE) != arriving.own(&song::GROOVE),
-        ),
-    ];
-    changes.into_iter().find(|(_, changed)| *changed).map(|(said, _)| said)
-}
-
-/// A named item's change, as an undo says it: its kind's word and its name.
-fn changed_named(section: &str, name: &str) -> String {
-    named(
-        messages::MSG_CHANGED_NAMED,
-        &[(fill::KIND, changed_word(section).as_str().into()), (fill::NAME, name.into())],
-    )
-}
-
-fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
-    let (Some(leaving), Some(arriving)) = (leaving, arriving) else {
-        return SetSection::Songs.shown_name().to_string();
-    };
-    if let Some(name) = differing_name(leaving.draws(), arriving.draws()) {
-        return changed_named(file_format::SetSectionWords::DRAWS, &name);
-    }
-    if let Some(name) = differing_track(leaving.tracks(), arriving.tracks()) {
-        return changed_named(file_format::SetSectionWords::TRACKS, &name);
-    }
-    let (before, after) = (leaving.scenes(), arriving.scenes());
-    if before != after {
-        let first = before
-            .iter()
-            .zip(after)
-            .position(|(one, other)| one != other)
-            .unwrap_or(before.len().min(after.len()));
-        // A scene added or deleted is named by the song that has it.
-        let holding = if after.len() > before.len() { arriving } else { leaving };
-        let name = holding.scene_name(first);
-        return holding.scenes()[first].to_words(messages::MSG_CHANGED_SCENE, first + 1, &name);
-    }
-    let said = changed_song_setting(leaving, arriving).unwrap_or(SetSection::Songs.shown_name());
-    said.to_string()
-}
-
-/// What an undo or a redo changes, as its message says it: the first item that differs, in the order the set holds
-/// its sections, else the first of the set's settings, compared object by object.
-pub(crate) fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
-    let (before, after) = (&leaving.set, &arriving.set);
-    for section in SETLIST_SECTIONS {
-        let Some(name) = differing_name(before.items(section), after.items(section)) else {
-            continue;
-        };
-        if section != file_format::SetSectionWords::SONGS {
-            return changed_named(section, &name);
-        }
-        let what = song_change(before.song(&name), after.song(&name));
-        return named(
-            messages::MSG_CHANGED_IN_SONG,
-            &[(fill::SONG, name.as_str().into()), (fill::WHAT, what.as_str().into())],
-        );
-    }
-    let layout = Setlist::layout();
-    let own = |setlist: &Setlist, setting: SettingId| {
-        layout.setting(setting).map(|entry| entry.value().own(setlist))
-    };
-    let changed =
-        SET_SETTINGS.iter().find(|(setting, _)| own(before, *setting) != own(after, *setting));
-    match changed {
-        Some((_, said)) => said.to_string(),
-        None => messages::MSG_CHANGED_THE_SET.to_string(),
     }
 }
 

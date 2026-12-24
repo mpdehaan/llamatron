@@ -19,7 +19,6 @@ use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSett
 
 pub const MSG_LABEL: &str = "Phrasing";
 pub const MSG_CAPTION_WORD: &str = "phrasing";
-pub const MSG_CHANGED_WORD: &str = "Phrasing";
 pub const MSG_INFO: &str = "Divides a tune into lines with breaths.";
 pub const MSG_NOTES_LABEL: &str = "Notes";
 pub const MSG_TAB_LABEL: &str = "Phrasing";

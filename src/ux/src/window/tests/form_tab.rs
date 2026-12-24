@@ -91,23 +91,15 @@ fn under_cursor(reader: &UiDescriptionReader) -> Option<String> {
 }
 
 /// A press of Undo and one of Redo: the list goes back to what it was and on to what the edit made of it, the status
-/// naming the section by its name as each leaves it.
-fn assert_one_step(
-    reader: &mut UiDescriptionReader,
-    before: &[(String, String)],
-    (undone, redone): (&str, &str),
-) {
+/// saying nothing.
+fn assert_one_step(reader: &mut UiDescriptionReader, before: &[(String, String)]) {
     let after = listed(reader);
-    let said = |text: &str, section: &str| {
-        let what = told(messages::MSG_WIZARD_SECTION_WHAT, section);
-        named(text, &[(fill::WHAT, what.as_str().into())])
-    };
     reader.press(UNDO_KEY);
     assert_eq!(listed(reader), before, "one undo takes the edit back");
-    assert_eq!(status(reader), said(messages::MSG_UNDONE, undone));
+    assert_eq!(status(reader), "");
     reader.press(REDO_KEY);
     assert_eq!(listed(reader), after, "one redo makes it again");
-    assert_eq!(status(reader), said(messages::MSG_RESTORED, redone));
+    assert_eq!(status(reader), "");
 }
 
 /// The list names the song, then every section in the order it plays, each with its bars and its Energy, and ends in the
@@ -145,7 +137,7 @@ fn a_section_added_and_one_copied_by_keys_are_undone_and_redone_a_step_at_a_time
     let added = under_cursor(&reader).expect("the cursor is on the section added");
     assert_eq!(sections(&reader).last(), Some(&added));
     assert_eq!(status(&reader), told(messages::MSG_WIZARD_SECTION_ADDED, &added));
-    assert_one_step(&mut reader, &before, (&added, &added));
+    assert_one_step(&mut reader, &before);
 
     let before = listed(&reader);
     assert!(reader.click_tab_item(VERSE));
@@ -153,7 +145,7 @@ fn a_section_added_and_one_copied_by_keys_are_undone_and_redone_a_step_at_a_time
     assert_eq!(status(&reader), told(messages::MSG_WIZARD_SECTION_COPIED, VERSE));
     assert_eq!(under_cursor(&reader).as_deref(), Some(NEXT_VERSE), "the copy is after it");
     assert_eq!(sections(&reader).len(), before.len() + 1);
-    assert_one_step(&mut reader, &before, (NEXT_VERSE, NEXT_VERSE));
+    assert_one_step(&mut reader, &before);
     assert_eq!(under_cursor(&reader).as_deref(), Some(NEXT_VERSE), "and Redo's cursor on it");
 }
 
@@ -166,8 +158,7 @@ fn a_section_moved_by_keys_is_undone_and_redone_in_one_step() {
     let at = sections(&reader).iter().position(|name| name == VERSE).expect("a verse");
     let last = sections(&reader).len() - 1;
     assert!(reader.click_tab_item(&sections(&reader)[last].clone()));
-    let (left_as, moved) =
-        (sections(&reader)[last].clone(), value(&reader, &sections(&reader)[last]));
+    let moved = value(&reader, &sections(&reader)[last]);
     reader.press(MOVE_KEY);
     for _ in at..last {
         reader.press(Key::Up);
@@ -177,7 +168,7 @@ fn a_section_moved_by_keys_is_undone_and_redone_in_one_step() {
     assert_ne!(listed(&reader), before);
     let named_now = under_cursor(&reader).expect("the cursor is on the section moved");
     assert_eq!(sections(&reader)[at], named_now);
-    assert_one_step(&mut reader, &before, (&left_as, &named_now));
+    assert_one_step(&mut reader, &before);
 }
 
 /// By keys: Bksp asks before a section is deleted, ESC leaves it, and YES deletes it, as one step that one undo takes
@@ -197,7 +188,7 @@ fn a_section_deleted_by_keys_after_the_question_is_undone_and_redone_in_one_step
     reader.press(Key::Enter);
     assert_eq!(status(&reader), told(messages::MSG_WIZARD_SECTION_DELETED, VERSE));
     assert_eq!(sections(&reader).len(), before.len() - 1);
-    assert_one_step(&mut reader, &before, (VERSE, VERSE));
+    assert_one_step(&mut reader, &before);
 }
 
 /// By the pointer: a click on "+ Add" adds a section, the page's Copy and Delete copy and delete the one chosen, and one
@@ -208,14 +199,13 @@ fn a_section_added_copied_dragged_and_deleted_by_the_pointer_is_one_step_each() 
     let first = listed(&reader);
     assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
     assert_eq!(sections(&reader).len(), first.len() + 1);
-    let added = under_cursor(&reader).expect("the cursor is on the section added");
-    assert_one_step(&mut reader, &first, (&added, &added));
+    assert_one_step(&mut reader, &first);
 
     assert!(reader.click_tab_item(VERSE));
     let before = listed(&reader);
     reader.click_button(KeyRegion::PageButtons, Command::Copy);
     assert_eq!(sections(&reader).len(), before.len() + 1);
-    assert_one_step(&mut reader, &before, (NEXT_VERSE, NEXT_VERSE));
+    assert_one_step(&mut reader, &before);
 
     let before = listed(&reader);
     let names = sections(&reader);
@@ -231,7 +221,7 @@ fn a_section_added_copied_dragged_and_deleted_by_the_pointer_is_one_step_each() 
     reader.click_button(KeyRegion::PageButtons, Command::Delete);
     assert!(reader.subwindow_title().is_some(), "Delete asks first");
     reader.press(Key::Enter);
-    assert_one_step(&mut reader, &before, (NEXT_VERSE, NEXT_VERSE));
+    assert_one_step(&mut reader, &before);
 }
 
 /// The song's only section cannot be deleted: Bksp says why, and the section stays.

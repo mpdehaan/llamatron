@@ -2,22 +2,20 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scene is called by its name wherever something says it, and by its place, such as scene-3, where it has none: what
-//! loops, what an undo changed, and the files of its clips.
+//! loops, and the files of its clips.
 
 use llamatron_model::objects::scene;
 use llamatron_strings::text::marks;
 use llamatron_strings::{fill, messages, named};
 
 use super::*;
-use crate::testing::constants::{REDO_KEY, RENAMED_SCENE, SCENE_NAMES_FOLDER, UNDO_KEY};
+use crate::testing::constants::SCENE_NAMES_FOLDER;
 use crate::window::tests::exporting::{empty_folder, export_into, files_in};
 
 const LOOP_KEY: Key = Key::Character('l');
-const RENAME_KEY: Key = Key::Character('n');
-/// The scenes the tests take the names of, by their places from zero, and what each is then called; the first plays
-/// twice, so that the second's place is not its number among the plays.
+/// The scenes the tests take the names of, by their places from zero, and what the second is then called; the first
+/// plays twice, so that the second's place is not its number among the plays.
 const PLAYED_TWICE: usize = 1;
-const PLAYED_TWICE_NAME: &str = "scene-2";
 const PLAYED_ONCE: usize = 2;
 const PLAYED_ONCE_NAME: &str = "scene-3";
 /// How many times each of the song's first scenes plays, by its place from zero.
@@ -61,28 +59,6 @@ fn a_loop_of_a_scene_without_a_name_names_it_by_its_place() {
     let clock = named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, PLAYED_ONCE_NAME.into())]);
     assert_eq!(window.lights().clock_text, clock, "the clock names it too");
     window.perform(choose(Command::Stop));
-}
-
-/// A name given to a scene without one: the undo names the scene as it stood, by its new name, and the redo by its
-/// place alone.
-#[test]
-fn an_undo_and_a_redo_name_the_scene_they_change() {
-    let mut window = window_with_unnamed_scenes();
-    put_on_scene(&mut window, PLAYED_TWICE);
-    window.perform(key(RENAME_KEY));
-    type_and_answer(&mut window, RENAMED_SCENE);
-    let renamed = named(messages::MSG_CHANGED_SCENE, &[(fill::NAME, RENAMED_SCENE.into())]);
-    let song = window.session.document.current_song_name().to_string();
-    for (step, done, scene) in [
-        (UNDO_KEY, messages::MSG_UNDONE, renamed.as_str()),
-        (REDO_KEY, messages::MSG_RESTORED, PLAYED_TWICE_NAME),
-    ] {
-        window.perform(key(step));
-        let fills = [(fill::SONG, song.as_str().into()), (fill::WHAT, scene.into())];
-        let changed = named(messages::MSG_CHANGED_IN_SONG, &fills);
-        let said = named(done, &[(fill::WHAT, changed.as_str().into())]);
-        assert_eq!(window.session.status().text, said);
-    }
 }
 
 /// The files of a scene without a name are named by its place in the song, however often the scenes before it play,

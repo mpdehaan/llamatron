@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Undo and Redo where a person fills in an object before it changes the set, on the song wizard's page and in the
 //! Import MIDI dialog: they step back and forward through the choices made there, the field changed shown under the
-//! cursor, and never reach the set behind them; and on every other page the set's undo says what it changed, while no
-//! dialog lets it through.
+//! cursor, and never reach the set behind them; and on every other page they step the set and say nothing in the status,
+//! while no dialog lets them through.
 
 use std::path::Path;
 
@@ -21,9 +21,8 @@ use llamatron_strings::importing::{
 };
 use llamatron_strings::labels::PageName;
 use llamatron_strings::synths::MSG_PLAYS_LABEL;
-use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::{labels, messages};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::constants::{
@@ -98,11 +97,6 @@ fn wizard() -> UiDescriptionReader {
 
 fn status(reader: &UiDescriptionReader) -> String {
     reader.status().map(|status| status.text.clone()).unwrap_or_default()
-}
-
-/// A status naming what an undo or a redo changed.
-fn said(message: &str, what: &str) -> String {
-    named(message, &[(fill::WHAT, what.into())])
 }
 
 /// A field as the wizard shows it: its tab, its label, its value, where that comes from, and its control, which says
@@ -183,7 +177,7 @@ fn drag_contrast(reader: &mut UiDescriptionReader, places: &[f64]) {
 }
 
 /// Tempo raised, then an Energy curve chosen on another tab: each Ctrl+Z puts the last back and each redo brings it
-/// again, on the tab the field stands on, the cursor on it and the status naming it.
+/// again, on the tab the field is on, the cursor on it and nothing in the status.
 #[test]
 fn undo_puts_the_wizards_last_choice_back_and_redo_brings_it_again() {
     let mut reader = wizard();
@@ -198,16 +192,16 @@ fn undo_puts_the_wizards_last_choice_back_and_redo_brings_it_again() {
     let other_curve = value(&reader, curve);
 
     let steps = [
-        (UNDO_KEY, messages::MSG_UNDONE, curve, &first_curve),
-        (UNDO_KEY, messages::MSG_UNDONE, tempo, &first_tempo),
-        (REDO_KEY, messages::MSG_RESTORED, tempo, &raised),
-        (REDO_KEY_ON_MAC, messages::MSG_RESTORED, curve, &other_curve),
+        (UNDO_KEY, curve, &first_curve),
+        (UNDO_KEY, tempo, &first_tempo),
+        (REDO_KEY, tempo, &raised),
+        (REDO_KEY_ON_MAC, curve, &other_curve),
     ];
-    for (key, message, label, shown) in steps {
+    for (key, label, shown) in steps {
         reader.press(key);
         assert_eq!(&value(&reader, label), shown, "{label} after {key:?}");
         assert_eq!(reader.cursor_name().as_deref(), Some(label), "the cursor shows the field");
-        assert_eq!(status(&reader), said(message, label));
+        assert_eq!(status(&reader), "", "{key:?} says nothing");
         assert_eq!(UiSetBehind::of(&reader), behind, "{key:?} never reaches the set");
     }
 }
@@ -553,9 +547,10 @@ const DIALOGS: [UiDialogOpening; 11] = [
 ];
 
 /// Ctrl+Z and Ctrl+Y after changes of the set made elsewhere: over every kind of dialog the set stays as it is; on every
-/// kind of page drawn from the set the status says what was changed; and on the wizard's nothing changes.
+/// kind of page drawn from the set it steps, the status saying nothing, and Arrange shows the scene that went or came
+/// back; and on the wizard's nothing changes.
 #[test]
-fn undo_never_changes_the_set_where_what_is_shown_does_not_say_so() {
+fn undo_steps_the_set_on_its_own_pages_alone_and_says_nothing() {
     for (dialog, open) in DIALOGS {
         let mut reader = changed_set();
         open(&mut reader);
@@ -573,13 +568,13 @@ fn undo_never_changes_the_set_where_what_is_shown_does_not_say_so() {
         let mut window = changed_set().into_window();
         assert!(page == PageAddress::Arrange || window.open(page.clone()), "{page:?} opens");
         let mut reader = UiDescriptionReader::of(window);
-        for (key, message) in [(UNDO_KEY, messages::MSG_UNDONE), (REDO_KEY, messages::MSG_RESTORED)]
-        {
-            let before = setlist(&reader);
+        for key in [UNDO_KEY, REDO_KEY] {
+            let (before, scenes) = (setlist(&reader), reader.scene_names());
             reader.press(key);
             assert_ne!(setlist(&reader), before, "{key:?} on {page:?} steps the set");
-            let lead = message.split('{').next().unwrap_or_default();
-            assert!(status(&reader).starts_with(lead), "{page:?} says {:?}", status(&reader));
+            assert_eq!(status(&reader), "", "{key:?} on {page:?} says nothing");
+            let is_shown = reader.scene_names() != scenes;
+            assert!(page != PageAddress::Arrange || is_shown, "Arrange shows what {key:?} changed");
         }
     }
     let mut reader = wizard();

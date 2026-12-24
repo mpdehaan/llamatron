@@ -36,13 +36,7 @@ use llamatron_strings::{errors, messages, named};
 use crate::error::DocumentError;
 use crate::file_replacing::replace_file;
 use crate::global_file::GlobalFile;
-use crate::history::{describe_change, renamed_items, GestureStart, History, Renames, Snapshot};
-
-/// What an undo or a redo did: what it changed, as its message says it, and the items it renamed.
-pub struct HistoryStep {
-    pub what: String,
-    pub renames: Renames,
-}
+use crate::history::{renamed_items, GestureStart, History, Renames, Snapshot};
 
 pub struct Document {
     setlist: Setlist,
@@ -355,20 +349,21 @@ impl Document {
         self.history.continue_gesture(start);
     }
 
-    pub fn undo(&mut self) -> Option<HistoryStep> {
+    /// Go back a step; the items it renamed, none where there is no step.
+    pub fn undo(&mut self) -> Option<Renames> {
         let leaving = self.snapshot();
         let arriving = self.history.undo()?.clone();
         Some(self.restore(&leaving, arriving))
     }
 
-    pub fn redo(&mut self) -> Option<HistoryStep> {
+    /// Go forward again a step undone; the items it renamed, none where there is no such step.
+    pub fn redo(&mut self) -> Option<Renames> {
         let leaving = self.snapshot();
         let arriving = self.history.redo()?.clone();
         Some(self.restore(&leaving, arriving))
     }
 
-    fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> HistoryStep {
-        let what = describe_change(leaving, &arriving);
+    fn restore(&mut self, leaving: &Snapshot, arriving: Snapshot) -> Renames {
         let renames = renamed_items(leaving, &arriving);
         self.setlist = arriving.set;
         self.revision = next_revision();
@@ -378,7 +373,7 @@ impl Document {
             self.setlist.song_names().first().map(|name| name.to_string()).unwrap_or_default()
         };
         self.dirty = self.setlist != self.clean;
-        HistoryStep { what, renames }
+        renames
     }
 }
 

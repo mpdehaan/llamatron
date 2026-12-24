@@ -30,7 +30,6 @@ use llamatron_strings::text::labels::{
     MSG_SPEECH_HEADING, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
-use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -369,7 +368,8 @@ fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
     assert!(!walk.window.session.document.is_dirty(), "nothing is unsaved");
 }
 
-/// A switch flipped is undone and redone by the keys, the status saying what each did, and by the Edit menu.
+/// A switch flipped is undone and redone by the keys and by the Edit menu, the status saying nothing, nor where there is
+/// nothing more to undo.
 #[test]
 fn undo_and_redo_take_an_edit_back_and_again() {
     let (mut window, id) = on_track_page();
@@ -384,14 +384,15 @@ fn undo_and_redo_take_an_edit_back_and_again() {
     assert_ne!(flipped, before, "Space flips the switch");
     window.perform(key(UNDO_KEY));
     assert_eq!(mute(&window), before);
-    let undone = MSG_UNDONE.split('{').next().unwrap_or_default();
-    assert!(window.session.status().text.starts_with(undone), "{}", window.session.status().text);
+    assert_eq!(window.session.status().text, "");
     window.perform(key(REDO_KEY));
     assert_eq!(mute(&window), flipped);
+    assert_eq!(window.session.status().text, "");
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
     assert_eq!(mute(&window), before);
     window.perform(key(UNDO_KEY));
-    assert_eq!(window.session.status().text, MSG_NOTHING_TO_UNDO);
+    assert_eq!(mute(&window), before);
+    assert_eq!(window.session.status().text, "");
 }
 
 /// `N` renames the track a page shows: the box holds its name, YES renames it in the song, the page staying on it, a
