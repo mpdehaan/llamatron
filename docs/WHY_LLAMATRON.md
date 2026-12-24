@@ -164,7 +164,7 @@ There are many audio production plugins we love that are never going to be emula
 to ever contain a sample-based platform (Kontakt, Orchestral Tools SINE, etc). Keyswitch support was implemented in llamatron
 specifically to support some of these programs over external MIDI.
 
-Some of our favorite commerical products would be ideally triggered via external MIDI -- things like Synapse's Dune 3, Spectrasonic's 
+Some of our favorite commercial products would be ideally triggered via external MIDI -- things like Synapse's Dune 3, Spectrasonics' 
 Omnisphere/Keyscape, and so on.  Some of the very best mixing software (Softube) or effects (Seventh Heaven, Cinematic Rooms) would still
 need to be applied in a DAW. 
 

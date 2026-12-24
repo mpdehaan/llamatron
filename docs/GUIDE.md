@@ -221,11 +221,13 @@ llamatron's built-in synthesizers.
 
 Ableton and Ableton Live are trademarks of Ableton AG. Elektron and
 Monomachine are trademarks of Elektron Music Machines MAV AB. Sequentix and
-Cirklon are trademarks of Sequentix Music Systems Ltd. Apple and macOS are
+Cirklon are trademarks of Sequentix Music Systems Ltd. SINE is a trademark of
+Schwarzer & Mantik GmbH. Omnisphere and Keyscape are trademarks of
+Spectrasonics, Inc. Softube is a trademark of Softube AB. Apple and macOS are
 trademarks of Apple Inc., registered in the U.S. and other countries. YouTube
 is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc. Linux is
 the registered trademark of Linus Torvalds in the U.S. and other countries.
 All other trademarks are the property of their respective owners. llamatron is
 an independent project, not affiliated with, sponsored by or endorsed by any
-of these companies; their names are used only to describe compatibility and
-inspiration.
+of these companies; their names are used only to describe compatibility,
+inspiration and comparison.
