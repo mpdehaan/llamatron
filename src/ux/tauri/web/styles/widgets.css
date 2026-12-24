@@ -283,6 +283,7 @@
 .tile-cells,
 .tile-pictures,
 .part-canvas-room,
+.part-panel,
 .panel-pictures {
   contain: size layout;
 }

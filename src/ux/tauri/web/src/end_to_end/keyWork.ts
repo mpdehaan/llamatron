@@ -5,8 +5,13 @@
 import { options, type VNode } from 'preact';
 import { WINDOW_ID } from '../apply';
 import { lastAnswer } from '../bridge';
+import { CURSOR } from '../classNames';
+import { shownGlass } from '../shell/shownGlass';
 import { pressKey } from './inputs';
 import { painted } from './reading';
+
+/** What the style of a box says whose inside changes neither its size nor the layout outside it. */
+const CONTAINED = 'size layout';
 
 /** The elements the page describes anew, whether or not anything of them changed, counted by the first of their
  * classes until the answer is called. */
@@ -49,8 +54,19 @@ function elementsMade(records: MutationRecord[]): number {
   return made.reduce((sum, element) => sum + 1 + element.querySelectorAll('*').length, 0);
 }
 
+/** How many elements the browser lays out again where the one the cursor is on changes: those in the nearest box that
+ * nothing in it changes the size of or the layout outside of, or the whole window. */
+function laidOutWithCursor(window: HTMLElement): number {
+  let box = shownGlass()?.querySelector(`.${CURSOR}`)?.parentElement ?? window;
+  while (box !== window && getComputedStyle(box).contain !== CONTAINED) {
+    box = box.parentElement ?? window;
+  }
+  return box.querySelectorAll('*').length;
+}
+
 /** A key pressed: how many elements the page makes until its answer is painted, those it describes anew by the first of
- * their classes, and the times it measures a canvas after it gave one another size. */
+ * their classes, the times it measures a canvas after it gave one another size, how many elements the window has, and how
+ * many of them are laid out again where the one the cursor is on changes. */
 export async function keyWork(key: string): Promise<object> {
   const window = document.getElementById(WINDOW_ID);
   if (!window) {
@@ -70,5 +86,11 @@ export async function keyWork(key: string): Promise<object> {
   });
   records.push(...observer.takeRecords());
   observer.disconnect();
-  return { elements_made: elementsMade(records), described, ...canvases };
+  return {
+    elements_made: elementsMade(records),
+    described,
+    ...canvases,
+    elements_shown: window.querySelectorAll('*').length,
+    laid_out_with_cursor: laidOutWithCursor(window),
+  };
 }
