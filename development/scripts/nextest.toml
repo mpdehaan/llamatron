@@ -4,7 +4,7 @@
 
 # What it does: how cargo-nextest runs the workspace's tests, in the commit check
 # (development/scripts/check_before_commit.sh) and in Makefile.dev's test and test-release: each test's time recorded on
-# every run (3938 A), and the tests that fill several cores by themselves run alone.
+# every run (3938 A), and the tests that fill several cores by themselves counted as two.
 
 # Every run's tests, each with its time, in src/target/nextest/default/junit.xml, so that the slowest can be read after
 # any check.
@@ -12,10 +12,9 @@
 path = "junit.xml"
 
 # The tests that share their work among threads by themselves (src/synthesis/src/dsp/threads.rs), each of which used
-# from 1.5 to 5 cores where cargo builds with 5: each runs alone, taking the place of every test that could run beside
-# it, so that a run stays within the cores it was given. They run before the rest, one after another, so that the cores
-# wait once for them and not between two of them. The list is edited by hand: a new test that shares its work among
-# threads goes into it.
+# from 1.5 to 5 cores where cargo builds with 5: each takes the place of two tests, and other tests run beside it. They
+# start before the rest, so that no long test runs last by itself. The list is edited by hand: a new test that shares
+# its work among threads goes into it.
 [[profile.default.overrides]]
 filter = '''
 (package(llamatron-synthesis) & (
@@ -35,7 +34,7 @@ filter = '''
     | test(=synths::mark_sources::accent_to_cutoff_opens_the_filter_on_the_accented_note_alone)
     | test(=synths::matrix_offers::every_route_a_part_offers_is_heard)
     | test(=synths::presets::every_preset_is_a_sound_of_its_type_in_tune_and_as_loud_as_its_first)
-    | test(=synths::random_keys::random_keys_play_the_same_in_chunks_as_one_sample_at_a_time_and_never_click)
+    | test(=synths::random_keys::random_keys_play_the_same_in_spans_as_one_sample_at_a_time_and_never_click)
     | test(=synths::smoothing::every_setting_edited_on_a_held_note_glides_without_a_click)
     | test(=synths::speaker_limits::every_part_at_its_extremes_keeps_to_a_speakers_limits)
     | test(=synths::struck_notes::a_note_struck_over_another_makes_no_click_on_any_oscillators)
@@ -61,5 +60,5 @@ filter = '''
     | test(=window::tests::page_walk::every_kind_of_set_page_is_walked)
 ))
 '''
-threads-required = "num-test-threads"
+threads-required = 2
 priority = 100

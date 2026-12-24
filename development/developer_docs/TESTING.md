@@ -24,9 +24,10 @@ crates can affect. The tests, the window's walks and the code index run side
 by side meanwhile. Every run records each test's time in
 `src/target/nextest/default/junit.xml` (`development/scripts/nextest.toml`). The
 same file lists, by hand, the tests that share their work among threads by
-themselves: each runs alone, before the rest, so that a run with
-`CARGO_BUILD_JOBS` and `NEXTEST_TEST_THREADS` set to one number stays within
-that many cores. A new test of that kind goes into the list. On a branch other
+themselves: each takes the place of two tests and starts before the rest, so
+that no long test runs last by itself. A run with `CARGO_BUILD_JOBS` and
+`NEXTEST_TEST_THREADS` set to one number can use more than that many cores
+while such tests run. A new test of that kind goes into the list. On a branch other
 than `main` it runs the functional tests: the tests of every crate changed
 since the branch left `main` and of every crate that depends on one, chosen by
 nextest's `rdeps()` from the workspace's own dependencies. The tests crate runs
