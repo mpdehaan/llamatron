@@ -197,7 +197,7 @@ fn every_list_shows_its_choices_in_their_own_order_or_by_name() {
     let mut reader = UiDescriptionReader::new();
     reader.send(super::choose(Command::SetSettings));
     assert!(reader.click(labels::MSG_SONG_TAB, UiClickCount::Single), "the song's page");
-    orders.read(&reader, labels::MSG_SONG_TAB);
+    orders.read(&reader, labels::MSG_ACTIVE_SONG_LABEL);
     assert!(orders.wrong.is_empty(), "{:#?}", orders.wrong);
     let every = NATURAL_ORDERS.iter().chain(NAME_ORDERS);
     let unmet: Vec<_> = every.filter(|order| !orders.met.contains(**order)).collect();

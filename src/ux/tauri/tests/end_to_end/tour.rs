@@ -548,6 +548,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     arrange::the_cursor_on_either_half_of_a_tracks_header_is_pictured(&mut tour);
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
+    arrange::a_songs_name_too_long_for_its_tile_ends_in_a_cut(&mut tour);
     tour.at_least_size(
         arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole,
     );

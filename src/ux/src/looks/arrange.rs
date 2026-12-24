@@ -77,7 +77,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
     // On the first scene, else on the corner, as the text UI's cursor started.
     let cursor = Some(scenes.first().map_or(corner.target, |row| row.header.target));
     let arrange = UiArrangeDescription {
-        title: None,
+        song_name: document.current_song_name().to_string(),
         add_text: MSG_WINDOW_ARRANGE_ADD.to_string(),
         play_hint: None,
         looping_mark: marks::MSG_LOOPING_MARK.to_string(),

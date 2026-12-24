@@ -54,7 +54,8 @@ is fixed.
 
 ## Arrange
 
-- **corner** (the gear and `SONG`): `ENTER` song settings · `Space` play from the first scene · `L` Loop the song
+- **corner** (the gear, the song's name and its tempo): `ENTER` song settings · `Space` play from the first scene ·
+  `L` Loop the song
   · `F` Fracture
 - **track's name**: `ENTER` the track's page · `I` Insert track, `Ctrl+N` the same · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
   `V`, `Bksp` · `Space` play from the first scene

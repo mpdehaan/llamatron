@@ -14,7 +14,7 @@ llamatron opens on Arrange, and `←A` at the top, or `Ctrl+A`, comes back to
 it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there.
 
-The top left corner shows a gear, `SONG` and the song's tempo, and opens the
+The top left corner shows a gear, the song's name and its tempo, and opens the
 song's settings. Each track's header is at the top of its column. Its upper
 half shows the track's light and name, and opens the Track page. Its lower half
 shows the name of the track's instrument, and opens the Instrument page

@@ -72,7 +72,7 @@ songs.
 | `Ctrl+C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`, and the next copy `verse-3`. A copy of a name ending in a number counts the number up, so a copy of `main1` is named `main2`. |
 | `Bksp` | Deletes the song, after asking. A set needs at least one song. |
 
-The Song field at the top of the [Song tab](#song-tab) also chooses the
+Active song at the top of the [Song tab](#song-tab) also chooses the
 current song, and its last choice, `+ New Song`, adds one.
 
 ## Song Tab

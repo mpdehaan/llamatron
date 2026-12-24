@@ -9,7 +9,7 @@
 // drum tracks, down to the `+` row. The `+` row is drawn whole, an empty cell under every track that only a drag lands
 // on, with no box. A track's header is two halves, each a place for the cursor: its light, its name and the music
 // symbol, and its instrument's name and its kind's symbol. The upper-left corner is the gear that opens the song's
-// settings, the word SONG and the song's tempo, one place for the cursor; the top bar's Play plays the song. A name too
+// settings, the song's name and its tempo, one place for the cursor; the top bar's Play plays the song. A name too
 // long for its box is cut with "…" and has the whole name for the mouse-over. While a scene or a clip plays its box
 // is lit and a line sweeps across it, a clip's over its picture once a pass. While a drag is under way,
 // the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar is drawn along
@@ -291,7 +291,7 @@ function Headers({
     <>
       <div class={`corner ${marksOf(corner.target)}`} data-target={corner.target} title={arrange.song_settings?.hint}>
         {arrange.song_settings?.icon && <Icon icon={ICON_DRAWINGS[arrange.song_settings.icon]} />}
-        <span class="title">{arrange.title}</span>
+        <Name text={arrange.song_name} />
         <span class="tempo">{corner.tempo_text}</span>
       </div>
       {arrange.track_groups.map((group) => (

@@ -138,7 +138,7 @@ use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_SONG_CORNER};
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
@@ -1427,7 +1427,7 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// and its marks; Arrange's corner's button, title and play button's hint.
+/// and its marks; Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details { buttons: Vec<UiBarButton>, button_cursor: Option<Command>, marks: Vec<UiBarButton> },
@@ -1450,7 +1450,6 @@ impl UiPageAdditions {
             }
             (UiPageDescription::Arrange(arrange), UiPageAdditions::Arrange { song_settings }) => {
                 arrange.song_settings = song_settings.clone();
-                arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
                 arrange.play_hint = Some(ActionTitle::PLAY.to_string());
             }
             _ => {}

@@ -155,8 +155,6 @@ pub const MSG_WINDOW_DRAW_CAPTION: &str = "DRAW:";
 pub const MSG_WINDOW_PATTERN_CAPTION: &str = "PATTERN:";
 pub const MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION: &str = "DRUM KIT PATTERN:";
 pub const MSG_WINDOW_KIT_VOICES: &str = "{count} VOICES";
-/// The word after the gear in Arrange's upper-left cell, which opens the song's settings.
-pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 /// What Arrange's places that add show: the `+` column after each group of tracks, the `+` row under the scenes, and
 /// an empty cell, where a clip would be added.
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";

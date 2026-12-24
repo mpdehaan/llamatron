@@ -501,7 +501,7 @@ fn head_fields(
     };
     let songs = matches!(head, TabHead::CurrentSong(_)).then(|| {
         let control = UiFieldControl::Choice { choices: Some(song_choices(document)) };
-        named(labels::MSG_SONG_TAB, control, FieldId::CurrentSong)
+        named(labels::MSG_ACTIVE_SONG_LABEL, control, FieldId::CurrentSong)
     });
     let own = named(labels::MSG_NAME_LABEL, UiFieldControl::Typed, FieldId::Name);
     songs.into_iter().chain([own]).collect()

@@ -111,15 +111,16 @@ use llamatron_session::input::key::Key;
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::new_song::NewSong;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
-use llamatron_strings::labels::MSG_NAME_LABEL;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
+use llamatron_strings::labels::{MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
 
 use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::description::subwindow::UiDropdownAnchor;
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
-    TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
+    NEW_SONG, TEST_SCENE, TEST_SET, TEST_TRACK, UNDO_KEY, WINDOW_TESTS_FOLDER, WIZARD_SEED,
+    WIZARD_SET,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
@@ -141,15 +142,31 @@ pub(super) fn key(key: Key) -> UiUserInput {
     UiUserInput::Key(key_stroke(key))
 }
 
+/// Arrange's upper-left cell is its first place, and names the current song: the one a set opens on, the one another
+/// choice of Active song on the page the cell opens makes current, and after Undo the first again.
 #[test]
-fn arranges_upper_left_cell_holds_the_song_settings_gear_as_its_first_place_and_reads_song() {
-    let mut window = test_window();
-    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-        panic!("the window opens on Arrange");
+fn arranges_upper_left_cell_is_its_first_place_and_names_the_current_song() {
+    let mut reader = UiDescriptionReader::new();
+    let corner = |reader: &UiDescriptionReader| {
+        let Some(UiPageDescription::Arrange(arrange)) = reader.page() else {
+            panic!("the window shows Arrange");
+        };
+        let first = arrange.places().first().map(|(_, place)| place.clone());
+        assert_eq!(first, Some(Focus::Corner), "the upper-left cell is the first place");
+        arrange.song_name.clone()
     };
-    assert_eq!(arrange.title.as_deref(), Some("SONG"));
-    let first = arrange.places().first().map(|(_, place)| place.clone());
-    assert_eq!(first, Some(Focus::Corner), "the upper-left cell's gear is the first place");
+    let first = corner(&reader);
+    assert_eq!(first, reader.window().session.document.current_song_name());
+    assert!(reader.click_place(&Focus::Corner, UiClickCount::Double), "the song's page opens");
+    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(first.as_str()));
+    assert!(reader.click(MSG_ACTIVE_SONG_LABEL, UiClickCount::Double), "the songs drop down");
+    assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
+    assert!(reader.type_in_box(NEW_SONG));
+    reader.press(Key::Enter);
+    reader.press(ARRANGE_KEY);
+    assert_eq!(corner(&reader), NEW_SONG, "the cell names the song made current");
+    reader.press(UNDO_KEY);
+    assert_eq!(corner(&reader), first);
 }
 
 #[test]

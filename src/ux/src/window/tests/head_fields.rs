@@ -11,8 +11,8 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_GENRE_LABEL, MSG_NAME_LABEL, MSG_RESTART_LABEL,
-    MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
+    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_GENRE_LABEL,
+    MSG_NAME_LABEL, MSG_RESTART_LABEL, MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
 };
 use llamatron_strings::synths::MSG_PRESET_LABEL;
 
@@ -128,7 +128,7 @@ fn what_describes_a_song_is_under_its_name_in_the_one_box_over_its_settings() {
     let mut reader = UiDescriptionReader::of(window);
     let shown = boxes(&reader);
     let under_name = [MSG_DESCRIPTION_LABEL, MSG_GENRE_LABEL, MSG_SUBGENRE_LABEL];
-    let top = [&[MSG_SONG_TAB, MSG_NAME_LABEL], &under_name[..]].concat();
+    let top = [&[MSG_ACTIVE_SONG_LABEL, MSG_NAME_LABEL], &under_name[..]].concat();
     assert_eq!(shown[0], [&top[..]]);
     assert_eq!(shown[1][0][0], MSG_TEMPO_LABEL);
     let across: Vec<usize> = shown.iter().map(Vec::len).collect();

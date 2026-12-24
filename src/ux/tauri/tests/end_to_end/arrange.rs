@@ -21,9 +21,9 @@ use llamatron_ux::window::targets::UiTargetId;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{DOWN, ENTER, LEFT, RIGHT, UNDO, UP};
+use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LEFT, PICTURES_WINDOW, RENAME, RIGHT, UNDO, UP};
 use crate::tour::UiTour;
-use crate::{arrange_in_use, UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
+use crate::{arrange_in_use, least_window, UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
 
 /// How many presses of Right take Arrange's cursor from a scene's header to a place in its row, the "+" columns among
 /// the places counted: the scene by its row from the top; none where its row holds no such place.
@@ -62,6 +62,8 @@ const MOST_BYTES_OPENING: usize = 157_000;
 const LEAST_ROWS: usize = 3;
 /// What the gear over Arrange's glass says under the pointer.
 const SONG_SETTINGS: &str = "Song settings";
+/// A song's name of the most characters a name has.
+const LONGEST_NAME: &str = "this song named at full length";
 /// How far a "+" may stand from its cell's middle (the user, 2026-12-12), in pixels.
 const ONE_PIXEL: f64 = 1.0;
 /// The class of a track's header, and the kinds of track (the drum tracks and the others), each with its "+".
@@ -430,6 +432,35 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
         .filter(|name| name.title != name.text || (name.is_cut && !name.ends_in_cut))
         .collect();
     tour.expect(wrong.is_empty(), format!("{wrong:#?}"));
+}
+
+/// The song given a name of the most characters a name has, from the page its tile opens: the tile then ends it in "…",
+/// the whole name under the pointer; Undo gives the song its name back.
+pub(crate) fn a_songs_name_too_long_for_its_tile_ends_in_a_cut(tour: &mut UiTour) {
+    let song = crate::current_song();
+    let _: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
+    tour.press(&[RENAME]);
+    let _: Value = tour.ask(&UiDoorStep::TypeBox { text: LONGEST_NAME.to_string() });
+    tour.press(&[ENTER, ARRANGE_KEY]);
+    let mut at_size = |size: (u32, u32)| {
+        tour.at_size(size, |tour| {
+            let tile = named_tile(tour, LONGEST_NAME);
+            let is_cut = tile.as_ref().is_some_and(|name| name.is_cut && name.ends_in_cut);
+            tour.expect(is_cut, format!("at {size:?} the song's tile shows {tile:?}"));
+            tour.picture_named(&format!("Arrange a long song's name {} wide", size.0));
+        });
+    };
+    at_size(PICTURES_WINDOW);
+    at_size(least_window());
+    tour.press(&[UNDO]);
+    let tile = named_tile(tour, &song);
+    tour.expect(tile.is_some_and(|name| !name.is_cut), format!("no tile shows {song} whole"));
+}
+
+/// The name on Arrange whose whole text is the one given.
+fn named_tile(tour: &mut UiTour, text: &str) -> Option<UiShownName> {
+    let names: Vec<UiShownName> = tour.ask(&UiDoorStep::Names);
+    names.into_iter().find(|name| name.title == text)
 }
 
 pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {

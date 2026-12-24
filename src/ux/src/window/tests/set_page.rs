@@ -19,7 +19,8 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB,
+    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB,
+    MSG_SONG_TAB,
 };
 use llamatron_strings::messages::{
     MSG_CONVERTED, MSG_FILE_UNCHANGED, MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE,
@@ -54,7 +55,7 @@ fn on_song_tab() -> UiDescriptionReader {
 
 /// Open the Song tab's choice of the current song, by a click on it.
 fn open_song_choice(reader: &mut UiDescriptionReader) {
-    let field = reader.field_place(None, MSG_SONG_TAB);
+    let field = reader.field_place(None, MSG_ACTIVE_SONG_LABEL);
     assert!(
         reader.click_place(&field, UiClickCount::Single),
         "the Song tab shows its choice of songs"
@@ -113,7 +114,7 @@ fn the_gear_and_the_top_bars_song_open_the_sets_page_on_its_song_tab() {
     let mut reader = on_song_tab();
     let current = test_window().session.document.current_song_name().to_string();
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
-    assert_eq!(reader.value(MSG_SONG_TAB), Some(current.as_str()));
+    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(current.as_str()));
     assert_eq!(reader.value(MSG_NAME_LABEL), Some(current.as_str()));
     reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
@@ -164,12 +165,12 @@ fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_na
     assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT), "the name is asked");
     assert!(reader.type_in_box(NEW_SONG));
     reader.press(Key::Enter);
-    assert_eq!(reader.value(MSG_SONG_TAB), Some(NEW_SONG), "the new song is current");
+    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(NEW_SONG), "the new song is current");
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB), "the page stays on its Song tab");
     open_song_choice(&mut reader);
     let first = songs.first().expect("the tests' set has a song");
     assert!(reader.click_subwindow_row(first));
-    assert_eq!(reader.value(MSG_SONG_TAB), Some(first.as_str()));
+    assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(first.as_str()));
 }
 
 /// A new song's name is refused where it is empty or another song's, the set's songs as they were.
@@ -186,7 +187,11 @@ fn a_new_songs_name_is_refused_empty_or_in_use() {
         assert!(reader.type_in_box(name));
         reader.press(Key::Enter);
         assert!(reader.status().is_some_and(|status| status.is_refusal), "{name:?} is refused");
-        assert_eq!(reader.value(MSG_SONG_TAB), Some(first.as_str()), "{name:?} adds no song");
+        assert_eq!(
+            reader.value(MSG_ACTIVE_SONG_LABEL),
+            Some(first.as_str()),
+            "{name:?} adds no song"
+        );
     }
 }
 

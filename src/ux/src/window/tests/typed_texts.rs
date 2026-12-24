@@ -18,8 +18,8 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_CANT_SAVE_TITLE;
 use llamatron_strings::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL, MSG_OVER_RAMP_PART, MSG_SONG_TAB,
-    MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
+    MSG_ACTIVE_SONG_LABEL, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NAME_LABEL,
+    MSG_OVER_RAMP_PART, MSG_TEMPO_LABEL, MSG_TEMPO_RAMPS_TAB, MSG_WORDS_LABEL,
 };
 use llamatron_strings::messages::MSG_NEW_SONG_PROMPT;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
@@ -126,7 +126,11 @@ fn a_name_typed_is_shown_and_saved_as_typed() {
         assert!(reader.move_to(MSG_NAME_LABEL));
         reader.press(Key::Enter);
         answer_box(&mut reader, &typed, &name);
-        assert_eq!(reader.value(MSG_SONG_TAB), Some(name.as_str()), "the song's name is shown");
+        assert_eq!(
+            reader.value(MSG_ACTIVE_SONG_LABEL),
+            Some(name.as_str()),
+            "the song's name is shown"
+        );
         reader.press(Key::Escape);
         let opened = saved_and_opened(&mut reader, NAMES_SET);
         for shown in [&reader, &opened] {
@@ -144,12 +148,12 @@ fn a_text_typed_in_a_dialog_is_taken_as_typed() {
     let mut reader = UiDescriptionReader::new();
     open_song_tab(&mut reader);
     for (typed, name) in typed_names() {
-        let songs = reader.field_place(None, MSG_SONG_TAB);
+        let songs = reader.field_place(None, MSG_ACTIVE_SONG_LABEL);
         assert!(reader.click_place(&songs, UiClickCount::Single), "the songs are listed");
         assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
         assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT));
         answer_box(&mut reader, &typed, &name);
-        assert_eq!(reader.value(MSG_SONG_TAB), Some(name.as_str()));
+        assert_eq!(reader.value(MSG_ACTIVE_SONG_LABEL), Some(name.as_str()));
     }
 }
 

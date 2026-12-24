@@ -304,8 +304,8 @@ fn a_choice_made_again_as_it_stands_is_no_step() {
 fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::SongSettings));
-    let first = value(&reader, labels::MSG_SONG_TAB);
-    open_picker(&mut reader, labels::MSG_SONG_TAB);
+    let first = value(&reader, labels::MSG_ACTIVE_SONG_LABEL);
+    open_picker(&mut reader, labels::MSG_ACTIVE_SONG_LABEL);
     assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
     assert!(reader.type_in_box(NEW_SONG));
     reader.press(Key::Enter);
@@ -314,7 +314,7 @@ fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
     let tempo = value(&reader, labels::MSG_TEMPO_LABEL);
     raise_tempo(&mut reader);
     reader.press(UNDO_KEY);
-    assert_eq!(value(&reader, labels::MSG_SONG_TAB), first, "the song edited stays open");
+    assert_eq!(value(&reader, labels::MSG_ACTIVE_SONG_LABEL), first, "the song edited stays open");
     assert_eq!(value(&reader, labels::MSG_TEMPO_LABEL), tempo, "its tempo is taken back");
 
     turn_to(&mut reader, NEW_SONG);
@@ -331,9 +331,9 @@ fn undo_takes_back_an_edit_in_the_song_it_was_made_in() {
 
 /// A song of the set opened from the Song tab's choice.
 fn turn_to(reader: &mut UiDescriptionReader, song: &str) {
-    open_picker(reader, labels::MSG_SONG_TAB);
+    open_picker(reader, labels::MSG_ACTIVE_SONG_LABEL);
     assert!(reader.click_subwindow_row(song), "the choice lists {song}");
-    assert_eq!(value(reader, labels::MSG_SONG_TAB), song);
+    assert_eq!(value(reader, labels::MSG_ACTIVE_SONG_LABEL), song);
 }
 
 /// Digits typed after an undo start a number of their own, one step of its own, and never join the one undone: in the

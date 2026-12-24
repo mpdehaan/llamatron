@@ -2123,8 +2123,7 @@
 }
 
 .arrange-grid .name,
-.arrange-grid .more-patterns,
-.corner > .title {
+.arrange-grid .more-patterns {
   font-family: var(--font-labels);
   font-size: var(--arrange-name-size);
   font-weight: var(--heading-weight);
@@ -2165,7 +2164,7 @@
 }
 
 /* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, the
-   word SONG and the song's tempo under it, one place for the cursor. */
+   song's name and its tempo under it, one place for the cursor. */
 .corner {
   z-index: 3;
   grid-template: 1fr 1fr / var(--arrange-strip-width) minmax(0, 1fr);
@@ -2183,11 +2182,10 @@
   height: var(--arrange-gear-size);
 }
 
-.corner > .title {
+.corner > .name {
   grid-area: 1 / 2;
   align-self: end;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding-right: var(--arrange-word-room);
 }
 
 .corner > .tempo {

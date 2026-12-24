@@ -194,7 +194,7 @@ export type UiListHeading = { title: string, cells: number, is_ruled: boolean, }
 export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, mark: UiListMark | null, heading: string | null, tint?: UiRowTint, };
 export type UiRowTint = "Unavailable";
 export type UiListMark = { target: UiTargetId, text: string, };
-export type UiArrangeDescription = { title: string | null, add_text: string, play_hint: string | null, 
+export type UiArrangeDescription = { song_name: string, add_text: string, play_hint: string | null, 
 /**
  * The mark a box shows while it loops by hand (LOOP-1.3).
  */

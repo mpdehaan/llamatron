@@ -157,6 +157,8 @@ pub const MSG_SAVE_AS_BUTTON: &str = "Save As";
 pub const MSG_SET_TAB: &str = "Set";
 pub const MSG_GLOBAL_TAB: &str = "Global";
 pub const MSG_SONG_TAB: &str = "Song";
+/// The Song tab's choice of the song that Arrange and Draws edit.
+pub const MSG_ACTIVE_SONG_LABEL: &str = "Active song";
 /// The song wizard's page: its tabs, its fields, its buttons and what its summary shows.
 pub const MSG_WIZARD_GENRE_TAB: &str = "Genre";
 pub const MSG_WIZARD_COMPOSITION_TAB: &str = "Composition";
