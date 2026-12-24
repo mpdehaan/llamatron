@@ -649,7 +649,7 @@ body {
   padding: 0 var(--gap);
 }
 
-/* A group's heading in the list, "- BEATS" open or "+ TUNES" folded (LCD.8): its title in capitals from the row's left
+/* A group's heading in the list, "▾ BEATS" open or "▸ TUNES" folded (LCD.8): its title in capitals from the row's left
    edge over the mark's cell, so that the group's rows stand indented under it, shaded as Arrange's headers are. */
 .sidebar-list .table-row.group-heading {
   background: var(--header-tint);

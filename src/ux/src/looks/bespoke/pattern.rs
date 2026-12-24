@@ -21,7 +21,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::labels;
-use llamatron_strings::shown::{section_heading, SectionState};
+use llamatron_strings::shown::{section_heading, section_mark, SectionState};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::details::{
@@ -230,16 +230,17 @@ fn draw(
         .into_iter()
         .zip(grids)
         .zip(&mut targets)
-        .map(|((section, grid), target)| UiPageSection {
-            target,
-            section: Some(section.section),
-            title: section_heading(
-                section.section.shown_name(),
-                SectionState::from_is_open(section.is_open),
-            ),
-            line: section.heading.text(),
-            is_open: section.is_open,
-            grid,
+        .map(|((section, grid), target)| {
+            let state = SectionState::from_is_open(section.is_open);
+            UiPageSection {
+                target,
+                section: Some(section.section),
+                title: section_heading(section.section.shown_name(), state),
+                mark: section_mark(state).to_string(),
+                line: section.heading.text(),
+                is_open: section.is_open,
+                grid,
+            }
         })
         .collect();
 }

@@ -37,6 +37,7 @@ import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '
 import { DRAG_BLOCK } from '../shell/DragBlock';
 import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
+import { FOLD_MARK } from '../widgets/MarkedText';
 import { PART_PANEL } from '../widgets/PartPanel';
 import { TILE_CELL } from '../widgets/PartTiles';
 import { HALF } from '../widgets/sheet';
@@ -62,6 +63,15 @@ import {
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
+/** A capital letter, as tall as any, and how far from its height a folding heading's mark may be, as a share of it. */
+const CAPITAL = 'H';
+const FOLD_MARK_SLACK = 0.15;
+/** The size a character is drawn at to measure its ink, the side of the square it is drawn on, and the bytes of each of
+ * the square's pixels, the last its opacity. */
+const INK_SIZE = 40;
+const INK_ROOM = 80;
+const PIXEL_BYTES = 4;
+const OPACITY_BYTE = 3;
 /** How far a room may be from a number of spaces and be that many: the engine's fractions of a pixel. */
 const SPACE_GRAIN = 0.1;
 /** How far a row may stand past the area that scrolls it, which scrolls by whole pixels. */
@@ -142,6 +152,7 @@ const RULE = {
   AcrossMarkBetweenGridAndLegend: 55,
   ChevronArrowsInView: 56,
   BoxesHaveHeadings: 57,
+  FoldMarksAsTallAsLetters: 58,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -564,6 +575,51 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
   });
 }
 
+/** How many times its own size an element's style draws it. */
+function drawnScale(element: Element): number {
+  return new DOMMatrix(getComputedStyle(element).transform).a;
+}
+
+/** How long the longer side of a character is as an element's type draws it, in pixels, every type measured at one
+ * size: the rows and the columns of pixels with ink, counted, since the engine rounds what a text's measure says. */
+function inkLength(element: Element, character: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = INK_ROOM;
+  canvas.height = INK_ROOM;
+  const drawing = canvas.getContext('2d');
+  if (!drawing) {
+    return 0;
+  }
+  const { fontWeight, fontFamily } = getComputedStyle(element);
+  drawing.font = `${fontWeight} ${INK_SIZE}px ${fontFamily}`;
+  drawing.textAlign = 'center';
+  drawing.textBaseline = 'middle';
+  drawing.fillText(character, INK_ROOM * HALF, INK_ROOM * HALF);
+  const { data } = drawing.getImageData(0, 0, INK_ROOM, INK_ROOM);
+  const columns = new Set<number>();
+  const rows = new Set<number>();
+  for (let pixel = 0; pixel < INK_ROOM * INK_ROOM; pixel += 1) {
+    if ((data[pixel * PIXEL_BYTES + OPACITY_BYTE] ?? 0) > 0) {
+      columns.add(pixel % INK_ROOM);
+      rows.add(Math.floor(pixel / INK_ROOM));
+    }
+  }
+  return Math.max(columns.size, rows.size);
+}
+
+/** Rule 58: the mark before a heading that folds is drawn about as tall as the heading's capitals, on its longer side. */
+function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
+  return lookedAt(RULE.FoldMarksAsTallAsLetters, all(region, `.${FOLD_MARK}`)).flatMap((mark) => {
+    const typeSize = (element: Element) => parseFloat(getComputedStyle(element).fontSize);
+    // A mark the type lacks is in a box of its own inside, at the share of its size that fits one cell.
+    const larger = (drawnScale(mark) * typeSize(mark.firstElementChild ?? mark)) / typeSize(mark);
+    const share = (inkLength(mark, mark.textContent) * larger) / inkLength(mark, CAPITAL);
+    return Math.abs(share - 1) <= FOLD_MARK_SLACK
+      ? []
+      : [`58: the mark ${mark.textContent} is ${share.toFixed(SIZE_DIGITS)} times as tall as its heading's capitals`];
+  });
+}
+
 /** Rule 10: Arrange's line parting the drums from the other tracks stands on one column, the drums' add column's
  * where they have no tracks yet. */
 function drumsPartedOnce(glass: HTMLElement): string[] {
@@ -981,20 +1037,21 @@ function isInLabelType(element: HTMLElement): boolean {
 
 /** The class of the box a character is fitted to one cell in (oneCellCharacters.tsx). */
 const ONE_CELL = 'one-cell';
-/** The digits after the point a width is given with in rule 22's message. */
-const WIDTH_DIGITS = 2;
+/** The digits after the point a size is given with in a rule's message. */
+const SIZE_DIGITS = 2;
 
 /** Rule 22's message for a character not one cell wide: the widths measured, the type measured in and whether that type
  * had loaded, since a type not yet loaded is measured in the one the system falls back to. */
 function notOneCell(character: string, width: number, cell: number, font: string): string {
   const loaded = document.fonts.check(font) ? 'loaded' : 'not loaded';
-  return `22: ${character} is not one cell wide: ${width.toFixed(WIDTH_DIGITS)} pixels where a cell is ${cell.toFixed(WIDTH_DIGITS)}, in ${font}, ${loaded}`;
+  return `22: ${character} is not one cell wide: ${width.toFixed(SIZE_DIGITS)} pixels where a cell is ${cell.toFixed(SIZE_DIGITS)}, in ${font}, ${loaded}`;
 }
 
 /** Rule 22: every character on the glass beyond the printable first 128, such as a clip's ∞ on Arrange or the × of its
  * ×8, is one cell wide in the type around it, but in the label type, which has no cells, however soon after the
- * page opened it was measured: a character in its box by the box's width, any other by its width in that type, since
- * the engine gives a part of a text's line the whole pixels around it. */
+ * page opened it was measured: a character in its box by the width the box takes in its line, as before a folding
+ * heading's mark is drawn larger, any other by its width in that type, since the engine gives a part of a text's line
+ * the whole pixels around it. */
 function charactersFitOneCell(glass: HTMLElement): string[] {
   const type = document.createElement('canvas').getContext('2d');
   const problems = new Set<string>();
@@ -1011,7 +1068,9 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
     const cell = type.measureText(CELL).width;
     const others = characters(text.textContent ?? '').filter((character) => !PLAIN_CHARACTER.test(character));
     for (const character of lookedAt(RULE.CharactersFitOneCell, others)) {
-      const width = isBoxed ? holder.getBoundingClientRect().width : type.measureText(character).width;
+      const width = isBoxed
+        ? holder.getBoundingClientRect().width / drawnScale(place)
+        : type.measureText(character).width;
       if (Math.abs(width - cell) >= SAME_EDGE) {
         problems.add(notOneCell(character, width, cell, type.font));
       }
@@ -1578,6 +1637,7 @@ export function brokenRules(): string[] {
     ...nothingOverlapsOrRunsPast(region),
     ...tablesTouch(region),
     ...cutNamesCarryTheirWhole(region),
+    ...foldMarksAsTallAsLetters(region),
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);

@@ -7,11 +7,12 @@
 import { CURSOR } from '../classNames';
 import type { UiPageSection, UiTargetId } from '../generated/descriptions';
 import { Drawing } from './Drawing';
+import { MarkedText } from './MarkedText';
 import { SECTION_HEADING_CLASS } from './PlayHead';
 
 /** A section's heading's line, its title a cell of its own between the line's two ends. */
 function SectionHeading({ section }: { section: UiPageSection }) {
-  const { line, title } = section;
+  const { line, title, mark } = section;
   const at = line.indexOf(title);
   if (at < 0) {
     return <span class="cell">{line}</span>;
@@ -19,7 +20,9 @@ function SectionHeading({ section }: { section: UiPageSection }) {
   return (
     <>
       {line.slice(0, at)}
-      <span class="cell">{title}</span>
+      <span class="cell">
+        <MarkedText text={title} mark={mark} />
+      </span>
       {line.slice(at + title.length)}
     </>
   );

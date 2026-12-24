@@ -217,6 +217,8 @@
   --chevron-gap: 3px;
   --mark-size: 0.4em;
   --picker-mark-size: var(--mark-size);
+  /* How many times its own size a folding heading's mark is drawn. */
+  --fold-mark-scale: 2;
   --chevron-stroke: 2px;
   /* A gauge: each segment with the gap after it a whole number of pixels, so that every one is as wide as the next. */
   --gauge-pitch: round(down, calc(var(--gauge-width) / var(--gauge-segments)), 1px);

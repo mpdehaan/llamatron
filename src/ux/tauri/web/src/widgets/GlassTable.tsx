@@ -16,7 +16,6 @@ import type {
   UiDragDescription,
   UiListDescription,
   UiListHeading,
-  UiListMark,
   UiListRow,
   UiTargetId,
 } from '../generated/descriptions';
@@ -27,6 +26,7 @@ import { ColumnRow } from './ColumnRow';
 import { columnWidth } from './columnWidth';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
 import { Light } from './Light';
+import { MarkedText } from './MarkedText';
 import { ScrollBox } from './ScrollBox';
 
 /** A cell's class: plain, or with a line at its column's left. */
@@ -60,22 +60,8 @@ function parts(headings: UiListHeading[]): UiTablePart[] {
   }));
 }
 
-/** A row's first cell, a group heading's mark at its start a target of its own, so that a click on the mark folds or
- * opens the group and a click on the rest only moves the cursor there (3438 A). */
-function MarkedCell({ text, mark }: { text: string; mark: UiListMark | null }) {
-  if (mark === null || !text.startsWith(mark.text)) {
-    return <>{text}</>;
-  }
-  return (
-    <>
-      <span class="group-mark" data-target={mark.target}>
-        {mark.text}
-      </span>
-      {text.slice(mark.text.length)}
-    </>
-  );
-}
-
+/** A row of a list. The mark at the start of a group's heading is a target of its own, so that a click on the mark folds
+ * or opens the group and a click on the rest only moves the cursor there (3438 A). */
 function Row({
   row,
   cursor,
@@ -106,7 +92,11 @@ function Row({
       {part.isFirst && <span class="cursor-mark" />}
       {row.cells.slice(part.start, part.end).map((cell, at) => (
         <span class={headings[part.start + at]?.is_ruled ? RULED_CELL_CLASS : CELL_CLASS}>
-          {part.start + at === 0 ? <MarkedCell text={cell} mark={row.mark} /> : cell}
+          {part.start + at === 0 ? (
+            <MarkedText text={cell} mark={row.mark?.text ?? null} target={row.mark?.target} />
+          ) : (
+            cell
+          )}
         </span>
       ))}
       {part.isLast && row.light !== null && <Light light={row.light} />}

@@ -1811,6 +1811,18 @@
   color: var(--amber-light);
 }
 
+/* The mark before a heading that folds, ▾ open or ▸ folded, about as tall as the heading's capitals: the number type
+   draws it half as tall, so it is drawn larger round its middle, the text after it staying in its cells. Its box, as
+   tall as the type once it is larger, is inside the heading's line, raised to the middle of the capitals; its line's
+   room past that box is no part of the heading's. */
+.fold-mark {
+  display: inline-block;
+  contain: layout;
+  line-height: round(down, calc(1em / var(--fold-mark-scale)), 1px);
+  vertical-align: 0.11em;
+  transform: scale(var(--fold-mark-scale));
+}
+
 .table-row {
   display: grid;
   grid-template-columns: var(--table-columns);

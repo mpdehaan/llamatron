@@ -62,8 +62,8 @@ pub struct UiDetailsDescription {
 }
 
 /// A section of a page that opens and closes, as a pattern's steps' do: its title with the mark that it is open or
-/// closed, its heading's line as the terminal draws it, that title in it and the box's sides at either end, whether it
-/// is open, and its lines as the terminal draws them while it is open.
+/// closed, that mark, its heading's line as the terminal draws it, that title in it and the box's sides at either end,
+/// whether it is open, and its lines as the terminal draws them while it is open.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPageSection {
@@ -71,6 +71,7 @@ pub struct UiPageSection {
     #[serde(skip)]
     pub section: Option<RowSection>,
     pub title: String,
+    pub mark: String,
     pub line: String,
     pub is_open: bool,
     pub grid: UiDrawing,
