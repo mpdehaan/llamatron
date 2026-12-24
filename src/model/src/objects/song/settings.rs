@@ -10,7 +10,9 @@ use std::ops::RangeInclusive;
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -127,11 +129,10 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         Song { settings, draws: None, tracks: Vec::new(), scenes: Vec::new() }
     }
 
-    /// The song's settings in the file's order, and its page's Song tab: its description first, under its name, then
-    /// the settings that change the music, apart from the genre and subgenre that describe it.
+    /// The song's settings in the file's order, and its page's Song tab: under its name what describes it, its
+    /// description, genre and subgenre, over the settings that change the music.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
-        let description_and_music = vec![
-            DESCRIPTION.id(),
+        let music = vec![
             TEMPO.id(),
             TIME_SIGNATURE.id(),
             GROUPING.id(),
@@ -181,10 +182,10 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&MIXERS),
             ObjectSetting::of(&MASTER),
         ])
-        .tab(
-            tabs::SONG,
-            vec![(None, description_and_music), (None, vec![GENRE.id(), SUBGENRE.id()])],
-        )
+        .with_tab(SettingsTab {
+            top: vec![DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
+            ..SettingsTab::new(tabs::SONG, vec![(None, music)])
+        })
     }
 }
 

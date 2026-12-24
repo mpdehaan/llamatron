@@ -38,8 +38,8 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, joined_tabs,
-    keyboard, lists, main_paths, menus, page_buttons, roll, wizard_band, wizard_form, UiDoorStep,
-    UiPageDoor,
+    keyboard, lists, main_paths, menus, page_buttons, roll, top_box, wizard_band, wizard_form,
+    UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -740,6 +740,14 @@ fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_keys_and_the
     edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer(&mut tour);
     tour.at_least_size(edits::a_step_is_changed_by_keys_and_by_the_pointer);
     tour.at_least_size(edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer);
+    tour.finish();
+}
+
+#[test]
+fn the_arrows_go_from_a_pages_name_through_the_rows_of_its_box_and_on_in_both_sizes() {
+    let mut tour = UiTour::start_with_every_generator();
+    top_box::the_arrows_go_through_the_box_over_the_columns(&mut tour);
+    tour.at_least_size(top_box::the_arrows_go_through_the_box_over_the_columns);
     tour.finish();
 }
 

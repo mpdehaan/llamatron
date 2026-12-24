@@ -51,6 +51,8 @@ mod status;
 #[cfg(test)]
 mod step_dialogs;
 #[cfg(test)]
+mod top_box;
+#[cfg(test)]
 mod tour;
 #[cfg(test)]
 mod window;

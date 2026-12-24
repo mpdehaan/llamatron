@@ -45,25 +45,6 @@ use crate::looks::measures::{
 };
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
-/// Song tab, the choice of the current song among the set's.
-struct UiHeadFields {
-    songs: Option<FieldPicker>,
-    name: String,
-}
-
-impl UiHeadFields {
-    /// The fields of what stands above a tab: the object's name, or the current song's choice and name.
-    fn of(head: &TabHead, document: &Document) -> UiHeadFields {
-        match head {
-            TabHead::Name(name) => UiHeadFields { songs: None, name: name.clone() },
-            TabHead::CurrentSong(name) => {
-                UiHeadFields { songs: Some(song_choices(document)), name: name.clone() }
-            }
-        }
-    }
-}
-
 /// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
 /// which stores nothing.
 fn song_choices(document: &Document) -> FieldPicker {
@@ -122,11 +103,9 @@ pub fn describe_sourced_page(
     let longest = with_its_buttons.clone().map(|tab| tab_lines(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
     let tabs = tab_labels(page, chosen, &mut numbers);
-    let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
-    let mut groups: Vec<_> = head.map(|head| head_group(&head, &mut numbers)).into_iter().collect();
-    groups.extend(groups_above_columns(shown, document, &mut numbers));
-    let columns = page.column_groups(shown, document, &mut numbers);
-    align_labels_above(&mut groups, columns.first());
+    let mut groups = groups_above_columns(shown, document, &mut numbers);
+    let mut columns = page.column_groups(shown, document, &mut numbers);
+    align_first_boxes(&mut groups, columns.first_mut());
     let first_of_columns = groups.len();
     groups.extend(columns);
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
@@ -178,8 +157,8 @@ fn list_of(list: &PageList, first: u32) -> UiListDescription {
     described
 }
 
-/// A tab's column groups above its columns, its places numbered on: its lines of fields as the text UI's header, and
-/// its rows above its columns where any shows.
+/// A tab's column groups above its columns, its places numbered on: its lines of fields, then one box of the fields of
+/// its name and of its rows above its columns, where any shows.
 fn groups_above_columns(
     tab: &PageTab,
     document: &Document,
@@ -187,7 +166,9 @@ fn groups_above_columns(
 ) -> Vec<UiColumnGroupDescription> {
     let lines: Vec<_> = tab.lines.iter().map(|line| line_fields(line, document, numbers)).collect();
     let header = lines.iter().any(|line| !line.is_empty()).then(|| header_group(&lines));
-    let top = row_fields(&tab.top, document, numbers);
+    let mut top =
+        tab.head.as_ref().map_or_else(Vec::new, |head| head_fields(head, document, numbers));
+    top.extend(row_fields(&tab.top, document, numbers));
     let top = (!top.is_empty())
         .then(|| UiColumnGroupDescription::new(vec![column_of(None, top, UiColumnFrame::Unboxed)]));
     header.into_iter().chain(top).collect()
@@ -355,13 +336,14 @@ fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
     }
 }
 
-/// The lines a tab takes on the glass while an item shows, counted from the fields it shows without describing them: the fields above it,
-/// its lines of fields, its rows above its columns, its tallest column, at least as tall as the
-/// fewest lines its columns keep, its list or its items among the first group of its columns, a blank line under each of them but a line of fields with another under it, and its table under them.
+/// The lines a tab takes on the glass while an item shows, counted from the fields it shows without describing its rows:
+/// its lines of fields; the box of its name's fields and its rows above its columns; its tallest column, at least as
+/// tall as the fewest lines its columns take, its list or its items among the first group of its columns; a blank line
+/// under each of them but a line of fields with another under it; and its table under them.
 fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> u32 {
     let head = tab.head.as_ref().map_or(0, |head| {
-        let fields = UiHeadFields::of(head, document);
-        group_lines(&head_group(&fields, &mut UiDetailsNumbers::default()))
+        let fields = head_fields(head, document, &mut UiDetailsNumbers::default());
+        fields.iter().map(UiFieldDescription::lines).sum()
     });
     let lines_of = |column: &UiPlacedColumn| match row_lines(&column.rows, document) {
         0 => 0,
@@ -379,7 +361,7 @@ fn lines_showing(tab: &PageTab, item: Option<&TabItem>, document: &Document) -> 
     }
     let line_count = |line: &Vec<PageField>| u32::from(row_lines(&line_rows(line), document) > 0);
     let lines = tab.lines.iter().map(line_count).sum();
-    let groups = [head, lines, row_lines(&tab.top, document)].into_iter().chain(columns);
+    let groups = [lines, head + row_lines(&tab.top, document)].into_iter().chain(columns);
     let shown: Vec<u32> = groups.filter(|lines| *lines > 0).collect();
     let gaps = u32::try_from(shown.len().saturating_sub(1)).unwrap_or(u32::MAX);
     let table = tab.table.as_ref().map_or(0, |table| table.rows.len() + TABLE_HEADING_LINES);
@@ -451,43 +433,51 @@ fn tab_labels(
     page.tabs.iter().enumerate().filter_map(label).collect()
 }
 
-/// The fields above a tab's columns: the current song's choice where the page offers it, then the page's name, typed in a
-/// field of its own.
-fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescription {
-    let songs = head.songs.as_ref().map(|choices| {
-        let control = UiFieldControl::Choice { choices: Some(choices.clone()) };
-        let label = labels::MSG_SONG_TAB.to_string();
-        let subject = UiFieldSubject::of(FieldId::CurrentSong);
-        UiFieldDescription::edited(numbers.target(), label, control, subject)
-            .with_value(head.name.clone())
+/// The fields of what stands first above a tab's columns: the current song's choice where the page offers it, then the
+/// page's name, typed in a field of its own.
+fn head_fields(
+    head: &TabHead,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiFieldDescription> {
+    let (TabHead::Name(name) | TabHead::CurrentSong(name)) = head;
+    let mut named = |label: &str, control: UiFieldControl, id: FieldId| {
+        let subject = UiFieldSubject::of(id);
+        UiFieldDescription::edited(numbers.target(), label.to_string(), control, subject)
+            .with_value(name.clone())
+    };
+    let songs = matches!(head, TabHead::CurrentSong(_)).then(|| {
+        let control = UiFieldControl::Choice { choices: Some(song_choices(document)) };
+        named(labels::MSG_SONG_TAB, control, FieldId::CurrentSong)
     });
-    let label = labels::MSG_NAME_LABEL.to_string();
-    let subject = UiFieldSubject::of(FieldId::Name);
-    let name = UiFieldDescription::edited(numbers.target(), label, UiFieldControl::Typed, subject)
-        .with_value(head.name.clone());
-    let fields = songs.into_iter().chain(std::iter::once(name)).collect();
-    UiColumnGroupDescription::new(vec![column_of(None, fields, UiColumnFrame::Unboxed)])
+    let own = named(labels::MSG_NAME_LABEL, UiFieldControl::Typed, FieldId::Name);
+    songs.into_iter().chain([own]).collect()
 }
 
-/// The groups above a page's labeled columns (the page's name, the rows above its columns), each taking the room of the
-/// first group of columns' first column at least, so that its box is as wide as that column's and its values are over
-/// that column's.
-fn align_labels_above(
+/// The box above a page's columns (the page's name, the rows above its columns) and the first box of settings under it,
+/// each taking the room of the wider, so that they are as wide as each other and their values start in one line; a list
+/// of a tab's items under it stays as wide as it is.
+fn align_first_boxes(
     above: &mut [UiColumnGroupDescription],
-    columns: Option<&UiColumnGroupDescription>,
+    columns: Option<&mut UiColumnGroupDescription>,
 ) {
-    let Some(columns) = columns else {
-        return;
-    };
-    let first = columns.columns.first().filter(|_| columns.style == UiGroupStyle::Columns);
-    let Some(UiColumnMeasure { label_cells, value_cells, .. }) = first.map(|column| column.measure)
-    else {
-        return;
-    };
+    let first = columns.and_then(|group| group.columns.first_mut());
+    let Some(first) = first else { return };
+    let is_settings = first.frame == UiColumnFrame::Unboxed;
     let spanning = above.iter_mut().filter(|group| group.style == UiGroupStyle::Columns);
     for column in spanning.flat_map(|group| group.columns.iter_mut()) {
-        column.measure.label_cells = column.measure.label_cells.max(label_cells);
-        column.measure.value_cells = column.measure.value_cells.max(value_cells);
+        let UiColumnMeasure { label_cells, value_cells, .. } = column.measure;
+        let widest_label = label_cells.max(first.measure.label_cells);
+        let widest_value = value_cells.max(first.measure.value_cells);
+        let same = |measure: UiColumnMeasure| UiColumnMeasure {
+            label_cells: widest_label,
+            value_cells: widest_value,
+            ..measure
+        };
+        column.measure = same(column.measure);
+        if is_settings {
+            first.measure = same(first.measure);
+        }
     }
 }
 
@@ -754,11 +744,6 @@ pub(crate) fn column_of(
         blank_lines_above: 0,
         frame,
     }
-}
-
-/// The lines a group of columns takes: its tallest column's.
-fn group_lines(group: &UiColumnGroupDescription) -> u32 {
-    group.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0)
 }
 
 /// The lines a table of fields takes beyond its rows: its heading over them.

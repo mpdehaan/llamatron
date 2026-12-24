@@ -138,6 +138,7 @@ const RULE = {
   PicturesInTheirRoom: 53,
   LegendStaysInPlace: 54,
   AcrossMarkBetweenGridAndLegend: 55,
+  ChevronArrowsInView: 56,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -1105,6 +1106,26 @@ function chevronsLevelWithTheirRow(): string[] {
   });
 }
 
+/** Rule 56: the arrow of a chevron whose row is scrolled partly out of view is whole in the part in view, wherever
+ * that part is as tall as the arrow. */
+function chevronArrowsInView(): string[] {
+  return rowsOfWholeItems().flatMap((row) => {
+    const room = row.closest<HTMLElement>(`.${SCROLL_AREA}`)?.getBoundingClientRect();
+    if (!room) {
+      return [];
+    }
+    return lookedAt(RULE.ChevronArrowsInView, shownChevrons(row)).flatMap((chevron) => {
+      const bar = chevron.getBoundingClientRect();
+      const arrow = (chevron.querySelector('.icon') ?? chevron).getBoundingClientRect();
+      const [top, bottom] = [Math.max(bar.top, room.top), Math.min(bar.bottom, room.bottom)];
+      const isOutside = arrow.top < top - SAME_EDGE || arrow.bottom > bottom + SAME_EDGE;
+      return isOutside && bottom - top >= arrow.height
+        ? [`56: a chevron's arrow spans ${arrow.top} to ${arrow.bottom}, its bar in view ${top} to ${bottom}`]
+        : [];
+    });
+  });
+}
+
 /** Rule 27: a table drawn in parts, as Help's keys list, stands each shown part's rows on the same lines as the first
  * shown part's, its heading row included. */
 function tablePartsRowsLevel(): string[] {
@@ -1544,6 +1565,7 @@ export function brokenRules(): string[] {
     ...tabRowsShowTheirEnds(),
     ...chevronsInTheMargin(),
     ...chevronsLevelWithTheirRow(),
+    ...chevronArrowsInView(),
     ...tablePartsRowsLevel(),
     ...marksShowOnlyForWhatIsHeld(),
     ...everyScrollingBoxHasItsMark(),

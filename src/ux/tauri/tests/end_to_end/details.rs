@@ -46,6 +46,8 @@ const WIDE_TAB: &str = "Timing";
 const LAST_COLUMN: &str = "Glide";
 const PAST_THE_EDGE: &str = "Glide step";
 const SHOWN_WHOLE: [&str; 4] = ["Enabled", "Rush", "Drag", "Shorten"];
+/// The layout rule that a chevron's arrow is in the part of its bar in view, by the start of its problems.
+const ARROWS_IN_VIEW_RULE: &str = "56:";
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last.
@@ -99,8 +101,8 @@ struct UiDetailsCursorWords {
 
 /// A field as the glass shows it: its value's text, and whether a switch's square is on.
 #[derive(Deserialize)]
-struct UiDraggedValue {
-    value: Option<String>,
+pub(crate) struct UiDraggedValue {
+    pub(crate) value: Option<String>,
     is_on: bool,
 }
 
@@ -185,8 +187,8 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
 }
 
 /// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both its pages
-/// opens at its top, and each whose own rows stand past the glass shows its scroll mark, whose block dragged down scrolls it, and every other
-/// shows none.
+/// opens at its top, the arrows at the ends of its row of boxes in view, and each whose own rows go past the glass shows
+/// its scroll mark, whose block dragged down scrolls it, and every other shows none.
 fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
     tour: &mut UiTour,
     track: &str,
@@ -200,6 +202,8 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
         let mut overflowing = 0;
         check_each_tab(tour, track, tabs, |tour, _, page| {
             let tab = show_tab(tour, page);
+            let hidden = problems_of_rule(tour, ARROWS_IN_VIEW_RULE);
+            tour.expect(hidden.is_empty(), format!("{tab}: {hidden:?}"));
             let scrolled: UiMarkScroll = tour.ask(&down);
             tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
             let is_at_top = scrolled.stood_at.abs() < f64::EPSILON;

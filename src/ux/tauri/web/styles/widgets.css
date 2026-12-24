@@ -48,7 +48,8 @@
 
 /* A chevron at an end of a row of tabs or of a column group: a bar filled dark in the margin beside the row, clear of
    its items and of the glass's edge, level with the items shown rather than with the row's height, which a taller
-   hidden one takes; its arrow drawn with a heavy line, as large as the bar takes. */
+   hidden one takes; its arrow drawn with a heavy line, as large as the bar takes, in the bar's middle, or as near to it
+   as the part of the bar in view goes where the page is scrolled. */
 .chevron {
   --chevron-bar: calc(var(--chevron-margin) - 2 * var(--chevron-gap));
   position: absolute;
@@ -71,6 +72,9 @@
 }
 
 .chevron > .icon {
+  position: sticky;
+  top: var(--chevron-gap);
+  bottom: var(--chevron-gap);
   flex-shrink: 0;
   width: auto;
   height: calc(var(--chevron-bar) * 1.1);
