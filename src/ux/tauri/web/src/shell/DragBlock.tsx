@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The block on the pointer while a drag is under way, one for every drag, Arrange's and the sidebar's (3356 A), the
 // size of what is dragged: a copy of the box of Arrange it came from; a clip of Arrange for an item of the sidebar's,
-// its icon where a clip's play sign is, its name and a pattern's picture; or a box of the icon and the name, as
-// large as the row or the block it came from. It is made once, as the drag starts, and then only moved. The glass shows
+// its icon where a clip's play sign is, its name and a pattern's picture; a box of the icon and the name, as large as
+// the row it came from; or, for a whole box of settings, its name alone, as high as the box's heading and as wide as
+// the name, so that the outline of the box it would swap with is seen around it. It is made once, as the drag starts,
+// and then only moved. The glass shows
 // through it, so that the place it would land on is seen, and it takes no pointer, so that what lies under the pointer
 // is what lies under the block. While the drag can land nowhere under the pointer, the pointer says it cannot.
 import { memo } from 'preact/compat';
@@ -32,7 +34,7 @@ export const DRAG_BLOCK = 'drag-block';
 const ARRANGE_BOXES = '.arrange-frame > .arrange-grid > *';
 export const CLIP_PLACE = '.arrange-frame > .arrange-grid > .clip-cell:not(.add, .add-row)';
 /** A box of settings of a page, which a drag from a field in it moves whole, such as an effect's. */
-const SETTINGS_BOX = '.box';
+export const SETTINGS_BOX = '.box';
 /** What a copy of a box leaves behind: the marks of the cursor, of the drag and of its column's place on the grid; and
  * the attributes by which the page finds the box itself. */
 const LEFT_BEHIND = [CURSOR, DRAG_FROM, 'drums-start', 'before-drums'];
@@ -95,17 +97,31 @@ function copyOf(box: HTMLElement): HTMLElement {
   return copy;
 }
 
-/** The block's size and what of it is at the pointer: as large as what it was made from and pressed where that was;
- * or as large as a clip of Arrange, its middle at the pointer. */
+/** The thing of the window whose size the block takes: a clip of Arrange for an item of the sidebar's, the heading of a
+ * box of settings, and else the thing dragged. */
+function sizedAs(look: UiDragLook['kind'], from: UiTargetId | null): HTMLElement | null {
+  switch (look) {
+    case UiDragLookKinds.AsAClip:
+      return document.querySelector<HTMLElement>(CLIP_PLACE);
+    case UiDragLookKinds.NamedBox:
+      return placesOf(from)[0] ?? null;
+    case UiDragLookKinds.AsItsBox:
+    case UiDragLookKinds.Named:
+      return boxOfPlace(from, look);
+  }
+}
+
+/** The block's size and what of it is at the pointer: as large as what it was made from and pressed where that was; or
+ * as large as a clip of Arrange, or as high as a heading and as wide as its name, its middle at the pointer. */
 function placeBlock(block: HTMLElement, look: UiDragLook['kind'], from: UiTargetId | null): void {
-  const isClip = look === UiDragLookKinds.AsAClip;
-  const thing = isClip ? document.querySelector<HTMLElement>(CLIP_PLACE) : boxOfPlace(from, look);
+  const thing = sizedAs(look, from);
+  const isNameWide = look === UiDragLookKinds.NamedBox;
   if (thing) {
     const { left, top, width, height } = thing.getBoundingClientRect();
-    Object.assign(block.style, { width: `${width}px`, height: `${height}px` });
+    Object.assign(block.style, { width: isNameWide ? 'max-content' : `${width}px`, height: `${height}px` });
     intoBlock = { x: pressed.x - left, y: pressed.y - top };
   }
-  if (isClip) {
+  if (isNameWide || look === UiDragLookKinds.AsAClip) {
     intoBlock = { x: block.offsetWidth * HALF, y: block.offsetHeight * HALF };
   }
   if (thing && look === UiDragLookKinds.AsItsBox) {

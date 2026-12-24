@@ -25,7 +25,8 @@ pub struct UiDragDescription {
 
 /// How the block on the pointer looks: as the box of Arrange it came from, that box's size; as a clip on Arrange, a
 /// clip's size, with the picture of a pattern by its name where it is one; as a box of its icon and name, the size of the
-/// row it came from; or as a box of its name, the size of the whole box of settings it came from.
+/// row it came from; or, for a whole box of settings, as its name alone, one row high, so that the outline of the box
+/// it would swap with is seen around it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiDragLook {

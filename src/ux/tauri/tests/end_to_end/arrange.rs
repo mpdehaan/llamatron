@@ -120,11 +120,11 @@ pub(crate) struct UiGridCursor {
 }
 
 /// What the window draws of a drag over the glass: the name on the block on the pointer, whether the block is as
-/// large as the thing dragged, or as a clip where that came from the sidebar, and is under the pointer; whether the
-/// place it came from is marked,
-/// the kind of the move's bar where one stands and whether it stands on the edge of the place dragged onto that its
-/// kind names, whether a box is outlined as where it would be dropped and whether the place dragged onto is drawn so,
-/// and whether the pointer says it cannot land.
+/// large as the thing dragged, as a clip where that came from the sidebar, or one row high for a box of settings and
+/// leaves more than half of the landing's outline seen, and is under the pointer; whether the place it came from is
+/// marked, the kind of the move's bar, where there is one, and whether it is on the edge of the place dragged onto that
+/// its kind names, whether a box is outlined as where it would be dropped and whether the place dragged onto is drawn
+/// so, and whether the pointer says it cannot land.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiDragShown {
     name: Option<String>,

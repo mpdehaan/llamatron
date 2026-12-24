@@ -17,7 +17,7 @@ import {
 import { lastAnswer, send } from '../bridge';
 import { LandingKindValues, type UiDragLook, UiUserInputKinds } from '../generated/descriptions';
 import { targetElement } from '../input';
-import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK, boxOfPlace } from '../shell/DragBlock';
+import { CANNOT_LAND, CLIP_PLACE, DRAG_BLOCK, SETTINGS_BOX, boxOfPlace } from '../shell/DragBlock';
 import { SHADE, anchorOf } from '../shell/Subwindow';
 import { DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import {
@@ -179,11 +179,37 @@ let heldDrag: { element: HTMLElement; at: [number, number] } | null = null;
 
 /** A box of Arrange's grid. */
 const ARRANGE_BOX = '.arrange-grid > *';
+/** A row of a box of settings; and the most of the outline of a landing's box that the block may cover, as a share. */
+const ROW_OF_BOX = '.field';
+const MOST_COVERED = 0.5;
 
 /** Whether one element is drawn as large as another. */
 function isAsLargeAs(one: Element, other: Element): boolean {
   const [box, like] = [one.getBoundingClientRect(), other.getBoundingClientRect()];
   return Math.abs(box.width - like.width) < 1 && Math.abs(box.height - like.height) < 1;
+}
+
+/** The length two stretches of one line share. */
+function shared([from, to]: [number, number], [start, end]: [number, number]): number {
+  return Math.max(0, Math.min(to, end) - Math.max(from, start));
+}
+
+/** The share of a place's outline that a block covers. */
+function coveredOutline(block: Element, place: Element): number {
+  const [over, box] = [block.getBoundingClientRect(), place.getBoundingClientRect()];
+  const across = shared([over.left, over.right], [box.left, box.right]);
+  const down = shared([over.top, over.bottom], [box.top, box.bottom]);
+  const rows = [box.top, box.bottom].filter((at) => over.top <= at && at <= over.bottom).length;
+  const columns = [box.left, box.right].filter((at) => over.left <= at && at <= over.right).length;
+  return (across * rows + down * columns) / (box.width + box.height + box.width + box.height);
+}
+
+/** Whether a block names a box of settings by one row of it, and leaves more than half of the outline of the place it
+ * is over seen. */
+function isNameAlone(block: Element, box: Element, place: Element): boolean {
+  const row = box.querySelector(ROW_OF_BOX)?.getBoundingClientRect();
+  const { height } = block.getBoundingClientRect();
+  return row !== undefined && height <= row.height + 1 && coveredOutline(block, place) < MOST_COVERED;
 }
 
 /** Whether an element is drawn around a place in the window. */
@@ -193,8 +219,9 @@ function isAround(element: Element, [x, y]: [number, number]): boolean {
 }
 
 /** The named thing pressed and moved over another named thing, as a person drags it, not yet let go: what the window
- * then draws of the drag: the name on the block at the pointer, whether the block is as large as the thing dragged, or
- * as a clip where it came from the sidebar, and is under the pointer, whether the place it came from is marked, the
+ * then draws of the drag: the name on the block at the pointer, whether the block is as large as the thing dragged, as
+ * a clip where it came from the sidebar, or a box of settings' name alone, and is under the pointer, whether the place
+ * it came from is marked, the
  * kind of the move's bar
  * where one stands and whether it stands on the edge of the place dragged onto that its kind names, whether a box is
  * outlined as where it would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether
@@ -223,9 +250,11 @@ function dragShown(start: HTMLElement, end: HTMLElement): object {
   const bar = document.querySelector(`.${LANDING_BAR}`);
   const block = document.querySelector<HTMLElement>(`.${DRAG_BLOCK}`);
   const like = start.closest('.sidebar') ? document.querySelector(CLIP_PLACE) : (start.closest(ARRANGE_BOX) ?? start);
+  const isItsSize = (shown: HTMLElement) =>
+    start.matches(SETTINGS_BOX) ? isNameAlone(shown, start, end) : like !== null && isAsLargeAs(shown, like);
   return {
     name: block?.querySelector('.name')?.textContent ?? null,
-    is_its_size: block !== null && like !== null && isAsLargeAs(block, like),
+    is_its_size: block !== null && isItsSize(block),
     is_at_pointer: block !== null && heldDrag !== null && isAround(block, heldDrag.at),
     is_from_marked: start.classList.contains(DRAG_FROM),
     bar: Object.values(LandingKindValues).find((kind) => bar?.classList.contains(kind)) ?? null,
