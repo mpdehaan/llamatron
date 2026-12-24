@@ -93,6 +93,19 @@ The application's code is compiled with these libraries:
 | [serde](https://github.com/serde-rs/serde) | Erick Tryzelaar and David Tolnay | MIT or Apache-2.0 | Writing what the application shows for its page to draw, and reading what the page reports back (`src/ux/`) |
 | [serde_json](https://github.com/serde-rs/json) | Erick Tryzelaar and David Tolnay | MIT or Apache-2.0 | That writing and reading as JSON text, and the application's sample pages read from JSON files (`src/ux/`) |
 | [ts-rs](https://github.com/Aleph-Alpha/ts-rs) | Moritz Bischof | MIT | The page's TypeScript types, written from the application's Rust types (`src/ux/`) |
+| [yaml-rust2](https://github.com/Ethiraric/yaml-rust2) | Yuheng Chen, Ethiraric and David Aguilar | MIT or Apache-2.0 | Reading a set's file (`src/model/src/file/data/loading.rs`) |
+| [flate2](https://github.com/rust-lang/flate2-rs) | Alex Crichton and Josh Triplett | MIT or Apache-2.0 | Compressing the Live set that an export writes, and reading the compressed template it starts from (`src/exporters/src/live.rs`) |
+| [sha2](https://github.com/RustCrypto/hashes) | the RustCrypto Developers | MIT or Apache-2.0 | Turning a seed written as text into the random source's first numbers (`src/math/src/mersenne_twister.rs`) |
+| [unicode-width](https://github.com/unicode-rs/unicode-width) | kwantam and Manish Goregaokar | MIT or Apache-2.0 | How many character cells wide each character of a drawing's text is (`src/drawing/src/text.rs`) |
+| [rustfft](https://github.com/ejmahler/RustFFT) | Allen Welkie and Elliott Mahler | MIT or Apache-2.0 | Building the oscillators' wavetables with no harmonic above half the sample rate (`src/synthesis/src/synth/oscillators/tables.rs`), and the spectrum the synths' tests measure a sound by (`src/synthesis/src/dsp/spectrum.rs`) |
+| [cpal](https://github.com/RustAudio/cpal) | the RustAudio contributors | Apache-2.0 | The stream of sound to the computer's sound output (`src/backend/src/audio/player.rs`) |
+| [rtrb](https://github.com/mgeier/rtrb) | Stjepan Glavina and Matthias Geier | MIT or Apache-2.0 | The queues between the audio thread and the other threads, which take no lock (`src/backend/src/engine/events.rs`) |
+| [midir](https://github.com/Boddlnagg/midir) | Patrick Reisert | MIT | The computer's MIDI inputs (`src/backend/src/midi_input.rs`), and its MIDI outputs where CoreMIDI is not (`src/backend/src/sender/outputs.rs`) |
+| [coremidi](https://github.com/chris-zen/coremidi) | Christian Perez-Llamas | MIT | The MIDI outputs on macOS (`src/backend/src/sender/coremidi.rs`) |
+| [libloading](https://github.com/nagisa/rust_libloading) | Simonas Kazlauskas | ISC | Loading the FluidSynth library while the program runs (`src/backend/src/fluid/mod.rs`) |
+| [libc](https://github.com/rust-lang/libc) | the Rust Project's contributors | MIT or Apache-2.0 | The system's clock that notes are timed on (`src/backend/src/audio/clock.rs`), and the audio threads' priority (`src/backend/src/engine/workers.rs`) |
+| [thiserror](https://github.com/dtolnay/thiserror) | David Tolnay | MIT or Apache-2.0 | The error types of the sound output, the MIDI outputs and FluidSynth (`src/backend/src/`) |
+| [log](https://github.com/rust-lang/log) | the Rust Project Developers | MIT or Apache-2.0 | The warnings of the sound output and the MIDI outputs (`src/backend/src/`) |
 | [Tauri](https://github.com/tauri-apps/tauri), with its [wry](https://github.com/tauri-apps/wry) and [tao](https://github.com/tauri-apps/tao) | the Tauri Programme within The Commons Conservancy; tao with the winit contributors | MIT or Apache-2.0 (tao Apache-2.0) | The application itself: the system's web engine showing the page, and the calls between the page and llamatron (`src/ux/tauri/`) |
 | [Tauri's dialog plugin](https://github.com/tauri-apps/plugins-workspace), with its file system plugin | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | The system's own chooser of files and folders, from Open… and Export (`src/ux/tauri/src/file_chooser.rs`) |
 | [rfd](https://github.com/PolyMeilex/rfd) | Bartłomiej Maryńczak | MIT | The dialog plugin's way to the system's chooser |
@@ -108,7 +121,16 @@ The application's code is compiled with these libraries:
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | the JetBrains Mono Project Authors | OFL-1.1 | The type of the application's numbers, as Inter, with its license (`src/ux/tauri/web/fonts/numbers/`) |
 | [VT323](https://github.com/phoikoi/VT323) | the VT323 Project Authors (Peter Hull) | OFL-1.1 | The pixel type of the application's display, as Inter, with its license (`src/ux/tauri/web/fonts/glass/`) |
 
-The application's page is built with these tools, none of which is part of the program:
+llamatron plays General MIDI sounds through these, which are installed
+separately ([Installing](INSTALLING.md)) and are not part of the program:
+
+| Work | Author | License | What llamatron uses |
+| --- | --- | --- | --- |
+| [FluidSynth](https://github.com/FluidSynth/fluidsynth) | Peter Hanappe and others | LGPL-2.1-or-later | The sampler that plays General MIDI sounds: its library loaded while the program runs (`src/backend/src/fluid/mod.rs`), and its program for the WAV export |
+| [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) | S. Christian Collins | the GeneralUser GS license, version 2.0 | The SoundFont that FluidSynth plays, downloaded by `make install-fluidsynth` (`user_scripts/install_fluidsynth.sh`) |
+
+The application's page is built, and llamatron is checked and its website
+made, with these tools, none of which is part of the program:
 
 | Work | Author | License | What llamatron uses |
 | --- | --- | --- | --- |
@@ -125,6 +147,15 @@ The application's page is built with these tools, none of which is part of the p
 | [resvg](https://github.com/linebender/resvg), with usvg and tiny-skia | Yevhenii Reizner and the Linebender contributors | MIT or Apache-2.0 (tiny-skia BSD-3-Clause) | Drawing the circuit board of the application's boot into its picture (`development/helper/src/circuit_board/`) |
 | [jpeg-encoder](https://github.com/vstroebel/jpeg-encoder) | Volker Ströbel, and in part the Independent JPEG Group | MIT or Apache-2.0, and IJG | Saving the circuit board's picture as a JPEG; this software is based in part on the work of the Independent JPEG Group |
 | [caniuse-lite](https://github.com/browserslist/caniuse-lite) | Ben Briggs, from the data of caniuse.com by Alexis Deveria | CC-BY-4.0 | Which web engines the built page must work in, for Vite's tools |
+| [syn](https://github.com/dtolnay/syn), with [proc-macro2](https://github.com/dtolnay/proc-macro2) and [quote](https://github.com/dtolnay/quote) | David Tolnay; proc-macro2 with Alex Crichton | MIT or Apache-2.0 | Reading the Rust code for the checks of its style (`development/checks/`) |
+| [toml_edit](https://github.com/toml-rs/toml) | the toml-rs contributors | MIT or Apache-2.0 | Reading the crates' manifests and the lint limits for those checks (`development/checks/src/crate_lines.rs`) |
+| [sha2](https://github.com/RustCrypto/hashes) | the RustCrypto Developers | MIT or Apache-2.0 | The checksums of the comparisons' recorded answers (`development/helper/src/digests.rs`) |
+| [assert_no_alloc](https://github.com/Windfisch/rust-assert-no-alloc) | Florian Jung | BSD-1-Clause | The tests that the audio callback allocates nothing (`src/backend/src/engine/tests.rs`) |
+| [cargo-nextest](https://github.com/nextest-rs/nextest) | the nextest contributors | MIT or Apache-2.0 | Running the tests, each in a process of its own (`make -f Makefile.dev check`) |
+| [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | Embark Studios and Jake Shadle | MIT or Apache-2.0 | Checking that the license of every library is compatible with llamatron's (`src/deny.toml`) |
+| [cargo-machete](https://github.com/bnjbvr/cargo-machete) | Benjamin Bouvier | MIT | Finding libraries a crate names and does not use |
+| [VitePress](https://github.com/vuejs/vitepress) | Evan You | MIT | Building the documentation website from these pages (`make site`) |
+| [Mermaid](https://github.com/mermaid-js/mermaid), with [vitepress-plugin-mermaid](https://github.com/emersonbottero/vitepress-plugin-mermaid) | the Mermaid contributors; the plugin by Emerson Bottero | MIT | Drawing the website's diagrams |
 
 JetBrains Mono is a trademark of JetBrains s.r.o. Font Awesome is a trademark
 of Fonticons, Inc.

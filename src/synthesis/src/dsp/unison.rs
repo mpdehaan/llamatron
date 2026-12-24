@@ -2,7 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a unison of oscillators is detuned and placed between the speakers: Szabo's seven measured offsets, and each
-//! oscillator's place from left to right, neighbors in tune on opposite sides.
+//! oscillator's place from left to right, neighbors in tune on opposite sides. The places follow the pan law of
+//! sst-basic-blocks' dsp/OscillatorDriftUnisonCharacter.h (the Surge Synth Team, GPL-3.0-or-later); the implementation
+//! here is our own.
 
 use llamatron_math::constants::units::PAIR;
 
@@ -24,7 +26,7 @@ pub(crate) fn classic_cents() -> Vec<f64> {
 }
 
 /// Where an oscillator of a set sits from left (-1) to right (1), neighbors in tune on opposite sides.
-// Surge XT, OscillatorDriftUnisonCharacter.h, GPL-3.0-or-later.
+// sst-basic-blocks (the Surge Synth Team), dsp/OscillatorDriftUnisonCharacter.h, `panLaw`, GPL-3.0-or-later.
 pub(crate) fn pan_place(index: usize, set: usize) -> f64 {
     let last = (set - 1) as f64;
     let outward = (index as f64 * 2.0 / last - 1.0).abs();
