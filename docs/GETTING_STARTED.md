@@ -49,7 +49,7 @@ groove, tracks, draws and scenes.
 - `←`, which goes back one page, as `ESC` does. It is dim where there is
   nothing to go back to.
 - The set's file name. A set with no file yet shows `(unsaved set)`.
-- Open, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
+- Open…, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
   (`Ctrl+X`). Save is dim while everything is saved and lit once there are
   unsaved changes. A click on Save saves even while it is dim.
 - The current song's name, which opens the song's settings. Its `▾` drops
@@ -175,7 +175,7 @@ on a field of choices opens its picker. A right click on a field clears it,
 as `Bksp` does. A click outside a dialog closes it, as `ESC` does. Hovering
 over a button shows its name, and its key where pressing the key does the same.
 
-The menu bar has File (Open, Import MIDI, Save), Edit (Undo, Redo, Cut, Copy,
+The menu bar has File (Open…, Import MIDI, Save), Edit (Undo, Redo, Cut, Copy,
 Paste and Delete), Window and Help. On a Mac, `Cmd+N` starts a new set and `Cmd+Q`
 quits.
 
@@ -221,7 +221,7 @@ flowchart TD
 | --- | --- |
 | Save | Press `Ctrl+S`, or click Save. A new set asks where to save it. |
 | Save under another name | Click the gear at the top and choose **Save As** on the Set tab. |
-| Open | Press `Ctrl+O`, or click Open, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
+| Open | Press `Ctrl+O`, or click Open…, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
 | Start a new set | Click the gear at the top and choose **New** on the Set tab. |
 | Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
 | Import a MIDI file | Press `Ctrl+I`, or click Import MIDI, and choose a file ending in `.mid` or `.midi` ([Importing](IMPORTING.md)). |

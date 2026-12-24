@@ -42,7 +42,7 @@ The Set tab holds the set's title, description and defaults.
 | Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to 4 whole notes, with the triplet lengths 1/48, 1/24 and 1/12. Change it for one pattern on the pattern's Details tab. |
 
-Under the settings stand the buttons **New**, **Open**, **Save** and
+Under the settings stand the buttons **New**, **Open…**, **Save** and
 **Save As**. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
 
 ### Description

@@ -648,10 +648,10 @@ format's names, its default, its description, which holds its check, the
 player or writer that uses it, the page that edits it, the guide, and a test,
 each a short, local change.
 
-The checks run the real program. llamatron was held, step by step, to the
-program it replaced: every example and test set loaded, saved, edited,
-rendered, played and exported, through `make -f Makefile.dev compare STEP=...`.
-Its screens are held by the screenshots and the screens' test. Its own tests
+The checks run the real program. Every example set is loaded, saved, edited,
+rendered, played and exported, and compared with llamatron's own recorded
+answers, through `make -f Makefile.dev compare STEP=...`. Its pages are checked
+by the application's tests. Its own tests
 sit beside the code they test, in each crate, and those of the program as a
 whole in `src/tests/`.
 
