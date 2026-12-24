@@ -16,7 +16,7 @@ make below them.
 | Up, Down | Pick a setting |
 | `[`, `]` | Step the setting |
 | `Space` | Turns Use unique names or Import CCs on or off |
-| `ENTER` | On Song name, types the name in its box |
+| `ENTER` | On Song name, types the name in its box. On Longest pattern and Step size, lists the choices. |
 | `Bksp` | Gives the setting back its default |
 | `Ctrl+Z`, `Ctrl+Y` | Put the last setting you changed back, and change it again |
 

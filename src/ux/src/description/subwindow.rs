@@ -18,7 +18,9 @@ use crate::window::targets::UiTargetId;
 /// button in its upper right corner that closes it where it has one (Help's), its tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
 /// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
 /// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
-/// a picker's with the line its search is typed on, over its list; or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was, with the
+/// a picker's with the line its search is typed on, over its list; and, where one is open, the dropdown of a field of
+/// the dialog, which alone takes the keys then; or a dropdown, a list touching the thing it opened from, just below it
+/// (or, with no room there, above it), the page under it as it was, with the
 /// action that closes it once the pointer leaves it and that thing, where leaving closes it, its title over its list
 /// and the text at its foot, where it has them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
@@ -37,6 +39,9 @@ pub enum UiSubwindowDescription {
         buttons: Vec<UiBarButton>,
         button_cursor: Option<Command>,
         search: Option<UiSearchLine>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        dropdown: Option<Box<UiSubwindowDescription>>,
     },
     Dropdown {
         anchor: UiDropdownAnchor,
@@ -81,7 +86,16 @@ impl UiSubwindowDescription {
             buttons,
             button_cursor: None,
             search: None,
+            dropdown: None,
         }
+    }
+
+    /// The dialog with a dropdown open from one of its fields.
+    pub fn with_dropdown(mut self, list: UiSubwindowDescription) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { dropdown, .. } = &mut self {
+            *dropdown = Some(Box::new(list));
+        }
+        self
     }
 
     /// The dialog with a button in its upper right corner that closes it, where there is one, such as Help's X.

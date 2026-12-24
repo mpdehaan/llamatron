@@ -1196,10 +1196,11 @@ pub fn subwindow_marks(subwindow: &UiSubwindowDescription) -> (Option<String>, O
     (name(list.cursor), name(list.chosen))
 }
 
-/// The list a subwindow shows, where one is open with a list.
+/// The list a subwindow shows, that of the dropdown open from a dialog's field first, where one is open with a list.
 pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescription> {
     match subwindow {
         UiSubwindowDescription::Dropdown { list, .. } => Some(list),
+        UiSubwindowDescription::Open { dropdown: Some(dropdown), .. } => subwindow_list(dropdown),
         UiSubwindowDescription::Open { look, .. } => match look.as_ref() {
             UiPageDescription::List(list) => Some(list),
             _ => None,

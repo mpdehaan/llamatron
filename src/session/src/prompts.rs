@@ -27,6 +27,7 @@ use crate::page_closing::{PageClosing, PageOpener};
 use crate::pattern_page::questions::PageQuestion;
 use crate::picker_search::PickerSearch;
 use crate::set_session::SetSession;
+use crate::settings_dialog::SettingsDialog;
 
 /// What waits on a dialog, the dialog shown, its values, the row of its choices its cursor is on (none until it
 /// moves, on the choice it opens on), the text its choices are searched by, the answer button its cursor is on, and the
@@ -54,11 +55,13 @@ enum Asking {
     Closing(PageClosing),
 }
 
-/// What a dropdown opened from: a choice field of the page, the song's button, or the cell under a pattern's grid's
-/// cursor, with the question its choice answers.
+/// What a dropdown opened from: a choice field of the page, the field under the cursor of a settings dialog, which is
+/// shown again once the choice is made or refused, the song's button, or the cell under a pattern's grid's cursor, with
+/// the question its choice answers.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Dropdown {
     Field(FieldId),
+    DialogField(Box<SettingsDialog>),
     Songs,
     Cell(PageQuestion),
 }
@@ -285,10 +288,14 @@ impl SetSession {
     }
 
     /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done, and the dialog whose
-    /// answer would have closed a page is shown again.
+    /// answer would have closed a page, or whose field asked a choice, is shown again.
     pub fn close_prompt(&mut self) {
-        if let Some(Asking::Closing(closing)) = self.prompt.take().map(|state| state.asking) {
-            self.dialog = closing.into_dialog();
+        match self.prompt.take().map(|state| state.asking) {
+            Some(Asking::Closing(closing)) => self.dialog = closing.into_dialog(),
+            Some(Asking::Dropdown(Dropdown::DialogField(dialog), _)) => {
+                self.dialog = Some(OpenDialog::Settings(dialog));
+            }
+            _ => {}
         }
     }
 
@@ -391,6 +398,11 @@ impl SetSession {
             }
             Asking::Dropdown(Dropdown::Songs, _) => {
                 Some(Answered::Field(FieldId::CurrentSong, answer, after))
+            }
+            Asking::Dropdown(Dropdown::DialogField(dialog), _) => {
+                let Answer::Number(row) = answer else { return None };
+                self.choose_in_dialog(dialog, usize::try_from(row).ok()?);
+                None
             }
         }
     }

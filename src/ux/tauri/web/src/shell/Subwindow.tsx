@@ -8,7 +8,7 @@
 // or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more room there, the page under it left
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
-// at a time.
+// at a time, but for the dropdown of a dialog's field, which is over its dialog.
 import { DROPDOWN, GLASS_STACK, LEAVING, SONG_BUTTON, SUBWINDOW, TOP_BAR } from '../classNames';
 import {
   type UiDropdownAnchor,
@@ -32,6 +32,8 @@ import { AREA_END, SCROLL_AREA } from '../widgets/scrolling';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 export const SHADE = 'subwindow-shade';
+/** The same while a dropdown is open from a field of the dialog: a click on the dialog closes the dropdown alone. */
+const UNDER_DROPDOWN = 'under-dropdown';
 /** The upper right corner of a dialog's title line, where the button that closes it stands, its icon alone (Help's X). */
 const CLOSE_CORNER = 'close-corner';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
@@ -45,15 +47,19 @@ const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
   [UiSubwindowStyleValues.Plain]: SUBWINDOW,
   [UiSubwindowStyleValues.Wide]: `${SUBWINDOW} wide`,
 };
-/** A subwindow open as a dialog. */
+/** A subwindow open as a dialog, and one open as a dropdown. */
 type UiOpenDialog = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Open }>;
+type UiOpenDropdown = Extract<UiSubwindowDescription, { state: typeof UiSubwindowDescriptionStates.Dropdown }>;
 
 export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== UiSubwindowDescriptionStates.Open) {
     return null;
   }
   return (
-    <div class={SHADE} data-closing-action={subwindow.close ?? undefined}>
+    <div
+      class={subwindow.dropdown ? `${SHADE} ${UNDER_DROPDOWN}` : SHADE}
+      data-closing-action={subwindow.close ?? undefined}
+    >
       <div class={STYLE_CLASSES[subwindow.style]}>
         <div class="subwindow-head">
           <div class="subwindow-title">{subwindow.title}</div>
@@ -244,25 +250,34 @@ function placeDropdown(dropdown: HTMLElement, anchor: Element): void {
   dropdown.dataset.end = box.left + dropdown.offsetWidth > right ? 'right' : 'left';
 }
 
+/** The dropdown a description has: itself, or the one open from a field of its dialog. */
+function dropdownOf(subwindow: UiSubwindowDescription | null | undefined): UiOpenDropdown | null {
+  if (subwindow?.state === UiSubwindowDescriptionStates.Open) {
+    return dropdownOf(subwindow.dropdown);
+  }
+  return subwindow?.state === UiSubwindowDescriptionStates.Dropdown ? subwindow : null;
+}
+
 export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
-  if (subwindow?.state !== UiSubwindowDescriptionStates.Dropdown) {
+  const dropdown = dropdownOf(subwindow);
+  if (!dropdown) {
     return null;
   }
-  const { search, list, title, foot } = subwindow;
-  const anchor = anchorSelector(subwindow.anchor);
+  const { search, list, title, foot, leaving_closes } = dropdown;
+  const anchor = anchorSelector(dropdown.anchor);
   const place = (frame: HTMLElement) => {
     const found = anchorOf(anchor);
     if (found) {
       placeDropdown(frame, found);
     }
   };
-  const isSongs = subwindow.anchor.kind === UiDropdownAnchorKinds.SongButton;
+  const isSongs = dropdown.anchor.kind === UiDropdownAnchorKinds.SongButton;
   return (
     <ScrollFrame
       frame={{
         class: isSongs ? `${DROPDOWN} top-bar-dropdown` : DROPDOWN,
         'data-anchor': anchor,
-        'data-leaving-closes': subwindow.leaving_closes ?? undefined,
+        'data-leaving-closes': leaving_closes ?? undefined,
       }}
       cursor={list.cursor}
       search={search?.text}

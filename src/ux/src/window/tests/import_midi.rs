@@ -4,9 +4,9 @@
 //! Import MIDI, as the text UI's dialog had it: the top bar's button, the File menu's item or Ctrl+I asks the system's
 //! chooser for a MIDI file, and a file dropped on the window needs no chooser; a file that is not MIDI is refused under
 //! its title; the dialog shows what the file contains above its choices and what they make below them, `[` and `]`
-//! stepping a choice, Space flipping a switch, ENTER typing the song's name in its box; Import adds the song, makes it
-//! current and says what it made, and Cancel or ESC adds nothing; a click puts the cursor on a field and a double click
-//! opens it.
+//! stepping a choice, Space flipping a switch, ENTER typing the song's name in its box and listing the choices of a
+//! field that has them; Import adds the song, makes it current and says what it made, and Cancel or ESC adds nothing; a
+//! click puts the cursor on a field and a double click opens it.
 
 use std::path::{Path, PathBuf};
 
@@ -249,6 +249,44 @@ fn chords_off_brings_chords_in_as_extra_tracks() {
     let chords = reader.dialog_field(MSG_IMPORT_CHORDS).map(|field| field.value_text.as_str());
     assert_eq!(chords, Some(MSG_IMPORT_AS_TRACKS));
     assert_ne!(remarks(&reader), makes, "the extra tracks are counted");
+}
+
+/// ENTER on a field of choices opens the list of them over the dialog, the cursor on the current one, as on a page: Down
+/// and ENTER take the next, a click on a row takes that one, and ESC closes the list alone, the field as it was. A double
+/// click on the field opens the list too, and Undo with the list open changes nothing.
+#[test]
+fn enter_on_a_field_of_choices_opens_its_list_and_a_choice_is_taken_by_enter_or_a_click() {
+    let test = "choices";
+    let mut reader = import_dialog(test);
+    let value = |reader: &UiDescriptionReader| {
+        reader.dialog_field(MSG_IMPORT_LONGEST).map(|field| field.value_text.clone())
+    };
+    move_to_field(&mut reader, MSG_IMPORT_LONGEST);
+    let first = value(&reader);
+    reader.press(Key::Enter);
+    let offered = reader.subwindow_rows();
+    assert!(offered.len() > 1, "the choices are listed: {offered:?}");
+    assert_eq!(reader.list_cursor(), first, "the list opens on the current choice");
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "the dialog is under the list");
+    reader.press(Key::Down);
+    let next = reader.list_cursor();
+    assert_ne!(next, first);
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.list_cursor(), next, "Undo leaves the list as it is");
+    reader.press(Key::Enter);
+    assert_eq!((value(&reader), reader.subwindow_rows()), (next.clone(), Vec::new()));
+    assert!(reader.is_dialog_cursor_on(MSG_IMPORT_LONGEST), "the keys are on the field again");
+    reader.press(UNDO_KEY);
+    assert_eq!(value(&reader), first, "Undo puts the choice back");
+    assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Double));
+    assert_eq!(reader.subwindow_rows(), offered, "a double click opens the list");
+    reader.press(Key::Down);
+    reader.press(Key::Escape);
+    assert_eq!((value(&reader), reader.subwindow_rows()), (first, Vec::new()), "ESC refuses");
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "and leaves the dialog open");
+    reader.press(Key::Enter);
+    assert!(next.as_deref().is_some_and(|next| reader.click_subwindow_row(next)));
+    assert_eq!(value(&reader), next, "a click takes a row");
 }
 
 /// ENTER on Song name opens its box, and the name typed there and taken with ENTER is the song's.

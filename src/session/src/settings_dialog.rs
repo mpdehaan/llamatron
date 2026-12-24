@@ -13,11 +13,12 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::page_tab::PageRow;
 
 use crate::input::key::Key;
 use crate::open_dialog::{AnswerButton, OpenDialog};
-use crate::prompts::Reply;
+use crate::prompts::{Dropdown, Reply};
 use crate::set_session::SetSession;
 
 /// The keys that step a field's value down and up, as on a settings page.
@@ -43,11 +44,12 @@ pub struct DialogField {
 }
 
 /// What a key or a click on a settings dialog asks of the session: the dialog answered with a button, an edit of the
-/// field under its cursor, or the text typed in that field's box stored.
+/// field under its cursor, the list of that field's choices opened, or the text typed in that field's box stored.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DialogPress {
     Answer(AnswerButton),
     Edit(FieldEdit<'static>),
+    OpenChoices,
     Type(String),
 }
 
@@ -114,9 +116,9 @@ impl SettingsDialog {
 
     /// A key, as a settings page takes it: while a box is open, ENTER stores its text; else Up and Down move over the
     /// fields, then the answer buttons under them, Left and Right between the buttons, `[` and `]` step the field's
-    /// value, Space flips a switch, `Bksp` clears the field, ENTER opens a text field's box, flips a switch and answers
-    /// with the button the cursor is on. What the key asks of the session is given back; none where it only moved the
-    /// cursor or opened a box.
+    /// value, Space flips a switch, `Bksp` clears the field, ENTER opens a text field's box or the list of a field of
+    /// choices, flips a switch and answers with the button the cursor is on. What the key asks of the session is given
+    /// back; none where it only moved the cursor or opened a box.
     pub fn press(&mut self, key: Key, scope: ReadScope<'_>) -> Option<DialogPress> {
         if self.typed.is_some() {
             return if key == Key::Enter { self.take_typed() } else { None };
@@ -166,12 +168,14 @@ impl SettingsDialog {
         };
     }
 
-    /// ENTER on the field under the cursor: a switch flipped; a text field's box opened, holding its value.
+    /// ENTER on the field under the cursor: a switch flipped; the list of a field of choices asked for; a text field's
+    /// box opened with its value in it.
     fn open_field(&mut self, scope: ReadScope<'_>) -> Option<DialogPress> {
         let row = self.field(scope)?.row;
         match row.control {
             ControlKind::Toggle => return Some(DialogPress::Edit(FieldEdit::Flip)),
-            ControlKind::Typed if row.choices.is_none() => {
+            _ if row.choices.is_some() => return Some(DialogPress::OpenChoices),
+            ControlKind::Typed => {
                 self.typed = Some(row.own.choice_text().unwrap_or_default());
             }
             _ => {}
@@ -229,16 +233,44 @@ impl SetSession {
     /// What a key or a click on the settings dialog shown asks: its answer given; or its field under the cursor changed as
     /// a page's field is, a refusal shown and nothing changed.
     pub(crate) fn follow_dialog_press(&mut self, pressed: &DialogPress) -> Option<Reply> {
-        let edit = match pressed {
+        match pressed {
             DialogPress::Answer(button) => return self.answer_with(*button),
-            DialogPress::Edit(edit) => *edit,
-            DialogPress::Type(text) => FieldEdit::Type(text),
-        };
+            DialogPress::Edit(edit) => self.edit_dialog_field(*edit),
+            DialogPress::OpenChoices => self.open_dialog_choices(),
+            DialogPress::Type(text) => self.edit_dialog_field(FieldEdit::Type(text)),
+        }
+        None
+    }
+
+    /// The settings dialog shown and the field under its cursor; none where neither is.
+    fn dialog_under_keys(&self) -> Option<(&SettingsDialog, DialogField)> {
         let Some(OpenDialog::Settings(dialog)) = &self.dialog else { return None };
-        let DialogField { rows, setting, .. } = dialog.field(self.document.scope())?;
+        dialog.field(self.document.scope()).map(|field| (dialog.as_ref(), field))
+    }
+
+    /// An edit of the field under the settings dialog's cursor, a refusal shown and nothing changed.
+    fn edit_dialog_field(&mut self, edit: FieldEdit<'_>) {
+        let Some((_, DialogField { rows, setting, .. })) = self.dialog_under_keys() else { return };
         if let Err(refusal) = self.edit(|edited, _| rows.edit(edited, setting, edit)) {
             self.show_refusal(refusal);
         }
-        None
+    }
+
+    /// The choices of the field under the settings dialog's cursor asked in a dropdown under the field, as a page's
+    /// field's are, the dialog shown again once a choice is made or refused.
+    fn open_dialog_choices(&mut self) {
+        let Some((dialog, field)) = self.dialog_under_keys() else { return };
+        let dropdown = Dropdown::DialogField(Box::new(dialog.clone()));
+        self.ask_in_dropdown(dropdown, Some(field.rows), &FieldPicker::of(&field.row));
+    }
+
+    /// The settings dialog that asked a choice shown again, the choice of a row of its list made in its field.
+    pub(crate) fn choose_in_dialog(&mut self, dialog: Box<SettingsDialog>, row: usize) {
+        self.dialog = Some(OpenDialog::Settings(dialog));
+        let field = self.dialog_under_keys().map(|(_, field)| field);
+        let key = field.and_then(|field| FieldPicker::of(&field.row).keys.get(row).cloned());
+        if let Some(key) = key {
+            self.edit_dialog_field(FieldEdit::Choose(key.as_deref()));
+        }
     }
 }

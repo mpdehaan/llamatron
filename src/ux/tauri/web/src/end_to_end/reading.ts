@@ -557,13 +557,18 @@ type SubwindowShown = {
   cut: string[];
 };
 
+/** The subwindow that takes the keys: the dropdown open, which may be over a dialog, or else the dialog. */
+function subwindowUnderKeys(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.${DROPDOWN}`) ?? document.querySelector<HTMLElement>(`.${SUBWINDOW}`);
+}
+
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
  * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it stands where it
  * belongs: a dropdown just below or just above the thing it opened from, less than that thing's height away, its left
  * edge on that thing's, or left of it with its right edge on the glass's where it would not fit, and at least as wide;
  * a dialog boxed inside the page's glass. None where no subwindow is open. */
 export function subwindow(): SubwindowShown | null {
-  const frame = document.querySelector<HTMLElement>(`.${SUBWINDOW}, .${DROPDOWN}`);
+  const frame = subwindowUnderKeys();
   if (!frame) {
     return null;
   }
@@ -625,7 +630,7 @@ function tabTitles(): string[] {
 function cursors(): string[] {
   const glass = shownGlass();
   const isSeen = (element: Element) => [null, glass].includes(element.closest<HTMLElement>('.glass'));
-  const keys = document.querySelector(`.${SUBWINDOW}, .${DROPDOWN}`) ?? document;
+  const keys = subwindowUnderKeys() ?? document;
   return [...keys.querySelectorAll(`.${CURSOR}`)].filter(isSeen).map((element) => words(element) ?? element.className);
 }
 

@@ -26,6 +26,13 @@ fn field_target(at: usize) -> UiTargetId {
     UiTargetId(UiTargetRange::DialogFields.first() + u32::try_from(at).unwrap_or_default())
 }
 
+/// The target of the field under the dialog's cursor; none where the cursor is on a button.
+pub fn cursor_target(dialog: &SettingsDialog, document: &Document) -> Option<UiTargetId> {
+    let DialogPlace::Field(setting) = dialog.place() else { return None };
+    let fields = dialog.fields(document.scope());
+    fields.iter().position(|field| field.setting == setting).map(field_target)
+}
+
 /// The dialog's look: its remarks above, its fields in one column, the cursor on the field it stands on while no box is
 /// open, and its remarks below, each remarks a drawing.
 fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescription {
@@ -37,12 +44,7 @@ fn settings_look(dialog: &SettingsDialog, document: &Document) -> UiDetailsDescr
         .enumerate()
         .map(|(at, DialogField { row, .. })| field_of(row, row.label.to_string(), field_target(at)))
         .collect();
-    let cursor = match dialog.place() {
-        DialogPlace::Field(setting) if dialog.typed().is_none() => {
-            shown.iter().position(|field| field.setting == setting).map(field_target)
-        }
-        _ => None,
-    };
+    let cursor = cursor_target(dialog, document).filter(|_| dialog.typed().is_none());
     UiDetailsDescription {
         opening: Some(remarks_grid(&remarks.above)),
         groups: vec![UiColumnGroupDescription::new(vec![column_of(
