@@ -15,10 +15,9 @@ description: |-
   flat second in the riff, root and fifth under the tune. Sounds: a clean guitar picked as fast as the
   hand allows on its low strings, a tenor saxophone, a muted rhythm guitar, an organ.
 
-  Checklist: it works because the dance's long notes are what tremolo picking is for, and its minor
-  key with a raised seventh is the surf sound already. The hook is the tune roared on the low strings;
-  the lift is the saxophone joining and the solo; the contrast is the tom-toms alone and the theme in
-  the bass.
+  The dance's long notes are what tremolo picking is for, and its minor key with a raised seventh is
+  the surf sound already. The hook is the tune roared on the low strings. The lift is the saxophone
+  joining and the solo. The contrast is the tom-toms alone and the theme in the bass.
 
   Run it with: llamatron examples/mashups/rock/beach_flick.yml
 

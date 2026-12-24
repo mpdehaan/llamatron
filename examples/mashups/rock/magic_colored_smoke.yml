@@ -13,9 +13,9 @@ description: |-
   drums alone on the tom-toms. Tempo 132. Bass: a riff in unison with the guitar, with the flat fifth.
   Sounds: a distorted lead guitar, an overdriven rhythm guitar on seventh chords, a rock organ.
 
-  Checklist: it works because the caprice was the showpiece of its day's wildest player, and its theme
-  is a riff. The hook is the theme on a fuzz guitar; the lift is the jam and the solo; the contrast is
-  the quiet stretch, the guitar alone over the organ.
+  The caprice was the showpiece of its day's wildest player, and its theme is a riff. The hook is
+  the theme on a fuzz guitar. The lift is the jam and the solo. The contrast is the quiet stretch,
+  the guitar alone over the organ.
 
   Run it with: llamatron examples/mashups/rock/magic_colored_smoke.yml
 

@@ -20,12 +20,8 @@ description: |-
   riff and the clavinet rejoin them. Sounds: a fuzz lead guitar with long sustain, a clavinet, an
   organ, an electric bass. Form: a vamp that grows, a tune over it, a break, the vamp again.
 
-  Checklist: the funk is good because the groove never lets go, and remembered for the riff and the
-  fuzz guitar; the Bach is good because one restless subject drives everything, and remembered for its
-  first three notes. The hook is Bach's opening flourish, then the subject; the emotion is menace
-  turned into strut; the lift is each new voice of the fugue joining the band; the contrast is the
-  bass alone at the pedal's solo entry; the sounds are a fuzz guitar for the subject, a clavinet for
-  the countersubject, an organ for the toccata and the last chords.
+  The hook is Bach's opening flourish, then the subject. The emotion is menace turned into strut.
+  The lift is each new voice of the fugue joining the band.
 
   Run it with: llamatron examples/mashups/funk/toccata_and_funk.yml
 

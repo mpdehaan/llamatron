@@ -15,9 +15,9 @@ description: |-
   with the flat second; two bars of drums; double kick drums under the solo; and stop-time hits before
   the last theme.
 
-  Checklist: it works because the theme is already a gallop, three beats of three. The hook is the
-  horn call on a lead guitar, answered by chromatic bursts; the lift is the theme a step higher after
-  the solo; the contrast is the quiet middle on a clean guitar.
+  The theme is already a gallop, three beats of three. The hook is the horn call on a lead guitar,
+  answered by chromatic bursts. The lift is the theme a step higher after the solo. The contrast is
+  the quiet middle on a clean guitar.
 
   Run it with: llamatron examples/mashups/metal/got_some_strings.yml
 

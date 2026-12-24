@@ -15,9 +15,9 @@ description: |-
   grooves alone between the fugue's entries; a saxophone solos over the organ; and the congas take
   four bars alone.
 
-  Checklist: it works because a fugue is voices answering each other, and so is a horn section. The
-  hook is the subject on a trumpet, answered by the saxophone a fourth lower; the lift is both
-  together; the contrast is the stretch for percussion with the subject in the bass.
+  A fugue is voices answering each other, and so is a horn section. The hook is the subject on a
+  trumpet, answered by the saxophone a fourth lower. The lift is both together. The contrast is the
+  stretch for percussion with the subject in the bass.
 
   Run it with: llamatron examples/mashups/world/lagos_fugue.yml
 

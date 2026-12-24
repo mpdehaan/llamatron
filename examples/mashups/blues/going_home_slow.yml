@@ -14,9 +14,9 @@ description: |-
   twelve-bar blues choruses, one for the harmonica and one for the slide, stand between the tune's
   returns.
 
-  Checklist: it works because the tune was written to sound like a spiritual, five notes and long
-  holds, which is what a slide does best. The hook is the tune on the slide; the lift is the harmonica
-  taking it an octave up; the contrast is the stretch where the thumb plays the tune alone.
+  The tune was written to sound like a spiritual, five notes and long holds, which is what a slide
+  does best. The hook is the tune on the slide. The lift is the harmonica taking it an octave up.
+  The contrast is the stretch where the thumb plays the tune alone.
 
   Run it with: llamatron examples/mashups/blues/going_home_slow.yml
 

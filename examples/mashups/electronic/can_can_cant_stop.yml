@@ -14,9 +14,9 @@ description: |-
   and close it, for a disc jockey to mix; the piano stabs before the tune; two breakdowns with no
   drums, each ended by a snare roll that doubles its speed into the drop.
 
-  Checklist: it works because a galop is already dance music at a sprint. The hook is the galop on a
-  saw lead over a kick on every beat; the lift is the snare roll and the tune a step higher; the
-  contrast is the stretch without the kick, piano and strings alone.
+  A galop is already dance music at a sprint. The hook is the galop on a saw lead over a kick on
+  every beat. The lift is the snare roll and the tune a step higher. The contrast is the stretch
+  without the kick, piano and strings alone.
 
   Run it with: llamatron examples/mashups/electronic/can_can_cant_stop.yml
 

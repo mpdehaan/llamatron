@@ -14,9 +14,9 @@ description: |-
   drum break comes before each new part; a stretch on the floor tom-tom has the bass and no guitars;
   and it ends on one chord.
 
-  Checklist: it works because the tune moves by step over three chords, which is all a punk song asks.
-  The hook is the tune on a lead guitar over the chords; the lift is the tune a step higher; the
-  contrast is the half-time stretch, the tune in the bass.
+  The tune moves by step over three chords, which is all a punk song asks. The hook is the tune on a
+  lead guitar over the chords. The lift is the tune a step higher. The contrast is the half-time
+  stretch, the tune in the bass.
 
   Run it with: llamatron examples/mashups/rock/three_chord_joy.yml
 
