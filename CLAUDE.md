@@ -134,7 +134,7 @@ This section comes before every rule but the section above.
 - Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, Claude MUST run `sh build.sh`.
 - A change meant to leave the music alone MUST leave every export the same byte for byte; what no comparison covers is compared against a built git worktree at the starting commit.
 - Claude MUST rewrite history only on the user's order, after a full mirror to the backup folder.
-- Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`, or the full check where it contains `.claude/core/CODE.md`.
+- Claude MUST show the user each change to a document or a rule file, and commit it only after the user's yes; a page of `docs/` or `development/developer_docs/` that changes with the code of the same commit goes in with that code. A commit of such files alone needs only `development/scripts/check_repository.sh`; the commit script never asks for the commit check for a rule file.
 
 **MUST NOT**
 - Claude MUST NOT use `git stash`, nor `git checkout` or `git restore` to undo an edit.

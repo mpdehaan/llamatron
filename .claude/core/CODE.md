@@ -28,7 +28,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 - A timing path (synthesis, the audio callback, the sender, the player's tick, the per-note export loop) MAY break a code rule for measured time.
 
 **MUST NOT**
-- The audio callback MUST NOT allocate or hold a lock for long.
+- The audio callback MUST NOT allocate or hold a lock for long in llamatron's own code; a hosted plugin's code MAY do either, since llamatron does not control it. A plugin that no track or undo step refers to MUST be unloaded and its memory freed.
 - Claude MUST NOT add a crate for a front end without the user's yes.
 
 ## Objects and settings
