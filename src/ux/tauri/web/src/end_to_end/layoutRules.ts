@@ -37,9 +37,13 @@ import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '
 import { DRAG_BLOCK } from '../shell/DragBlock';
 import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
+import { TILE_CELL } from '../widgets/PartTiles';
+import { HALF } from '../widgets/pictureSide';
 import {
+  ACROSS_MARK,
   COLUMN_HEADING,
   COLUMN_ROW,
+  COLUMN_STACK,
   ENDS_ANYWHERE,
   FIELD,
   OVERFLOWS,
@@ -61,8 +65,6 @@ import {
 const SAME_EDGE = 0.5;
 /** How far a room may be from a number of spaces and be that many: the engine's fractions of a pixel. */
 const SPACE_GRAIN = 0.1;
-/** A half: the middle of a box, a character or a line, and a median. */
-export const HALF = 0.5;
 /** How far a row may stand past the area that scrolls it, which scrolls by whole pixels. */
 const ROW_EDGE = 1;
 /** How far a text may run past a box that clips it, in pixels: none a person could see, for WebKit cuts a text with an
@@ -321,7 +323,8 @@ function isLabelClear(row: HTMLElement): boolean {
 }
 
 /** Rule 2: each row of a box of settings has the room its column's measure in cells says for its label and its value,
- * the gap between them beside it, or less where its row is set closer, and its content shows whole in it. */
+ * the gap between them beside it, or less where its row is set closer, or more in a stack of boxes, each as wide as the
+ * widest, and its content shows whole in it. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
   return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
@@ -329,20 +332,24 @@ function columnsMeasure(glass: HTMLElement): string[] {
     const cells = (part: string) => Number(style.getPropertyValue(`--${part}-cells`));
     const measure = (cells('label') + cells('value')) * cell;
     const isSetCloser = column.closest(`[${SET_CLOSER}]`) !== null;
+    const isInStack = column.closest(`.${COLUMN_STACK}`) !== null;
     return lookedAt(RULE.ColumnsMeasure, all(column, `.${FIELD}`)).flatMap((row) => {
       const room = roomAcross(row) - parseFloat(getComputedStyle(row).columnGap);
-      const isMeasured = isSetCloser ? room - measure <= 1 : Math.abs(room - measure) <= 1;
+      const isNoWider = isInStack || room - measure <= 1;
+      const isNoNarrower = isSetCloser || measure - room <= 1;
+      const isMeasured = isNoWider && isNoNarrower;
       const isWhole = isMeasured && isLabelClear(row) && all(row, '.value, .value:not(.pair) *').every(isShownWhole);
       return isWhole ? [] : [`2: "${row.textContent}" in column ${at + 1} has ${room} pixels, not ${measure}`];
     });
   });
 }
 
-/** Whether an element stands inside an area of the region that scrolls inside its own box, where it may lie out of
+/** Whether an element is inside an area of the region that contains more than it shows, where it may be out of
  * sight. */
 function isScrolledAway(element: HTMLElement, region: HTMLElement): boolean {
-  const area = element.parentElement?.closest(`.${SCROLL_AREA}`);
-  return area !== null && area !== undefined && region.contains(area);
+  return all(region, `.${SCROLL_AREA}`).some(
+    (area) => area !== element && area.contains(element) && (holdsMoreDown(area) || holdsMoreAcross(area)),
+  );
 }
 
 /** Whether one box lies wholly inside another. */
@@ -391,12 +398,24 @@ function runsPast(element: HTMLElement): boolean {
   return isRunningAcross || element.scrollHeight > element.clientHeight + SAME_EDGE;
 }
 
+/** Rule 3, for an area that scrolls up and down alone, with no mark under it: nothing in it runs past its sides. */
+function areasCutAcross(region: HTMLElement): string[] {
+  return all(region, `.${SCROLL_AREA}`)
+    .filter((area) => holdsMoreAcross(area) && !area.parentElement?.querySelector(`:scope > .${ACROSS_MARK}`))
+    .map((area) => `3: ${area.className} contains more across than it shows, with no scroll mark under it`);
+}
+
 /** Rule 3: nothing overlaps; nothing runs past the region; only an area that says it scrolls scrolls. */
 function nothingOverlapsOrRunsPast(region: HTMLElement): string[] {
   const scrolling = [region, ...all(region, '*')]
     .filter((element) => !element.classList.contains(SCROLL_AREA) && runsPast(element))
     .map((element) => `3: ${element.className || element.tagName} holds more than it shows, though it does not scroll`);
-  return [...nothingPlacedOverlapsOrRunsPast(region), ...scrolling, ...drawingsFitAcross(region)];
+  return [
+    ...nothingPlacedOverlapsOrRunsPast(region),
+    ...scrolling,
+    ...areasCutAcross(region),
+    ...drawingsFitAcross(region),
+  ];
 }
 
 /** Rule 3, for what a person points at: no target, button or area that scrolls overlaps another or runs past the
@@ -844,13 +863,26 @@ function fieldsAboveDrawing(glass: HTMLElement): string[] {
   return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];
 }
 
+/** A tab of the page on the glass, in its row of tabs or on its tile. */
+export const TAB = `.tabs .tab, .${TILE_CELL}`;
+
+/** The title of a tab: the one it says it has where its tile shows a shorter one, else the one it shows. */
+export const titleOf = (tab: Element) =>
+  tab.getAttribute('aria-label') ?? tab.querySelector('.tab-title')?.textContent ?? '';
+
+/** The title of the tab chosen on a glass; none on a page of no tabs. */
+export function chosenTab(glass: Element | null | undefined): string | null {
+  const chosen = [...(glass?.querySelectorAll(TAB) ?? [])].find((tab) => tab.classList.contains('chosen'));
+  return chosen ? titleOf(chosen) : null;
+}
+
 /** The tab of a pattern's page that draws the piano roll, which has a pitch for every line the glass has. */
 const ROLL_TAB = 'Roll';
 
 /** Rule 19: a pattern's piano roll fills its tab box: its last line of text ends within one line of the box's bottom
  * inside its padding, a taller glass drawing more pitches (the user, 2026-12-14). */
 function drawingFillsItsBox(glass: HTMLElement): string[] {
-  const chosen = glass.querySelector('.tabs .tab.chosen .tab-title')?.textContent;
+  const chosen = chosenTab(glass);
   const drawing = glass.querySelector<HTMLElement>(`.tab-box.drawing > .${CHARACTER_GRID}`);
   if (chosen !== ROLL_TAB) {
     return [];

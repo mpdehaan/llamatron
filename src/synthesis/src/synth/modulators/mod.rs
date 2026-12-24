@@ -212,7 +212,7 @@ pub static REGISTRY: &[ModulatorEntry] = &[
         part: &snail::SNAIL,
         kind: ModulatorType::Snail,
         editor: SavedObjectAccess::of::<SnailModulator>(),
-        pictures: PicturePlan::Values(text::MSG_SNAIL_AS_VALUES),
+        pictures: snail::PICTURES,
     },
 ];
 

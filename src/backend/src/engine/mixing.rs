@@ -6,6 +6,7 @@
 use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
 
 use super::fading::FadeGain;
+use super::metering::MeteredOutput;
 use super::voices::is_busy;
 use super::{
     AudioEngine, FluidMidiEvent, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
@@ -14,6 +15,9 @@ use super::{
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::{BlockOutcome, Chunk};
+
+/// The gains a FluidSynth channel's sides are copied at, since FluidSynth sets its channels' levels itself.
+const UNTURNED: (f32, f32) = (1.0, 1.0);
 
 impl AudioEngine {
     /// The mix of the chunk starting at a sample into its two channels, as long as the shorter: each span it reaches into
@@ -80,7 +84,12 @@ impl AudioEngine {
             let (left, right) = self.fluid_block.channel_mut(channel);
             self.fluid_gains[channel].apply(left, Some(&mut *right));
             self.mixers.shape_fluid(channel, left, right);
-            self.mixers.add_fluid(channel, self.fluid_block.channel(channel));
+            let sides = self.fluid_block.channel(channel);
+            self.mixers.add_fluid(channel, sides);
+            let output = MeteredOutput::FluidChannel(channel);
+            if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
+                tap.copy(sides, UNTURNED);
+            }
         }
     }
 
@@ -169,6 +178,10 @@ impl AudioEngine {
                     let (left, right) = patch.sides_mut(frames);
                     self.instrument_gains[number].apply(left, right);
                     patch.mix_into(&mut self.mixers, frames);
+                    let output = MeteredOutput::Instrument(number);
+                    if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
+                        patch.copy_to(tap, frames);
+                    }
                 }
             }
         }

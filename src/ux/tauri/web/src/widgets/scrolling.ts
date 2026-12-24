@@ -135,6 +135,9 @@ function scrollToSection(area: HTMLElement): void {
 
 /** The class of a row of columns, whose columns move in blocks. */
 export const COLUMN_ROW = 'column-row';
+/** The classes of a box of several columns side by side, and of a stack of boxes one under another. */
+export const COLUMN_BOX = 'column-box';
+export const COLUMN_STACK = 'column-stack';
 /** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
 export const RUN_AREA = 'data-first-shown';
 /** The mark on a row's area of the room it had when last fitted, a scroll mark's beside it included, in pixels. */
@@ -369,6 +372,9 @@ export function scrollByChevron(element: Element): boolean {
 export const SCROLL_FRAME = 'scroll-frame';
 export const OVERFLOWS = 'data-overflows';
 export const OVERFLOWS_ACROSS = 'data-overflows-across';
+/** The class of what contains a page with a line above its tabs, which scrolls as a whole where the glass is too short
+ * for its tiles and a few of its settings, and that page's scroll mark. */
+export const WHOLE_PAGE = 'whole-page';
 /** The class of what holds a details page's tab box and its scroll mark. */
 export const TAB_FRAME = 'tab-frame';
 

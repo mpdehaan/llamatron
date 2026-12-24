@@ -207,11 +207,13 @@ fn speech_shows_pitch_glide_and_neither_voices_nor_glide() {
     let (speech, mut basic) = (sound_of(spec::SPEECH), sound_of(spec::BASIC));
     let one_voice = 1;
     basic.set(&VOICES, Some(one_voice)).expect("one voice, which glides");
-    assert!(pitch_glide.can_show(&speech), "speech shows Pitch glide");
-    assert!(!pitch_glide.can_show(&basic), "Basic shows no Pitch glide");
+    let any_track = SoundContext { track_takes: Suitability::Any };
+    assert!(pitch_glide.is_visible(&speech, &any_track), "speech shows Pitch glide");
+    assert!(!pitch_glide.is_visible(&basic, &any_track), "Basic shows no Pitch glide");
     for id in [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()] {
-        assert!(!row(id).can_show(&speech), "speech shows no {}", row(id).file_key());
-        assert!(row(id).can_show(&basic), "Basic shows {}", row(id).file_key());
+        let row = row(id);
+        assert!(!row.is_visible(&speech, &any_track), "speech shows no {}", row.file_key());
+        assert!(row.is_visible(&basic, &any_track), "Basic shows {}", row.file_key());
     }
 }
 

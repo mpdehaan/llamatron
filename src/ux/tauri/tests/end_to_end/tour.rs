@@ -37,9 +37,9 @@ use crate::constants::{
 };
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, arrange_in_use, boot, components, details, drags, edits, every_page, joined_tabs,
-    keyboard, lists, main_paths, menus, page_buttons, pattern_in_use, roll, roll_behind,
-    single_tab, top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    arrange, arrange_in_use, boot, components, details, drags, edits, every_page, instrument_tiles,
+    joined_tabs, keyboard, lists, main_paths, menus, page_buttons, pattern_in_use, roll,
+    roll_behind, single_tab, top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -671,6 +671,13 @@ fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_eve
 }
 
 #[test]
+fn a_tour_of_an_instruments_tiles_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour = UiTour::start();
+    instrument_tiles::every_tile_of_a_synth_and_of_a_kit_shows_its_part_at_both_sizes(&mut tour);
+    tour.finish();
+}
+
+#[test]
 fn a_tour_of_the_song_wizards_band_tab_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     wizard_band::the_band_tab_of_three_styles_shows_whole_at_both_sizes(&mut tour);
@@ -687,7 +694,7 @@ fn a_tour_of_the_song_wizards_genre_form_and_apply_tabs_keeps_every_rule_of_the_
 #[test]
 fn a_tour_of_the_tabs_of_a_clip_and_of_an_instrument_finds_their_buttons_in_place() {
     let mut tour = UiTour::start();
-    page_buttons::a_pages_buttons_stand_under_the_longest_tab_that_has_them(&mut tour);
+    page_buttons::a_pages_buttons_are_in_one_place_on_every_tab_that_has_them(&mut tour);
     tour.finish();
 }
 

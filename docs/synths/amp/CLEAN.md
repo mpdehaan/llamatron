@@ -2,7 +2,7 @@
 
 Adds no color by default.
 
-![The Clean amp on the Amp tab](../../screenshots/amp_clean.png)
+![The Clean amp on the Amp tile](../../screenshots/amp_clean.png)
 
 | Setting | Range | What it does |
 | --- | --- | --- |

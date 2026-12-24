@@ -2,7 +2,7 @@
 
 Distorts the sound.
 
-![Drive in FX 1 on the FX tab](../../screenshots/effect_drive.png)
+![Drive in FX 1](../../screenshots/effect_drive.png)
 
 | Setting | What it does |
 | --- | --- |

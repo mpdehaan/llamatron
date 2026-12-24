@@ -10,6 +10,7 @@ use llamatron_midi::KIND_MASK;
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
+use super::metering::OutputTap;
 use crate::fluid::Fluid;
 use crate::instant_place::InstantPlace;
 use crate::instrument::patch::Patch;
@@ -21,6 +22,7 @@ pub enum Trash {
     Patch(Box<Patch>),
     Fluid(Box<Fluid>),
     Mixers(Box<Mixers>),
+    Tap(Box<OutputTap>),
 }
 
 /// A MIDI message for FluidSynth at its sample.

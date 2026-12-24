@@ -118,13 +118,17 @@ impl OfferPlace {
         }
     }
 
+    /// The offer that a word of its place's names, such as `_rate` for `lfo1_rate` in Mod 1, or nothing for the place
+    /// itself; none for a word of another place.
+    pub(super) fn offer(self, word: &str) -> Option<&str> {
+        word.strip_prefix(&self.word("")).filter(|offer| !offer.starts_with(char::is_numeric))
+    }
+
     /// A word of one block's offers spelled as the other block's, and the other's as the one's, as when the two blocks
     /// swap places, by their numbers from 1; any other word as it is.
     pub(crate) fn block_word_swapped(word: &str, one: usize, other: usize) -> String {
         for (from, to) in [(one, other), (other, one)] {
-            let block = OfferPlace::Block(from).word("");
-            let offer =
-                word.strip_prefix(&block).filter(|offer| !offer.starts_with(char::is_numeric));
+            let offer = OfferPlace::Block(from).offer(word);
             if let Some(offer) = offer.filter(|offer| !offer.is_empty()) {
                 return OfferPlace::Block(to).word(offer);
             }

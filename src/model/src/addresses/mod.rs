@@ -23,6 +23,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
+use llamatron_synthesis::synth::sound::SoundContext;
 
 use crate::addresses::addressed::{changed, AddressedObject, SharedRows};
 use crate::addresses::rows_address::RowsAddress;
@@ -33,6 +34,8 @@ use crate::objects::global::GlobalSettings;
 use crate::objects::groove::factory::named_groove;
 use crate::objects::groove::Groove;
 use crate::objects::ids::TrackId;
+use crate::objects::instrument::preset_choice::PresetChoice;
+use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::pattern::{Pattern, PatternContext};
 use crate::objects::scale::NamedScale;
@@ -75,6 +78,12 @@ pub struct GrooveRef {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstrumentRef {
     pub name: String,
+}
+
+/// The preset that a built-in synth's sound is, by its instrument's key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PresetRef {
+    pub instrument: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -314,6 +323,42 @@ impl AddressedObject for InstrumentRef {
         change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
     ) -> Result<(), ValueError> {
         edited.setlist.change_instrument(&self.name, change)
+    }
+}
+
+impl AddressedObject for PresetRef {
+    type Object = PresetChoice;
+
+    type Context<'a> = SoundContext;
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Preset(self.clone())
+    }
+
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, PresetChoice>, SoundContext)> {
+        let setlist = scope.setlist();
+        let instrument = setlist.instrument(&self.instrument).filter(|each| each.is_built_in())?;
+        let around = setlist.instrument_context(&self.instrument)?;
+        let track_takes = around.song.track_type(around.track).takes();
+        let choice = PresetChoice::from_sound(&Sound::of(instrument));
+        Some((Cow::Owned(choice), SoundContext { track_takes }))
+    }
+
+    /// Another preset chosen is loaded: the instrument's whole sound is replaced by the preset's.
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut PresetChoice) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
+        let held = edited.read_scope().and_then(|scope| Some(self.object(scope)?.0.into_owned()));
+        let Some(before) = held else { return Ok(()) };
+        let mut chosen = before.clone();
+        change(&mut chosen)?;
+        let Some(preset) = chosen.preset().filter(|_| chosen != before) else { return Ok(()) };
+        edited.setlist.change_instrument(&self.instrument, |instrument| {
+            instrument.load_preset(preset);
+            Ok(())
+        })
     }
 }
 

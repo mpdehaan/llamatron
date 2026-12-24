@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Presets tab of a track's Instrument page: where it stands and what it opens on; a MIDI keyboard's keys playing
-//! the preset chosen while the set stays as it is; Apply loading the whole sound as one undo step; leaving the tab
-//! changing nothing; and what a drum voice's and a kit's track are offered.
+//! Engine, Type and Preset, on the line above the tiles of a track's Instrument page: a preset chosen loads its whole
+//! sound at once, what plays goes on in the new sound, undo gives back the sound before each choice, Preset is blank once
+//! a setting differs, another Type loads its first preset, and the choices of a drum's and a kit's track.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -13,37 +13,32 @@ use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument};
+use llamatron_playback::realtime::held_keys::HeldKeys;
 use llamatron_playback::realtime::keyboard::KeyMessage;
-use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::MSG_MIDI_ENGINE;
-use llamatron_strings::synths::{
-    MSG_INSTRUMENT_SETTINGS_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESETS_TAB,
-    MSG_PRESET_LABEL,
-};
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL};
 
 use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, REDO_KEY, TEST_TRACK, UNDO_KEY};
 use crate::testing::{subwindow_list, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
+use crate::window::tests::part_types::on_a_tuned_oh3;
 use crate::window::UiWindow;
 
 /// The synth the tests choose, and a preset of it that is not its first.
 const SID_NAME: &str = "SID";
 const SID_PRESET: &str = "Pulse arpeggio";
-/// What the status says once that preset is loaded.
-const SID_PRESET_LOADED: &str = "loaded preset (SID: Pulse arpeggio)";
-/// The synths a drum voice's track and a kit's are offered, by name.
+/// A setting of the filter's, whose step makes the sound no preset's.
+const CUTOFF: &str = "Cutoff";
+/// The synths a drum's track and a kit's are offered, by name.
 const DRUM_VOICE_SYNTHS: [&str; 2] = ["Glitch1 (Voice)", "MechaDrum (Voice)"];
 const KIT_SYNTHS: [&str; 1] = ["MechaDrum (Kit)"];
-/// The headings a drum voice's presets stand under, and how many presets stand under them.
+/// The headings a drum's presets are listed under, and how many presets there are under them.
 const DRUM_HEADINGS: [&str; 9] =
     ["Kick", "Snare", "Closed hat", "Open hat", "Clap", "Tom", "Rim", "Cowbell", "Karplus"];
 const DRUM_PRESETS: usize = 34;
-/// A name that only the presets of the last heading hold.
+/// A name that only the presets of the last heading contain.
 const SEARCHED_DRUM: &str = "Karplus";
 const KIT_PRESETS: [&str; 8] = [
     "Kit",
@@ -57,94 +52,78 @@ const KIT_PRESETS: [&str; 8] = [
 ];
 /// The track of one drum the tests add.
 const DRUM_TRACK: &str = "one drum";
-/// The keys that listen to what the page shows and open an instrument's Keyswitch Map.
 const LISTEN_KEY: Key = Key::Character('l');
-const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
+const STEP_UP: Key = Key::Character(']');
+const STEP_DOWN: Key = Key::Character('[');
 /// The key a keyboard plays, and how hard it is struck.
 const NOTE: u8 = 60;
 const VELOCITY: u8 = 100;
+/// How many presets after the first a test steps to, and how many it chooses in the dropdown.
+const STEPPED: usize = 3;
+const CHOSEN: usize = 2;
 
-/// A track's Presets tab opened in a window, by clicks.
-fn on_presets_of(window: UiWindow, track: &str) -> UiDescriptionReader {
+/// A track's Instrument page opened in a window, by clicks.
+fn on_page_of(window: UiWindow, track: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::of(window);
     assert!(reader.open_instrument(track), "the track's Instrument page opens");
-    assert!(reader.click(MSG_PRESETS_TAB, UiClickCount::Single), "it has a Presets tab");
     reader
 }
 
-/// The Presets tab of the tests' set's melodic track.
-fn on_presets() -> UiDescriptionReader {
-    on_presets_of(test_window(), TEST_TRACK)
+/// The Instrument page of the tests' set's melodic track.
+fn on_page() -> UiDescriptionReader {
+    on_page_of(test_window(), TEST_TRACK)
 }
 
-/// A choice made in a field's dropdown, by a click on the field and one on the choice's row.
-fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
-    assert!(reader.click(field, UiClickCount::Single), "{field}'s dropdown opens");
+/// The dropdown of a field above the tiles opened by a click.
+fn open_above(reader: &mut UiDescriptionReader, field: &str) {
+    let place = reader.field_place(None, field);
+    assert!(reader.click_place(&place, UiClickCount::Single), "{field}'s dropdown opens");
+}
+
+/// A choice made in the dropdown of a field above the tiles, by a click on the field and one on the choice's row.
+pub(super) fn choose_in(reader: &mut UiDescriptionReader, field: &str, choice: &str) {
+    open_above(reader, field);
     assert!(reader.click_subwindow_row(choice), "{choice} is offered");
 }
 
-/// The Presets tab of the melodic track with SID's preset chosen on it.
-fn on_sid_preset() -> UiDescriptionReader {
-    let mut reader = on_presets();
+/// The melodic track's page with SID chosen as its Type.
+fn on_sid() -> UiDescriptionReader {
+    let mut reader = on_page();
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, SID_NAME);
-    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
     reader
 }
 
-/// What the keyboard's keys sound on the page shown.
-fn keys(reader: &UiDescriptionReader) -> KeysInstrument {
-    reader.window().session.keys_instrument().expect("the keys sound the track's instrument")
-}
-
-/// The name of the preset the keyboard's keys sound, none where they sound the track's own sound.
-fn sounded_preset(reader: &UiDescriptionReader) -> Option<&'static str> {
-    keys(reader).preset.map(|preset| preset.name())
-}
-
-/// The whole sound of the preset the tab has chosen, as the set's file writes one.
-fn chosen_sound(reader: &UiDescriptionReader) -> Option<Data> {
-    keys(reader).preset.map(|preset| preset.sound().to_data())
-}
-
-/// The whole sound of the track's instrument, as the set's file writes one.
-fn own_sound(reader: &UiDescriptionReader) -> Option<Data> {
-    instrument(reader).1.own(&SOUND).map(|sound| sound.to_data())
-}
-
-/// The instrument the track of the tests' page plays, by its key and as the set holds it.
-fn instrument(reader: &UiDescriptionReader) -> (String, Instrument) {
-    let session = &reader.window().session;
-    let key = session.sounding_instrument().expect("the Instrument page is shown");
-    let instrument = session.document.setlist().instrument(&key).expect("the set holds it");
-    (key.clone(), instrument.clone())
-}
-
-/// The synth the track of the tests' page plays, as its Oscillators tab names it, the Presets tab shown again after.
-fn played_synth(reader: &mut UiDescriptionReader) -> String {
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    let synth = reader.value(MSG_PART_TYPE_LABEL).expect("the tab names the synth").to_string();
-    assert!(reader.click(MSG_PRESETS_TAB, UiClickCount::Single));
-    synth
-}
-
-/// The first preset Preset's dropdown lists for the synth chosen.
-fn first_offered(reader: &mut UiDescriptionReader) -> String {
-    assert!(reader.click(MSG_PRESET_LABEL, UiClickCount::Single));
-    let first = reader.subwindow_rows().into_iter().next().expect("presets are offered");
+/// The names Preset's dropdown lists for the Type chosen.
+fn offered(reader: &mut UiDescriptionReader) -> Vec<String> {
+    open_above(reader, MSG_PRESET_LABEL);
+    let names = reader.subwindow_rows();
     reader.press(Key::Escape);
-    first
+    names
 }
 
-/// What the tab shows in its two fields.
+/// What Type and Preset show.
 fn shown(reader: &UiDescriptionReader) -> (&str, &str) {
-    let value = |field| reader.value(field).expect("the tab has the field");
+    let value = |field| reader.value(field).expect("the page shows the field");
     (value(MSG_PART_TYPE_LABEL), value(MSG_PRESET_LABEL))
 }
 
-/// The set, its undo steps and whether it has unsaved changes.
-fn set_state(reader: &UiDescriptionReader) -> (Setlist, u64, bool) {
+/// The instrument the page shows, by its key and as the set has it.
+fn instrument(reader: &UiDescriptionReader) -> (String, Instrument) {
+    let session = &reader.window().session;
+    let key = session.sounding_instrument().expect("the Instrument page is shown");
+    let instrument = session.document.setlist().instrument(&key).expect("the set has it");
+    (key.clone(), instrument.clone())
+}
+
+/// The whole sound of the instrument, as the set's file writes one.
+pub(super) fn own_sound(reader: &UiDescriptionReader) -> Option<Data> {
+    instrument(reader).1.own(&SOUND).map(|sound| sound.to_data())
+}
+
+/// The set and its undo steps.
+fn set_state(reader: &UiDescriptionReader) -> (Setlist, u64) {
     let document = &reader.window().session.document;
-    (document.setlist().clone(), document.undo_step_count(), document.is_dirty())
+    (document.setlist().clone(), document.undo_step_count())
 }
 
 /// A key of the keyboard pressed or let go.
@@ -178,228 +157,175 @@ fn with_a_drum_track() -> UiWindow {
     window
 }
 
-/// The tab stands in a group of its own between Instrument Settings and Oscillators, on a built-in synth alone.
-#[test]
-fn the_presets_tab_stands_between_the_settings_and_the_oscillators_of_a_built_in_synth_alone() {
-    let mut reader = on_presets();
-    let titles = reader.tab_titles();
-    let first = [MSG_INSTRUMENT_SETTINGS_TAB, MSG_PRESETS_TAB, MSG_OSCILLATORS_TAB];
-    assert_eq!(titles[..first.len()], first);
-    assert_eq!(reader.tab_groups()[1], [MSG_PRESETS_TAB], "in a group of its own");
-    assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
-    choose_in(&mut reader, ENGINE_FIELD, MSG_MIDI_ENGINE);
-    assert!(!reader.tab_titles().contains(&MSG_PRESETS_TAB.to_string()), "not on MIDI's");
+/// The labels of the fields on the line above the tiles, from the left.
+fn labels_above_tabs(reader: &UiDescriptionReader) -> Vec<String> {
+    let page = reader.details().expect("the Instrument page");
+    page.fields_above_tabs().map(|field| field.label.clone()).collect()
 }
 
-/// Type opens on the synth the track plays and Preset on its first; another Type moves Preset to that synth's first,
-/// and a step of either field goes on in its dropdown's order.
+/// Engine, Type and Preset are above the tiles of a built-in synth, and Engine alone above another engine's settings.
 #[test]
-fn type_opens_on_the_tracks_synth_and_another_type_moves_preset_to_its_first() {
-    let mut reader = on_presets();
-    let plays = played_synth(&mut reader);
-    let first = first_offered(&mut reader);
-    assert_eq!(shown(&reader), (plays.as_str(), first.as_str()));
-    choose_in(&mut reader, MSG_PART_TYPE_LABEL, SID_NAME);
-    let first_of_sid = first_offered(&mut reader);
-    assert_eq!(shown(&reader), (SID_NAME, first_of_sid.as_str()));
+fn engine_type_and_preset_are_above_the_tiles_of_a_built_in_synth() {
+    let mut reader = on_page();
+    let of_a_synth = [ENGINE_FIELD, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL];
+    assert_eq!(labels_above_tabs(&reader), of_a_synth);
+    choose_in(&mut reader, ENGINE_FIELD, MSG_MIDI_ENGINE);
+    assert_eq!(labels_above_tabs(&reader), [ENGINE_FIELD]);
+}
+
+/// A preset chosen loads its whole sound at once, the rest of the instrument and of the set as they were, as one undo
+/// step.
+#[test]
+fn a_preset_chosen_loads_its_whole_sound_and_nothing_else_as_one_undo_step() {
+    let mut reader = on_sid();
+    let (before, steps) = set_state(&reader);
+    let (key, was) = instrument(&reader);
     choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
     assert_eq!(shown(&reader), (SID_NAME, SID_PRESET));
+    let (mut rest, after) = set_state(&reader);
+    assert_eq!(after, steps + 1, "one undo step");
+    assert_ne!(rest, before, "the sound is loaded");
+    rest.change_instrument(&key, |loaded| loaded.set(&SOUND, was.own(&SOUND))).expect("its sound");
+    assert_eq!(rest, before, "nothing but the sound changed");
+}
+
+/// Another Type loads that type's first preset, and the same Type chosen again changes nothing.
+#[test]
+fn another_type_loads_its_first_preset() {
+    let mut reader = on_sid();
+    let first = offered(&mut reader).swap_remove(0);
+    assert_eq!(shown(&reader), (SID_NAME, first.as_str()));
+    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
+    let before = own_sound(&reader);
     choose_in(&mut reader, MSG_PART_TYPE_LABEL, SID_NAME);
     assert_eq!(shown(&reader), (SID_NAME, SID_PRESET), "the same Type moves nothing");
-    choose_in(&mut reader, MSG_PART_TYPE_LABEL, &plays);
-    assert_eq!(shown(&reader), (plays.as_str(), first.as_str()));
+    assert_eq!(own_sound(&reader), before);
 }
 
-/// A key plays the preset chosen, its effects and all, exactly as the track plays once Apply has loaded it; the set
-/// has nothing to undo or save, and a song playing goes on.
+/// `]` pressed on Preset goes through the presets, each loaded at once, and Ctrl+Z after several gives back the sound
+/// from before the first; Ctrl+Y loads the last again.
 #[test]
-fn a_midi_key_plays_the_preset_chosen_and_the_set_and_the_song_go_on_as_they_were() {
-    let mut reader = on_presets();
-    reader.send(choose(Command::Play));
-    let before = set_state(&reader);
-    choose_in(&mut reader, MSG_PART_TYPE_LABEL, SID_NAME);
-    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
-    reader.take_midi_key(key(NOTE_ON, VELOCITY));
-    let playback = &reader.window().session.playback;
-    assert_eq!(playback.held_keys().sounding().len(), 1, "the key sounds");
-    let heard = playback.held_keys().sent_sound().cloned();
-    assert!(playback.is_song_playing(), "the song goes on");
-    assert_eq!(set_state(&reader), before, "the set is as it was");
-    reader.take_midi_key(key(NOTE_OFF, 0));
-    reader.click_button(KeyRegion::PageButtons, Command::Apply);
-    let session = &reader.window().session;
-    let listened = session.keys_instrument().expect("the track's instrument").listened;
-    let own = KeysInstrument { listened, preset: None };
-    let loaded = HeldKeys::sound(&session.document, &own);
-    assert!(heard.is_some(), "a built-in sound was sent");
-    assert_eq!(heard, loaded, "the key played the sound Apply loads");
-}
-
-/// Off the Presets tab a key plays the track's own sound again.
-#[test]
-fn a_midi_key_plays_the_tracks_own_sound_on_every_other_tab() {
-    let mut reader = on_sid_preset();
-    assert_eq!(sounded_preset(&reader), Some(SID_PRESET));
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    assert_eq!(sounded_preset(&reader), None);
-}
-
-/// Apply replaces the whole sound, the rest of the instrument and of the set as they were, says so in the status, and
-/// is one step of undo.
-#[test]
-fn apply_loads_the_whole_sound_and_nothing_else_as_one_undo_step() {
-    let mut reader = on_sid_preset();
-    let chosen = chosen_sound(&reader);
-    let (before, steps, _) = set_state(&reader);
-    let (key, held) = instrument(&reader);
-    reader.click_button(KeyRegion::PageButtons, Command::Apply);
-    let told = reader.status().map(|status| (status.text.as_str(), status.is_refusal));
-    assert_eq!(told, Some((SID_PRESET_LOADED, false)));
-    assert_eq!(own_sound(&reader), chosen, "the whole sound");
-    let (mut rest, after, is_dirty) = set_state(&reader);
-    let own_sound = held.own(&SOUND);
-    rest.change_instrument(&key, |loaded| loaded.set(&SOUND, own_sound)).expect("its own sound");
-    assert_eq!(rest, before, "nothing but the sound changed");
-    assert_eq!((after, is_dirty), (steps + 1, true), "one undo step, to save");
-    assert_eq!(shown(&reader), (SID_NAME, SID_PRESET), "the tab goes on showing it");
+fn undo_after_stepping_through_presets_gives_back_the_sound_before_the_first() {
+    let mut reader = on_sid();
+    let names = offered(&mut reader);
+    let before = own_sound(&reader);
+    for name in &names[1..=STEPPED] {
+        reader.press(STEP_UP);
+        assert_eq!(shown(&reader), (SID_NAME, name.as_str()), "] loads the next");
+    }
+    let last = own_sound(&reader);
     reader.press(UNDO_KEY);
-    assert_eq!(set_state(&reader).0, before, "one undo brings the old sound back whole");
+    assert_eq!(own_sound(&reader), before, "one undo for the steps together");
+    assert_eq!(shown(&reader), (SID_NAME, names[0].as_str()));
+    reader.press(REDO_KEY);
+    assert_eq!(own_sound(&reader), last);
 }
 
-/// Ctrl+Z on the tab takes back the choices made there, one at a time, and Ctrl+Y makes them again, the set as it was;
-/// once Apply has loaded a preset, Ctrl+Z takes it out of the set and leaves the choice, but for a choice made after,
-/// which it takes back first.
+/// A sound changed by hand comes back whole, every part as it was, once undo takes back the presets gone through with `]`
+/// and `[`, and again once it takes back each preset chosen in the dropdown.
 #[test]
-fn undo_on_the_tab_takes_back_each_choice_and_after_apply_the_preset_loaded() {
-    let mut reader = on_presets();
-    let opened = {
-        let (synth, preset) = shown(&reader);
-        (synth.to_string(), preset.to_string())
+fn undo_after_presets_gives_back_every_part_changed_by_hand() {
+    let mut reader = on_a_tuned_oh3();
+    let by_hand = own_sound(&reader);
+    let names = offered(&mut reader);
+    choose_in(&mut reader, MSG_PRESET_LABEL, &names[0]);
+    for step in [STEP_UP, STEP_UP, STEP_DOWN] {
+        reader.press(step);
+        assert_ne!(own_sound(&reader), by_hand);
+    }
+    reader.press(UNDO_KEY);
+    assert_eq!(shown(&reader).1, names[0], "one undo for the steps together");
+    reader.press(UNDO_KEY);
+    assert_eq!(own_sound(&reader), by_hand);
+    for name in &names[1..=CHOSEN] {
+        choose_in(&mut reader, MSG_PRESET_LABEL, name);
+    }
+    reader.press(UNDO_KEY);
+    assert_eq!(shown(&reader).1, names[1], "one undo for each choice");
+    reader.press(UNDO_KEY);
+    assert_eq!(own_sound(&reader), by_hand);
+}
+
+/// A setting changed by hand between presets gone through is an undo step of its own, before it and after it the presets
+/// one step together.
+#[test]
+fn a_setting_changed_between_presets_is_an_undo_step_of_its_own() {
+    let mut reader = on_a_tuned_oh3();
+    let mut sounds = vec![own_sound(&reader)];
+    let step_through = |reader: &mut UiDescriptionReader| {
+        let preset = reader.field_place(None, MSG_PRESET_LABEL);
+        assert!(reader.click_place(&preset, UiClickCount::Single));
+        reader.press(Key::Escape);
+        reader.press(STEP_UP);
+        reader.press(STEP_UP);
     };
-    choose_in(&mut reader, MSG_PART_TYPE_LABEL, SID_NAME);
-    let first_of_sid = first_offered(&mut reader);
-    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
-    let (before, own) = (set_state(&reader), own_sound(&reader));
-    reader.press(UNDO_KEY);
-    assert_eq!(shown(&reader), (SID_NAME, first_of_sid.as_str()), "the preset taken back");
-    reader.press(UNDO_KEY);
-    assert_eq!(shown(&reader), (opened.0.as_str(), opened.1.as_str()), "and the Type");
-    reader.press(REDO_KEY);
-    reader.press(REDO_KEY);
-    assert_eq!(shown(&reader), (SID_NAME, SID_PRESET), "both made again");
-    assert_eq!(set_state(&reader), before, "the set is as it was");
-
-    reader.click_button(KeyRegion::PageButtons, Command::Apply);
-    let loaded = own_sound(&reader);
-    reader.press(UNDO_KEY);
-    assert_eq!(own_sound(&reader), own, "the preset loaded is out of the set");
-    assert_eq!(shown(&reader), (SID_NAME, SID_PRESET), "the choice stays");
-    reader.press(REDO_KEY);
-    assert_eq!(own_sound(&reader), loaded, "and loaded again");
-    choose_in(&mut reader, MSG_PRESET_LABEL, &first_of_sid);
-    reader.press(UNDO_KEY);
-    assert_eq!((shown(&reader), own_sound(&reader)), ((SID_NAME, SID_PRESET), loaded));
-    reader.press(UNDO_KEY);
-    assert_eq!(own_sound(&reader), own, "then the preset loaded");
-}
-
-/// An undo of the set on the tab that takes the built-in synth away takes the tab and its Apply with it.
-#[test]
-fn an_undo_that_takes_the_synth_away_leaves_no_apply() {
-    let mut reader = on_presets();
-    assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
-    let engine = reader.value(ENGINE_FIELD).expect("the Engine").to_string();
-    choose_in(&mut reader, ENGINE_FIELD, MSG_MIDI_ENGINE);
-    choose_in(&mut reader, ENGINE_FIELD, &engine);
-    assert!(reader.click(MSG_PRESETS_TAB, UiClickCount::Single));
-    assert_eq!(reader.page_buttons(), [Command::Apply]);
-    reader.press(UNDO_KEY);
-    assert!(!reader.tab_titles().contains(&MSG_PRESETS_TAB.to_string()), "no Presets tab");
-    assert!(!reader.page_buttons().contains(&Command::Apply), "and no Apply");
-}
-
-/// The preset an instrument's Listen plays, by its name; none where the instrument's own sound plays.
-fn listened_preset(reader: &UiDescriptionReader) -> Option<&'static str> {
-    match reader.window().session.playback.preview().playing() {
-        Some(PreviewSource::Instrument(listened)) => listened.preset.map(|preset| preset.name()),
-        other => panic!("an instrument's Listen plays, not {other:?}"),
+    step_through(&mut reader);
+    sounds.push(own_sound(&reader));
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    assert!(reader.click(CUTOFF, UiClickCount::Single));
+    reader.press(STEP_DOWN);
+    sounds.push(own_sound(&reader));
+    step_through(&mut reader);
+    assert_ne!(Some(&own_sound(&reader)), sounds.last(), "the presets replace the sound");
+    for before in sounds.iter().rev() {
+        reader.press(UNDO_KEY);
+        assert_eq!(own_sound(&reader), *before);
     }
 }
 
-/// L plays the preset chosen before Apply, the set unchanged; another preset chosen plays in its place, the track's own
-/// sound once the tab is left, and L again ends it.
+/// Preset is blank once any setting of the sound differs from the preset's, and names it again once undo puts the
+/// setting back.
 #[test]
-fn listen_plays_the_preset_chosen_and_the_set_is_as_it_was() {
-    let mut reader = on_sid_preset();
-    let before = set_state(&reader);
-    reader.press(LISTEN_KEY);
-    assert_eq!(listened_preset(&reader), Some(SID_PRESET));
-    assert_eq!(set_state(&reader), before, "nothing to undo or save");
-    let first = first_offered(&mut reader);
+fn preset_is_blank_after_any_setting_changes() {
+    let mut reader = on_page();
+    let first = offered(&mut reader).swap_remove(0);
     choose_in(&mut reader, MSG_PRESET_LABEL, &first);
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    assert!(reader.click(CUTOFF, UiClickCount::Single), "the filter has a Cutoff");
+    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(first.as_str()));
+    reader.press(STEP_UP);
+    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(""), "the sound is no preset's");
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(first.as_str()));
+}
+
+/// A key pressed after a preset is chosen plays the sound loaded, and a song playing goes on.
+#[test]
+fn a_midi_key_plays_the_preset_just_chosen_and_the_song_goes_on() {
+    let mut reader = on_sid();
+    reader.send(choose(Command::Play));
+    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
+    reader.take_midi_key(key(NOTE_ON, VELOCITY));
+    let session = &reader.window().session;
+    let keys = session.playback.held_keys();
+    assert_eq!(keys.sounding().len(), 1, "the key sounds");
+    assert!(session.playback.is_song_playing(), "the song goes on");
+    let listened = session.keys_instrument().expect("the track's instrument");
+    let loaded = HeldKeys::sound(&session.document, &listened);
+    assert!(loaded.is_some(), "a built-in sound");
+    assert_eq!(keys.sent_sound(), loaded.as_ref(), "the key plays the sound loaded");
+    reader.take_midi_key(key(NOTE_OFF, 0));
+}
+
+/// Listen goes on playing as presets are chosen.
+#[test]
+fn listen_goes_on_as_another_preset_is_chosen() {
+    let mut reader = on_sid();
+    reader.press(LISTEN_KEY);
+    assert!(reader.window().is_playing(), "L listens");
+    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
     reader.tick();
-    assert_eq!(listened_preset(&reader), Some(first.as_str()), "the preset now chosen");
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    reader.tick();
-    assert_eq!(listened_preset(&reader), None, "the track's own sound");
+    assert!(reader.window().is_playing(), "Listen goes on");
     reader.press(LISTEN_KEY);
     assert!(!reader.window().is_playing(), "L again ends it");
 }
 
-/// The key line names no Keyswitch map on the tab, as a preset has none, and its key opens nothing there; the other tabs
-/// offer the map.
+/// A drum's track is offered the synths of one drum, and MechaDrum's single drums under their headings, which a search
+/// narrows with the rows under them.
 #[test]
-fn the_presets_tab_offers_no_keyswitch_map() {
-    let mut reader = on_sid_preset();
-    let titles: Vec<&str> = reader.legend_entries().into_iter().map(|(_, title)| title).collect();
-    assert!(!titles.contains(&ActionTitle::KEYSWITCH_MAP), "{titles:?}");
-    reader.press(KEYSWITCH_MAP_KEY);
-    assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    reader.press(KEYSWITCH_MAP_KEY);
-    assert!(reader.is_subwindow_open(), "K opens it on every other tab");
-}
-
-/// Down from the tab's last field reaches Apply, its only button beside those of the track itself, and ENTER presses
-/// it.
-#[test]
-fn enter_on_apply_loads_the_preset_and_no_button_there_listens() {
-    let mut reader = on_sid_preset();
-    let chosen = chosen_sound(&reader);
-    let buttons = reader.page_buttons();
-    assert_eq!(buttons.first(), Some(&Command::Apply));
-    for absent in [Command::PreviewPattern, Command::KeyswitchMap, Command::Listen, Command::Stop] {
-        assert!(!buttons.contains(&absent), "{absent:?} is not on the Presets tab");
-    }
-    assert!(reader.move_to(MSG_PRESET_LABEL));
-    reader.press(Key::Down);
-    reader.press(Key::Enter);
-    assert_eq!(own_sound(&reader), chosen);
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    assert!(reader.page_buttons().contains(&Command::Listen), "the other tabs keep theirs");
-}
-
-/// Leaving the tab without Apply changes nothing, and the tab opens again on the synth the track plays.
-#[test]
-fn leaving_the_presets_tab_without_apply_changes_nothing() {
-    let mut reader = on_presets();
-    let before = set_state(&reader);
-    let (synth, preset) = shown(&reader);
-    let (synth, preset) = (synth.to_string(), preset.to_string());
-    choose_in(&mut reader, MSG_PART_TYPE_LABEL, SID_NAME);
-    choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
-    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
-    assert_eq!(set_state(&reader), before);
-    assert!(reader.click(MSG_PRESETS_TAB, UiClickCount::Single));
-    assert_eq!(shown(&reader), (synth.as_str(), preset.as_str()));
-}
-
-/// A drum voice's track is offered the synths of one drum, and MechaDrum's single drums under their headings, which a
-/// search narrows with the rows under them.
-#[test]
-fn a_drum_voices_track_is_offered_single_drums_under_headings() {
-    let mut reader = on_presets_of(with_a_drum_track(), DRUM_TRACK);
-    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single));
+fn a_drums_track_is_offered_single_drums_under_headings() {
+    let mut reader = on_page_of(with_a_drum_track(), DRUM_TRACK);
+    open_above(&mut reader, MSG_PART_TYPE_LABEL);
     assert_eq!(reader.subwindow_rows(), DRUM_VOICE_SYNTHS);
     assert!(reader.click_subwindow_row(DRUM_VOICE_SYNTHS[1]));
     assert!(reader.click(MSG_PRESET_LABEL, UiClickCount::Single));
@@ -416,10 +342,9 @@ fn a_drum_voices_track_is_offered_single_drums_under_headings() {
 /// A kit's track is offered the kit alone, and its presets in their order.
 #[test]
 fn a_kits_track_is_offered_the_kits() {
-    let mut reader = on_presets_of(test_window(), KIT_TRACK);
-    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single));
+    let mut reader = on_page_of(test_window(), KIT_TRACK);
+    open_above(&mut reader, MSG_PART_TYPE_LABEL);
     assert_eq!(reader.subwindow_rows(), KIT_SYNTHS);
     reader.press(Key::Escape);
-    assert!(reader.click(MSG_PRESET_LABEL, UiClickCount::Single));
-    assert_eq!(reader.subwindow_rows(), KIT_PRESETS);
+    assert_eq!(offered(&mut reader), KIT_PRESETS);
 }

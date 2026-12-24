@@ -6,7 +6,7 @@ with accents and slides.
 Oh3's suggested range, the notes it is made for, is C-2 to G8. Notes outside
 it also play.
 
-![Oh3 on the Oscillators tab, with Glide and its oscillator's settings](../../screenshots/osc_oh3.png)
+![Oh3 on the Oscillators tile, with Glide and its oscillator's settings](../../screenshots/osc_oh3.png)
 
 Oh3 is designed to use the envelope
 [Acid Gate](../envelopes/ACID_GATE.md), the filter
@@ -22,7 +22,7 @@ Oh3 is designed to use the envelope
 **Accents.** Turn on Accent for a step to accent it. It plays louder. To open
 the filter further on an accent, see [Acid Gate](../envelopes/ACID_GATE.md).
 
-**Slides.** Turn on Glide on the Oscillators tab, which is off by default, and
+**Slides.** Turn on Glide on the Oscillators tile, which is off by default, and
 raise Glide time, which is 0 ms by default. Then turn on Glide for a step to
 slide into the next note.
 
@@ -34,5 +34,5 @@ can be mixed.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw bass, Square bass,
+[Preset](../../INSTRUMENTS.md#presets) offers Saw bass, Square bass,
 Saw lead, Modded bass and Modded lead.

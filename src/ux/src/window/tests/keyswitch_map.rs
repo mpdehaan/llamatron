@@ -19,7 +19,6 @@ use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace, NOTE_PICKER_LEGEND};
 use llamatron_session::open_dialog::{AnswerButton, OpenDialog};
 use llamatron_strings::marks::{MSG_NONE_SHOWN, MSG_PICKER_MARK};
-use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 use llamatron_strings::text::legends::{MSG_LEGEND_LABEL, MSG_LEGEND_WHAT};
 use llamatron_strings::{fill, named};
 
@@ -38,11 +37,10 @@ const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
 const RENAME_KEY: Key = Key::Character('n');
 const UNDO_KEY: Key = Key::Control('z');
 
-/// A track's Instrument page opened on its settings, by clicks.
+/// A track's Instrument page, opened by clicks.
 fn instrument_page() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
     reader
 }
 

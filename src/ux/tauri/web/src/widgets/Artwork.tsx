@@ -18,7 +18,7 @@ export const ARTWORK_CLASS = 'artwork';
 const PLACES = { Sidebar: 'sidebar-artwork', Page: 'page-artwork' } as const;
 
 /** The picture alone, scaled to the width the style sheet gives it, its height following. */
-function Drawn({ picture }: { picture: Picture }) {
+export function ArtworkDrawing({ picture }: { picture: Picture }) {
   const drawing = ARTWORK_DRAWINGS[picture];
   const clipId = (at: number) => `artwork-${picture}-${at}`;
   return (
@@ -47,7 +47,7 @@ function Drawn({ picture }: { picture: Picture }) {
 export function SidebarArtwork({ picture }: { picture: Picture }) {
   return (
     <div class={`${ARTWORK_CLASS} ${PLACES.Sidebar}`}>
-      <Drawn picture={picture} />
+      <ArtworkDrawing picture={picture} />
     </div>
   );
 }
@@ -127,7 +127,7 @@ export function PageArtwork({ artwork }: { artwork: Labelled }) {
   const isRoomy = useRoom(box);
   return (
     <div class={`${ARTWORK_CLASS} ${PLACES.Page}`} ref={box} data-unseen={isRoomy ? undefined : true}>
-      <Drawn picture={artwork.picture} />
+      <ArtworkDrawing picture={artwork.picture} />
       <span class="artwork-label">{artwork.label}</span>
     </div>
   );

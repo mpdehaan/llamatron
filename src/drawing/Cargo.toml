@@ -15,7 +15,7 @@ doctest = false
 [dependencies]
 llamatron-core = { path = "../core" }
 llamatron-math = { path = "../math" }
-llamatron-model = { path = "../model" }
+llamatron-model = { path = "../model", features = ["typescript"] }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-strings = { path = "../strings" }
 llamatron-synthesis = { path = "../synthesis" }

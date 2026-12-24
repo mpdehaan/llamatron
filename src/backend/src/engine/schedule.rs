@@ -7,6 +7,7 @@ use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::PlaySeed;
 
+use super::metering::OutputTap;
 use super::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
@@ -51,6 +52,13 @@ impl AudioEngine {
     pub(crate) fn set_fluid(&mut self, fluid: Box<Fluid>) {
         if let Some(old) = self.fluid.replace(fluid) {
             self.throw_away(Trash::Fluid(old));
+        }
+    }
+
+    /// Copy the output a tap is on from now on, or none; the tap before it thrown away.
+    pub(crate) fn set_tap(&mut self, tap: Option<Box<OutputTap>>) {
+        if let Some(old) = std::mem::replace(&mut self.tap, tap) {
+            self.throw_away(Trash::Tap(old));
         }
     }
 

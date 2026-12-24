@@ -37,12 +37,7 @@ pub const SET: TabName = TabName::new("set", labels::MSG_SET_TAB).with_icon(Icon
 pub const GLOBAL: TabName = TabName::new("global", labels::MSG_GLOBAL_TAB).with_icon(Icon::Globe);
 pub const DETAILS: TabName =
     TabName::new("details", labels::MSG_DETAILS_TAB).with_icon(Icon::Wrench);
-pub const INSTRUMENT_SETTINGS: TabName =
-    TabName::new("instrument_settings", synths::MSG_INSTRUMENT_SETTINGS_TAB)
-        .with_icon(Icon::Wrench);
-pub const PRESETS: TabName =
-    TabName::new("presets", synths::MSG_PRESETS_TAB).with_icon(Icon::FolderOpen);
-pub const VOICE: TabName = TabName::new("voice", synths::MSG_VOICE_TAB).with_icon(Icon::Microphone);
+pub const VOICE: TabName = TabName::new("voice", synths::MSG_VOICE_TAB);
 
 /// Each kind of generator's tab.
 pub const ACCOMPANIMENT: TabName =
@@ -67,9 +62,11 @@ pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon:
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB).with_icon(Icon::Grid);
 
-/// The one tab a scale's page places its settings on, and the one a draw's does.
+/// The one tab a scale's page places its settings on, the one a draw's does, and the one of an instrument whose Engine
+/// makes no sound of llamatron's, such as MIDI.
 pub const SCALE: TabName = TabName::new("scale", labels::PageName::SCALE);
 pub const DRAW: TabName = TabName::new("draw", labels::PageName::DRAW);
+pub const ENGINE: TabName = TabName::new("engine", synths::MSG_ENGINE_LABEL);
 
 /// Help's two tabs: the keys list and About.
 pub const HELP_KEYS: TabName = TabName::new("help_keys", MSG_WINDOW_HELP_KEYS);

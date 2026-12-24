@@ -2,7 +2,7 @@
 
 A dense, smooth room or plate. It makes the instrument stereo.
 
-![Reverb 2 in FX 1 on the FX tab](../../screenshots/effect_reverb2.png)
+![Reverb 2 in FX 1](../../screenshots/effect_reverb2.png)
 
 | Setting | What it does |
 | --- | --- |

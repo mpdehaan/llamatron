@@ -5,7 +5,7 @@ any note with velocity at or above Accent at. An accent is louder. To open the
 filter further on the steps with Accent on, route Env 2 to the filter's Cutoff
 with Accent as Via on the [Mod Matrix](../MOD_MATRIX.md#accent-and-glide).
 
-![Acid gate as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_acid_gate.png)
+![Acid gate as Env 1 (amp)](../../screenshots/envelope_acid_gate.png)
 
 | Setting | What it does |
 | --- | --- |

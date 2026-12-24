@@ -8,8 +8,10 @@
 use std::collections::BTreeMap;
 
 use llamatron_document::Document;
+use llamatron_drawing::part_drawing::{ready_drawings, PartDrawing};
 use llamatron_drawing::part_picture::PartPicture;
 use llamatron_drawing::part_picture_request::{MadePartPictures, PartPictureRequest};
+use llamatron_model::pages::part_tiles::OUTPUT_PART;
 
 use crate::window::picture_worker::UiPictureWorker;
 
@@ -17,14 +19,16 @@ use crate::window::picture_worker::UiPictureWorker;
 /// so that undo and a page opened again find theirs.
 const MOST_STORED: usize = 256;
 
-/// The pictures of each part that has any, by the part's key.
-pub(crate) type UiPicturesByPart = BTreeMap<String, Vec<PartPicture>>;
+/// What the tile of each part that shows anything shows, by the part's key.
+pub(crate) type UiPicturesByPart = BTreeMap<String, PartDrawing>;
 
-/// The instrument last described, with the set's revision then, and the requests of its parts.
+/// The instrument last described, with the set's revision then, the requests of its parts, and what the parts show that
+/// need no picture made.
 struct UiPicturedInstrument {
     revision: u64,
     name: String,
     requests: Vec<PartPictureRequest>,
+    ready: Vec<(String, PartDrawing)>,
 }
 
 /// The pictures made, the one shown last at the end; those asked for and not made yet; and what was last described.
@@ -40,9 +44,14 @@ pub(super) struct UiPartPictures {
     made_count: usize,
 }
 
+/// What a part that shows nothing any more shows.
+fn nothing_shown() -> PartDrawing {
+    PartDrawing::Pictures(Vec::new())
+}
+
 impl UiPartPictures {
     /// The parts of an instrument, by its key, whose pictures are other than when last described, each with its
-    /// pictures as they are now; what no picture shows yet is asked for.
+    /// pictures as they are now, none for a part that has none any more; what no picture shows yet is asked for.
     pub(super) fn describe_changed(&mut self, document: &Document, name: &str) -> UiPicturesByPart {
         self.take_made();
         let revision = document.revision();
@@ -52,17 +61,19 @@ impl UiPartPictures {
             for request in &requests {
                 self.ask_unless_made(request);
             }
-            self.instrument =
-                Some(UiPicturedInstrument { revision, name: name.to_string(), requests });
+            let ready = ready_drawings(document.scope(), name);
+            let name = name.to_string();
+            self.instrument = Some(UiPicturedInstrument { revision, name, requests, ready });
         } else if !self.has_arrived {
             return UiPicturesByPart::new();
         }
         self.has_arrived = false;
         let now = self.shown_pictures();
-        let is_new =
-            |part: &String, shown: &Vec<PartPicture>| self.described.get(part) != Some(shown);
+        let is_new = |part: &String, shown: &PartDrawing| self.described.get(part) != Some(shown);
         let changed = now.iter().filter(|(part, shown)| is_new(part, shown));
-        let changed = changed.map(|(part, shown)| (part.clone(), shown.clone())).collect();
+        let changed = changed.map(|(part, shown)| (part.clone(), shown.clone()));
+        let gone = self.described.keys().filter(|part| !now.contains_key(*part));
+        let changed = changed.chain(gone.map(|part| (part.clone(), nothing_shown()))).collect();
         self.described = now;
         changed
     }
@@ -77,6 +88,14 @@ impl UiPartPictures {
         if forgotten.is_some_and(|forgotten| forgotten.is_err()) {
             self.worker = None;
         }
+    }
+
+    /// The key of the instrument described, where its page shows its output.
+    pub(super) fn output_instrument(&self) -> Option<&str> {
+        let shows_output = |instrument: &&UiPicturedInstrument| {
+            instrument.ready.iter().any(|(part, _)| part == OUTPUT_PART)
+        };
+        self.instrument.as_ref().filter(shows_output).map(|instrument| instrument.name.as_str())
     }
 
     /// Whether a picture asked for is still to arrive.
@@ -137,14 +156,15 @@ impl UiPartPictures {
     /// The pictures of each part of the instrument described: what its requests make, or the last ones of the same
     /// place until those are made.
     fn shown_pictures(&self) -> UiPicturesByPart {
-        let mut shown = UiPicturesByPart::new();
-        let requests = self.instrument.iter().flat_map(|instrument| &instrument.requests);
-        for request in requests {
-            let of_part = shown.entry(request.part_key()).or_default();
+        let Some(instrument) = &self.instrument else { return UiPicturesByPart::new() };
+        let mut made: BTreeMap<String, Vec<PartPicture>> = BTreeMap::new();
+        for request in &instrument.requests {
+            let of_part = made.entry(request.part_key()).or_default();
             let last = self.made.iter().rev().find(|made| made.is_for_same_place(request));
             of_part.extend(last.into_iter().flat_map(MadePartPictures::pictures).cloned());
         }
-        shown
+        let made = made.into_iter().map(|(part, shown)| (part, PartDrawing::Pictures(shown)));
+        made.chain(instrument.ready.iter().cloned()).collect()
     }
 
     /// How many entries of pictures were made, for a test that none is made without need.

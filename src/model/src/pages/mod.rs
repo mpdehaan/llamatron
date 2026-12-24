@@ -15,6 +15,7 @@ pub mod own_editors;
 pub mod page;
 pub mod page_object;
 pub mod page_tab;
+pub mod part_tiles;
 pub mod pattern_cursor;
 pub mod pattern_rows;
 pub mod pattern_scale;
@@ -38,7 +39,7 @@ use llamatron_strings::{fill, labels, named};
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
-use crate::commands::bars::{APPLY_BUTTONS, ITEM_BUTTONS, SET_PAGE_BUTTONS};
+use crate::commands::bars::SET_PAGE_BUTTONS;
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
@@ -63,7 +64,6 @@ use crate::pages::page::{
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageListKind, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
-use crate::pages::sound_tabs::part_tabs;
 
 /// A track's Track page: its name above its own tabs, then the generators built into it, then the generators it lists,
 /// in five groups of tabs.
@@ -94,13 +94,7 @@ pub static INSTRUMENT_PAGE: Page = Page::new(
         caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
     },
     PageHead::Nothing,
-    PageTabs::new(&[TabSource::Instrument])
-        .with_groups(&[
-            &[tabs::PRESETS],
-            &[part_tabs::OSCILLATORS, part_tabs::ENVELOPES, part_tabs::FILTER, part_tabs::AMP],
-            &[part_tabs::MODULATORS, part_tabs::MATRIX],
-        ])
-        .with_buttons(&[(tabs::PRESETS, &[&APPLY_BUTTONS, &ITEM_BUTTONS])]),
+    PageTabs::new(&[TabSource::Instrument]),
     Some(PageArtwork::new(Artwork::Chip, PageName::INSTRUMENT)),
 );
 

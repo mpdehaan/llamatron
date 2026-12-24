@@ -9,6 +9,7 @@ mod defaults_left_out;
 mod fluidsynth_limit;
 mod generator_kinds;
 mod generator_saving;
+mod instrument_tabs;
 mod kind_refusals;
 mod list_operations;
 mod operations;

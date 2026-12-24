@@ -3,7 +3,7 @@
 The Mod Matrix connects a source, such as an LFO, to a setting that it moves,
 as patch cables do on a modular synth. There are six slots.
 
-![The Mod Matrix tab of an instrument](../screenshots/instrument_mod_matrix.png)
+![The Mod Matrix tile of an instrument](../screenshots/instrument_mod_matrix.png)
 
 | Cell | What it does |
 | --- | --- |
@@ -84,7 +84,7 @@ either, only an accent's velocity.
 | `Osc (All) / Pitch`, `Osc (All) / Detune`, `Osc (All) / Fine` | The pitch of every oscillator, except on drums and kits. Detune moves up to a half step and Fine up to a tenth of one. |
 | `Osc (All) / Pulse Width` | The pulse's width, on Basic, SID and Asheville |
 | `Osc 1 / Pitch`, `Osc 2 / Detune` and so on | One oscillator. See [One Oscillator](#one-oscillator). |
-| `Osc / Freq`, `Osc / Drift` and so on | A setting of the Oscillators tab. A slot goes on under another synth that lists the same name. |
+| `Osc / Freq`, `Osc / Drift` and so on | A setting of the Oscillators tile. A slot goes on under another synth that lists the same name. |
 | `Osc / Interval` | The SID's second oscillator |
 | `Filter / Cutoff`, `Filter / Resonance` | The filter |
 | `Amp / Level` | Loudness |

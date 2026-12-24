@@ -35,13 +35,15 @@ const MILLISECONDS_A_SECOND: f64 = 1_000.0;
 const MARK_ROUNDING: f64 = 0.001;
 
 /// A picture of a part: its heading, the height of the line for nothing, its marks and its curves, the last drawn over
-/// the others.
+/// the others; and whether it is of a path over a plane, drawn as wide as it is high in any room, with no line for
+/// nothing.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct PartPicture {
     pub heading: &'static str,
     pub base: u16,
     pub marks: Vec<PartPictureMark>,
     pub curves: Vec<PartCurve>,
+    pub is_path: bool,
 }
 
 /// A mark along a picture's foot: where it is from the left, and what it says.
@@ -56,10 +58,11 @@ pub struct PartPictureMark {
 pub enum PartCurveRole {
     Own,
     Compared,
+    Past,
 }
 
 /// How a curve's points are drawn: joined by a line; joined, with the room to the picture's foot or to its line for
-/// nothing filled; each a bar from the line for nothing; or each a mark.
+/// nothing filled; each a bar from the line for nothing; each a mark; or each a ring.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PartCurveShape {
     Line,
@@ -67,9 +70,10 @@ pub enum PartCurveShape {
     FilledToBase,
     Bars,
     Marks,
+    Rings,
 }
 
-/// A curve of a picture: its points from the left, each a place from the picture's left and one from its top.
+/// A curve of a picture: its points in order, each a place from the picture's left and one from its top.
 #[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
 pub struct PartCurve {
     pub role: PartCurveRole,
@@ -83,10 +87,11 @@ impl PartPicture {
         let Picture { across, up, curves } = &headed.picture;
         let mut placed = Vec::new();
         for (at, curve) in curves.iter().enumerate() {
-            let role = role_of(curve, at + 1 == curves.len());
+            let role = role_of(curve, &curves[at + 1..]);
             placed.push(PartCurve::of(curve, role, (across, up)));
         }
         PartPicture {
+            is_path: curves.iter().any(|curve| curve.marks == CurveMarks::Ring),
             heading: headed.heading,
             base: place_down(up, 0.0_f64.clamp(up.low, up.high)),
             marks: marks_of(across),
@@ -122,12 +127,17 @@ fn place_down(axis: &PictureAxis, value: f64) -> u16 {
     PART_PICTURE_SIDE - place_across(axis, value)
 }
 
-/// What a curve shows: the last of a picture is its own, as both edges of an outline are.
-fn role_of(curve: &PictureCurve, is_last: bool) -> PartCurveRole {
-    if is_last || [text::MSG_HIGHEST, text::MSG_LOWEST].contains(&curve.label) {
-        PartCurveRole::Own
-    } else {
-        PartCurveRole::Compared
+/// What a curve shows, by those after it: the last of a picture is its own, as both edges of an outline are and the last
+/// piece of a path; and a piece of a path with several after it is one long past.
+fn role_of(curve: &PictureCurve, after: &[PictureCurve]) -> PartCurveRole {
+    let is_edge = [text::MSG_HIGHEST, text::MSG_LOWEST].contains(&curve.label);
+    let is_path = curve.marks == CurveMarks::Path;
+    let pieces_after = after.iter().filter(|curve| curve.marks == CurveMarks::Path).count();
+    match pieces_after {
+        _ if is_edge || after.is_empty() => PartCurveRole::Own,
+        0 if is_path => PartCurveRole::Own,
+        0 | 1 => PartCurveRole::Compared,
+        _ => PartCurveRole::Past,
     }
 }
 
@@ -144,6 +154,8 @@ fn shape_of(
     match curve.marks {
         CurveMarks::Bars => PartCurveShape::Bars,
         CurveMarks::Marks => PartCurveShape::Marks,
+        CurveMarks::Path => PartCurveShape::Line,
+        CurveMarks::Ring => PartCurveShape::Rings,
         CurveMarks::Line if !is_filled => PartCurveShape::Line,
         CurveMarks::Line if up.unit == AxisUnit::Decibels => PartCurveShape::FilledToFoot,
         CurveMarks::Line => PartCurveShape::FilledToBase,
@@ -151,7 +163,7 @@ fn shape_of(
 }
 
 /// The marks along an axis of frequency or of time; none along any other.
-fn marks_of(axis: &PictureAxis) -> Vec<PartPictureMark> {
+pub(crate) fn marks_of(axis: &PictureAxis) -> Vec<PartPictureMark> {
     match axis.unit {
         AxisUnit::Hertz => {
             let mark = |(hertz, text): &(f64, &str)| PartPictureMark {

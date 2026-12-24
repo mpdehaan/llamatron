@@ -11,12 +11,12 @@ use crate::addresses::musician_section::MusicianSectionRef;
 use crate::addresses::pending_rows::PendingPart;
 use crate::addresses::sound_addresses::{SoundOwner, SoundRef, VoicePartRef};
 use crate::addresses::{
-    ClipRef, DrawRef, GlobalRef, GrooveRef, InstrumentRef, PatternRef, ScaleRef, SceneRef, SetRef,
-    SongRef, TrackRef,
+    ClipRef, DrawRef, GlobalRef, GrooveRef, InstrumentRef, PatternRef, PresetRef, ScaleRef,
+    SceneRef, SetRef, SongRef, TrackRef,
 };
 
-/// Whose rows: the global settings', the set's, a scale's, a pattern's, a draw's, a groove's, an instrument's, the
-/// current song's, a track's, a scene's, a clip's, a mixer's, a generator's, a Musician's for a kind of section, an
+/// Whose rows: the global settings', the set's, a scale's, a pattern's, a draw's, a groove's, an instrument's, its
+/// preset's, the current song's, a track's, a scene's, a clip's, a mixer's, a generator's, a Musician's for a kind of section, an
 /// instrument's built-in sound's, an item of a sound's list (by the list's word in the file and the item's number from
 /// 1), a part of a sound's voice, or a part of the object a person fills in before it changes the set.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +28,7 @@ pub enum RowsAddress {
     Draw(DrawRef),
     Groove(GrooveRef),
     Instrument(InstrumentRef),
+    Preset(PresetRef),
     Song(SongRef),
     Track(TrackRef),
     Scene(SceneRef),

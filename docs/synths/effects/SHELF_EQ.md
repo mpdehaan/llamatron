@@ -3,7 +3,7 @@
 Lifts or cuts the bass and the treble, each from a frequency of its own. By
 default it is the classic hi-fi tone control, at 100 Hz and 10 kHz.
 
-![Shelf EQ in FX 1 on the FX tab](../../screenshots/effect_shelf_eq.png)
+![Shelf EQ in FX 1](../../screenshots/effect_shelf_eq.png)
 
 | Setting | What it does |
 | --- | --- |

@@ -9,7 +9,6 @@
 //! value kept.
 
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::text_limit::TextLimit;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
 use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
@@ -19,10 +18,7 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::navigation::gesture::{DragStart, TypedDigits};
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
-use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
+use llamatron_session::navigation::gesture::{DragStart, FieldSteps, TypedDigits};
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
 use crate::description::page::UiPageDescription;
@@ -80,7 +76,7 @@ impl UiWindow {
         }
         match input {
             UiFieldInput::Prompt => self.open_prompt(id, &field),
-            UiFieldInput::Step(by) => self.change_field(&edit, FieldEdit::Step(by)),
+            UiFieldInput::Step(by) => self.step_field(&edit, by),
             UiFieldInput::Clear => self.change_field(&edit, FieldEdit::Clear),
             UiFieldInput::Flip => self.change_field(&edit, FieldEdit::Flip),
             UiFieldInput::Digit(digit) => self.type_digit(&edit, digit),
@@ -168,19 +164,10 @@ impl UiWindow {
                 self.session.edit(|edited, _| rows.edit(edited, setting, switch))
             }
             (FieldId::Name, _, FieldEdit::Type(text)) => return self.rename(text),
-            (FieldId::Item(_), _, FieldEdit::Type(text)) => return self.rename_item(edit, text),
-            (FieldId::Item(_), _, FieldEdit::Clear) => return self.rename_item(edit, ""),
             _ => self.session.edit(|_, _| Ok(())),
         };
         if let Err(refusal) = done {
             self.session.show_refusal(refusal);
-        }
-    }
-
-    /// Rename the item of a tab a field names, where an operation renames it.
-    fn rename_item(&mut self, edit: &UiFieldSubject, typed: &str) {
-        if let Some(target) = edit.target.clone() {
-            self.rename_voice(target, typed);
         }
     }
 
@@ -205,6 +192,21 @@ impl UiWindow {
         if stepped != at {
             self.load_song(stepped);
         }
+    }
+
+    /// A step through a field's values: a step of its own to undo, or, on a setting whose steps join, part of the one
+    /// step that those pressed one after another make.
+    fn step_field(&mut self, edit: &UiFieldSubject, by: i64) {
+        if self.field_row(edit).is_some_and(|row| row.joins_steps) {
+            let gesture = self.session.gesture_start();
+            let visit = self.session.navigation.trail_mut().top_mut();
+            let place = Focus::Field(edit.id.clone());
+            let steps = FieldSteps::with_step(visit.steps.take(), place, gesture);
+            let start = steps.start();
+            visit.steps = Some(steps);
+            self.session.continue_gesture(start);
+        }
+        self.change_field(edit, FieldEdit::Step(by));
     }
 
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
@@ -254,11 +256,6 @@ impl UiWindow {
                 let old = field.value_text.clone();
                 (Dialog::text_input(rename_title(&item, &old), old, Check::Name), None)
             }
-            FieldId::Item(_) => {
-                let old = field.label.clone();
-                let title = named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]);
-                (Dialog::text_input(title, old, Check::Text(TextLimit::ONE_LINE)), None)
-            }
             FieldId::Setting { .. } => {
                 let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
                 let Some(row) = row else {
@@ -271,6 +268,7 @@ impl UiWindow {
             | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
             | FieldId::CurrentSong
+            | FieldId::Item(_)
             | FieldId::NewItem
             | FieldId::RollSource(_)
             | FieldId::Size => return,

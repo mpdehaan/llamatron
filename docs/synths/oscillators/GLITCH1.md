@@ -4,7 +4,7 @@ Glitch1 is a drum of six tones, struck together or one after another. Use it
 for kicks, and for toms, zaps, flams, rolls and metal. The note tunes it. Drum
 tracks can choose it as Glitch1 (Voice).
 
-![Glitch1 (Voice) on a drum voice track's Oscillators tab, with TONE and HIT](../../screenshots/drum_glitch1.png)
+![Glitch1 (Voice) on a drum voice track's Oscillators tile, with TONE and HIT](../../screenshots/drum_glitch1.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -25,9 +25,9 @@ flam. At 100% all six sound, a roll with Spread high and a zap with Spread low.
 Use the [Mod Matrix](../MOD_MATRIX.md) to sweep Wave within a hit.
 
 Glitch1 has its own envelope, so Env 1 is disconnected by default. Connect it
-on the Envelopes tab.
+with To Amp, under Env 1.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Kick, Tom, Metal, Flam,
+[Preset](../../INSTRUMENTS.md#presets) offers Kick, Tom, Metal, Flam,
 Roll, Zap and Noise hit.

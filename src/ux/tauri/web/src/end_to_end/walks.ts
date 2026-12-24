@@ -2,16 +2,24 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The walks the tests take over a whole page by keys and clicks, each answering what it found wrong on the way.
-import { CHARACTER_GRID, CURSOR, DROPDOWN } from '../classNames';
+import { ABOVE_TABS, CHARACTER_GRID, CURSOR, DROPDOWN, PAGE_BUTTONS } from '../classNames';
 import { lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
 import { UNSEEN_TAB } from '../shell/Subwindow';
 import { roleClass } from '../widgets/Drawing';
 import type { ChevronEnd } from '../widgets/Chevron';
-import { COLUMN_ROW, FIELD } from '../widgets/scrolling';
+import { COLUMN_BOX, COLUMN_ROW, COLUMN_STACK, FIELD } from '../widgets/scrolling';
 import { DOWN, LEFT, RIGHT, UP, clickOn, pressKey, stepOnPage } from './inputs';
 import { shownGlass } from '../shell/shownGlass';
-import { FIELD_PLACE, cursorValueReads, isInside, textsUnderChevrons, unseenBecause } from './layoutRules';
+import {
+  FIELD_PLACE,
+  TAB,
+  chosenTab,
+  cursorValueReads,
+  isInside,
+  textsUnderChevrons,
+  unseenBecause,
+} from './layoutRules';
 import { COLUMN_NAME, EDGE_GRAIN, pageText, painted, subwindow, words } from './reading';
 
 /** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is
@@ -62,9 +70,10 @@ const TARGET_PART = 1;
  * is one target however its own cursor moves, also where its own cursor stands in what it shows. */
 function cursorAt(): string {
   const glass = shownGlass();
-  const title = (selector: string) => glass?.querySelector(selector)?.textContent ?? '';
-  const target = glass?.querySelector(`.${CURSOR}`)?.closest('[data-target]')?.getAttribute('data-target') ?? '';
-  return [title('.tabs .tab.chosen .tab-title'), target + drawingCursor()].join('|');
+  const cursor = glass?.querySelector(`.${CURSOR}`);
+  const button = cursor?.closest(`.${PAGE_BUTTONS}`) ? cursor.textContent : '';
+  const target = cursor?.closest('[data-target]')?.getAttribute('data-target') ?? button;
+  return [chosenTab(glass) ?? '', target + drawingCursor()].join('|');
 }
 
 /** Where a drawing's own cursor stands, by the text before it, or by the dots of its outline where it is drawn as one,
@@ -84,9 +93,22 @@ function drawingCursor(): string {
   return `@${before.toString().length}:${drawing.textContent}`;
 }
 
-/** The line the glass's cursor stands on, where it is on a field. */
+/** The line the glass's cursor stands on, where it is on a field: the whole line above the tabs, or the field's own. */
 function cursorLine(): Element | null {
-  return shownGlass()?.querySelector(`.${CURSOR}`)?.closest(`.${FIELD}`) ?? null;
+  const cursor = shownGlass()?.querySelector(`.${CURSOR}`);
+  return cursor?.closest(`.${ABOVE_TABS}`) ?? cursor?.closest(`.${FIELD}`) ?? null;
+}
+
+/** Whether the glass's cursor is on one of the page's buttons in the line above the tabs, over which is the top bar. */
+function isCursorOnButtonAbove(): boolean {
+  return shownGlass()?.querySelector(`.${ABOVE_TABS} .${PAGE_BUTTONS} .${CURSOR}`) !== null;
+}
+
+/** Whether two fields are in different boxes of one stack of boxes. */
+function isInAnotherBox(field: Element, other: Element | null | undefined): boolean {
+  const stack = field.closest(`.${COLUMN_STACK}`);
+  const isInStack = stack !== null && other?.closest(`.${COLUMN_STACK}`) === stack;
+  return isInStack && other.closest(`.${COLUMN_BOX}`) !== field.closest(`.${COLUMN_BOX}`);
 }
 
 /** What the glass shows around its cursor: the side and the tab; and the target the cursor is on. */
@@ -175,7 +197,7 @@ export async function reach(): Promise<object> {
       if (!(await awayAndBack(rowEnd, DOWN, UP))) {
         stuck.push(`the column under ${rowEnd}`);
       }
-      if (index === 0 && !(await rowOver(rowEnd))) {
+      if (index === 0 && !isCursorOnButtonAbove() && !(await rowOver(rowEnd))) {
         stuck.push(`the row over ${rowEnd}`);
       }
     }
@@ -208,12 +230,13 @@ function controlsOnGlass(): { name: string; holders: string[] }[] {
 
 /** Whether the glass's cursor is on a tab or a side. */
 function isCursorOnTab(): boolean {
-  return shownGlass()?.querySelector(`.${CURSOR}`)?.classList.contains('tab') ?? false;
+  return shownGlass()?.querySelector(`.${CURSOR}`)?.matches(TAB) ?? false;
 }
 
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
- * line of the field's own column where it has one, else on a field of a band above or below (Up else on a tab),
- * never on another column of the field's own band; Left and Right in the field's own band. */
+ * line of the field's own column where it has one, else on a field of another box of its stack or of a band above or below (Up else on a tab, and Down
+ * on one from the line above the tabs), never on another column of the field's own band; Left and Right in the field's
+ * own band. */
 function isRightLanding(field: Element, key: string, landed: Element | null | undefined): boolean {
   const band = field.closest(`.${COLUMN_ROW}`);
   const line = field.closest(`.${FIELD}`);
@@ -227,7 +250,9 @@ function isRightLanding(field: Element, key: string, landed: Element | null | un
   if (next) {
     return landed?.closest(`.${FIELD}`) === next;
   }
-  return landedBand !== band || landed === field || (key === UP && !!landed?.classList.contains('tab'));
+  const isBesideTabs = key === UP || field.closest(`.${ABOVE_TABS}`) !== null;
+  const isAcross = landedBand !== band || isInAnotherBox(field, landed);
+  return isAcross || landed === field || (isBesideTabs && !!landed?.matches(TAB));
 }
 
 /** Whether the cursor can stand on an element as the glass is now: once the walk has gone over another of a tab's

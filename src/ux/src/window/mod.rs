@@ -166,7 +166,7 @@ use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::command_context::UiFootShown;
 use crate::window::description_cache::UiDescriptionCache;
-use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
+use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::glass::{UiGlassColor, UiTypeSize};
 use crate::window::input::{
@@ -435,19 +435,26 @@ impl UiWindow {
         changed.map(|(name, picture)| (name.clone(), picture.clone())).collect()
     }
 
-    /// The pictures of the parts of the instrument whose page is shown that are other than when last described; none on
-    /// any other page, where none is made.
+    /// Whether a picture of the instrument whose page is shown is still being made.
+    pub fn is_waiting_for_pictures(&self) -> bool {
+        self.part_pictures.is_waiting()
+    }
+
+    /// What the parts of the instrument whose page is shown show that is other than when last described; none on any
+    /// other page, where no picture is made and no output measured.
     fn changed_part_pictures(&mut self) -> UiPicturesByPart {
         let document = &self.session.document;
         let object = self.session.navigation.trail().top().address.page_object(document.scope());
         let instrument = object.and_then(|object| object.instrument_key(document.scope()));
-        match instrument {
+        let changed = match instrument {
             Some(name) => self.part_pictures.describe_changed(document, &name),
             None => {
                 self.part_pictures.leave();
                 UiPicturesByPart::new()
             }
-        }
+        };
+        self.session.playback.show_output_of(self.part_pictures.output_instrument());
+        changed
     }
 
     /// The page as described, with what the window adds to it, built again only once the page laid out or what is
@@ -622,10 +629,12 @@ impl UiWindow {
     /// along its buttons, stopping at either end, but Left from the top bar's first going on to the sidebar's mode keys
     /// before it, at their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to
     /// the page under it, Up from the foot back to the sidebar's list and Up from the page's buttons back to the page;
-    /// ENTER presses the button under the cursor, as a click does.
+    /// ENTER presses the button under the cursor, as a click does. From the page's buttons at the end of the line above
+    /// its tabs, Left from the first goes back to that line, Down to what is under the line and Up to the top bar.
     fn press_on_bar(&mut self, key: Key) {
         let region = self.session.navigation.region();
         let last = self.bar_actions(region).len().saturating_sub(1);
+        let is_above_tabs = region == KeyRegion::PageButtons && self.has_buttons_above();
         let navigation = &mut self.session.navigation;
         let at = navigation.bar_cursor(region).min(last);
         let is_top_bar = region == KeyRegion::TopBar;
@@ -635,6 +644,12 @@ impl UiWindow {
                 let last_mode = self.modes().len().saturating_sub(1);
                 self.session.navigation.sidebar_mut().mode_cursor = last_mode;
                 self.session.navigation.give_keys(KeyRegion::Modes);
+            }
+            Key::Left if at == 0 && is_above_tabs => navigation.give_keys(KeyRegion::Page),
+            Key::Up if is_above_tabs => navigation.give_keys(KeyRegion::TopBar),
+            Key::Down if is_above_tabs => {
+                navigation.give_keys(KeyRegion::Page);
+                self.press_on_page(key);
             }
             Key::Left => navigation.set_bar_cursor(region, at.saturating_sub(1)),
             Key::Right if at < last => navigation.set_bar_cursor(region, at + 1),
@@ -878,9 +893,9 @@ impl UiWindow {
     }
 
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, a bar's or
-    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar and Down
-    /// where it has nothing below it to the page's own buttons, where it has any, Down off the end of the sidebar's list
-    /// to its foot's buttons;
+    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar and the arrow
+    /// that leads to the page's own buttons to them, where it has any, Down off the end of the sidebar's list to its
+    /// foot's buttons;
     /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
     /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
     fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
@@ -913,9 +928,7 @@ impl UiWindow {
                 let is_moved = self.press_on_page(key);
                 match key {
                     Key::Up if !is_moved => self.session.navigation.give_keys(KeyRegion::TopBar),
-                    Key::Down
-                        if !is_moved && !self.bar_actions(KeyRegion::PageButtons).is_empty() =>
-                    {
+                    _ if !is_moved && self.is_toward_page_buttons(key) => {
                         self.session.navigation.set_bar_cursor(KeyRegion::PageButtons, 0);
                         self.session.navigation.give_keys(KeyRegion::PageButtons);
                     }
@@ -929,6 +942,25 @@ impl UiWindow {
                 }
             }
         }
+    }
+
+    /// Whether an arrow with nothing more that way on the page leads to the page's own buttons, where it has any: Right
+    /// from the line above the tabs where they are at its end, else Down.
+    fn is_toward_page_buttons(&self, key: Key) -> bool {
+        let page = self.describe_page();
+        let is_toward = match page.as_ref() {
+            UiPageDescription::Details(details) if details.has_buttons_above() => {
+                key == Key::Right && details.is_cursor_above_tabs()
+            }
+            _ => key == Key::Down,
+        };
+        is_toward && !self.bar_actions(KeyRegion::PageButtons).is_empty()
+    }
+
+    /// Whether the page's buttons are at the end of the line above its tabs.
+    fn has_buttons_above(&self) -> bool {
+        let page = self.describe_page();
+        matches!(page.as_ref(), UiPageDescription::Details(details) if details.has_buttons_above())
     }
 
     /// A key on what the page's cursor is on: a pattern's drawing, a setting's own editor, or the page; whether it did
@@ -1022,14 +1054,14 @@ impl UiWindow {
 
     /// A press with the main button on a place of the page: the keys go there, and the page does what a click there
     /// does, at once, or, for a single press on a place a drag starts from, once it is let go unmoved, the cursor
-    /// going there at the press.
+    /// going there at the press; a tab, whose tile a drag may start from, is shown at once.
     fn press_page_place(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.give_keys(KeyRegion::Page);
         if clicks == UiClickCount::Single {
-            let origin = UiPressOrigin::Page(place.clone());
+            let origin = self.page_origin(place.clone());
             let can_carry = origin.can_carry();
             self.begin_press(origin);
-            if can_carry {
+            if can_carry && !matches!(place, Focus::Tab(_)) {
                 self.session.navigation.trail_mut().top_mut().cursor = Some(place);
                 return;
             }

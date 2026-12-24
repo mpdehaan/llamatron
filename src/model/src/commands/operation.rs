@@ -61,7 +61,6 @@ pub enum Target {
     Row { list: Box<Target>, row: usize },
     NewTrack { after: Option<TrackId>, is_drums: bool },
     NewScene { after: Option<SceneId> },
-    Voice { owner: SoundOwner, number: usize },
     EffectBlock { owner: SoundOwner, number: usize },
     Instrument(String),
     Reset(SoundReset),

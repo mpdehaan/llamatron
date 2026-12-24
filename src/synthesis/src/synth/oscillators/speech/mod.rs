@@ -16,6 +16,7 @@ mod intonation;
 pub mod lengths;
 mod letter_rules;
 pub mod line;
+mod pictures;
 mod presets;
 pub(crate) mod settings;
 pub mod sounds;
@@ -43,7 +44,6 @@ use super::{
 };
 use crate::constants::spec;
 use crate::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
-use crate::pictures::PicturePlan;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::text as synth_text;
@@ -255,7 +255,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     glide: GlideSupport::PitchGlide,
     part_config: Some(&super::ONE_VOICE),
     presets: presets::PRESETS,
-    pictures: PicturePlan::Values(text::MSG_SPEECH_AS_VALUES),
+    pictures: pictures::PLAN,
     gain_decibels: 16.91,
 };
 

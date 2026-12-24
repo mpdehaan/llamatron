@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_drawing::drawn::PlayHeadSpan;
+use llamatron_drawing::part_picture::PART_PICTURE_SIDE;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
 use llamatron_playback::clock::clock;
@@ -50,7 +51,8 @@ impl UiLightState {
 /// The clock's text, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
 /// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
 /// small where that one's is, and whether what the page shows changed with no input, as where the drawing scrolled to
-/// follow the play head or a picture arrived, so that the page asks for its description again.
+/// follow the play head or a picture arrived, so that the page asks for its description again; and what the instrument
+/// whose page is shown plays, none where it has played nothing or another page is shown.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -61,6 +63,24 @@ pub struct UiLightReport {
     pub play_head: Option<f64>,
     pub overview_play_head: Option<f64>,
     pub is_page_changed: bool,
+    pub output: Option<UiOutputReading>,
+}
+
+/// The frequencies of an instrument's output, in bands from the lowest: the level of each now, and the highest it reached
+/// since the instrument began to sound, both as places from the top of the picture they are drawn in; and whether it
+/// sounds now, else the highest levels are those of what it last played.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiOutputReading {
+    pub levels: Vec<u16>,
+    pub peaks: Vec<u16>,
+    pub is_sounding: bool,
+}
+
+/// Places in a part's picture, from its top, of levels from 0 at its foot to 1.
+pub(crate) fn places_of(levels: &[f32]) -> Vec<u16> {
+    let side = f32::from(PART_PICTURE_SIDE);
+    levels.iter().map(|level| ((1.0 - level) * side).round() as u16).collect()
 }
 
 /// The pattern a page shows, where it shows one, and where the play head can be in its drawing and in the whole pattern
@@ -148,6 +168,7 @@ impl UiLightReport {
             play_head,
             overview_play_head,
             is_page_changed: false,
+            output: None,
         }
     }
 }

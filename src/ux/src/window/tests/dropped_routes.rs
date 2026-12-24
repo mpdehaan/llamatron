@@ -9,8 +9,7 @@ use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_strings::synths::{
-    MSG_ENVELOPES_TAB, MSG_FILTER_TAB, MSG_FX_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
-    MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL,
+    MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL,
 };
 
 use super::instrument_page::{cell_label, open_instrument_tab, table};
@@ -29,10 +28,10 @@ const NOTHING: &str = "(none)";
 const FIRST_LANE: usize = 0;
 const SECOND_LANE: usize = 1;
 const THIRD_LANE: usize = 2;
-/// The part a type is chosen for, by the heading over its Type.
-const ENV_2: Option<&str> = Some("Env 2 (filter)");
-const MOD_2: Option<&str> = Some("Mod 2");
-const FX_1: Option<&str> = Some("FX 1");
+/// The parts a type is chosen for, by the titles of their tabs.
+const ENV_2: &str = "Env 2 (filter)";
+const MOD_2: &str = "Mod 2";
+const FX_1: &str = "FX 1";
 /// The types the tests choose, as their pickers show them.
 const BASIC: &str = "Basic";
 const ASHEVILLE: &str = "Asheville";
@@ -62,8 +61,8 @@ fn click_tab(reader: &mut UiDescriptionReader, tab: &str) {
     assert!(reader.click(tab, UiClickCount::Single), "the page shows its {tab} tab");
 }
 
-/// The routes the instrument's Mod Matrix tab shows, by lane, those of its lanes that hold one.
-fn routes(reader: &mut UiDescriptionReader) -> Vec<Vec<String>> {
+/// The routes the instrument's Mod Matrix tab shows, by lane, those of its lanes that have one.
+pub(super) fn routes(reader: &mut UiDescriptionReader) -> Vec<Vec<String>> {
     click_tab(reader, MSG_MATRIX_TAB);
     let lanes = table(reader).rows.into_iter().map(|row| {
         let shown = |column: usize| {
@@ -83,7 +82,11 @@ fn open_picker(reader: &mut UiDescriptionReader, lane: usize, column: usize) {
 }
 
 /// A lane's route chosen in its pickers, by the names they show: what it reads and what it moves.
-fn choose_route(reader: &mut UiDescriptionReader, lane: usize, (source, moves): (&str, &str)) {
+pub(super) fn choose_route(
+    reader: &mut UiDescriptionReader,
+    lane: usize,
+    (source, moves): (&str, &str),
+) {
     for (column, choice) in [(SOURCE_COLUMN, source), (MOVES_COLUMN, moves)] {
         open_picker(reader, lane, column);
         let offered = reader.subwindow_rows();
@@ -99,25 +102,24 @@ fn offered(reader: &mut UiDescriptionReader, column: usize) -> Vec<String> {
     rows
 }
 
-/// A part's type chosen in its picker on its tab, by the heading over its Type.
-fn choose_type(reader: &mut UiDescriptionReader, (tab, heading): (&str, Option<&str>), kind: &str) {
+/// A part's type chosen in its picker on its tab.
+pub(super) fn choose_type(reader: &mut UiDescriptionReader, tab: &str, kind: &str) {
     click_tab(reader, tab);
-    let field = reader.field_place(heading, MSG_PART_TYPE_LABEL);
-    assert!(reader.click_place(&field, UiClickCount::Single), "{tab} shows its Type");
+    assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "{tab} shows its Type");
     assert!(reader.click_subwindow_row(kind), "Type offers {kind}");
 }
 
 /// The first effect block's effect chosen in its picker.
-fn choose_effect(reader: &mut UiDescriptionReader, effect: &str) {
-    choose_type(reader, (MSG_FX_TAB, FX_1), effect);
+pub(super) fn choose_effect(reader: &mut UiDescriptionReader, effect: &str) {
+    choose_type(reader, FX_1, effect);
 }
 
 /// The tests' track's instrument with a type of oscillators, a Ladder filter and no other route than one, in the first
 /// lane.
 fn with_route(oscillators: &str, route: (&str, &str)) -> UiDescriptionReader {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
-    choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), oscillators);
-    choose_type(&mut reader, (MSG_FILTER_TAB, None), LADDER);
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, oscillators);
+    choose_type(&mut reader, MSG_FILTER_TAB, LADDER);
     choose_route(&mut reader, FIRST_LANE, route);
     reader
 }
@@ -126,14 +128,13 @@ fn with_route(oscillators: &str, route: (&str, &str)) -> UiDescriptionReader {
 /// off.
 #[test]
 fn an_envelopes_route_stays_through_another_type_and_leaves_with_the_envelope() {
-    let env_2 = (MSG_ENVELOPES_TAB, ENV_2);
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
-    choose_type(&mut reader, (MSG_FILTER_TAB, None), LADDER);
-    choose_type(&mut reader, env_2, "AR");
+    choose_type(&mut reader, MSG_FILTER_TAB, LADDER);
+    choose_type(&mut reader, ENV_2, "AR");
     choose_route(&mut reader, FIRST_LANE, ("Env 2 (AR)", CUTOFF));
-    choose_type(&mut reader, env_2, "ADSR");
+    choose_type(&mut reader, ENV_2, "ADSR");
     assert_eq!(routes(&mut reader), [shown("Env 2", CUTOFF)]);
-    choose_type(&mut reader, env_2, "(off)");
+    choose_type(&mut reader, ENV_2, "(off)");
     assert_eq!(routes(&mut reader), NO_ROUTES);
 }
 
@@ -142,9 +143,9 @@ fn an_envelopes_route_stays_through_another_type_and_leaves_with_the_envelope() 
 #[test]
 fn a_route_to_the_cutoff_stays_through_another_filter_and_leaves_with_the_filter() {
     let mut reader = with_route(ASHEVILLE, (MOD_1_CHOICE, CUTOFF));
-    choose_type(&mut reader, (MSG_FILTER_TAB, None), GROWL);
+    choose_type(&mut reader, MSG_FILTER_TAB, GROWL);
     assert_eq!(routes(&mut reader), [shown(MOD_1, CUTOFF)]);
-    choose_type(&mut reader, (MSG_FILTER_TAB, None), NOTHING);
+    choose_type(&mut reader, MSG_FILTER_TAB, NOTHING);
     assert_eq!(routes(&mut reader), NO_ROUTES);
 }
 
@@ -153,7 +154,7 @@ fn a_route_to_the_cutoff_stays_through_another_filter_and_leaves_with_the_filter
 fn a_route_to_osc_1s_pitch_stays_through_oscillators_that_have_one() {
     let pitch = "Osc 1 / Pitch";
     let mut reader = with_route(ASHEVILLE, (MOD_1_CHOICE, pitch));
-    choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), GROWL);
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, GROWL);
     assert_eq!(routes(&mut reader), [shown(MOD_1, pitch)]);
 }
 
@@ -164,7 +165,7 @@ fn vibrato_and_a_swept_pulse_width_stay_from_basic_to_asheville() {
     let (pitch, pulse_width) = ("Osc (All) / Pitch", "Osc (All) / Pulse Width");
     let mut reader = with_route(BASIC, (MOD_1_CHOICE, pitch));
     choose_route(&mut reader, SECOND_LANE, (MOD_1_CHOICE, pulse_width));
-    choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), ASHEVILLE);
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, ASHEVILLE);
     assert_eq!(routes(&mut reader), [shown(MOD_1, pitch), shown(MOD_1, pulse_width)]);
 }
 
@@ -174,15 +175,14 @@ fn vibrato_and_a_swept_pulse_width_stay_from_basic_to_asheville() {
 #[test]
 fn routes_to_osc_all_and_to_osc_1_go_on_from_sid_to_asheville_and_back() {
     let (all, first) = ("Osc (All) / Pitch", "Osc 1 / Pitch");
-    let of_oscillators = (MSG_OSCILLATORS_TAB, None);
     let mut reader = with_route(SID, (MOD_1_CHOICE, all));
     choose_route(&mut reader, SECOND_LANE, (MOD_1_CHOICE, first));
     let both = [shown(MOD_1, all), shown(MOD_1, first)];
     for kind in [ASHEVILLE, SID] {
-        choose_type(&mut reader, of_oscillators, kind);
+        choose_type(&mut reader, MSG_OSCILLATORS_TAB, kind);
         assert_eq!(routes(&mut reader), both, "under {kind}");
     }
-    choose_type(&mut reader, of_oscillators, ULTRASAWRUS);
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, ULTRASAWRUS);
     assert_eq!(routes(&mut reader), [shown(MOD_1, all)]);
 }
 
@@ -191,7 +191,7 @@ fn routes_to_osc_all_and_to_osc_1_go_on_from_sid_to_asheville_and_back() {
 fn a_route_to_osc_2s_detune_goes_on_under_growl_which_lists_it_once() {
     let detune = "Osc 2 / Detune";
     let mut reader = with_route(ASHEVILLE, (MOD_1_CHOICE, detune));
-    choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), GROWL);
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, GROWL);
     assert_eq!(routes(&mut reader), [shown(MOD_1, detune)]);
     let listed = offered(&mut reader, MOVES_COLUMN);
     assert_eq!(listed.iter().filter(|name| *name == detune).count(), 1, "{listed:?}");
@@ -210,10 +210,30 @@ fn a_route_goes_on_under_other_oscillators_that_show_the_name_it_moves() {
     for (first, second, moves) in shown_by_both {
         for (before, after) in [(first, second), (second, first)] {
             let mut reader = with_route(before, (MOD_1_CHOICE, moves));
-            choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), after);
+            choose_type(&mut reader, MSG_OSCILLATORS_TAB, after);
             assert_eq!(routes(&mut reader), [shown(MOD_1, moves)], "from {before} to {after}");
         }
     }
+}
+
+/// A route to an Organ's 16' drawbar leaves when the oscillators change to a Drone, with no message, the route in the
+/// next lane staying there, and one undo brings back the Organ and the route.
+#[test]
+fn a_route_to_a_drawbar_leaves_with_the_organ_and_one_undo_brings_both_back() {
+    let drawbar = "Osc / 16'";
+    let mut reader = with_route(ORGAN, (MOD_1_CHOICE, drawbar));
+    choose_route(&mut reader, SECOND_LANE, (MOD_1_CHOICE, CUTOFF));
+    let before = reader.status().cloned();
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, DRONE);
+    assert_eq!(reader.status().cloned(), before, "no message says so");
+    assert!(!reader.is_subwindow_open(), "no dialog says so");
+    assert_eq!(routes(&mut reader), [shown(MOD_1, CUTOFF)]);
+    let lane = cell_label(&table(&reader), SECOND_LANE, SOURCE_COLUMN);
+    assert_eq!(reader.value(&lane), Some(MOD_1), "in the lane it was in");
+    reader.press(UNDO_KEY);
+    assert_eq!(routes(&mut reader), [shown(MOD_1, drawbar), shown(MOD_1, CUTOFF)]);
+    click_tab(&mut reader, MSG_OSCILLATORS_TAB);
+    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), Some(ORGAN), "the Organ came back with it");
 }
 
 /// The pickers list all of the oscillators together right before Osc 1: Osc (All), then Osc 1, Osc 2 and Osc 3 to read,
@@ -238,26 +258,6 @@ fn a_routes_pickers_list_all_the_oscillators_right_before_the_first() {
     assert_eq!(listed_from_all(MOVES_COLUMN, moved.len()), moved);
 }
 
-/// A route to an Organ's 16' drawbar leaves when the oscillators change to a Drone, with no message, the route in the
-/// next lane staying there, and one undo brings back the Organ and the route.
-#[test]
-fn a_route_to_a_drawbar_leaves_with_the_organ_and_one_undo_brings_both_back() {
-    let drawbar = "Osc / 16'";
-    let mut reader = with_route(ORGAN, (MOD_1_CHOICE, drawbar));
-    choose_route(&mut reader, SECOND_LANE, (MOD_1_CHOICE, CUTOFF));
-    let before = reader.status().cloned();
-    choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), DRONE);
-    assert_eq!(reader.status().cloned(), before, "no message says so");
-    assert!(!reader.is_subwindow_open(), "no dialog says so");
-    assert_eq!(routes(&mut reader), [shown(MOD_1, CUTOFF)]);
-    let lane = cell_label(&table(&reader), SECOND_LANE, SOURCE_COLUMN);
-    assert_eq!(reader.value(&lane), Some(MOD_1), "in the lane it stood in");
-    reader.press(UNDO_KEY);
-    assert_eq!(routes(&mut reader), [shown(MOD_1, drawbar), shown(MOD_1, CUTOFF)]);
-    click_tab(&mut reader, MSG_OSCILLATORS_TAB);
-    assert_eq!(reader.value(MSG_PART_TYPE_LABEL), Some(ORGAN), "the Organ came back with it");
-}
-
 /// Mod 2 changed from an LFO to a Snail takes with it the routes that read the LFO, move its rate or are scaled by it;
 /// Mod 1's stays.
 #[test]
@@ -272,7 +272,7 @@ fn an_lfos_routes_leave_with_it_and_another_lfos_stay() {
     assert!(reader.click_subwindow_row(mod_2), "Via offers {mod_2}");
     let every_route = 4;
     assert_eq!(routes(&mut reader).len(), every_route);
-    choose_type(&mut reader, (MSG_LFOS_TAB, MOD_2), "Snail");
+    choose_type(&mut reader, MOD_2, "Snail");
     assert_eq!(routes(&mut reader), [shown(MOD_1, CUTOFF)]);
 }
 
@@ -323,18 +323,17 @@ fn a_kits_pickers_list_no_envelope() {
 #[test]
 fn a_routes_pickers_offer_only_what_the_instruments_parts_have() {
     let drawbar = "Osc / 16'".to_string();
-    let env_2 = (MSG_ENVELOPES_TAB, ENV_2);
     let is_env_2 = |name: &String| name.starts_with("Env 2");
     let mut reader = with_route(ORGAN, (MOD_1_CHOICE, CUTOFF));
-    choose_type(&mut reader, env_2, "ADSR");
+    choose_type(&mut reader, ENV_2, "ADSR");
     let moves = offered(&mut reader, MOVES_COLUMN);
     assert!(moves.contains(&drawbar) && moves.contains(&CUTOFF.to_string()), "{moves:?}");
     for column in [SOURCE_COLUMN, VIA_COLUMN] {
         assert!(offered(&mut reader, column).iter().any(is_env_2), "Env 2 is there to read");
     }
-    choose_type(&mut reader, (MSG_OSCILLATORS_TAB, None), DRONE);
-    choose_type(&mut reader, (MSG_FILTER_TAB, None), NOTHING);
-    choose_type(&mut reader, env_2, "(off)");
+    choose_type(&mut reader, MSG_OSCILLATORS_TAB, DRONE);
+    choose_type(&mut reader, MSG_FILTER_TAB, NOTHING);
+    choose_type(&mut reader, ENV_2, "(off)");
     let moves = offered(&mut reader, MOVES_COLUMN);
     assert!(!moves.contains(&drawbar) && !moves.contains(&CUTOFF.to_string()), "{moves:?}");
     for column in [SOURCE_COLUMN, VIA_COLUMN] {

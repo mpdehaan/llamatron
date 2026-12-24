@@ -2,7 +2,7 @@
 
 The amp of polysynths and modular synths. Softer than Transistor.
 
-![The OTA amp on the Amp tab](../../screenshots/amp_ota.png)
+![The OTA amp on the Amp tile](../../screenshots/amp_ota.png)
 
 | Setting | Range | What it does |
 | --- | --- | --- |

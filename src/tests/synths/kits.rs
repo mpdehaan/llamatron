@@ -156,7 +156,8 @@ fn kit_for_hearing() -> Data {
     with_setting(&sound, KICK, spec::KNOBS, Data::List(long.map(Data::Whole).to_vec()))
 }
 
-/// Every row of a voice, under the first machine that shows it, changes what the kit plays.
+/// Every row of a voice but its Name, which no sound is made from, changes what the kit plays, under the first machine
+/// that shows it.
 #[test]
 fn every_setting_of_a_voice_changes_the_kit() {
     let hearing = kit_for_hearing();
@@ -172,7 +173,9 @@ fn every_setting_of_a_voice_changes_the_kit() {
             machine.value.into_data().unwrap_or(Data::Null),
         );
         let before = kick_kick_snare(&sound);
-        for row in voice_rows(&sound, KICK).into_iter().filter(|row| tried.insert(row.key)) {
+        let mut rows = voice_rows(&sound, KICK);
+        rows.retain(|row| row.facts.setting != Some(KitVoiceWords::NAME) && tried.insert(row.key));
+        for row in rows {
             let heard_otherwise = |value: &PlainValue| {
                 with_row(&sound, KICK, row.key, value)
                     .is_some_and(|changed| kick_kick_snare(&changed) != before)

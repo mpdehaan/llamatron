@@ -27,6 +27,7 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::audio::clock;
 use crate::constants::audio::STEREO;
+use crate::engine::metering::OutputTap;
 use crate::engine::span::SPAN;
 use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
@@ -79,6 +80,8 @@ pub enum AudioCommand {
     /// The song's mixers, compiled off the audio thread.
     Mixers(Box<Mixers>),
     Fluid(Box<Fluid>),
+    /// The tap on the output a meter shows, in place of the one before; or none.
+    Tap(Option<Box<OutputTap>>),
     Midi {
         when: f64,
         status: u8,
@@ -638,6 +641,7 @@ impl Callback {
             AudioCommand::PlaySeed(seed) => self.engine.set_play_seed(seed),
             AudioCommand::Mixers(mixers) => self.engine.set_mixers(mixers),
             AudioCommand::Fluid(fluid) => self.engine.set_fluid(fluid),
+            AudioCommand::Tap(tap) => self.engine.set_tap(tap),
             AudioCommand::Midi { when, status, first, second } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.schedule_midi(FluidMidiEvent {

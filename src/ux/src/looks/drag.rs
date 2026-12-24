@@ -119,11 +119,12 @@ fn details_block(carried: &Carried, details: &UiDetailsDescription) -> UiDragDes
             let name = field.map_or("", |field| &field.label);
             block(UiDragLook::Named, None, name, field.map(|field| field.target))
         }
-        Carried::EffectBlock { owner, number } => {
+        Carried::EffectBlock { owner, number, from } => {
             let (rows, setting) = effect_moves::head(owner.clone(), *number);
             let field = details.field(&FieldId::Setting { rows, setting });
             let effect = field.map_or("", |field| field.value_text.as_str());
-            block(UiDragLook::NamedBox, None, effect, field.map(|field| field.target))
+            let from = UiTargetTable::of(details.places()).target(from);
+            block(UiDragLook::NamedBox, None, effect, from)
         }
         _ => block(UiDragLook::Named, None, "", None),
     }

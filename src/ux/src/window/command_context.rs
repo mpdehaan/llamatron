@@ -343,8 +343,7 @@ impl UiWindow {
 
     /// Whether a person is filling in an object on the page shown before it changes the set.
     fn has_pending(&self) -> bool {
-        let visit = self.session.navigation.trail().top();
-        visit.pending(self.session.document.scope()).is_some()
+        self.page_address().pending().is_some()
     }
 
     /// The setting that names what the pending object of the page shown makes, whichever tab is shown; none on any

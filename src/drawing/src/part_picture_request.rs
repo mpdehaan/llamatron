@@ -11,8 +11,9 @@ use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::song::settings::TEMPO;
-use llamatron_synthesis::constants::spec::{EFFECTS, KIT_VOICES, LFOS};
+use llamatron_synthesis::constants::spec::{EFFECTS, LFOS};
 use llamatron_synthesis::pictures::DrawnAt;
+use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
 use llamatron_synthesis::synth::sound::picture_request::{MadePictures, PictureRequest};
 use llamatron_synthesis::synth::sound::{SynthSound, ENVELOPE_PARTS, VOICE_PARTS};
@@ -53,7 +54,7 @@ impl PartPictureRequest {
         let sound = Sound::of(held);
         let parts = match held.get(&SOUND_ENGINE) {
             SoundEngine::Synth => synth_parts(sound.synth()),
-            SoundEngine::Fluidsynth => list_parts(sound.synth(), EFFECTS),
+            SoundEngine::Fluidsynth => effect_parts(sound.synth()),
             SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => Vec::new(),
         };
         let at = DrawnAt { rate: PICTURE_RATE, tempo: scope.song().get(&TEMPO).to_float() };
@@ -67,13 +68,9 @@ impl PartPictureRequest {
         parts.into_iter().flat_map(of_part).collect()
     }
 
-    /// The key of the part whose pictures it asks for: the part's word in a sound's data, and its number in a list.
+    /// The key of the part whose pictures it asks for.
     pub fn part_key(&self) -> String {
-        match self.place.part {
-            VoicePlace::Part(part) => part.to_string(),
-            VoicePlace::Item { list, number } => format!("{list} {number}"),
-            VoicePlace::KitVoice { number } => format!("{KIT_VOICES} {number}"),
-        }
+        self.place.part.key()
     }
 
     /// Whether another request is for the same pictures of the same part, whatever they are made from.
@@ -112,7 +109,7 @@ impl MadePartPictures {
 
 /// The parts of a built-in synth's sound as they are drawn: its voices' parts, with no envelopes where its oscillators
 /// play none, its kit's voices, its effects and its modulators.
-fn synth_parts(sound: &SynthSound) -> Vec<(VoicePlace, DrawnPart)> {
+pub fn synth_parts(sound: &SynthSound) -> Vec<(VoicePlace, DrawnPart)> {
     let is_played = |part: &&'static str| !ENVELOPE_PARTS.contains(part) || sound.has_envelopes();
     let of_part = |part: &'static str| Some((VoicePlace::Part(part), sound.drawn_part(part)?));
     let mut parts: Vec<_> =
@@ -121,13 +118,23 @@ fn synth_parts(sound: &SynthSound) -> Vec<(VoicePlace, DrawnPart)> {
         Some((VoicePlace::KitVoice { number }, sound.drawn_kit_voice(number)?))
     });
     parts.extend(voices);
-    parts.extend(list_parts(sound, EFFECTS));
-    parts.extend(list_parts(sound, LFOS));
+    parts.extend(effect_parts(sound));
+    parts.extend(list_parts(sound, LFOS, LFO_COUNT));
     parts
 }
 
-/// The items of one of a sound's lists that contain something drawn.
-fn list_parts(sound: &SynthSound, list: &'static str) -> Vec<(VoicePlace, DrawnPart)> {
+/// The effects of a sound.
+fn effect_parts(sound: &SynthSound) -> Vec<(VoicePlace, DrawnPart)> {
+    list_parts(sound, EFFECTS, sound.items(EFFECTS).len())
+}
+
+/// The first items of one of a sound's lists that contain something drawn, those that the sound leaves out as they are
+/// unset.
+fn list_parts(
+    sound: &SynthSound,
+    list: &'static str,
+    count: usize,
+) -> Vec<(VoicePlace, DrawnPart)> {
     let item = |number| Some((VoicePlace::Item { list, number }, sound.drawn_item(list, number)?));
-    (1..=sound.items(list).len()).filter_map(item).collect()
+    (1..=count).filter_map(item).collect()
 }

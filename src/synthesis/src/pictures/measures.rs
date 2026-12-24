@@ -6,12 +6,10 @@
 
 use std::f64::consts::TAU;
 
-use rustfft::num_complex::Complex;
-use rustfft::FftPlanner;
-
 use super::{text, Picture, PictureAxis, PictureCurve, CURVE_POINTS, FREQUENCY, RESPONSE_POINTS};
 use crate::dsp::blep::{saw, sine};
 use crate::dsp::response::{decibels_of, Response};
+use crate::dsp::windowed_spectrum::SpectrumReader;
 use crate::dsp::HALF;
 
 /// How far under the loudest frequency a sound's harmonics are drawn, in decibels.
@@ -156,7 +154,8 @@ const HARMONICS_SAMPLES: usize = 16_384;
 /// loudest line of each of RESPONSE_POINTS even steps of pitch against the loudest of all.
 pub(super) fn harmonics_picture(samples: &[f64], rate: f64) -> Picture {
     let samples = &samples[..samples.len().min(HARMONICS_SAMPLES)];
-    let lines = spectrum(samples);
+    let lines =
+        SpectrumReader::new(samples.len()).line_sizes(samples.iter().map(|sample| [*sample, 0.0]));
     let hertz_a_line = rate / samples.len().max(1) as f64;
     let loudest = lines.iter().copied().fold(f64::MIN_POSITIVE, f64::max);
     let half_step =
@@ -170,19 +169,6 @@ pub(super) fn harmonics_picture(samples: &[f64], rate: f64) -> Picture {
     };
     let curve = PictureCurve::along(text::MSG_ONLY_CURVE, &FREQUENCY, RESPONSE_POINTS, level);
     Picture::new(FREQUENCY, HARMONICS_LEVEL, vec![curve])
-}
-
-/// The size of each line of a sound's spectrum, up to half the rate, the sound read through a raised-cosine window.
-fn spectrum(samples: &[f64]) -> Vec<f64> {
-    let length = samples.len();
-    let window = |place: usize| HALF - HALF * (TAU * place as f64 / length as f64).cos();
-    let mut lines: Vec<Complex<f64>> = samples
-        .iter()
-        .enumerate()
-        .map(|(place, sample)| Complex::new(sample * window(place), 0.0))
-        .collect();
-    FftPlanner::new().plan_fft_forward(length.max(1)).process(&mut lines);
-    lines.iter().take(length / 2).map(|line| line.norm()).collect()
 }
 
 /// How a component passes each frequency, read from what it plays after a click of a small height, small enough that

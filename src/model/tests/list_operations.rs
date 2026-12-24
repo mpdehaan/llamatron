@@ -3,15 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The operations on Arrange's scenes, tracks and cells and on the lists' items, applied as a front end runs them: Insert
 //! scene, Solo, a pattern dropped on a cell, a scene or a track dragged onto another, Add on the Scales and Grooves
-//! lists, Copy, Delete on a pattern, `Bksp` on a clip's Patterns and on More Generators, a pattern dropped on and a row
-//! moved along a clip's Patterns, and a kit's voice renamed; each outcome and each
-//! refusal.
+//! lists, Copy, Delete on a pattern, `Bksp` on a clip's Patterns and on More Generators, and a pattern dropped on and a
+//! row moved along a clip's Patterns; each outcome and each refusal.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
 use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE, MOVE};
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner, RENAME_VOICE};
 use llamatron_model::addresses::{GeneratorOwner, SceneRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Target};
@@ -23,7 +21,6 @@ use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::ids::{SceneId, TrackId};
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::new_scene::INSERT_SCENE;
@@ -40,7 +37,6 @@ use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_model::objects::track::SOLO;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::sound_tabs::kit_voice_item;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
 use llamatron_strings::text::messages::{
@@ -55,12 +51,6 @@ use crate::operations::{
 
 /// A third pattern a clip's Patterns takes.
 const THIRD_RIFF: &str = "high riff";
-/// The name a kit's first voice is given.
-const SNARE_NAME: &str = "snare crack";
-/// A voice's name typed as nothing, which gives it back its slot's.
-const NOTHING_TYPED: &str = "";
-/// The first voice of a kit, counted from 1.
-const FIRST_VOICE: usize = 1;
 /// The places of a song's first, second and third scenes, and of the first row of a list, counted from 0.
 const FIRST_PLACE: usize = 0;
 const SECOND_PLACE: usize = 1;
@@ -386,27 +376,6 @@ fn bksp_on_more_generators_takes_the_generator_of_the_row_out_of_the_list() {
 }
 
 #[test]
-fn a_kits_voice_renamed_as_typed_and_given_back_its_slots_name_when_nothing_is_typed() {
-    let mut set = one_song_set().expect("a set of one song");
-    let kit = add_track(&mut set, TrackType::Kit).expect("a kit track");
-    let owner = SoundOwner::Instrument(InstrumentOwner { song: SONG, track: kit }.key());
-    let name_of = |set: &Setlist| {
-        let scope = ReadScope::new(set, &GLOBAL, SONG).expect("the song");
-        voice_name(&owner.sound_in(scope).expect("the kit's sound"), FIRST_VOICE)
-    };
-    let slot_name = name_of(&set);
-    let rename = |set: &mut Setlist, typed: &str| {
-        let target = Target::Voice { owner: owner.clone(), number: FIRST_VOICE };
-        focus_after(set, &RENAME_VOICE, target, vec![Answer::Text(typed.to_string())])
-    };
-    let on_its_name = Some(FocusAfter::TabItem(kit_voice_item(FIRST_VOICE)));
-    assert_eq!(rename(&mut set, SNARE_NAME), on_its_name);
-    assert_eq!(name_of(&set).as_deref(), Some(SNARE_NAME));
-    assert_eq!(rename(&mut set, NOTHING_TYPED), on_its_name);
-    assert_eq!(name_of(&set), slot_name, "its slot's name back");
-}
-
-#[test]
 fn each_operation_of_a_target_it_does_not_take_changes_nothing() {
     let mut set = one_song_set().expect("a set of one song");
     let before = set.clone();
@@ -420,7 +389,6 @@ fn each_operation_of_a_target_it_does_not_take_changes_nothing() {
         &INSERT_CLIP_PATTERN,
         &MOVE_CLIP_PATTERN,
         &UNLIST_GENERATOR,
-        &RENAME_VOICE,
     ];
     for operation in operations {
         let outcome = apply(&mut set, operation, Target::Group(String::new()), Vec::new());

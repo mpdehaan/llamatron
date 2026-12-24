@@ -7,12 +7,15 @@
 //! `Playback` holds the song's transport, the pattern preview and the keys held, reading the open set and never
 //! changing it.
 
+use llamatron_backend::engine::metering::SpectrumReading;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::instrument::listened_instrument::{instrument_key, scale_instrument};
+use llamatron_model::objects::instrument::listened_instrument::{
+    instrument_key, scale_instrument, ListenInstrument,
+};
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
@@ -20,9 +23,10 @@ use llamatron_model::objects::song::TEMPO;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
-use crate::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
+use crate::realtime::held_keys::{HeldKeys, SoundingKey};
+use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
-use crate::realtime::preview::{InstrumentToHear, PatternPreview, PatternToHear, PreviewSource};
+use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::transport::{PlaybackEnd, Transport};
@@ -34,6 +38,7 @@ pub struct Playback {
     transport: Transport,
     preview: PatternPreview,
     keys: HeldKeys,
+    meter: OutputMeter,
 }
 
 impl Playback {
@@ -49,15 +54,15 @@ impl Playback {
         self.keys.stop_sender();
     }
 
-    /// Sound a key of a MIDI keyboard on an instrument, or a preset tried on it, until it is let go, as hard as it was
-    /// struck; refused where the instrument cannot sound.
+    /// Sound a key of a MIDI keyboard on an instrument until it is let go, as hard as it was struck; refused where the
+    /// instrument cannot sound.
     pub fn press_key(
         &mut self,
         document: &Document,
-        instrument: &KeysInstrument,
+        instrument: &ListenInstrument,
         key: SoundingKey,
     ) -> Result<(), Refused> {
-        let held = instrument.listened.key();
+        let held = instrument.key();
         match held.and_then(|held| PatternPreview::instrument_refusal(document, held)) {
             Some(refusal) => Err(refusal),
             None => {
@@ -109,6 +114,11 @@ impl Playback {
     /// Whether anything plays: the song, a clip or the pattern preview.
     pub fn is_playing(&self) -> bool {
         self.transport.is_playing() || self.preview.is_playing()
+    }
+
+    /// Whether a key of a MIDI keyboard is down, or was so lately that its sound may still be on its way.
+    pub fn is_key_playing(&self) -> bool {
+        self.keys.is_playing()
     }
 
     /// Whether a Listen plays: a pattern, an instrument, a scale or a sound in the preview, or one clip looping, which
@@ -275,8 +285,7 @@ impl Playback {
     ) -> Result<String, Refused> {
         let pattern = listened.pattern.as_str();
         if let Some(instrument) = preview_instrument(pattern) {
-            let own = InstrumentToHear { instrument: instrument.to_string(), preset: None };
-            return self.listen_to_instrument(document, &own);
+            return self.listen_to_instrument(document, instrument);
         }
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
@@ -344,19 +353,18 @@ impl Playback {
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
-    /// Listen to an instrument, or a preset tried on it, through its preview pattern, again and again, in place of the
-    /// song where it plays; answered with what to say.
+    /// Listen to an instrument, by its key, through its preview pattern, again and again, in place of the song where it
+    /// plays; answered with what to say.
     pub fn listen_to_instrument(
         &mut self,
         document: &Document,
-        listened: &InstrumentToHear,
+        instrument: &str,
     ) -> Result<String, Refused> {
-        let instrument = &listened.instrument;
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
         self.transport.stop_all();
-        self.preview.play_instrument(document, listened)?;
+        self.preview.play_instrument(document, instrument)?;
         let name = instrument_label(document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
@@ -435,9 +443,36 @@ impl Playback {
         let preview_message = self.preview.tick(document);
         self.keys.set_tempo(self.song_tempo(document));
         self.keys.follow(document);
+        self.follow_metered(document);
         let muted_message =
             self.take_newly_muted().then(|| messages::MSG_OUTPUT_SILENCED.to_string());
         muted_message.or(song_message).or(preview_message)
+    }
+
+    /// Show the spectrum of an instrument's output, by its key, from now on, or of none: measured only while it is
+    /// asked for, wherever the instrument plays.
+    pub fn show_output_of(&mut self, instrument: Option<&str>) {
+        self.meter.show(instrument);
+    }
+
+    /// The spectrum of the output shown, the loudest of what the song, the preview and the keys play through the
+    /// instrument; or, where it has not sounded since it was shown, what it last played. None where it has played
+    /// nothing.
+    pub fn output_spectrum(&mut self) -> Option<SpectrumReading> {
+        let spectra = [self.transport.spectrum(), self.preview.spectrum(), self.keys.spectrum()];
+        self.meter.read(spectra)
+    }
+
+    /// Have the output shown measured wherever its instrument plays now.
+    fn follow_metered(&mut self, document: &Document) {
+        let shown = self.meter.shown().map(str::to_string);
+        let shown = shown.as_deref();
+        let (setlist, song) = (document.setlist(), document.current_song_name());
+        self.transport.meter(|track, _| {
+            shown.is_some() && instrument_key(setlist, song, track).as_deref() == shown
+        });
+        self.preview.meter(shown);
+        self.keys.meter(shown);
     }
 
     /// Whether the safety guard has muted an output since last asked: the song's, the preview's or the keys'.

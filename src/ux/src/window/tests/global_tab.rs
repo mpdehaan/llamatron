@@ -70,7 +70,7 @@ fn on_every_tab_a_midi_key_sounds_the_trial_instrument_until_it_is_let_go() {
     for tab in [MSG_GLOBAL_TAB, MSG_SET_TAB, MSG_SONG_TAB] {
         assert!(reader.click(tab, UiClickCount::Single), "the page shows its {tab} tab");
         let session = &reader.window().session;
-        let listened = session.keys_instrument().map(|keys| keys.listened);
+        let listened = session.keys_instrument();
         assert_eq!(listened, Some(ListenInstrument::Trial), "on {tab}");
         reader.take_midi_key(
             KeyMessage::from_bytes(&[NOTE_ON | CHANNEL, KEY, VELOCITY]).expect("a key pressed"),

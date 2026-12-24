@@ -12,7 +12,8 @@
 //! along a straight line between its steps. A Snail starts on its path, as a circuit that has been on for ever, and no
 //! note or playback starts it again.
 
-use crate::dsp::Random;
+use super::settings::CompiledSnail;
+use crate::dsp::{Random, UNSEEDED};
 
 /// The circuits of a Snail, and the outputs of each.
 pub(crate) const CIRCUIT_COUNT: usize = 3;
@@ -295,6 +296,19 @@ impl SnailCircuit {
             }
         }
     }
+}
+
+/// The path that the Slow circuit of a Snail with some settings takes over some seconds, as points evenly spaced in time:
+/// its X and its Y, each from -1 to 1.
+pub(super) fn slow_path(snail: &CompiledSnail, seconds: f64, points: usize) -> Vec<(f64, f64)> {
+    let parts = &CIRCUITS[0];
+    let mut circuit = SnailCircuit::seeded(parts, UNSEEDED, snail.trips[0].unwrap_or(parts.trip));
+    let mut point = |_| {
+        let mut outputs = [0.0; OUTPUTS_A_CIRCUIT];
+        circuit.advance(seconds / points as f64, snail.weightings[0], &mut outputs);
+        (outputs[0], outputs[1])
+    };
+    (0..points).map(&mut point).collect()
 }
 
 /// A Snail: its three circuits and the weightings set for Slow and Slower, from -1 to 1.

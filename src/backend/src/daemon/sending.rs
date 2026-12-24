@@ -19,14 +19,17 @@ use llamatron_synthesis::dsp::{PlaySeed, MILLISECONDS_A_SECOND};
 
 use crate::audio::player::{AudioCommand, AudioStream};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
+use crate::daemon::spectrum_reporter::SpectrumReporter;
 use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
     tell, DrumHitRequest, HitStore, OnBackendAnswer,
 };
+use crate::engine::metering::MeteredOutput;
 use crate::engine::span::SPAN;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
-    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
+    LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
+    SoundOutput,
 };
 use crate::protocol::FluidSetup;
 use crate::sender::engine::{SenderLoop, TimedEvent};
@@ -199,7 +202,14 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
         player.as_ref().map(|player| start_reporter(player, answers.clone(), closed_inbox));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
-    let mut sender = SenderSession { ports: &setup.ports, player: &mut player, hits: &hits, rate };
+    let mut sender = SenderSession {
+        ports: &setup.ports,
+        player: &mut player,
+        hits: &hits,
+        rate,
+        answers,
+        spectrum: None,
+    };
     let closed = take_until_closed(requests, &commands, &mut sender);
     drop(commands);
     let _ = thread.join();
@@ -235,12 +245,15 @@ fn take_until_closed(
     None
 }
 
-/// What the daemon's reader keeps of an open sender: its ports, its player, the drums' hits and the sample rate.
+/// What the daemon's reader has of an open sender: its ports, its player, the drums' hits, the sample rate, where its
+/// answers go, and the thread that tells the spectrum of an output, while one is metered.
 struct SenderSession<'a> {
     ports: &'a [OpenedPort],
     player: &'a mut Option<AudioStream>,
     hits: &'a Arc<Mutex<HitStore>>,
     rate: f64,
+    answers: &'a OnBackendAnswer,
+    spectrum: Option<SpectrumReporter>,
 }
 
 /// Act on one request from playback to an open sender, handing its thread what it is to do.
@@ -269,6 +282,10 @@ fn take(
         }
         LiveRequest::PlaySeed(seed) => {
             set_play_seed(seed, sender);
+            return;
+        }
+        LiveRequest::Meter(channel) => {
+            set_metered(channel, sender);
             return;
         }
         LiveRequest::Open(_) | LiveRequest::Close => {
@@ -309,6 +326,24 @@ fn set_play_seed(seed: PlaySeed, sender: &mut SenderSession<'_>) {
     }
 }
 
+/// Meter what a port's channel plays, or nothing: a MIDI port's sound is made elsewhere and has no spectrum here.
+fn set_metered(metered: Option<MeteredChannel>, sender: &mut SenderSession<'_>) {
+    let Some(player) = sender.player.as_mut() else { return };
+    let output =
+        metered.and_then(|MeteredChannel { port, channel }| match sender.ports.get(port)?.kind {
+            PortKind::BuiltIn { group } => {
+                Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
+            }
+            PortKind::FluidSynth => Some(MeteredOutput::FluidChannel(channel)),
+            PortKind::Midi => None,
+        });
+    let started =
+        output.map(|output| SpectrumReporter::start(output, sender.rate, sender.answers.clone()));
+    let (reporter, tap) = started.unzip();
+    sender.spectrum = reporter;
+    player.send(AudioCommand::Tap(tap));
+}
+
 /// Give the song's mixers their settings, compiled here and handed to the player.
 fn set_mixers(mixers: &Data, sender: &mut SenderSession<'_>) {
     let Some(player) = sender.player.as_mut() else {
@@ -319,7 +354,7 @@ fn set_mixers(mixers: &Data, sender: &mut SenderSession<'_>) {
 
 /// Give built-in ports' channels their sounds, compiled here and handed to the player.
 fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
-    let SenderSession { ports, player, hits, rate } = sender;
+    let SenderSession { ports, player, hits, rate, .. } = sender;
     let Some(player) = player.as_mut() else {
         return;
     };

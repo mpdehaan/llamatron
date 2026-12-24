@@ -1,9 +1,9 @@
 # Filters
 
-A filter makes a sound darker or brighter by removing part of it. The Filter
-tab has one filter or none.
+A filter makes a sound darker or brighter by removing part of it. An instrument
+has one filter or none.
 
-![The Filter tab of an instrument](../screenshots/instrument_filter.png)
+![The Filter tile of an instrument](../screenshots/instrument_filter.png)
 
 | Setting | What it does |
 | --- | --- |

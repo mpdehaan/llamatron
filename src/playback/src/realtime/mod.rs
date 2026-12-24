@@ -9,6 +9,7 @@ pub mod backend;
 pub(crate) mod clip_notes;
 pub mod held_keys;
 pub mod keyboard;
+pub(crate) mod output_meter;
 pub(crate) mod play_seeds;
 pub mod player;
 pub mod preview;

@@ -7,7 +7,7 @@ pattern's notes set its pitch.
 
 > [!TIP]
 > Speech sounds better with no filter in its chain. Set Type on the Filter
-> tab to (none).
+> tile to (none).
 
 ## Words
 
@@ -119,10 +119,10 @@ The names are written exactly as below, the vowels in capitals.
 
 ## Settings
 
-Speech's settings stand on the Oscillators tab in three columns: VOICE, WORDS
-and the chosen Mode's own, COMPUTER or TOY. Above them, Pitch glide sets how long the voice takes to slide to
-each note's pitch, from 0 to 2000 ms. At 0 ms, the default, it jumps. Speech
-says one line at a time, so it has no Voices setting.
+The Oscillators tile shows Speech's settings in boxes: VOICE, WORDS and the
+chosen Mode's own, COMPUTER or TOY. Pitch glide, under Type, sets how long the
+voice takes to slide to each note's pitch, from 0 to 2000 ms. At 0 ms, the
+default, it jumps. Speech says one line at a time, so it has no Voices setting.
 
 | Setting | What it does |
 | --- | --- |
@@ -149,5 +149,5 @@ clock does.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Computer voice, Toy
+[Preset](../../INSTRUMENTS.md#presets) offers Computer voice, Toy
 voice, Robot voice, Spoken voice and Low voice.

@@ -6,7 +6,7 @@ and zaps.
 Pocket's suggested range, the notes it is made for, is C-2 to B7. Notes
 outside it also play.
 
-![Pocket on the Oscillators tab, with its voice, noise and sweep settings](../../screenshots/osc_pocket.png)
+![Pocket on the Oscillators tile, with its voice, noise and sweep settings](../../screenshots/osc_pocket.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -34,5 +34,5 @@ Pocket is designed to use the envelope
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Pulse, Square, Thin
+[Preset](../../INSTRUMENTS.md#presets) offers Pulse, Square, Thin
 pulse, Pulse pluck, Triangle bass, Sine lead, Noise and Falling pulse.

@@ -3,7 +3,9 @@
 An envelope shapes how a note rises and falls, such as a quick pluck or a slow
 swell.
 
-![The Envelopes tab of an instrument](../screenshots/instrument_envelopes.png)
+Each envelope has a tile of its own.
+
+![Env 1 of an instrument](../screenshots/instrument_envelopes.png)
 
 | Envelope | What it controls by default |
 | --- | --- |

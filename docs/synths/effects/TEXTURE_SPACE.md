@@ -6,7 +6,7 @@ before it falls, climb in octaves, or hold still for as long as wanted. It
 makes the instrument stereo. Each instrument's space moves a little
 differently.
 
-![Texture Space in FX 1 on the FX tab](../../screenshots/effect_texture_space.png)
+![Texture Space in FX 1](../../screenshots/effect_texture_space.png)
 
 | Setting | What it does |
 | --- | --- |

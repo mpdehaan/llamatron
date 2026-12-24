@@ -50,6 +50,7 @@ use llamatron_synthesis::synth::oscillators::{
 };
 use llamatron_synthesis::synth::struck::{NoteSources, StruckShare, StruckValue};
 
+use crate::engine::metering::OutputTap;
 use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, StereoGains};
@@ -876,6 +877,12 @@ impl Patch {
         let right = self.right.as_deref().map_or(&self.buffer, |channel| &channel.buffer);
         let sides = (&self.buffer[..frames], &right[..frames]);
         mixers.add(sides, self.placing.submixer, &mut self.side_levels);
+    }
+
+    /// Copy a block's sides to a meter's tap at the levels they are now at.
+    pub(crate) fn copy_to(&self, tap: &mut OutputTap, frames: usize) {
+        let right = self.right.as_deref().map_or(&self.buffer, |channel| &channel.buffer);
+        tap.copy((&self.buffer[..frames], &right[..frames]), self.side_levels.current());
     }
 
     /// Take the instrument to have been silent through a block, so that an edit's volume and pan are taken at once.

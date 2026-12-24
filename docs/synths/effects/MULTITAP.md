@@ -3,7 +3,7 @@
 A delay with four echoes, or taps, each with its own time and level. By
 default they are on 1/8, 1/4, 1/4d and 1/2.
 
-![MultiTap in FX 1 on the FX tab](../../screenshots/effect_multitap.png)
+![MultiTap in FX 1](../../screenshots/effect_multitap.png)
 
 | Setting | What it does |
 | --- | --- |

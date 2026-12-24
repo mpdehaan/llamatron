@@ -8,7 +8,7 @@ sharing a reverb or a bass and a lead driven through the same Character.
 Click the third sidebar mode, or press `Ctrl+M`, for the mixers. The page has
 a tab for each submixer, Mixer 1 to Mixer 4, and one for the Master, and the
 sidebar lists them also. Each instrument chooses its submixer with Mixer No.
-on its Instrument Settings tab. By default, every instrument plays into Mixer 1. The
+on its Output tile. By default, every instrument plays into Mixer 1. The
 four submixers feed the Master.
 
 Click Play in the top bar to start the song from its first scene and hear each
@@ -23,7 +23,7 @@ change as it is made. The mixer stays open.
 | Character | The circuit that everything in the mixer passes through: Clean, Transistor or OTA. The default is Clean. See [Amp](synths/AMP.md). |
 | Drive, Amount | The chosen Character's own settings: Drive for Transistor and OTA, and Amount for Clean. |
 | Plays | The tracks whose instruments play into the submixer, three by name and a count of the rest. The Master has no Plays. |
-| FX 1 to FX 4 | Four effect slots in one row, as an instrument's FX tab has. A slot dragged onto another swaps places with it. See [Effects](synths/EFFECTS.md). |
+| FX 1 to FX 4 | Four effect slots in one row, as an instrument has. A slot dragged onto another swaps places with it. See [Effects](synths/EFFECTS.md). |
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
 instruments play on their own devices and are not mixed. FluidSynth plays dry,

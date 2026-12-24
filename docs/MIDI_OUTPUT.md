@@ -21,7 +21,7 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
 
 1. On Arrange, press `ENTER` on the lower half of a track's header to open
    its Instrument page.
-2. On the Instrument Settings tab, set **Engine** to MIDI.
+2. Set **Engine** to MIDI.
 3. Set **Device** to the synthesizer's port, or to `IAC Driver Bus 1` for a
    DAW.
 4. Set **Channel** to the channel the synthesizer or the DAW's track listens

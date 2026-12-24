@@ -33,6 +33,7 @@ pub(crate) mod turning_network;
 pub(crate) mod unison;
 pub(crate) mod wander;
 pub(crate) mod weather;
+pub mod windowed_spectrum;
 
 #[cfg(test)]
 pub(crate) mod spectrum;

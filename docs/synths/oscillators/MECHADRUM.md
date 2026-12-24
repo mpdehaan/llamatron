@@ -7,7 +7,7 @@ at once.
 
 ## MechaDrum Voice
 
-![MechaDrum (Voice) on a drum voice track's Oscillators tab, playing the Kick](../../screenshots/drum_mechadrum.png)
+![MechaDrum (Voice) on a drum voice track's Oscillators tile, playing the Kick](../../screenshots/drum_mechadrum.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -22,12 +22,12 @@ brighter.
 
 ## MechaDrum Kit
 
-![The Oscillators tab of a MechaDrum kit](../../screenshots/kit_oscillators.png)
+![A MechaDrum kit, with the hit of each of its drums](../../screenshots/kit_oscillators.png)
 
-The Oscillators tab lists the kit's twelve voices under VOICES. Move along the
-list to see a voice's settings beside it, headed by its name. The arrow at the
-right edge shows the rest of the voice's settings. The names are the rows of a
-[drum kit pattern](../../PATTERNS.md#kit-grid).
+Each of the kit's twelve voices has a tile with its name and a picture of its
+hit, as high as its Level. Choose one to see its settings under the tiles. Name
+is the first: `ENTER` types another name, and `Bksp` gives back the drum's own.
+The names are the rows of a [drum kit pattern](../../PATTERNS.md#kit-grid).
 
 By default, the voices are Kick, Kick 2, Snare, Karplus, Low tom, Mid tom, High
 tom, Closed hat, Open hat, Rim, Clap and Cowbell. Any voice can be changed to
@@ -45,9 +45,9 @@ Each voice has the Machine, the Model and the five gauges above, and these:
 
 A kit plays through one filter, the Amp and the effects, all acting on the
 whole kit. By default the Filter slot is empty. Choose a filter on the Filter
-tab to darken or sweep every drum at once, moved by a modulator or the Mod
+tile to darken or sweep every drum at once, moved by a modulator or the Mod
 Matrix. The filter does not follow the notes of the drums, so Key track does
-nothing. Volume on the Amp tab sets how loud the whole kit is, and the Amp's
+nothing. Volume on the Output tile sets how loud the whole kit is, and the Amp's
 character colors it. A kit has no envelopes.
 
 A single drum plays each hit through its own envelopes and filter, as a synth
@@ -75,7 +75,7 @@ Filter slot are empty, so a hit plays exactly as its machine makes it.
 | Cowbell | | Two squares | Adds drive and darkens it | How much rings on after the hit | Bends the pitch at the start |
 | Karplus | | A plucked string that becomes a drum | Brightens it | From string to drum | Drops the pitch at the start |
 
-Each machine below is shown on a drum voice track's Oscillators tab. The Kick
+Each machine below is shown on a drum voice track's Oscillators tile. The Kick
 is shown under [MechaDrum Voice](#mechadrum-voice). Hats, Cowbell and Karplus
 have no Model.
 
@@ -95,7 +95,7 @@ have no Model.
 
 ## Presets
 
-On a drum voice track, the [Presets tab](../../INSTRUMENTS.md#presets) offers
+On a drum voice track, [Preset](../../INSTRUMENTS.md#presets) offers
 these drums:
 
 | Drum | Presets |

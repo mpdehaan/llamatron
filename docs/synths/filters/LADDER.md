@@ -4,7 +4,7 @@ The warm filter of classic monosynths. Loud notes darken and thicken, and
 Drive makes it growl. Each instrument's Ladder sounds slightly different, and
 always the same from one play to the next.
 
-![The Ladder filter on the Filter tab](../../screenshots/filter_ladder.png)
+![The Ladder filter on the Filter tile](../../screenshots/filter_ladder.png)
 
 | Setting | What it does |
 | --- | --- |

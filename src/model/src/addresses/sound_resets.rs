@@ -12,6 +12,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{messages, named, synths};
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_synthesis::synth::sound::{part_type_setting, settings, VOICE_PARTS};
@@ -21,31 +22,31 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
 use crate::commands::dialog::Dialog;
 use crate::commands::operation::{Change, Operation, Request, Target};
-use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::outcome::Outcome;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::setlist::shown::named_in;
-use crate::pages::sound_tabs::kit_voice_item;
 
 /// Reset part: asked first, naming the part, then the part put back as its type starts.
 pub static RESET_PART: Operation =
     Operation::asks_once(ActionTitle::RESET_PART, reset_question, Change::Edit(apply_reset));
 
-/// What a reset puts back: a part of the voice in a slot of its own, a kit's voice, or an item of one of the sound's
-/// lists. Voices and items are counted from 1.
+/// What a reset puts back, by the box it is asked in: a part of the voice in a slot of its own, a kit's voice, an item of
+/// one of the sound's lists, or what the sound has in Output's box, whose other rows are the instrument's. Voices and
+/// items are counted from 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResetTarget {
     Part(&'static str),
     Voice(usize),
     Slot(&'static str, usize),
+    Output,
 }
 
 impl ResetTarget {
-    /// The part a field of one of the sound's settings belongs to, its tab showing the setting beside it: a part's
-    /// type, Volume the Amp's, Voices the oscillators', and each envelope's connection.
+    /// The box that shows a field of one of the sound's settings: a part's for its type and for the settings beside it.
     pub fn of_sound(setting: SettingId) -> Option<ResetTarget> {
         let typed = VOICE_PARTS.into_iter().find(|part| part_type_setting(part) == Some(setting));
         let beside = settings_beside().into_iter().find(|(each, _)| *each == setting);
-        beside.map(|(_, part)| part).or(typed).map(ResetTarget::Part)
+        beside.map(|(_, target)| target).or(typed.map(ResetTarget::Part))
     }
 
     /// The part in a place of the voice.
@@ -75,19 +76,23 @@ impl ResetTarget {
                 };
                 named(template, &[(fill::NUMBER, number.into())])
             }
+            ResetTarget::Output => settings::VOLUME.label().to_string(),
         }
     }
 
-    /// The sound with the part put back as its type starts.
+    /// The sound with everything it has in the box put back as it starts.
     pub fn reset(self, sound: &Sound) -> Data {
+        let mut changed = self.with_part_reset(sound);
+        for (setting, _) in settings_beside().into_iter().filter(|(_, target)| *target == self) {
+            changed.remove(setting.name());
+        }
+        changed
+    }
+
+    /// The sound with the box's part put back as its type starts; as it is where the box has no part.
+    fn with_part_reset(self, sound: &Sound) -> Data {
         match self {
-            ResetTarget::Part(part) => {
-                let mut changed = sound.with_part_reset(part);
-                if let Some(setting) = setting_beside(part) {
-                    changed.remove(setting);
-                }
-                changed
-            }
+            ResetTarget::Part(part) => sound.with_part_reset(part),
             ResetTarget::Voice(number) => {
                 let mut kit = kit_of(sound);
                 kit.reset_voice(number);
@@ -100,6 +105,7 @@ impl ResetTarget {
                 };
                 sound.with_item_reset(list, number, type_key)
             }
+            ResetTarget::Output => sound.synth().to_data(),
         }
     }
 }
@@ -137,8 +143,7 @@ fn reset_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog
     Ok(Some(Dialog::yes_no(title, Vec::new())))
 }
 
-/// The part put back as its type starts, the cursor on a kit's voice following its name; refused, nothing changed,
-/// where the owner refuses it.
+/// The part put back as its type starts; refused, nothing changed, where the owner refuses it.
 fn apply_reset(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -146,24 +151,16 @@ fn apply_reset(
 ) -> Result<Outcome, Refused> {
     let Target::Reset(reset) = &request.target else { return Ok(Outcome::default()) };
     reset.reset_in(scope)?;
-    Ok(match reset.target {
-        ResetTarget::Voice(number) => Outcome::at(FocusAfter::TabItem(kit_voice_item(number))),
-        _ => Outcome::default(),
-    })
+    Ok(Outcome::default())
 }
 
-/// The settings that a part's tab shows and the sound stores beside the part, each with its part.
-fn settings_beside() -> Vec<(SettingId, &'static str)> {
+/// The settings that the sound stores beside its parts, each with the box that shows it.
+fn settings_beside() -> Vec<(SettingId, ResetTarget)> {
     vec![
-        (settings::VOLUME.id(), spec::AMP),
-        (settings::VOICES.id(), OSCILLATORS),
-        (settings::DISCONNECT_AMP.id(), spec::ENV1),
-        (settings::DISCONNECT_FILTER.id(), spec::ENV2),
+        (settings::VOICES.id(), ResetTarget::Part(OSCILLATORS)),
+        (settings::FILTER_SHARING.id(), ResetTarget::Part(SoundWords::FILTER)),
+        (settings::DISCONNECT_AMP.id(), ResetTarget::Part(spec::ENV1)),
+        (settings::DISCONNECT_FILTER.id(), ResetTarget::Part(spec::ENV2)),
+        (settings::VOLUME.id(), ResetTarget::Output),
     ]
-}
-
-/// The setting that a part's tab shows and the sound stores beside the part, by its word.
-fn setting_beside(part: &str) -> Option<&'static str> {
-    let beside = settings_beside().into_iter().find(|(_, each)| *each == part);
-    beside.map(|(setting, _)| setting.name())
 }

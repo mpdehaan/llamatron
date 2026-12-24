@@ -4,8 +4,8 @@
 // How long a key takes, from its press to the frame that shows its change.
 import { WINDOW_ID } from '../apply';
 import { lastAnswer } from '../bridge';
+import { HALF } from '../widgets/pictureSide';
 import { pressKey } from './inputs';
-import { HALF } from './layoutRules';
 import { painted } from './reading';
 
 /** The engine's clock has a grain of a whole millisecond, so two callbacks of one frame may read this far apart. */

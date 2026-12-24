@@ -6,7 +6,7 @@ lingers. A soft hit stays quieter than a hard one all the way down its tail,
 and a note held long lingers longer than a short flash, so repeated notes
 sound alive.
 
-![Vactrol as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_vactrol.png)
+![Vactrol as Env 1 (amp)](../../screenshots/envelope_vactrol.png)
 
 | Setting | What it does |
 | --- | --- |

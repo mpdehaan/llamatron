@@ -31,7 +31,7 @@ use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
 use llamatron_playback::launches::Playback;
-use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
+use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_synthesis::constants::spec as sound_words;
 use llamatron_synthesis::dsp::{FIRST_TEMPO, SECONDS_A_MINUTE, SEMITONES_AN_OCTAVE};
@@ -64,10 +64,10 @@ fn held_key(velocity: u8) -> Vec<f32> {
 }
 
 /// The instrument of a set's lead, as a MIDI keyboard's keys sound it.
-fn lead_synth(document: &Document) -> KeysInstrument {
+fn lead_synth(document: &Document) -> ListenInstrument {
     let track = track_named(document.song(), LEAD).expect("the lead");
     let key = InstrumentOwner { song: document.current_song_name(), track }.key();
-    KeysInstrument { listened: ListenInstrument::Held(key), preset: None }
+    ListenInstrument::Held(key)
 }
 
 /// Playback on a clock that stands still until it is moved on, each play's seed drawn from the tests' own.

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit as an object, holding its voices, and one voice of it as an object: its name, its drum voice, and its Level,
-//! Pan and the note that plays it.
+//! A kit as an object, its voices, and one voice of it as an object: its name, its drum voice, and its Level, Pan and the
+//! note that plays it.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::column::ColumnHeading;
@@ -14,6 +14,7 @@ use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_strings::{fill, messages, named};
 
 use super::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING, MSG_KIT_VOICE_NAMES};
 use super::{starting_voices, LEVEL, NAME, NOTE, PAN};
@@ -41,14 +42,15 @@ impl HasLayout for KitVoiceSettings {
         KitVoiceSettings { settings }
     }
 
-    /// Its name first in its file, which its kit's list shows, then its drum voice, its Level and Pan, and its note. Its
-    /// tab shows two columns: its drum voice's Machine and Model and knobs, under the voice's name; then its Level, its
-    /// Pan, its drum voice's Choke and Overlap, and its note, under the mix's heading.
+    /// Its name first in its file, then its drum voice, its Level and Pan, and its note. Its tab shows two columns: its
+    /// name and its drum voice's Machine and Model and knobs, under the voice's name; then its Level, its Pan, its drum
+    /// voice's Choke and Overlap, and its note, under the mix's heading.
     fn layout() -> ObjectLayout<KitVoiceSettings> {
         let voice = drum_voice::entries();
         let mix = [LEVEL.id(), PAN.id(), CHOKE.id(), OVERLAP.id(), NOTE.id()];
-        let sound = voice.iter().map(ObjectSetting::id).filter(|id| !mix.contains(id)).collect();
-        let mut entries = vec![ObjectSetting::of(&NAME)];
+        let sound = voice.iter().map(ObjectSetting::id).filter(|id| !mix.contains(id));
+        let sound = std::iter::once(NAME.id()).chain(sound).collect();
+        let mut entries = vec![ObjectSetting::of(&NAME).titled_by(rename_title)];
         entries.extend(voice);
         entries.extend([
             ObjectSetting::of(&LEVEL),
@@ -62,8 +64,14 @@ impl HasLayout for KitVoiceSettings {
     }
 }
 
-/// How the page edits a kit's oscillators: through no row of their own, since its Kit tab edits each voice, and how the
-/// sound plays them: its voices.
+/// The title of the box a voice is renamed in, by the name it has.
+fn rename_title(voice: &KitVoiceSettings, _: &()) -> String {
+    let name = voice.get(&NAME);
+    named(messages::MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, name.as_str().into())])
+}
+
+/// How the page edits a kit's oscillators: through no row of their own, since each voice has a tab, and how the sound
+/// plays them: its voices.
 pub(crate) const EDITOR: SavedObjectAccess = SavedObjectAccess {
     columns: |_, _| Vec::new(),
     most_lines: |_, _| 0,
@@ -100,27 +108,24 @@ impl Kit {
     /// Its voices, each by its own name, else the name its slot starts with.
     pub fn voices(&self) -> ObjectList<KitVoiceSettings> {
         let listed = |(slot, data): (usize, &Data)| {
-            let object = KitVoiceSettings::from_data(data);
-            let starting = MSG_KIT_VOICE_NAMES.get(slot).copied().unwrap_or_default();
-            let name = object.own(&NAME).unwrap_or_else(|| starting.to_string());
-            NamedObject { name, object }
+            let object = KitVoiceSettings::from_data_over(data, &Kit::unnamed_voice(slot + 1));
+            NamedObject { name: object.get(&NAME), object }
         };
         let items = self.voices.iter().enumerate().map(listed).collect();
         ObjectList { heading: MSG_KIT_VOICES_HEADING, items }
     }
 
+    /// What the voice of a number, from 1, has where nothing gives it a name: its slot's name.
+    pub fn unnamed_voice(number: usize) -> Data {
+        let slot = number.checked_sub(1).and_then(|slot| MSG_KIT_VOICE_NAMES.get(slot));
+        let mut voice = KitVoiceSettings::from_data(&Data::Null);
+        voice.put(&NAME, slot.map(|name| name.to_string()));
+        voice.to_data()
+    }
+
     /// The voice of a number, from 1.
     pub fn voice(&self, number: usize) -> Option<KitVoiceSettings> {
         self.voices.get(number.checked_sub(1)?).map(KitVoiceSettings::from_data)
-    }
-
-    /// The kit with the voice of a number, from 1, renamed; None takes its own name away, so that it shows its slot's.
-    pub fn rename_voice(&mut self, number: usize, name: Option<String>) {
-        if let Some(mut voice) = self.voice(number) {
-            if voice.set(&NAME, name).is_ok() {
-                self.with_voice(number, &voice);
-            }
-        }
     }
 
     /// The kit with the voice of a number, from 1, replaced.
@@ -181,9 +186,12 @@ mod tests {
     fn a_voice_given_a_name_lists_by_it_and_renamed_to_nothing_by_its_slots() {
         let (snare, made_up_name) = (3, "crack");
         let mut kit = Kit::of(&Data::Null);
-        kit.rename_voice(snare, Some(made_up_name.to_string()));
+        let mut voice = kit.voice(snare).expect("the snare");
+        voice.put(&NAME, Some(made_up_name.to_string()));
+        kit.with_voice(snare, &voice);
         assert_eq!(names(&kit)[snare - 1], made_up_name);
-        kit.rename_voice(snare, None);
+        voice.put(&NAME, None);
+        kit.with_voice(snare, &voice);
         assert_eq!(names(&kit), MSG_KIT_VOICE_NAMES);
     }
 

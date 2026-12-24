@@ -31,7 +31,16 @@ pub enum LiveRequest {
     PlaySeed(PlaySeed),
     Sounds(Vec<PortSound>),
     Mixers(Data),
+    /// Tell the spectrum of what a port's channel plays, in place of the one told before; or of none.
+    Meter(Option<MeteredChannel>),
     Close,
+}
+
+/// A channel whose output is metered: its port's place among the opened ports, and its number from 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MeteredChannel {
+    pub port: usize,
+    pub channel: usize,
 }
 
 /// What the sender opens on: its ports, how it hands MIDI to its ports, where its sound goes, and FluidSynth where a

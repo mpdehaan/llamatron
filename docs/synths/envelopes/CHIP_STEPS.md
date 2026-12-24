@@ -2,7 +2,7 @@
 
 The volume envelope of a 4-bit chip.
 
-![Chip steps as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_chip_steps.png)
+![Chip steps as Env 1 (amp)](../../screenshots/envelope_chip_steps.png)
 
 | Setting | What it does |
 | --- | --- |

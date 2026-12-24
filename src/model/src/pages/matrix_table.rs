@@ -86,6 +86,39 @@ pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> 
     PageTable { columns: matrix_columns(), rows }
 }
 
+/// A route that reads something and moves something, as the Mod Matrix is drawn: what it reads and what it moves by the
+/// names that its lane shows, its Amount in percent, and the Amount as a text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NamedRoute {
+    pub source: String,
+    pub destination: String,
+    pub amount: i64,
+    pub amount_text: String,
+}
+
+impl NamedRoute {
+    fn new(route: &MatrixRoute) -> NamedRoute {
+        let amount = route.get(&AMOUNT);
+        NamedRoute {
+            source: source_text(route),
+            destination: named_in(destination_names(), route.get(&DESTINATION)),
+            amount,
+            amount_text: named(synths::MSG_SIGNED_NUMBER_SHOWN, &[(fill::NUMBER, amount.into())]),
+        }
+    }
+}
+
+/// The routes of a sound's Mod Matrix that read something and move something, as they are drawn.
+pub fn named_routes(sound: &Sound) -> Vec<NamedRoute> {
+    connected_routes(sound).iter().map(NamedRoute::new).collect()
+}
+
+/// The routes of a sound's Mod Matrix that read something and move something.
+pub(crate) fn connected_routes(sound: &Sound) -> Vec<MatrixRoute> {
+    let routes = (1..=MATRIX_SLOTS as usize).map(|number| sound.synth().list_item(number));
+    routes.filter(MatrixRoute::is_connected).collect()
+}
+
 /// A lane's rows: its route's setting under each column, and, where its Source or Via reads a MIDI CC, the row under it
 /// with the setting of each CC's number under its Source or its Via, none under the others.
 fn lane_rows(scope: ReadScope<'_>, route: &SoundItemRef<MatrixRoute>) -> Vec<Vec<Option<PageRow>>> {
@@ -154,13 +187,18 @@ fn amount_range(route: &MatrixRoute) -> String {
     )
 }
 
-/// The line saying what a lane does: what it reads, what it moves, and over what range.
-fn route_remark(route: &MatrixRoute) -> String {
+/// What a route reads, by the name that its lane shows, a MIDI CC by its number.
+fn source_text(route: &MatrixRoute) -> String {
     let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value().own(route));
-    let source_shown = match control {
+    match control {
         Some(PlainValue::Whole(control)) => control_text(control),
         _ => named_in(source_names(), &route.get(&SOURCE)),
-    };
+    }
+}
+
+/// The line saying what a lane does: what it reads, what it moves, and over what range.
+fn route_remark(route: &MatrixRoute) -> String {
+    let source_shown = source_text(route);
     let destination = named_in(destination_names(), route.get(&DESTINATION));
     let range = amount_range(route);
     named(

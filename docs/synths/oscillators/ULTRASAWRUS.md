@@ -5,12 +5,12 @@ chords.
 
 > [!TIP]
 > Ultrasawrus sounds better with no filter in its chain. Set Type on the
-> Filter tab to (none).
+> Filter tile to (none).
 
 Ultrasawrus's suggested range, the notes it is made for, is G0 to F#8. Notes
 outside it also play.
 
-![Ultrasawrus on the Oscillators tab, with its saws and layers](../../screenshots/osc_ultrasawrus.png)
+![Ultrasawrus on the Oscillators tile, with its saws and layers](../../screenshots/osc_ultrasawrus.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -25,5 +25,5 @@ outside it also play.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw chords, Saw lead,
+[Preset](../../INSTRUMENTS.md#presets) offers Saw chords, Saw lead,
 Saw pad, Saw stab, Saw bass and Saw chords (Octaves).

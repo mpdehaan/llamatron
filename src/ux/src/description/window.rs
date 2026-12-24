@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_drawing::clip_picture::ClipPicture;
-use llamatron_drawing::part_picture::PartPicture;
+use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_model::commands::command::Command;
 use llamatron_session::status::StatusMessage;
 use serde::Serialize;
@@ -62,8 +62,8 @@ pub struct UiWindowDescription {
     pub page: Option<UiPageDescription>,
     /// The pictures Arrange's clips name that the page has not been given, by their patterns' names.
     pub clip_pictures: BTreeMap<String, ClipPicture>,
-    /// The pictures of the parts of the instrument shown that the page has not been given, by the parts' keys.
-    pub part_pictures: BTreeMap<String, Vec<PartPicture>>,
+    /// What the tiles of the parts of the instrument shown show that the page has not been given, by the parts' keys.
+    pub part_pictures: BTreeMap<String, PartDrawing>,
     /// The page's cursor where it alone moved, the page left out.
     pub page_cursor: Option<UiPageCursor>,
     pub legend: Option<UiLegendDescription>,

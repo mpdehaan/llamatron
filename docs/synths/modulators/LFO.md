@@ -3,7 +3,7 @@
 An LFO moves a setting up and down repeatedly, such as vibrato or a filter
 sweep.
 
-![An LFO as Mod 1 on the Modulators tab](../../screenshots/modulator_lfo.png)
+![An LFO as Mod 1](../../screenshots/modulator_lfo.png)
 
 | Setting | What it does |
 | --- | --- |

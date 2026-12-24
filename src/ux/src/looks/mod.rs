@@ -13,6 +13,7 @@ pub mod measures;
 pub mod mixers_page;
 pub mod own_editor;
 pub mod pages;
+pub mod part_tiles;
 pub mod path;
 pub mod remarks;
 pub mod stress_table;

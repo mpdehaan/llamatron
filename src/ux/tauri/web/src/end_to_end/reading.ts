@@ -5,6 +5,7 @@
 // person sees them.
 import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
 import {
+  ABOVE_TABS,
   CHARACTER_GRID,
   CLOCK,
   CURSOR,
@@ -29,9 +30,11 @@ import { targetElement } from '../input';
 import { SHADE, UNSEEN_TAB, anchorBox, anchorOf, rightEdgeOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_ONTO } from '../widgets/dragMarks';
+import { TILE_CELL } from '../widgets/PartTiles';
+import { HALF } from '../widgets/pictureSide';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, boxOfShown } from '../widgets/scrolling';
-import { CUT, HALF, brokenRules, cutInPath, dialogTabsWhole, idleRules, isInside, pairs } from './layoutRules';
+import { CUT, TAB, chosenTab, titleOf, brokenRules, cutInPath, dialogTabsWhole, idleRules, isInside, pairs } from './layoutRules';
 import { shownGlass } from '../shell/shownGlass';
 
 /** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */
@@ -88,6 +91,9 @@ export function painted(): Promise<{ frame: number; end: number }> {
 
 /** The words of a thing on the page. */
 export function words(element: Element | null | undefined): string | null {
+  if (element?.matches(`.${TILE_CELL}`)) {
+    return titleOf(element);
+  }
   const named = element?.matches(WORDS) ? element : element?.querySelector(WORDS);
   return named?.textContent ?? null;
 }
@@ -96,14 +102,16 @@ export function words(element: Element | null | undefined): string | null {
 const PRESSABLE = '[data-target], [data-press-target]';
 
 /** The thing a person would point at by its words, in an open dropdown, which stands over everything, then on the
- * glass they see, then in the sidebar; or in the sidebar before the glass, where it is asked. */
+ * glass they see, the line above its tabs after the rest, then in the sidebar; or in the sidebar before the glass, where
+ * it is asked. */
 export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement | undefined {
   const glass = shownGlass();
   const sidebar = document.querySelector('.sidebar');
   const dropdown = document.querySelector(`.${DROPDOWN}`);
   const regions = [dropdown, ...(first === 'sidebar' ? [sidebar, glass] : [glass, sidebar])];
   const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>(PRESSABLE) ?? [])]);
-  return targets.find((element) => words(element) === text);
+  const sharing = targets.filter((element) => words(element) === text);
+  return sharing.find((element) => !element.closest(`.${ABOVE_TABS}`)) ?? sharing[0];
 }
 
 /** The size of the shown glass's type, in pixels, and the layout rules it breaks. */
@@ -380,7 +388,7 @@ export function shown(): object {
   return {
     is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
     text: glass ? pageText(glass) : '',
-    chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
+    chosen: chosenTab(glass),
     labels: [...(glass?.querySelectorAll('.label') ?? [])].map((label) => label.textContent),
   };
 }
@@ -597,8 +605,7 @@ export function topBarCursor(): string | null {
 
 /** The titles of the glass's tabs, in their row's order. */
 function tabTitles(): string[] {
-  const titles = shownGlass()?.querySelectorAll('.tabs .tab .tab-title') ?? [];
-  return [...titles].map((title) => title.textContent);
+  return [...(shownGlass()?.querySelectorAll(TAB) ?? [])].map(titleOf);
 }
 
 /** Every thing the window shows under the keys' cursor where the keys are: in the subwindow open, which alone takes

@@ -1,98 +1,81 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tabs of a built-in sound's page as the set holds it: an instrument's tabs, its settings and each part of its
-//! sound, and a mixer's tab, its settings and its effect blocks; each row read and changed through the object it is of.
+//! The tabs of a built-in sound's page as the set has it now: an instrument's, one for each part of its sound, each with
+//! its tile; and a mixer's tab, its settings and its effect blocks; each row read and changed through the object it is of.
 
 use llamatron_core::editing::block::TabBlock;
 use llamatron_core::editing::column::ColumnHeading;
-use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::edited::{VisibleColumn, VisibleRow};
+use llamatron_core::editing::listing::NamedObject;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named, synths};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
 pub use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
+use llamatron_synthesis::instrument_spec::MIXER;
 use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, VOLUME};
 use llamatron_synthesis::synth::amp;
+use llamatron_synthesis::synth::matrix::MATRIX_SLOTS;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, LEVEL};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::settings::{
     DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDE, GLIDES, GLIDE_SHAPE, VOICES,
 };
 use llamatron_synthesis::synth::sound::{part_type_setting, ENVELOPE_PARTS};
-use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
+use llamatron_synthesis::synth::text::{MSG_PART_HEADINGS, MSG_PART_NAMES};
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::scope::ReadScope;
 use crate::addresses::sound_addresses::{
     kit_of, plays_a_kit, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
-use crate::addresses::InstrumentRef;
-use crate::commands::operation::Target;
-use crate::commands::pending_object::SharedPending;
-use crate::constants::tabs::{INSTRUMENT_SETTINGS, VOICE};
+use crate::addresses::{InstrumentRef, PresetRef};
+use crate::constants::tabs::{ENGINE, VOICE};
+use crate::fields::shown_rows::shown_row;
 use crate::objects::choices::sound_engine::SoundEngine;
-use crate::objects::instrument::pending_preset::PendingPreset;
-use crate::objects::instrument::preset_choice::PresetChoice;
+use crate::objects::instrument::preset_choice::{PRESET, TYPE};
 use crate::objects::instrument::sound::Sound;
-use crate::objects::instrument::{Instrument, SOUND_ENGINE};
+use crate::objects::instrument::{Instrument, GM_SOUND, SOUND_ENGINE};
 use crate::objects::setlist::shown::named_in;
-use crate::pages::matrix_table::matrix_table;
-use crate::pages::page_tab::{
-    PageBlock, PageColumn, PageRow, PageTab, TabItem, TabItemId, TabItems,
-};
+use crate::pages::matrix_table::{connected_routes, matrix_table};
+use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab, TabTile, TilePlace};
+use crate::pages::part_tiles;
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
 
-/// The number of a kit's first voice, as voices are numbered from 1.
-pub const FIRST_VOICE: usize = 1;
-
-/// A kit's voice, by its number, among the items of the Oscillators tab.
-pub fn kit_voice_item(number: usize) -> TabItemId {
-    TabItemId { tab: part_tabs::OSCILLATORS, key: number.to_string() }
-}
-
-/// An instrument's tabs by its key, a preset chosen on its Presets tab: its settings; a built-in synth's presets and parts, a
-/// kit's with no envelopes; a General MIDI player's voice and effects, as it plays its sounds itself. None where the set
-/// holds no such instrument.
-pub(crate) fn instrument_tabs(
-    scope: ReadScope<'_>,
-    instrument: &str,
-    preset: &PresetChoice,
-) -> Option<Vec<PageTab>> {
+/// An instrument's tabs by its key, its Engine, and a built-in synth's Type and Preset, above them all: each part of a
+/// built-in synth's sound, a kit's drums in place of its oscillators and envelopes; the voice and the effects of one that
+/// plays sampled sounds; and what any other engine adds, on one tab with no tile. None where the set has no such
+/// instrument.
+pub(crate) fn instrument_tabs(scope: ReadScope<'_>, instrument: &str) -> Option<Vec<PageTab>> {
     let sound_ref = SoundRef::of(scope, instrument)?;
     let owner = sound_ref.owner();
     let sound = owner.sound_in(scope)?;
     let shown = SoundTabs { scope, owner, sound, sound_ref: Some(sound_ref) };
     let engine = scope.setlist().instrument(instrument)?.get(&SOUND_ENGINE);
     let rows: SharedRows = InstrumentRef { name: instrument.to_string() }.shared();
-    let mut tabs = vec![shown.settings_tab(&rows, engine)];
-    match engine {
+    let mut above_tabs = PageRow::settings(&rows, &[SOUND_ENGINE.id()]);
+    let tabs = match engine {
         SoundEngine::Synth => {
-            let track = scope.setlist().instrument_context(instrument)?.track;
-            let presets = PendingPreset::new(track, preset.clone());
-            tabs.extend(SharedPending::new(presets).page_tabs(scope));
-            tabs.push(shown.oscillators_tab());
-            if shown.sound.synth().has_envelopes() {
-                tabs.push(shown.envelopes_tab());
-            }
-            tabs.extend([shown.filter_tab(), shown.amp_tab(), shown.effects_tab()]);
-            tabs.extend([shown.modulators_tab(), shown.matrix_tab()]);
+            let preset = PresetRef { instrument: instrument.to_string() }.shared();
+            above_tabs.extend(PageRow::settings(&preset, &[TYPE.id(), PRESET.id()]));
+            shown.synth_tabs(&rows)
         }
-        SoundEngine::Fluidsynth => {
-            tabs.push(instrument_tab(&rows, VOICE));
-            tabs.push(shown.effects_tab());
+        SoundEngine::Fluidsynth => shown.sampled_tabs(&rows),
+        SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {
+            vec![engine_tab(&rows, engine)]
         }
-        SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {}
-    }
-    Some(tabs)
+    };
+    let under = |tab: PageTab| PageTab { above_tabs: above_tabs.clone(), ..tab };
+    Some(tabs.into_iter().map(under).collect())
 }
 
 /// Every mixer's tab of the current song, each submixer's and then the master's.
@@ -123,101 +106,189 @@ struct BlockItem {
 }
 
 impl SoundTabs<'_> {
-    /// The Settings tab of the instrument's rows, as its layout places them, the Engine above its column, under the
-    /// Engine's heading what the Engine adds, a built-in synth's with its sound's Filter sharing, the column keeping the
-    /// room of the engine that adds the most. An instrument used from another track has only its Engine and its Track.
-    fn settings_tab(&self, rows: &SharedRows, engine: SoundEngine) -> PageTab {
-        let mut tab = instrument_tab(rows, INSTRUMENT_SETTINGS);
-        if let Some(last) = tab.columns.last_mut() {
-            last.heading = engine.heading().map_or(last.heading.clone(), str::to_string);
-            last.rows.extend(self.sound_rows(&engine_sound_settings(engine)));
-            last.fewest_lines = engine_column_lines(INSTRUMENT_SETTINGS);
+    /// The tabs of a built-in synth, a tile for each part: its oscillators and its envelopes, or a kit's drums; its filter,
+    /// its amp, its modulators, its Mod Matrix, its effects, and where it goes.
+    fn synth_tabs(&self, rows: &SharedRows) -> Vec<PageTab> {
+        let mut tabs =
+            if plays_a_kit(&self.sound) { self.drum_tabs() } else { vec![self.oscillators_tab()] };
+        tabs.extend([self.filter_tab(), self.amp_tab()]);
+        if self.sound.synth().has_envelopes() {
+            for (place, part) in ENVELOPE_PARTS.into_iter().enumerate() {
+                tabs.push(self.envelope_tab(place, part));
+            }
         }
-        tab
+        tabs.extend((0..LFO_COUNT).map(|place| self.modulator_tab(place)));
+        tabs.push(self.matrix_tab());
+        tabs.extend(self.effect_tabs());
+        tabs.push(with_last_rows(self.output_tab(rows), self.sound_rows(&[VOLUME.id()])));
+        tabs
     }
 
-    /// The Oscillators tab: the type, Voices and Glide, or Pitch glide, over the oscillators' settings, or, for a kit,
-    /// its voices.
+    /// The tabs of an instrument that plays sampled sounds: its voice, its effects, and where it goes.
+    fn sampled_tabs(&self, rows: &SharedRows) -> Vec<PageTab> {
+        let mut voice = instrument_tab(rows, VOICE);
+        let detail = self.shown_value(&PageRow::settings(rows, &[GM_SOUND.id()]));
+        voice.tile = Some(TabTile { detail, ..TabTile::new(part_tiles::VOICE, &VOICE.label()) });
+        let mut tabs = vec![voice];
+        tabs.extend(self.effect_tabs());
+        tabs.push(self.output_tab(rows));
+        tabs
+    }
+
+    /// The Oscillators tab: their type, which changes the oscillators alone where the Type above the tabs loads a whole
+    /// sound, then Voices and Glide, or Pitch glide, and the oscillators' settings.
     fn oscillators_tab(&self) -> PageTab {
-        let mut top = self.type_rows(OSCILLATORS);
         let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE.id().again(), GLIDE_SHAPE.id()];
-        top.extend(self.sound_rows(&voice));
-        let part = self.part(VoicePlace::Part(OSCILLATORS));
-        top.extend(part.rows_above_columns());
-        let columns = part.page_columns(&named_in(MSG_PART_HEADINGS, OSCILLATORS));
-        PageTab { top, items: self.kit_voices(), columns, ..PageTab::new(part_tabs::OSCILLATORS) }
+        let title = named_in(MSG_PART_HEADINGS, OSCILLATORS);
+        let place = VoicePlace::Part(OSCILLATORS);
+        let mut head = self.type_rows(OSCILLATORS);
+        let detail = self.shown_value(&head);
+        head.extend(self.sound_rows(&voice));
+        let columns = self.part_boxes(&title, head, place.clone());
+        let tile = TabTile {
+            detail,
+            part: Some(place.key()),
+            ..TabTile::new(part_tiles::OSCILLATORS, &title)
+        };
+        PageTab { tile: Some(tile), columns, ..PageTab::new(part_tabs::OSCILLATORS) }
     }
 
-    /// The voices of a kit, each with its settings, the first of their columns under the voice's name; none for any other
-    /// sound.
-    fn kit_voices(&self) -> Option<TabItems> {
-        let voices = plays_a_kit(&self.sound).then(|| kit_of(&self.sound).voices())?;
-        let names = voices.items.into_iter().map(|voice| voice.name);
-        let items = (FIRST_VOICE..).zip(names).map(|(number, name)| self.kit_voice(number, name));
-        let (heading, items) = (voices.heading.to_string(), items.collect());
-        Some(TabItems { heading, detail_headings: None, items, is_added_to: false })
+    /// A tab for each drum of a kit, on the oscillators' tile.
+    fn drum_tabs(&self) -> Vec<PageTab> {
+        let drums = kit_of(&self.sound).voices().items;
+        drums.into_iter().enumerate().map(|(place, drum)| self.drum_tab(place, drum)).collect()
     }
 
-    /// A kit's voice of a number and a name, which its rename is asked of.
-    fn kit_voice(&self, number: usize, name: String) -> TabItem {
-        let columns = self.part(VoicePlace::KitVoice { number }).page_columns(&name.to_uppercase());
-        let target = Some(Target::Voice { owner: self.owner.clone(), number });
-        TabItem { id: kit_voice_item(number), name, detail: None, target, columns }
+    /// The tab of a kit's drum, by its place in the kit, its pictures as high as its Level.
+    fn drum_tab(&self, place: usize, drum: NamedObject<KitVoiceSettings>) -> PageTab {
+        let NamedObject { name, object } = drum;
+        let voice = VoicePlace::KitVoice { number: place + 1 };
+        let title = named_in(MSG_PART_HEADINGS, OSCILLATORS);
+        let tile = TabTile {
+            detail: self.shown_value(&self.type_rows(OSCILLATORS)),
+            tabs_across: part_tiles::DRUMS_ACROSS,
+            label: Some(name.clone()),
+            part: Some(voice.key()),
+            level_percent: u32::try_from(object.get(&LEVEL)).unwrap_or_default(),
+            ..TabTile::new(part_tiles::DRUMS, &title)
+        };
+        PageTab {
+            columns: self.part_boxes(&name, Vec::new(), voice),
+            title: Some(name),
+            tile: Some(tile),
+            ..PageTab::new(part_tabs::DRUMS.at(place))
+        }
     }
 
-    /// The Envelopes tab: a column for each of Env 1 to Env 3, its type, its type's settings, and where it is wired.
-    fn envelopes_tab(&self) -> PageTab {
-        let connection = |part: &str| match part {
+    /// The tab of an envelope, by its place among the voice's: its type, its type's settings, and where it is wired.
+    fn envelope_tab(&self, place: usize, part: &'static str) -> PageTab {
+        let connection = match part {
             spec::ENV1 => vec![DISCONNECT_AMP.id()],
             spec::ENV2 => vec![DISCONNECT_FILTER.id()],
             _ => Vec::new(),
         };
-        let envelope = |part: &'static str| {
-            let mut rows = self.type_rows(part);
-            rows.extend(self.part_rows(VoicePlace::Part(part)));
-            rows.extend(self.sound_rows(&connection(part)));
-            PageColumn::new(named_in(MSG_PART_HEADINGS, part), rows)
-        };
-        let columns = ENVELOPE_PARTS.into_iter().map(envelope).collect();
-        PageTab { columns, ..PageTab::new(part_tabs::ENVELOPES) }
+        let name = part_tabs::ENVELOPES.at(place);
+        let tab = self.part_tab(name, part_tiles::envelope(place), part);
+        with_last_rows(tab, self.sound_rows(&connection))
     }
 
-    /// The Filter tab: the filter's type over its settings.
+    /// The Filter tab: its type, its settings, and whether the notes share one filter.
     fn filter_tab(&self) -> PageTab {
-        let heading = named_in(MSG_PART_HEADINGS, SoundWords::FILTER);
-        let columns = self.part(VoicePlace::Part(SoundWords::FILTER)).page_columns(&heading);
-        let top = self.type_rows(SoundWords::FILTER);
-        PageTab { top, columns, ..PageTab::new(part_tabs::FILTER) }
+        let tab = self.part_tab(part_tabs::FILTER, part_tiles::FILTER, SoundWords::FILTER);
+        with_last_rows(tab, self.sound_rows(&[FILTER_SHARING.id()]))
     }
 
-    /// The Amp tab: its type, the sound's Volume, and its type's settings.
+    /// The Amp tab: its type and its settings.
     fn amp_tab(&self) -> PageTab {
-        let mut rows = self.sound_rows(&[VOLUME.id()]);
-        rows.extend(self.part_rows(VoicePlace::Part(AMP)));
-        let columns = vec![PageColumn::new(named_in(MSG_PART_HEADINGS, AMP), rows)];
-        PageTab { top: self.type_rows(AMP), columns, ..PageTab::new(part_tabs::AMP) }
+        self.part_tab(part_tabs::AMP, part_tiles::AMP, AMP)
     }
 
-    /// The Effects tab: an instrument's effect blocks.
-    fn effects_tab(&self) -> PageTab {
-        PageTab { blocks: self.effect_blocks(), ..PageTab::new(part_tabs::FX) }
-    }
-
-    /// The Modulators tab: a block for each slot, its number over its type, then its modulator's columns.
-    fn modulators_tab(&self) -> PageTab {
-        let block = |number: usize| {
-            let rows = SoundItemRef::<ModulatorSlot>::new(self.owner.clone(), number, &self.sound);
-            let item = BlockItem { list: LFOS, number, rows: rows.shared(), is_chosen: true };
-            self.item_block(&ModulatorSlot::block(), item)
+    /// The tab of a part of the voice: its type and its type's settings, its tile naming the type.
+    fn part_tab(&self, name: TabName, place: TilePlace, part: &'static str) -> PageTab {
+        let title = named_in(MSG_PART_HEADINGS, part);
+        let voice = VoicePlace::Part(part);
+        let head = self.type_rows(part);
+        let tile = TabTile {
+            detail: self.shown_value(&head),
+            part: Some(voice.key()),
+            short_title: named_in(MSG_PART_NAMES, part).to_uppercase(),
+            ..TabTile::new(place, &title)
         };
-        let blocks = (1..=LFO_COUNT).map(block).collect();
-        PageTab { blocks, ..PageTab::new(part_tabs::MODULATORS) }
+        let columns = self.part_boxes(&title, head, voice);
+        PageTab { title: Some(title), tile: Some(tile), columns, ..PageTab::new(name) }
     }
 
-    /// The Mod Matrix tab: its table of lanes.
+    /// The tab of a modulator, by its place among the sound's, on the tile that they share, pale where no route of the
+    /// Mod Matrix reads it.
+    fn modulator_tab(&self, place: usize) -> PageTab {
+        let number = place + 1;
+        let name = part_tabs::MODULATORS.at(place);
+        let rows = SoundItemRef::<ModulatorSlot>::new(self.owner.clone(), number, &self.sound);
+        let item = BlockItem { list: LFOS, number, rows: rows.shared(), is_chosen: true };
+        let is_read =
+            connected_routes(&self.sound).iter().any(|route| route.reads_modulator(number));
+        let tile = TabTile {
+            tabs_across: LFO_COUNT,
+            label: Some(number.to_string()),
+            part: Some(VoicePlace::Item { list: LFOS, number }.key()),
+            is_unused: !is_read,
+            ..TabTile::new(part_tiles::MODULATORS, synths::MSG_LFOS_TAB)
+        };
+        let columns = self.item_block(&ModulatorSlot::block(), item).into_columns();
+        PageTab { tile: Some(tile), columns, ..PageTab::new(name) }
+    }
+
+    /// The Mod Matrix tab: its table of lanes, its tile counting the routes that move something.
     fn matrix_tab(&self) -> PageTab {
         let table = Some(matrix_table(self.scope, &self.owner, &self.sound));
-        PageTab { table, ..PageTab::new(part_tabs::MATRIX) }
+        let fills = [
+            (fill::COUNT, connected_routes(&self.sound).len().into()),
+            (fill::TOTAL, MATRIX_SLOTS.into()),
+        ];
+        let tile = TabTile {
+            detail: named(synths::MSG_ROUTES_USED, &fills),
+            part: Some(part_tiles::MATRIX_PART.to_string()),
+            ..TabTile::new(part_tiles::MATRIX, synths::MSG_MATRIX_TAB)
+        };
+        PageTab { tile: Some(tile), table, ..PageTab::new(part_tabs::MATRIX) }
+    }
+
+    /// A tab for each effect block: the effect and Bypass in its first box, then the effect's settings.
+    fn effect_tabs(&self) -> Vec<PageTab> {
+        (0..EFFECT_BLOCKS).map(|place| self.effect_tab(place)).collect()
+    }
+
+    /// The tab of an effect block, by its place among the sound's.
+    fn effect_tab(&self, place: usize) -> PageTab {
+        let name = part_tabs::FX.at(place);
+        let title = name.label();
+        let item = self.effect_item(place + 1);
+        let declared = EffectBlock::block();
+        let tile = TabTile {
+            detail: self.shown_value(&PageRow::settings(&item.rows, declared.head())),
+            part: Some(VoicePlace::Item { list: EFFECTS, number: item.number }.key()),
+            ..TabTile::new(part_tiles::effect(place), &title)
+        };
+        let columns = self.item_block(&declared, item).into_columns();
+        PageTab { tile: Some(tile), columns, ..PageTab::new(name) }
+    }
+
+    /// The Output tab: the submixer the instrument plays into, and where it is between left and right.
+    fn output_tab(&self, rows: &SharedRows) -> PageTab {
+        let title = synths::MSG_OUTPUT_TAB;
+        let mut tab = instrument_tab(rows, part_tabs::OUTPUT);
+        let mixer = self.shown_value(&PageRow::settings(rows, &[MIXER.id()]));
+        let detail = named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, mixer.as_str().into())]);
+        let part = Some(part_tiles::OUTPUT_PART.to_string());
+        tab.tile = Some(TabTile { detail, part, ..TabTile::new(part_tiles::OUTPUT, title) });
+        tab
+    }
+
+    /// What the first of some rows shows, such as the name of a part's type; nothing where there is none.
+    fn shown_value(&self, rows: &[PageRow]) -> String {
+        let Some(PageRow::Setting { rows, setting }) = rows.first() else { return String::new() };
+        let facts = rows.row(self.scope, *setting);
+        facts.map(|facts| shown_row(&facts, self.scope.setlist()).text).unwrap_or_default()
     }
 
     /// A mixer's tab: under one heading its Volume, a submixer's Mute, its Character and the Character's settings that
@@ -247,14 +318,16 @@ impl SoundTabs<'_> {
 
     /// The sound's effect blocks in one row, FX 1 to FX 4, each holding its effect's columns where it holds an effect.
     fn effect_blocks(&self) -> Vec<PageBlock> {
-        let block = |number: usize| {
-            let rows = SoundItemRef::<EffectBlock>::new(self.owner.clone(), number, &self.sound);
-            let held = self.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
-            let is_chosen = effects::entry(&held).is_some();
-            let item = BlockItem { list: EFFECTS, number, rows: rows.shared(), is_chosen };
-            self.item_block(&EffectBlock::block(), item)
-        };
+        let block = |number| self.item_block(&EffectBlock::block(), self.effect_item(number));
         (1..=EFFECT_BLOCKS).map(block).collect()
+    }
+
+    /// The effect block of a number, counted from 1.
+    fn effect_item(&self, number: usize) -> BlockItem {
+        let rows = SoundItemRef::<EffectBlock>::new(self.owner.clone(), number, &self.sound);
+        let effect = self.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
+        let is_chosen = effects::entry(&effect).is_some();
+        BlockItem { list: EFFECTS, number, rows: rows.shared(), is_chosen }
     }
 
     /// The block of an item of one of the sound's lists, as the item's object declares it: its heading filled with its
@@ -298,11 +371,17 @@ impl SoundTabs<'_> {
         }
     }
 
-    /// Every row of a voice part, its columns one after another, for a part shown in one column of a tab shared with
-    /// others, as each envelope is.
-    fn part_rows(&self, place: VoicePlace) -> Vec<PageRow> {
+    /// The boxes of a voice part's tab: under its title the rows that head it, those its type shows above its columns and
+    /// those of its columns under the title, then a box for each other column.
+    fn part_boxes(&self, title: &str, mut head: Vec<PageRow>, place: VoicePlace) -> Vec<PageColumn> {
         let part = self.part(place);
-        part.columns.iter().flat_map(|column| part.rows_of(column)).collect()
+        head.extend(part.rows_above_columns());
+        let is_of_part = |column: &PageColumn| column.heading.eq_ignore_ascii_case(title);
+        let (of_part, others): (Vec<_>, Vec<_>) =
+            part.page_columns(title).into_iter().partition(is_of_part);
+        head.extend(of_part.into_iter().flat_map(|column| column.rows));
+        let first = PageColumn::new(title.to_string(), head);
+        std::iter::once(first).chain(others).collect()
     }
 }
 
@@ -347,48 +426,27 @@ impl ShownPart {
     }
 }
 
-/// The settings of the sound an engine adds under the Engine's heading, after the instrument's own: the built-in synth's
-/// Filter sharing.
-fn engine_sound_settings(engine: SoundEngine) -> Vec<SettingId> {
-    match engine {
-        SoundEngine::Synth => vec![FILTER_SHARING.id()],
-        SoundEngine::Off
-        | SoundEngine::Midi
-        | SoundEngine::Fluidsynth
-        | SoundEngine::OtherTrack => Vec::new(),
+/// A tab with more rows at the foot of its first box.
+fn with_last_rows(mut tab: PageTab, rows: Vec<PageRow>) -> PageTab {
+    if let Some(first) = tab.columns.first_mut() {
+        first.rows.extend(rows);
     }
+    tab
+}
+
+/// The one tab of an engine that plays no sound of llamatron's, what the engine adds under the engine's heading.
+fn engine_tab(rows: &SharedRows, engine: SoundEngine) -> PageTab {
+    let mut tab = instrument_tab(rows, ENGINE);
+    if let (Some(first), Some(heading)) = (tab.columns.first_mut(), engine.heading()) {
+        first.heading = heading.to_string();
+    }
+    tab
 }
 
 /// The instrument's tab of a name, of an instrument's rows, its settings as its layout places them.
 fn instrument_tab(rows: &SharedRows, name: TabName) -> PageTab {
-    let placed = placed_instrument_tab(name);
+    let placed = Instrument::layout().tab_placements().into_iter().find(|tab| tab.name == name);
     placed.map_or_else(|| PageTab::new(name), |placed| PageTab::from_placed(placed, rows))
-}
-
-/// Where the instrument's layout places the settings of its tab of a name.
-fn placed_instrument_tab(name: TabName) -> Option<SettingsTab> {
-    Instrument::layout().tab_placements().into_iter().find(|tab| tab.name == name)
-}
-
-/// The lines the Engine's column, the last of the instrument's tab of a name, takes: its heading and the rows of the
-/// engine that adds the most, each counted from its declaration, so that changing the Engine never changes the tab's
-/// height.
-fn engine_column_lines(name: TabName) -> usize {
-    let placed = placed_instrument_tab(name);
-    let Some((_, engine_column)) = placed.and_then(|tab| tab.columns().last().cloned()) else {
-        return 0;
-    };
-    let layout = Instrument::layout();
-    let lines = |engine: &SoundEngine| {
-        let mut instrument = Instrument::off();
-        instrument.put(&SOUND_ENGINE, Some(*engine));
-        let can_show = |id: &&SettingId| {
-            layout.setting(**id).is_some_and(|setting| setting.can_show(&instrument))
-        };
-        let rows = engine_column.iter().filter(can_show).count();
-        usize::from(engine.heading().is_some()) + rows + engine_sound_settings(*engine).len()
-    };
-    SoundEngine::ALL.iter().map(lines).max().unwrap_or(0)
 }
 
 /// What plays into a submixer, counted from 1: its instruments by their tracks' names, the first few named and the rest

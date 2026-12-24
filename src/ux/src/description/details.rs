@@ -11,11 +11,11 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::operation::Target;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::artwork::PageArtwork;
 use llamatron_model::pages::page::{Page, PageGroup};
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::page_tab::TabTile;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use serde::{Deserialize, Serialize};
@@ -29,8 +29,8 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 /// The lines a heading over a field takes: a blank one, and its own.
 pub(crate) const HEADING_ABOVE_LINES: u32 = 2;
 
-/// One object's page: its group, whose color the top bar's stripe and the path's circle show; its tabs; and what the chosen tab
-/// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
+/// One object's page: its group, whose color the top bar's stripe and the path's circle show; the fields above its tabs,
+/// each in a box of its own; its tabs; and what the chosen tab contains: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, the first of a tab's columns a list where it has one, such as a clip's patterns; a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them; the chosen tab's remarks at the page's foot; the marks at
 /// a pattern editor's upper right, each a button showing a setting of the set by its face; and the picture printed
@@ -43,6 +43,7 @@ pub struct UiDetailsDescription {
     pub grid: Option<UiDrawing>,
     pub sections: Vec<UiPageSection>,
     pub closing: Option<UiDrawing>,
+    pub above_tabs: Vec<UiColumnDescription>,
     pub tabs: UiTabRow,
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
@@ -79,6 +80,7 @@ impl UiDetailsDescription {
             grid: None,
             sections: Vec::new(),
             closing: None,
+            above_tabs: Vec::new(),
             tabs: UiTabRow::new(Vec::new()),
             tab_box: UiTabBoxMeasure { rows: 0, has_remarks: false },
             groups: Vec::new(),
@@ -92,22 +94,27 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it stands for, top to bottom: the tabs; group by group, the rows of the group's
-    /// list, then its fields column by column; the table's fields; then the sections, and last the drawing that holds
-    /// its own cursor.
+    /// Every target with the place it stands for, top to bottom: the fields above the tabs; the tabs; group by group,
+    /// the rows of the group's list, then its fields column by column; the table's fields; then the sections, and last
+    /// the drawing that has its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let mut places: Vec<(UiTargetId, Focus)> = self
-            .tabs
-            .labels
-            .iter()
-            .filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?))))
-            .collect();
         let field_place =
             |field: &UiFieldDescription| Some((field.target, Focus::Field(field.id()?.clone())));
+        let mut places: Vec<_> = self.fields_above_tabs().filter_map(field_place).collect();
+        places.extend(
+            self.tabs.labels.iter().filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))),
+        );
         for group in &self.groups {
             places.extend(group.list.as_ref().map(UiListDescription::places).unwrap_or_default());
-            let fields = group.columns.iter().flat_map(|column| &column.fields);
-            places.extend(fields.flat_map(UiFieldDescription::on_line).filter_map(field_place));
+            for column in &group.columns {
+                places.extend(
+                    column
+                        .fields
+                        .iter()
+                        .flat_map(UiFieldDescription::on_line)
+                        .filter_map(field_place),
+                );
+            }
         }
         places.extend(self.table.iter().flat_map(UiFieldTable::cells).filter_map(field_place));
         places.extend(
@@ -117,10 +124,12 @@ impl UiDetailsDescription {
         );
         // Of the steps' drawings, one a section, the one marking a cursor cell has the cursor; a page's only drawing, as
         // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
-        let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
         let is_only = self.sections.is_empty();
-        let drawn = grids.filter(|grid| is_only || grid.drawing.has_cursor());
-        places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::GridCell))));
+        places.extend(
+            self.grids()
+                .filter(|grid| is_only || grid.drawing.has_cursor())
+                .filter_map(|grid| Some((grid.target?, Focus::GridCell))),
+        );
         places
     }
 
@@ -130,17 +139,43 @@ impl UiDetailsDescription {
         UiTargetId(last.map_or(UiTargetRange::Page.first(), |last| last + 1))
     }
 
+    /// The page's drawings of steps: its own, then its sections'.
+    fn grids(&self) -> impl Iterator<Item = &UiDrawing> {
+        self.grid.iter().chain(self.sections.iter().map(|section| &section.grid))
+    }
+
     /// The steps a pattern's drawing has on screen, from the first to before the last, as the first of its grids where
     /// the play head can stand says; none on a page with no drawing of steps.
     pub fn steps_on_screen(&self) -> Option<Range<usize>> {
-        let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
-        let span = grids.into_iter().find_map(|grid| grid.drawing.play_head)?;
+        let span = self.grids().find_map(|grid| grid.drawing.play_head)?;
         Some(span.first_step as usize..span.last_step as usize)
     }
 
-    /// Every field of the chosen tab, group by group, column by column and line by line, then the table's, row by row.
+    /// Every field of the page: those above the tabs, then the chosen tab's, group by group, column by column and line
+    /// by line, then the table's, row by row.
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.fields_above_tabs().chain(self.tab_fields())
+    }
+
+    /// Every field of the chosen tab: its columns', then its table's, row by row.
+    pub fn tab_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         self.column_fields().chain(self.table.iter().flat_map(UiFieldTable::cells))
+    }
+
+    /// The fields above the tabs, from the left.
+    pub fn fields_above_tabs(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.above_tabs.iter().flat_map(|column| &column.fields)
+    }
+
+    /// Whether the page's buttons are at the end of the line above its tabs, as a page with such a line has them, rather
+    /// than under the page.
+    pub fn has_buttons_above(&self) -> bool {
+        !self.above_tabs.is_empty()
+    }
+
+    /// Whether the cursor is on a field above the tabs.
+    pub fn is_cursor_above_tabs(&self) -> bool {
+        self.fields_above_tabs().any(|field| Some(field.target) == self.cursor)
     }
 
     /// Every field of the chosen tab's columns, group by group, column by column and line by line.
@@ -207,9 +242,10 @@ impl UiTabRow {
     }
 }
 
-/// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
-/// tab that switches something on, such as a generator's, whether it is on. A page's tab carries its name, never shown,
-/// by which the cursor and the trail find it.
+/// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs,
+/// for a tab that switches something on, such as a generator's, whether it is on, and the tile it is chosen on, where
+/// its page shows its tabs as tiles. A page's tab has its name too, never shown, by which the cursor and the trail find
+/// it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -219,6 +255,9 @@ pub struct UiTabLabel {
     pub is_chosen: bool,
     pub is_group_start: bool,
     pub is_on: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tile: Option<TabTile>,
     #[serde(skip)]
     pub name: Option<TabName>,
 }
@@ -255,6 +294,22 @@ impl UiColumnGroupDescription {
     /// Columns side by side, as a settings page's.
     pub fn new(columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
         UiColumnGroupDescription { list: None, columns, style: UiGroupStyle::Columns }
+    }
+
+    /// The group's stacks from the left, each its boxes from the top, each box its columns from the left; a column in no
+    /// box is a box of one.
+    pub fn stacks(&self) -> Vec<Vec<Vec<&UiColumnDescription>>> {
+        let mut stacks: Vec<Vec<Vec<&UiColumnDescription>>> = Vec::new();
+        for column in &self.columns {
+            match (column.frame, stacks.last_mut()) {
+                (UiColumnFrame::Joined, Some(stack)) => {
+                    stack.last_mut().into_iter().for_each(|columns| columns.push(column));
+                }
+                (UiColumnFrame::Stacked, Some(stack)) => stack.push(vec![column]),
+                _ => stacks.push(vec![vec![column]]),
+            }
+        }
+        stacks
     }
 
     /// The lines of a header's fields, top to bottom: the field each column has on each line.
@@ -449,26 +504,24 @@ pub enum UiFieldControl {
     TextArea(TextArea),
 }
 
-/// What a field of a page drawn from the open set is, by its identity, for a field of a setting or of one name's
-/// switch of a row of names the rows it reads and changes the setting through, and for the name of a tab's item what an
-/// operation on the item is asked of.
+/// What a field of a page drawn from the open set is, by its identity, and for a field of a setting or of one name's
+/// switch of a row of names the rows it reads and changes the setting through.
 #[derive(Clone, Debug)]
 pub struct UiFieldSubject {
     pub id: FieldId,
     pub rows: Option<SharedRows>,
-    pub target: Option<Target>,
 }
 
 impl UiFieldSubject {
     /// A field of a setting of rows.
     pub fn setting(rows: &SharedRows, setting: SettingId) -> UiFieldSubject {
         let id = FieldId::Setting { rows: rows.address(), setting };
-        UiFieldSubject { rows: Some(rows.clone()), ..UiFieldSubject::of(id) }
+        UiFieldSubject { id, rows: Some(rows.clone()) }
     }
 
     /// A field changing nothing through rows, by its identity.
     pub fn of(id: FieldId) -> UiFieldSubject {
-        UiFieldSubject { id, rows: None, target: None }
+        UiFieldSubject { id, rows: None }
     }
 
     /// The rows it reads and the setting it changes, where it changes one.
@@ -522,12 +575,13 @@ impl UiFieldTable {
 }
 
 /// The box a column stands in: none; none, its rows the names of a tab's items, so that the column after it, the chosen
-/// item's, is never shown without it; one of its own, as an effect block's or a Modulators slot's; or the box of the
-/// column before it, as one more column of the same effect.
+/// item's, is never shown without it; one of its own, as an effect block's; the box of the column before it, as one more
+/// column of the same effect; or one of its own under the box before it.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiColumnFrame {
     Unboxed,
     Items,
     Boxed,
     Joined,
+    Stacked,
 }

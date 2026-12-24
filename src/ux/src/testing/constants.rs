@@ -60,7 +60,9 @@ pub const ARPEGGIO_FIELD: &str = MSG_ARPEGGIO_LABEL;
 pub const MATRIX_TAB: &str = MSG_MATRIX_TAB;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
 pub const KIND_FIELD: &str = MSG_KIND_LABEL;
-/// The field of an instrument's Presets tab that chooses the preset.
+/// The field above an instrument's tiles that chooses the type of its synth.
+pub const TYPE_FIELD: &str = MSG_PART_TYPE_LABEL;
+/// The field above an instrument's tiles that chooses the preset.
 pub const PRESET_FIELD: &str = MSG_PRESET_LABEL;
 /// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores; the wizard
 /// song's file there, and the seed it is written from.

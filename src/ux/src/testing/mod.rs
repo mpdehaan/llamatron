@@ -24,7 +24,7 @@ use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
 use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_DOWN};
-use llamatron_drawing::part_picture::PartPicture;
+use llamatron_drawing::part_drawing::PartDrawing;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
@@ -53,6 +53,7 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSearchLine, UiSubwindowD
 use crate::description::top_bar::UiTopBarDescription;
 use crate::description::window::{UiCursorRegion, UiScroll};
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
+use crate::lights::UiLightReport;
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
@@ -109,7 +110,7 @@ pub struct UiDescriptionReader {
     scroll: Option<UiScroll>,
     clip_pictures: BTreeMap<String, ClipPicture>,
     brought_pictures: Vec<String>,
-    part_pictures: BTreeMap<String, Vec<PartPicture>>,
+    part_pictures: BTreeMap<String, PartDrawing>,
 }
 
 impl UiDescriptionReader {
@@ -173,7 +174,7 @@ impl UiDescriptionReader {
     }
 
     /// The pictures of the parts of the instrument shown, by the parts' keys, as last brought.
-    pub fn part_pictures(&self) -> &BTreeMap<String, Vec<PartPicture>> {
+    pub fn part_pictures(&self) -> &BTreeMap<String, PartDrawing> {
         &self.part_pictures
     }
 
@@ -717,11 +718,13 @@ impl UiDescriptionReader {
         self.details()?.steps_on_screen()
     }
 
-    /// One frame of the screen while something plays: the window's tick, then its frame, then what it shows read.
-    pub fn frame(&mut self) {
+    /// One frame of the screen while something plays: the window's tick, then its frame, then what it shows read; what
+    /// moves at the screen's rate is answered.
+    pub fn frame(&mut self) -> UiLightReport {
         self.window.tick();
-        let _ = self.window.frame();
+        let report = self.window.frame();
         self.read();
+        report
     }
 
     /// The details page's drawings on screen: its one drawing, or on a pattern's Grid the one above its sections, then each
@@ -746,9 +749,17 @@ impl UiDescriptionReader {
         grid.map_or(0, |grid| grid.drawing.runs_of(role).count())
     }
 
-    /// The field with a label on the details page shown.
+    /// Every field of the details page shown, those of the chosen tab first: the order in which one is looked for by its
+    /// label, which a field above the tabs may share, such as Type.
+    pub fn tab_fields_first(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.details()
+            .into_iter()
+            .flat_map(|page| page.tab_fields().chain(page.fields_above_tabs()))
+    }
+
+    /// The field with a label on the details page shown: the tab's, or else one above the tabs.
     pub fn field(&self, label: &str) -> Option<&UiFieldDescription> {
-        self.details()?.fields().find(|field| field.label == label)
+        self.tab_fields_first().find(|field| field.label == label)
     }
 
     /// Click the field with a label on the details page shown once with the secondary button; false where the page
@@ -1049,7 +1060,7 @@ impl UiDescriptionReader {
             Focus::SceneHeader(id) => arrange
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
                 .map(|row| row.header.name.as_str()),
-            Focus::Tab(name) => return name.label(),
+            Focus::Tab(name) => return self.tab_title(*name),
             Focus::Section(section) => Some(section.shown_name()),
             Focus::Row(row) => Some(row.name()),
             Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
@@ -1070,6 +1081,13 @@ impl UiDescriptionReader {
         shown.unwrap_or_default().to_string()
     }
 
+    /// The title of a tab of the page shown.
+    fn tab_title(&self, name: TabName) -> String {
+        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
+        let mut named = labels.filter(|label| label.name == Some(name));
+        named.next().map(|label| label.title.clone()).unwrap_or_default()
+    }
+
     /// A group's heading in the sidebar's list as it shows, its open or folded mark included: "- chords".
     fn group_title(&self, group: &ListGroupKind) -> String {
         let rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
@@ -1077,9 +1095,13 @@ impl UiDescriptionReader {
         headings.next().map(|row| row.name().to_string()).unwrap_or_default()
     }
 
-    /// The target of a thing by its name: on the page first, then in the sidebar's list.
+    /// The target of a thing by its name: on the page first, its fields above its tabs after the rest, then in the
+    /// sidebar's list.
     fn target(&self, name: &str) -> Option<UiTargetId> {
-        let page = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let mut page = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let above = self.details().into_iter().flat_map(UiDetailsDescription::fields_above_tabs);
+        let above: Vec<UiTargetId> = above.map(|field| field.target).collect();
+        page.sort_by_key(|(target, _)| above.contains(target));
         let sidebar =
             self.sidebar.as_ref().map(|sidebar| sidebar.list.places()).unwrap_or_default();
         let mut places = page.into_iter().chain(sidebar);
@@ -1179,6 +1201,7 @@ pub fn field_named(
     label: &str,
 ) -> Option<FieldId> {
     let columns = details.groups.iter().flat_map(|group| &group.columns);
+    let columns = columns.chain(&details.above_tabs);
     let mut headed = columns.filter(|column| column.heading.as_deref() == heading);
     let in_columns =
         headed.find_map(|column| column.fields.iter().find(|field| field.label == label));

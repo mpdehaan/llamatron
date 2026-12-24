@@ -6,7 +6,7 @@ to wild noise. Each pattern is in tune with the note.
 Glitch Computer's suggested range, the notes it is made for, is C-2 to G8.
 Notes outside it also play.
 
-![Glitch Computer on the Oscillators tab, with Tone, Driven by and Grain](../../screenshots/osc_glitch_computer.png)
+![Glitch Computer on the Oscillators tile, with Tone, Driven by and Grain](../../screenshots/osc_glitch_computer.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -18,5 +18,5 @@ Use the [Mod Matrix](../MOD_MATRIX.md) to change any of them within a note.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Engine, Square, Broken,
+[Preset](../../INSTRUMENTS.md#presets) offers Engine, Square, Broken,
 Gargle, Data, Static and Noise.

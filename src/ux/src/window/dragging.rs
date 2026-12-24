@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A press of the main button until it is let go. Let go where it was pressed, it is a click: on the sidebar's row it
 //! shows the row's page. Moved off a scene's or a track's header, a clip, a row of the sidebar's Patterns, Grooves or
-//! Scales, a row of a page's list, or an effect block's FX field, it starts the session's drag of what it was pressed
-//! on, each step telling the session the place of the page or of the sidebar's list under the pointer, and let go, the
-//! session drops it there; called off, the drag is put back. A note of the piano roll moves or stretches with the
-//! pointer; any other drag, such as along a gauge, goes to the page.
+//! Scales, a row of a page's list, or an effect block's FX field or tile, it starts the session's drag of what it was
+//! pressed on, each step telling the session the place of the page or of the sidebar's list under the pointer, and let
+//! go, the session drops it there; called off, the drag is put back. A note of the piano roll moves or stretches with
+//! the pointer; any other drag, such as along a gauge, goes to the page.
 
 use llamatron_document::history::GestureStart;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::{Carried, DragPlace};
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -25,12 +26,14 @@ pub struct UiPress {
     has_moved: bool,
 }
 
-/// What a press was on: a place of the page, a row of the sidebar's list by its mode and name, a note of the piano
-/// roll, the whole pattern drawn small over the roll, by how many steps after the first on screen, or a gauge's step, of
-/// a setting's own editor or of a pattern's Degree gauge, by where the press's undo step began.
+/// What a press was on: a place of the page, the FX field or the tile of an effect block, a row of the sidebar's list by
+/// its mode and name, a note of the piano roll, the whole pattern drawn small over the roll, by how many steps after the
+/// first on screen, or a gauge's step, of a setting's own editor or of a pattern's Degree gauge, by where the press's
+/// undo step began.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
+    EffectBlock { place: Focus, owner: SoundOwner, number: usize },
     Sidebar { place: Focus, mode: SidebarMode, name: String },
     RollNote(Box<UiRollPress>),
     Overview { offset: usize },
@@ -58,10 +61,11 @@ impl UiPressOrigin {
             UiPressOrigin::Page(Focus::Field(FieldId::Item(item))) => {
                 Some(Carried::TabItem(item.clone()))
             }
-            UiPressOrigin::Page(place) => {
-                let (owner, number) = place.effect_block_head_of()?;
-                Some(Carried::EffectBlock { owner: owner.clone(), number })
-            }
+            UiPressOrigin::EffectBlock { place, owner, number } => Some(Carried::EffectBlock {
+                owner: owner.clone(),
+                number: *number,
+                from: place.clone(),
+            }),
             UiPressOrigin::Sidebar { mode, name, .. } => {
                 let is_named_by_places = matches!(
                     mode,
@@ -69,7 +73,8 @@ impl UiPressOrigin {
                 );
                 is_named_by_places.then(|| Carried::Item { mode: *mode, name: name.clone() })
             }
-            UiPressOrigin::RollNote(_)
+            UiPressOrigin::Page(_)
+            | UiPressOrigin::RollNote(_)
             | UiPressOrigin::Overview { .. }
             | UiPressOrigin::GaugeStep(_) => None,
         }
@@ -109,6 +114,15 @@ impl UiWindow {
             let has_acted = first.place.is_some() && first != shown;
             first.target == press.target && (has_opened || has_acted)
         })
+    }
+
+    /// What a press on a place of the page is on.
+    pub(crate) fn page_origin(&self, place: Focus) -> UiPressOrigin {
+        let (scope, visit) = (self.session.document.scope(), self.session.navigation.trail().top());
+        match visit.effect_block_from(scope, &place) {
+            Some((owner, number)) => UiPressOrigin::EffectBlock { place, owner, number },
+            None => UiPressOrigin::Page(place),
+        }
     }
 
     /// A press on a place of the page or a row of the sidebar begins.
@@ -215,7 +229,7 @@ impl UiWindow {
         let can_carry = origin.can_carry();
         match origin {
             UiPressOrigin::Sidebar { place, .. } => self.browse_sidebar(place),
-            UiPressOrigin::Page(place) if can_carry => {
+            UiPressOrigin::Page(place) | UiPressOrigin::EffectBlock { place, .. } if can_carry => {
                 self.perform_on_page(&UiPageInput::Click(place, UiClickCount::Single));
             }
             _ => {}

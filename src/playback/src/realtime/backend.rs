@@ -15,10 +15,12 @@ use std::time::{Duration, Instant};
 use llamatron_backend::audio::player::output_names;
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
+use llamatron_backend::engine::metering::SpectrumReading;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
-    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
+    LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
+    SoundOutput,
 };
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -135,8 +137,11 @@ pub struct BackendSender {
     /// The play's seed last sent, which the sounds and mixers sent since are seeded with.
     play_seed: Option<PlaySeed>,
     started: Instant,
-    /// The synths' latest load report, kept by the thread that reads the sender's messages.
+    /// The synths' latest load report, stored by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
+    /// The port and channel whose spectrum is told, none where nothing shows one, and the spectrum last told of them.
+    metered: Option<(String, i64)>,
+    spectrum: Arc<Mutex<Option<SpectrumReading>>>,
     /// The clock a test runs the timeline on in place of the time since the sender started.
     #[cfg(feature = "testing")]
     test_clock: Option<TestClock>,
@@ -181,6 +186,13 @@ impl SynthLoad {
     }
 }
 
+/// Stores the spectrum last told, or none.
+fn store_spectrum(stored: &Mutex<Option<SpectrumReading>>, reading: Option<SpectrumReading>) {
+    if let Ok(mut stored) = stored.lock() {
+        *stored = reading;
+    }
+}
+
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
     pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, PlaybackError> {
@@ -211,6 +223,8 @@ impl BackendSender {
             play_seed: None,
             started: Instant::now(),
             load: Arc::new(SynthLoad::default()),
+            metered: None,
+            spectrum: Arc::default(),
             #[cfg(feature = "testing")]
             test_clock: None,
             #[cfg(feature = "testing")]
@@ -220,13 +234,15 @@ impl BackendSender {
             sender.close();
             return Err(start_refusal(answer.as_ref()));
         }
-        // The sender's later messages are read here: its load reports are kept, and the rest, its answer as it closes among
-        // them, passed over.
-        let load = sender.load.clone();
+        // The sender's later messages are read here: its load reports and its spectra are stored, and the rest, its
+        // answer as it closes among them, passed over.
+        let (load, spectrum) = (sender.load.clone(), sender.spectrum.clone());
         std::thread::spawn(move || {
             while let Ok(answer) = answered.recv() {
-                if let BackendAnswer::Load(report) = answer {
-                    load.take(&report);
+                match answer {
+                    BackendAnswer::Load(report) => load.take(&report),
+                    BackendAnswer::Spectrum(reading) => store_spectrum(&spectrum, Some(reading)),
+                    _ => {}
                 }
             }
         });
@@ -242,6 +258,26 @@ impl BackendSender {
             SoundOutput::Device(_) => self.load.latest(),
             SoundOutput::Silent => None,
         }
+    }
+
+    /// Have the spectrum of what a port's channel plays told from now on, or none; sent only where it changes.
+    pub(crate) fn meter(&mut self, metered: Option<(&str, i64)>) {
+        let current = self.metered.as_ref().map(|(port, channel)| (port.as_str(), *channel));
+        if current == metered {
+            return;
+        }
+        self.metered = metered.map(|(port, channel)| (port.to_string(), channel));
+        store_spectrum(&self.spectrum, None);
+        let channel = metered.and_then(|(port, channel)| {
+            let port = *self.places.get(port)?;
+            Some(MeteredChannel { port, channel: usize::try_from(channel).ok()? })
+        });
+        self.send(LiveRequest::Meter(channel));
+    }
+
+    /// The spectrum last told of what is metered; none before the first.
+    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
+        self.spectrum.lock().ok().and_then(|spectrum| *spectrum)
     }
 
     /// Whether the safety guard has muted the output since last asked, for the status that says so.

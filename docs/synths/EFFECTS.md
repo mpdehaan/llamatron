@@ -1,6 +1,6 @@
 # Effects
 
-The FX tab has four effect slots in one row, FX 1 to FX 4, applied in order
+An instrument has four effect slots, the tiles FX 1 to FX 4, applied in order
 from FX 1 to FX 4 to the whole instrument. Most effects have a Mix,
 which sets how much of the effect is heard. Every slot is empty by default,
 except on [Stringy](oscillators/STRINGY.md), which starts with a Chorus in FX 1.
@@ -10,17 +10,18 @@ Bypass while the music plays fades the effect out or in over a few
 milliseconds, so the switch never clicks. The [mixers](../MIXERS.md) and
 FluidSynth instruments have the same effect slots and Bypass.
 
-![The FX tab of an instrument](../screenshots/instrument_fx.png)
+![FX 1 of an instrument](../screenshots/instrument_fx.png)
 
 ## Moving Effects
 
-Each slot is a box headed by its number, such as FX 1, and its Type chooses the
-effect. Drag a slot by its heading or its Type onto another slot to move its
-effect there, with all its settings and its Bypass. The two slots swap places,
-so an effect dropped on a slot that has one trades places with it. Mod Matrix
-routes to the moved effect go with it. While the music plays, the effects fade
-out, change places and fade back in, without a click. `Ctrl+Z` undoes the move.
-An empty slot does not drag.
+On an instrument's page each slot is a tile, FX 1 to FX 4, and its Type chooses
+the effect. On a mixer's page each slot is a box headed by its number. Drag a
+slot, by its tile or by its box's heading or Type, onto another slot to move
+its effect there, with all its settings and its Bypass. The two slots swap
+places, so an effect dropped on a slot that has one trades places with it. Mod
+Matrix routes to the moved effect go with it. While the music plays, the
+effects fade out, change places and fade back in, without a click. `Ctrl+Z`
+undoes the move. An empty slot does not drag.
 
 ## Bitcrush
 

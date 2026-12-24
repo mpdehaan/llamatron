@@ -178,6 +178,579 @@
   height: 100%;
 }
 
+.details:has(> .whole-page) {
+  container: tiled-page / inline-size;
+}
+
+/* The lines of a page with a line above its tabs, as tall as the glass, scrolling as a whole where that is too short for
+   the tiles at their least height and a few lines of settings; its edges in the glass's own margins, so that it cuts no
+   outline. */
+.whole-page {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--chevron-margin));
+}
+
+.page-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--chevron-margin);
+}
+
+.whole-page > .scroll-mark {
+  margin: var(--track-start) var(--gap) 0 calc(-1 * var(--scroll-block-width) - var(--gap));
+}
+
+/* The line above a page's tabs: a box for each of its fields, then the page's buttons at its right end, the first box
+   giving up the room that it does not use to the others; on as many lines as they need where the glass is narrow. */
+.above-tabs {
+  --box-paddings: 2ch;
+  --label-value-gap: 1ch;
+  --marks-width: 2ch;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--box-gap-down) / 2) var(--glass-cell);
+  margin-bottom: calc(var(--box-gap-down) / 1.5);
+}
+
+.above-tabs > .column:first-child {
+  flex: 0 1 auto;
+}
+
+@container tiled-page (width < 75em) {
+  .above-tabs,
+  .above-tabs .button-bar {
+    flex-wrap: wrap;
+  }
+}
+
+.above-tabs > .page-buttons {
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+
+/* A page's tabs as tiles: a grid of five columns, each row as tall as the next, lower where the glass is short, its
+   tiles parted by one line; each tile its head over its pictures, the tab chosen dark. */
+.part-tiles {
+  --curve-ink: var(--glass-ink);
+  --curve-dim: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --curve-light: color-mix(in srgb, var(--glass-ink) 17%, transparent);
+  --tile-ground: var(--box-fill);
+  display: grid;
+  flex: 0 1 auto;
+  min-height: calc(var(--tile-rows) * var(--tile-least-height) + var(--heavy-line));
+  grid-auto-rows: minmax(var(--tile-least-height), var(--tile-height));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: var(--box-outline);
+  border-left: var(--box-outline);
+}
+
+.part-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: var(--box-outline);
+  border-bottom: var(--box-outline);
+  background: var(--box-fill);
+}
+
+.tile-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  height: var(--tile-head);
+  padding: 0 var(--tile-padding);
+  background: var(--heading-tint);
+  white-space: pre;
+}
+
+.tile-title,
+.tile-label {
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
+}
+
+.tile-title {
+  overflow: hidden;
+  letter-spacing: 0.07em;
+  text-overflow: ellipsis;
+}
+
+.tile-detail {
+  overflow: hidden;
+  font-family: var(--font-numbers);
+  font-size: var(--box-heading-size);
+  font-weight: var(--number-weight);
+  text-overflow: ellipsis;
+}
+
+.tile-title.short {
+  display: none;
+}
+
+/* Tiles too narrow for both show only their titles, the shorter ones, with less room around and between the letters. */
+@container tiled-page (width < 50em) {
+  .tile-detail,
+  .tile-title:not(.short) {
+    display: none;
+  }
+
+  .tile-head {
+    padding: 0 calc(var(--tile-padding) / 2);
+  }
+
+  .tile-title.short {
+    display: block;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
+  /* The settings and the remarks take the room of the page's graphic. */
+  .page-artwork {
+    display: none;
+  }
+}
+
+/* In large type on a small glass the page scrolls as a whole, the settings all shown. */
+@container tiled-page (width < 32em) {
+  .part-tiles {
+    flex: none;
+    grid-auto-rows: calc(1.5 * var(--tile-least-height));
+  }
+
+  .tile-label {
+    font-size: 14px;
+  }
+
+  .under-tiles {
+    flex: none;
+  }
+}
+
+/* The cells of the tabs that share a tile, side by side, a light line between them. */
+.tile-cells {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--cells-across), minmax(0, 1fr));
+  min-height: 0;
+}
+
+.tile-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.tile-label {
+  flex: none;
+  overflow: hidden;
+  padding: calc(var(--tile-padding) / 3) min(var(--tile-padding), 10%) 0;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.tile-cell:hover:not(.chosen) {
+  background: var(--lit-fill);
+}
+
+.tile-cell.chosen {
+  --curve-ink: var(--pale-ink);
+  --curve-dim: color-mix(in srgb, var(--pale-ink) 55%, transparent);
+  --curve-light: color-mix(in srgb, var(--pale-ink) 20%, transparent);
+  --tile-ground: var(--glass-ink);
+  background: var(--glass-ink);
+  color: var(--pale-ink);
+}
+
+.tile-cell.cursor {
+  color: var(--amber-light);
+}
+
+/* A part that nothing uses is pale. */
+.tile-cell.unused {
+  --curve-ink: var(--curve-dim);
+}
+
+.tile-pictures {
+  display: flex;
+  flex: 1;
+  gap: calc(2 * var(--tile-padding));
+  min-height: 0;
+  padding: calc(var(--tile-padding) * 0.7) min(var(--tile-padding), 10%);
+  overflow: clip;
+  container-type: inline-size;
+}
+
+/* A tile too narrow for two pictures shows the part's first. */
+@container (width < 380px) {
+  .tile-pictures > .curve-picture:not(:first-child) {
+    display: none;
+  }
+}
+
+/* A picture of a part: the lines of its marks and the line for nothing under its curves, its own curve heavier than what
+   it is compared with, every line as thick in any room. */
+.curve-picture {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: visible;
+}
+
+.curve-picture :where(path) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.curve-marks {
+  stroke: var(--curve-light);
+  stroke-width: var(--hairline);
+}
+
+.curve-base {
+  stroke: var(--curve-dim);
+  stroke-width: var(--hairline);
+}
+
+.curve-room {
+  fill: var(--curve-light);
+}
+
+.curve {
+  stroke: var(--curve-dim);
+  stroke-linejoin: round;
+  stroke-width: var(--curve-compared);
+}
+
+.curve.own {
+  stroke: var(--curve-ink);
+  stroke-width: var(--curve-own);
+}
+
+.curve.ends {
+  stroke-linecap: round;
+  stroke-width: calc(4 * var(--curve-own));
+}
+
+.curve.past {
+  stroke: var(--curve-light);
+}
+
+/* The robot that a part stands for, a thin line, and the blocks made from the part's settings. */
+.part-figure {
+  --artwork-ink: color-mix(in srgb, var(--curve-ink) 82%, var(--tile-ground));
+  --artwork-shade: color-mix(in srgb, var(--curve-ink) 45%, var(--tile-ground));
+  --artwork-faint: color-mix(in srgb, var(--curve-ink) 18%, var(--tile-ground));
+  --glass-backlight: var(--tile-ground);
+  display: grid;
+  flex: 1;
+  grid-template-columns: 5fr 4fr;
+  min-width: 0;
+  min-height: 0;
+}
+
+.part-figure > svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.figure-blocks {
+  box-sizing: border-box;
+  border-left: var(--hairline) solid var(--curve-dim);
+  shape-rendering: crispedges;
+}
+
+.figure-blocks .light {
+  fill: var(--artwork-faint);
+}
+
+.figure-blocks .middle {
+  fill: var(--artwork-shade);
+}
+
+.figure-blocks .dark {
+  fill: var(--artwork-ink);
+}
+
+/* The routes of the Mod Matrix: the names at both sides as wide as their longest, the bands in the room between. */
+.route-flows {
+  display: flex;
+  flex: 1;
+  gap: calc(var(--tile-padding) * 0.6);
+  min-width: 0;
+  min-height: 0;
+}
+
+.route-flows > svg {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.flow-names {
+  display: grid;
+  flex: none;
+  grid-template-rows: 100%;
+  font-family: var(--font-numbers);
+  font-size: var(--box-heading-size);
+  font-weight: var(--number-weight);
+  line-height: round(1em, 1px);
+  white-space: pre;
+}
+
+.flow-names > span {
+  position: relative;
+  top: calc(var(--middle) * 100%);
+  grid-area: 1 / 1;
+  align-self: start;
+  translate: 0 -50%;
+}
+
+.flow-names.before {
+  text-align: right;
+}
+
+.flow-band {
+  fill: var(--curve-dim);
+}
+
+.flow-band.minus {
+  fill: none;
+  stroke: var(--curve-dim);
+  stroke-dasharray: 4 3;
+  stroke-width: var(--curve-compared);
+  vector-effect: non-scaling-stroke;
+}
+
+.flow-ends {
+  fill: none;
+  stroke: var(--curve-ink);
+  stroke-width: calc(2 * var(--curve-own));
+  vector-effect: non-scaling-stroke;
+}
+
+/* An instrument's output: its bars, the marks of the frequencies under them, and the line between the speakers. */
+.output-picture {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.output-bars {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.output-bars > path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.output-bars > .output-levels {
+  fill: var(--curve-dim);
+}
+
+.output-peaks {
+  stroke: var(--curve-ink);
+  stroke-width: var(--curve-own);
+}
+
+.output-outline {
+  stroke: var(--curve-dim);
+  stroke-linejoin: round;
+  stroke-width: var(--curve-compared);
+}
+
+.output-pan {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1ch;
+  height: var(--glass-line);
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+}
+
+.pan-line {
+  position: relative;
+  flex: 1;
+  height: var(--hairline);
+  background: var(--curve-dim);
+}
+
+.pan-line::after {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--pan-place) * 100%);
+  width: 1ch;
+  height: 1ch;
+  background: var(--curve-ink);
+  content: '';
+  translate: -50% -50%;
+}
+
+/* Under the tiles, the chosen part's settings, scrolling where they are longer than the room, and beside them its
+   pictures large, clear of the page's graphic, where the room is wide enough for one, or for both. */
+.under-tiles {
+  --setting-line: var(--tiled-setting-line);
+  display: flex;
+  flex: 1 0 calc(4 * var(--setting-line));
+  gap: calc(3 * var(--glass-cell));
+  min-height: 0;
+  margin-bottom: var(--gap);
+}
+
+.under-tiles > .tab-frame {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.under-tiles > .tab-frame > .tab-box {
+  margin-top: calc(var(--box-gap-down) / 1.5);
+  padding-bottom: calc(var(--gap) / 2);
+}
+
+/* A box leaves room only for the marks that its fields show. */
+.under-tiles .field .marks {
+  width: auto;
+}
+
+.under-tiles .field .marks:empty {
+  display: none;
+}
+
+/* Where the glass is too narrow for a long box's columns side by side, they are one under another, and the scroll mark
+   is at the edge of the glass. */
+@container tiled-page (width < 50em) {
+  .under-tiles > .tab-frame {
+    flex: 1;
+  }
+
+  .under-tiles .column-box {
+    flex-direction: column;
+  }
+
+  .under-tiles .column-box > .column {
+    min-width: 100%;
+  }
+
+  .under-tiles .column-box > .column + .column {
+    --box-outlines: 0px;
+    padding-top: 0;
+    border-left: none;
+  }
+
+  .under-tiles .column-box > .column > .field {
+    max-width: calc(
+      (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--label-value-gap) + var(--box-paddings)
+    );
+  }
+
+  /* A tile too narrow for words shows the routes' bands and the output's bars alone. */
+  .part-tiles :is(.flow-names, .output-picture > .picture-marks) {
+    display: none;
+  }
+}
+
+.large-pictures {
+  --curve-ink: var(--glass-ink);
+  --curve-dim: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --curve-light: color-mix(in srgb, var(--glass-ink) 17%, transparent);
+  --curve-own: 2.6px;
+  --curve-compared: 1.8px;
+  display: flex;
+  flex: 1;
+  gap: calc(3 * var(--glass-cell));
+  min-width: 0;
+  margin-top: calc(var(--box-gap-down) / 2);
+  container-type: inline-size;
+}
+
+/* The room of the page's graphic beside the pictures, which the settings take where they are wider than the rest. */
+.under-tiles::after {
+  flex: 0 999 calc(var(--page-artwork-width) + var(--box-gap-down));
+  min-width: 0;
+  margin-left: calc(-3 * var(--glass-cell));
+  content: '';
+}
+
+.large-picture {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@container (width < 330px) {
+  .large-picture {
+    display: none;
+  }
+}
+
+/* Where the settings are one box under another there is no room beside them, and no graphic. */
+@container tiled-page (width < 50em) {
+  .large-pictures,
+  .under-tiles::after {
+    display: none;
+  }
+}
+
+@container (width < 690px) {
+  .large-picture:not(:first-child) {
+    display: none;
+  }
+}
+
+.picture-name {
+  flex: none;
+  font-family: var(--font-labels);
+  font-size: var(--box-heading-size);
+  font-weight: var(--heading-weight);
+  word-spacing: var(--label-word-spacing);
+  line-height: var(--glass-line);
+}
+
+.large-picture > .curve-picture {
+  min-height: 0;
+}
+
+.picture-marks {
+  position: relative;
+  flex: none;
+  height: var(--glass-line);
+  font-family: var(--font-numbers);
+  font-size: var(--box-heading-size);
+  font-weight: var(--number-weight);
+}
+
+.picture-marks > span {
+  position: absolute;
+  left: clamp(3ch, calc(var(--mark-place) * 100%), calc(100% - 3ch));
+  translate: -50% 0;
+  white-space: pre;
+}
+
 /* The tab box is as tall as what its tab shows where the glass has the room, so that nothing under it covers a row;
    else as tall as the room, scrolling up and down inside the glass (answer 1126). */
 .tab-frame {
@@ -208,6 +781,12 @@
   white-space: pre-wrap;
 }
 
+@container tiled-page (width < 50em) {
+  .page-remarks {
+    max-width: none;
+  }
+}
+
 .row-remarks {
   display: grid;
 }
@@ -219,6 +798,12 @@
 
 .row-remarks > .shown {
   visibility: visible;
+}
+
+/* A table wider than the glass scrolls across too, the mark for it under the table. */
+.tab-frame:has(> .across-mark) {
+  display: grid;
+  grid-template: 'box down' minmax(0, 1fr) 'across .' auto / minmax(0, 1fr) auto;
 }
 
 /* Beside a scroll mark, the box ends where the mark starts. */
@@ -752,6 +1337,18 @@
   --box-outlines: 0px;
   margin-top: 0;
   padding-top: calc(var(--blank-lines) * var(--setting-line));
+}
+
+/* Boxes one under another, each as wide as the widest. */
+.column-stack {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--box-gap-down) / 1.5);
+}
+
+.column-stack .column {
+  flex: 1 0 auto;
 }
 
 .column-box > .column + .column {
@@ -1854,6 +2451,7 @@
    from dashed and dim, unfilled but for the glass, so that it still covers what scrolls under it; the box it would be
    dropped on outlined heavy in the ink; a move's heavy bar along the edge of the scene's row or the track's column it
    would land by, across the grid, over the headers, taking no pointer. */
+.tile-cell.drag-from,
 .table-row.drag-from,
 .sidebar-list .table-row.drag-from,
 .box .field.drag-from,
@@ -1887,6 +2485,7 @@
   color: inherit;
 }
 
+.tile-cell.drag-onto,
 .table-row.drag-onto,
 .field.drag-onto,
 .box.drag-onto,
@@ -1899,9 +2498,10 @@
   outline-offset: min(0px, calc(var(--arrange-margin) - var(--landing-line)));
 }
 
-/* A table's row and a page's box can be as wide as the box that scrolls them, which cuts off what is outside it: their
-   outline is drawn inside them, as the dashed one of the row or box it came from is. A field's is around it, clear of
-   its label. */
+/* A tile, a table's row and a page's box can be as wide as the box that scrolls them, which cuts off what is outside
+   it: their outline is drawn inside them, as the dashed one of the tile, row or box it came from is. A field's is around
+   it, clear of its label. */
+.tile-cell.drag-onto,
 .table-row.drag-onto,
 .box.drag-onto {
   outline-offset: calc(-1 * var(--landing-line));
@@ -2101,6 +2701,10 @@
 
 .artwork-drawing .shade.stroked {
   stroke: var(--artwork-shade);
+}
+
+.artwork-drawing .faint.stroked {
+  stroke: var(--artwork-faint);
 }
 
 .artwork-drawing .back.filled {

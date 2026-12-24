@@ -9,7 +9,7 @@ as the original's starved output stage does. No setting turns it off. Each
 instrument's Growl sounds slightly different, and each play draws its parts
 afresh.
 
-![The Growl filter on the Filter tab](../../screenshots/filter_growl.png)
+![The Growl filter on the Filter tile](../../screenshots/filter_growl.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -18,7 +18,7 @@ afresh.
 | Uneven | How far the filter's two halves differ. At 0% they match and the sound is symmetric. Higher values add even harmonics and move the peak. The default is 50%. |
 
 Growl's Resonance and Drive are 50% by default. Both can be changed on the
-Filter tab. The other filters have Resonance at 25% and Drive at 0% by default.
+Filter tile. The other filters have Resonance at 25% and Drive at 0% by default.
 
 Full Resonance rings hard and dies away within about a second, even at the
 lowest cutoffs.

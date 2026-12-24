@@ -42,8 +42,8 @@ pub const MOST_AMOUNT: i64 = 100;
 /// How many routes the Mod Matrix offers.
 pub const MATRIX_SLOTS: i64 = 6;
 
-/// How the Mod Matrix is drawn: as its table of routes.
-pub const PICTURE_PLAN: PicturePlan = PicturePlan::Values(text::MSG_MATRIX_AS_VALUES);
+/// How the Mod Matrix is drawn: as what flows from each route's Source to what the route moves.
+pub const PICTURE_PLAN: PicturePlan = PicturePlan::Flows;
 
 /// What the route reads: none, an envelope, a modulator, the oscillators, the note, or a MIDI CC.
 pub static SOURCE: Setting<RouteSourceKind> =

@@ -41,8 +41,9 @@ use crate::description::details::{
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{
     GAUGE_CELLS, GAUGE_SEGMENTS, LEAST_BOX_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, PAIR_SECOND_CELLS,
-    TOGGLE_CELLS, VALUE_GAP_CELLS,
+    PICKER_MARK_CELLS, TOGGLE_CELLS, VALUE_GAP_CELLS,
 };
+use crate::looks::part_tiles::stacked_boxes;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
@@ -79,7 +80,7 @@ pub struct UiSourcedPage {
 
 /// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, its tab box
 /// as tall as the longest of the tabs with the same buttons under them, so that those buttons are in one place from
-/// tab to tab; None for a page of no tabs.
+/// tab to tab, but on a page of tiles, whose buttons are above them; None for a page of no tabs.
 pub fn describe_sourced_page(
     page: &UiSourcedPage,
     name: Option<TabName>,
@@ -87,9 +88,12 @@ pub fn describe_sourced_page(
 ) -> Option<UiDetailsDescription> {
     let chosen = page.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0);
     let shown = page.tabs.get(chosen)?;
-    let mut with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
-    let longest = with_its_buttons.clone().map(|tab| tab_lines(tab, document)).max();
+    let has_buttons_under = shown.above_tabs.is_empty();
+    let with_its_buttons = page.tabs.iter().filter(|tab| tab.buttons == shown.buttons);
+    let mut measured = with_its_buttons.filter(|_| has_buttons_under);
+    let longest = measured.clone().map(|tab| tab_lines(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
+    let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
     let tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
     let mut groups = groups_above_columns(shown, document, &mut numbers);
     let mut columns = page.column_groups(shown, document, &mut numbers);
@@ -99,10 +103,11 @@ pub fn describe_sourced_page(
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
     let cursor = tabs.labels.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut described = UiDetailsDescription {
+        above_tabs,
         tabs,
         tab_box: UiTabBoxMeasure {
             rows: longest.unwrap_or(0),
-            has_remarks: with_its_buttons.any(PageTab::has_remarks),
+            has_remarks: shown.has_remarks() || measured.any(PageTab::has_remarks),
         },
         groups,
         cursor,
@@ -116,6 +121,17 @@ pub fn describe_sourced_page(
         place_list(&mut described.groups, first_of_columns, list_of(list, first));
     }
     Some(described)
+}
+
+/// The fields above a page's tabs, each in a box of its own.
+fn boxes_above_tabs(
+    tab: &PageTab,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiColumnDescription> {
+    let fields = row_fields(&tab.above_tabs, document, numbers);
+    let boxed = |field| tiled_column_of(None, vec![field], UiColumnFrame::Boxed);
+    fields.into_iter().map(boxed).collect()
 }
 
 /// A tab's list put first in the first group of its columns, at a place among the page's groups, or in a group of its
@@ -162,6 +178,12 @@ fn groups_above_columns(
     header.into_iter().chain(top).collect()
 }
 
+/// A group of a tab's columns: under a page's tiles, their boxes also one under another where that takes less room.
+fn group_of(tab: &PageTab, columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
+    let placed = if tab.tile.is_some() { stacked_boxes(columns) } else { columns };
+    UiColumnGroupDescription::new(placed)
+}
+
 impl UiSourcedPage {
     /// The groups of columns of one of its tabs while the item chosen there shows, its places numbered on: the names of
     /// its items, the item's columns and its own, then each row of its blocks, a column that shows nothing left out, and
@@ -179,7 +201,7 @@ impl UiSourcedPage {
             let described = |column: UiPlacedColumn| column.described(document, numbers);
             let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
             if !columns.is_empty() {
-                groups.push(UiColumnGroupDescription::new(columns));
+                groups.push(group_of(tab, columns));
             }
         }
         match (names, groups.first_mut()) {
@@ -192,8 +214,7 @@ impl UiSourcedPage {
 }
 
 /// The column of a tab's items by their names, under its heading, each with what the list shows beside it, the one shown
-/// marked, and the row that adds one last where a person adds to the list; a name that an operation renames is typed in
-/// its field.
+/// marked, and the row that adds one last where a person adds to the list.
 fn items_column(
     items: &TabItems,
     shown: Option<&TabItem>,
@@ -204,17 +225,13 @@ fn items_column(
     let mut field = |item: &TabItem| {
         let is_shown = shown.is_some_and(|shown| shown.id == item.id);
         let mark = if is_shown { PICKED_MARK.trim_end() } else { "" };
-        let control = match (&item.detail, &item.target) {
-            (Some(ItemDetail { number, range, .. }), _) => {
+        let control = match &item.detail {
+            Some(ItemDetail { number, range, .. }) => {
                 gauge_at(Growth::Even, *number, *range, detail_cells.unwrap_or(0))
             }
-            (None, Some(_)) => UiFieldControl::Typed,
-            (None, None) => UiFieldControl::Fixed,
+            None => UiFieldControl::Fixed,
         };
-        let subject = UiFieldSubject {
-            target: item.target.clone(),
-            ..UiFieldSubject::of(FieldId::Item(item.id.clone()))
-        };
+        let subject = UiFieldSubject::of(FieldId::Item(item.id.clone()));
         UiFieldDescription::edited(numbers.target(), item.name.clone(), control, subject)
             .with_value(beside_name(item.detail.as_ref(), detail_cells, mark))
     };
@@ -430,10 +447,11 @@ fn tab_labels(
     let label = |(place, tab): (usize, &PageTab)| UiTabLabel {
         target: numbers.target(),
         icon: tab.name.icon(),
-        title: tab.name.label(),
+        title: tab.shown_title(),
         is_chosen: place == chosen,
         is_group_start: place == 0 || tab.is_group_start,
         is_on: tab.is_on,
+        tile: tab.tile.clone(),
         name: Some(tab.name),
     };
     page.tabs.iter().enumerate().map(label).collect()
@@ -579,7 +597,7 @@ fn switches_of(
         let name = choice.value.choice_text().unwrap_or_default();
         let control = UiFieldControl::Toggle { is_on: held.contains(&name) };
         let id = FieldId::Switch { rows: rows.address(), setting, name };
-        let subject = UiFieldSubject { rows: Some(rows.clone()), ..UiFieldSubject::of(id) };
+        let subject = UiFieldSubject { id, rows: Some(rows.clone()) };
         UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, subject)
     };
     match unset_text_alone(row) {
@@ -722,10 +740,39 @@ fn column_measure(fields: &[UiFieldDescription], frame: UiColumnFrame) -> UiColu
     };
     let least = match frame {
         UiColumnFrame::Unboxed => LEAST_BOX_CELLS.saturating_sub(label_cells),
-        UiColumnFrame::Boxed | UiColumnFrame::Joined | UiColumnFrame::Items => 0,
+        UiColumnFrame::Boxed
+        | UiColumnFrame::Joined
+        | UiColumnFrame::Stacked
+        | UiColumnFrame::Items => 0,
     };
     let value_cells = fields.iter().map(widest).max().unwrap_or(0) + MARKS_CELLS;
     UiColumnMeasure { label_cells, value_cells: value_cells.max(least), pair }
+}
+
+/// The cells the marks a field shows after its value take, with the gap before them: those of a value from above or of a
+/// lock, with a picker's; a picker's alone; or none.
+fn marks_cells(field: &UiFieldDescription) -> u32 {
+    if field.source_text.is_some() || field.is_locked {
+        return MARKS_CELLS;
+    }
+    match field.control {
+        UiFieldControl::Choice { .. } => PICKER_MARK_CELLS,
+        _ => 0,
+    }
+}
+
+/// A column on a page of tiles, whose boxes leave room only for the marks that their fields show.
+pub(super) fn tiled_column_of(
+    heading: Option<&str>,
+    fields: Vec<UiFieldDescription>,
+    frame: UiColumnFrame,
+) -> UiColumnDescription {
+    let mut column = column_of(heading, fields, frame);
+    if column.measure.pair.is_none() {
+        let shown = column.fields.iter().map(|field| widest_value(field) + marks_cells(field));
+        column.measure.value_cells = shown.max().unwrap_or(0);
+    }
+    column
 }
 
 /// A column of fields under its heading, in a frame, measured by its longest label and the widest value any of

@@ -576,7 +576,8 @@ impl UiPush {
     }
 }
 
-/// A number given a value of its own, then Bksp leaves it out where its row takes Bksp.
+/// A number given a value of its own, then Bksp leaves it out where its row takes Bksp, or, where it is one of a list of
+/// numbers whose others are set, such as a drum's knob, puts back the one it starts at.
 fn clear(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     let change = walk.begin("a digit typed, then Bksp".to_string());
     walk.put_cursor(&field.name);
@@ -585,8 +586,12 @@ fn clear(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     if held.as_ref().is_some_and(|held| held.can_clear) {
         walk.put_cursor(&field.name);
         walk.press(Key::Backspace);
-        let own = walk.row(field).map(|row| row.own);
-        if own != Some(PlainValue::Nothing) {
+        let is_left_out = |row: &ResolvedRow| {
+            row.own == PlainValue::Nothing || row.default.as_ref() == Some(&row.own)
+        };
+        let row = walk.row(field);
+        if !row.as_ref().is_some_and(is_left_out) {
+            let own = row.map(|row| row.own);
             walk.problem(&format!("{}: Bksp leaves {own:?}", field.at()));
         }
     }

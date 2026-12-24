@@ -55,7 +55,6 @@ fn song(chart: &Chart, rows_of: PartRows<'_>) -> TabItem {
         id: TabItemId { tab: FORM_TAB, key: SongPartWord::CHOICES.to_string() },
         name: labels::MSG_WIZARD_SONG_NODE.to_string(),
         detail: None,
-        target: None,
         columns: vec![PageColumn::new(heading, rows)],
     }
 }
@@ -90,13 +89,7 @@ fn section(chart: &Chart, place: usize, rows_of: PartRows<'_>) -> TabItem {
     let switches = (0..=chart.band.len()).flat_map(switch).flat_map(|column| column.rows);
     let heading = labels::MSG_WIZARD_PLAYERS_HEADING.to_string();
     columns.push(PageColumn::new(heading, switches.collect()));
-    TabItem {
-        id: section_item(place),
-        detail: Some(detail_of(section)),
-        name,
-        target: None,
-        columns,
-    }
+    TabItem { id: section_item(place), detail: Some(detail_of(section)), name, columns }
 }
 
 /// A section's Energy and its bars, as the list shows them beside its name, the bars ending under their heading's last

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The fields above a settings page's labeled columns (a scene's and a track's Name, an instrument's Engine, a Timing's
-//! Restart): their values start where the first column's values start, a page's name is in one box with the rows under
+//! The fields above a settings page's labeled columns (a scene's and a track's Name, a Timing's Restart): their values start where the first column's values start, a page's name is in one box with the rows under
 //! it, and the arrows go through them to the columns.
 
 use llamatron_model::objects::generators::constants::generators;
@@ -15,10 +14,9 @@ use llamatron_strings::labels::{
     MSG_DESCRIPTION_LABEL, MSG_ENABLED_LABEL, MSG_GENRE_LABEL, MSG_NAME_LABEL, MSG_RESTART_LABEL,
     MSG_SONG_TAB, MSG_SUBGENRE_LABEL, MSG_TEMPO_LABEL,
 };
-use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 
 use crate::description::details::{UiColumnGroupDescription, UiColumnMeasure};
-use crate::testing::constants::{ENGINE_FIELD, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{
     added_generator_name, click_tab, open_page, window_with_every_generator,
 };
@@ -157,13 +155,4 @@ fn a_generators_name_is_in_one_box_with_the_rows_over_its_columns_whatever_its_k
         assert!(reader.click(MSG_NAME_LABEL, UiClickCount::Single));
         assert_arrow_goes_through(&mut reader, Key::Down, &under);
     }
-}
-
-/// On an instrument's Settings tab, Engine's value starts where the engine's column's values start.
-#[test]
-fn an_instruments_engine_starts_its_value_where_the_first_columns_values_start() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
-    assert_value_starts_with_first_columns(&reader, ENGINE_FIELD);
 }

@@ -35,13 +35,12 @@ use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_playback::realtime::held_keys::{HeldKeys, KeysInstrument, SoundingKey};
+use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_playback::realtime::test_clock::TestClock;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::{
-    MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESETS_TAB,
-    MSG_PREVIEW_WORDS,
+    MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PREVIEW_WORDS,
 };
 
 use super::arpeggio_editor_tests::on_arpeggio_field;
@@ -627,13 +626,11 @@ const OTHER_WORDS: &str = "one two";
 /// The pieces of Words the keys held say on the instrument the page shown plays them on, a line or a word each.
 fn words_said(window: &UiWindow) -> Vec<String> {
     let setlist = window.session.document.setlist();
-    let Some(KeysInstrument { listened: ListenInstrument::Held(key), preset }) =
-        window.session.keys_instrument()
-    else {
+    let Some(ListenInstrument::Held(key)) = window.session.keys_instrument() else {
         return Vec::new();
     };
     let mut tried = setlist.instrument(&key).expect("the track's instrument").clone();
-    tried.prepare_to_try(preset);
+    tried.prepare_to_try();
     let lines = setlist.words_lines(&tried);
     let pieces = Sound::of(&tried).speech_cue().pieces(&lines);
     let said = window.session.playback.held_keys().said_lines();
@@ -684,21 +681,14 @@ fn each_key_on_a_speech_instrument_says_its_preview_words_from_the_beginning() {
     assert_eq!(said_by_keys(&mut reader, &[C, G]), [beginning, beginning]);
 }
 
-/// A key on a Speech instrument without words of its own says those every one is tried with, on its page and on the
-/// Presets tab alike, and nothing of them is written into the set.
+/// A key on a Speech instrument without words of its own says those every one is tried with, and nothing of them is
+/// written into the set.
 #[test]
 fn a_key_on_a_speech_instrument_without_words_says_the_words_it_is_tried_with() {
     let mut reader = on_speech();
     let before = set(reader.window());
     assert_eq!(said_by_keys(&mut reader, &[C, G]), [MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS]);
     assert_eq!(set(reader.window()), before, "nothing is written");
-    let mut on_presets = UiDescriptionReader::new();
-    assert!(on_presets.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert!(on_presets.click(MSG_PRESETS_TAB, UiClickCount::Single));
-    choose_speech(&mut on_presets);
-    let before = set(on_presets.window());
-    assert_eq!(said_by_keys(&mut on_presets, &[E]), [MSG_PREVIEW_WORDS]);
-    assert_eq!(set(on_presets.window()), before, "nothing is written");
 }
 
 /// With Note trigger on, each key says the next word at its own pitch, through every line and then from the first word

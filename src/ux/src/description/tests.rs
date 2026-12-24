@@ -13,16 +13,19 @@ use llamatron_drawing::drawn::{
     CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun,
     ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
 };
+use llamatron_drawing::part_drawing::{FigureShade, OutputPicture, PartDrawing, PartFigure};
 use llamatron_drawing::part_picture::{
-    PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureMark,
+    PartCurve, PartCurveRole, PartCurveShape, PartPicture, PartPictureMark, PART_PICTURE_SIDE,
 };
 use llamatron_drawing::pattern_grid::PatternGridWidths;
+use llamatron_drawing::route_flows::{FlowEnd, RouteFlow, RouteFlows};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::artwork::{Artwork, PageArtwork};
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page::{Caption, PageGroup};
+use llamatron_model::pages::page_tab::{TabTile, TilePlace};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::KeyRegion;
@@ -56,7 +59,9 @@ use crate::description::subwindow::{
 };
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiScroll, UiWindowDescription};
-use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState, UiSceneTime};
+use crate::lights::{
+    UiLightId, UiLightReading, UiLightReport, UiLightState, UiOutputReading, UiSceneTime,
+};
 use crate::looks::measures::{
     BOX_PADDINGS_CELLS, COLUMN_GAP_CELLS, GAUGE_CELLS, GAUGE_SEGMENTS, HEADER_GAP_CELLS,
     HEADER_INDENT_CELLS, LABEL_GAP_CELLS, MARKS_CELLS, PAIR_MARK_CELLS, TOGGLE_CELLS,
@@ -79,7 +84,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 117] = [
+const DECLARATIONS: [fn(&Config) -> String; 127] = [
     UiWindowDescription::decl,
     UiScroll::decl,
     UiDragDescription::decl,
@@ -109,6 +114,13 @@ const DECLARATIONS: [fn(&Config) -> String; 117] = [
     ClipPicture::decl,
     PictureBox::decl,
     ClipPictureKind::decl,
+    PartDrawing::decl,
+    PartFigure::decl,
+    FigureShade::decl,
+    RouteFlows::decl,
+    FlowEnd::decl,
+    RouteFlow::decl,
+    OutputPicture::decl,
     PartPicture::decl,
     PartPictureMark::decl,
     PartCurve::decl,
@@ -144,6 +156,8 @@ const DECLARATIONS: [fn(&Config) -> String; 117] = [
     PageGroup::decl,
     UiTabRow::decl,
     UiTabLabel::decl,
+    TabTile::decl,
+    TilePlace::decl,
     UiTabBoxMeasure::decl,
     UiColumnGroupDescription::decl,
     UiGroupStyle::decl,
@@ -178,6 +192,7 @@ const DECLARATIONS: [fn(&Config) -> String; 117] = [
     UiLightReport::decl,
     UiLightReading::decl,
     UiSceneTime::decl,
+    UiOutputReading::decl,
     UiTargetId::decl,
     UiUserInput::decl,
     UiKeyStroke::decl,
@@ -302,6 +317,7 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--gauge-segments", GAUGE_SEGMENTS.to_string()),
         ("--dots-across", DOTS_ACROSS.to_string()),
         ("--dots-down", DOTS_DOWN.to_string()),
+        ("--part-picture-side", PART_PICTURE_SIDE.to_string()),
         ("--picture-across", PICTURE_ACROSS.to_string()),
         ("--picture-down", PICTURE_DOWN.to_string()),
         ("--step-cells", PatternGridWidths::with_label(ANY_LABEL).step_width().to_string()),

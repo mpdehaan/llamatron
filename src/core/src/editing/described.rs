@@ -177,6 +177,8 @@ pub struct ObjectSetting<O, C = ()> {
     /// Whether Bksp puts the setting back to what it plays when left out; false for a row whose every value is a choice
     /// of its own, such as an instrument's Engine.
     pub(crate) can_clear: bool,
+    /// Whether `[` and `]` pressed one after another on the row are one undo step, as for an instrument's Preset.
+    pub(crate) joins_steps: bool,
     /// Where the value comes from when the object leaves the setting out, the nearest place above first, the first that
     /// gives a value giving it; empty where it then plays its default.
     pub(crate) inherited: Vec<InheritedValue<O, C>>,
@@ -236,6 +238,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             text_limit_by: None,
             unavailable: None,
             can_clear: true,
+            joins_steps: false,
             inherited: Vec::new(),
             number: None,
             default_by: None,
@@ -447,6 +450,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { can_clear: false, ..self }
     }
 
+    /// The entry, the steps a person takes through its values one after another being one undo step.
+    pub fn joining_steps(self) -> ObjectSetting<O, C> {
+        ObjectSetting { joins_steps: true, ..self }
+    }
+
     /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song;
     /// asked again, from the next place above where every one before gives nothing.
     pub fn inherited_from(
@@ -519,11 +527,6 @@ impl<O, C> ObjectSetting<O, C> {
     /// Whether the setting's row shows for the object as it is, where it stands.
     pub fn is_visible(&self, object: &O, context: &C) -> bool {
         self.visibility.is_visible(object, context)
-    }
-
-    /// Whether the setting's row can show for the object as it is, wherever it stands.
-    pub fn can_show(&self, object: &O) -> bool {
-        self.visibility.can_show(object)
     }
 
     /// What a text typed into the row's box may hold: the limit the object gives where it stands, else its control's.

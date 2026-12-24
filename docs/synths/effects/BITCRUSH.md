@@ -2,7 +2,7 @@
 
 Makes a sound lo-fi.
 
-![Bitcrush in FX 1 on the FX tab](../../screenshots/effect_bitcrush.png)
+![Bitcrush in FX 1](../../screenshots/effect_bitcrush.png)
 
 | Setting | What it does |
 | --- | --- |

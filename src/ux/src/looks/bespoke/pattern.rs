@@ -141,8 +141,7 @@ pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<Ui
 pub fn shown_tab(document: &Document, visit: &PageVisit) -> Option<TabName> {
     pattern_name(document, visit)?;
     let object = visit.address.page_object(document.scope())?;
-    let chosen = (&visit.preset_choice(), visit.tab);
-    Page::of(&object).shown_tab(&object, document.scope(), chosen)
+    Page::of(&object).shown_tab(&object, document.scope(), visit.tab)
 }
 
 fn describe(

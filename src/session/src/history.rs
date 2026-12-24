@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Undo and Redo, a step at a time, of what is shown: the steps of filling in an object, such as the song wizard's new
-//! song, where its page or its dialog is shown, or a preset chosen on a tab, while there are any; else the set's
-//! history; the one place that says which. The status says
+//! song, where its page or its dialog is shown; else the set's history; the one place that says which. The status says
 //! what was undone or restored, or that there is nothing to; the cursor goes to the field of the object that changed, or
 //! to the item of its list, its tab shown; and after a change of the set every page follows what it renamed, and a page drawn from the set whose
 //! object the change took away closes, with every page over it but one a person has filled in.
@@ -61,24 +60,19 @@ impl SetSession {
         }
     }
 
-    /// The steps of filling in an object a step back or forward goes through: those of the object shown, where its page
-    /// or its dialog is its own, or while it has one that way, where it stands on a tab of one of the set's pages; none
-    /// where the step is the set's.
-    fn steps_taken(&self, direction: HistoryDirection) -> Option<&History<SharedPending>> {
-        let has_step = |steps: &History<SharedPending>| direction.has_step(steps);
-        self.pending_steps().filter(|steps| steps.current().has_own_page() || has_step(steps))
-    }
-
     /// Whether what is shown takes a step back or forward: an object being filled in where it has one; the set always,
     /// its status saying where there is none.
     pub fn takes_history_step(&self, direction: HistoryDirection) -> bool {
-        self.steps_taken(direction).is_none_or(|steps| direction.has_step(steps))
+        self.pending_steps().is_none_or(|steps| direction.has_step(steps))
     }
 
-    /// Step the history of what is shown back or forward, the status saying what it changed. A number being typed ends.
+    /// Step the history of what is shown back or forward, the status saying what it changed. A number being typed and
+    /// steps through a field's values end.
     pub fn step_history(&mut self, direction: HistoryDirection) {
-        self.navigation.trail_mut().top_mut().typed = None;
-        let stepped = if self.steps_taken(direction).is_some() {
+        let visit = self.navigation.trail_mut().top_mut();
+        visit.typed = None;
+        visit.steps = None;
+        let stepped = if self.pending_steps().is_some() {
             self.step_pending(direction)
         } else {
             self.step_set(direction)

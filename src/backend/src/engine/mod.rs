@@ -14,6 +14,7 @@
 mod events;
 mod fading;
 mod limiter;
+pub mod metering;
 mod mixing;
 pub(crate) mod safety;
 mod schedule;
@@ -29,6 +30,7 @@ use fading::FadeGain;
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::synth::oscillators::speech::dictionary::read_pronouncing_dictionary;
+use metering::OutputTap;
 use safety::OutputGuard;
 use span::{WorkedSpan, SPAN};
 
@@ -94,6 +96,8 @@ pub struct AudioEngine {
     chunk: Chunk,
     /// The span worked out last, which every chunk asked for is written from.
     worked: WorkedSpan,
+    /// The copy made of one output for the meter that shows it, while one does.
+    tap: Option<Box<OutputTap>>,
 }
 
 /// What an engine renders for: a sound card, in time, its instruments shared among the helper threads by how heavy the
@@ -146,6 +150,7 @@ impl AudioEngine {
             play_seed: PlaySeed::default(),
             chunk: Chunk::default(),
             worked: WorkedSpan::new(SPAN),
+            tap: None,
         }
     }
 

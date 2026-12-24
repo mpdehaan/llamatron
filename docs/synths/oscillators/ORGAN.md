@@ -7,7 +7,7 @@ pulls them out and pushes them in while playing.
 Organ's suggested range, the notes it is made for, is C-2 to B7. Notes
 outside it also play.
 
-![Organ on the Oscillators tab, with its nine drawbars and Percussion](../../screenshots/osc_organ.png)
+![Organ on the Oscillators tile, with its nine drawbars and Percussion](../../screenshots/osc_organ.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -25,7 +25,7 @@ By default the 16', 5⅓' and 8' are out and the rest in, with Percussion off,
 its Harmonic on 3rd, and Vibrato off. Every key plays from one bank of 91 wheels, tuned by their
 gears a little off equal temperament, so the same wheel sounds in every key
 that uses it. Each key opens and closes the Amp itself, in place of Env 1, by
-default. To Amp on the Envelopes tab switches Env 1 back on. A new Organ
+default. To Amp, under Env 1, switches Env 1 back on. A new Organ
 starts with no filter. The [Rotary](../effects/ROTARY.md) effect is the
 organ's usual speaker.
 
@@ -35,5 +35,5 @@ every wheel would. The newest key's routes set the bend.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Rotary Organ (Slow),
+[Preset](../../INSTRUMENTS.md#presets) offers Rotary Organ (Slow),
 Rotary Organ (Fast), Organ, Full organ, Percussion organ and Flute organ.

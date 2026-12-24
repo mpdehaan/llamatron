@@ -16,7 +16,7 @@ use llamatron_strings::text::window::ActionTitle;
 
 use super::choose;
 use crate::description::details::UiDetailsDescription;
-use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::pattern_edits_tests::{
@@ -88,30 +88,30 @@ fn on_instrument_field(
     reader
 }
 
-/// Home on a track's Instrument page shows its first tab, Instrument Settings, with the cursor on it.
-fn assert_home_shows_the_first_tab(mut reader: UiDescriptionReader) {
+/// Home on a track's Instrument page puts the cursor on Engine, the page's upper left field, the tile chosen as it was.
+fn assert_home_goes_to_engine(mut reader: UiDescriptionReader) {
+    let chosen = reader.chosen_tab().map(str::to_string);
     reader.press(Key::Home);
-    let first = tabs::INSTRUMENT_SETTINGS.label();
-    assert_eq!(reader.chosen_tab(), Some(first.as_str()));
-    assert_eq!(reader.cursor(), Some(reader.tab_place(&first)));
+    assert_eq!(reader.cursor(), Some(reader.field_place(None, ENGINE_FIELD)));
+    assert_eq!(reader.chosen_tab().map(str::to_string), chosen);
 }
 
-/// On a track's Instrument page, Home from Wave on the Oscillators tab shows its first tab, the cursor on it.
+/// On a track's Instrument page, Home from Wave of the oscillators goes to Engine.
 #[test]
-fn home_from_wave_on_the_instrument_page_puts_the_cursor_on_its_first_tab() {
+fn home_from_wave_on_the_instrument_page_puts_the_cursor_on_engine() {
     let wave = |details: &UiDetailsDescription| {
         details.fields().find(|field| field.label == WAVE).and_then(|field| field.id().cloned())
     };
-    assert_home_shows_the_first_tab(on_instrument_field(MSG_OSCILLATORS_TAB, wave));
+    assert_home_goes_to_engine(on_instrument_field(MSG_OSCILLATORS_TAB, wave));
 }
 
-/// On a track's Instrument page, Home from the lowest field of the Filter tab does the same.
+/// On a track's Instrument page, Home from the filter's lowest field does the same.
 #[test]
-fn home_from_deep_in_another_tab_puts_the_cursor_on_the_first_tab() {
+fn home_from_deep_in_another_tab_puts_the_cursor_on_engine() {
     let lowest = |details: &UiDetailsDescription| {
         details.fields().filter_map(|field| field.id().cloned()).last()
     };
-    assert_home_shows_the_first_tab(on_instrument_field(MSG_FILTER_TAB, lowest));
+    assert_home_goes_to_engine(on_instrument_field(MSG_FILTER_TAB, lowest));
 }
 
 /// On a draw's page, a page of no tabs, Home from a lower field puts the cursor on its upper left field.

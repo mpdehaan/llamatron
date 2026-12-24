@@ -59,7 +59,7 @@ By default Osc 1 is a square and Osc 2 a triangle a fifth and 6 cents above,
 with Voices at 2, Spread at 20 cents, Pull at 35%, Dirt type Hard, Band
 Growl, Freq at 350 Hz, Speed at 4 seconds and Pulses at 4. Tangle, Spacing,
 Evolve, Bite and Talk are at 0 and Accent at None. Each setting can be
-changed on the Oscillators tab. Every one shown as a percentage, plus Detune,
+changed on the Oscillators tile. Every one shown as a percentage, plus Detune,
 Spread and Freq, can be moved by the [Mod Matrix](../MOD_MATRIX.md). It can
 also move the pitch of the whole drone or of Osc 1 or Osc 2 alone. With more
 Voices, 3 and 5 move with Osc 1, 4 and 6 with Osc 2, and the Sub with Osc 1.
@@ -74,10 +74,10 @@ off one another, and every Drone is stereo.
 
 Env 1 still opens the [Amp](../AMP.md). Turn off To Amp, under Env 1, for a
 plain gate that turns the drone on with the note and off at its end. A new Drone starts
-with no filter on the Filter tab, since it has filters of its own.
+with no filter on the Filter tile, since it has filters of its own.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Drone, Clean drone,
+[Preset](../../INSTRUMENTS.md#presets) offers Drone, Clean drone,
 Rough drone, Low drone, Pulsing drone, Talking drone, Slow drone and Chord
 drone.

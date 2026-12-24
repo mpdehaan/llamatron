@@ -65,6 +65,17 @@ impl MatrixRoute {
         self.settings.written(end).and_then(Data::as_str).unwrap_or(spec::NONE)
     }
 
+    /// Whether it reads something and moves something, however far.
+    pub fn is_connected(&self) -> bool {
+        self.get(&SOURCE) != spec::NONE && self.get(&DESTINATION) != spec::NONE
+    }
+
+    /// Whether it reads the modulator of a number, from 1, or something of the modulator's, as its Source or its Via.
+    pub fn reads_modulator(&self, number: usize) -> bool {
+        let is_of_modulator = |word: &str| OfferPlace::Slot(number).offer(word).is_some();
+        is_of_modulator(&self.get(&SOURCE)) || is_of_modulator(&self.get(&VIA))
+    }
+
     /// Whether some offers hold all it names: what it reads, what scales it and what it moves, each of them a MIDI CC,
     /// which every sound hears, nothing, or one of the offers.
     pub(crate) fn is_offered_by(&self, offers: &OfferTable) -> bool {

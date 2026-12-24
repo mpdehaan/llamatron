@@ -20,7 +20,6 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -29,9 +28,11 @@ use llamatron_strings::labels::{
     MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NAME_LABEL,
     MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_PATTERN_ORDER_LABEL,
     MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    MSG_TRACK_SETTINGS_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
+use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PRESET_LABEL};
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
@@ -426,8 +427,8 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    assert_eq!(reader.chosen_tab(), Some("Instrument Settings"));
-    reader.click("Envelopes", UiClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
+    assert!(reader.click("Env 1 (amp)", UiClickCount::Single));
     assert!(reader.field("Attack").is_some());
 }
 
@@ -515,28 +516,6 @@ fn a_gauge_of_values_below_and_above_zero_marks_zero_and_lights_to_either_side_o
     assert!(to == MIDDLE_SEGMENT && from < to, "{from} to {to} lit below zero");
 }
 
-/// A built-in synth's Instrument page draws its tabs in four groups: Instrument Settings; Presets; Oscillators,
-/// Envelopes, Filter, Amp and FX; and Modulators and Mod Matrix.
-#[test]
-fn a_synths_instrument_page_draws_its_tabs_in_groups() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    let parts = [
-        part_tabs::OSCILLATORS,
-        part_tabs::ENVELOPES,
-        part_tabs::FILTER,
-        part_tabs::AMP,
-        part_tabs::FX,
-    ];
-    let groups = [
-        titled(&[tabs::INSTRUMENT_SETTINGS]),
-        titled(&[tabs::PRESETS]),
-        titled(&parts),
-        titled(&[part_tabs::MODULATORS, part_tabs::MATRIX]),
-    ];
-    assert_eq!(reader.tab_groups(), groups);
-}
-
 #[test]
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
@@ -549,12 +528,8 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     };
     let name = reader.field_place(None, "Name");
     assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(name));
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    let engine = reader.field_place(None, "Engine");
-    assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(engine));
     reader.press(Key::Up);
-    let tab = Some(reader.tab_place("Instrument Settings"));
+    let tab = Some(reader.tab_place(MSG_TRACK_SETTINGS_TAB));
     assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
 }
 
@@ -855,7 +830,8 @@ fn a_scenes_reset_draws_tab_says_no_draws_are_configured_where_no_draw_holds_val
 
 /// Every setting's field on every tab of every page drawn from the tests' set shows a value, a toggle by its mark
 /// alone: a setting its object leaves out shows what it plays, from the level above with where it comes from (3397, as
-/// a pattern's Time signature and Entry size once showed nothing).
+/// a pattern's Time signature and Entry size once showed nothing). An instrument's Preset alone is blank, where its
+/// sound is no preset's.
 #[test]
 fn every_settings_field_of_every_page_shows_a_value() {
     let mut blank = Vec::new();
@@ -869,7 +845,8 @@ fn every_settings_field_of_every_page_shows_a_value() {
                     .as_ref()
                     .is_some_and(|subject| matches!(subject.id, FieldId::Setting { .. }));
                 let is_toggle = matches!(field.control, UiFieldControl::Toggle { .. });
-                is_setting && !is_toggle && field.value_text.is_empty()
+                let is_named = field.label != MSG_PRESET_LABEL;
+                is_setting && !is_toggle && is_named && field.value_text.is_empty()
             });
             blank.extend(fields.map(|field| format!("{address} {tab:?} {}", field.label)));
         }

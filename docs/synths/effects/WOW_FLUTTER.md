@@ -2,7 +2,7 @@
 
 Bends the pitch as an unsteady tape machine does.
 
-![Wow & Flutter in FX 1 on the FX tab](../../screenshots/effect_wow_flutter.png)
+![Wow & Flutter in FX 1](../../screenshots/effect_wow_flutter.png)
 
 | Setting | What it does |
 | --- | --- |

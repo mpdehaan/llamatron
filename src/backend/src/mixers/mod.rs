@@ -67,6 +67,11 @@ impl SideLevels {
         self.right.carry(&from.right);
     }
 
+    /// The level of the left side and of the right as they are now.
+    pub(crate) fn current(&self) -> (f32, f32) {
+        (self.left.current(), self.right.current())
+    }
+
     /// Take the instrument to have been silent through a block, so that new levels are taken at once.
     pub(crate) fn rest(&mut self) {
         self.left.rest();

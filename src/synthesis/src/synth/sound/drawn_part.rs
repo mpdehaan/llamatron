@@ -5,13 +5,14 @@
 //! sound gives its pictures.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess};
+use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::setting::SettingId;
 
 use super::settings::DISCONNECT_FILTER;
 use super::{component_in, SynthSound, VOICE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
+use crate::pictures::figure::{share_of_range, Figure};
 use crate::pictures::{DrawnAt, HeadedPicture, PictureEntry, PictureInputs, PicturePlan};
 use crate::synth::oscillators::kit::pictures::VOICE_PLAN;
 use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
@@ -21,6 +22,7 @@ use crate::synth::oscillators::kit::{Kit, KitVoiceSettings};
 pub struct DrawnPart {
     component: &'static str,
     plan: PicturePlan,
+    editor: Option<SavedObjectAccess>,
     settings: Vec<SettingId>,
     part: Data,
     sweep: f64,
@@ -31,18 +33,25 @@ impl DrawnPart {
     /// no registered component.
     pub fn from_data(slot: &str, part: Data) -> Option<DrawnPart> {
         let component = component_in(slot, &part)?;
-        let settings = component.editor().map(|editor| shown_settings(editor, &part));
+        let editor = component.editor();
+        let settings = editor.map(|editor| shown_settings(editor, &part)).unwrap_or_default();
         let plan = component.picture_plan()?;
-        let settings = settings.unwrap_or_default();
-        Some(DrawnPart { component: component.name(), plan, settings, part, sweep: 1.0 })
+        Some(DrawnPart { component: component.name(), plan, editor, settings, part, sweep: 1.0 })
     }
 
     /// A voice of a kit by its data, as its object saves it, so that a value written out and the same one left to its
     /// default are the same data.
     pub(super) fn from_kit_voice(part: &Data) -> DrawnPart {
         let part = KitVoiceSettings::from_data(part).to_data();
-        let settings = shown_settings(SavedObjectAccess::of::<KitVoiceSettings>(), &part);
-        DrawnPart { component: spec::KIT_VOICES, plan: VOICE_PLAN, settings, part, sweep: 0.0 }
+        let editor = SavedObjectAccess::of::<KitVoiceSettings>();
+        DrawnPart {
+            component: spec::KIT_VOICES,
+            plan: VOICE_PLAN,
+            editor: Some(editor),
+            settings: shown_settings(editor, &part),
+            part,
+            sweep: 0.0,
+        }
     }
 
     /// The name of its component in its registry.
@@ -53,6 +62,14 @@ impl DrawnPart {
     /// How it is drawn.
     pub fn plan(&self) -> PicturePlan {
         self.plan
+    }
+
+    /// The figure it is drawn by, made from the settings that its page shows; none for a part drawn otherwise.
+    pub fn figure(&self) -> Option<Figure> {
+        let PicturePlan::Figure(plan) = self.plan else { return None };
+        let rows = self.editor.into_iter().flat_map(|editor| shown_rows(editor, &self.part));
+        let shares: Vec<f64> = rows.map(|row| share_of_range(&row.facts)).collect();
+        Some(Figure::new((plan.portrait)(&self.part), &shares))
     }
 
     /// The highest level that Env 2 sends to it, where it is the filter.
@@ -82,7 +99,7 @@ impl DrawnPart {
         PictureInputs::new(&self.part, at, self.sweep)
     }
 
-    /// Its pictures; none for a part drawn as its values or not at all.
+    /// Its pictures; none for a part drawn otherwise or not at all.
     pub fn pictures(&self, at: DrawnAt) -> Vec<HeadedPicture> {
         let inputs = self.inputs(at);
         self.plan.entries().iter().flat_map(|entry| entry.pictures(&inputs)).collect()
@@ -91,8 +108,12 @@ impl DrawnPart {
 
 /// The settings of a component that its page shows for some data of its own.
 fn shown_settings(editor: SavedObjectAccess, part: &Data) -> Vec<SettingId> {
-    let columns = (editor.columns)(part, &Data::Null);
-    columns.into_iter().flat_map(|column| column.rows).map(|row| row.id).collect()
+    shown_rows(editor, part).map(|row| row.id).collect()
+}
+
+/// The rows of a component that its page shows for some data of its own.
+fn shown_rows(editor: SavedObjectAccess, part: &Data) -> impl Iterator<Item = VisibleRow> {
+    (editor.columns)(part, &Data::Null).into_iter().flat_map(|column| column.rows)
 }
 
 impl SynthSound {
@@ -206,6 +227,7 @@ mod tests {
             let part = component.drawn(starting).expect("a registered component");
             match part.plan() {
                 PicturePlan::Pictures(entries) => assert!(!entries.is_empty(), "{name}"),
+                PicturePlan::Figure(_) | PicturePlan::Flows | PicturePlan::Spectrum => {}
                 PicturePlan::Values(reason) | PicturePlan::Nothing(reason) => {
                     assert!(!reason.is_empty(), "{name}");
                 }
@@ -214,6 +236,35 @@ mod tests {
             wrong.extend(moved_faults(&component));
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// Every component drawn by a figure has another one once any of its settings is moved.
+    #[test]
+    fn every_setting_of_a_component_drawn_by_a_figure_changes_the_figure() {
+        let figure_of = |component: &TriedComponent, data: &Data| {
+            component.drawn(data.clone()).and_then(|part| part.figure())
+        };
+        let mut unmoved = Vec::new();
+        for component in TriedComponent::every() {
+            let from = moved_from(&component);
+            if figure_of(&component, component.starting()).is_none() {
+                continue;
+            }
+            for tried in settings_of(&component, &from) {
+                let changes = |data: &Data| {
+                    let moved = tried
+                        .values
+                        .iter()
+                        .filter_map(|value| component.stored(data, &tried, value));
+                    let before = figure_of(&component, data);
+                    moved.into_iter().any(|data| figure_of(&component, &data) != before)
+                };
+                if !from.iter().any(changes) {
+                    unmoved.push(format!("{}: {}", component.name, tried.setting.name()));
+                }
+            }
+        }
+        assert!(unmoved.is_empty(), "{unmoved:#?}");
     }
 
     /// Every preset of every type gives each part of its sound its pictures, every point finite and on its axes.

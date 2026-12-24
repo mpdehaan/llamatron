@@ -7,6 +7,7 @@
 //! and answers the lights' questions.
 
 use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
+use llamatron_backend::engine::metering::SpectrumReading;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 #[cfg(feature = "testing")]
 use llamatron_core::data::Data;
@@ -458,6 +459,21 @@ impl Transport {
         };
         let now = sender.now();
         player.tick(sender, now);
+    }
+
+    /// Meter what the first of the routes that is asked for plays, while the sender runs; nothing where none is.
+    pub(crate) fn meter(&mut self, is_metered: impl Fn(TrackId, &TrackOutput) -> bool) {
+        let routes = self.following.iter().flat_map(|following| &following.routes);
+        let mut found = routes.filter(|(track, route)| is_metered(*track, route));
+        let place = found.next().map(|(_, route)| (route.port.as_str(), route.channel));
+        if let Some(sender) = self.sender.as_mut() {
+            sender.meter(place);
+        }
+    }
+
+    /// The spectrum of what is metered; none where nothing is, or before the first is told.
+    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
+        self.sender.as_ref()?.spectrum()
     }
 
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard

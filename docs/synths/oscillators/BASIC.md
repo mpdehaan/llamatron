@@ -7,7 +7,7 @@ beating against each other.
 Basic's suggested range, the notes it is made for, is C-2 to C8. Notes
 outside it also play.
 
-![Basic on the Oscillators tab, with its one oscillator](../../screenshots/osc_basic.png)
+![Basic on the Oscillators tile, with its one oscillator](../../screenshots/osc_basic.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -21,5 +21,5 @@ the Pulse wave's width.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw, Square, Triangle,
+[Preset](../../INSTRUMENTS.md#presets) offers Saw, Square, Triangle,
 Sine, Pulse, Saw bass, Saw pad and Square lead.

@@ -1,39 +1,35 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track's Instrument page: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
-//! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
-//! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; Preview pattern opening
-//! the instrument's own preview pattern, or Preview words asking those a Speech instrument is tried with; Drone's Voices staying at either end of its range with no message, and its
-//! columns in two rows, Up and Down crossing between them; Growl's Oscillators tab at its defaults; and the Growl and
-//! Ladder filters each starting at its own values.
+//! What the parts of a track's Instrument page show and do: a kit's drum's Name, typed and given back; the Mod Matrix's
+//! table; Reset part putting back the part under the cursor after asking; Preview pattern opening the instrument's own
+//! preview pattern, or Preview words asking those a Speech instrument is tried with; Drone's Voices staying at either end
+//! of its range with no message; Growl's oscillators at their defaults; and the Growl and Ladder filters each starting at
+//! its own values.
 
 use llamatron_document::Document;
-use llamatron_drawing::PICKED_MARK;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
-use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE};
+use llamatron_strings::labels::{
+    MSG_FLUIDSYNTH_ENGINE, MSG_NAME_LABEL, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
+};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
-    MSG_FILTER_TAB, MSG_FX_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
-    MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_PREVIEW_WORDS, MSG_PREVIEW_WORDS_LABEL,
+    MSG_FILTER_TAB, MSG_MATRIX_TAB, MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB, MSG_PREVIEW_WORDS,
+    MSG_PREVIEW_WORDS_LABEL,
 };
 use llamatron_strings::{fill, named};
 
-use crate::description::details::{
-    UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiFieldControl,
-    UiFieldDescription, UiFieldTable,
-};
-use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldTable};
 use crate::testing::constants::{
     CHOSEN_VOICE, ENGINE_FIELD, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
@@ -46,32 +42,35 @@ use crate::window::UiWindow;
 
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
-const RESET_PART_KEY: Key = Key::Character('r');
+pub(super) const RESET_PART_KEY: Key = Key::Character('r');
 /// The keys of Preview pattern, or Preview words in its place, and of Listen.
 const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
 const LISTEN_KEY: Key = Key::Character('l');
 const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
 
-/// A voice's name as the page shows it, and its mark.
-struct UiShownVoice {
-    name: String,
-    mark: String,
+/// The name of the drum the tests choose, as the kit's tile shows it: the tiles start with the kit's drums, in the kit's
+/// order.
+fn drum_name(reader: &UiDescriptionReader) -> String {
+    let tiles = reader.details().map(|page| page.tabs.labels.clone()).unwrap_or_default();
+    tiles[CHOSEN_VOICE - 1].tile.as_ref().and_then(|tile| tile.label.clone()).unwrap_or_default()
 }
 
-/// The kit's voices' names as the page shows them, in the kit's order.
-fn voices(reader: &UiDescriptionReader) -> Vec<UiShownVoice> {
-    let is_voice = |field: &&UiFieldDescription| matches!(field.id(), Some(FieldId::Item(_)));
-    let shown = |field: &UiFieldDescription| UiShownVoice {
-        name: field.label.clone(),
-        mark: field.value_text.clone(),
-    };
-    let page = reader.details();
-    page.map(|page| page.fields().filter(is_voice).map(shown).collect()).unwrap_or_default()
+/// A kit's Instrument page with the drum the tests choose chosen by a click, and the drum's name.
+fn on_drum() -> (UiDescriptionReader, String) {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(KIT_TRACK), "the track's Instrument page opens");
+    let name = drum_name(&reader);
+    assert!(reader.click(&name, UiClickCount::Single));
+    assert_eq!(reader.chosen_tab(), Some(name.as_str()));
+    (reader, name)
 }
 
-/// The chosen voice's name as the page shows it.
-fn chosen_name(reader: &UiDescriptionReader) -> String {
-    voices(reader).swap_remove(CHOSEN_VOICE - 1).name
+/// The drum's name typed in the box that ENTER on Name opens.
+fn type_name(reader: &mut UiDescriptionReader, name: &str) {
+    assert!(reader.move_to(MSG_NAME_LABEL), "the arrows reach Name");
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box(name), "ENTER opens a box");
+    reader.press(Key::Enter);
 }
 
 /// The headings of the page's columns.
@@ -97,48 +96,30 @@ fn open_instrument_tab_of(
     reader
 }
 
-/// The text in the box the open dialog types in.
-fn box_text(reader: &UiDescriptionReader) -> Option<String> {
-    match reader.subwindow()? {
-        UiSubwindowDescription::Open { text_box: Some(text_box), .. } => {
-            Some(text_box.text.clone())
-        }
-        _ => None,
-    }
-}
-
+/// Name is the first row of a drum's box: ENTER on it types another name, which the tile and the box's heading show at
+/// once; Bksp gives back the drum's own name; and undo reverses each.
 #[test]
-fn a_kits_voice_is_chosen_by_the_cursor_renamed_by_enter_and_given_back_its_name_by_backspace() {
-    let mut reader = open_instrument_tab(KIT_TRACK, MSG_OSCILLATORS_TAB);
-    let mark = PICKED_MARK.trim_end();
-    let first = voices(&reader).first().map(|voice| voice.mark.clone());
-    assert_eq!(first.as_deref(), Some(mark), "the first voice is chosen as the page opens");
+fn a_drums_name_is_typed_in_its_first_row_and_given_back_by_backspace() {
+    let (mut reader, own_name) = on_drum();
+    assert_eq!(headings(&reader).first(), Some(&own_name.to_uppercase()));
+    let first_row = reader.details().and_then(|page| page.tab_fields().next());
+    assert_eq!(first_row.map(|field| field.label.as_str()), Some(MSG_NAME_LABEL));
+    assert_eq!(reader.value(MSG_NAME_LABEL), Some(own_name.as_str()));
 
-    let slot_name = chosen_name(&reader);
-    assert!(reader.click(&slot_name, UiClickCount::Single));
-    let marked: Vec<String> = voices(&reader)
-        .into_iter()
-        .filter(|voice| voice.mark == mark)
-        .map(|voice| voice.name)
-        .collect();
-    assert_eq!(marked, vec![slot_name.clone()], "the voice clicked is chosen alone");
-    assert!(headings(&reader).contains(&slot_name.to_uppercase()), "its settings stand beside");
-
-    reader.press(Key::Enter);
-    assert_eq!(box_text(&reader), Some(slot_name.clone()), "ENTER opens a box holding its name");
-    assert!(reader.type_in_box(RENAMED_VOICE));
-    reader.press(Key::Enter);
-    assert_eq!(chosen_name(&reader), RENAMED_VOICE);
-    let on_name = |reader: &UiDescriptionReader| cursor_name(reader).unwrap_or_default().1;
-    assert_eq!(on_name(&reader), RENAMED_VOICE, "the cursor follows the name");
-    assert!(headings(&reader).contains(&RENAMED_VOICE.to_uppercase()));
-
+    type_name(&mut reader, RENAMED_VOICE);
+    let shows = |reader: &UiDescriptionReader, name: &str| {
+        assert_eq!(drum_name(reader), name, "on its tile");
+        assert_eq!(reader.value(MSG_NAME_LABEL), Some(name), "in its row");
+        assert_eq!(headings(reader).first(), Some(&name.to_uppercase()), "over its box");
+        assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "the cursor on Name");
+    };
+    shows(&reader, RENAMED_VOICE);
     reader.press(Key::Backspace);
-    assert_eq!(chosen_name(&reader), slot_name, "Bksp gives back the slot's name");
-    assert_eq!(on_name(&reader), slot_name);
+    shows(&reader, &own_name);
     reader.press(UNDO_KEY);
-    assert_eq!(chosen_name(&reader), RENAMED_VOICE, "undo brings the typed name back");
-    assert_eq!(on_name(&reader), RENAMED_VOICE, "the cursor stays on the voice through undo");
+    shows(&reader, RENAMED_VOICE);
+    reader.press(UNDO_KEY);
+    shows(&reader, &own_name);
 }
 
 #[test]
@@ -170,31 +151,21 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     reader.press(UNDO_KEY);
     assert_eq!(reader.value(&gauge).map(str::to_string), stepped, "undo brings the part back");
 
-    assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
-    let own =
-        reader.details().and_then(|page| page.fields().next().map(|field| field.label.clone()));
-    assert!(reader.click(&own.expect("the instrument has settings"), UiClickCount::Single));
+    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single));
+    reader.press(Key::Escape);
     reader.press(RESET_PART_KEY);
-    assert_eq!(
-        reader.subwindow_title(),
-        None,
-        "the instrument's own settings are no part to put back"
-    );
+    assert_eq!(reader.subwindow_title(), None, "Engine is no part to put back");
 }
 
 #[test]
-fn reset_part_on_a_kits_voice_gives_it_back_as_its_slot_starts() {
-    let mut reader = open_instrument_tab(KIT_TRACK, MSG_OSCILLATORS_TAB);
-    let slot_name = chosen_name(&reader);
-    assert!(reader.click(&slot_name, UiClickCount::Single));
-    reader.press(Key::Enter);
-    assert!(reader.type_in_box(RENAMED_VOICE));
-    reader.press(Key::Enter);
+fn reset_part_on_a_kits_drum_gives_it_back_as_its_slot_starts() {
+    let (mut reader, own_name) = on_drum();
+    type_name(&mut reader, RENAMED_VOICE);
     reader.press(RESET_PART_KEY);
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, RENAMED_VOICE.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
     reader.press(Key::Enter);
-    assert_eq!(chosen_name(&reader), slot_name, "the voice is as its slot starts, its name too");
+    assert_eq!(drum_name(&reader), own_name, "the drum is as its slot starts, its name too");
 }
 
 /// The table the page shows.
@@ -292,30 +263,6 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
     );
 }
 
-/// The boxes the columns of the page's groups stand in, group by group.
-fn frames(reader: &UiDescriptionReader) -> Vec<Vec<UiColumnFrame>> {
-    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    groups.iter().map(|group| group.columns.iter().map(|column| column.frame).collect()).collect()
-}
-
-#[test]
-fn each_effect_block_and_modulators_slot_stands_in_a_box_of_its_own() {
-    let mut reader = open_instrument_tab(TEST_TRACK, MSG_FX_TAB);
-    let effects: Vec<UiColumnFrame> = frames(&reader).concat();
-    // The first effect block opens a box; any further columns of an effect join it.
-    assert_eq!(effects.first(), Some(&UiColumnFrame::Boxed), "{effects:?}");
-    assert!(!effects.contains(&UiColumnFrame::Unboxed), "{effects:?}");
-    assert!(reader.click(MSG_LFOS_TAB, UiClickCount::Single));
-    let slots: Vec<UiColumnFrame> = frames(&reader).concat();
-    assert!(
-        !slots.is_empty() && slots.iter().all(|frame| *frame == UiColumnFrame::Boxed),
-        "{slots:?}"
-    );
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
-    let filter: Vec<UiColumnFrame> = frames(&reader).concat();
-    assert!(filter.iter().all(|frame| *frame == UiColumnFrame::Unboxed), "{filter:?}");
-}
-
 /// The key of the preview pattern of the instrument a track's Instrument page shown plays through.
 fn shown_preview(reader: &UiDescriptionReader) -> String {
     let instrument = reader.window().session.sounding_instrument();
@@ -332,7 +279,7 @@ fn has_preview(reader: &UiDescriptionReader, key: &str) -> bool {
 /// Instrument page; P opens it again, changing nothing.
 #[test]
 fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
-    let mut reader = open_instrument_tab(TEST_TRACK, MSG_INSTRUMENT_SETTINGS_TAB);
+    let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
     let side = reader.window().page_address().clone();
     let preview = shown_preview(&reader);
     assert!(!has_preview(&reader, &preview), "the instrument starts with no preview pattern");
@@ -426,7 +373,7 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
 #[test]
 fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_listen() {
     let own_sound = [Command::PreviewPattern, Command::KeyswitchMap, Command::Listen];
-    let mut reader = open_instrument_tab(TEST_TRACK, MSG_INSTRUMENT_SETTINGS_TAB);
+    let mut reader = open_instrument_tab(TEST_TRACK, MSG_FILTER_TAB);
     let offered = reader.page_buttons();
     assert!(own_sound.iter().all(|action| offered.contains(action)), "{offered:?}");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
@@ -483,83 +430,12 @@ fn the_filter_tab_keeps_one_height_through_every_circuit_of_a_diode_filter() {
 const DRONE_TYPE: &str = "Drone";
 const VOICES_FIELD: &str = "Voices";
 
-/// Drone's column headings on its first row of columns and on its second.
-const DRONE_FIRST_ROW: [&str; 3] = ["OSCILLATORS", "SWARM", "DIRT"];
-const DRONE_SECOND_ROW: [&str; 3] = ["TONE", "SWEEP", "PULSES"];
-
 /// The tests' track's Oscillators tab with the Drone chosen.
-fn on_drone() -> UiDescriptionReader {
+pub(super) fn on_drone() -> UiDescriptionReader {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
     assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
     assert!(reader.click_subwindow_row(DRONE_TYPE), "Type offers the Drone");
     reader
-}
-
-/// The page's rows of columns, each its columns' headings and the places of their first and last fields.
-fn column_rows(reader: &UiDescriptionReader) -> Vec<Vec<(Option<String>, Focus, Focus)>> {
-    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    let place = |field: Option<&UiFieldDescription>| Some(Focus::Field(field?.id()?.clone()));
-    let ends = |column: &UiColumnDescription| {
-        let (first, last) = (place(column.fields.first())?, place(column.fields.last())?);
-        Some((column.heading.clone(), first, last))
-    };
-    let row = |group: &UiColumnGroupDescription| group.columns.iter().filter_map(ends).collect();
-    groups.iter().map(row).collect()
-}
-
-/// The cursor put on a field, any picker its click opens closed.
-fn put_cursor(reader: &mut UiDescriptionReader, place: &Focus) {
-    assert!(reader.click_place(place, UiClickCount::Single), "{place:?} is shown");
-    if reader.is_subwindow_open() {
-        reader.press(Key::Escape);
-    }
-}
-
-/// Drone's tab stands OSCILLATORS, SWARM and DIRT on a row and TONE, SWEEP and PULSES on the row under it; Down from
-/// the last field of each column of the first row reaches the first field of the column at the same place in the second,
-/// and Up from there comes back.
-#[test]
-fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
-    let mut reader = on_drone();
-    let rows = column_rows(&reader);
-    let headings = |row: &Vec<(Option<String>, Focus, Focus)>| -> Vec<String> {
-        row.iter().filter_map(|(heading, ..)| heading.clone()).collect()
-    };
-    let second = rows.iter().position(|row| headings(row) == DRONE_SECOND_ROW);
-    let second = second.expect("TONE, SWEEP and PULSES stand on a row of their own");
-    let first = &rows[second - 1];
-    assert_eq!(headings(first), DRONE_FIRST_ROW, "the row above");
-    for ((_, _, last), (heading, below, _)) in first.iter().zip(&rows[second]) {
-        put_cursor(&mut reader, last);
-        reader.press(Key::Down);
-        assert_eq!(reader.cursor().as_ref(), Some(below), "Down reaches {heading:?}");
-        reader.press(Key::Up);
-        assert_eq!(reader.cursor().as_ref(), Some(last), "Up from {heading:?} comes back");
-    }
-}
-
-/// The rows of the box over Drone's columns.
-const DRONE_TOP: [&str; 2] = ["Type", "Glide"];
-
-/// Drone's Glide is on a line of its own, under the Type, over OSCILLATORS, SWARM and DIRT, never beside them (3718 A).
-#[test]
-fn drones_glide_is_on_its_own_line_under_the_type_over_its_columns() {
-    let reader = on_drone();
-    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    let labels = |group: &UiColumnGroupDescription| -> Vec<String> {
-        let fields = group.columns.iter().flat_map(|column| &column.fields);
-        fields.map(|field| field.label.clone()).collect()
-    };
-    let top =
-        groups.iter().position(|group| labels(group).iter().any(|label| label == DRONE_TOP[1]));
-    let top = top.expect("the Drone shows its Glide");
-    assert_eq!(labels(&groups[top]), DRONE_TOP, "nothing else is over the columns");
-    assert_eq!(groups[top].columns.len(), 1, "one box is over the columns");
-    let below = groups
-        .get(top + 1)
-        .map(|group| group.columns.iter().filter_map(|column| column.heading.clone()));
-    let below: Vec<String> = below.map(Iterator::collect).unwrap_or_default();
-    assert_eq!(below, DRONE_FIRST_ROW, "the first row of columns is under it");
 }
 
 /// A key pressed on a field until its value stops changing: the value it stops at.

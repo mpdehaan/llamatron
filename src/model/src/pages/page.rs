@@ -14,7 +14,6 @@ use crate::addresses::scope::ReadScope;
 use crate::addresses::{GeneratorOwner, GlobalRef, SongRef};
 use crate::commands::bars::Bar;
 use crate::objects::global::GlobalSettings;
-use crate::objects::instrument::preset_choice::PresetChoice;
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::artwork::PageArtwork;
@@ -132,18 +131,11 @@ impl Page {
         self.artwork.as_ref()
     }
 
-    /// The page's tabs for an object as it stands, in order, an instrument's with the preset chosen there, its name above
-    /// the first tab that is not a drawing of it where the page shows it there; each tab carries the picture of its
-    /// source, else the page's.
-    pub fn tabs(
-        &self,
-        object: &PageObject,
-        scope: ReadScope<'_>,
-        preset: &PresetChoice,
-    ) -> Vec<PageTab> {
+    /// The page's tabs for an object as it is now, in order, its name above the first tab that is not a drawing of it where
+    /// the page shows it there; each tab has the picture of its source, else the page's.
+    pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         let sources = self.tabs.sources;
         let later = self.tabs.names_placed_later();
-        let asked = TabsAsked { later: &later, preset };
         let mut tabs = Vec::new();
         let mut first_shown = None;
         for source in sources {
@@ -155,7 +147,7 @@ impl Page {
             }
             let artwork = source.artwork().or_else(|| self.artwork.clone());
             let carrying = |tab: PageTab| PageTab { artwork: artwork.clone(), ..tab };
-            tabs.extend(source.tabs(object, scope, &asked).into_iter().map(carrying));
+            tabs.extend(source.tabs(object, scope, &later).into_iter().map(carrying));
         }
         let first_shown = first_shown.and_then(|place| tabs.get_mut(place));
         if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
@@ -172,9 +164,9 @@ impl Page {
         &self,
         object: &PageObject,
         scope: ReadScope<'_>,
-        (preset, chosen): (&PresetChoice, Option<TabName>),
+        chosen: Option<TabName>,
     ) -> Option<TabName> {
-        let mut names = self.tab_names(object, scope, preset);
+        let mut names = self.tab_names(object, scope);
         let first = names.next()?;
         let Some(chosen) = chosen.filter(|chosen| *chosen != first) else { return Some(first) };
         names.find(|name| *name == chosen).or(Some(first))
@@ -185,12 +177,9 @@ impl Page {
         &'p self,
         object: &'p PageObject,
         scope: ReadScope<'p>,
-        preset: &'p PresetChoice,
     ) -> impl Iterator<Item = TabName> + 'p {
         let later = self.tabs.names_placed_later();
-        self.tabs.sources.iter().flat_map(move |source| {
-            source.tab_names(object, scope, &TabsAsked { later: &later, preset })
-        })
+        self.tabs.sources.iter().flat_map(move |source| source.tab_names(object, scope, &later))
     }
 }
 
@@ -349,23 +338,17 @@ impl TabSource {
         &self,
         object: &PageObject,
         scope: ReadScope<'_>,
-        asked: &TabsAsked<'_>,
+        later: &[TabName],
     ) -> Vec<TabName> {
         match self {
             TabSource::Drawings(drawings) => (drawings.names)(object, scope).to_vec(),
-            _ => self.tabs(object, scope, asked).into_iter().map(|tab| tab.name).collect(),
+            _ => self.tabs(object, scope, later).into_iter().map(|tab| tab.name).collect(),
         }
     }
 
-    /// The tabs the source gives for an object as it stands, as its page asks for them, those placed on settings on the
-    /// rows of the settings' own object.
-    fn tabs(
-        &self,
-        object: &PageObject,
-        scope: ReadScope<'_>,
-        asked: &TabsAsked<'_>,
-    ) -> Vec<PageTab> {
-        let TabsAsked { later, preset } = *asked;
+    /// The tabs the source gives for an object as it is now, those placed on settings on the rows of the settings' own
+    /// object, without the own tabs of the names that another source of the page places.
+    fn tabs(&self, object: &PageObject, scope: ReadScope<'_>, later: &[TabName]) -> Vec<PageTab> {
         let own = |placed: fn(&SharedRows) -> Vec<PageTab>| {
             object.rows().map_or_else(Vec::new, |rows| placed(&rows))
         };
@@ -377,7 +360,7 @@ impl TabSource {
                 own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
             }
             TabSource::Mixers => mixer_tabs(scope),
-            TabSource::Instrument => object.instrument_tabs(scope, preset),
+            TabSource::Instrument => object.instrument_tabs(scope),
             TabSource::Pending => match object {
                 PageObject::Pending(pending) => pending.page_tabs(scope),
                 _ => Vec::new(),
@@ -402,14 +385,6 @@ impl TabSource {
             }
         }
     }
-}
-
-/// How a page asks each source for its tabs: leaving out the own tabs another source places on their own, and with the
-/// preset chosen on an instrument's.
-#[derive(Clone, Copy)]
-struct TabsAsked<'a> {
-    later: &'a [TabName],
-    preset: &'a PresetChoice,
 }
 
 /// A list of an object's on a tab: the tab's name, a tab of its own unless an earlier source of the page gives a tab of

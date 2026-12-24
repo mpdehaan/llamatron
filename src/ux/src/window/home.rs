@@ -8,6 +8,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 
+use crate::description::details::UiFieldDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::field_arrows::upper_left_field;
 use crate::window::live_page::show;
@@ -60,14 +61,18 @@ impl UiWindow {
     }
 }
 
-/// The page's topmost place (3643 A): on a details page its first tab, else the leftmost field of
-/// its topmost row where a field stands first; Arrange's corner; a list page's first row; none on a page with no such
+/// The page's topmost place (3643 A): on a details page the first of the fields above its tabs, else its first tab, else
+/// the leftmost field of its topmost row where a field is first; Arrange's corner; a list page's first row; none on a page with no such
 /// place.
 fn home_place(page: &UiPageDescription) -> Option<Focus> {
     let details = match page {
         UiPageDescription::Details(details) => Some(details),
         _ => None,
     };
+    let above_tabs = details.into_iter().flat_map(|details| details.fields_above_tabs());
+    if let Some(id) = above_tabs.filter_map(UiFieldDescription::id).next() {
+        return Some(Focus::Field(id.clone()));
+    }
     let labels = details.into_iter().flat_map(|details| &details.tabs.labels);
     if let Some(name) = labels.filter_map(|label| label.name).next() {
         return Some(Focus::Tab(name));

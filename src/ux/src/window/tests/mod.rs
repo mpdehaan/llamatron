@@ -41,9 +41,13 @@ mod live_edits;
 mod looping;
 mod lost_outputs;
 mod on_a_clock;
+mod output_spectrum;
 mod page_walk;
 mod pages;
 mod part_pictures;
+mod part_resets;
+mod part_tiles;
+mod part_types;
 mod path;
 mod picker_search;
 mod play_buttons;
@@ -86,8 +90,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
-use llamatron_model::commands::pending_object::SharedPending;
-use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS, PRESETS};
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
@@ -1787,71 +1790,54 @@ fn move_from_the_first_button_to_listen(window: &mut UiWindow, address: &PageAdd
 
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
 /// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. A scale's
-/// page and a track's Instrument page, on the tests' set.
+/// page, on the tests' set.
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
     window.session.playback.use_test_clock(&TestClock::default());
     let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
-    let scale = PageAddress::Item { mode: SidebarMode::Scales, name: scale };
-    let track = track_id(&window, TEST_TRACK);
-    let instrument = PageAddress::Track { track, half: TrackHalf::Instrument };
-    for address in [scale, instrument] {
-        window.show_arrange();
-        assert!(window.open(address.clone()), "{address:?} opens");
-        window.session.navigation.give_keys(KeyRegion::Page);
-        assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons), "{address:?}");
-        assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
-        move_from_the_first_button_to_listen(&mut window, &address);
-        window.perform(key(Key::Enter));
-        assert!(window.is_playing(), "{address:?}: ENTER on Listen listens");
-        window.perform(key(Key::Right));
-        window.perform(key(Key::Right));
-        assert_eq!(button_cursor(&mut window), Some(Command::Stop), "{address:?}: Right stops");
-        window.perform(key(Key::Enter));
-        assert!(!window.is_playing(), "{address:?}: ENTER on Stop stops");
-        window.perform(key(Key::Up));
-        assert_eq!(
-            window.session.navigation.region(),
-            KeyRegion::Page,
-            "{address:?}: Up goes back to the page"
-        );
-        let cursor = shown_details(&mut window).and_then(|page| page.cursor);
-        assert!(cursor.is_some(), "{address:?}: the page shows its cursor again");
-        assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons), "{address:?}");
-        window.perform(choose(Command::BackToArrange));
-        assert_eq!(
-            window.session.navigation.region(),
-            KeyRegion::Page,
-            "{address:?}: Back to Arrange from a button"
-        );
-    }
+    let address = PageAddress::Item { mode: SidebarMode::Scales, name: scale };
+    assert!(window.open(address.clone()), "{address:?} opens");
+    window.session.navigation.give_keys(KeyRegion::Page);
+    assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
+    assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
+    move_from_the_first_button_to_listen(&mut window, &address);
+    window.perform(key(Key::Enter));
+    assert!(window.is_playing(), "ENTER on Listen listens");
+    window.perform(key(Key::Right));
+    window.perform(key(Key::Right));
+    assert_eq!(button_cursor(&mut window), Some(Command::Stop), "Right stops");
+    window.perform(key(Key::Enter));
+    assert!(!window.is_playing(), "ENTER on Stop stops");
+    window.perform(key(Key::Up));
+    assert_eq!(window.session.navigation.region(), KeyRegion::Page, "Up goes back to the page");
+    let cursor = shown_details(&mut window).and_then(|page| page.cursor);
+    assert!(cursor.is_some(), "the page shows its cursor again");
+    assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons));
+    window.perform(choose(Command::BackToArrange));
+    assert_eq!(
+        window.session.navigation.region(),
+        KeyRegion::Page,
+        "Back to Arrange from a button"
+    );
 }
 
-/// The tabs of either of a track's pages with the same buttons under them take the lines of the longest of them, the
-/// track's name above the Track page's first tab counted, so that those buttons are in one place as the tabs change;
-/// a tab with buttons of its own, as Presets has Apply, takes no lines but its own.
+/// The tabs of a track's page with the same buttons under them take the lines of the longest of them, the track's name
+/// above the first tab counted, so that those buttons are in one place as the tabs change.
 #[test]
 fn the_tabs_with_the_same_buttons_take_the_lines_of_the_longest_of_them() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
-    for half in TrackHalf::ALL {
-        window.show_arrange();
-        assert!(window.open(PageAddress::Track { track, half }));
-        let page = shown_details(&mut window).expect("the page");
-        let names: Vec<TabName> = page.tabs.labels.iter().filter_map(|tab| tab.name).collect();
-        let side = format!("{half:?}");
-        assert!(names.len() > 1, "the {side} page has tabs");
-        let (mut shared, mut own) = (Vec::new(), Vec::new());
-        for name in &names {
-            window.session.navigation.trail_mut().top_mut().show_tab(Some(*name));
-            let rows = shown_details(&mut window).expect("the tab").tab_box.rows;
-            let lines = if *name == PRESETS { &mut own } else { &mut shared };
-            lines.push(rows);
-        }
-        assert!(shared.iter().all(|rows| *rows == shared[0]), "{side}: {names:?}: {shared:?}");
-        assert!(own.iter().all(|rows| *rows < shared[0]), "{side}: {own:?} of {}", shared[0]);
-    }
+    assert!(window.open(PageAddress::Track { track, half: TrackHalf::Track }));
+    let page = shown_details(&mut window).expect("the page");
+    let names: Vec<TabName> = page.tabs.labels.iter().filter_map(|tab| tab.name).collect();
+    assert!(names.len() > 1, "the page has tabs");
+    let mut lines_of = |name: &TabName| {
+        window.session.navigation.trail_mut().top_mut().show_tab(Some(*name));
+        shown_details(&mut window).expect("the tab").tab_box.rows
+    };
+    let lines: Vec<u32> = names.iter().map(&mut lines_of).collect();
+    assert!(lines.iter().all(|rows| *rows == lines[0]), "{names:?}: {lines:?}");
 }
 
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER

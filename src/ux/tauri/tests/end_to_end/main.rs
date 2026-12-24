@@ -31,6 +31,8 @@ mod edits;
 #[cfg(test)]
 mod every_page;
 #[cfg(test)]
+mod instrument_tiles;
+#[cfg(test)]
 mod joined_tabs;
 #[cfg(test)]
 mod keyboard;

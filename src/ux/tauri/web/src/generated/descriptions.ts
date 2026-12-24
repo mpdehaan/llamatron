@@ -17,9 +17,9 @@ sidebar_cursor: UiSidebarCursor | null, path: UiPathDescription | null, page: Ui
  */
 clip_pictures: { [key in string]: ClipPicture }, 
 /**
- * The pictures of the parts of the instrument shown that the page has not been given, by the parts' keys.
+ * What the tiles of the parts of the instrument shown show that the page has not been given, by the parts' keys.
  */
-part_pictures: { [key in string]: Array<PartPicture> }, 
+part_pictures: { [key in string]: PartDrawing }, 
 /**
  * The page's cursor where it alone moved, the page left out.
  */
@@ -85,13 +85,22 @@ export type ClipPicture = { kind: ClipPictureKind, steps: number, rows: number, 
 export type PictureBox = [left: number, top: number, width: number, height: number];
 export type ClipPictureKind = "Notes" | "Strikes";
 export const ClipPictureKindValues = { Notes: "Notes", Strikes: "Strikes", } as const;
-export type PartPicture = { heading: string, base: number, marks: Array<PartPictureMark>, curves: Array<PartCurve>, };
+export type PartDrawing = { "kind": "Pictures", "drawn": Array<PartPicture> } | { "kind": "Figure", "drawn": PartFigure } | { "kind": "Flows", "drawn": RouteFlows } | { "kind": "Output", "drawn": OutputPicture };
+export const PartDrawingKinds = { Pictures: "Pictures", Figure: "Figure", Flows: "Flows", Output: "Output", } as const;
+export type PartFigure = { portrait: Artwork, blocks: Array<Array<FigureShade>>, };
+export type FigureShade = "Clear" | "Light" | "Middle" | "Dark";
+export const FigureShadeValues = { Clear: "Clear", Light: "Light", Middle: "Middle", Dark: "Dark", } as const;
+export type RouteFlows = { sources: Array<FlowEnd>, destinations: Array<FlowEnd>, flows: Array<RouteFlow>, is_named_on_tile: boolean, };
+export type FlowEnd = { name: string, short_name: string, middle: number, };
+export type RouteFlow = { amount: string, from: number, to: number, thickness: number, is_minus: boolean, };
+export type OutputPicture = { marks: Array<PartPictureMark>, pan: number, left: string, right: string, };
+export type PartPicture = { heading: string, base: number, marks: Array<PartPictureMark>, curves: Array<PartCurve>, is_path: boolean, };
 export type PartPictureMark = { across: number, text: string, };
 export type PartCurve = { role: PartCurveRole, shape: PartCurveShape, points: Array<[number, number]>, };
-export type PartCurveRole = "Own" | "Compared";
-export const PartCurveRoleValues = { Own: "Own", Compared: "Compared", } as const;
-export type PartCurveShape = "Line" | "FilledToFoot" | "FilledToBase" | "Bars" | "Marks";
-export const PartCurveShapeValues = { Line: "Line", FilledToFoot: "FilledToFoot", FilledToBase: "FilledToBase", Bars: "Bars", Marks: "Marks", } as const;
+export type PartCurveRole = "Own" | "Compared" | "Past";
+export const PartCurveRoleValues = { Own: "Own", Compared: "Compared", Past: "Past", } as const;
+export type PartCurveShape = "Line" | "FilledToFoot" | "FilledToBase" | "Bars" | "Marks" | "Rings";
+export const PartCurveShapeValues = { Line: "Line", FilledToFoot: "FilledToFoot", FilledToBase: "FilledToBase", Bars: "Bars", Marks: "Marks", Rings: "Rings", } as const;
 export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, search: UiSearchLine | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, search: UiSearchLine | null, leaving_closes: Command | null, title?: string, foot?: UiDropdownFoot, };
 export const UiSubwindowDescriptionStates = { Closed: "Closed", Open: "Open", Dropdown: "Dropdown", } as const;
 export type UiSubwindowStyle = "Plain" | "Wide";
@@ -101,10 +110,10 @@ export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "Drawing
 export type UiDropdownFoot = { text: string, widest_cells: number, };
 export type UiTextBox = { target: UiTargetId, text: string, area: TextArea | null, longest: number, is_on_last_line: boolean, };
 export type UiSearchLine = { text: string, placeholder: string, hidden_rows: number, };
-export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, tabs: UiTabRow, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, remarks: Array<string>, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
+export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, above_tabs: Array<UiColumnDescription>, tabs: UiTabRow, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, remarks: Array<string>, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
 export type PageArtwork = { picture: Artwork, label: string, };
-export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Sierpinski" | "Fishbowl" | "Chip" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "Tree";
-export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Sierpinski: "Sierpinski", Fishbowl: "Fishbowl", Chip: "Chip", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", Tree: "Tree", } as const;
+export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Sierpinski" | "Fishbowl" | "Chip" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "Tree" | "TalkingComputer" | "RobotWithAntenna" | "WindUpRobot";
+export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Sierpinski: "Sierpinski", Fishbowl: "Fishbowl", Chip: "Chip", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", Tree: "Tree", TalkingComputer: "TalkingComputer", RobotWithAntenna: "RobotWithAntenna", WindUpRobot: "WindUpRobot", } as const;
 export type UiPathDescription = { parts: Array<UiPathPart>, separator: string, text: string, status_separator: string, };
 export type UiPathPart = { caption: Caption, target: UiTargetId, };
 export type Caption = { label: string, name: string, after: string, icon: Icon | null, };
@@ -130,7 +139,9 @@ export type UiPageSection = { target: UiTargetId, title: string, line: string, i
 export type PageGroup = "Arrange" | "Patterns" | "Generators" | "Scales" | "Grooves" | "Mixers" | "Instruments" | "Draws" | "Set";
 export const PageGroupValues = { Arrange: "Arrange", Patterns: "Patterns", Generators: "Generators", Scales: "Scales", Grooves: "Grooves", Mixers: "Mixers", Instruments: "Instruments", Draws: "Draws", Set: "Set", } as const;
 export type UiTabRow = { labels: Array<UiTabLabel>, };
-export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, };
+export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, tile?: TabTile, };
+export type TabTile = { place: TilePlace, title: string, detail: string, tabs_across: number, label: string | null, part: string | null, level_percent: number, is_unused: boolean, short_title: string, };
+export type TilePlace = { row: number, column: number, rows: number, columns: number, };
 export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
 export type UiColumnGroupDescription = { list: UiListDescription | null, columns: Array<UiColumnDescription>, style: UiGroupStyle, };
 export type UiGroupStyle = "Columns" | "Header";
@@ -141,8 +152,8 @@ export type UiColumnDescription = { heading: string | null,
  */
 detail_headings?: UiDetailHeadings, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, heading_target?: UiTargetId, blank_lines_above: number, frame: UiColumnFrame, };
 export type UiDetailHeadings = { gauge: string, text: string, };
-export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined";
-export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", } as const;
+export type UiColumnFrame = "Unboxed" | "Items" | "Boxed" | "Joined" | "Stacked";
+export const UiColumnFrameValues = { Unboxed: "Unboxed", Items: "Items", Boxed: "Boxed", Joined: "Joined", Stacked: "Stacked", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, 
 /**
  * The widths of its lines of two fields, where it has such lines.
@@ -190,9 +201,10 @@ export type UiClipSummary = { name: string, more_patterns: string, marks: string
 export type UiLightId = number;
 export type UiLightState = "Playing" | "Looping" | "QueuedToStart" | "QueuedToStop" | "Stopped" | "Muted" | "Soloed";
 export const UiLightStateValues = { Playing: "Playing", Looping: "Looping", QueuedToStart: "QueuedToStart", QueuedToStop: "QueuedToStop", Stopped: "Stopped", Muted: "Muted", Soloed: "Soloed", } as const;
-export type UiLightReport = { clock_text: string, lights: Array<UiLightReading>, scene_times: Array<UiSceneTime>, is_moving: boolean, play_head: number | null, overview_play_head: number | null, is_page_changed: boolean, };
+export type UiLightReport = { clock_text: string, lights: Array<UiLightReading>, scene_times: Array<UiSceneTime>, is_moving: boolean, play_head: number | null, overview_play_head: number | null, is_page_changed: boolean, output: UiOutputReading | null, };
 export type UiLightReading = { light: UiLightId, state: UiLightState, play_head: number | null, };
 export type UiSceneTime = { light: UiLightId, time_text: string, };
+export type UiOutputReading = { levels: Array<number>, peaks: Array<number>, is_sounding: boolean, };
 export type UiTargetId = number;
 export type UiUserInput = { "kind": "Key" } & UiKeyStroke | { "kind": "Pointer" } & UiPointerPress | { "kind": "Region" } & UiRegionClick | { "kind": "ButtonRegion" } & UiRegionClick | { "kind": "Drag" } & UiDragStep | { "kind": "Text" } & UiTextEntry | { "kind": "Action" } & UiChosenAction | { "kind": "SecondClick" } & UiChosenAction | { "kind": "Dropped" } & UiDroppedFile | { "kind": "Chosen" } & UiChosenPath | { "kind": "Room" } & UiGlassRoom | { "kind": "Rows" } & UiRowsScroll | { "kind": "HiddenButtons" } & UiHiddenButtons | { "kind": "Closing" };
 export const UiUserInputKinds = { Key: "Key", Pointer: "Pointer", Region: "Region", ButtonRegion: "ButtonRegion", Drag: "Drag", Text: "Text", Action: "Action", SecondClick: "SecondClick", Dropped: "Dropped", Chosen: "Chosen", Room: "Room", Rows: "Rows", HiddenButtons: "HiddenButtons", Closing: "Closing", } as const;

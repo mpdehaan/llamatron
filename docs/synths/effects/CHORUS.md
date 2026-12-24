@@ -4,7 +4,7 @@ Thickens one sound into several by mixing copies of it whose delays sway, as
 the bucket-brigade chorus and ensemble units of the 1970s and 1980s do. It
 makes the instrument stereo.
 
-![Chorus in FX 1 on the FX tab](../../screenshots/effect_chorus.png)
+![Chorus in FX 1](../../screenshots/effect_chorus.png)
 
 | Setting | What it does |
 | --- | --- |

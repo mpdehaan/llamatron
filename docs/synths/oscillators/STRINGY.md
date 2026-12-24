@@ -8,7 +8,7 @@ even wash.
 Stringy's suggested range, the notes it is made for, is C-2 to G7. Notes
 outside it also play.
 
-![Stringy on the Oscillators tab, with the levels of its sections and its tone](../../screenshots/osc_stringy.png)
+![Stringy on the Oscillators tile, with the levels of its sections and its tone](../../screenshots/osc_stringy.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -29,7 +29,7 @@ the rest 0%. The sections share one level, so raising one makes the others a
 little quieter.
 
 Each key swells and fades by its own Crescendo and Sustain, in place of the
-Amp's envelope, by default. To Amp on the Envelopes tab switches Env 1 back
+Amp's envelope, by default. To Amp in the box of Env 1 switches it back
 on. A new Stringy instrument starts with no filter and the
 [Chorus](../effects/CHORUS.md) in Ensemble on its first effect, which
 is the string machine's own sound. Turning the Chorus off leaves the plain,
@@ -42,5 +42,5 @@ bend.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Strings, High strings,
+[Preset](../../INSTRUMENTS.md#presets) offers Strings, High strings,
 Low strings, Brass, Strings and brass, and Slow strings.

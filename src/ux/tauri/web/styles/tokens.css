@@ -120,6 +120,16 @@
   --setting-line: round(calc(38px * var(--glass-scale)), 1px);
   --box-heading-size: calc(14px * var(--glass-scale));
   --box-gap-down: round(calc(18px * var(--glass-scale)), 1px);
+  /* A tile of a page that shows its tabs as tiles: its height, the least it has where the glass is
+     short, its head's and the room at its sides; how thick the curves in it are, a part's own and what it is compared
+     with; and a row of the boxes of settings under the tiles. */
+  --tiled-setting-line: round(calc(32.5px * var(--glass-scale)), 1px);
+  --tile-height: round(calc(110px * var(--glass-scale)), 1px);
+  --tile-least-height: round(calc(54px * var(--glass-scale)), 1px);
+  --tile-head: round(calc(24.5px * var(--glass-scale)), 1px);
+  --tile-padding: calc(11px * var(--glass-scale));
+  --curve-own: 1.9px;
+  --curve-compared: 1.3px;
   /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
      cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
      the blocks meet with no gap, a whole pixel each. */
@@ -449,6 +459,7 @@
     --tab-gap: calc(7px * var(--glass-scale));
     --tab-group-gap: calc(9px * var(--glass-scale));
     --setting-line: round(calc(29px * var(--glass-scale)), 1px);
+    --tiled-setting-line: var(--setting-line);
     --box-gap-down: round(calc(10px * var(--glass-scale)), 1px);
     --page-legend-size: calc(14px * var(--glass-scale));
     --page-legend-gap: calc(14px * var(--glass-scale));

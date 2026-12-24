@@ -109,7 +109,7 @@ llamatron's built-in synthesizers.
 
 | Page | What it covers |
 | --- | --- |
-| [Synthesizers](SYNTHS.md) | Choosing a synth, and what each tab does. |
+| [Synthesizers](SYNTHS.md) | Choosing a synth, and what each tile of its page does. |
 | [Mod Matrix](synths/MOD_MATRIX.md) | Connecting modulators, envelopes and controllers to settings. |
 
 ### Oscillators
@@ -151,7 +151,7 @@ llamatron's built-in synthesizers.
 
 | Page | What it covers |
 | --- | --- |
-| [Modulators](synths/MODULATORS.md) | The Modulators tab and every type of modulator. |
+| [Modulators](synths/MODULATORS.md) | The Modulators tile and every type of modulator. |
 | [LFO](synths/modulators/LFO.md) | Moves a setting up and down repeatedly. |
 | [Snail](synths/modulators/SNAIL.md) | Moves a setting slowly and unpredictably. |
 
@@ -178,7 +178,7 @@ llamatron's built-in synthesizers.
 
 | Page | What it covers |
 | --- | --- |
-| [Effects](synths/EFFECTS.md) | The FX tab and every effect. |
+| [Effects](synths/EFFECTS.md) | The four FX tiles and every effect. |
 | [Bitcrush](synths/effects/BITCRUSH.md) | Makes a sound lo-fi. |
 | [Chorus](synths/effects/CHORUS.md) | Thickens a sound with copies whose delays sway. |
 | [Cut Filter](synths/effects/CUT_FILTER.md) | Takes away rumble and treble. |

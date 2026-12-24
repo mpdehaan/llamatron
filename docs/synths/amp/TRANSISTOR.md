@@ -2,7 +2,7 @@
 
 The amp of classic monosynths. Warms and squashes loud notes.
 
-![The Transistor amp on the Amp tab](../../screenshots/amp_transistor.png)
+![The Transistor amp on the Amp tile](../../screenshots/amp_transistor.png)
 
 | Setting | Range | What it does |
 | --- | --- | --- |

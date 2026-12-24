@@ -10,7 +10,6 @@
 use std::collections::BTreeSet;
 
 use llamatron_model::commands::command::Command;
-use llamatron_model::constants::tabs;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
@@ -19,9 +18,7 @@ use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::sound::NOT_A_NAME;
 use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators};
 use llamatron_ux::actions::hint;
-use llamatron_ux::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription,
-};
+use llamatron_ux::description::details::{UiFieldControl, UiFieldDescription};
 use llamatron_ux::testing::constants::{ENGINE_FIELD, KIND_FIELD, PRESET_FIELD, TEST_TRACK};
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
@@ -45,12 +42,11 @@ const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
 const PRESETS_PICTURE: &str = "Drum voice presets dropdown";
 const PLAYING_STOP: &str = "Arrange playing";
-/// The part whose tab stands its columns in two rows, taller than the glass at the window's least size; the last field
-/// of its first row's first column and of its second row's; more presses of Down than its tab has fields; and the end
-/// of its stop's name at that size.
-const TWO_ROWS_PART: &str = "Drone";
-const FIRST_ROWS_FOOT: &str = "Rasp";
-const SECOND_ROWS_FOOT: &str = "Sub octave";
+/// The part whose first box is taller than the room under the tiles at the window's least size; a field near the top of
+/// that box and its last; more presses of Down than its tab has fields; and the end of its stop's name at that size.
+const TALL_PART: &str = "Drone";
+const NEAR_ITS_TOP: &str = "Shape 1";
+const ITS_FOOT: &str = "Rasp";
 const MOST_DOWNS: usize = 30;
 const LEAST_SIZE_STOP: &str = "least size";
 
@@ -82,12 +78,10 @@ struct UiPartPicker {
     current: usize,
 }
 
-/// The tab's choice fields, the first of each label, as a door's click finds it, but the Engine, which the tour of the
-/// track's pages walks.
+/// The page's choice fields, the first of each label, the tab's before those above the tabs, as a door's click finds it,
+/// but the Engine, which the tour of the track's pages walks.
 fn choice_fields(reader: &UiDescriptionReader) -> Vec<UiPartPicker> {
     let mut seen = BTreeSet::new();
-    let fields = reader.details().into_iter().flat_map(UiDetailsDescription::fields);
-    let fields = fields.filter(|field| field.label != ENGINE_FIELD && seen.insert(&field.label));
     let choice = |field: &UiFieldDescription| {
         let UiFieldControl::Choice { choices: Some(picker) } = &field.control else {
             return None;
@@ -95,7 +89,11 @@ fn choice_fields(reader: &UiDescriptionReader) -> Vec<UiPartPicker> {
         let choices = picker.choices.iter().map(|choice| choice.name.clone()).collect();
         Some(UiPartPicker { label: field.label.clone(), choices, current: picker.current })
     };
-    fields.filter_map(choice).collect()
+    reader
+        .tab_fields_first()
+        .filter(|field| field.label != ENGINE_FIELD && seen.insert(&field.label))
+        .filter_map(choice)
+        .collect()
 }
 
 /// In the window's reader, from the tests' track's name, Right pressed until the cursor stops: on the drums' `+`.
@@ -213,8 +211,7 @@ impl UiPartsSeen {
 }
 
 /// Every part a track of each kind offers on its Instrument page, each once: on each tab, each choice field's choices
-/// that a registry holds, each registry's part pictured on the first field that offers it. The Presets tab's
-/// choices choose no part until Apply, so it is passed over.
+/// that a registry holds, each registry's part pictured on the first field that offers it.
 fn part_stops() -> Vec<UiPartStop> {
     let tracks = kind_tracks();
     let mut parts = UiPartsSeen { registries: registries(), seen: BTreeSet::new() };
@@ -226,7 +223,6 @@ fn part_stops() -> Vec<UiPartStop> {
             .iter()
             .flat_map(|page| &page.tabs.labels)
             .map(|tab| tab.title.clone())
-            .filter(|title| *title != tabs::PRESETS.label())
             .collect();
         for tab in tabs {
             assert!(reader.click(&tab, UiClickCount::Single), "{tab} shows");
@@ -261,6 +257,17 @@ fn open_instrument(tour: &mut UiTour, track: &UiKindTrack) {
     tour.open_track_page(&track.name, TrackHalf::Instrument);
 }
 
+/// The picker of a stop's field opened on its tab, by a click on the field; by the keys, which reach it first, where its
+/// tile has the same words.
+fn open_picker(tour: &mut UiTour, stop: &UiPartStop) {
+    tour.click(&stop.tab);
+    if stop.field == stop.tab {
+        tour.press(&[DOWN, ENTER]);
+    } else {
+        tour.click(&stop.field);
+    }
+}
+
 /// Each part chosen on its track's Instrument page, a stop named by the part showing its settings, the choice undone
 /// after.
 fn every_part_shows_its_settings(tour: &mut UiTour) {
@@ -276,10 +283,9 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
             open_instrument(tour, &stop.track);
             on = Some(&stop.track);
         }
-        tour.click(&stop.tab);
-        // The field's click puts the cursor on it and opens its picker; a choice it already holds closes the picker
+        // The field's click puts the cursor on it and opens its picker; a choice it already has closes the picker
         // by ESC, so that every stop shows the cursor on the field that chose its part.
-        tour.click(&stop.field);
+        open_picker(tour, stop);
         if stop.is_current {
             tour.press(&[ESCAPE]);
         } else {
@@ -289,9 +295,9 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         let shown = tour.stop_named(&name).shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
         if stop.is_last {
-            a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, &stop.field, &name);
+            a_picker_opened_on_its_last_choice_shows_its_row_whole(tour, stop, &name);
         }
-        if stop.choice == TWO_ROWS_PART {
+        if stop.choice == TALL_PART {
             a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(tour, &name);
         }
         if !stop.is_current {
@@ -305,10 +311,10 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
 /// shows at once too; closed by ESC.
 fn a_picker_opened_on_its_last_choice_shows_its_row_whole(
     tour: &mut UiTour,
-    field: &str,
+    stop: &UiPartStop,
     name: &str,
 ) {
-    tour.click(field);
+    open_picker(tour, stop);
     hold_the_cursors_row_whole(tour, &format!("{name}'s picker"));
     tour.press(&[ESCAPE]);
 }
@@ -320,7 +326,7 @@ fn a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(
     name: &str,
 ) {
     tour.at_least_size(|tour| {
-        tour.click(FIRST_ROWS_FOOT);
+        tour.click(NEAR_ITS_TOP);
         let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
         let scrolled: UiMarkScroll = tour.ask(&down);
         let is_shown = scrolled.overflows && scrolled.is_right();
@@ -329,11 +335,11 @@ fn a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(
             tour.press(&[DOWN]);
             let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
             tour.expect(cursor.is_in_view, format!("{name}'s cursor out of view: {cursor:?}"));
-            if cursor.text.as_deref().is_some_and(|text| text.contains(SECOND_ROWS_FOOT)) {
+            if cursor.text.as_deref().is_some_and(|text| text.contains(ITS_FOOT)) {
                 return tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
             }
         }
-        tour.fault(format!("Down from {FIRST_ROWS_FOOT} never reaches {SECOND_ROWS_FOOT}"));
+        tour.fault(format!("Down from {NEAR_ITS_TOP} never reaches {ITS_FOOT}"));
     });
 }
 
@@ -359,7 +365,6 @@ fn a_drum_voices_presets_drop_down_under_headings(tour: &mut UiTour) {
     let kinds = kind_tracks();
     let track = kinds.iter().find(|track| track.kind == TrackType::Drum.label());
     open_instrument(tour, track.expect("the drums' + offers a drum voice"));
-    tour.click(&tabs::PRESETS.label());
     tour.click(PRESET_FIELD);
     tour.picture_named(PRESETS_PICTURE);
     tour.press(&[ESCAPE]);

@@ -67,8 +67,7 @@ fn place_carried_row(tabs: &mut [PageTab], carried: CarriedRow, first: Option<&P
     }
 }
 
-/// An object's page as the model declares it, in its group, an instrument's as its page's choices stand; None for an
-/// object the set does not hold.
+/// An object's page as the model declares it, in its group; None for an object the set does not have.
 pub fn object_page(
     object: &PageObject,
     document: &Document,
@@ -78,7 +77,7 @@ pub fn object_page(
     if !object.exists(scope) {
         return None;
     }
-    let tabs = Page::of(object).tabs(object, scope, &visit.preset_choice());
+    let tabs = Page::of(object).tabs(object, scope);
     let chosen_items = visit.chosen_items().to_vec();
     Some(UiSourcedPage { color: page_color(object), tabs, chosen_items })
 }

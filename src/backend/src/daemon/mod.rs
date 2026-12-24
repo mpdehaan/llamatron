@@ -12,6 +12,7 @@
 use crate::audio::player::AudioStream;
 
 pub mod sending;
+mod spectrum_reporter;
 
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;

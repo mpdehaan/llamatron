@@ -4,6 +4,12 @@
 //! The texts of Snail.
 
 pub(crate) const MSG_SNAIL_NAME: &str = "Snail";
+/// The picture of the path it takes, and the names of the path's pieces and of the place where it ends.
+pub(super) const MSG_PATH_PICTURE: &str = "Movement";
+pub(super) const MSG_PATH_START: &str = "First minute";
+pub(super) const MSG_PATH_MIDDLE: &str = "Next half minute";
+pub(super) const MSG_PATH_LAST: &str = "Last half minute";
+pub(super) const MSG_PATH_END: &str = "End";
 pub(crate) const MSG_SHORT_SLOW: &str = "A";
 pub(crate) const MSG_SLOWER: &str = "LFO {number} slower";
 pub(crate) const MSG_SHORT_SLOWER: &str = "B";

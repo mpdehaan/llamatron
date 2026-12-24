@@ -1,47 +1,39 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument written as data: its engine and type, and each of its parts with its rows as the Instrument page's own
-//! tabs give them, how the part is drawn, and the points of each of its pictures.
+//! An instrument written as data: its engine and type, and each of its parts with its rows as the tab of its tile on the
+//! Instrument page gives them, how the part is drawn, and the points of each of its pictures.
+
+use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Growth};
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_drawing::part_picture_request::synth_parts;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::choices::sound_engine::SOUND_ENGINE_NAMES;
-use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab};
-use llamatron_synthesis::constants::file_format::SoundWords;
-use llamatron_synthesis::constants::{spec, tabs};
-use llamatron_synthesis::instrument_spec::{MIXER, PAN, WAY_OUT_PICTURE_PLAN};
+use llamatron_model::pages::page_tab::{PageColumn, PageRow, PageTab};
+use llamatron_model::pages::part_tiles::{MATRIX_PART, OUTPUT_PART};
+use llamatron_strings::synths::MSG_ENGINE_LABEL;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::instrument_spec::OUTPUT_PICTURE_PLAN;
+use llamatron_synthesis::pictures::figure::{BlockShade, Figure};
 use llamatron_synthesis::pictures::{DrawnAt, HeadedPicture, PictureAxis, PicturePlan};
 use llamatron_synthesis::synth::matrix;
 use llamatron_synthesis::synth::sound::drawn_part::DrawnPart;
-use llamatron_synthesis::synth::sound::settings::VOLUME;
-use llamatron_synthesis::synth::sound::{SynthSound, ENVELOPE_PARTS};
 
 use crate::constants::pictures as keys;
-use crate::text::{MSG_EMPTY_BLOCK_NOT_DRAWN, MSG_WAY_OUT_PART};
-
-/// The tabs that show one part each, with the part.
-const PART_TABS: [(TabName, &str); 3] = [
-    (tabs::OSCILLATORS, spec::OSCILLATORS),
-    (tabs::FILTER, SoundWords::FILTER),
-    (tabs::AMP, spec::AMP),
-];
-/// The tabs that show a block for each item of a list, with the list.
-const LIST_TABS: [(TabName, &str); 2] = [(tabs::FX, spec::EFFECTS), (tabs::MODULATORS, spec::LFOS)];
+use crate::text::MSG_EMPTY_BLOCK_NOT_DRAWN;
 
 /// How many digits of a point's numbers are written.
 const WRITTEN_DIGITS: usize = 5;
@@ -52,24 +44,24 @@ struct RowGroup {
     rows: Vec<PageRow>,
 }
 
-/// A part to write: its name, the tab that shows it, its rows, and how it is drawn.
-struct InstrumentPart {
+/// A part to write: its name, its rows, and how it is drawn.
+struct InstrumentPart<'w> {
     name: String,
-    tab: String,
     groups: Vec<RowGroup>,
-    drawing: PartDrawing,
+    drawing: WrittenDrawing<'w>,
 }
 
 /// How a part is drawn: as a part of the sound, or by a plan alone.
-enum PartDrawing {
-    Part(DrawnPart),
+enum WrittenDrawing<'w> {
+    Part(&'w DrawnPart),
     Plan(PicturePlan),
 }
 
-/// An instrument's tabs, read from its set, and the sound that its pictures are worked out from.
+/// Reads an instrument's tabs from its set, with the parts of its sound as they are drawn, by their keys.
 pub(super) struct InstrumentWriter<'s> {
     scope: ReadScope<'s>,
-    sound: SynthSound,
+    engine: PicturePlan,
+    drawn: BTreeMap<String, DrawnPart>,
     at: DrawnAt,
 }
 
@@ -83,25 +75,31 @@ impl RowGroup {
     }
 }
 
-impl PartDrawing {
+impl WrittenDrawing<'_> {
     fn plan(&self) -> PicturePlan {
         match self {
-            PartDrawing::Part(part) => part.plan(),
-            PartDrawing::Plan(plan) => *plan,
+            WrittenDrawing::Part(part) => part.plan(),
+            WrittenDrawing::Plan(plan) => *plan,
+        }
+    }
+
+    fn pictures(&self, at: DrawnAt) -> Vec<HeadedPicture> {
+        match self {
+            WrittenDrawing::Part(part) => part.pictures(at),
+            WrittenDrawing::Plan(_) => Vec::new(),
+        }
+    }
+
+    fn figure(&self) -> Option<Figure> {
+        match self {
+            WrittenDrawing::Part(part) => part.figure(),
+            WrittenDrawing::Plan(_) => None,
         }
     }
 
     /// Whether a setting moves one of the part's pictures.
     fn is_moved_by(&self, setting: SettingId) -> bool {
-        matches!(self, PartDrawing::Part(part) if part.is_moved_by(setting))
-    }
-
-    /// An empty block, or a part of a sound.
-    fn of_block(part: Option<DrawnPart>) -> PartDrawing {
-        part.map_or(
-            PartDrawing::Plan(PicturePlan::Nothing(MSG_EMPTY_BLOCK_NOT_DRAWN)),
-            PartDrawing::Part,
-        )
+        matches!(self, WrittenDrawing::Part(part) if part.is_moved_by(setting))
     }
 }
 
@@ -119,14 +117,20 @@ pub(super) fn instrument_data(
     let kind = instrument
         .is_built_in()
         .then(|| sound.part_type(spec::OSCILLATORS));
-    let shown_tabs = object.instrument_tabs(scope, &PresetChoice::default());
-    let writer = InstrumentWriter { scope, sound, at };
-    let way_out = way_out_part(&shown_tabs);
-    let every_part = shown_tabs
+    let writer = InstrumentWriter {
+        scope,
+        engine: engine.picture_plan(),
+        drawn: synth_parts(&sound)
+            .into_iter()
+            .map(|(place, part)| (place.key(), part))
+            .collect(),
+        at,
+    };
+    let shown_tabs = object.instrument_tabs(scope);
+    let above_tiles = shown_tabs.first().map(|tab| writer.part_above_tiles(tab));
+    let parts = above_tiles
         .into_iter()
-        .flat_map(|tab| writer.parts_of(tab, engine.picture_plan()));
-    let parts = every_part
-        .chain(way_out)
+        .chain(shown_tabs.iter().map(|tab| writer.part_of(tab)))
         .map(|part| writer.part_data(&part))
         .collect();
     Some(Data::map_of(vec![
@@ -150,121 +154,58 @@ fn text_or_null(text: Option<&str>) -> Data {
     text.map_or(Data::Null, Data::text)
 }
 
-/// The instrument's way out: its Volume, its Pan and its submixer, wherever its tabs show them; none for an instrument
-/// that shows none of them.
-fn way_out_part(tabs: &[PageTab]) -> Option<InstrumentPart> {
-    let is_way_out = |row: &&PageRow| {
-        let settings = [VOLUME.id(), PAN.id(), MIXER.id()];
-        matches!(row, PageRow::Setting { setting, .. } if settings.contains(setting))
-    };
-    let placed = tabs
-        .iter()
-        .flat_map(PageTab::placed_rows)
-        .map(|placed| placed.row);
-    let rows: Vec<PageRow> = placed.filter(is_way_out).cloned().collect();
-    (!rows.is_empty()).then(|| InstrumentPart {
-        name: MSG_WAY_OUT_PART.to_string(),
-        tab: String::new(),
-        groups: vec![RowGroup::new(None, rows)],
-        drawing: PartDrawing::Plan(WAY_OUT_PICTURE_PLAN),
-    })
-}
-
 impl InstrumentWriter<'_> {
-    /// The parts that a tab shows: one, or one for each of its columns or its blocks; a tab of no part of the sound is
-    /// the engine's own.
-    fn parts_of(&self, tab: PageTab, engine: PicturePlan) -> Vec<InstrumentPart> {
-        let label = tab.name.label();
-        let in_table = |table: &[(TabName, &'static str)]| {
-            table
-                .iter()
-                .find(|(name, _)| *name == tab.name)
-                .map(|(_, part)| *part)
-        };
-        if let Some(list) = in_table(&LIST_TABS) {
-            return self.list_parts(tab, list);
+    /// The rows above the tiles, which a tab repeats: the engine's own.
+    fn part_above_tiles(&self, tab: &PageTab) -> InstrumentPart<'_> {
+        InstrumentPart {
+            name: MSG_ENGINE_LABEL.to_string(),
+            groups: vec![RowGroup::new(None, tab.above_tabs.clone())],
+            drawing: WrittenDrawing::Plan(self.engine),
         }
-        if tab.name == tabs::ENVELOPES {
-            return self.envelope_parts(tab);
+    }
+
+    /// The part that a tab shows.
+    fn part_of(&self, tab: &PageTab) -> InstrumentPart<'_> {
+        InstrumentPart {
+            name: tab.shown_title(),
+            groups: tab_groups(tab),
+            drawing: self.drawing_of(tab),
         }
-        let drawing = match in_table(&PART_TABS).and_then(|part| self.sound.drawn_part(part)) {
-            Some(part) => PartDrawing::Part(part),
-            None if tab.name == tabs::MATRIX => PartDrawing::Plan(matrix::PICTURE_PLAN),
-            None => PartDrawing::Plan(engine),
-        };
-        let mut parts = vec![InstrumentPart {
-            name: label.clone(),
-            tab: label.clone(),
-            groups: tab_groups(&tab),
-            drawing,
-        }];
-        let voices = tab.items.map_or_else(Vec::new, |items| items.items);
-        parts.extend(voices.into_iter().enumerate().filter_map(|(place, voice)| {
-            Some(InstrumentPart {
-                name: voice.name,
-                tab: label.clone(),
-                groups: voice.columns.into_iter().map(RowGroup::of_column).collect(),
-                drawing: PartDrawing::Part(self.sound.drawn_kit_voice(place + 1)?),
-            })
-        }));
-        parts
     }
 
-    /// A part for each block of a tab, under the block's own heading or else its first row's label.
-    fn list_parts(&self, tab: PageTab, list: &str) -> Vec<InstrumentPart> {
-        let label = tab.name.label();
-        let part = |(place, block): (usize, PageBlock)| {
-            let first_label = block.head.iter().find_map(|row| self.shown_label(row));
-            let mut groups = vec![RowGroup::new(None, block.head)];
-            groups.extend(block.columns.into_iter().map(RowGroup::of_column));
-            groups.push(RowGroup::new(None, block.foot));
-            InstrumentPart {
-                name: block
-                    .heading
-                    .or(first_label)
-                    .unwrap_or_else(|| label.clone()),
-                tab: label.clone(),
-                groups,
-                drawing: PartDrawing::of_block(self.sound.drawn_item(list, place + 1)),
-            }
-        };
-        tab.blocks.into_iter().enumerate().map(part).collect()
+    /// How the part of a tab's tile is drawn: a part of the sound, an empty block, the Mod Matrix or the output; the
+    /// engine's own way where the tab's tile is of no part, or it has none.
+    fn drawing_of(&self, tab: &PageTab) -> WrittenDrawing<'_> {
+        let key = tab.tile.as_ref().and_then(|tile| tile.part.as_deref());
+        if let Some(part) = key.and_then(|key| self.drawn.get(key)) {
+            return WrittenDrawing::Part(part);
+        }
+        WrittenDrawing::Plan(match key {
+            Some(MATRIX_PART) => matrix::PICTURE_PLAN,
+            Some(OUTPUT_PART) => OUTPUT_PICTURE_PLAN,
+            Some(_) => PicturePlan::Nothing(MSG_EMPTY_BLOCK_NOT_DRAWN),
+            None => self.engine,
+        })
     }
 
-    /// A part for each of the envelopes' columns.
-    fn envelope_parts(&self, tab: PageTab) -> Vec<InstrumentPart> {
-        let label = tab.name.label();
-        let part = |(column, envelope): (PageColumn, &str)| InstrumentPart {
-            name: column.heading.clone().unwrap_or_default(),
-            tab: label.clone(),
-            groups: vec![RowGroup::new(None, column.rows)],
-            drawing: PartDrawing::of_block(self.sound.drawn_part(envelope)),
-        };
-        tab.columns
-            .into_iter()
-            .zip(ENVELOPE_PARTS)
-            .map(part)
-            .collect()
-    }
-
-    fn part_data(&self, part: &InstrumentPart) -> Data {
+    fn part_data(&self, part: &InstrumentPart<'_>) -> Data {
         let plan = part.drawing.plan();
         let (drawn, reason) = match plan {
             PicturePlan::Pictures(_) => (keys::PICTURES, None),
+            PicturePlan::Figure(_) => (keys::FIGURE, None),
+            PicturePlan::Flows => (keys::FLOWS, None),
+            PicturePlan::Spectrum => (keys::SPECTRUM, None),
             PicturePlan::Values(reason) => (keys::VALUES, Some(reason)),
             PicturePlan::Nothing(reason) => (keys::NOTHING, Some(reason)),
         };
-        let pictures = match &part.drawing {
-            PartDrawing::Part(drawn) => drawn.pictures(self.at),
-            PartDrawing::Plan(_) => Vec::new(),
-        };
+        let pictures = part.drawing.pictures(self.at);
+        let figure = part.drawing.figure();
         let groups = part
             .groups
             .iter()
             .filter_map(|group| self.group_data(group, &part.drawing));
         Data::map_of(vec![
             (keys::NAME, Data::text(&part.name)),
-            (keys::TAB, Data::text(&part.tab)),
             (keys::DRAWN, Data::text(drawn)),
             (keys::REASON, text_or_null(reason)),
             (keys::GROUPS, Data::List(groups.collect())),
@@ -272,11 +213,15 @@ impl InstrumentWriter<'_> {
                 keys::PICTURES,
                 Data::List(pictures.iter().map(picture_data).collect()),
             ),
+            (
+                keys::FIGURE,
+                figure.as_ref().map_or(Data::Null, figure_data),
+            ),
         ])
     }
 
     /// A group with the rows that show as the instrument is; none where none of them does.
-    fn group_data(&self, group: &RowGroup, drawing: &PartDrawing) -> Option<Data> {
+    fn group_data(&self, group: &RowGroup, drawing: &WrittenDrawing<'_>) -> Option<Data> {
         let rows: Vec<Data> = group
             .rows
             .iter()
@@ -291,7 +236,7 @@ impl InstrumentWriter<'_> {
     }
 
     /// A row as the page shows it; none for a row that does not show.
-    fn row_data(&self, row: &PageRow, drawing: &PartDrawing) -> Option<Data> {
+    fn row_data(&self, row: &PageRow, drawing: &WrittenDrawing<'_>) -> Option<Data> {
         match row {
             PageRow::Setting { rows, setting } => {
                 let resolved = rows
@@ -308,14 +253,6 @@ impl InstrumentWriter<'_> {
                 Some(Data::map_of(vec![(keys::HEADING, Data::text(heading))]))
             }
         }
-    }
-
-    /// The label that the page shows a setting's row with; none for a row that is no setting's.
-    fn shown_label(&self, row: &PageRow) -> Option<String> {
-        let PageRow::Setting { rows, setting } = row else {
-            return None;
-        };
-        Some(rows.labels(&rows.row(self.scope, *setting)?).shown)
     }
 
     fn setting_data(&self, label: &str, row: &ResolvedRow, moves_picture: bool) -> Data {
@@ -345,6 +282,18 @@ impl InstrumentWriter<'_> {
             (keys::MOVES_PICTURE, Data::Bool(moves_picture)),
         ])
     }
+}
+
+/// A figure's rows of blocks from the top, each block's shade a digit from 0, the ground, to 3, the darkest.
+fn figure_data(figure: &Figure) -> Data {
+    let row = |shades: &Vec<BlockShade>| {
+        let digits: String = shades
+            .iter()
+            .map(|shade| (*shade as u8).to_string())
+            .collect();
+        Data::text(&digits)
+    };
+    Data::List(figure.blocks.iter().map(row).collect())
 }
 
 /// The rows of a tab in their groups: those over its columns, each column's, and each line of its table.

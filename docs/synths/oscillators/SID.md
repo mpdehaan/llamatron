@@ -6,7 +6,7 @@ leads and swept pulse basses.
 SID's suggested range, the notes it is made for, is C-2 to C8. Notes outside
 it also play.
 
-![SID on the Oscillators tab, with its wave, Ring, Sync and Arpeggio](../../screenshots/osc_sid.png)
+![SID on the Oscillators tile, with its wave, Ring, Sync and Arpeggio](../../screenshots/osc_sid.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -42,5 +42,5 @@ arpeggiator's [Offsets](../../generators/ARPEGGIATOR.md#offsets) page does.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Pulse, Saw, Triangle,
+[Preset](../../INSTRUMENTS.md#presets) offers Pulse, Saw, Triangle,
 Noise and Pulse arpeggio.

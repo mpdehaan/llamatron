@@ -9,7 +9,6 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
-use llamatron_model::pages::page_tab::TabItemId;
 
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::trail::{PageVisit, ARRANGE_PLACE};
@@ -42,20 +41,18 @@ impl PageOpener {
     }
 }
 
-/// A page to open over the others: the tab it shows, none for its first; the item chosen on that tab, none for the one
-/// chosen there last; and what opens it.
+/// A page to open over the others: the tab it shows, none for its first, and what opens it.
 #[derive(Clone)]
 pub struct PageOpening {
     pub address: PageAddress,
     pub tab: Option<TabName>,
-    pub item: Option<TabItemId>,
     pub by: PageOpener,
 }
 
 impl PageOpening {
     /// A page opened on its first tab.
     pub fn new(address: PageAddress, by: PageOpener) -> PageOpening {
-        PageOpening { address, tab: None, item: None, by }
+        PageOpening { address, tab: None, by }
     }
 }
 
@@ -141,9 +138,7 @@ impl SetSession {
                     Target::Pending(object) => Some(object),
                     _ => None,
                 };
-                let is_closing = operation.is_closing_pages()
-                    && answered.is_none_or(|object| object.has_own_page());
-                (is_closing.then_some(ARRANGE_PLACE), answered)
+                (operation.is_closing_pages().then_some(ARRANGE_PLACE), answered)
             }
         };
         let closed = trail.visits().skip(shown? + 1);
@@ -166,19 +161,15 @@ impl SetSession {
         }
     }
 
-    /// Show a page opened, on its tab and item, the keys going to it where what opens it gives them; what opened it.
+    /// Show a page opened, on its tab, the keys going to it where what opens it gives them; what opened it.
     fn show_opened(&mut self, opening: PageOpening) -> PageOpener {
-        let PageOpening { address, tab, item, by } = opening;
+        let PageOpening { address, tab, by } = opening;
         let shown = &self.navigation.trail().top().address;
         if by == PageOpener::Browsing && matches!(shown, PageAddress::Item { .. }) {
             self.navigation.close_page();
         }
         self.navigation.open(address);
-        let visit = self.navigation.trail_mut().top_mut();
-        visit.show_tab(tab);
-        if let Some(item) = item {
-            visit.choose_item(item);
-        }
+        self.navigation.trail_mut().top_mut().show_tab(tab);
         if by.is_giving_keys() {
             self.navigation.give_keys(KeyRegion::Page);
         }

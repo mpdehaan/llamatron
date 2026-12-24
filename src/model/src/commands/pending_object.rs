@@ -192,18 +192,6 @@ pub trait PendingObject: Any + Debug + Send + Sync {
         None
     }
 
-    /// Whether the set holds what it is made for, such as the instrument a preset is chosen for; a new thing is made for
-    /// nothing the set holds.
-    fn exists(&self, _scope: ReadScope<'_>) -> bool {
-        true
-    }
-
-    /// Whether it is filled in on a page or in a dialog of its own, closed once it is answered, as a new song is; else
-    /// on a tab of one of the set's pages, which stays open.
-    fn has_own_page(&self) -> bool {
-        true
-    }
-
     /// What a person is asked before its page closes unanswered; none where closing it loses nothing of theirs.
     fn closing_question(&self) -> Option<&'static str> {
         None

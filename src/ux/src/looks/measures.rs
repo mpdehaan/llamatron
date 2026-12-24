@@ -15,6 +15,8 @@ pub const LEAST_BOX_CELLS: u32 = 29;
 /// After a value, inside its room: the gap before its marks, and the marks of a value from above, a lock and a picker,
 /// each kind in one place down a box.
 pub const MARKS_CELLS: u32 = 5;
+/// After a value whose only mark is its picker's: the gap before the mark, and the mark.
+pub const PICKER_MARK_CELLS: u32 = 3;
 /// Between a value and where it comes from, between a gauge's segments and its value, and in a header between a label
 /// and its value.
 pub const VALUE_GAP_CELLS: u32 = 1;

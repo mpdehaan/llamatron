@@ -4,7 +4,8 @@
 //! The arrows from every field of a tab: Up and Down a field of the next line of its own column where there is one,
 //! from a line's one field the first of a line of two; Left and Right the other field of its own line that way, else
 //! the nearest field on the same line of another column, where a column that way has one there (an effect's choice standing
-//! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, a row
+//! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, boxes
+//! one under another counting as one place and only a box's own columns beside each other in it, a row
 //! of the band's list left of its first column where it has one, as a clip's patterns, or the field itself past the
 //! band's first or last column; into the names of a tab's items, always the item shown. No place stands for two targets.
 
@@ -85,45 +86,112 @@ fn item_shown(groups: &[UiColumnGroupDescription]) -> Option<Focus> {
     names.find(is_item)
 }
 
-/// The places an arrow from a field of a group may land on; none where the group does not hold the field.
+/// A column where its group shows it: the place of its stack of boxes in the group, of its box in the stack and of
+/// itself in the box, and the line its box starts on.
+#[derive(Clone, Copy)]
+struct UiStackedColumn<'a> {
+    column: &'a UiColumnDescription,
+    stack: usize,
+    box_at: usize,
+    at: usize,
+    top: u32,
+}
+
+impl UiStackedColumn<'_> {
+    /// The place of one of its rows' first field.
+    fn place(&self, row: usize) -> Option<Focus> {
+        self.column.fields.get(row).and_then(field_place)
+    }
+
+    /// The places of every row's first field.
+    fn places(&self) -> impl Iterator<Item = Focus> + '_ {
+        (0..self.column.fields.len()).filter_map(|row| self.place(row))
+    }
+
+    /// The place of the field on a line of the group.
+    fn place_on(&self, line: u32) -> Option<Focus> {
+        let row = (0..self.column.fields.len()).find(|row| self.line_of(*row) == line)?;
+        self.place(row)
+    }
+
+    fn line_of(&self, row: usize) -> u32 {
+        self.top + self.column.line_of(row)
+    }
+
+    /// Whether Left or Right goes from another column to it: a column of the same box, or one of a stack that way.
+    fn is_toward(&self, from: &UiStackedColumn<'_>, key: Key) -> bool {
+        let is_in_box = self.stack == from.stack && self.box_at == from.box_at;
+        let (own, other) = if is_in_box { (self.at, from.at) } else { (self.stack, from.stack) };
+        if key == Key::Left {
+            own < other
+        } else {
+            own > other
+        }
+    }
+}
+
+/// The columns of a group where the group shows them.
+fn placed_columns(group: &UiColumnGroupDescription) -> Vec<UiStackedColumn<'_>> {
+    let mut placed = Vec::new();
+    for (stack, boxes) in group.stacks().into_iter().enumerate() {
+        let mut top = 0;
+        for (box_at, columns) in boxes.into_iter().enumerate() {
+            let lines = columns.iter().map(|column| column.lines()).max().unwrap_or(0);
+            for (at, column) in columns.into_iter().enumerate() {
+                placed.push(UiStackedColumn { column, stack, box_at, at, top });
+            }
+            top += lines;
+        }
+    }
+    placed
+}
+
+/// The places an arrow from a field of a group may land on; none where the group does not have the field.
 fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> Option<Vec<Focus>> {
-    let columns = &group.columns;
-    let place =
-        |column: &UiColumnDescription, row: usize| column.fields.get(row).and_then(field_place);
-    let (at, row) = columns.iter().enumerate().find_map(|(at, column)| {
-        let row = (0..column.fields.len()).find(|row| line_places(column, *row).contains(from))?;
-        Some((at, row))
+    let columns = placed_columns(group);
+    let (own, row) = columns.iter().find_map(|own| {
+        let rows = 0..own.column.fields.len();
+        let row = rows.into_iter().find(|row| line_places(own.column, *row).contains(from))?;
+        Some((own, row))
     })?;
-    if let Some(landing) = other_on_line(&columns[at], row, (from, key)) {
+    if let Some(landing) = other_on_line(own.column, row, (from, key)) {
         return Some(vec![landing]);
     }
-    let column = &columns[at];
-    let line = column.line_of(row);
-    let on_line = |each: &UiColumnDescription| {
-        let found = (0..each.fields.len()).find(|row| each.line_of(*row) == line);
-        found.and_then(|row| place(each, row)).map(|landing| vec![landing])
-    };
-    let every = |each: &UiColumnDescription| {
-        (0..each.fields.len()).filter_map(|row| place(each, row)).collect()
-    };
-    let listed = || group.list.iter().flat_map(|list| list.places()).map(|(_, row)| row).collect();
-    let beside = |by: Option<usize>| match by.and_then(|by| columns.get(by)) {
-        Some(each) => every(each),
-        None if by.is_none() && group.list.is_some() => listed(),
-        None => vec![from.clone()],
-    };
     Some(match key {
-        Key::Left => columns[..at]
-            .iter()
-            .rev()
-            .find_map(on_line)
-            .unwrap_or_else(|| beside(at.checked_sub(1))),
-        Key::Right => {
-            columns[at + 1..].iter().find_map(on_line).unwrap_or_else(|| beside(Some(at + 1)))
+        Key::Left | Key::Right => {
+            across_landings(group, &columns, (own, row), key).unwrap_or_else(|| vec![from.clone()])
         }
-        Key::Down => next_line_landings(column, row, Some(row + 1), from),
-        _ => next_line_landings(column, row, row.checked_sub(1), from),
+        Key::Down => next_line_landings(own.column, row, Some(row + 1), from),
+        _ => next_line_landings(own.column, row, row.checked_sub(1), from),
     })
+}
+
+/// The places Left or Right from a row of a column may land on: the nearest on its line, else any of the column or the
+/// stack beside it, else a row of the group's list left of them all; none where nothing is that way.
+fn across_landings(
+    group: &UiColumnGroupDescription,
+    columns: &[UiStackedColumn<'_>],
+    (own, row): (&UiStackedColumn<'_>, usize),
+    key: Key,
+) -> Option<Vec<Focus>> {
+    let mut toward: Vec<_> = columns.iter().filter(|each| each.is_toward(own, key)).collect();
+    toward.sort_by_key(|each| (each.stack, each.at));
+    if key == Key::Left {
+        toward.reverse();
+    }
+    let line = own.line_of(row);
+    if let Some(landing) = toward.iter().find_map(|each| each.place_on(line)) {
+        return Some(vec![landing]);
+    }
+    let Some(nearest) = toward.first() else {
+        let list = group.list.as_ref().filter(|_| key == Key::Left)?;
+        return Some(list.places().into_iter().map(|(_, row)| row).collect());
+    };
+    let is_beside = |each: &&&UiStackedColumn<'_>| match nearest.stack == own.stack {
+        true => each.at == nearest.at,
+        false => each.stack == nearest.stack,
+    };
+    Some(toward.iter().filter(is_beside).flat_map(|each| each.places()).collect())
 }
 
 /// The places of a line of a column, one or two; none past its last.

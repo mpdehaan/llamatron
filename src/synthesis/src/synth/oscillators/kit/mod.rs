@@ -39,9 +39,9 @@ const HATS_CHOKE: i64 = 1;
 const LEFT_TOM_PAN: i64 = -20;
 const RIGHT_TOM_PAN: i64 = 20;
 
-/// A voice's name in the kit's list, where it has one of its own.
-pub(crate) static NAME: Setting<TypedTextKind> =
-    Setting::optional(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
+/// A voice's name, its slot's where it has none of its own.
+pub static NAME: Setting<TypedTextKind> =
+    Setting::new(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
 /// How loud a voice is, in percent, stepping by one.
 pub static LEVEL: Setting<WholeKind> =
     declared::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL).drawn(ControlKind::GAUGE);

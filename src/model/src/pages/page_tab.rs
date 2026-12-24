@@ -10,7 +10,6 @@ use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
 use crate::commands::bars::{Bar, PAGE_BUTTONS};
-use crate::commands::operation::Target;
 use crate::pages::artwork::PageArtwork;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
@@ -88,11 +87,30 @@ pub struct PageBlock {
     pub further: Vec<PageColumn>,
 }
 
+impl PageBlock {
+    /// The block's columns, side by side.
+    pub fn into_columns(self) -> Vec<PageColumn> {
+        std::iter::once(self.first).chain(self.further).collect()
+    }
+
+    /// The block's rows where they are placed, from the top.
+    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
+        self.first.placed_rows().chain(self.further.iter().flat_map(PageColumn::placed_rows))
+    }
+}
+
 /// A table of a tab: its columns, and a row of cells for each of its items.
 #[derive(Clone, Debug)]
 pub struct PageTable {
     pub columns: Vec<PageTableColumn>,
     pub rows: Vec<PageTableRow>,
+}
+
+impl PageTable {
+    /// The rows that the table's cells show, row by row.
+    fn placed_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
+        self.rows.iter().flat_map(|row| &row.cells).flatten().map(PlacedRow::new)
+    }
 }
 
 /// A column of a table: its heading, and every value its cells can show, so that a front end makes it as wide as its
@@ -153,15 +171,13 @@ pub struct ItemDetailHeadings {
     pub text: String,
 }
 
-/// An item of a tab, such as a kit's voice or a new song's player: what it is, its name, what the list shows beside it,
-/// what an operation on the item itself is asked of, such as its rename, where it has one, and the columns the tab
-/// shows while it is chosen.
+/// An item of a tab, such as a new song's player: what it is, its name, what the list shows beside it, and the columns
+/// the tab shows while it is chosen.
 #[derive(Clone, Debug)]
 pub struct TabItem {
     pub id: TabItemId,
     pub name: String,
     pub detail: Option<ItemDetail>,
-    pub target: Option<Target>,
     pub columns: Vec<PageColumn>,
 }
 
@@ -190,8 +206,58 @@ pub enum TabHead {
     CurrentSong(String),
 }
 
-/// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
-/// over a pattern's drawing, its rows above its columns, its list of items, whose chosen item's columns stand first
+/// Where a tile is among a page's tiles: its row and its first column, from 0, and how many rows and columns it takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+pub struct TilePlace {
+    pub row: usize,
+    pub column: usize,
+    pub rows: usize,
+    pub columns: usize,
+}
+
+/// The tile a tab is chosen on, on a page that shows its tabs as tiles: where the tile is, its title and what its part
+/// is, such as a filter's type; where several tabs share the tile, how many are side by side on it and what this one is
+/// called there, such as a modulator's number; the key of the part whose pictures it shows, where it shows a part's, and
+/// how loud the part is, in percent of its loudest, which the pictures are as high as; whether nothing uses the part, as
+/// a modulator that no route of the Mod Matrix reads; and a shorter title for a tile too narrow for its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+pub struct TabTile {
+    pub place: TilePlace,
+    pub title: String,
+    pub detail: String,
+    pub tabs_across: usize,
+    pub label: Option<String>,
+    pub part: Option<String>,
+    pub level_percent: u32,
+    pub is_unused: bool,
+    pub short_title: String,
+}
+
+/// The level of a part as loud as it can be.
+const FULL_PERCENT: u32 = 100;
+
+impl TabTile {
+    /// The tile of one tab, in a place and under a title, which says nothing more yet.
+    pub fn new(place: TilePlace, title: &str) -> TabTile {
+        TabTile {
+            place,
+            title: title.to_uppercase(),
+            detail: String::new(),
+            tabs_across: 1,
+            label: None,
+            part: None,
+            level_percent: FULL_PERCENT,
+            is_unused: false,
+            short_title: title.to_uppercase(),
+        }
+    }
+}
+
+/// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
+/// drum, the tile it is chosen on where its page has tiles, the settings above the tabs, what is above its rows, its
+/// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, its list of items, whose chosen item's columns stand first
 /// among its columns, its columns in rows, its blocks side by side under them, its
 /// table under them, its list in their place, its remarks under everything, the bars of buttons under it, its mark where
 /// it has one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the
@@ -199,6 +265,9 @@ pub enum TabHead {
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
+    pub title: Option<String>,
+    pub tile: Option<TabTile>,
+    pub above_tabs: Vec<PageRow>,
     pub head: Option<TabHead>,
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
@@ -215,6 +284,11 @@ pub struct PageTab {
 }
 
 impl PageTab {
+    /// What the tab is called: its own title, else its name's label.
+    pub fn shown_title(&self) -> String {
+        self.title.clone().unwrap_or_else(|| self.name.label())
+    }
+
     /// Whether the tab says anything beside its settings: a remark of its own or one of a row of its table.
     pub fn has_remarks(&self) -> bool {
         let mut rows = self.table.iter().flat_map(|table| &table.rows);
@@ -225,6 +299,9 @@ impl PageTab {
     pub fn new(name: TabName) -> PageTab {
         PageTab {
             name,
+            title: None,
+            tile: None,
+            above_tabs: Vec::new(),
             head: None,
             lines: Vec::new(),
             top: Vec::new(),
@@ -253,17 +330,14 @@ impl PageTab {
 
     /// The rows that show whichever item is chosen, in the order the tab places them.
     fn own_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
-        let blocks = self.blocks.iter().flat_map(|block| {
-            block.first.placed_rows().chain(block.further.iter().flat_map(PageColumn::placed_rows))
-        });
-        let cells = self.table.iter().flat_map(|table| &table.rows).flat_map(|row| &row.cells);
-        let lines = self.lines.iter().flatten().map(|field| &field.row);
-        lines
+        self.above_tabs
+            .iter()
+            .chain(self.lines.iter().flatten().map(|field| &field.row))
             .chain(&self.top)
             .map(PlacedRow::new)
             .chain(self.columns.iter().flat_map(PageColumn::placed_rows))
-            .chain(blocks)
-            .chain(cells.flatten().map(PlacedRow::new))
+            .chain(self.blocks.iter().flat_map(PageBlock::placed_rows))
+            .chain(self.table.iter().flat_map(PageTable::placed_rows))
     }
 
     /// The tabs of the rows of an object of a type, each placed as the type's layout places it.

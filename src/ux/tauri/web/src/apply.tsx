@@ -37,7 +37,7 @@ import { scrollFront } from './widgets/scrolling';
 
 type Regions = Pick<
   UiWindowDescription,
-  'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status' | 'clip_pictures'
+  'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status' | 'clip_pictures' | 'part_pictures'
 >;
 
 const shown: Regions = {
@@ -49,6 +49,7 @@ const shown: Regions = {
   subwindow: null,
   status: null,
   clip_pictures: {},
+  part_pictures: {},
 };
 /** The page last shown in each look, whose parts the next in that look that are the same go on being. */
 const lastInLook = new Map<UiPageDescription['look'], UiPageDescription>();
@@ -78,6 +79,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
               path={regions.path}
               page={regions.page}
               pictures={regions.clip_pictures}
+              partPictures={regions.part_pictures}
               legend={regions.legend}
               subwindow={regions.subwindow}
               drag={drag}
@@ -119,9 +121,12 @@ function withPartsShown(page: UiPageDescription | null): UiPageDescription | nul
   return page && withUnchangedParts(lastInLook.get(page.look), page);
 }
 
-/** The pictures of the patterns with those a description brings, new or changed, in their places; the very ones shown
- * before where it brings none. */
-function withPictures(pictures: Regions['clip_pictures'], brought: Regions['clip_pictures']): Regions['clip_pictures'] {
+/** The pictures of the patterns, or of an instrument's parts, with those a description brings, new or changed, in their
+ * places; the very ones shown before where it brings none. */
+function withPictures<Picture>(
+  pictures: Record<string, Picture>,
+  brought: Record<string, Picture>,
+): Record<string, Picture> {
   return Object.keys(brought).length === 0 ? pictures : { ...pictures, ...brought };
 }
 
@@ -134,6 +139,7 @@ export function apply(description: UiWindowDescription): void {
     lastInLook.set(shown.page.look, shown.page);
   }
   shown.clip_pictures = withPictures(shown.clip_pictures, description.clip_pictures);
+  shown.part_pictures = withPictures(shown.part_pictures, description.part_pictures);
   shown.legend = description.legend ?? shown.legend;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
@@ -141,7 +147,8 @@ export function apply(description: UiWindowDescription): void {
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? UiGlassColorValues.Green;
   const { system_items_taken: systemItems, chord_keys: chordKeys } = description;
   takeInputs({ systemItems, chordKeys, subwindow: shown.subwindow });
-  if (description.top_bar ?? description.sidebar ?? description.page ?? description.subwindow) {
+  const hasNewParts = Object.keys(description.part_pictures).length > 0;
+  if (hasNewParts || (description.top_bar ?? description.sidebar ?? description.page ?? description.subwindow)) {
     forgetLights();
   }
   draw();

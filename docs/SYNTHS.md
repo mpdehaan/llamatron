@@ -8,18 +8,17 @@ sound through a vactrol envelope.
 ## Choosing a Synth
 
 On Arrange, press `ENTER` on the lower half of a track's header to open its
-Instrument page. Set Engine to Synth on the Instrument Settings
-tab. On the Oscillators tab, choose a synth with Type.
+Instrument page. Set Engine to Synth. Type and Preset beside it load a whole
+sound, as [Presets](INSTRUMENTS.md#presets) says.
 
-![The Oscillators tab of an instrument](screenshots/instrument_oscillators.png)
+![An instrument on a built-in synth, with the tile of each part of its sound](screenshots/instrument_oscillators.png)
 
-Choosing a synth changes only the oscillators. The envelopes, the filter, the
-Amp and the effects stay as they are. A part still as a new instrument starts
-it follows the synth, so that a new Stringy starts with its Chorus. A synth's
-page names the envelope or the filter it is designed to use.
-
-To load a synth with a whole sound, use the
-[Presets](INSTRUMENTS.md#presets) tab.
+To swap the oscillators alone, choose the Oscillators tile and set Type in its
+box. The envelopes, the filter, the Amp and the effects stay as they are. A part
+still as a new instrument starts it follows the synth, so that a new Stringy
+starts with its Chorus. A synth's page names the envelope or the filter it is
+designed to use. Every other part has a Type of its own in the same way, so any
+of them can be swapped while the rest stays.
 
 ## Synths
 
@@ -45,18 +44,29 @@ kit on a drum kit track.
 | Classic | [MechaDrum](synths/oscillators/MECHADRUM.md), a drum machine |
 | Noise | [Glitch1](synths/oscillators/GLITCH1.md), six tones struck together or one after another |
 
-## Tabs
+## Tiles
 
-| Tab | What it controls |
+Each part of the sound has a tile, with its name, its type and a picture of what
+it does. The settings of the tile chosen are under the tiles.
+
+| Tile | What it controls |
 | --- | --- |
-| [Presets](INSTRUMENTS.md#presets) | A whole sound, loaded at once |
 | [Oscillators](synths/OSCILLATORS.md) | The raw tone |
-| [Envelopes](synths/ENVELOPES.md) | How a note rises and falls |
 | [Filter](synths/FILTERS.md) | Darker or brighter |
-| [Amp](synths/AMP.md) | Loudness, and the instrument's Volume |
-| [FX](synths/EFFECTS.md) | Four effects in order |
+| [Amp](synths/AMP.md) | How loud each note is |
+| [Env 1 (amp), Env 2 (filter), Env 3](synths/ENVELOPES.md) | How a note rises and falls |
 | [Modulators](synths/MODULATORS.md) | LFOs and slow random movement |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what |
+| [FX 1 to FX 4](synths/EFFECTS.md) | Four effects in order |
+| [Output](INSTRUMENTS.md#output) | Volume, Pan and the submixer |
+
+A drum kit has a tile for each of its twelve drums in place of the oscillators
+and the envelopes.
+
+`Tab` and `Shift+Tab`, Left and Right, or a click choose a tile. Down enters its
+settings, and Up from the tiles reaches Engine, Type and Preset, with the page's
+buttons to their right. A picture follows the settings it shows as you change
+them. A modulator is drawn pale until the Mod Matrix uses it.
 
 `[` and `]` change a gauge, and `ENTER` types its value. A gauge can also be
 dragged with the mouse, and with `Shift` it moves a tenth as far.
@@ -67,8 +77,8 @@ Each note goes through the oscillator, the filter and the amp. The notes are
 then added together and go through the effects.
 
 By default, Env 1 opens the amp, Env 2 moves the filter, and velocity changes
-loudness. Change these on the Envelopes tab, and add more connections in the
-Mod Matrix.
+loudness. Change these with To Amp and To Filter in the boxes of Env 1 and
+Env 2, and add more connections in the Mod Matrix.
 
 ## How the Sound Is Made
 

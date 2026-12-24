@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a key or a click does on a page drawn from the open set, the page's tab kept on its visit: from a field the
-//! arrows move by where the fields are, Up from one with nothing above it going to the tab shown, and Down from one
-//! with nothing under it into the row edited under the fields; elsewhere Up and Down
-//! move along the page's places, and Left and Right along its row of tabs, showing each, as Next tab's Tab and
-//! Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
+//! What a key or a click does on a page drawn from the open set, the page's tab stored on its visit: from a field the
+//! arrows move by where the fields are, Up from one with nothing above it going to the tab shown, and from the tabs to
+//! the fields above them, where the page has any, and Down from one with nothing under it into the row edited under the
+//! fields; elsewhere Up and Down move along the page's places, and Left and Right along its row of tabs, showing each, as
+//! Next tab's Tab and Shift+Tab show the tab after or before; ENTER and a click on a choice field open its picker where
+//! its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
 //! a gauge open the box a value is typed in, and a drag moves a gauge (`field_edit`). A click on a section's heading opens or closes it. The cursor on the name of a tab's item, such as a kit's voice, chooses that item, and a key that
@@ -24,7 +25,7 @@ use llamatron_session::navigation::trail::PageVisit;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
 };
-use crate::window::field_arrows::field_toward;
+use crate::window::field_arrows::{field_toward, upper_left_field};
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
 use crate::window::page_moves::{
@@ -74,6 +75,10 @@ fn move_of(
     // Any input but a digit ends the number being typed.
     if !matches!(input, UiPageInput::Key(key) if digit_of(*key).is_some()) {
         visit.typed = None;
+    }
+    // Any input but a step ends the steps through a field's values.
+    if !matches!(input, UiPageInput::Key(Key::Character('[' | ']'))) {
+        visit.steps = None;
     }
     match input {
         UiPageInput::Key(key) => press(details, visit, current.as_ref(), *key),
@@ -130,7 +135,7 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
         return UiPageMove::Nothing;
     };
     let input = match (key, changed_as(field)) {
-        // An item that no operation renames has nothing typed to give back: it goes from its list.
+        // An item has nothing typed to give back: it goes from its list.
         (Key::Backspace, UiFieldControl::Fixed) => {
             return removed_from_list(details, &Focus::Field(name.clone()))
         }
@@ -174,8 +179,8 @@ fn changed_as(field: &UiFieldDescription) -> &UiFieldControl {
 }
 
 /// Whether a field takes one of the common editing keys: `[` and `]` step a gauge, a stepped value, a choice and a
-/// switch, and `Bksp` gives a setting, where what is behind a piano roll's notes is from or the typed name of a tab's
-/// item back; none on a locked field.
+/// switch, and `Bksp` gives a setting, or where what is behind a piano roll's notes is from, back; none on a locked
+/// field.
 pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
     let is_changed = match key {
         Key::Character('[' | ']') => matches!(
@@ -186,12 +191,7 @@ pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
                 | UiFieldControl::Toggle { .. }
         ),
         Key::Backspace => {
-            let is_named = field.control == UiFieldControl::Typed;
-            match field.id() {
-                Some(FieldId::Setting { .. } | FieldId::RollSource(_)) => true,
-                Some(FieldId::Item(_)) => is_named,
-                _ => false,
-            }
+            matches!(field.id(), Some(FieldId::Setting { .. } | FieldId::RollSource(_)))
         }
         _ => false,
     };
@@ -219,15 +219,21 @@ fn press(
 ) -> UiPageMove {
     let by = if key == Key::Left { BACK_ONE } else { ON_ONE };
     match (key, current) {
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(id)))
+            if places_above_tabs(details).contains(&Focus::Field(id.clone())) =>
+        {
+            from_above_tabs(details, id, key)
+        }
         (
             Key::Up | Key::Down | Key::Left | Key::Right,
             Some(place @ (Focus::Field(_) | Focus::Row(_) | Focus::NewItem)),
         ) => match field_toward(details, place, key) {
             Some(reached) => UiPageMove::Cursor(reached),
-            None if key == Key::Up => tab_shown(details),
+            None if key == Key::Up => above_the_tab(details),
             None if key == Key::Down => row_under(details),
             None => UiPageMove::Nothing,
         },
+        (Key::Up, Some(Focus::Tab(_))) => first_above_tabs(details),
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
@@ -246,6 +252,45 @@ fn press(
 fn row_under(details: &UiDetailsDescription) -> UiPageMove {
     let mut places = details.places().into_iter().map(|(_, place)| place);
     places.find(|place| *place == Focus::GridCell).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+}
+
+/// The fields above the tabs, from the left.
+fn places_above_tabs(details: &UiDetailsDescription) -> Vec<Focus> {
+    let ids = details.fields_above_tabs().filter_map(UiFieldDescription::id);
+    ids.cloned().map(Focus::Field).collect()
+}
+
+/// The first of the fields above the tabs, where Up from the tabs goes.
+fn first_above_tabs(details: &UiDetailsDescription) -> UiPageMove {
+    let first = places_above_tabs(details).into_iter().next();
+    first.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+}
+
+/// Where Up from a tab's topmost field goes: the tab shown, or the fields above on a page that shows no tabs.
+fn above_the_tab(details: &UiDetailsDescription) -> UiPageMove {
+    match tab_shown(details) {
+        UiPageMove::Nothing => first_above_tabs(details),
+        shown => shown,
+    }
+}
+
+/// Where an arrow goes from a field above the tabs: along them, or down to the tab shown, or to the first field under
+/// them on a page that shows no tabs.
+fn from_above_tabs(details: &UiDetailsDescription, id: &FieldId, key: Key) -> UiPageMove {
+    let reached = match key {
+        Key::Left | Key::Right => {
+            let by = if key == Key::Left { BACK_ONE } else { ON_ONE };
+            let line = places_above_tabs(details);
+            let at = line.iter().position(|place| *place == Focus::Field(id.clone()));
+            at.and_then(|at| line.get(at.checked_add_signed(by)?).cloned())
+        }
+        Key::Down => match tab_shown(details) {
+            UiPageMove::Cursor(tab) => Some(tab),
+            _ => upper_left_field(details).map(Focus::Field),
+        },
+        _ => None,
+    };
+    reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
 /// Show a tab by its name, the visit remembering it; false where the page has none by that name.

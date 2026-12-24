@@ -28,8 +28,8 @@ const LEFTMOST_PAN: i64 = 0;
 pub const CENTER_PAN: i64 = 50;
 pub const RIGHTMOST_PAN: i64 = 100;
 
-/// How an instrument's way out, its Volume, its Pan and the submixer that it plays into, is drawn: as those values.
-pub const WAY_OUT_PICTURE_PLAN: PicturePlan = PicturePlan::Values(synths::MSG_WAY_OUT_AS_VALUES);
+/// How an instrument's output is drawn: as the frequencies in what it plays now, over where it is between the speakers.
+pub const OUTPUT_PICTURE_PLAN: PicturePlan = PicturePlan::Spectrum;
 
 /// Where an instrument stands in the stereo field, from hard left to hard right.
 pub static PAN: Setting<WholeKind> =

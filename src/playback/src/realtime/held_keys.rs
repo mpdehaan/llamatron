@@ -5,7 +5,10 @@
 //! (MIDI-1.10, 1.16), on a sender of their own beside the song's and the preview's, so that playing the keys never stops
 //! or restarts what plays.
 
+use std::time::{Duration, Instant};
+
 use llamatron_backend::constants::wire;
+use llamatron_backend::engine::metering::SpectrumReading;
 use llamatron_backend::protocol::live::OpenedPort;
 #[cfg(feature = "testing")]
 use llamatron_backend::protocol::offline::RenderRequest;
@@ -27,7 +30,6 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_synthesis::dsp::FIRST_TEMPO;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
-use llamatron_synthesis::synth::presets::SoundPreset;
 
 use crate::engine_setup::{start_controls, EngineSetup, RoutedInstrument};
 use crate::error::PlaybackError;
@@ -51,18 +53,14 @@ const KEYS_SYNTH: usize = 0;
 /// The velocity a key's end and a program change are sent with.
 const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 
+/// Longer than any key's sound takes to reach the output and be measured there.
+const LONGEST_TO_SOUND: Duration = Duration::from_secs(1);
+
 /// A key sounding: its note number and how hard it was struck.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundingKey {
     pub note: u8,
     pub velocity: u8,
-}
-
-/// What the keys sound: an instrument, with a preset in place of its own sound where one is tried on it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct KeysInstrument {
-    pub listened: ListenInstrument,
-    pub preset: Option<&'static SoundPreset>,
 }
 
 /// A key held down: the key struck, the note it sounds the instrument with, and the piece of Words that note says.
@@ -152,7 +150,7 @@ impl KeyWords {
 
 /// The Words the keys last said: what they sounded, the Words, and how many pieces of them the keys have said.
 struct SaidWords {
-    listened: KeysInstrument,
+    listened: ListenInstrument,
     words: KeyWords,
     count: usize,
 }
@@ -167,12 +165,14 @@ pub struct HeldKeys {
     port: Option<OpenedPort>,
     route: Option<TrackOutput>,
     sounding: Vec<HeldKey>,
-    listened: Option<KeysInstrument>,
+    listened: Option<ListenInstrument>,
     said: Option<SaidWords>,
     heard: Option<u64>,
     tempo: Option<f64>,
     seed: i64,
     seeds: PlaySeeds,
+    /// When a key was last pressed or let go.
+    played_at: Option<Instant>,
     /// The clock a test runs every sender the keys start on, in place of the real one.
     #[cfg(feature = "testing")]
     test_clock: Option<TestClock>,
@@ -186,7 +186,7 @@ impl HeldKeys {
     pub fn press(
         &mut self,
         document: &Document,
-        listened: &KeysInstrument,
+        listened: &ListenInstrument,
         key: SoundingKey,
     ) -> Result<(), PlaybackError> {
         let found = key_route(document, listened)?;
@@ -205,7 +205,14 @@ impl HeldKeys {
         let held = HeldKey { key: key.note, sent, words_line };
         self.send(held.note(NOTE_ON, i64::from(key.velocity)));
         self.sounding.push(held);
+        self.played_at = Some(Instant::now());
         Ok(())
+    }
+
+    /// Whether a key is down, or was so lately that its sound may not have reached the output yet.
+    pub(crate) fn is_playing(&self) -> bool {
+        let is_late = |played: Instant| played.elapsed() < LONGEST_TO_SOUND;
+        !self.sounding.is_empty() || self.played_at.is_some_and(is_late)
     }
 
     /// Whether the keys' sender runs and they last sounded through a route.
@@ -260,7 +267,7 @@ impl HeldKeys {
     /// Words or sounded another instrument. None where it has no Words.
     fn next_words_line(
         &mut self,
-        listened: &KeysInstrument,
+        listened: &ListenInstrument,
         words: Option<KeyWords>,
     ) -> Option<SaidLine> {
         let said_before = self.said.take();
@@ -330,10 +337,28 @@ impl HeldKeys {
         self.sender.as_ref().is_some_and(BackendSender::take_newly_muted)
     }
 
+    /// Meter an instrument, by its key, where the keys last sounded it; else nothing.
+    pub(crate) fn meter(&mut self, instrument: Option<&str>) {
+        let is_metered = |listened: &ListenInstrument| {
+            instrument.is_some_and(|instrument| listened.key() == Some(instrument))
+        };
+        let route = self.route.as_ref().filter(|_| self.listened.as_ref().is_some_and(is_metered));
+        let place = route.map(|route| (route.port.as_str(), route.channel));
+        if let Some(sender) = self.sender.as_mut() {
+            sender.meter(place);
+        }
+    }
+
+    /// The spectrum of the instrument metered; none where none is, or before the first is told.
+    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
+        self.sender.as_ref()?.spectrum()
+    }
+
     /// Let a key go, where it sounds, ending the note it sounds.
     pub fn release(&mut self, key: u8) {
         let Some(held) = self.held(key) else { return };
         self.sounding.retain(|each| each.key != key);
+        self.played_at = Some(Instant::now());
         self.send(held.note(NOTE_OFF, NO_VELOCITY));
     }
 
@@ -366,7 +391,7 @@ impl HeldKeys {
     /// The built-in sound a key on an instrument sends, as the backend compiles it, for a test of how it sounds; none
     /// for an instrument outside llamatron or one that cannot sound.
     #[cfg(feature = "testing")]
-    pub fn sound(document: &Document, listened: &KeysInstrument) -> Option<Data> {
+    pub fn sound(document: &Document, listened: &ListenInstrument) -> Option<Data> {
         let setup = key_route(document, listened).ok()?.engine_setup(document, 0).ok()?;
         setup.sounds.into_iter().next().map(|(_, sound)| sound)
     }
@@ -497,8 +522,8 @@ fn keys_track() -> TrackId {
 /// the one a MIDI input is tried on through FluidSynth's piano where FluidSynth is installed, else Basic (3640 A).
 /// What the keys sound is a copy of it, ready to be tried (`Instrument::prepare_to_try`). Refused, by the instrument's
 /// key, where the set holds no such instrument.
-fn key_route(document: &Document, keys: &KeysInstrument) -> Result<KeyRoute, PlaybackError> {
-    let (mut held, name, kind) = match &keys.listened {
+fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, PlaybackError> {
+    let (mut held, name, kind) = match listened {
         ListenInstrument::Held(key) => {
             let track = InstrumentOwner::of_key(key).map(|owner| owner.track);
             let song = document.song();
@@ -512,7 +537,7 @@ fn key_route(document: &Document, keys: &KeysInstrument) -> Result<KeyRoute, Pla
         ListenInstrument::New(kind) => (Instrument::starting(*kind), String::new(), *kind),
         ListenInstrument::Trial => (trial_instrument(), String::new(), TrackType::Normal),
     };
-    held.prepare_to_try(keys.preset);
+    held.prepare_to_try();
     if !held.is_built_in() {
         let route = outside_route(Some(&held), kind.is_drum());
         return Ok(KeyRoute { route, instrument: held, kind, words: None });

@@ -10,6 +10,7 @@
 //! for as many passes as the pattern's direction takes to come round, in the scale of the first clip that uses the
 //! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
 
+use llamatron_backend::engine::metering::SpectrumReading;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -47,7 +48,6 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
-use llamatron_synthesis::synth::presets::SoundPreset;
 
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
@@ -84,7 +84,8 @@ const TRIAL_LOWEST_NOTE: i64 = 48;
 #[derive(Clone, Debug, PartialEq)]
 pub enum PreviewSource {
     Pattern(PatternToHear),
-    Instrument(InstrumentToHear),
+    /// An instrument's preview pattern through the instrument, by its key.
+    Instrument(String),
     /// A scale played once on the way up, by its name.
     Scale(String),
     /// One note of a pattern played once, as it was placed, by the pattern's name.
@@ -115,13 +116,6 @@ pub struct PatternToHear {
     pub opened_track: Option<TrackId>,
 }
 
-/// An instrument to listen to, by its key, and the preset tried on it in place of its own sound, where one is.
-#[derive(Clone, Debug, PartialEq)]
-pub struct InstrumentToHear {
-    pub instrument: String,
-    pub preset: Option<&'static SoundPreset>,
-}
-
 impl PatternToHear {
     fn instrument(&self, document: &Document) -> ListenInstrument {
         listened_instrument(document.scope(), &self.pattern, self.opened_track)
@@ -141,6 +135,8 @@ pub struct PatternPreview {
     transport: Transport,
     playing: Option<PreviewSource>,
     scale: Option<String>,
+    /// The key of the instrument heard last; none where the set has none by the one heard.
+    instrument: Option<String>,
 }
 
 impl PatternPreview {
@@ -176,7 +172,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.now_playing(PreviewSource::Pattern(listened.clone()), scale);
+        self.now_playing(PreviewSource::Pattern(listened.clone()), instrument.key(), scale);
         Ok(())
     }
 
@@ -193,7 +189,8 @@ impl PatternPreview {
         let setting = instrument_setting(instrument);
         let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;
         self.play_one_clip(document, &one, pattern_route(&one.copy, instrument, one.track))?;
-        self.now_playing(PreviewSource::Scale(scale.to_string()), Some(scale.to_string()));
+        let source = PreviewSource::Scale(scale.to_string());
+        self.now_playing(source, instrument.key(), Some(scale.to_string()));
         Ok(())
     }
 
@@ -208,7 +205,7 @@ impl PatternPreview {
         self.stop();
         let (one, route) = sound_trial(document, instrument, sound)?;
         self.play_one_clip(document, &one, route)?;
-        self.now_playing(PreviewSource::Sound(sound), None);
+        self.now_playing(PreviewSource::Sound(sound), Some(instrument), None);
         Ok(())
     }
 
@@ -236,7 +233,7 @@ impl PatternPreview {
             .map_err(|refused| PlaybackError::new(refused.lines.concat()))?;
         let one = pattern_copy(&alone, listened, &instrument)?;
         self.play_one_clip(document, &one, pattern_route(&one.copy, &instrument, one.track))?;
-        self.now_playing(PreviewSource::Note(listened.pattern.clone()), None);
+        self.now_playing(PreviewSource::Note(listened.pattern.clone()), instrument.key(), None);
         Ok(())
     }
 
@@ -254,7 +251,7 @@ impl PatternPreview {
         let pattern = one_hit_pattern(sound, velocity);
         let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;
         self.play_one_clip(document, &one, pattern_route(&one.copy, &instrument, one.track))?;
-        self.now_playing(PreviewSource::Voice(sound), None);
+        self.now_playing(PreviewSource::Voice(sound), instrument.key(), None);
         Ok(())
     }
 
@@ -274,10 +271,28 @@ impl PatternPreview {
         Ok(())
     }
 
-    /// What the preview now plays, in place of what it played, and the scale it is heard in, where it has one.
-    fn now_playing(&mut self, source: PreviewSource, scale: Option<String>) {
+    /// What the preview now plays, in place of what it played, the instrument it is heard through, by its key, and the
+    /// scale it is heard in, where it has them.
+    fn now_playing(
+        &mut self,
+        source: PreviewSource,
+        instrument: Option<&str>,
+        scale: Option<String>,
+    ) {
         self.playing = Some(source);
+        self.instrument = instrument.map(str::to_string);
         self.scale = scale;
+    }
+
+    /// Meter an instrument, by its key, where the preview last played it; else nothing.
+    pub(crate) fn meter(&mut self, instrument: Option<&str>) {
+        let is_metered = instrument.is_some() && self.instrument.as_deref() == instrument;
+        self.transport.meter(|_, _| is_metered);
+    }
+
+    /// The spectrum of the instrument metered; none where none is, or before the first is told.
+    pub(crate) fn spectrum(&self) -> Option<SpectrumReading> {
+        self.transport.spectrum()
     }
 
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
@@ -310,18 +325,18 @@ impl PatternPreview {
     pub fn play_instrument(
         &mut self,
         document: &Document,
-        listened: &InstrumentToHear,
+        name: &str,
     ) -> Result<(), PlaybackError> {
         self.stop();
-        let OneClip { copy, track, scale } = instrument_copy(document, listened)?;
-        let route = instrument_route(&copy, &listened.instrument, track);
+        let OneClip { copy, track, scale } = instrument_copy(document, name)?;
+        let route = instrument_route(&copy, name, track);
         self.transport.play_routed(
             &copy,
             ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: true },
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.now_playing(PreviewSource::Instrument(listened.clone()), scale);
+        self.now_playing(PreviewSource::Instrument(name.to_string()), Some(name), scale);
         Ok(())
     }
 
@@ -381,9 +396,9 @@ impl PatternPreview {
                 Some(PreviewSource::Pattern(listened)) => {
                     self.follow_pattern(document, &listened, revision)
                 }
-                Some(PreviewSource::Instrument(heard)) => match instrument_copy(document, &heard) {
+                Some(PreviewSource::Instrument(name)) => match instrument_copy(document, &name) {
                     Ok(OneClip { copy, track, .. }) => {
-                        let route = instrument_route(&copy, &heard.instrument, track);
+                        let route = instrument_route(&copy, &name, track);
                         self.follow_route(&copy, revision, vec![(track, route)])
                     }
                     Err(_) => {
@@ -413,6 +428,7 @@ impl PatternPreview {
             return None;
         };
         self.scale = scale;
+        self.instrument = instrument.key().map(str::to_string);
         let route = pattern_route(&copy, &instrument, track);
         let said = self.follow_route(&copy, revision, vec![(track, route)]);
         said
@@ -496,14 +512,10 @@ fn pattern_copy(
 
 /// A copy of the set that plays an instrument's preview pattern, or the one it would start with, on a track of its own
 /// through the instrument made ready to be tried: a drum pattern under no scale, any other under the preview's scale.
-fn instrument_copy(
-    document: &Document,
-    listened: &InstrumentToHear,
-) -> Result<OneClip, PlaybackError> {
-    let InstrumentToHear { instrument: name, preset } = listened;
+fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, PlaybackError> {
     let mut ready = document.setlist().clone();
     ready.change_instrument(name, |held| {
-        held.prepare_to_try(*preset);
+        held.prepare_to_try();
         Ok(())
     })?;
     let document = &document_on(ready, document.current_song_name());
@@ -791,7 +803,6 @@ mod tests {
     use llamatron_model::objects::song;
     use llamatron_strings::synths::MSG_PREVIEW_WORDS;
     use llamatron_synthesis::constants::spec;
-    use llamatron_synthesis::synth::oscillators;
     use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
     use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -838,9 +849,8 @@ mod tests {
         let lead = track_named(with_synths.song(), LEAD).expect("the lead");
         let leads_instrument =
             InstrumentOwner { song: with_synths.current_song_name(), track: lead };
-        let OneClip { copy, track, .. } =
-            instrument_copy(&with_synths, &to_hear(leads_instrument.key()))
-                .expect("the instrument is in the set");
+        let OneClip { copy, track, .. } = instrument_copy(&with_synths, &leads_instrument.key())
+            .expect("the instrument is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE].clip_slot(track).is_some(),
             "an instrument's preview"
@@ -872,8 +882,7 @@ mod tests {
         });
         let preview = preview_key(&lead);
         let played_scale = |document: &Document| {
-            let OneClip { copy, scale, .. } =
-                instrument_copy(document, &to_hear(lead.clone())).expect("the copy");
+            let OneClip { copy, scale, .. } = instrument_copy(document, &lead).expect("the copy");
             let scale = scale.expect("a scale of notes");
             copy.setlist().named_scale(&scale).cloned()
         };
@@ -892,11 +901,6 @@ mod tests {
         let reopened = Setlist::from_data(&setlist.to_data()).expect("the set reads back");
         let reopened = Document::new(reopened, None);
         assert_eq!(played_scale(&reopened), major);
-    }
-
-    /// An instrument with its own sound, by its key.
-    fn to_hear(instrument: String) -> InstrumentToHear {
-        InstrumentToHear { instrument, preset: None }
     }
 
     fn listened(pattern: &str) -> PatternToHear {
@@ -941,15 +945,12 @@ mod tests {
 
     /// What an instrument's Listen says in one time through its preview: the pitch of each piece of Words, and the
     /// piece; with every pitch it plays, in order.
-    fn said_by_listen(
-        document: &Document,
-        listened: &InstrumentToHear,
-    ) -> (Vec<(i64, String)>, Vec<i64>) {
-        let OneClip { copy, track, .. } = instrument_copy(document, listened).expect("the copy");
-        let route = instrument_route(&copy, &listened.instrument, track);
+    fn said_by_listen(document: &Document, name: &str) -> (Vec<(i64, String)>, Vec<i64>) {
+        let OneClip { copy, track, .. } = instrument_copy(document, name).expect("the copy");
+        let route = instrument_route(&copy, name, track);
         let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
             .expect("the copy renders");
-        let held = instrument(&copy, &listened.instrument).expect("the lead's instrument");
+        let held = instrument(&copy, name).expect("the lead's instrument");
         let lines = copy.setlist().words_lines(held);
         let pieces = Sound::of(held).speech_cue().pieces(&lines);
         let events = score.clip_events(PREVIEW_SCENE, track);
@@ -973,7 +974,7 @@ mod tests {
         ] {
             let (document, key) = with_speech(cue, None);
             let before = document.setlist().clone();
-            let (said, pitches) = said_by_listen(&document, &to_hear(key));
+            let (said, pitches) = said_by_listen(&document, &key);
             let expected: Vec<(i64, String)> =
                 expected.into_iter().map(|piece| (c3, piece.to_string())).collect();
             assert_eq!(said, expected, "{cue:?}");
@@ -982,27 +983,9 @@ mod tests {
         }
         let own = "hello";
         let (document, key) = with_speech(SpeechCue::EachPass, Some(own));
-        let (said, pitches) = said_by_listen(&document, &to_hear(key));
+        let (said, pitches) = said_by_listen(&document, &key);
         assert_eq!(said, [(c3, own.to_string())]);
         assert_eq!(pitches, [c3]);
-    }
-
-    /// A preset tried on an instrument is what its Listen plays, the set's own instrument left as it is; a Speech preset
-    /// tried on another synth says the words it is tried with.
-    #[test]
-    fn listen_plays_the_preset_tried_in_place_of_the_instruments_own_sound() {
-        let document = Document::new(read_set("pages/listening.yml"), None);
-        let lead = track_named(document.song(), LEAD).expect("the lead");
-        let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
-        for synth in [spec::SID, spec::SPEECH] {
-            let preset = oscillators::presets(synth).last().expect("the synth has presets");
-            let listened = InstrumentToHear { instrument: key.clone(), preset: Some(preset) };
-            let OneClip { copy, .. } = instrument_copy(&document, &listened).expect("the copy");
-            let heard = instrument(&copy, &key).and_then(|held| held.own(&SOUND));
-            assert_eq!(heard, Some(preset.sound()), "{synth}");
-            let (said, _) = said_by_listen(&document, &listened);
-            assert_eq!(said.is_empty(), synth != spec::SPEECH, "{synth}: {said:?}");
-        }
     }
 
     /// G major listened to plays G A B C D E F# G once, a note a beat on the way up from middle C's octave, through the
@@ -1073,8 +1056,7 @@ mod tests {
             let notes = notes.iter().filter(|event| event.kind == NOTE_ON).count();
             let steps = document.setlist().pattern(pattern).expect("the pattern").step_count();
             assert_eq!(notes as i128, steps, "{engine:?}: every note of the pattern");
-            let side = instrument_copy(&document, &to_hear(key.clone()))
-                .expect("the instrument's preview");
+            let side = instrument_copy(&document, &key).expect("the instrument's preview");
             let route = instrument_route(&side.copy, &key, side.track);
             assert_eq!(heard(&route), heard(played), "{engine:?}: the Instrument side's Listen");
             let preview = PatternToHear { pattern: preview_key(&key), opened_track: None };

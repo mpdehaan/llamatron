@@ -6,21 +6,30 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_drawing::part_drawing::{PartDrawing, PartFigure};
 use llamatron_drawing::part_picture::PartPicture;
+use llamatron_model::pages::part_tiles::MATRIX_PART;
 use llamatron_session::input::key::Key;
-use llamatron_strings::synths::MSG_FILTER_TAB;
+use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_MATRIX_TAB};
 
-use crate::testing::constants::{KIT_TRACK, TEST_TRACK};
+use crate::testing::constants::{KIT_TRACK, MATRIX_TRACK, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
-use crate::window::tests::instrument_page::open_instrument_tab;
+use crate::window::keyboard_keys_tests::on_speech;
+use crate::window::tests::instrument_page::{cell_label, open_instrument_tab, table};
 
 const STEP_UP: Key = Key::Character(']');
 const UNDO_KEY: Key = Key::Control('z');
 /// The label of a setting of the filter's, whose steps move no picture of another part.
 const CUTOFF: &str = "Cutoff";
+/// The label of a setting of a drum's, whose steps move the drum's own picture alone.
+const DRUM_DECAY: &str = "Decay";
+/// The label of a setting of Speech's.
+const SPEECH_BREATH: &str = "Breath";
 /// The steps of a key pressed again and again.
 const FAST_STEPS: usize = 8;
+/// The steps of a route's Amount from +1% to more than the thinnest band shows.
+const STEPS_TO_A_WIDER_BAND: usize = 30;
 
 /// A track's Filter tab with the cursor on the Cutoff, every picture of its instrument arrived.
 fn on_cutoff() -> UiDescriptionReader {
@@ -37,19 +46,25 @@ fn made_count(reader: &UiDescriptionReader) -> usize {
 
 /// The pictures that are other than they were, each by its part and its heading.
 fn changed_pictures(
-    before: &BTreeMap<String, Vec<PartPicture>>,
+    before: &BTreeMap<String, PartDrawing>,
     reader: &UiDescriptionReader,
 ) -> Vec<(String, &'static str)> {
     let mut changed = Vec::new();
     for (part, shown) in reader.part_pictures() {
         let was_shown = |picture: &&PartPicture| {
-            before.get(part).is_some_and(|before| before.contains(picture))
+            before.get(part).is_some_and(|before| before.pictures().contains(picture))
         };
-        for picture in shown.iter().filter(|picture| !was_shown(picture)) {
+        for picture in shown.pictures().iter().filter(|picture| !was_shown(picture)) {
             changed.push((part.clone(), picture.heading));
         }
     }
     changed
+}
+
+/// Whether there are pictures and all of them are of one part.
+fn is_of_one_part(pictures: &[(String, &'static str)]) -> bool {
+    let Some((part, _)) = pictures.first() else { return false };
+    pictures.iter().all(|(other, _)| other == part)
 }
 
 #[test]
@@ -63,7 +78,10 @@ fn the_pictures_of_an_instruments_parts_arrive_once_its_page_opens() {
         assert!(reader.open_instrument(track));
         assert!(reader.wait_for_pictures(), "{track}");
         let pictures = reader.part_pictures();
-        assert!(pictures.values().any(|shown| !shown.is_empty()), "{track}: {pictures:?}");
+        assert!(
+            pictures.values().any(|shown| !shown.pictures().is_empty()),
+            "{track}: {pictures:?}"
+        );
     }
 }
 
@@ -77,8 +95,7 @@ fn a_changed_setting_makes_again_only_the_picture_it_moves() {
     assert_ne!(reader.value(CUTOFF).map(str::to_string), value, "the value shows at once");
     assert!(reader.wait_for_pictures());
     let changed = changed_pictures(&before, &reader);
-    let (part, _) = changed.first().expect("the Cutoff moves a picture");
-    assert!(changed.iter().all(|(other, _)| other == part), "the filter's alone: {changed:?}");
+    assert!(is_of_one_part(&changed), "the filter's alone: {changed:?}");
     let moved = changed.len();
     assert_eq!(made_count(&reader) - made, moved, "none is made but {changed:?}");
 
@@ -101,6 +118,69 @@ fn fast_steps_end_with_the_pictures_of_the_last_value() {
     assert!(fast.wait_for_pictures());
     assert_eq!(changed_pictures(waiting.part_pictures(), &fast), Vec::new());
     assert!(made_count(&fast) <= made_count(&waiting), "none is made that no step asked for");
+}
+
+/// Each fast step of a drum's setting shows its value at once, whose picture is the slowest of any part's to make, and
+/// the picture of the last value follows.
+#[test]
+fn a_drums_value_follows_each_key_before_its_picture_is_made() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(KIT_TRACK), "the page opens on the first drum");
+    assert!(reader.wait_for_pictures());
+    assert!(reader.click(DRUM_DECAY, UiClickCount::Single), "the first drum has a Decay");
+    let before = reader.part_pictures().clone();
+    for _ in 0..FAST_STEPS {
+        let value = reader.value(DRUM_DECAY).map(str::to_string);
+        reader.press(STEP_UP);
+        assert_ne!(reader.value(DRUM_DECAY).map(str::to_string), value, "the step shows");
+        assert!(reader.window().part_pictures.is_waiting(), "its picture is still to come");
+    }
+    assert!(reader.wait_for_pictures());
+    let changed = changed_pictures(&before, &reader);
+    assert!(is_of_one_part(&changed), "the drum's own alone: {changed:?}");
+}
+
+/// Each figure of a part, such as Speech's robot.
+fn figures(reader: &UiDescriptionReader) -> Vec<PartFigure> {
+    let figure = |drawing: &PartDrawing| match drawing {
+        PartDrawing::Figure(figure) => Some(figure.clone()),
+        _ => None,
+    };
+    reader.part_pictures().values().filter_map(figure).collect()
+}
+
+/// Speech is drawn as one figure, whose blocks change with a setting at the key itself, no picture being made for it.
+#[test]
+fn speechs_blocks_follow_a_setting_at_once() {
+    let mut reader = on_speech();
+    let before = figures(&reader);
+    assert_eq!(before.len(), 1);
+    assert!(reader.click(SPEECH_BREATH, UiClickCount::Single), "Speech has a Breath");
+    reader.press(STEP_UP);
+    let after = figures(&reader);
+    assert_eq!(after[0].portrait, before[0].portrait);
+    assert_ne!(after[0].blocks, before[0].blocks);
+}
+
+/// The bands of the Mod Matrix follow a route's Amount at the key itself.
+#[test]
+fn the_mod_matrixs_band_follows_its_routes_amount_at_once() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    let flows = |reader: &UiDescriptionReader| match reader.part_pictures().get(MATRIX_PART) {
+        Some(PartDrawing::Flows(flows)) => flows.flows.clone(),
+        other => panic!("the Mod Matrix is drawn as {other:?}"),
+    };
+    let before = flows(&reader);
+    assert_eq!(before.len(), 1, "the track's one route");
+    let lanes = table(&reader);
+    let amount = cell_label(&lanes, 0, lanes.columns.len() - 1);
+    assert!(reader.click(&amount, UiClickCount::Single), "the first route has an Amount");
+    for _ in 0..STEPS_TO_A_WIDER_BAND {
+        reader.press(STEP_UP);
+    }
+    let after = flows(&reader);
+    assert_ne!(after[0].amount, before[0].amount);
+    assert!(after[0].thickness > before[0].thickness, "{before:?} to {after:?}");
 }
 
 #[test]

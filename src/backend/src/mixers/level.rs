@@ -82,6 +82,11 @@ impl SoundLevel {
         }
     }
 
+    /// The level as it is now, on its way to the one to reach.
+    pub(crate) fn current(&self) -> f32 {
+        self.current
+    }
+
     /// Add a block's sound, turned to the level, to a sum; a silent block rests the level.
     pub(crate) fn add_turned(&mut self, played: &[f32], sum: &mut [f32]) {
         if self.hear(played, None) == LastBlock::Silent {

@@ -20,7 +20,6 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_model::pages::sound_tabs::kit_voice_item;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::open_dialog::OpenDialog;
@@ -309,10 +308,9 @@ fn i_on_a_kit_pattern_opened_from_a_tracks_clip_opens_that_tracks_instrument() {
     assert_eq!(played.kit_instrument_opened(), Some(played.track), "the first that plays it");
 }
 
-/// I on a kit pattern's Kit opens its track's Instrument page on the Oscillators tab, the voice under the kit's cursor
-/// chosen there, as the text UI opened it (G-110e).
+/// I on a kit pattern's Kit opens its track's Instrument page with the drum under the kit's cursor chosen (G-110e).
 #[test]
-fn i_on_a_kit_pattern_opens_the_oscillators_tab_on_the_voice_under_the_cursor() {
+fn i_on_a_kit_pattern_opens_the_instrument_on_the_drum_under_the_cursor() {
     let mut played = played_by_one_track(TrackType::Kit);
     played.open_from_sidebar();
     played.click_page();
@@ -320,17 +318,12 @@ fn i_on_a_kit_pattern_opens_the_oscillators_tab_on_the_voice_under_the_cursor() 
     down_into_drawing(window, tabs::KIT);
     window.perform(key(Key::Up));
     let shown = window.shown_pattern().expect("the pattern's page");
-    let voice = shown.page(&window.session.document).kit_voice_number();
+    let drum = shown.page(&window.session.document).kit_voice_place();
     window.perform(key(OPEN_INSTRUMENT_KEY));
     let instrument = PageAddress::Track { track: played.track, half: TrackHalf::Instrument };
     assert_eq!(*window.page_address(), instrument, "its track's Instrument page");
     let visit = window.session.navigation.trail().top();
-    assert_eq!(visit.tab, Some(part_tabs::OSCILLATORS), "the Oscillators tab");
-    assert_eq!(
-        visit.chosen_items(),
-        [kit_voice_item(voice)],
-        "the voice under the cursor is chosen"
-    );
+    assert_eq!(visit.tab, Some(part_tabs::DRUMS.at(drum)), "the drum under the cursor");
 }
 
 /// I on the Kit of a kit instrument's preview pattern, which its Instrument page's Preview pattern opened, opens

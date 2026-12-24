@@ -7,9 +7,8 @@
 
 use crate::constants::spec;
 
-/// The LFO's picture, and why a Snail has none.
+/// The LFO's picture.
 pub(crate) const MSG_CYCLES_PICTURE: &str = "Movement";
-pub(crate) const MSG_SNAIL_AS_VALUES: &str = "A Snail is shown by the values of its settings.";
 pub(crate) const MSG_ON: &str = "LFO {number} on";
 pub(crate) const MSG_SINE: &str = "Sine";
 pub(crate) const MSG_TRIANGLE: &str = "Triangle";

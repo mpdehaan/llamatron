@@ -20,6 +20,7 @@ use crate::commands::dialog::Answer;
 use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::objects::instrument::sound::Sound;
+use crate::pages::page_tab::{PageRow, PageTab};
 
 /// An effect block, by its number from 1, moved onto the block whose number from 1 is the answer.
 pub static MOVE_EFFECT_BLOCK: Operation = Operation::on_cell(move_effect_block);
@@ -50,6 +51,15 @@ pub fn head_of(rows: &RowsAddress, setting: SettingId) -> Option<(&SoundOwner, u
         }
         _ => None,
     }
+}
+
+/// The effect block whose tile a tab is chosen on, by its owner and its number from 1: the one whose FX field heads the
+/// tab; none for any other tab.
+pub fn block_on_tile(tab: &PageTab) -> Option<(SoundOwner, usize)> {
+    let first = tab.tile.as_ref().and(tab.columns.first())?.rows.first()?;
+    let PageRow::Setting { rows, setting } = first else { return None };
+    let address = rows.address();
+    head_of(&address, *setting).map(|(owner, number)| (owner.clone(), number))
 }
 
 /// Whether an owner's effect block, by its number from 1, holds an effect that can be moved.

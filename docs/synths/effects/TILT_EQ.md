@@ -4,7 +4,7 @@ Tips the whole sound around a center, the Pivot. Turned up, it lifts the
 treble and lowers the bass by the same amount, so the sound gets brighter.
 Turned down, it gets darker and fuller.
 
-![Tilt EQ in FX 1 on the FX tab](../../screenshots/effect_tilt_eq.png)
+![Tilt EQ in FX 1](../../screenshots/effect_tilt_eq.png)
 
 | Setting | What it does |
 | --- | --- |

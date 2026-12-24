@@ -170,9 +170,7 @@ pub(crate) const MSG_PICTURE_LAGS: &str = "  LAGS";
 pub(crate) const ERR_NO_PRESET: &str = "No preset {name} of the type {kind}";
 pub(crate) const ERR_NO_TRACK_IN_SET: &str =
     "No instrument of a track {name} in the set's first song";
-/// The part of a written instrument that its Volume, its Pan and its submixer are in, and why an empty block has no
-/// picture.
-pub(crate) const MSG_WAY_OUT_PART: &str = "Way out";
+/// Why an empty block has no picture.
 pub(crate) const MSG_EMPTY_BLOCK_NOT_DRAWN: &str =
     "Nothing is chosen here, so there is nothing to draw.";
 pub(crate) const MSG_SHOW_STEP_ARGUMENTS: &str = "STEP SET";

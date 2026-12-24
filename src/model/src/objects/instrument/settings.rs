@@ -8,7 +8,6 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasSettings as _, ObjectLayout, ObjectSetting, SettingsTab,
@@ -29,6 +28,7 @@ use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
+use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
@@ -215,7 +215,7 @@ fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Ve
 }
 
 /// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
-/// tabs: the Settings tab, what its Engine adds, the Engine standing above it; and FluidSynth's Voice tab.
+/// tabs: what an Engine that plays no built-in sound adds, FluidSynth's Voice tab, and the Output's.
 pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
     let channel = limited_prompt(messages::MSG_CHANNEL_PROMPT, MIN_CHANNEL, MAX_CHANNEL);
     let lead =
@@ -225,16 +225,8 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         MIN_INSTRUMENT_LATENCY,
         MAX_INSTRUMENT_LATENCY,
     );
-    let engines = vec![
-        DEVICE.id(),
-        CHANNEL.id(),
-        KEYSWITCH_LEAD.id(),
-        LATENCY.id(),
-        GLIDES.id(),
-        MIXER.id(),
-        PAN.id(),
-        TRACK.id(),
-    ];
+    let engine =
+        vec![DEVICE.id(), CHANNEL.id(), KEYSWITCH_LEAD.id(), LATENCY.id(), GLIDES.id(), TRACK.id()];
     let fixed_channel = ObjectSetting::of(&CHANNEL).again();
     let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
@@ -261,11 +253,7 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&PREVIEW_WORDS).refusing(words_refusal).when(Instrument::says_words),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
-    .with_tab(SettingsTab {
-        name: tabs::INSTRUMENT_SETTINGS,
-        top: vec![SOUND_ENGINE.id()],
-        column_groups: vec![vec![(ColumnHeading::OfPlace, engines)]],
-        remarks: &[],
-    })
+    .with_tab(SettingsTab::of_place(tabs::ENGINE, engine))
     .tab(tabs::VOICE, vec![(labels::MSG_SOUND_HEADING, voice)])
+    .with_tab(SettingsTab::of_place(part_tabs::OUTPUT, vec![MIXER.id(), PAN.id()]))
 }

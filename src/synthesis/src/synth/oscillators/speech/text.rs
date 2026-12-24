@@ -60,5 +60,3 @@ pub(crate) const MSG_TOY_VOICE_PRESET: &str = "Toy voice";
 pub(crate) const MSG_ROBOT_VOICE_PRESET: &str = "Robot voice";
 pub(crate) const MSG_SPOKEN_VOICE_PRESET: &str = "Spoken voice";
 pub(crate) const MSG_LOW_VOICE_PRESET: &str = "Low voice";
-/// Why its oscillators are shown as their values.
-pub(crate) const MSG_SPEECH_AS_VALUES: &str = "Speech is shown by the values of its settings.";

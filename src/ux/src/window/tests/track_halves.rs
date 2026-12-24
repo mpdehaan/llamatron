@@ -5,11 +5,10 @@
 //! opens the Track page and on the lower the Instrument page, and the edits of a track act on the whole track from
 //! either half.
 
-use llamatron_model::constants::tabs::INSTRUMENT_SETTINGS;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_TRACK_SETTINGS_TAB;
-use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
+use llamatron_strings::synths::MSG_OSCILLATORS_TAB;
 use llamatron_strings::text::window::{MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_TRACK_CAPTION};
 
 use crate::testing::constants::{COPY_KEY, RENAMED_TRACK, TEST_SCENE, TEST_TRACK};
@@ -85,11 +84,11 @@ fn enter_on_the_upper_half_opens_the_track_page() {
     );
     assert_eq!(reader.chosen_tab(), Some(MSG_TRACK_SETTINGS_TAB));
     let tabs = reader.tab_titles();
-    assert!(!tabs.iter().any(|tab| tab == MSG_INSTRUMENT_SETTINGS_TAB), "{tabs:?}");
+    assert!(!tabs.iter().any(|tab| tab == MSG_OSCILLATORS_TAB), "{tabs:?}");
 }
 
-/// ENTER on the lower half opens the track's Instrument page, on its first tab, Instrument Settings, with none of the
-/// Track page's tabs.
+/// ENTER on the lower half opens the track's Instrument page, on its first tile, Oscillators, with none of the Track
+/// page's tabs.
 #[test]
 fn enter_on_the_lower_half_opens_the_instrument_page() {
     let mut reader = on_half(TrackHalf::Instrument);
@@ -97,8 +96,7 @@ fn enter_on_the_lower_half_opens_the_instrument_page() {
     let caption = reader.caption().unwrap_or_default();
     let is_instrument = caption.starts_with(MSG_WINDOW_INSTRUMENT_CAPTION);
     assert!(is_instrument && caption.contains(TEST_TRACK), "{caption}");
-    let first = INSTRUMENT_SETTINGS.label();
-    assert_eq!(reader.chosen_tab(), Some(first.as_str()));
+    assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
     let tabs = reader.tab_titles();
     assert!(!tabs.iter().any(|tab| tab == MSG_TRACK_SETTINGS_TAB), "{tabs:?}");
 }

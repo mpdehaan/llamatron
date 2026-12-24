@@ -9,8 +9,6 @@ pub const MSG_GM_SOUND_LABEL: &str = "GM sound";
 pub const MSG_KEYSWITCH_MAP_LABEL: &str = "Keyswitch Map";
 pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
-pub const MSG_INSTRUMENT_SETTINGS_TAB: &str = "Instrument Settings";
-pub const MSG_PRESETS_TAB: &str = "Presets";
 pub const MSG_OSCILLATORS_TAB: &str = "Oscillators";
 pub const MSG_ENVELOPES_TAB: &str = "Envelopes";
 pub const MSG_LFOS_TAB: &str = "Modulators";
@@ -19,6 +17,11 @@ pub const MSG_AMP_TAB: &str = "Amp";
 pub const MSG_FX_TAB: &str = "FX";
 pub const MSG_VOICE_TAB: &str = "Voice";
 pub const MSG_MATRIX_TAB: &str = "Mod Matrix";
+pub const MSG_OUTPUT_TAB: &str = "Output";
+pub const MSG_ENVELOPE_TAB: &str = "Env {number}";
+pub const MSG_DRUM_TAB: &str = "Drum {number}";
+/// How many of the Mod Matrix's routes move something, on its tile.
+pub const MSG_ROUTES_USED: &str = "{count} of {total}";
 pub const MSG_ENGINE_LABEL: &str = "Engine";
 pub const MSG_FILTER_SHARING_LABEL: &str = "Filter";
 pub const MSG_PART_SETTING_LABEL: &str = "{part} {setting}";
@@ -80,6 +83,8 @@ pub const MSG_TENTHS_DB_SHOWN: &str = "{number:.1f} dB";
 /// The equalizers' frequency steps, a cut that is off, and their slopes, as their pickers show them.
 pub(crate) const MSG_STEP_OFF: &str = "Off";
 pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{number:+}%";
+/// A route's Amount where the Mod Matrix is drawn, in percent.
+pub const MSG_SIGNED_NUMBER_SHOWN: &str = "{number:+}";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
 pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
 pub const MSG_LFO_RATE_SHOWN: &str = "{percent}% ({hertz})";
@@ -95,6 +100,9 @@ pub const MSG_SECONDS_SHOWN: &str = "{number} s";
 pub const MSG_HUNDRED_HERTZ_MARK: &str = "100";
 pub const MSG_THOUSAND_HERTZ_MARK: &str = "1k";
 pub const MSG_TEN_KILOHERTZ_MARK: &str = "10k";
+/// The marks of the two speakers, at the ends of the line that shows where an instrument is between them.
+pub const MSG_LEFT_SPEAKER_MARK: &str = "L";
+pub const MSG_RIGHT_SPEAKER_MARK: &str = "R";
 pub const MSG_TENTH_CENTS_SHOWN: &str = "{number:+.1f} c";
 pub const MSG_SID_RATE_SHOWN: &str = "{number} ({milliseconds} ms)";
 pub const MSG_HERTZ_SHOWN: &str = "{number} Hz";
@@ -105,7 +113,3 @@ pub(crate) const MSG_LOW_RANGE_SHOWN: &str = "LO";
 pub(crate) const MSG_SUB_OCTAVE_SHOWN: &str = "-{number} octave";
 pub(crate) const MSG_SUB_OCTAVES_SHOWN: &str = "-{number} octaves";
 pub const MSG_RATE_OFF_SHOWN: &str = "off";
-
-/// Why an instrument's way out is drawn as its values.
-pub const MSG_WAY_OUT_AS_VALUES: &str =
-    "The Volume, the Pan and the submixer are shown by their values.";

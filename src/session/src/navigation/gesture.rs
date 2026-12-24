@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The gestures going on on a page that make one undo step of many inputs: digits typed into a field, and a drag along
-//! a gauge.
+//! The gestures going on on a page that make one undo step of many inputs: digits typed into a field, steps through a
+//! field's values, and a drag along a gauge.
 
 use llamatron_document::history::GestureStart;
 use llamatron_model::pages::own_editors::MINUS;
@@ -58,6 +58,29 @@ impl TypedDigits {
     }
 
     /// Where the gesture of typing them began.
+    pub fn start(&self) -> GestureStart {
+        self.start
+    }
+}
+
+/// The steps of `[` and `]` through a field's values, one after another: the field, and where their gesture began.
+#[derive(Clone, PartialEq)]
+pub struct FieldSteps {
+    place: Focus,
+    start: GestureStart,
+}
+
+impl FieldSteps {
+    /// The steps so far with one more on a place: the same gesture where they were made there, else a new one, begun
+    /// where a gesture would begin now.
+    pub fn with_step(steps: Option<FieldSteps>, place: Focus, now: GestureStart) -> FieldSteps {
+        match steps {
+            Some(steps) if steps.place == place => steps,
+            _ => FieldSteps { place, start: now },
+        }
+    }
+
+    /// Where the gesture of making them began.
     pub fn start(&self) -> GestureStart {
         self.start
     }

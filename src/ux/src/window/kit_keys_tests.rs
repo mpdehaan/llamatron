@@ -13,7 +13,7 @@ use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
-use llamatron_model::pages::sound_tabs::part_tabs::OSCILLATORS;
+use llamatron_model::pages::sound_tabs::part_tabs::DRUMS;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_strings::marks;
@@ -79,14 +79,14 @@ fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
 }
 
 #[test]
-fn h_plays_the_voice_and_i_opens_the_instrument_on_its_oscillators_tab() {
+fn h_plays_the_voice_and_i_opens_the_instrument_on_the_drum() {
     let mut window = on_kit();
     press(&mut window, &[HEAR_VOICE_KEY]);
     assert!(!window.status().is_refusal, "H plays the voice: {}", window.status().text);
     window.perform(choose(Command::Stop));
     press(&mut window, &[INSTRUMENT_KEY]);
     assert!(matches!(window.page_address(), PageAddress::Track { .. }), "I opens a track's page");
-    assert_eq!(window.session.navigation.trail().top().tab, Some(OSCILLATORS));
+    assert_eq!(window.session.navigation.trail().top().tab, Some(DRUMS.at(0)));
 }
 
 /// The velocity H plays at (2569 A, 3256): a hit at the Default velocity at the Default velocity of the kit's track,

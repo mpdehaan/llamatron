@@ -7,6 +7,7 @@
 //! measured by running the component itself; where a component has neither, its plan says so and why.
 
 mod constants;
+pub mod figure;
 pub(crate) mod measures;
 pub(crate) mod responses;
 pub mod text;
@@ -17,23 +18,32 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::control::Growth;
 use llamatron_core::editing::setting::SettingId;
 
+use self::figure::FigurePlan;
 use self::measures::harmonics_picture;
 
-/// How a component is drawn: by its pictures; as a block of its values, with the reason; or not at all, with the
-/// reason.
+/// How a component is drawn: by its pictures; by a figure made from its settings, which no picture could show; as what
+/// flows from each source of a route to what the route moves; as the frequencies in what it plays now; as a block of its
+/// values, with the reason; or not at all, with the reason.
 #[derive(Clone, Copy)]
 pub enum PicturePlan {
     Pictures(&'static [PictureEntry]),
+    Figure(FigurePlan),
+    Flows,
+    Spectrum,
     Values(&'static str),
     Nothing(&'static str),
 }
 
 impl PicturePlan {
-    /// The pictures of the plan, none for a component drawn as its values or not at all.
+    /// The pictures of the plan, none for a component drawn otherwise or not at all.
     pub fn entries(&self) -> &'static [PictureEntry] {
         match self {
             PicturePlan::Pictures(entries) => entries,
-            PicturePlan::Values(_) | PicturePlan::Nothing(_) => &[],
+            PicturePlan::Figure(_)
+            | PicturePlan::Flows
+            | PicturePlan::Spectrum
+            | PicturePlan::Values(_)
+            | PicturePlan::Nothing(_) => &[],
         }
     }
 }
@@ -223,13 +233,16 @@ pub struct PictureCurve {
     pub points: Vec<(f64, f64)>,
 }
 
-/// How a curve's points are drawn: joined by a line, each a bar of its own from the bottom of the picture, or each a
-/// mark joined to no other.
+/// How a curve's points are drawn: joined by a line, each a bar of its own from the bottom of the picture, each a mark
+/// joined to no other, as a piece of a path over a plane, whose every part is drawn as wide as it is high, or each a
+/// ring at a place on that plane.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CurveMarks {
     Line,
     Bars,
     Marks,
+    Path,
+    Ring,
 }
 
 impl CurveMarks {
@@ -239,6 +252,8 @@ impl CurveMarks {
             CurveMarks::Line => constants::LINE,
             CurveMarks::Bars => constants::BARS,
             CurveMarks::Marks => constants::MARKS,
+            CurveMarks::Path => constants::PATH,
+            CurveMarks::Ring => constants::RING,
         }
     }
 }
@@ -260,7 +275,7 @@ pub(crate) const LEVEL_OUT_PAST_FULL: PictureAxis =
     PictureAxis::even(text::MSG_SOUND_OUT, AxisUnit::FullScale, -2.0, 2.0);
 
 /// The axis of frequency, over hearing, each octave as wide as the next.
-pub(crate) const FREQUENCY: PictureAxis = PictureAxis {
+pub const FREQUENCY: PictureAxis = PictureAxis {
     heading: text::MSG_FREQUENCY,
     unit: AxisUnit::Hertz,
     low: LOWEST_HEARD,
@@ -362,5 +377,15 @@ impl PictureCurve {
     /// A mark at each of some points.
     pub(crate) fn marks(label: &'static str, points: Vec<(f64, f64)>) -> PictureCurve {
         PictureCurve { marks: CurveMarks::Marks, ..PictureCurve::line(label, points) }
+    }
+
+    /// A piece of a path over a plane.
+    pub(crate) fn path(label: &'static str, points: Vec<(f64, f64)>) -> PictureCurve {
+        PictureCurve { marks: CurveMarks::Path, ..PictureCurve::line(label, points) }
+    }
+
+    /// A ring at a place on a plane.
+    pub(crate) fn ring(label: &'static str, place: (f64, f64)) -> PictureCurve {
+        PictureCurve { marks: CurveMarks::Ring, ..PictureCurve::line(label, vec![place]) }
     }
 }

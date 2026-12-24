@@ -10,8 +10,7 @@ is fixed.
 
 - `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo: the set's changes, on every page but the song wizard's; in
-  the wizard and in the Import MIDI dialog, the choices made there; on an instrument's Presets tab, the choices made
-  there since it was opened or its preset applied, then the set's changes; in any other dialog, nothing
+  the wizard and in the Import MIDI dialog, the choices made there; in any other dialog, nothing
 - `Ctrl+N` Add: a new one of what the cursor is on, wherever a person can make one (the sidebar's list, a page's list,
   the songs' dropdown, Arrange); `Cmd+N` is New set
 - `Ctrl+C` Copy, in the sidebar's list, in the songs' dropdown and on the page of the thing copied; `C` on Arrange (in a
@@ -45,7 +44,8 @@ is fixed.
 ## Regions
 
 - The page: Left from its left edge goes to the sidebar; Up from its top to the top bar's buttons; Down from its
-  bottom to the page's own buttons (the Set tab's New, Open…, Save, Save As, Copy, Listen and Stop).
+  bottom to the page's own buttons (the Set tab's New, Open…, Save, Save As, Copy, Listen and Stop). On an instrument's
+  page they are at the top: Right from Preset goes to them, Left from the first back, Down to the tiles.
 - The sidebar, from the top: its mode icons (reached by Up), the search box, the list, the foot's buttons. Up and Down
   step between them, passing a list of no rows; Right from the list goes to the page.
 - The mode icons: Left and Right move, `ENTER` or `Space` chooses, `[` and `]` the previous and next mode, Down goes to
@@ -129,8 +129,10 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · `L` Listen ·
   Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
   onto another takes its place, onto `+ Add` goes last
-- An instrument's FX tab and a mixer's tab: Mouse: an effect slot dragged by its heading or its Type onto another slot
-  swaps places with it, each with its effect and settings; an empty slot does not drag
+- An instrument's tiles: `Tab` and `Shift+Tab`, Left and Right, or a click choose one, whose settings Down enters; Up
+  from the tiles goes to Engine, Type and Preset above them, where `[` and `]` on Preset load the one before and after
+- An instrument's page and a mixer's tab: Mouse: an effect slot dragged, by its tile or, on a mixer, by its heading or
+  its Type, onto another slot swaps places with it, each with its effect and settings; an empty slot does not drag
 
 ## The Song Wizard
 
@@ -172,8 +174,8 @@ under a draw's settings, where Down from Conditions redraw and a click on a slot
   named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
   scale)
 - More Generators tabs: `ENTER` opens the generator · `Ctrl+N` adds one of the set's · `Bksp` takes it out
-- A track's Instrument page: on the Presets tab a MIDI keyboard's keys and `L` play the preset chosen, and `ENTER`
-  on Apply loads it · `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
+- A track's Instrument page: `R` Reset part (the box the cursor is in: a part of the sound, an envelope, effect,
+  modulator, route or drum, or Volume alone) ·
   `L` Listen through the preview pattern · `P` Preview pattern (the pattern editor on the instrument's own preview
   pattern, made the first time; `ESC` back), or for a Speech instrument Preview words (a box of several lines, what
   the keys and `L` say) · on the GM sound's picker, `L` tries the sound under the cursor once (C

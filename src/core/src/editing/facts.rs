@@ -61,6 +61,8 @@ pub struct ResolvedRow {
     pub unavailable: Vec<PlainValue>,
     /// Whether Bksp puts the setting back to what it plays when left out.
     pub can_clear: bool,
+    /// Whether `[` and `]` pressed one after another on the row are one undo step.
+    pub joins_steps: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
     /// The title of the prompt or picker the row opens.
@@ -167,6 +169,7 @@ impl ResolvedRow {
             text_limit: row.text_limit(object, context),
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
+            joins_steps: row.joins_steps,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
             title: title.or_else(|| row.title.clone()),
             picker: row.picker,

@@ -10,7 +10,6 @@ pub mod listened_instrument;
 pub mod named_keyswitch;
 pub(crate) mod named_keyswitch_settings;
 pub mod owner;
-pub mod pending_preset;
 pub mod preset_choice;
 pub mod previews;
 pub mod settings;
@@ -228,13 +227,9 @@ impl Instrument {
         }
     }
 
-    /// Makes a copy of an instrument ready to be tried, by a MIDI keyboard's keys or by Listen: with a preset in place
-    /// of its own sound where one is tried on it, and, where its sound says Words, with a preview that says its Preview
-    /// words.
-    pub fn prepare_to_try(&mut self, preset: Option<&SoundPreset>) {
-        if let Some(preset) = preset {
-            self.load_preset(preset);
-        }
+    /// Makes a copy of an instrument ready to be tried, by a MIDI keyboard's keys or by Listen: where its sound says
+    /// Words, with a preview that says its Preview words.
+    pub fn prepare_to_try(&mut self) {
         if self.says_words() {
             let cue = Sound::of(self).speech_cue();
             // A test holds that the spoken preview reads.

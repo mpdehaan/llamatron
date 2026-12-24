@@ -11,12 +11,14 @@ pub(crate) const PRESET: &str = "preset";
 pub(crate) const RATE: &str = "rate";
 pub(crate) const TEMPO: &str = "tempo";
 pub(crate) const PARTS: &str = "parts";
-/// A part of it: its name, its tab today, how it is drawn, and its rows in their groups.
+/// A part of it: its name, how it is drawn, and its rows in their groups.
 pub(crate) const NAME: &str = "name";
-pub(crate) const TAB: &str = "tab";
 pub(crate) const DRAWN: &str = "drawn";
 pub(crate) const REASON: &str = "reason";
 pub(crate) const PICTURES: &str = "pictures";
+pub(crate) const FIGURE: &str = "figure";
+pub(crate) const FLOWS: &str = "flows";
+pub(crate) const SPECTRUM: &str = "spectrum";
 pub(crate) const VALUES: &str = "values";
 pub(crate) const NOTHING: &str = "nothing";
 pub(crate) const GROUPS: &str = "groups";

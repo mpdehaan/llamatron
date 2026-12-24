@@ -11,28 +11,27 @@ the symbol of the track's kind, and press `ENTER` or double click it. The
 track's Instrument page opens, with the instrument's settings. The path above
 the page names the track after the llama, such as `INSTRUMENT: chords`.
 
-![The Instrument Settings tab of a track's instrument](screenshots/instrument_settings.png)
+![The Instrument page of a track that plays a built-in synth](screenshots/instrument_settings.png)
 
 | Key | What it does |
 | --- | --- |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
 | `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor, or on Speech the [preview words](#preview-words) |
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
-| `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
+| `R` | Resets the box that the cursor is in to how its Type starts: the oscillators, the filter, the amp, or one envelope, effect, modulator, route or drum. On Volume, resets Volume alone. It asks first. |
 
 ## Engine
 
-Engine, at the top of the Instrument Settings tab, chooses what makes the sound. The
-settings the chosen Engine adds stand in a column to the right, under the
-Engine's name. Changing Engine keeps the settings of the others, so it can be
-changed back.
+Engine, at the top of the page, chooses what makes the sound. The settings of the
+chosen Engine are under it. Changing Engine does not change the settings of the
+others, so it can be changed back.
 
 | Engine | What it plays |
 | --- | --- |
 | Off | Nothing |
 | MIDI | A hardware synthesizer, a software synthesizer or a DAW |
 | Sampled (FluidSynth) | General MIDI sounds, through [FluidSynth](FLUIDSYNTH.md) |
-| Synth | One of the [built-in synths](SYNTHS.md), which adds eight more tabs |
+| Synth | One of the [built-in synths](SYNTHS.md), with a tile for each part of its sound |
 | Use from other track | Another track's instrument settings |
 
 By default, a new melodic track uses Synth with the Basic oscillators. A new
@@ -69,23 +68,17 @@ set opens. The set remembers the port and uses it when it is connected again.
 
 ### FluidSynth Instruments
 
-A FluidSynth instrument's Instrument Settings tab holds where its sound goes:
+A FluidSynth instrument has a tile for its voice, its four effects and its
+[Output](#output). The Voice tile chooses the sound it plays:
 
-| Setting | What it does |
-| --- | --- |
-| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
-| Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
-
-Its Voice tab holds the sound it plays:
-
-![The Voice tab of a FluidSynth instrument](screenshots/fluidsynth_voice.png)
+![The Voice tile of a FluidSynth instrument](screenshots/fluidsynth_voice.png)
 
 | Setting | What it does |
 | --- | --- |
 | GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 
-Its FX tab has the same four effect slots a built-in synth has (see
+It has the same four effect slots a built-in synth has (see
 [Effects](synths/EFFECTS.md)). Its sound plays through them before it reaches
 its submixer.
 
@@ -95,28 +88,41 @@ that uses it opens the dialog FluidSynth Limit Reached, and nothing changes.
 Muting another melodic track on FluidSynth, or changing its Engine, makes room
 for one more. There is no limit on drum tracks.
 
-## Presets
+## Output
 
-On a built-in synth, the Presets tab loads a finished sound to play or to
-change.
-
-![The Presets tab of a track's instrument](screenshots/instrument_presets.png)
+Output is the last tile of a built-in synth and of a FluidSynth instrument. On a
+built-in synth, its picture shows how loud the instrument is from low sounds to
+high ones while it plays, and after that a pale outline of what it last played.
+The line under it shows Pan.
 
 | Setting | What it does |
 | --- | --- |
-| Type | The synth whose presets are offered. It opens on the synth the track plays now. |
-| Preset | The sound. Each synth's page lists its presets, the plain sound first. |
+| Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
+| Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
+| Volume | On a built-in synth, how loud the whole instrument is, after its effects, from 0% to 150%. The default is 90%. |
 
-Play a MIDI keyboard to hear the preset chosen, with its effects, or press `L`
-to listen to it over and over. The track goes on with its own sound until
-Apply, under the tab, is clicked or `ENTER` is pressed on it.
+## Presets
 
-Apply replaces the oscillators, the envelopes, the filter, the Amp with its
-Volume, the effects, the modulators and the Mod Matrix. The track's volume, pan
-and patterns and the Keyswitch Map stay as they are.
+On a built-in synth, Type and Preset beside Engine load a finished sound to play
+or to change.
 
-Before Apply, `Ctrl+Z` on the tab puts your last choice back and `Ctrl+Y` makes
-it again. After Apply, one `Ctrl+Z` brings the old sound back.
+| Setting | What it does |
+| --- | --- |
+| Type | The synth that the track plays. Choosing another loads its first preset, a plain sound. |
+| Preset | The whole sound. Each synth's page lists its presets, the plain sound first. It is blank once you change any setting of the sound. |
+
+A preset loads at once. Press `L` and step through the presets with `[` and `]`
+to hear each through the preview pattern, or play a MIDI keyboard.
+
+A preset replaces the oscillators, the envelopes, the filter, the Amp, the
+effects, the modulators, the Mod Matrix and Volume. Mixer No., Pan, the track's
+patterns and the Keyswitch Map stay as they are.
+
+One `Ctrl+Z` gives back the sound from before you stepped through the presets,
+with everything you had changed in it.
+
+To change one part of a sound and leave the rest, use the Type in that part's
+box (see [Synthesizers](SYNTHS.md#choosing-a-synth)).
 
 A drum voice track is offered single drums, and a drum kit track whole kits.
 
@@ -128,23 +134,22 @@ from middle C. For a synth made for chords it is the chords C, F, G and C. For
 a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
 heard while Listen plays. Listen is refused when the Engine is Off.
 
-`P` on the Instrument page, or the Preview pattern button under it or in the
+`P` on the Instrument page, or the Preview pattern button at its top or in the
 top bar, opens the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument page.
 
-The buttons under the Instrument page are Preview pattern, or Preview words on
-Speech, Keyswitch map, Listen and Stop. On the [Presets](#presets) tab Apply
-stands in their place. A track set to Use from other track has no sound of its
-own, so it offers none of them.
+The buttons beside Engine are Preview pattern, or Preview words on Speech,
+Keyswitch map, Listen and Stop. A track set to Use from other track has no
+sound of its own, so it offers none of them.
 
 ### Preview Words
 
 A [Speech](synths/oscillators/SPEECH.md) instrument has preview words in place
 of a preview pattern. `P`, or the Preview words button, asks for them in a box,
 a line to each row, written as a pattern's Words are. `L` and the keys of a
-MIDI keyboard say them, on the [Presets](#presets) tab too. By default they are
-"danger danger will robinson". Cleared, they say nothing.
+MIDI keyboard say them. By default they are "danger danger will robinson".
+Cleared, they say nothing.
 
 ## Keyswitches
 
@@ -158,7 +163,7 @@ each step ([Patterns](PATTERNS.md)), so one pattern works with any library.
 The Keyswitch Map names each slot and gives it a note, such as `C0 (24)` with
 its MIDI number. A slot with no note sends nothing, and shows `(none)`.
 
-Press `K` on the Instrument page, or the Keyswitch map button under it, to
+Press `K` on the Instrument page, or the Keyswitch map button at its top, to
 open the map of the instrument the track plays through.
 
 | Key | What it does |

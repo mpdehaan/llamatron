@@ -24,7 +24,6 @@ use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::global::GlobalSettings;
-use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
@@ -517,7 +516,7 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     if !object.exists(scope) {
         return walk.problem("the set has no such pattern");
     }
-    let tabs = Page::of(&object).tabs(&object, scope, &PresetChoice::default());
+    let tabs = Page::of(&object).tabs(&object, scope);
     let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {

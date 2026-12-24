@@ -36,12 +36,4 @@ impl<O, C> Visibility<O, C> {
             Visibility::WhenIn(shows) => shows(object, context),
         }
     }
-
-    /// Whether the row can show for the object as it is, wherever it stands: a row that shows by where it stands may.
-    pub fn can_show(&self, object: &O) -> bool {
-        match self {
-            Visibility::When(shows) => shows(object),
-            Visibility::Always | Visibility::WhenIn(_) => true,
-        }
-    }
 }

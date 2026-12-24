@@ -11,7 +11,7 @@ at a time, or two with Duo. It is designed to use the filter
 Growl's suggested range, the notes it is made for, is C-2 to B7. Notes
 outside it also play.
 
-![Growl on the Oscillators tab](../../screenshots/osc_growl.png)
+![Growl on the Oscillators tile](../../screenshots/osc_growl.png)
 
 ## Oscillators
 
@@ -58,5 +58,5 @@ moves the Detune setting.
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Growl bass, Growl lead,
+[Preset](../../INSTRUMENTS.md#presets) offers Growl bass, Growl lead,
 Band growl and FM growl.

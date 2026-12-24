@@ -4,7 +4,7 @@
 //! The parts of a built-in sound, an instrument's or a mixer's, by where they stand: the sound's own settings, an item of
 //! one of its lists (an effect block, a Modulators slot, a Mod Matrix route) and a part of its voice as the settings its
 //! type's object describes; how each row is read and labeled, and a value stored through it back into its owner's
-//! sound, a kit's voice renamed among them.
+//! sound.
 
 use std::fmt;
 use std::sync::Arc;
@@ -20,7 +20,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, synths, TemplateValue};
 use llamatron_synthesis::constants::spec::{EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
@@ -37,15 +36,11 @@ use crate::addresses::addressed::{FieldLabels, SettingRows, SharedRows};
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::{ResetTarget, SoundReset};
-use crate::commands::dialog::Answer;
-use crate::commands::operation::{Operation, Request, Target};
-use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::SOUND;
 use crate::objects::setlist::shown::named_in;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
-use crate::pages::sound_tabs::kit_voice_item;
 
 /// A part's setting labeled by its part.
 pub fn part_label(part: &str, setting: &str) -> String {
@@ -85,6 +80,16 @@ pub enum VoicePlace {
 }
 
 impl VoicePlace {
+    /// The part's key, the same for as long as the sound has the part: its word in the sound's data, with its number where
+    /// it is one of several.
+    pub fn key(self) -> String {
+        match self {
+            VoicePlace::Part(part) => part.to_string(),
+            VoicePlace::Item { list, number } => format!("{list} {number}"),
+            VoicePlace::KitVoice { number } => format!("{KIT_VOICES} {number}"),
+        }
+    }
+
     /// The type the sound holds in this place: a Modulators slot's, an LFO unless set; an effect block's, its Effect;
     /// another list's item has one kind.
     fn kind(self, sound: &Sound) -> String {
@@ -211,32 +216,6 @@ impl SoundOwner {
             None => Ok(()),
         }
     }
-}
-
-/// A kit's voice renamed from its name's field, the name typed given as the answer: as typed, or back to its slot's name
-/// where nothing is typed; the cursor on its name following it.
-pub static RENAME_VOICE: Operation = Operation::on_cell(rename_voice);
-
-/// The owner's kit's voice, by its number from 1, renamed as typed, or given back its slot's name where nothing is
-/// typed; refused, nothing changed, where the owner refuses it.
-fn rename_voice(
-    scope: &mut EditScope<'_>,
-    request: &Request,
-    _: &mut MersenneTwister,
-) -> Result<Outcome, Refused> {
-    let (Target::Voice { owner, number }, Some(Answer::Text(typed))) =
-        (&request.target, request.answers.first())
-    else {
-        return Ok(Outcome::default());
-    };
-    let name = Some(typed.trim()).filter(|name| !name.is_empty()).map(str::to_string);
-    let renamed = owner.change_in(scope, |sound| {
-        let mut kit = kit_of(&sound);
-        kit.rename_voice(*number, name);
-        Some(Ok(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())))
-    });
-    renamed?;
-    Ok(Outcome::at(FocusAfter::TabItem(kit_voice_item(*number))))
 }
 
 /// An instrument's built-in sound, by the instrument's key, on a kind of track: the sound's own settings, such as each
@@ -475,7 +454,8 @@ impl VoicePartRef {
         let part = self.place.data(&sound);
         let starts = match self.place {
             VoicePlace::Part(slot) => sound.synth().part_starts(slot),
-            VoicePlace::Item { .. } | VoicePlace::KitVoice { .. } => Data::Null,
+            VoicePlace::KitVoice { number } => Kit::unnamed_voice(number),
+            VoicePlace::Item { .. } => Data::Null,
         };
         Some(EditedVoicePart { sound, editor, part, starts })
     }

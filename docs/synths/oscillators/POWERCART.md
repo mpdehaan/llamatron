@@ -6,7 +6,7 @@ round basses, and chip drums.
 PowerCart's suggested range, the notes it is made for, is C-2 to A#7. Notes
 outside it also play.
 
-![PowerCart on the Oscillators tab, with the CHIP and SWEEP columns](../../screenshots/osc_powercart.png)
+![PowerCart on the Oscillators tile, with the CHIP and SWEEP columns](../../screenshots/osc_powercart.png)
 
 ## PowerCart Settings
 
@@ -29,5 +29,5 @@ PowerCart is designed to use the envelope
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Pulse, Square, Thin
+[Preset](../../INSTRUMENTS.md#presets) offers Pulse, Square, Thin
 pulse, Pulse pluck, Triangle bass, Noise, Short noise and Falling pulse.

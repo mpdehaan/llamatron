@@ -8,7 +8,7 @@ filter [Ladder](../filters/LADDER.md).
 Asheville's suggested range, the notes it is made for, is C-2 to G8. Notes
 outside it also play.
 
-![Asheville on the Oscillators tab, with OSC 1 and OSC 2 and the arrow to OSC 3](../../screenshots/osc_asheville.png)
+![Asheville on the Oscillators tile, with OSC 1 and OSC 2 and the arrow to OSC 3](../../screenshots/osc_asheville.png)
 
 ## Oscillators
 
@@ -48,5 +48,5 @@ Glide is described in [Voice Settings](../OSCILLATORS.md#voice-settings).
 
 ## Presets
 
-The [Presets tab](../../INSTRUMENTS.md#presets) offers Saw bass, Sub bass, Saw
+[Preset](../../INSTRUMENTS.md#presets) offers Saw bass, Sub bass, Saw
 lead, Pulse lead, Fifth lead and Pluck.

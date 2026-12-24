@@ -134,7 +134,6 @@ fn whole_band(chart: &Chart) -> TabItem {
         id: TabItemId { tab: BAND_TAB, key: SongPartWord::BAND.to_string() },
         name: labels::MSG_WIZARD_BAND_HEADING.to_string(),
         detail: None,
-        target: None,
         columns: vec![PageColumn::new(heading, vec![row])],
     }
 }
@@ -158,7 +157,7 @@ impl BandPanel<'_> {
         rows.extend(choices.columns.into_iter().flat_map(PageColumn::into_rows_under_heading));
         let id = TabItemId { tab: BAND_TAB, key: key.to_string() };
         let columns = vec![PageColumn::new(name.clone(), rows)];
-        TabItem { id, name, detail: None, target: None, columns }
+        TabItem { id, name, detail: None, columns }
     }
 
     /// The rows of traits the player has, those of one part of what it plays at each level under a heading.

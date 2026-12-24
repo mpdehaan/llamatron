@@ -8,15 +8,15 @@ use std::iter;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::history::History;
+use llamatron_model::addresses::effect_moves;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_model::commands::pending_items::PendingItem;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
-use llamatron_model::objects::instrument::pending_preset::PendingPreset;
-use llamatron_model::objects::instrument::preset_choice::PresetChoice;
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
 use llamatron_model::pages::page_tab::{PageListKind, PageTab, TabItem, TabItemId, TabItems};
@@ -24,7 +24,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::carried_row::CarriedRow;
 use crate::navigation::focus::{FieldId, Focus};
-use crate::navigation::gesture::{DragStart, TypedDigits};
+use crate::navigation::gesture::{DragStart, FieldSteps, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternView;
 
@@ -46,8 +46,9 @@ pub struct VisitId(usize);
 
 /// One page open, its opening's id, the cursor's place on it, none until the page first puts it somewhere, the name
 /// of the tab it shows, none for its first, on a pattern's page the view it shows with its cursors and sections open,
-/// the item chosen on each of its tabs that lists items, on a tab a person fills in an object on, the object with the steps of filling it in, on a setting's own editor the place its cursor is on, the
-/// digits being typed into a field or the drag along a gauge going on, where one is, the row of its list picked up,
+/// the item chosen on each of its tabs that lists items, on a setting's own editor the place its cursor is on, the
+/// digits being typed into a field, the steps going on through a field's values or the drag along a gauge, where one is,
+/// the row of its list picked up,
 /// where one is, and the clip that opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
@@ -57,9 +58,9 @@ pub struct PageVisit {
     pub tab: Option<TabName>,
     pub pattern: PatternView,
     chosen_items: Vec<TabItemId>,
-    tab_object: Option<History<SharedPending>>,
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
+    pub steps: Option<FieldSteps>,
     pub drag: Option<DragStart>,
     pub carried_row: Option<CarriedRow>,
     pub opened_clip: Option<ClipId>,
@@ -75,9 +76,9 @@ impl PageVisit {
             tab: None,
             pattern: PatternView::default(),
             chosen_items: Vec::new(),
-            tab_object: None,
             editor_place: StepPlace::from_step(0),
             typed: None,
+            steps: None,
             drag: None,
             carried_row: None,
             opened_clip: None,
@@ -124,20 +125,16 @@ impl PageVisit {
         }
     }
 
-    /// Show a tab by its name, the page's first where none is named; another tab than the one shown lets go of the
-    /// object filled in there, so that the Presets tab always opens on the synth the instrument plays.
+    /// Show a tab by its name, the page's first where none is named.
     pub fn show_tab(&mut self, name: Option<TabName>) {
-        if self.tab != name {
-            self.tab_object = self.address.tab_object(name).map(History::new);
-        }
         self.tab = name;
     }
 
-    /// The steps of filling in the object the page shows, its own or its tab's; none where it shows none.
+    /// The steps of filling in the object the page shows; none where it shows none.
     pub fn steps(&self) -> Option<&History<SharedPending>> {
         match &self.address {
             PageAddress::Pending(steps) => Some(steps),
-            _ => self.tab_object.as_ref(),
+            _ => None,
         }
     }
 
@@ -145,24 +142,8 @@ impl PageVisit {
     pub(crate) fn steps_mut(&mut self) -> Option<&mut History<SharedPending>> {
         match &mut self.address {
             PageAddress::Pending(steps) => Some(steps),
-            _ => self.tab_object.as_mut(),
+            _ => None,
         }
-    }
-
-    /// The object a person is filling in on the page before it changes the set, its own or its tab's; none where it
-    /// shows none, or the set no longer holds what the object is made for.
-    pub fn pending(&self, scope: ReadScope<'_>) -> Option<&SharedPending> {
-        self.steps().map(History::current).filter(|object| object.exists(scope))
-    }
-
-    /// The preset chosen on the Presets tab, while the page shows it; none on any other tab or page.
-    pub fn pending_preset(&self) -> Option<&PendingPreset> {
-        self.steps()?.current().downcast()
-    }
-
-    /// What the Presets tab of an Instrument page has chosen, while the page shows it, else the synth's first preset.
-    pub fn preset_choice(&self) -> PresetChoice {
-        self.pending_preset().map(|pending| pending.choice().clone()).unwrap_or_default()
     }
 
     /// The item chosen on each tab that lists items, where a person chose one.
@@ -195,7 +176,7 @@ impl PageVisit {
     /// The object the page fills in and the items its tab shown lists; none on a tab of no items and on a page of no
     /// such object, whose tabs are not worked out for it.
     fn pending_items(&self, scope: ReadScope<'_>) -> Option<(SharedPending, TabItems)> {
-        let object = self.pending(scope)?.clone();
+        let object = self.address.pending()?.clone();
         Some((object, self.shown_page_tab(scope)?.items?))
     }
 
@@ -218,17 +199,33 @@ impl PageVisit {
     pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
         self.tab.or_else(|| {
             let object = self.address.page_object(scope)?;
-            Page::of(&object).shown_tab(&object, scope, (&self.preset_choice(), None))
+            Page::of(&object).shown_tab(&object, scope, None)
         })
     }
 
     /// The tab the page shows as its object declares it; none for a page of no tabs.
     fn shown_page_tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
+        self.page_tab(scope, self.tab)
+    }
+
+    /// A tab of the page by its name as its object declares it, the first where none is named; none where the page has no
+    /// such tab.
+    fn page_tab(&self, scope: ReadScope<'_>, name: Option<TabName>) -> Option<PageTab> {
         let object = self.address.page_object(scope)?;
-        let tabs = Page::of(&object).tabs(&object, scope, &self.preset_choice());
-        match self.tab {
-            Some(name) => tabs.into_iter().find(|tab| tab.name == name),
-            None => tabs.into_iter().next(),
+        let tabs = Page::of(&object).tabs(&object, scope);
+        tabs.into_iter().find(|tab| name.is_none_or(|name| tab.name == name))
+    }
+
+    /// The effect block a drag from a place of the page moves, by its owner and its number from 1: the one whose FX field
+    /// or whose tile the place is; none for any other place.
+    pub fn effect_block_from(
+        &self,
+        scope: ReadScope<'_>,
+        place: &Focus,
+    ) -> Option<(SoundOwner, usize)> {
+        match place {
+            Focus::Tab(name) => effect_moves::block_on_tile(&self.page_tab(scope, Some(*name))?),
+            _ => place.effect_block_head_of().map(|(owner, number)| (owner.clone(), number)),
         }
     }
 

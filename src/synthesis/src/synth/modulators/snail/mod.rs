@@ -4,6 +4,7 @@
 //! The Snail: slow chaotic circuits, two weighted against each other, A and B, whose paths wander over seconds to an
 //! hour, each lane's speed about how long one trip of it from side to side takes.
 
+mod pictures;
 mod settings;
 mod sound;
 pub(crate) mod text;
@@ -14,6 +15,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_strings::synths::MSG_SECONDS_SHOWN;
 use llamatron_strings::text::fill;
 
+pub(crate) use self::pictures::PICTURES;
 pub(crate) use self::settings::SnailModulator;
 pub use self::sound::*;
 use super::{constants, text as shared};

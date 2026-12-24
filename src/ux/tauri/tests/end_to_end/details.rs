@@ -169,7 +169,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
 
 /// The first track's Instrument page on each other engine its Engine offers, such as the General MIDI player and MIDI,
 /// a stop on every tab the engine shows, or on its page where it has no row of tabs, the set put back by Undo after
-/// each, so that every sound tab of every engine is pictured.
+/// each, so that every engine's settings are pictured.
 pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) {
     let (track, shown) = crate::first_track_tabs();
     let mut of_instrument = shown.iter().filter(|(half, _)| *half == TrackHalf::Instrument);
@@ -177,8 +177,6 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
     let first = first.expect("the track's own engine has tabs").title.clone();
     tour.open_track_page(&track, TrackHalf::Instrument);
     for (engine, tabs) in crate::first_track_engines() {
-        // The Engine is on the first tab of the track's own engine, which the Undo before went back to.
-        tour.click(&first);
         tour.click(ENGINE_FIELD);
         tour.click(&engine);
         if tabs.is_empty() {
@@ -187,6 +185,9 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
         for tab in &tabs {
             tour.click(tab);
             tour.stop_named(&format!("{engine} {tab}"));
+        }
+        if tabs.is_empty() {
+            tour.stop_named(&engine);
         }
         tour.press(&[UNDO]);
     }
@@ -491,7 +492,7 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
 }
 
 /// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page with the same buttons, a
-/// tab of a table such as the Mod Matrix's and one of a list such as More Generators' included.
+/// tab of a list such as More Generators' included; but under tiles, whose boxes end with their own settings.
 fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
     tour: &mut UiTour,
     track: &str,
@@ -509,7 +510,11 @@ fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_he
         let is_same = (*first)
             .zip(height)
             .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
-        tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, another's {first:?}"));
+        let is_under_tiles = page.tabs.labels.iter().any(|label| label.tile.is_some());
+        tour.expect(
+            is_same || is_under_tiles,
+            format!("{tab}'s tab box is {height:?} high, another's {first:?}"),
+        );
         if page.table.is_some() {
             a_tables_columns_are_whole_pixels_wide_in_a_larger_type(tour, &tab);
             the_cursor_stands_on_a_cell_of_a_table_of_fields(tour, &tab);
