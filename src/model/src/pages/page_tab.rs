@@ -11,6 +11,7 @@ use llamatron_core::editing::tab_name::TabName;
 use crate::addresses::addressed::SharedRows;
 use crate::commands::bars::{Bar, PAGE_BUTTONS};
 use crate::pages::artwork::PageArtwork;
+use crate::pages::own_editors::EditedSetting;
 
 /// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a row of no setting, by
 /// its label and its text, such as what plays into a submixer; or a heading over the rows after it, up to the next
@@ -267,6 +268,14 @@ impl TabTile {
     }
 }
 
+/// The switch a tab shows beside its name, such as a generator's: the setting of the tab's that it flips, and whether it
+/// is on.
+#[derive(Clone, Debug)]
+pub struct TabSwitch {
+    pub flips: EditedSetting,
+    pub is_on: bool,
+}
+
 /// A tab of a page: its name, the title it shows in place of its name's label where its object names it, as a kit's
 /// drum, the tile it is chosen on where its page has tiles, the settings above the tabs, what is above its rows, its
 /// lines of fields side by side above everything else, as over a pattern's drawing, its rows above its columns, the
@@ -294,7 +303,7 @@ pub struct PageTab {
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
     pub buttons: &'static [&'static Bar],
-    pub is_on: Option<bool>,
+    pub switch: Option<TabSwitch>,
     pub is_group_start: bool,
     pub artwork: Option<PageArtwork>,
 }
@@ -330,7 +339,7 @@ impl PageTab {
             list: None,
             remarks: &[],
             buttons: &PAGE_BUTTONS,
-            is_on: None,
+            switch: None,
             is_group_start: false,
             artwork: None,
         }

@@ -60,6 +60,8 @@ const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
 const GAUGE: &str = "Loudness";
+/// The label of the switch on a generator's tab.
+const ENABLED: &str = "Enabled";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Octave, only
 /// stepped.
 const SET_PAGE_NUMBERS: [(&str, &str); 2] = [("Song", "Tempo"), ("Set", "Octave")];
@@ -152,6 +154,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
         tour, &track, &tabs,
     );
+    a_click_on_the_square_of_a_tab_switches_its_generator(tour, &tabs);
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
@@ -291,6 +294,25 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut Ui
     let flipped: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
     tour.expect(flipped.is_on != before.is_on, "a click on the switch's square leaves it");
     let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
+}
+
+/// On a track's page: a click on the square of a tab not shown shows the tab with its Enabled on, and another click
+/// switches it off; the page then left on its first tab.
+fn a_click_on_the_square_of_a_tab_switches_its_generator(
+    tour: &mut UiTour,
+    tabs: &[(TrackHalf, UiDetailsDescription)],
+) {
+    for is_on in [true, false] {
+        let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: GAUGE_TAB.into() });
+        let enabled: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: ENABLED.into() });
+        tour.expect(
+            enabled.is_on == is_on,
+            format!("a click on {GAUGE_TAB}'s square leaves Enabled {}", enabled.is_on),
+        );
+    }
+    if let Some((_, first)) = tabs.first() {
+        show_tab(tour, first);
+    }
 }
 
 /// On a track's page, its cursor on a field of a page with other tabs, where the legend shows Next tab's

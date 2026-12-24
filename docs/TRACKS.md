@@ -39,7 +39,7 @@ Generators.
 | --- | --- |
 | Track Settings | Name, Routing and Notes |
 | MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled. A tab shows `▣` after its name when its generator is on, and `□` when it is off. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
+| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled, or with a click on the square after the name of its tab: `□` is off, and `▣` is on. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
 | More Generators | Other generators, which run last |
 
 A generator built into the track plays on every clip that does not use its own

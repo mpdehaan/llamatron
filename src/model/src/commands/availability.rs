@@ -52,6 +52,7 @@ pub enum Fact {
     CopyKeyReaches,
     DeleteKeyReaches,
     OnToggle,
+    ToggleKeyReaches,
     Listens,
     Listening,
     Playing,

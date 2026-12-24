@@ -9,6 +9,7 @@
 //! value kept.
 
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
 use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
@@ -123,13 +124,32 @@ impl UiWindow {
         }
     }
 
-    /// The switch the page's cursor is on, where the keys are on the page; none on any other field or place.
+    /// The switch the page's cursor is on, where the keys are on the page: a field that is one, or the one that the
+    /// switch of the tab under the cursor flips; none on any other field or place.
     pub(crate) fn toggle_under_cursor(&self) -> Option<FieldId> {
         if self.key_scope() != KeyScope::Page {
             return None;
         }
+        if let Some(name) = self.tab_under_cursor() {
+            return self.tab_switch(name);
+        }
         let (id, field) = self.field_under_cursor()?;
         matches!(field.control, UiFieldControl::Toggle { .. }).then_some(id)
+    }
+
+    /// The tab the page's cursor is on, by its name; none where the cursor is on no tab.
+    pub(crate) fn tab_under_cursor(&self) -> Option<TabName> {
+        match self.page_cursor_place() {
+            Some(Focus::Tab(name)) => Some(name),
+            _ => None,
+        }
+    }
+
+    /// The field that the switch of a tab of the page shown flips; none for a tab with no switch.
+    fn tab_switch(&self, name: TabName) -> Option<FieldId> {
+        let (_, page) = self.laid_out_page();
+        let UiPageDescription::Details(details) = &*page else { return None };
+        details.tabs.labels.iter().find(|tab| tab.name == Some(name))?.flips.clone()
     }
 
     /// The field the page's cursor is on, by its identity; none where the cursor is on no field of the page shown.

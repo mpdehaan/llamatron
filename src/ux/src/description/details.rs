@@ -264,7 +264,7 @@ impl UiTabRow {
 /// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs,
 /// for a tab that switches something on, such as a generator's, whether it is on, and the tile it is chosen on, where
 /// its page shows its tabs as tiles. A page's tab has its name too, never shown, by which the cursor and the trail find
-/// it.
+/// it, and the field on it that a click on its switch flips.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -279,6 +279,8 @@ pub struct UiTabLabel {
     pub tile: Option<TabTile>,
     #[serde(skip)]
     pub name: Option<TabName>,
+    #[serde(skip)]
+    pub flips: Option<FieldId>,
 }
 
 /// The top line of the panel under a page's tiles: the name of the part shown, what the part is, such as a filter's type,

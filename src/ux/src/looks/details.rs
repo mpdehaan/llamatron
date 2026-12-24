@@ -26,7 +26,7 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::page_tab::{
     ItemDetail, PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable,
-    PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems,
+    PageTableColumn, PageTableRow, TabHead, TabItem, TabItemId, TabItems, TabSwitch,
 };
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels;
@@ -473,15 +473,20 @@ fn tab_labels(
     chosen: usize,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
+    let flipped = |switch: &TabSwitch| FieldId::Setting {
+        rows: switch.flips.rows.address(),
+        setting: switch.flips.setting,
+    };
     let label = |(place, tab): (usize, &PageTab)| UiTabLabel {
         target: numbers.target(),
         icon: tab.name.icon(),
         title: tab.shown_title(),
         is_chosen: place == chosen,
         is_group_start: place == 0 || tab.is_group_start,
-        is_on: tab.is_on,
+        is_on: tab.switch.as_ref().map(|switch| switch.is_on),
         tile: tab.tile.clone(),
         name: Some(tab.name),
+        flips: tab.switch.as_ref().map(flipped),
     };
     page.tabs.iter().enumerate().map(label).collect()
 }

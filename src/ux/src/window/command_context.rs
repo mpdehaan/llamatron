@@ -216,6 +216,7 @@ impl UiWindow {
                 (Fact::CanPaste, self.can_edit_on_page(UiEdit::Paste)),
                 (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
+                (Fact::ToggleKeyReaches, self.tab_under_cursor().is_none()),
                 (Fact::Listens, self.session.is_listened_to()),
                 (Fact::Listening, self.session.is_on(PlaybackRequest::Listen)),
                 (Fact::Playing, self.session.is_on(PlaybackRequest::Play)),

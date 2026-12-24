@@ -455,11 +455,13 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
         )
         .when(ShownWhen(Fact::SaysWords)),
     ),
-    // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
+    // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does. The switch a tab shows is
+    // flipped by a click on it alone.
     (
         Command::Toggle,
         everywhere(ActionTitle::TOGGLE, None, &Edit(EditRequest::Toggle))
-            .when(ShownWhen(Fact::OnToggle)),
+            .when(ShownWhen(Fact::OnToggle))
+            .keyed_when(Fact::ToggleKeyReaches),
     ),
     (
         Command::Play,
