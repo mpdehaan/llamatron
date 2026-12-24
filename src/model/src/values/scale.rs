@@ -14,6 +14,7 @@ use llamatron_strings::{errors, marks, messages, TemplateValue};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::fundamentals::chord_text::ChordScale;
+use crate::fundamentals::scale_types::MAJOR_SCALE_MODES;
 use crate::fundamentals::tables::enums::{ScaleTypeEntry, SCALE_TYPES};
 use crate::kinds::checked::CheckedKind;
 use crate::schema::validation::{refused_unless, KnownNames};
@@ -65,18 +66,28 @@ impl ScaleType {
     }
 
     /// The shape of seven notes that gives the scale's notes a letter each: its own where it has seven, else that of the
-    /// first scale type of seven notes that has each of its notes, natural minor and major before the rest, which are in
-    /// the table's order; none where no such type has them all.
+    /// first scale type of seven notes that has each of its notes, or else of the first mode of the major scale that has
+    /// all but one; none where neither is found.
     pub(crate) fn lettered_shape(&self) -> Option<&'static [i64]> {
         if self.shape.len() == SEVEN_NOTES {
             return Some(self.shape);
         }
+        let modes = MAJOR_SCALE_MODES.iter().filter_map(|name| ScaleType::named(name)).collect();
+        self.first_shape_without(NO_NOTES, ScaleType::seven_note_types())
+            .or_else(|| self.first_shape_without(ONE_NOTE, modes))
+    }
+
+    /// The shape of the first of some scale types that is without so many of the scale's notes, natural minor and major
+    /// tried before the types given, which are tried in their order.
+    fn first_shape_without(&self, notes: usize, kinds: Vec<ScaleType>) -> Option<&'static [i64]> {
+        let is_without =
+            |shape: &[i64]| self.shape.iter().filter(|note| !shape.contains(note)).count() == notes;
         [ScaleTypeWords::MINOR, ScaleTypeWords::MAJOR]
             .into_iter()
             .filter_map(ScaleType::named)
-            .chain(ScaleType::seven_note_types())
+            .chain(kinds)
             .map(|kind| kind.shape)
-            .find(|lettered| self.shape.iter().all(|note| lettered.contains(note)))
+            .find(|shape| is_without(shape))
     }
 
     /// Whether the scale's third degree is a minor third above its root, as the minor modes' is.
@@ -117,6 +128,9 @@ fn entry_named(name: &str) -> Option<&'static ScaleTypeEntry> {
 
 /// The notes of a seven-note scale, and the place of the third degree among them.
 const SEVEN_NOTES: usize = 7;
+/// How many of a scale's notes may be outside the scale of seven notes that gives it its letters: first none, then one.
+const NO_NOTES: usize = 0;
+const ONE_NOTE: usize = 1;
 const THIRD_PLACE: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

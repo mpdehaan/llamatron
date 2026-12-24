@@ -58,6 +58,17 @@ pub static SCALE_TYPES_IN_ORDER: &[&str] = &[
     scales::ScaleTypeWords::PURVI,
 ];
 
+/// The seven modes of the major scale: the major scale's own notes from each of them up, the major scale the first.
+pub(crate) static MAJOR_SCALE_MODES: &[&str] = &[
+    file_format::ChordQualityWords::MAJOR,
+    scales::ScaleTypeWords::DORIAN,
+    scales::ScaleTypeWords::PHRYGIAN,
+    scales::ScaleTypeWords::LYDIAN,
+    scales::ScaleTypeWords::MIXOLYDIAN,
+    file_format::NamedProgressionWords::MINOR,
+    scales::ScaleTypeWords::LOCRIAN,
+];
+
 /// The scale types in the categories the Chord dialog offers, each category by its name, the common ones first.
 pub static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
     (
@@ -71,18 +82,7 @@ pub static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
             scales::ScaleTypeWords::DORIAN,
         ],
     ),
-    (
-        "Modes",
-        &[
-            file_format::ChordQualityWords::MAJOR,
-            scales::ScaleTypeWords::DORIAN,
-            scales::ScaleTypeWords::PHRYGIAN,
-            scales::ScaleTypeWords::LYDIAN,
-            scales::ScaleTypeWords::MIXOLYDIAN,
-            file_format::NamedProgressionWords::MINOR,
-            scales::ScaleTypeWords::LOCRIAN,
-        ],
-    ),
+    ("Modes", MAJOR_SCALE_MODES),
     (
         "Harm. & Melodic",
         &[

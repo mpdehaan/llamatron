@@ -45,7 +45,7 @@ pub struct ChordScale {
     pub(crate) root: String,
     pub(crate) kind: String,
     pub(crate) shape: Vec<i64>,
-    /// The shape of seven notes, all of its own among them, that gives them their letters; none where no scale has them.
+    /// The shape of seven notes that gives its notes their letters, all of them or all but one; none where no scale does.
     lettered_shape: Option<&'static [i64]>,
 }
 
@@ -80,9 +80,13 @@ impl ChordScale {
         root_name(Some(self), degree, None)
     }
 
-    /// Whether the name of one of its notes has a flat.
+    /// Whether it is written with flats: its root has one, or a note of it that has a letter is that letter's flat.
     fn has_flats(&self) -> bool {
-        self.note_names().iter().any(|name| name.contains(marks::MSG_FLAT_SPELLED))
+        self.root.contains(marks::MSG_FLAT_SPELLED)
+            || (FIRST_DEGREE..)
+                .zip(&self.shape)
+                .filter_map(|(degree, _)| degree_letter(Some(self), degree, None))
+                .any(|(_, signs)| signs < 0)
     }
 }
 
@@ -222,7 +226,7 @@ fn degree_pitch(scale: Option<&ChordScale>, degree: i64, accidental: Option<&str
 }
 
 /// How many letters over its root's a scale's note on a degree is written: a note a letter in a scale of seven notes, and
-/// in another as in the scale of seven notes that has all of its notes; none where no scale has them.
+/// in another as in the scale of seven notes that gives it its letters; none for a note that scale has not.
 fn letters_over_root(scale: Option<&ChordScale>, degree: i64) -> Option<usize> {
     let shape = scale_shape(scale);
     let written = shape[degree_place(&shape, degree)];
@@ -251,13 +255,11 @@ pub(crate) fn root_name(
     if let Some((letter, signs)) = degree_letter(scale, degree, accidental) {
         return spell_note(letter, signs);
     }
-    let root = scale_root(scale);
     let pitch = degree_pitch(scale, degree, accidental);
-    let flat = accidental == Some(file_format::Accidental::FLAT);
-    if scale_shape(scale).len() != LETTER_PER_NOTE_SIZE {
-        return pitch_name(pitch, flat || root.contains(marks::MSG_FLAT_SPELLED));
-    }
-    pitch_name(pitch, flat)
+    let is_flattened = accidental == Some(file_format::Accidental::FLAT);
+    let is_beside_flats =
+        |scale: &ChordScale| scale.shape.len() != LETTER_PER_NOTE_SIZE && scale.has_flats();
+    pitch_name(pitch, is_flattened || scale.is_some_and(is_beside_flats))
 }
 
 /// The degree a number of half steps above a scale's root stands on, counted from 1.

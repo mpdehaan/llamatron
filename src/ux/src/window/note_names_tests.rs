@@ -52,9 +52,16 @@ const KICK_NAME: &str = "C1";
 const KICK_DESCRIBED: &str = "Step 1: C1";
 const KICK_OCTAVE: &str = "1";
 /// Scales by their roots and kinds, each with its notes as its key signature writes them: a major scale of flats, one
-/// whose Cb is in the octave over that of the B it sounds as, one of sharps; and scales of five and of six notes, which
-/// have the names of the scale of seven notes they are part of.
-const SPELLED_SCALES: [(&str, &str, &str); 6] = [
+/// whose Cb is in the octave over that of the B it sounds as, one of sharps; scales of five and of six notes, which have
+/// the names of the scale of seven notes they are part of; the four scales with one note more than a mode of the major
+/// scale has, the blues scale in flats and in sharps; and one that no mode is so near.
+const SPELLED_SCALES: [(&str, &str, &str); 12] = [
+    ("C", ScaleTypeWords::BLUES, "C Eb F Gb G Bb"),
+    ("E", ScaleTypeWords::BLUES, "E G A A# B D"),
+    ("Eb", ScaleTypeWords::MAJOR_BLUES, "Eb F Gb G Bb C"),
+    ("F", ScaleTypeWords::BEBOP_DOMINANT, "F G A Bb C D Eb E"),
+    ("F", ScaleTypeWords::BEBOP_MAJOR, "F G A Bb C Db D E"),
+    ("C", ScaleTypeWords::HALF_WHOLE_DIMINISHED, "C C# D# E F# G A A#"),
     ("F", ScaleTypeWords::MAJOR, "F G A Bb C D E"),
     ("Gb", ScaleTypeWords::MAJOR, "Gb Ab Bb Cb Db Eb F"),
     ("D", ScaleTypeWords::MAJOR, "D E F# G A B C#"),
@@ -63,15 +70,16 @@ const SPELLED_SCALES: [(&str, &str, &str); 6] = [
     ("C", ScaleTypeWords::PROMETHEUS, "C D E F# A Bb"),
 ];
 /// Scales with the note a half step over the root, which is in none of them: a flat beside flats, a sharp beside sharps.
-const NOTES_OUTSIDE: [(&str, &str, &str); 3] = [
+const NOTES_OUTSIDE: [(&str, &str, &str); 4] = [
+    ("C", ScaleTypeWords::BLUES, "Db"),
     ("F", ScaleTypeWords::MAJOR, "Gb"),
     ("D", ScaleTypeWords::MAJOR, "D#"),
     ("C", ScaleTypeWords::MINOR_PENTATONIC, "Db"),
 ];
 /// The key that sharpens a note of the Roll.
 const SHARP_KEY: Key = Key::Character('.');
-/// The letter an octave starts on.
-const FIRST_LETTER: &str = "C";
+/// The letters in an octave's order.
+const LETTERS: &str = "CDEFGAB";
 /// The highest octave a step is put in, and what the dialog says of the B there.
 const HIGHEST_OCTAVE: &str = "8";
 const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
@@ -182,6 +190,11 @@ fn name_and_octave(note: &str) -> (&str, i64) {
     (name, octave.parse().expect("its number"))
 }
 
+/// The place of a shown note's letter in its octave.
+fn letter_place(note: &str) -> Option<usize> {
+    note.chars().next().and_then(|letter| LETTERS.find(letter))
+}
+
 /// Whether the line under the Roll names a note in its scale.
 fn is_described(reader: &UiDescriptionReader, note: &str) -> bool {
     let in_scale = named(messages::MSG_IN_SCALE, &[(SongWords::SCALE, String::new().into())]);
@@ -216,10 +229,11 @@ fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_on_the_grid_and_on
         let named: BTreeSet<&str> = rows.iter().map(|note| name_and_octave(note).0).collect();
         assert_eq!(named, expected, "the Roll's rows in {root} {kind}: {rows:?}");
         for (upper, lower) in rows.iter().zip(rows.iter().skip(1)) {
-            let (name, above) = name_and_octave(upper);
+            let (_, above) = name_and_octave(upper);
             let (_, below) = name_and_octave(lower);
-            let is_c = name.starts_with(FIRST_LETTER);
-            assert_eq!(above - below, i64::from(is_c), "{upper} over {lower} in {root} {kind}");
+            let is_over_a_b = letter_place(upper) < letter_place(lower);
+            let octaves = i64::from(is_over_a_b);
+            assert_eq!(above - below, octaves, "{upper} over {lower} in {root} {kind}");
         }
         for _ in &expected {
             reader.press(Key::Down);
