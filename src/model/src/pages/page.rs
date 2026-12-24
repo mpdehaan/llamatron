@@ -4,6 +4,9 @@
 //! A page of one of the set's objects, declared as data for every front end: its stripe, what stands above its tabs,
 //! where its tabs come from, in order, and the groups they stand in; and the tabs it gives for an object as it stands.
 
+#[cfg(any(test, feature = "testing"))]
+use std::cell::Cell;
+
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::utils::pairs::lookup;
@@ -24,6 +27,18 @@ use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
     PENDING_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE, SONG_ARTWORK, TRACK_PAGE,
 };
+
+#[cfg(any(test, feature = "testing"))]
+std::thread_local! {
+    /// How many times this thread worked out the tabs of a page.
+    static TIMES_TABS_BUILT: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many times this thread worked out the tabs of a page, for a test that a key works out no more than it shows.
+#[cfg(any(test, feature = "testing"))]
+pub fn times_tabs_built() -> usize {
+    TIMES_TABS_BUILT.get()
+}
 
 /// A page: its stripe, what stands above its tabs, where its tabs come from and the groups they stand in, and the
 /// picture printed under its glass, where it has one.
@@ -134,6 +149,8 @@ impl Page {
     /// The page's tabs for an object as it is now, in order, its name above the first tab that is not a drawing of it where
     /// the page shows it there; each tab has the picture of its source, else the page's.
     pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
+        #[cfg(any(test, feature = "testing"))]
+        TIMES_TABS_BUILT.set(TIMES_TABS_BUILT.get() + 1);
         let sources = self.tabs.sources;
         let later = self.tabs.names_placed_later();
         let mut tabs = Vec::new();

@@ -10,6 +10,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::artwork::PageArtwork;
@@ -49,6 +50,9 @@ pub struct UiDetailsDescription {
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
     pub cursor: Option<UiTargetId>,
+    /// The bars its buttons are drawn from, those of the tab shown or, on a page of no tabs, every page's.
+    #[serde(skip)]
+    pub bars: &'static [&'static Bar],
     pub buttons: Vec<UiBarButton>,
     pub button_cursor: Option<Command>,
     pub remarks: Vec<String>,
@@ -87,6 +91,7 @@ impl UiDetailsDescription {
             tab_box: UiTabBoxMeasure { rows: 0, has_remarks: false },
             groups: Vec::new(),
             cursor: None,
+            bars: &PAGE_BUTTONS,
             buttons: Vec::new(),
             button_cursor: None,
             remarks: Vec::new(),

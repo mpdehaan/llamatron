@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page region: one of the three looks.
 
+use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -45,6 +46,14 @@ impl UiPageDescription {
             UiPageDescription::Details(details) => details.cursor,
             UiPageDescription::List(list) => list.cursor,
             UiPageDescription::Arrange(arrange) => arrange.cursor,
+        }
+    }
+
+    /// The bars of buttons under the page: a details page's own, or every page's.
+    pub fn bars(&self) -> &'static [&'static Bar] {
+        match self {
+            UiPageDescription::Details(details) => details.bars,
+            UiPageDescription::List(_) | UiPageDescription::Arrange(_) => &PAGE_BUTTONS,
         }
     }
 

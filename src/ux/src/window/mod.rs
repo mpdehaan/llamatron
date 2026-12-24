@@ -600,9 +600,7 @@ impl UiWindow {
         let is_used = |bar: &Bar| {
             (*bar != ITEM_BUTTONS || is_edited) && (*bar != LISTEN_BUTTONS || is_listened_to)
         };
-        let visit = self.session.navigation.trail().top();
-        let bars = visit.shown_buttons(self.session.document.scope());
-        bars.iter().map(|bar| **bar).filter(is_used).collect()
+        self.laid_out_page().1.bars().iter().map(|bar| **bar).filter(is_used).collect()
     }
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the

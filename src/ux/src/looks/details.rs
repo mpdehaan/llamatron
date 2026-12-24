@@ -118,6 +118,7 @@ pub fn describe_sourced_page(
         },
         groups,
         cursor,
+        bars: shown.buttons,
         table,
         remarks: shown.remarks.iter().map(ToString::to_string).collect(),
         artwork: shown.artwork.clone(),

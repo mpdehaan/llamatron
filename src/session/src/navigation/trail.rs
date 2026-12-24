@@ -12,7 +12,6 @@ use llamatron_model::addresses::effect_moves;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
-use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_model::commands::pending_items::PendingItem;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs;
@@ -233,11 +232,6 @@ impl PageVisit {
             Focus::Tab(name) => effect_moves::block_on_tile(&self.page_tab(scope, Some(*name))?),
             _ => place.effect_block_head_of().map(|(owner, number)| (owner.clone(), number)),
         }
-    }
-
-    /// The bars of buttons under the tab the page shows, or those of every page for a page of no tabs.
-    pub fn shown_buttons(&self, scope: ReadScope<'_>) -> &'static [&'static Bar] {
-        self.shown_page_tab(scope).map_or(PAGE_BUTTONS.as_slice(), |tab| tab.buttons)
     }
 
     /// What the list of the tab the page shows lists; none on a tab of no list.
