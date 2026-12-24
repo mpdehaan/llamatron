@@ -8,7 +8,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
 use llamatron_strings::text::marks;
 use llamatron_strings::utils::pairs::put;
-use llamatron_strings::{errors, fill, messages, named};
+use llamatron_strings::{fill, messages, named};
 
 use super::edits::{RowCell, RowEdit, RowQuestion};
 use super::{data_text, PatternRows};
@@ -35,6 +35,7 @@ fn parts_of(operator: &str) -> &'static [&'static str] {
 }
 
 const NEW_NUMBER: i128 = 0;
+/// The number that divides in a statement whose number would be 0.
 const NEW_DIVISOR: i128 = 1;
 
 fn new_statement(register: &str) -> Data {
@@ -51,10 +52,24 @@ fn with_part(statement: &Data, part: &str, value: Data) -> Data {
     Data::Map(pairs)
 }
 
-/// Keeps the parts that the new operator takes, and fills in the rest.
+/// Whether a part of a statement is the number that its operator divides by.
+fn is_divisor(statement: &Data, part: &str) -> bool {
+    let operator = statement.get(file_format::StatementPart::OPERATOR).and_then(Data::as_str);
+    part == file_format::StatementPart::VALUE
+        && operator.is_some_and(|operator| DIVIDING_OPERATORS.contains(&operator))
+}
+
+/// The statement with a 0 that its operator divides by replaced.
+fn with_divisor_past_zero(statement: Data) -> Data {
+    let value = file_format::StatementPart::VALUE;
+    if !is_divisor(&statement, value) || statement.get(value) != Some(&Data::Whole(0)) {
+        return statement;
+    }
+    with_part(&statement, value, Data::Whole(NEW_DIVISOR))
+}
+
+/// The parts of a statement that a new operator takes, the rest filled in.
 fn with_operator(statement: &Data, operator: &str) -> Data {
-    let divides = DIVIDING_OPERATORS.contains(&operator);
-    let new_value = if divides { NEW_DIVISOR } else { NEW_NUMBER };
     let mut pairs = vec![
         (
             Data::text(file_format::StatementPart::REGISTER),
@@ -64,15 +79,10 @@ fn with_operator(statement: &Data, operator: &str) -> Data {
     ];
     for part in parts_of(operator) {
         let starting = match *part {
-            file_format::StatementPart::VALUE => Data::Whole(new_value),
             file_format::StatementPart::COMPARISON => Data::text(Operator::SAME),
             _ => Data::Whole(NEW_NUMBER),
         };
-        let mut value = statement.get(part).cloned().unwrap_or(starting);
-        if divides && *part == file_format::StatementPart::VALUE && value == Data::Whole(0) {
-            value = Data::Whole(new_value);
-        }
-        pairs.push((Data::text(part), value));
+        pairs.push((Data::text(part), statement.get(part).cloned().unwrap_or(starting)));
     }
     Data::Map(pairs)
 }
@@ -145,6 +155,8 @@ impl StatementQuestion {
 }
 
 impl StatementChange {
+    /// The edit that gives the part a value, or takes the statement away where the draw it tests is none; a 0 that the
+    /// statement would divide by is replaced.
     pub fn with_value(&self, chosen: Option<Data>) -> RowEdit {
         let (kind, part) = (self.kind, self.part);
         let stored = match (part, self.statement.clone(), chosen) {
@@ -157,23 +169,9 @@ impl StatementChange {
                 Some(with_operator(&statement, operator.as_str().unwrap_or_default()))
             }
             (_, Some(statement), None) => Some(statement),
-            (part, Some(statement), Some(value)) => {
-                let operator = statement
-                    .get(file_format::StatementPart::OPERATOR)
-                    .and_then(Data::as_str)
-                    .unwrap_or_default();
-                if part == file_format::StatementPart::VALUE
-                    && DIVIDING_OPERATORS.contains(&operator)
-                    && value == Data::Whole(0)
-                {
-                    return RowEdit {
-                        refusal: Some(Refused::said(errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string())),
-                        ..RowEdit::default()
-                    };
-                }
-                Some(with_part(&statement, part, value))
-            }
+            (part, Some(statement), Some(value)) => Some(with_part(&statement, part, value)),
         };
+        let stored = stored.map(with_divisor_past_zero);
         let rows = StepRows { statement: Some((kind, stored)), ..StepRows::default() };
         RowEdit { rows, ..RowEdit::default() }
     }
@@ -206,9 +204,13 @@ impl PatternRows<'_> {
             }
             return self.statement_part(row, step, choices[moved as usize].clone());
         }
+        let is_divisor = statement.as_ref().is_some_and(|statement| is_divisor(statement, part));
         let number = match current.as_ref() {
             Some(Data::Text(name)) if VALUE_NAMES.contains(&name.as_str()) => 0,
-            Some(value) => value.as_i64().unwrap_or(0) + offset,
+            Some(value) => match value.as_i64().unwrap_or(0) + offset {
+                0 if is_divisor => offset.signum(),
+                number => number,
+            },
             None => return RowEdit::default(),
         };
         if number.abs() > MAX_STATEMENT_NUMBER {

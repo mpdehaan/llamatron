@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Statements about the draws: a draw compared with a number or another draw, asked
 //! whether it is odd or even, or a sum worked out first and its result compared. Every sum is in integers: a division rounds
-//! down and a remainder takes the sign of what divides; a draw that divides and holds 0 makes the statement true.
+//! down and a remainder takes the sign of what divides; a statement that divides by a draw at 0 is false.
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
@@ -129,7 +129,7 @@ impl Statement {
         }
     }
 
-    /// Whether the statement holds for the draws' values.
+    /// Whether the statement is true for the draws' values; one that divides by 0 is not.
     pub(crate) fn is_true(&self, values: &Values) -> bool {
         let held = values[self.register];
         if PARITY.contains(&self.operator.as_str()) {
@@ -141,7 +141,7 @@ impl Statement {
             return compared(&self.operator, held, value);
         }
         if (self.operator == "%" || self.operator == "/") && value == 0 {
-            return true;
+            return false;
         }
         let worked = match self.operator.as_str() {
             "+" => held + value,

@@ -219,7 +219,6 @@ pub const ERR_NAME_RESERVED: &str = "the name ({name}) is reserved";
 pub const ERR_NAME_TOO_LONG: &str = "a name must be at most {most} characters, not {count}";
 pub const ERR_GROUP_COPY_NAME_TOO_LONG: &str = "the copy ({name}) would be longer than {most} characters";
 pub const ERR_TYPED_NOT_AN_INTEGER: &str = "({text}) is not an integer";
-pub const ERR_CANNOT_DIVIDE_BY_ZERO: &str = "cannot divide by 0";
 pub const ERR_CANT_SAVE_TITLE: &str = "Cannot save";
 pub const ERR_CANT_SAVE: &str = "{path}: {error}";
 pub const ERR_LAST_SONG_SHOWN: &str = "the set needs at least one song, so the last one cannot be deleted";

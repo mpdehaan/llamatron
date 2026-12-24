@@ -85,7 +85,7 @@ impl PatternRowWords {
     pub(crate) const RESTART_C4: &'static str = "restart_c4";
     pub(crate) const RESTART_C5: &'static str = "restart_c5";
     pub const MUTE_C1: &'static str = "mute_c1";
-    pub(crate) const MUTE_C2: &'static str = "mute_c2";
+    pub const MUTE_C2: &'static str = "mute_c2";
     pub const MUTE_C3: &'static str = "mute_c3";
     pub(crate) const MUTE_C4: &'static str = "mute_c4";
     pub(crate) const MUTE_C5: &'static str = "mute_c5";

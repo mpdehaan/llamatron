@@ -483,7 +483,7 @@ fn a_chord_changed_back_and_again_in_its_dialog_leaves_the_undo_step_before_it()
 }
 
 /// Down pressed until the cursor is on a row of the steps.
-fn walk_to(window: &mut UiWindow, row: &'static str) {
+pub(super) fn walk_to(window: &mut UiWindow, row: &'static str) {
     for _ in 0..MOST_ROWS {
         if cursor_row(window).0 == RowName::Row(row) {
             return;

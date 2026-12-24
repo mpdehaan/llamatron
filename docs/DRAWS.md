@@ -99,8 +99,9 @@ In an example scenario, a hi-hat has Vel+=CD on its steps and Mute When CD =
 | `AD % 3 = 0` | The remainder of AD divided by 3 is 0. The operators are `+`, `-`, `%`, `*` and `/`. |
 | `AD + BD > CD` | A draw can be used in place of any number |
 
-Division rounds down. Dividing by a draw that holds 0 makes the statement
-true.
+Division rounds down. A statement that divides by a draw at 0 is false: with
+BD at 0, a step with Mute When `AD % BD = 0` plays. The number after `%` or
+`/` is never 0: `[` and `]` go from 1 to -1 and back, and a 0 typed becomes 1.
 
 [Stop When, Restart When and Mute
 When](PATTERNS.md#stop-when-restart-when-and-mute-when) describes what each
