@@ -20,6 +20,7 @@ How each check works, and which tests run at which level, is in `development/dev
 - Claude MUST work out what a failing test protected before changing it.
 
 **MUST NOT**
+- A test MUST NOT be written to show that a removed thing, an old fault or an unlikely behavior is not there. A thing that moved is tested where it is now, never where it was.
 - Test data MUST NOT live in `examples/`.
 - A test, capture or tool MUST NOT open a window or show in the Dock.
 
