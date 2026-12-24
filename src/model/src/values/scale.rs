@@ -64,14 +64,19 @@ impl ScaleType {
             .collect()
     }
 
-    /// The scale type of seven notes that gives another's notes their letters: the first that has each of its notes,
-    /// natural minor and major before the rest, which are in the table's order; none where no such type has them all.
-    pub(crate) fn lettering(shape: &[i64]) -> Option<ScaleType> {
+    /// The shape of seven notes that gives the scale's notes a letter each: its own where it has seven, else that of the
+    /// first scale type of seven notes that has each of its notes, natural minor and major before the rest, which are in
+    /// the table's order; none where no such type has them all.
+    pub(crate) fn lettered_shape(&self) -> Option<&'static [i64]> {
+        if self.shape.len() == SEVEN_NOTES {
+            return Some(self.shape);
+        }
         [ScaleTypeWords::MINOR, ScaleTypeWords::MAJOR]
             .into_iter()
             .filter_map(ScaleType::named)
             .chain(ScaleType::seven_note_types())
-            .find(|kind| shape.iter().all(|note| kind.shape.contains(note)))
+            .map(|kind| kind.shape)
+            .find(|lettered| self.shape.iter().all(|note| lettered.contains(note)))
     }
 
     /// Whether the scale's third degree is a minor third above its root, as the minor modes' is.

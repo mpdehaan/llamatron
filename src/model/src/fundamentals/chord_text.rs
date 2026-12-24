@@ -45,12 +45,19 @@ pub struct ChordScale {
     pub(crate) root: String,
     pub(crate) kind: String,
     pub(crate) shape: Vec<i64>,
+    /// The shape of seven notes, all of its own among them, that gives them their letters; none where no scale has them.
+    lettered_shape: Option<&'static [i64]>,
 }
 
 impl ChordScale {
     pub fn new(root: &str, kind: &str) -> Option<ChordScale> {
-        let shape = ScaleType::named(kind)?.shape().to_vec();
-        Some(ChordScale { root: root.to_string(), kind: kind.to_string(), shape })
+        let found = ScaleType::named(kind)?;
+        Some(ChordScale {
+            root: root.to_string(),
+            kind: kind.to_string(),
+            shape: found.shape().to_vec(),
+            lettered_shape: found.lettered_shape(),
+        })
     }
 
     /// The MIDI number of its root in octave 0.
@@ -216,12 +223,11 @@ fn degree_pitch(scale: Option<&ChordScale>, degree: i64, accidental: Option<&str
 
 /// How many letters over its root's a scale's note on a degree is written: a note a letter in a scale of seven notes, and
 /// in another as in the scale of seven notes that has all of its notes; none where no scale has them.
-fn letters_over_root(shape: &[i64], degree: i64) -> Option<usize> {
-    let place = degree_place(shape, degree);
-    if shape.len() == LETTER_PER_NOTE_SIZE {
-        return Some(place);
-    }
-    ScaleType::lettering(shape)?.shape().iter().position(|note| *note == shape[place])
+fn letters_over_root(scale: Option<&ChordScale>, degree: i64) -> Option<usize> {
+    let shape = scale_shape(scale);
+    let written = shape[degree_place(&shape, degree)];
+    let lettered = scale.map_or(Some(DEFAULT_SHAPE.as_slice()), |scale| scale.lettered_shape)?;
+    lettered.iter().position(|note| *note == written)
 }
 
 /// The letter a degree's note, raised or lowered by an accidental, is written on, with its sharps (above zero) or flats
@@ -231,7 +237,7 @@ fn degree_letter(
     degree: i64,
     accidental: Option<&str>,
 ) -> Option<(char, i64)> {
-    let over_root = letters_over_root(&scale_shape(scale), degree)?;
+    let over_root = letters_over_root(scale, degree)?;
     let letter = nth_letter(letter_index(scale_root(scale)) + over_root);
     let signs = accidentals_needed(degree_pitch(scale, degree, accidental), letter);
     (signs.abs() <= MAX_SIGNS).then_some((letter, signs))
