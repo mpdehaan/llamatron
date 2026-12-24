@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_importers::import::{MidiImport, MIDI_EXTENSIONS};
+use llamatron_importers::import::{is_midi_file, MidiImport, MIDI_EXTENSIONS};
 use llamatron_importers::import_dialog::ImportDialog;
 use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::commands::pending_object::SharedPending;
@@ -90,6 +90,16 @@ impl SetSession {
             }
             (_, path) => Some(Chosen::SetFile(path)),
         }
+    }
+
+    /// A file dropped on the window: a MIDI file's import asked, as for one chosen for Import MIDI; any other the set
+    /// file to open.
+    pub fn take_dropped(&mut self, path: String) -> Option<Chosen> {
+        if is_midi_file(Path::new(&path)) {
+            self.offer_import(Path::new(&path));
+            return None;
+        }
+        Some(Chosen::SetFile(path))
     }
 
     /// The current song's export of a kind into a folder, with the file it writes over where a person is asked about

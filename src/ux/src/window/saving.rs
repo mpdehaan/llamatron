@@ -31,10 +31,22 @@ impl UiWindow {
         self.run_on_set_file(&SAVE);
     }
 
-    /// A file chosen in the system's chooser: a copy of the set saved, or why it cannot be; an export written; or the set
-    /// file opened.
+    /// A file chosen in the system's chooser.
     pub(crate) fn take_chosen(&mut self, path: Option<String>) {
-        match self.session.take_chosen(path) {
+        let chosen = self.session.take_chosen(path);
+        self.act_on_file(chosen);
+    }
+
+    /// A file dropped on the window.
+    pub(crate) fn take_dropped(&mut self, path: String) {
+        let dropped = self.session.take_dropped(path);
+        self.act_on_file(dropped);
+    }
+
+    /// Do what a file chosen or dropped led to: a copy of the set saved, or why it cannot be; an export written; or the
+    /// set file opened.
+    fn act_on_file(&mut self, chosen: Option<Chosen>) {
+        match chosen {
             Some(Chosen::Copy(copy)) => {
                 self.run_operation(&SAVE_COPY, Request::new(Target::SavingCopy(copy)));
             }

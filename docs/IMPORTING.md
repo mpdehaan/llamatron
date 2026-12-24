@@ -6,9 +6,10 @@ scenes, and keeps every note it can.
 ## Starting an Import
 
 Click Import MIDI in the top bar, or choose it from the File menu, and choose
-a file ending in `.mid` or `.midi`. A file that is not MIDI, or
-is too damaged to read, is refused, saying why. The import dialog shows what
-the file holds above its settings, and what the import will make below them.
+a file ending in `.mid` or `.midi`. Or drop the file on the window. A file that
+is not MIDI, or is too damaged to read, is refused, saying why. The import
+dialog shows what the file contains above its settings, and what the import will
+make below them.
 
 | Key | What it does |
 | --- | --- |

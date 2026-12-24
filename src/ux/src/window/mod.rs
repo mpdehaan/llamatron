@@ -340,7 +340,7 @@ impl UiWindow {
             | UiUserInput::ButtonRegion(UiRegionClick { region }) => self.click_region(region),
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(&entry),
-            UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
+            UiUserInput::Dropped(UiDroppedFile { path }) => self.take_dropped(path),
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
             UiUserInput::Room(room) => self.room = Some(room),
             UiUserInput::Rows(rows) => self.scroll_rows(rows),

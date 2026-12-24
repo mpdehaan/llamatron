@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Import MIDI, as the text UI's dialog had it: the top bar's button, the File menu's item or Ctrl+I asks the system's
-//! chooser for a MIDI file; a file that is not MIDI is refused under its title; the dialog shows what the file holds above its
-//! choices and what they make below them, `[` and `]` stepping a choice, Space flipping a switch, ENTER typing the
-//! song's name in its box; Import adds the song, makes it current and says what it made, and Cancel or ESC adds
-//! nothing; a click puts the cursor on a field and a double click opens it.
+//! chooser for a MIDI file, and a file dropped on the window needs no chooser; a file that is not MIDI is refused under
+//! its title; the dialog shows what the file contains above its choices and what they make below them, `[` and `]`
+//! stepping a choice, Space flipping a switch, ENTER typing the song's name in its box; Import adds the song, makes it
+//! current and says what it made, and Cancel or ESC adds nothing; a click puts the cursor on a field and a double click
+//! opens it.
 
 use std::path::{Path, PathBuf};
 
@@ -23,7 +24,7 @@ use crate::description::page::UiPageDescription;
 use crate::testing::constants::{IMPORT_FOLDER, TEST_SET, UNDO_KEY, WINDOW_TESTS_FOLDER};
 use crate::testing::{menu_items, test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
-use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
+use crate::window::input::{UiChosenPath, UiClickCount, UiDroppedFile, UiUserInput};
 use crate::window::tests::choose;
 
 /// The keys that step a choice down and up.
@@ -31,6 +32,8 @@ const STEP_DOWN: Key = Key::Character('[');
 pub(super) const STEP_UP: Key = Key::Character(']');
 /// The key that imports a MIDI file wherever the cursor is.
 const IMPORT_MIDI_KEY: Key = Key::Control('i');
+/// A MIDI file's extension as some programs write it.
+const EXTENSION_IN_CAPITALS: &str = "MID";
 /// The most keys a test presses to reach a field.
 const MOST_PRESSES: usize = 20;
 /// A song's name typed in the dialog.
@@ -52,6 +55,11 @@ fn midi_file(test: &str) -> PathBuf {
 /// A path chosen in the system's chooser.
 pub(super) fn chosen(path: &Path) -> UiUserInput {
     UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) })
+}
+
+/// A file dropped on the window.
+fn dropped(path: &Path) -> UiUserInput {
+    UiUserInput::Dropped(UiDroppedFile { path: path.display().to_string() })
 }
 
 /// Whether the window asked the system's chooser for a MIDI file.
@@ -137,6 +145,44 @@ fn ctrl_i_asks_the_chooser_for_a_midi_file_from_arrange_and_from_another_page() 
         "the set's page is shown"
     );
     assert!(asks_for_midi_file(&reader.press(IMPORT_MIDI_KEY)), "from the set's page");
+}
+
+/// A MIDI file dropped on the window opens the dialog on it, as one chosen does, its extension in capitals or not, with
+/// a dialog open or not; the set stays open, and Import adds the song.
+#[test]
+fn a_midi_file_dropped_on_the_window_opens_the_dialog_on_it() {
+    let (test, test_in_capitals, test_chosen) = ("dropped", "dropped_capitals", "dropped_chosen");
+    let small = midi_file(test);
+    let written = midi_file(test_in_capitals);
+    let capitals = written.with_extension(EXTENSION_IN_CAPITALS);
+    std::fs::rename(&written, &capitals).expect("the file takes its new name");
+    let asked = import_dialog(test_chosen);
+    let name = asked.dialog_field(MSG_IMPORT_SONG_NAME).cloned();
+    for (path, is_help_open) in [(&small, false), (&capitals, true)] {
+        let mut reader = UiDescriptionReader::new();
+        if is_help_open {
+            reader.press(Key::F1);
+        }
+        let songs = song_names(&reader);
+        reader.send(dropped(path));
+        assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "{path:?} opens the dialog");
+        assert_eq!(reader.dialog_field(MSG_IMPORT_SONG_NAME).cloned(), name, "named by the file");
+        reader.send(choose(Command::Yes));
+        assert_eq!(song_names(&reader).len(), songs.len() + 1, "Import adds its song to the set");
+    }
+}
+
+/// A file dropped whose name says it is MIDI and which is not is refused under the import's title, the set as it was.
+#[test]
+fn a_dropped_file_that_is_not_midi_is_refused_under_the_imports_title() {
+    let test = "dropped_text";
+    let file = midi_file(test);
+    std::fs::write(&file, TYPED_NAME).expect("the file is written over");
+    let mut reader = UiDescriptionReader::new();
+    let songs = song_names(&reader);
+    reader.send(dropped(&file));
+    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_IMPORT_TITLE));
+    assert_eq!(song_names(&reader), songs, "no song is added");
 }
 
 /// A file that is not MIDI is refused under its title, and no song is added.

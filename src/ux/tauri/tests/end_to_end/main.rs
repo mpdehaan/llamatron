@@ -31,6 +31,8 @@ mod edits;
 #[cfg(test)]
 mod every_page;
 #[cfg(test)]
+mod import_midi;
+#[cfg(test)]
 mod instrument_tiles;
 #[cfg(test)]
 mod instrument_work;

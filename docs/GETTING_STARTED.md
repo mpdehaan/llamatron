@@ -225,7 +225,7 @@ flowchart TD
 | Open | Press `Ctrl+O`, or click Open…, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
 | Start a new set | Click the gear at the top and choose **New** on the Set tab. |
 | Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
-| Import a MIDI file | Press `Ctrl+I`, or click Import MIDI, and choose a file ending in `.mid` or `.midi` ([Importing](IMPORTING.md)). |
+| Import a MIDI file | Press `Ctrl+I`, or click Import MIDI, and choose a file ending in `.mid` or `.midi`, or drop it on the window ([Importing](IMPORTING.md)). |
 
 Opening, starting a new set and quitting ask first when there are unsaved
 changes.

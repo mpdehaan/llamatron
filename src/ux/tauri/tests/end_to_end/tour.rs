@@ -669,12 +669,13 @@ fn a_tour_of_a_patterns_roll_and_grid_in_each_meter_keeps_every_rule_of_the_wind
     tour.finish();
 }
 
-/// Every part the built-in synth offers, chosen as a person chooses it, and the top bar's dropdown and dialogs, each at a
-/// stop of its own whose picture is named by what it shows.
+/// Every part the built-in synth offers, chosen as a person chooses it, and the top bar's dropdown and dialogs, Import
+/// MIDI's opened by a file dropped, each at a stop of its own whose picture is named by what it shows.
 #[test]
 fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_every_rule() {
     let mut tour = UiTour::start();
     components::every_part_and_dialog_shows_at_a_stop_of_its_own(&mut tour);
+    crate::import_midi::a_midi_file_dropped_on_the_window_opens_import_midi(&mut tour);
     tour.finish();
 }
 

@@ -506,7 +506,7 @@ export async function clickBlank(isInSidebar: boolean): Promise<object> {
 /** The arrow keys, by the web engine's names. */
 export const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
-/** A set file dropped on the window, sent as the window sends a person's drop, once its answer is applied. */
+/** A file dropped on the window, sent as the window sends a person's drop, once its answer is applied. */
 export async function dropFile(path: string): Promise<null> {
   send({ kind: UiUserInputKinds.Dropped, path });
   await lastAnswer;
