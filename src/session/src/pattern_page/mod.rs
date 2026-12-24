@@ -163,7 +163,7 @@ impl PatternView {
     }
 
     /// Open a section of the steps, or close it where it is open.
-    pub fn open_or_close(&mut self, section: RowSection) {
+    fn open_or_close(&mut self, section: RowSection) {
         if !self.open.remove(&section) {
             self.open.insert(section);
         }
@@ -196,6 +196,19 @@ pub struct PatternPage<'a> {
 }
 
 impl<'a> PatternPage<'a> {
+    /// The view once a section of the steps is opened, or closed where it is open, with the cursor's row at the
+    /// section's heading, so that the next key acts there and never on the row the cursor was on before.
+    pub fn with_section_switched(&self, section: RowSection) -> PatternView {
+        let mut view = self.view.clone();
+        view.open_or_close(section);
+        let rows = PatternPage { view: &view, ..*self }.rows().reachable_rows();
+        let is_heading = |row: &RowName| *row == RowName::Section(section.word());
+        if let Some(heading) = rows.iter().position(is_heading) {
+            view.cursor.row = heading;
+        }
+        view
+    }
+
     /// The pattern; none where the set no longer has it, before the page closes on it.
     pub fn pattern(&self) -> Option<&'a Pattern> {
         self.document.setlist().pattern(self.name)

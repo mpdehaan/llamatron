@@ -101,10 +101,15 @@ pub(super) fn open_every_section(window: &mut UiWindow) {
         let shown =
             shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
         if !shown.page(document).rows().is_open(section.word()) {
-            window.session.navigation.trail_mut().top_mut().pattern.open_or_close(section);
+            let mut opened = shown.page(document).with_section_switched(section);
+            opened.go_to(shown.view.cursor());
+            window.session.navigation.trail_mut().top_mut().pattern = opened;
         }
     }
 }
+
+/// The clicks that close an open section and open it again.
+const CLICKS_TO_OPEN_AGAIN: usize = 2;
 
 /// The key a walk presses on a row of a kind, and the act the session makes of that key there.
 fn key_of(kind: RowKind) -> (Key, RowAct) {
@@ -543,6 +548,29 @@ fn insert_step_and_remove_step_change_the_patterns_count_of_steps() {
     assert_eq!(count(&window), Some(steps + 1), "Insert step");
     press(&mut window, &[REMOVE_STEP_KEY]);
     assert_eq!(count(&window), Some(steps), "Remove step");
+}
+
+/// A click on a section's heading opens or closes it with the cursor on the heading, so that Backspace then clears no
+/// step of the row the cursor was on before, and Down goes to the row right under the heading.
+#[test]
+fn a_click_on_a_sections_heading_puts_the_cursor_on_it_so_that_no_step_elsewhere_takes_the_next_key(
+) {
+    let (window, _) = on_grid();
+    let mut reader = UiDescriptionReader::of(window);
+    let heading = Focus::Section(RowSection::Timing);
+    for _ in 0..CLICKS_TO_OPEN_AGAIN {
+        assert!(reader.press_place(&heading), "the Timing heading takes a press");
+    }
+    let before = set(reader.window());
+    reader.press(Key::Backspace);
+    assert_eq!(set(reader.window()), before, "Backspace on a heading clears nothing");
+    let (row, step) = cursor_row(reader.window());
+    assert_eq!(row, RowName::Section(RowSection::Timing.word()));
+    reader.press(DOWN_KEY);
+    let under = reader.window().shown_pattern().expect("the pattern's page");
+    let rows = under.page(&reader.window().session.document).rows().reachable_rows();
+    let at = rows.iter().position(|shown| *shown == row).expect("the heading");
+    assert_eq!(cursor_row(reader.window()), (rows[at + 1].clone(), step));
 }
 
 /// L starts listening to the pattern and, while it plays, L stops it; Space meanwhile does only what it does on the

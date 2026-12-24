@@ -733,9 +733,10 @@ fn every_kind_of_field_takes_a_value_by_keys_and_one_by_the_pointer() {
 }
 
 #[test]
-fn a_step_of_the_grid_and_a_cell_of_a_table_take_a_value_by_keys_and_one_by_the_pointer() {
+fn a_step_of_the_grid_a_sections_heading_and_a_cell_of_a_table_take_keys_and_the_pointer() {
     let mut tour = UiTour::start_with_every_generator();
     edits::a_step_is_changed_by_keys_and_by_the_pointer(&mut tour);
+    edits::a_sections_heading_clicked_takes_the_next_key(&mut tour);
     edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer(&mut tour);
     tour.at_least_size(edits::a_step_is_changed_by_keys_and_by_the_pointer);
     tour.at_least_size(edits::a_tables_cell_is_changed_by_keys_and_by_the_pointer);

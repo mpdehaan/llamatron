@@ -238,16 +238,14 @@ fn draw(
         .collect();
 }
 
-/// Open or close a section of a pattern's steps; false for another page.
+/// Open or close a section of a pattern's steps, the cursor going to its heading; false for another page.
 pub fn open_or_close_section(
     document: &Document,
     visit: &mut PageVisit,
     section: RowSection,
 ) -> bool {
-    if pattern_name(document, visit).is_none() {
-        return false;
-    }
-    visit.pattern.open_or_close(section);
+    let Some(shown) = shown_pattern(document, visit) else { return false };
+    visit.pattern = shown.page(document).with_section_switched(section);
     true
 }
 

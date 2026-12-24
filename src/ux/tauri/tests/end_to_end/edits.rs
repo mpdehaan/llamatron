@@ -17,6 +17,7 @@ use llamatron_model::objects::generators::timing::{
 };
 use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::pages::own_editors::{EditedRow, OwnEditor, OWN_EDITORS};
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -32,6 +33,7 @@ use serde_json::Value;
 
 use crate::constants::{ADD, DOWN, ENTER, ESCAPE, INSERT, SINGLE_CLICK, UNDO, UP};
 use crate::every_page::open;
+use crate::main_paths::DELETE;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::{UiDoorStep, UiSubwindowShown};
 
@@ -39,6 +41,8 @@ use crate::{UiDoorStep, UiSubwindowShown};
 const FLIP: &str = " ";
 const STEP_UP: &str = "]";
 const STEP_DOWN: &str = "[";
+/// The clicks that close an open section and open it again.
+const CLICKS_TO_OPEN_AGAIN: usize = 2;
 /// The key that shows the sidebar's grooves, by the web engine's name.
 const GROOVES_KEY: &str = "Control+r";
 /// A digit typed on a number's cell.
@@ -480,6 +484,32 @@ pub(crate) fn a_step_is_changed_by_keys_and_by_the_pointer(tour: &mut UiTour) {
     tour.press(&[UNDO, UNDO]);
     let undone = drawn(tour).lines;
     tour.expect(undone == before, "Undo leaves the step's degree as the pointer set it");
+}
+
+/// The heading of a section of a pattern's Grid clicked twice, which closes it and opens it again, with the cursor on a
+/// step of another row before: Backspace then clears nothing of that step.
+pub(crate) fn a_sections_heading_clicked_takes_the_next_key(tour: &mut UiTour) {
+    let Some(line) = open_degrees(tour) else { return };
+    let (_, columns) = drawn(tour).cells();
+    let Some(&column) = columns.get(1) else { return };
+    press_cell(tour, (line, column));
+    tour.press(&[STEP_UP]);
+    let before = drawn(tour).lines;
+    let title = RowSection::Timing.shown_name();
+    for _ in 0..CLICKS_TO_OPEN_AGAIN {
+        let shown: Vec<String> = tour.ask(&UiDoorStep::Sections);
+        match shown.iter().find(|shown| shown.ends_with(title)) {
+            Some(heading) => tour.click(heading),
+            None => tour.fault(format!("the Grid shows no {title} among {shown:?}")),
+        }
+    }
+    tour.press(&[DELETE]);
+    let after = drawn(tour).lines;
+    tour.expect(
+        after == before,
+        format!("{DELETE} on the heading {title} clears a step elsewhere"),
+    );
+    tour.press(&[UNDO]);
 }
 
 /// The words of the table's cells of the tab shown, as the page draws them.
