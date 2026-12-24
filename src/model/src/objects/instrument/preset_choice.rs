@@ -6,9 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::described::{
-    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
-};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;

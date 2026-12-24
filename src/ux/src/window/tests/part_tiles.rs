@@ -33,12 +33,14 @@ const MODULATORS: usize = 4;
 const DRUMS: usize = 12;
 /// Two parts whose types have settings in several boxes, by the title of their tabs, each with the heading and the label
 /// of the field that chooses its type; and the most types that a test goes through.
-const PARTS_OF_MANY_TYPES: [(&str, Option<&str>, &str); 2] =
-    [(MSG_OSCILLATORS_TAB, None, MSG_PART_TYPE_LABEL), (EFFECTS[0], Some(EFFECTS[0]), EFFECTS[0])];
+const PARTS_OF_MANY_TYPES: [(&str, Option<&str>, &str); 2] = [
+    (MSG_OSCILLATORS_TAB, None, MSG_PART_TYPE_LABEL),
+    (EFFECTS[0], Some(EFFECTS[0]), MSG_PART_TYPE_LABEL),
+];
 const MOST_TYPES: usize = 100;
 /// The headings of Drone's boxes, those one under another together.
 const DRONE_STACKS: [&[&str]; 3] =
-    [&["OSCILLATORS", "PULSES"], &["SWARM", "TONE"], &["DIRT", "SWEEP"]];
+    [&["Oscillators", "PULSES"], &["SWARM", "TONE"], &["DIRT", "SWEEP"]];
 const ARROWS: [Key; 4] = [Key::Down, Key::Up, Key::Right, Key::Left];
 
 /// A track's Instrument page, opened by clicks.
@@ -354,7 +356,7 @@ fn every_parts_settings_are_in_boxes_under_headings() {
             continue;
         }
         let heading = columns.first().and_then(|column| column.heading.clone());
-        assert_eq!(heading, Some(label.title.to_uppercase()));
+        assert_eq!(heading, Some(label.title.clone()));
         let headings: Vec<String> = columns
             .iter()
             .filter_map(|column| column.heading.as_ref().map(|heading| heading.to_uppercase()))

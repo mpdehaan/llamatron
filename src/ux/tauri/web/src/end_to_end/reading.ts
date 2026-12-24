@@ -34,7 +34,18 @@ import { TILE_CELL } from '../widgets/PartTiles';
 import { HALF } from '../widgets/pictureSide';
 import { characterSize } from '../widgets/room';
 import { SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, boxOfShown } from '../widgets/scrolling';
-import { CUT, TAB, chosenTab, titleOf, brokenRules, cutInPath, dialogTabsWhole, idleRules, isInside, pairs } from './layoutRules';
+import {
+  CUT,
+  TAB,
+  chosenTab,
+  titleOf,
+  brokenRules,
+  cutInPath,
+  dialogTabsWhole,
+  idleRules,
+  isInside,
+  pairs,
+} from './layoutRules';
 import { shownGlass } from '../shell/shownGlass';
 
 /** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */

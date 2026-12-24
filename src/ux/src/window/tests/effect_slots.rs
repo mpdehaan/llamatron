@@ -114,12 +114,7 @@ fn a_press_on_the_heading_of_a_slots_box_is_one_on_its_type() {
     let groups = on_first_mixer().details().map(|page| page.groups.clone()).unwrap_or_default();
     for column in groups.iter().flat_map(|group| &group.columns) {
         let head = column.fields.iter().find(|field| head_of(field).is_some());
-        assert_eq!(
-            column.heading_target,
-            head.map(|field| field.target),
-            "{:?}",
-            column.heading
-        );
+        assert_eq!(column.heading_target, head.map(|field| field.target), "{:?}", column.heading);
     }
 }
 

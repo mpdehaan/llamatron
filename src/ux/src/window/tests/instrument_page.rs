@@ -38,7 +38,7 @@ use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldTab
 use crate::testing::constants::{
     CHOSEN_VOICE, ENGINE_FIELD, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
-use crate::testing::UiDescriptionReader;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{on_speech, type_preview_words, TYPED_WORDS};
 use crate::window::tests::choose;
@@ -145,7 +145,7 @@ fn open_instrument_tab_of(
 #[test]
 fn a_drums_name_is_typed_in_its_first_row_and_given_back_by_backspace() {
     let (mut reader, own_name) = on_drum();
-    assert_eq!(headings(&reader).first(), Some(&own_name.to_uppercase()));
+    assert_eq!(headings(&reader).first(), Some(&own_name));
     let first_row = reader.details().and_then(|page| page.tab_fields().next());
     assert_eq!(first_row.map(|field| field.label.as_str()), Some(MSG_NAME_LABEL));
     assert_eq!(reader.value(MSG_NAME_LABEL), Some(own_name.as_str()));
@@ -154,7 +154,7 @@ fn a_drums_name_is_typed_in_its_first_row_and_given_back_by_backspace() {
     let shows = |reader: &UiDescriptionReader, name: &str| {
         assert_eq!(drum_name(reader), name, "on its tile");
         assert_eq!(reader.value(MSG_NAME_LABEL), Some(name), "in its row");
-        assert_eq!(headings(reader).first(), Some(&name.to_uppercase()), "over its box");
+        assert_eq!(headings(reader).first().map(String::as_str), Some(name), "over its box");
         assert_eq!(reader.cursor_name().as_deref(), Some(MSG_NAME_LABEL), "the cursor on Name");
     };
     shows(&reader, RENAMED_VOICE);

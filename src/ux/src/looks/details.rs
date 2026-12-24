@@ -197,7 +197,11 @@ impl UiSourcedPage {
         let mut groups = Vec::new();
         let item = tab.items.as_ref().and_then(|items| items.shown(&self.chosen_items));
         let names = tab.items.as_ref().map(|items| items_column(items, item, numbers));
-        for placed in placed_groups(tab, item) {
+        let mut placed_groups = placed_groups(tab, item);
+        if tab.tile.is_some() {
+            placed_groups = vec![placed_groups.into_iter().flatten().collect()];
+        }
+        for placed in placed_groups {
             let described = |column: UiPlacedColumn| column.described(document, numbers);
             let columns: Vec<_> = placed.into_iter().filter_map(described).collect();
             if !columns.is_empty() {

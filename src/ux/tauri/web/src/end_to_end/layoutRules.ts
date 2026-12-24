@@ -52,7 +52,6 @@ import {
   SCROLL_FRAME,
   SCROLL_MARK,
   SET_CLOSER,
-  ACROSS_MARK,
   FIELD_REMARK,
   TAB_ROW,
   boxOfShown,

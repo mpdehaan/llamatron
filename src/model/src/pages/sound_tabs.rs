@@ -144,7 +144,7 @@ impl SoundTabs<'_> {
         let mut head = self.type_rows(OSCILLATORS);
         let detail = self.shown_value(&head);
         head.extend(self.sound_rows(&voice));
-        let columns = self.part_boxes(&title, head, place.clone());
+        let columns = self.part_boxes(&title, head, place);
         let tile = TabTile {
             detail,
             part: Some(place.key()),
@@ -288,7 +288,7 @@ impl SoundTabs<'_> {
     fn shown_value(&self, rows: &[PageRow]) -> String {
         let Some(PageRow::Setting { rows, setting }) = rows.first() else { return String::new() };
         let facts = rows.row(self.scope, *setting);
-        facts.map(|facts| shown_row(&facts, self.scope.setlist()).text).unwrap_or_default()
+        facts.map(|facts| shown_row(&facts).text).unwrap_or_default()
     }
 
     /// A mixer's tab: under one heading its Volume, a submixer's Mute, its Character and the Character's settings that
@@ -373,7 +373,12 @@ impl SoundTabs<'_> {
 
     /// The boxes of a voice part's tab: under its title the rows that head it, those its type shows above its columns and
     /// those of its columns under the title, then a box for each other column.
-    fn part_boxes(&self, title: &str, mut head: Vec<PageRow>, place: VoicePlace) -> Vec<PageColumn> {
+    fn part_boxes(
+        &self,
+        title: &str,
+        mut head: Vec<PageRow>,
+        place: VoicePlace,
+    ) -> Vec<PageColumn> {
         let part = self.part(place);
         head.extend(part.rows_above_columns());
         let is_of_part = |column: &PageColumn| column.heading.eq_ignore_ascii_case(title);

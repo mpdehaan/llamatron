@@ -90,6 +90,7 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
+use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};

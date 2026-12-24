@@ -10,6 +10,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{patterns_for_track, DropTrack};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::{DragPlace, LandingKind};
 use llamatron_session::input::key::Key;
@@ -18,7 +19,6 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::roll_behind::RollSource;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{PageName, MSG_WIZARD_FORM_TAB};
-use llamatron_strings::synths::MSG_FX_TAB;
 
 use crate::description::details::UiFieldDescription;
 use crate::description::drag::UiDragLook;
@@ -68,11 +68,10 @@ const NAME_JOIN: &str = ", ";
 /// What a walk is told of a set that lacks what a drag needs.
 const SHOWN: &str = "the window shows what is dragged";
 
-/// The page a drag is made on, with the title of the tab shown where the drag needs another than the first.
+/// The page a drag is made on, the song wizard's with the title of the tab shown.
 #[derive(Clone, Debug)]
 enum UiDragPage {
     At(PageAddress),
-    Tab(PageAddress, &'static str),
     SongWizard(&'static str),
 }
 
@@ -182,10 +181,6 @@ impl UiDragPage {
     fn open(&self, window: &mut UiWindow) {
         match self {
             UiDragPage::At(address) => open_page(window, address),
-            UiDragPage::Tab(address, title) => {
-                open_page(window, address);
-                click_tab(window, title);
-            }
             UiDragPage::SongWizard(title) => {
                 act(window, Command::BackToArrange);
                 act(window, Command::SongWizard);
@@ -382,20 +377,36 @@ fn unplayed(window: &UiWindow) -> Vec<String> {
     of_its_kind.into_iter().filter(|name| !played.contains(name)).collect()
 }
 
-/// The FX field of an effect's slot the page shows, by its number from 1.
+/// Where an effect's slot is dragged by on the page, by its number from 1: its tile, or the FX field at its head where
+/// the page has no tiles.
 #[expect(clippy::expect_used, reason = "the page shows four slots")]
 fn slot(window: &UiWindow, number: usize) -> Focus {
     let places = window.describe_page().places();
     let is_slot = |(_, place): &(UiTargetId, Focus)| {
-        place.effect_block_head_of().is_some_and(|(_, shown)| shown == number)
+        *place == Focus::Tab(part_tabs::FX.at(number - 1))
+            || place.effect_block_head_of().is_some_and(|(_, shown)| shown == number)
     };
     places.into_iter().find(is_slot).map(|(_, place)| place).expect(SHOWN)
 }
 
+/// The FX field at the head of the effect's slot the page shows of a number from 1.
+#[expect(clippy::expect_used, reason = "the slot's settings are shown")]
+fn slot_field(window: &UiWindow, number: usize) -> UiTargetId {
+    let places = window.describe_page().places();
+    let is_head = |(_, place): &(UiTargetId, Focus)| {
+        place.effect_block_head_of().is_some_and(|(_, shown)| shown == number)
+    };
+    places.into_iter().find(is_head).map(|(target, _)| target).expect(SHOWN)
+}
+
 /// An effect chosen in a slot's picker, by its name as the picker shows it.
 fn choose_effect(window: &mut UiWindow, number: usize, effect: &str) {
-    if let Some(slot) = target(window, &DragPlace::Page(slot(window, number))) {
-        click_on(window, slot, UiClickCount::Single);
+    if let Some(tile) = target(window, &DragPlace::Page(slot(window, number))) {
+        click_on(window, tile, UiClickCount::Single);
+    }
+    if subwindow_list(&window.subwindow()).is_none() {
+        let field = slot_field(window, number);
+        click_on(window, field, UiClickCount::Single);
     }
     let picker = window.subwindow();
     let rows = subwindow_list(&picker).map(|list| list.rows.clone()).unwrap_or_default();
@@ -653,7 +664,7 @@ pub fn every_drag() -> (UiWindow, Vec<UiDragCase>) {
     (UiWindow::new(SetSession::new(window.session.document)), cases.cases)
 }
 
-/// The first instrument's page on its FX tab and the first mixer's, each with whose effects it shows.
+/// The first instrument's page and the first mixer's, each with whose effects it shows.
 fn slot_pages(window: &UiWindow) -> Vec<(UiDragPage, &'static str)> {
     let addresses = live_addresses(&window.session.document);
     let first = |is_of_kind: fn(&PageAddress) -> bool| {
@@ -663,7 +674,9 @@ fn slot_pages(window: &UiWindow) -> Vec<(UiDragPage, &'static str)> {
         first(|address| matches!(address, PageAddress::Track { half: TrackHalf::Instrument, .. }));
     let mixer =
         first(|address| matches!(address, PageAddress::Item { mode: SidebarMode::Mixers, .. }));
-    let instrument = instrument.map(|address| UiDragPage::Tab(address, MSG_FX_TAB));
-    let pages = [(instrument, INSTRUMENT), (mixer.map(UiDragPage::At), MIXER)];
-    pages.into_iter().filter_map(|(page, kind)| Some((page?, kind))).collect()
+    let pages = [(instrument, INSTRUMENT), (mixer, MIXER)];
+    let page = |(address, kind): (Option<PageAddress>, &'static str)| {
+        Some((UiDragPage::At(address?), kind))
+    };
+    pages.into_iter().filter_map(page).collect()
 }

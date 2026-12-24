@@ -628,6 +628,12 @@ impl SettingsTab {
         SettingsTab { name, top: Vec::new(), column_groups, remarks: &[] }
     }
 
+    /// A tab of one column under the heading of the place that shows the object.
+    pub fn of_place(name: TabName, settings: Vec<SettingId>) -> SettingsTab {
+        let column_groups = vec![vec![(ColumnHeading::OfPlace, settings)]];
+        SettingsTab { column_groups, ..SettingsTab::new(name, Vec::new()) }
+    }
+
     /// Every column of the tab, its column groups one after another.
     pub fn columns(&self) -> impl Iterator<Item = &PlacedColumn> {
         self.column_groups.iter().flatten()
@@ -648,10 +654,8 @@ pub struct ObjectLayout<O, C = ()> {
 impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// One tab of one column, its entries in the file's order, under the heading of the place that shows the object.
     pub fn column(name: TabName, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
-        let placed = (ColumnHeading::OfPlace, entries.iter().map(|entry| entry.id).collect());
-        let tab = SettingsTab::new(name, Vec::new());
-        ObjectLayout::filed(entries)
-            .with_tab(SettingsTab { column_groups: vec![vec![placed]], ..tab })
+        let tab = SettingsTab::of_place(name, entries.iter().map(|entry| entry.id).collect());
+        ObjectLayout::filed(entries).with_tab(tab)
     }
 
     /// One tab of columns side by side, each under its heading, the file writing them column after column.

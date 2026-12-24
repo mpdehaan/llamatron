@@ -71,7 +71,7 @@ impl RowGroup {
     }
 
     fn of_column(column: PageColumn) -> RowGroup {
-        RowGroup::new(column.heading, column.rows)
+        RowGroup::new(Some(column.heading), column.rows)
     }
 }
 
@@ -270,10 +270,7 @@ impl InstrumentWriter<'_> {
         let is_on = (row.control == ControlKind::Toggle).then(|| Data::Bool(row.is_on()));
         Data::map_of(vec![
             (keys::LABEL, Data::text(label)),
-            (
-                keys::VALUE,
-                Data::text(&shown_row(row, self.scope.setlist()).text),
-            ),
+            (keys::VALUE, Data::text(&shown_row(row).text)),
             (keys::IS_ON, is_on.unwrap_or(Data::Null)),
             (keys::IS_GAUGE, Data::Bool(row.gauge().is_some())),
             (keys::PLACE, place.map_or(Data::Null, whole)),

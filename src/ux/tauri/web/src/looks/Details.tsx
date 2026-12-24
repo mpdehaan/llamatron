@@ -286,7 +286,7 @@ function AboveTabs({ details }: { details: UiDetailsDescription }) {
   return (
     <div class={ABOVE_TABS}>
       {details.above_tabs.map((column) => (
-        <ShownColumn column={column} cursor={cursorIn(column, details.cursor)} isBoxed />
+        <ShownColumn column={column} cursor={cursorIn(column, details.cursor)} isBoxed drag={null} />
       ))}
       <PageButtons details={details} />
     </div>
