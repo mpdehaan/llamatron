@@ -318,13 +318,23 @@ impl StepColumns<'_> {
         Some(Primitive::Box { area, role })
     }
 
+    /// The dots across a step's cell; none for a step off screen.
+    fn cell_across(&self, step: usize) -> Option<(u32, u32)> {
+        let left = self.cell_dot(step)?;
+        Some((left, left + self.cell_dots()))
+    }
+
     /// The cursor's frame around a step's cell, down from a dot to a dot, over the glass left clear just inside it;
     /// nothing for a step off screen.
     pub fn cursor_frame(&self, step: usize, down: (u32, u32)) -> Vec<Primitive> {
-        let Some(left) = self.cell_dot(step) else { return Vec::new() };
-        let across = (left, left + self.cell_dots());
-        let gap = inner_edges(cell_area(across, down), Role::CursorGap);
-        gap.into_iter().chain([cell_outline(across, down)]).collect()
+        let gap = self.cell_across(step).map(|across| cell_area(across, down));
+        let gap = gap.into_iter().flat_map(|area| inner_edges(area, Role::CursorGap));
+        gap.chain(self.cursor_outline(step, down)).collect()
+    }
+
+    /// The cursor's frame alone, around a step's cell, down from a dot to a dot; none for a step off screen.
+    pub fn cursor_outline(&self, step: usize, down: (u32, u32)) -> Option<Primitive> {
+        Some(cell_outline(self.cell_across(step)?, down))
     }
 
     /// A box of a role across the whole grid, its labels included, down from a dot to a dot.
@@ -337,6 +347,29 @@ impl StepColumns<'_> {
             height: bottom - top,
         };
         Primitive::Box { area, role }
+    }
+
+    /// The label of the row the cursor is on, down from a dot to a dot, and the number of its step, down from another to
+    /// another, each lit from line to line; nothing for a step off screen.
+    pub fn cursor_labels(
+        &self,
+        step: usize,
+        (row_top, row_bottom): (u32, u32),
+        (numbers_top, numbers_bottom): (u32, u32),
+    ) -> Vec<Primitive> {
+        let sides =
+            self.line_dot(self.span.first).zip(self.cell_dot(step).and(self.line_dot(step)));
+        let Some((grid_left, step_left)) = sides else { return Vec::new() };
+        let left = column_middle(0);
+        let label =
+            DotArea { left, top: row_top, width: grid_left - left, height: row_bottom - row_top };
+        let number = DotArea {
+            left: step_left,
+            top: numbers_top,
+            width: self.step_dots(),
+            height: numbers_bottom - numbers_top,
+        };
+        [label, number].map(|area| Primitive::Box { area, role: Role::CursorLabel }).into()
     }
 
     /// The cursor's step's column lit down from a dot to a dot, and the row of the grid the cursor is on, where it is in
@@ -557,6 +590,15 @@ impl RollRow {
     /// The step on screen of the row's cell the cursor is on; none where it is on another row.
     pub fn cursor_step(&self) -> Option<usize> {
         self.steps.iter().find(|(_, _, cell)| cell.selected).map(|(step, _, _)| *step)
+    }
+
+    /// Whether a note is drawn in the row's cell on a step: one of the pattern's, or of the one compared.
+    pub fn has_note_at(&self, step: usize) -> bool {
+        let (start, end) = (Rational::whole(step as i128), Rational::whole(step as i128 + 1));
+        let is_in_cell = |note: &Range<Rational>| note.start < end && start < note.end;
+        let cell = self.steps.iter().find(|(each, _, _)| *each == step).map(|(_, _, cell)| cell);
+        cell.is_some_and(|cell| cell.kind.note_role().is_some())
+            || self.compared.iter().any(is_in_cell)
     }
 
     /// Whether a note covers the line at the left of a step on the row: one of the pattern's, or of the one compared.

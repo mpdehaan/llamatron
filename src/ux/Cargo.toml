@@ -39,6 +39,8 @@ llamatron-song-writing = { path = "../song_writing", features = ["testing"] }
 llamatron-synthesis = { path = "../synthesis" }
 # The bytes of the messages a MIDI keyboard sends, which the tests of its keys feed the window.
 llamatron-midi = { path = "../midi" }
+# The scales' names, one of which a test of the Roll's octaves gives the set.
+llamatron-music-theory = { path = "../music_theory" }
 # Unzips a Live set the tests export, which they read back.
 flate2 = "1"
 # Finds every demo, which the test of Save on a demo walks.

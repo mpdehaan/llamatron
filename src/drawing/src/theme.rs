@@ -15,7 +15,7 @@ pub fn style_of(role: Role) -> &'static str {
         Role::SoftHit | Role::MediumHit | Role::HardHit => Styles::PLAIN,
         Role::StepLine | Role::BeatLine | Role::GroupLine | Role::BarLine => Styles::PLAIN,
         Role::OctaveBoundary | Role::PitchLine | Role::OutsideRow => Styles::PLAIN,
-        Role::CursorGap | Role::CursorLine => Styles::PLAIN,
+        Role::CursorGap | Role::CursorLine | Role::CursorLabel => Styles::PLAIN,
         Role::ChordCell | Role::NoteBehind | Role::PartOnScreen => Styles::PLAIN,
         Role::Chosen | Role::Heading => Styles::BOLD,
         Role::Remark | Role::DimEdge | Role::OutsideKey | Role::Blocked => Styles::DIM,

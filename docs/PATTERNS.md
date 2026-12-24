@@ -85,9 +85,11 @@ The line under the fields shows which steps are in view when they do not
 fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
 the cursor.
 
-On the Roll, the Grid and the Kit the cursor is a frame around its cell, and
-its whole row and whole column are slightly lighter than the glass. The frame
-can be seen inside a long note too.
+On the Roll, the Grid and the Kit the cursor is a frame around its cell, which
+can be seen inside a long note too. On the Grid and the Kit its whole row and
+whole column are slightly lighter than the glass. On the Roll only the name of
+its row and the number of its step are, so that the rows of a chord have one
+shade from end to end.
 
 The Roll, the Grid and the Kit draw the lines between steps in four weights,
 from the pattern's time signature and grouping at its step size. A double
@@ -266,7 +268,7 @@ you let the button go. A chord's note that has no row shows only then.
 | An outlined bar, lightly tinted | The other notes of a chord |
 | A hollow bar | The written note of a chord that has an inversion. Its root plays an octave higher. |
 | Lines down | The start of each step: heavy where a bar starts, thin where a beat starts, faint between |
-| A heavy line across | The boundary between two octaves, under each octave's lowest note |
+| A heavy line across | The boundary between two octaves, under each octave's lowest note, over shaded rows too |
 | A row such as `D#3` | A note outside the scale. The row shows only while a note uses it. |
 | A bar marked `G` | A note that grabs its pitch |
 | `◆` at the top | A step with keyswitches |

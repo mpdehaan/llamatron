@@ -12,7 +12,7 @@ use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::window::keyboard_keys::KeyMessage;
 use serde::Deserialize;
 
-use crate::constants::{ARRANGE_KEY, ENTER, ESCAPE, JUMP, SINGLE_CLICK};
+use crate::constants::{ARRANGE_KEY, ENTER, ESCAPE, JUMP, LEFT, RIGHT, SINGLE_CLICK};
 use crate::details::UiFieldBoxes;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::wizard_steps::LEAST_SIZE;
@@ -28,8 +28,6 @@ const LOW_G: u8 = 31;
 const LOW_G_ROW: &str = "G0";
 const STRUCK: u8 = 100;
 const SPACE: &str = " ";
-pub(crate) const RIGHT: &str = "ArrowRight";
-const LEFT: &str = "ArrowLeft";
 const STEP_UP: &str = "]";
 /// The fields over the drawing, each of the upper line with the one under it, those the test steps, and how many values
 /// it steps each through.
@@ -87,21 +85,26 @@ pub(crate) struct UiBarShown {
 }
 
 /// A pattern's tab as the page shows it: its first drawing's lines and the line its cursor is on, how far down the tab
-/// box is scrolled and could be, whether the cursor is in view, its sections' headings and the bar of the Roll's rows.
+/// box is scrolled and could be, whether the cursor is in view, its sections' headings, the bar of the Roll's rows, the
+/// colors the cells of its chords' rows are painted in, each once, whether the cursor is on such a cell, and the notes
+/// whose rows have an octave's line under them, over every shade.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiPatternOnPage {
     lines: Vec<String>,
     cursor_line: Option<usize>,
     scrolled: f64,
     most_scrolled: f64,
-    is_cursor_in_view: bool,
+    pub(crate) is_cursor_in_view: bool,
     headings: Vec<UiHeadingShown>,
     pub(crate) bar: Option<UiBarShown>,
+    pub(crate) chord_shades: Vec<String>,
+    pub(crate) is_cursor_on_chord: bool,
+    pub(crate) octave_rows: Vec<String>,
 }
 
 impl UiPatternOnPage {
     /// The notes' names of the Roll's rows on screen, highest first: a name ends in its octave.
-    fn notes(&self) -> Vec<&str> {
+    pub(crate) fn notes(&self) -> Vec<&str> {
         let names = self.lines.iter().filter_map(|line| line.split_whitespace().next());
         names.filter(|name| name.starts_with(char::is_alphabetic)).filter(ends_in_octave).collect()
     }

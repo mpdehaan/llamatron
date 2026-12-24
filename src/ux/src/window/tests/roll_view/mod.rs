@@ -7,6 +7,7 @@
 mod chords;
 mod compared;
 mod constants;
+mod octaves;
 mod overview;
 
 use std::collections::BTreeSet;
@@ -79,6 +80,11 @@ fn on_chorus_tune() -> UiDescriptionReader {
     let mut reader = on_clips_roll(test_window(), TUNES, CHORUS);
     reader.send(UiUserInput::Room(WIDE_ROOM));
     reader
+}
+
+/// The name of a row's note without its octave.
+fn note_name(row: &str) -> &str {
+    row.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-')
 }
 
 /// The piano roll the page shows.

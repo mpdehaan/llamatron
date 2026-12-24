@@ -45,11 +45,6 @@ fn steps_of(bar: usize) -> std::ops::Range<usize> {
     (bar - 1) * BAR + 1..bar * BAR + 1
 }
 
-/// The name of a row's note without its octave.
-fn note_name(row: &str) -> &str {
-    row.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-')
-}
-
 /// The rows shaded at a step are every row of a chord's notes, in every octave on screen, and no other.
 fn assert_shaded_as(reader: &UiDescriptionReader, step: usize, chord: &[&str]) {
     let shown = roll(reader);

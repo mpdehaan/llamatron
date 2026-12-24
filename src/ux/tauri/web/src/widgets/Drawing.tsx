@@ -97,7 +97,7 @@ export const SHAPES_CLASS = 'drawing-shapes';
 export const cellDots = () => ({ across: tokenOf(DOTS_ACROSS_TOKEN), down: tokenOf(DOTS_DOWN_TOKEN) });
 
 /** The roles drawn only while the page's cursor is in the drawing. */
-const CURSOR_ROLES: Role[] = [RoleValues.Cursor, RoleValues.CursorGap];
+const CURSOR_ROLES: Role[] = [RoleValues.Cursor, RoleValues.CursorGap, RoleValues.CursorLabel];
 
 /** The class of a drawing the pointer stands over a drag handle's area in, which the style sheet gives the
  * left-and-right resize pointer. */

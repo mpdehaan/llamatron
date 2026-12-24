@@ -38,8 +38,8 @@ use crate::constants::{
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, arrange_in_use, boot, components, details, drags, edits, every_page, joined_tabs,
-    keyboard, lists, main_paths, menus, page_buttons, pattern_in_use, roll, roll_behind, single_tab,
-    top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
+    keyboard, lists, main_paths, menus, page_buttons, pattern_in_use, roll, roll_behind,
+    single_tab, top_box, wizard_band, wizard_form, UiDoorStep, UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.

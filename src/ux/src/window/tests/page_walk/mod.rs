@@ -111,10 +111,12 @@ impl UiPageWalk {
         UiPageWalk { window, inputs: 0, problems: Vec::new(), at: name.to_string(), undone: 0 }
     }
 
-    /// Send an input, then check that the page the window answers the next key from is the page built now.
+    /// Send an input, the window described after it as the program describes it after each, then check that the page the
+    /// window answers the next key from is the page built now.
     pub(super) fn perform(&mut self, input: UiUserInput) {
         let said = format!("{input:?}");
         self.window.perform(input);
+        self.window.description();
         self.inputs += 1;
         if *self.window.describe_page() != self.window.build_placed_page(&self.window.shown_visit())
         {
@@ -289,7 +291,13 @@ impl UiPageWalk {
         let address = self.window.page_address().clone();
         let mut visit = visit.clone();
         visit.address = address;
+        self.put_visit(visit);
+    }
+
+    /// Put the page on top as a visit shows it, the window described after it as after an input.
+    fn put_visit(&mut self, visit: PageVisit) {
         *self.window.session.navigation.trail_mut().top_mut() = visit;
+        self.window.description();
     }
 }
 
@@ -412,7 +420,7 @@ fn walk_tabs(
         walk.at.clone_from(&tab.at);
         walk.window.show_arrange();
         assert!(*address == PageAddress::Arrange || walk.window.open(address.clone()));
-        *walk.window.session.navigation.trail_mut().top_mut() = tab.visit.clone();
+        walk.put_visit(tab.visit.clone());
         walk_tab(walk, address, entered);
     }
     let (mut problems, mut inputs) = (Vec::new(), 0);

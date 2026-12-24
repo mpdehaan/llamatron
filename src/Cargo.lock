@@ -2293,6 +2293,7 @@ dependencies = [
  "llamatron-exporters",
  "llamatron-midi",
  "llamatron-model",
+ "llamatron-music-theory",
  "llamatron-playback",
  "llamatron-session",
  "llamatron-song-writing",

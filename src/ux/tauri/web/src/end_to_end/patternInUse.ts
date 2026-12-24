@@ -6,13 +6,15 @@
 import { CURSOR } from '../classNames';
 import { describeAgain, lastAnswer } from '../bridge';
 import { RoleValues } from '../generated/descriptions';
+import { shownGlass } from '../shell/shownGlass';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
 import { ROWS_BAR } from '../widgets/RowsBar';
 import { SCROLL_BLOCK, lineOf } from '../widgets/scrolling';
 import { pointer } from './inputs';
-import { HALF, gridPlace, shownGlass } from './layoutRules';
+import { HALF, gridPlace } from './layoutRules';
 import { DRAWING, middle, painted } from './reading';
+import { rollShades } from './rollShades';
 
 /** The line of a drawing the middle of its cursor's outline is on; none where the cursor is not in it. */
 function cursorLine(drawing: HTMLElement): number | null {
@@ -52,7 +54,7 @@ function barShown(glass: HTMLElement, drawing: HTMLElement): object | null {
 
 /** The first drawing's lines and the line its cursor is on; how far down the tab box is scrolled and could be, in
  * pixels; whether the cursor is in view; and each section's heading, with how many lines it is under the top of the tab
- * box and whether the cursor is on it; and the bar of the Roll's rows. */
+ * box and whether the cursor is on it; the bar of the Roll's rows; and how the Roll's rows are shaded. */
 export function patternShown(): object {
   const glass = shownGlass();
   const box = glass?.querySelector<HTMLElement>('.tab-box');
@@ -74,6 +76,7 @@ export function patternShown(): object {
     is_cursor_in_view: isCursorInView(box),
     headings,
     bar: barShown(glass, drawing),
+    ...rollShades(drawing),
   };
 }
 

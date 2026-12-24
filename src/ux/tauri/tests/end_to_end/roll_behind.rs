@@ -2,15 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What is behind the notes of a pattern's Roll and over them, used on the real page as a person uses it: the chords of
-//! the scene, another pattern compared, the whole pattern drawn small, by which the steps scroll, and the bar of the rows beside the Roll whatever
-//! its number of steps.
+//! the scene, the lines between octaves over them, another pattern compared, the whole pattern drawn small, by which the
+//! steps scroll, and the bar of the rows beside the Roll whatever its number of steps.
 
 use serde_json::Value;
 
-use crate::constants::{ARRANGE_KEY, DOWN, ENTER, JUMP, SINGLE_CLICK, TUNE_TRACK, UNDO};
+use crate::constants::{
+    ARRANGE_KEY, DOWN, ENTER, ESCAPE, JUMP, RIGHT, SINGLE_CLICK, TUNE_TRACK, UNDO,
+};
 use crate::edits::value_of;
 use crate::main_paths::DELETE;
-use crate::pattern_in_use::{shown, RIGHT, ROLL_TAB};
+use crate::pattern_in_use::{shown, UiPatternOnPage, ROLL_TAB};
 use crate::roll::drag;
 use crate::tour::UiTour;
 use crate::wizard_steps::LEAST_SIZE;
@@ -22,11 +24,23 @@ const COMPARE_FIELD: &str = "Compare with";
 const COMPARED: &str = "lift tune";
 const ROWS_DOWN: usize = 6;
 const NONE: &str = "(none)";
+/// Compare with is in the upper of the two lines of fields over the Roll.
+const LINES_TO_THE_ROLL: usize = 2;
 /// The steps of the pattern as it opens, wider than the page, and a number of them narrower than it.
 const MANY_STEPS: &str = "128";
 const FEW_STEPS: &str = "8";
 /// The step after the one the pattern opens on.
 const SECOND_STEP: &str = "2";
+/// The key that goes to the first step, and the steps from there to one that has no note of the tune on a chord's row.
+const HOME: &str = "Home";
+const STEPS_TO_A_CHORD: usize = 4;
+/// The lowest note of an octave of the tests' set's scale, and how many octaves' lines the pictures' size shows.
+const ROOT: &str = "G";
+const OCTAVES_LINED: usize = 2;
+/// The wheel turned by one row, a little more so that a row's exact height does not decide it, and the most rows gone
+/// down to a chord's, or turned to bring the octaves' lines on screen.
+const ONE_ROW: f64 = 1.5;
+const MOST_ROWS: usize = 10;
 
 /// The pattern of a track's first clip opened from Arrange, on its Roll.
 fn open_pattern_of(tour: &mut UiTour, track: &str) {
@@ -52,9 +66,63 @@ fn a_roll_shows_what_is_behind_its_notes(tour: &mut UiTour, size: &str) {
     open_pattern_of(tour, TUNE_TRACK);
     tour.stop_in_any_size();
     tour.picture_named(&format!("roll over its chords{size}"));
+    the_rows_of_a_chord_have_one_shade(tour, size);
     the_overview_scrolls_the_steps(tour, size);
     the_bar_is_beside_a_roll_of_any_steps(tour, size);
     a_pattern_chosen_is_compared(tour, size);
+}
+
+/// Each cell of a chord's rows is painted in one shade, the same with the cursor on one of them and on none; and every
+/// octave on screen has its line, over the shades.
+fn the_rows_of_a_chord_have_one_shade(tour: &mut UiTour, size: &str) {
+    let off = shown(tour);
+    let on = go_to_a_chord(tour, size);
+    let is_off = !off.is_cursor_on_chord;
+    tour.expect(is_off, "the Roll opens with its cursor on a chord's cell");
+    let is_one = on.chord_shades.len() == 1 && on.chord_shades == off.chord_shades;
+    let (with, without) = (&on.chord_shades, &off.chord_shades);
+    tour.expect(is_one, format!("the shades with the cursor are {with:?}, without {without:?}"));
+    tour.picture_named(&format!("roll with its cursor on a chord{size}"));
+    tour.press(&[HOME]);
+}
+
+/// The cursor moved down to a cell of the next chord's row under it, one that has no note, and the rows scrolled by the
+/// wheel until two octaves' lines are on screen, one at the least size.
+fn go_to_a_chord(tour: &mut UiTour, size: &str) -> UiPatternOnPage {
+    tour.press(&[HOME]);
+    tour.press(&[RIGHT; STEPS_TO_A_CHORD]);
+    tour.press(&[DOWN]);
+    let lines = if size == LEAST_SIZE { 1 } else { OCTAVES_LINED };
+    let mut roll = shown(tour);
+    for _ in 0..MOST_ROWS {
+        if roll.is_cursor_on_chord {
+            break;
+        }
+        tour.press(&[DOWN]);
+        roll = shown(tour);
+    }
+    for _ in 0..MOST_ROWS {
+        if roll.octave_rows.len() >= lines {
+            break;
+        }
+        roll = tour.ask(&UiDoorStep::TurnWheel { lines: ONE_ROW, turns: 1 });
+    }
+    let is_there = roll.is_cursor_on_chord && roll.is_cursor_in_view;
+    tour.expect(is_there, "the cursor is on no cell of a chord's row in view");
+    expect_octave_lines(tour, &roll);
+    roll
+}
+
+/// Every row of the scale's lowest note but the last on screen has an octave's line under it, and no other row.
+fn expect_octave_lines(tour: &mut UiTour, roll: &UiPatternOnPage) {
+    let mut rows = roll.notes();
+    rows.pop();
+    rows.retain(|note| note.trim_end_matches(|letter: char| letter.is_ascii_digit()) == ROOT);
+    let is_lined = roll.octave_rows == rows && !rows.is_empty();
+    tour.expect(
+        is_lined,
+        format!("the octaves' lines are under {:?}, not {rows:?}", roll.octave_rows),
+    );
 }
 
 /// A press at the right end of the whole pattern small shows the pattern's last steps, and the frame dragged to its left
@@ -118,8 +186,12 @@ fn a_pattern_chosen_is_compared(tour: &mut UiTour, size: &str) {
     let compared = value_of(tour, COMPARE_FIELD).value;
     let is_chosen = compared.as_deref() == Some(COMPARED);
     tour.expect(is_chosen, format!("Compare with shows {compared:?}, not {COMPARED}"));
+    tour.press(&[DOWN; LINES_TO_THE_ROLL]);
+    go_to_a_chord(tour, size);
     tour.stop_in_any_size();
     tour.picture_named(&format!("roll with a pattern compared{size}"));
+    tour.click(COMPARE_FIELD);
+    tour.press(&[ESCAPE]);
     tour.press(&[DELETE]);
     let left = value_of(tour, COMPARE_FIELD).value;
     tour.expect(left.as_deref() == Some(NONE), format!("Bksp leaves {left:?} compared"));

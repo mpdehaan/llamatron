@@ -323,19 +323,38 @@ impl RollGrid {
         cell_down(line, |at| matches!(part(at), Some(RollPart::Rule(_))))
     }
 
-    /// The grid's rules from a line, its pitch rows on their lines: under everything the cursor's row and column lit,
-    /// then the frame, the lines under the bars and chords and under the step numbers, the step lines, and under each row
-    /// but the last its line, or the octave's boundary under a row that starts one.
+    /// The name of the cursor's row and the number of its step lit, the grid's top at a line: the cells are not, so that a
+    /// row shaded has one shade from end to end.
+    fn add_cursor_labels(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
+        let rules = self.rules(top);
+        let above = self.chords_foot(top).or_else(|| rule_middle(&rules, RuledLineKind::Top));
+        let numbers = above.zip(rule_middle(&rules, RuledLineKind::Heading));
+        let cursor = rows.iter().find_map(|(line, row)| Some((*line, row.cursor_step()?)));
+        if let (Some(numbers), Some((line, step))) = (numbers, cursor) {
+            let labels = self.columns().cursor_labels(step, self.row_down(top, line), numbers);
+            drawing.primitives.extend(labels);
+        }
+    }
+
+    /// The cursor's frame on a row between dots down, with the glass left clear inside it only where a note is drawn in the
+    /// cell, so that an empty cell has its row's shade up to the frame; nothing where the cursor is on another row.
+    fn cursor_frame(&self, row: &RollRow, down: (u32, u32)) -> Vec<Primitive> {
+        let Some(step) = row.cursor_step() else { return Vec::new() };
+        if row.has_note_at(step) {
+            self.columns().cursor_frame(step, down)
+        } else {
+            self.columns().cursor_outline(step, down).into_iter().collect()
+        }
+    }
+
+    /// The grid's rules from a line, its pitch rows on their lines: the frame, the lines under the bars and chords and
+    /// under the step numbers, the step lines, and under each row but the last its line, or the octave's boundary under a
+    /// row that starts one, over every shade.
     fn add_rules(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
         let rules = self.rules(top);
         let columns = self.columns();
         let frame_top = rule_middle(&rules, RuledLineKind::Top);
         let span = frame_top.zip(rule_middle(&rules, RuledLineKind::Bottom));
-        let cursor = rows.iter().find_map(|(line, row)| Some((*line, row.cursor_step()?)));
-        if let (Some(span), Some((line, step))) = (span, cursor) {
-            let row = Some(self.row_down(top, line));
-            drawing.primitives.extend(columns.cursor_lines(step, row, span));
-        }
         columns.add_frame(drawing, &rules, (top, top + self.parts.len() as u32));
         let chords_foot = self.chords_foot(top);
         drawing.primitives.extend(chords_foot.map(|foot| columns.across(foot, Role::GridLine)));
@@ -350,9 +369,9 @@ impl RollGrid {
         }
     }
 
-    /// The grid's shapes over its text, which a drawing holds from a line: the rows shaded, the rules over the cursor's
-    /// row and column, the notes as boxes with their drag handles, the cursor's frame, where the line of the moment
-    /// playing can be, and which rows are on screen.
+    /// The grid's shapes over its text, which is in a drawing from a line: the rows shaded, the cursor's row's name and
+    /// its step's number lit, the rules, the notes as boxes with their drag handles, the cursor's frame, where the line of
+    /// the moment playing can be, and which rows are on screen.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
@@ -374,15 +393,15 @@ impl RollGrid {
         let top = top as u32;
         self.add_outside_rows(drawing, top, &rows);
         self.add_chord_cells(drawing, top, &rows);
+        self.add_cursor_labels(drawing, top, &rows);
         self.add_rules(drawing, top, &rows);
         self.add_compared_notes(drawing, &rows);
         for (line, row) in &rows {
             self.add_notes(drawing, *line, row);
         }
-        let frame = |(line, row): &(u32, &RollRow)| {
-            Some(self.columns().cursor_frame(row.cursor_step()?, self.row_down(top, *line)))
-        };
-        drawing.primitives.extend(rows.iter().filter_map(frame).flatten());
+        let frame =
+            |(line, row): &(u32, &RollRow)| self.cursor_frame(row, self.row_down(top, *line));
+        drawing.primitives.extend(rows.iter().flat_map(frame));
         drawing.widen_to_shapes();
     }
 

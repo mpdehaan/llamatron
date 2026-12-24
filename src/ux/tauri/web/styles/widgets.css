@@ -507,8 +507,14 @@
   fill: var(--outside-row-ink);
 }
 
-/* The cursor's row and column, from end to end slightly lighter than the glass, in every drawing of the steps while the
-   cursor is in one of them, as the Grid's sections are drawings each. */
+/* The name of the cursor's row and the number of its step on a piano roll, whose cells are not lit, so that a chord's rows
+   have one shade from end to end. */
+.drawing-shapes .role-CursorLabel {
+  fill: var(--cursor-label-tint);
+}
+
+/* The cursor's row and column, from end to end slightly lighter than the glass, in the drawings of the Grid and of the
+   Kit while the cursor is in one of them, as the Grid's sections are drawings each. */
 .drawing-shapes .role-CursorLine {
   display: none;
   fill: var(--cursor-line-tint);

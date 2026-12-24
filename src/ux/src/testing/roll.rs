@@ -88,6 +88,42 @@ impl<'a> UiRollShown<'a> {
         !box_areas(self.drawing, Role::ChordCell).is_empty()
     }
 
+    /// The rows under which an octave's line is drawn from the grid's left side to its right, over every shade.
+    pub fn octave_ends(&self) -> Vec<String> {
+        let shapes = &self.drawing.primitives;
+        let is_shade = |shape: &Primitive| {
+            matches!(shape.role(), Role::ChordCell | Role::OutsideRow | Role::CursorLabel)
+        };
+        let over_shades = shapes.iter().rposition(is_shade).map_or(0, |last| last + 1);
+        let lines = self.lines_across(&shapes[over_shades..], Role::OctaveBoundary);
+        let has_line = |(_, line): &(String, u32)| lines.contains(&((line + 1) * DOTS_DOWN));
+        self.rows().into_iter().filter(has_line).map(|(note, _)| note).collect()
+    }
+
+    /// Whether the grid's frame has its line under the last row on screen.
+    pub fn is_framed_under_rows(&self) -> bool {
+        let last = self.rows().last().map_or(u32::MAX, |(_, line)| (line + 1) * DOTS_DOWN);
+        let lines = self.lines_across(&self.drawing.primitives, Role::GridFrame);
+        lines.into_iter().any(|down| down >= last)
+    }
+
+    /// The dots down of the lines of a role that cross the whole grid, its rows' names included, among some shapes.
+    fn lines_across(&self, shapes: &[Primitive], role: Role) -> Vec<u32> {
+        let across = |shape: &Primitive, role: Role| match shape {
+            Primitive::Line { from, to, role: drawn } if *drawn == role && from.y == to.y => {
+                Some((from.x, to.x, from.y))
+            }
+            _ => None,
+        };
+        let all = &self.drawing.primitives;
+        let sides = all.iter().find_map(|shape| across(shape, Role::GridFrame));
+        let is_whole = |(left, right, _): &(u32, u32, u32)| {
+            sides.is_some_and(|(from, to, _)| (*left, *right) == (from, to))
+        };
+        let lines: Vec<_> = shapes.iter().filter_map(|shape| across(shape, role)).collect();
+        lines.into_iter().filter(is_whole).map(|(_, _, down)| down).collect()
+    }
+
     /// The words of the row over the steps' numbers from a step to before another, one space between them, such as
     /// "2 Eb Eb G Bb"; to the row's end where the other is off screen.
     pub fn words_over(&self, steps: Range<usize>) -> String {
