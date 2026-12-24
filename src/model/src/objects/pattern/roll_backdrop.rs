@@ -46,6 +46,11 @@ impl RollBackdrop {
         self.chords.iter().find(|chord| chord.steps().contains(&step))
     }
 
+    /// The chord whose name is over a step: where one comes in late in a bar with its name at the bar's start, that one.
+    pub(super) fn chord_named_at(&self, step: usize) -> Option<&SoundingChord> {
+        self.chords.iter().rfind(|chord| chord.named_steps().contains(&step))
+    }
+
     /// The half steps above C of every note of its chords, each once.
     pub(super) fn chord_notes(&self) -> Vec<i64> {
         let is_note = |note: &i64| self.chords.iter().any(|chord| chord.has_note(*note));

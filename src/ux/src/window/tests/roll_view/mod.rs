@@ -42,6 +42,8 @@ const CHORUS_INDEX: usize = 3;
 /// The steps of the chords' pattern that start a chord in the tests, the bar's first and its middle.
 const FIRST_HALF: usize = 0;
 const SECOND_HALF: usize = 4;
+/// The triads written there, by their step and their degree of the scale: a bar's two.
+const TWO_A_BAR: [(usize, i64); 2] = [(FIRST_HALF, 1), (SECOND_HALF, 4)];
 /// The lines of fields over the Roll, and the most fields one has.
 const FIELD_LINES: usize = 2;
 const FIELDS_A_LINE: usize = 5;
@@ -139,6 +141,12 @@ const DIATONIC_TRIAD: &str = "3";
 
 /// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, two chords a bar.
 fn window_of_written_chords() -> UiWindow {
+    window_with_triads(&TWO_A_BAR)
+}
+
+/// The tests' set, its chords' track in the chorus playing its pattern's notes as they are written, triads each on a
+/// step and a degree of the scale.
+fn window_with_triads(triads: &[(usize, i64)]) -> UiWindow {
     let mut window = test_window();
     let document = &mut window.session.document;
     let track = track_named(document.song(), TEST_TRACK).expect("the chords' track");
@@ -148,8 +156,7 @@ fn window_of_written_chords() -> UiWindow {
         Ok::<_, Refused>(())
     });
     written.expect("the clip's generator is taken out");
-    let triads = [(FIRST_HALF, 1), (SECOND_HALF, 4)];
-    let written = document.change_pattern(CHORDS_PATTERN, |pattern| write_triads(pattern, &triads));
+    let written = document.change_pattern(CHORDS_PATTERN, |pattern| write_triads(pattern, triads));
     written.expect("the chords are written");
     document.record_edit();
     window

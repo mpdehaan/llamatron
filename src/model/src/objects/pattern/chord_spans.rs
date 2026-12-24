@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A chord that sounds under a pattern where a clip plays it: the steps it sounds on, its root and its notes, and how a
-//! scale spells them.
+//! A chord that sounds under a pattern where a clip plays it: the steps it sounds on, the step its name is at, its root
+//! and its notes, and how a scale spells them.
 
 use std::ops::Range;
 
@@ -12,11 +12,12 @@ use crate::fundamentals::chord_text::{pitch_class_name, spelled_note, ChordScale
 use crate::fundamentals::heard_chords::{chord_texts, sounded_together};
 use crate::values::note::semitones_above_c;
 
-/// A chord under a pattern: its steps, its root in half steps above C, its notes in half steps above the root, from the
+/// A chord under a pattern: its steps, the step its name is at, its root in half steps above C, its notes in half steps above the root, from the
 /// root up, and its symbol, none where its notes are no chord that has a name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoundingChord {
     steps: Range<usize>,
+    name_step: usize,
     root: i64,
     notes: Vec<i64>,
     symbol: Option<&'static str>,
@@ -24,7 +25,7 @@ pub struct SoundingChord {
 
 impl SoundingChord {
     /// The chord notes struck together make on some steps, each note in half steps above C: its root the root of the
-    /// chord they are, the first struck where two chords fit or none does.
+    /// chord they are, the first struck where two chords fit or none does; its name at its first step.
     pub fn new(steps: Range<usize>, first: i64, struck: &[i64]) -> SoundingChord {
         let (root, symbol) = match sounded_together(struck, first) {
             Some((root, symbol)) => (root, Some(symbol)),
@@ -34,12 +35,23 @@ impl SoundingChord {
             struck.iter().map(|note| (note - root).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
         notes.sort_unstable();
         notes.dedup();
-        SoundingChord { steps, root: root.rem_euclid(HALF_STEPS_PER_OCTAVE), notes, symbol }
+        let (name_step, root) = (steps.start, root.rem_euclid(HALF_STEPS_PER_OCTAVE));
+        SoundingChord { steps, name_step, root, notes, symbol }
+    }
+
+    /// The same chord, its name at an earlier step, such as its bar's first.
+    pub fn with_name_from(self, step: usize) -> SoundingChord {
+        SoundingChord { name_step: step.min(self.steps.start), ..self }
     }
 
     /// The steps it sounds on.
     pub fn steps(&self) -> Range<usize> {
         self.steps.clone()
+    }
+
+    /// The steps its name is over: from the one it is at to its last.
+    pub fn named_steps(&self) -> Range<usize> {
+        self.name_step..self.steps.end
     }
 
     /// Whether a MIDI number is one of its notes, in any octave.

@@ -157,8 +157,10 @@ that play with it. In each bar, the rows of the chord's notes are shaded, in
 every octave, so you can see which notes belong to the chord. The line over the
 steps gives each bar its number, the chord's name and, where there is room, its
 notes, such as `2  Eb  Eb G Bb`. Where the chord changes inside a bar, the
-shading and the name change on that step. A chord's note that is not in the
-scale has a row of its own.
+shading and the name change on that step. Where nothing sounds as a bar starts
+and its first chord comes in a little later, as in an off-beat rhythm, the name
+is at the start of the bar, and the shading changes where the chord is played.
+A chord's note that is not in the scale has a row of its own.
 
 Chords from chooses the track whose chords are shown, by its name and the clip's
 scene, such as `chords (chorus)`. It starts on the first track of the scene that

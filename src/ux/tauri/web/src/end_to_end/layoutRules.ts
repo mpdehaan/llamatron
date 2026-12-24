@@ -1224,8 +1224,8 @@ function everyScrollingBoxHasItsMark(): string[] {
 /** The display of a thing the style sheet leaves out. */
 const NOT_DISPLAYED = 'none';
 
-/** Rule 29: every shape a drawing draws, a line, a box or a path, stands inside the drawing's layer of shapes, so that
- * none is drawn over what stands around the drawing; a shape its role's look leaves out is not drawn, nor is what a
+/** Rule 29: every shape a drawing draws, a line, a box or a path, is inside the drawing's layer of shapes, so that
+ * none is drawn over what is around the drawing; a shape its role's look leaves out is not drawn, nor is what a
  * box is filled with, which is only defined there. */
 function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   return [...glass.querySelectorAll<SVGSVGElement>(`.${SHAPES_CLASS}`)].flatMap((layer) => {

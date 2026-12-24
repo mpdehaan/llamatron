@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The row over a piano roll's steps: each bar's number, and the name and the notes of the chord that sounds under the
-//! pattern, where the bar or the chord starts.
+//! pattern, where the bar starts or the chord's name is.
 
 use llamatron_model::objects::pattern::chord_spans::SoundingChord;
 use llamatron_model::objects::pattern::roll::Roll;
@@ -18,8 +18,8 @@ struct ChordShown {
     notes: Option<String>,
 }
 
-/// A place on screen where a bar or a chord starts: its step, the bar's number where a bar starts, and the chord that
-/// sounds there.
+/// A place on screen where a bar starts or a chord's name is: its step, the bar's number where a bar starts, and the chord
+/// named there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ChordRowPlace {
     step: usize,
@@ -67,22 +67,22 @@ impl ChordRowWord {
     }
 }
 
-/// A step of a pattern where a bar or a chord starts: the bar's place among the pattern's where one starts, and the chord
-/// that sounds there.
+/// A step of a pattern where a bar starts or a chord's name is: the bar's place among the pattern's where one starts, and
+/// the chord named there.
 pub(super) struct ChordPlace<'a> {
     pub(super) step: usize,
     pub(super) bar: Option<usize>,
     pub(super) chord: Option<&'a SoundingChord>,
 }
 
-/// The places among some steps where a bar or a chord starts, the first of the steps always one.
+/// The places among some steps where a bar starts or a chord's name is, the first of the steps always one.
 pub(super) fn chord_places<'a>(roll: &Roll<'a>, span: StepSpan<'_>) -> Vec<ChordPlace<'a>> {
     let mut places: Vec<ChordPlace<'a>> = Vec::new();
     let mut before = None;
     for step in span.first..span.last {
         let now = span.beats.bar(step);
         let bar = (before != Some(now)).then_some(now);
-        let chord = roll.chord_at(step);
+        let chord = roll.chord_named_at(step);
         if bar.is_some() || places.last().is_some_and(|place| place.chord != chord) {
             places.push(ChordPlace { step, bar, chord });
         }

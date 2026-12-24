@@ -11,7 +11,9 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 
-use super::constants::{CHORDS_EXPORT_FOLDER, FIRST_BAR, SECOND_BAR};
+use super::constants::{
+    CHORDS_EXPORT_FOLDER, FIRST_BAR, HALF_A_BAR, SECOND_BAR, THIRD_BAR, VERSE_OVERVIEW_WORDS,
+};
 use super::*;
 use crate::testing::roll::UiRollNote;
 use crate::window::drum_roll_tests::HIT_BEAT;
@@ -23,6 +25,15 @@ const HALF_BAR: usize = 8;
 const CHORUS_CHORDS: [&[&str]; 4] =
     [&["G", "B", "D"], &["Eb", "G", "Bb"], &["F", "A", "C"], &["G", "B", "D"]];
 const CHORUS_WORDS: [&str; 4] = ["1 G G B D", "2 Eb Eb G Bb", "3 F F A C", "4 G G B D"];
+/// The words over the first bars of the verse's tune, whose chords are struck on every second eighth note, the first two
+/// steps after each bar's line.
+const VERSE_WORDS: [&str; 4] = ["1 G G B D", "2 G G B D", "3 F F A C", "4 C C E G"];
+const STEPS_BEFORE_A_STAB: usize = 2;
+/// Triads by their step and their degree, the first a quarter of a bar in, and the words over a bar where the first comes
+/// after the second still sounds past the bar's line, and after it does not.
+const LATE_AND_TIED: [(usize, i64); 2] = [(2, 1), (SECOND_HALF, 4)];
+const HEARD_OVER_THE_LINE: &str = "2 C C E G G G B D C C E G";
+const SILENT_AT_THE_LINE: &str = "2 G G B D C C E G";
 /// The track and the scene the chords of the chorus are from, and those of its bass, as Chords from shows them.
 const CHORDS_OF_CHORUS: &str = "chords (chorus)";
 const BASS_OF_CHORUS: &str = "bass (chorus)";
@@ -89,6 +100,50 @@ fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
     reader.send(UiUserInput::Room(WIDE_ROOM));
     assert_eq!(roll(&reader).words_over(1..HALF_BAR + 1), "1 G G B D");
     assert_eq!(roll(&reader).words_over(HALF_BAR + 1..BAR + 1), "C C E G");
+}
+
+/// Where nothing sounds at a bar's line and a chord comes in later in the bar, its name is at the bar's start, over the
+/// Roll and on the whole pattern small. The rows are those that sound: none before the pattern's first chord, and the
+/// chord before until the new one.
+#[test]
+fn a_chord_that_comes_in_after_a_silent_bar_line_is_named_at_the_bars_start() {
+    let mut reader = on_clips_roll(test_window(), TUNES, VERSE);
+    reader.send(UiUserInput::Room(WIDE_ROOM));
+    for (bar, words) in (1..).zip(VERSE_WORDS) {
+        assert_eq!(roll(&reader).words_over(steps_of(bar)), words);
+    }
+    let words = roll(&reader).overview().expect("the overview").words();
+    assert_eq!(words, VERSE_OVERVIEW_WORDS);
+    for step in steps_of(FIRST_BAR).take(STEPS_BEFORE_A_STAB) {
+        assert!(roll(&reader).shaded(step).is_empty(), "nothing sounds yet at step {step}");
+    }
+    assert_shaded_as(&reader, STEPS_BEFORE_A_STAB + 1, &["G", "B", "D"]);
+    let struck = steps_of(THIRD_BAR).start + STEPS_BEFORE_A_STAB;
+    assert_shaded_as(&reader, struck - 1, &["G", "B", "D"]);
+    assert_shaded_as(&reader, struck, &["F", "A", "C"]);
+}
+
+/// A chord whose own notes sound on past a bar's line is named at the bar's start, and the next one where it is struck.
+/// Where those notes end before the line, the next is named at the bar's start; the rows are the same.
+#[test]
+fn a_chord_that_sounds_past_a_bar_line_is_named_there_and_the_next_where_it_is_struck() {
+    for (is_tied, words) in [(true, HEARD_OVER_THE_LINE), (false, SILENT_AT_THE_LINE)] {
+        let mut window = window_with_triads(&LATE_AND_TIED);
+        let tied = window.session.document.change_pattern(CHORDS_PATTERN, |pattern| {
+            let gate = is_tied.then(|| Data::text(HALF_A_BAR));
+            pattern.set_value(PatternRowWords::GATE, SECOND_HALF, gate)?;
+            pattern.set_value(PatternRowWords::TIE, FIRST_HALF, Some(Data::Bool(is_tied)))?;
+            Ok::<_, Refused>(())
+        });
+        tied.expect("the chord is tied over the pattern's start");
+        window.session.document.record_edit();
+        let mut reader = on_clips_roll(window, TUNES, CHORUS);
+        reader.send(UiUserInput::Room(WIDE_ROOM));
+        assert_eq!(roll(&reader).words_over(steps_of(SECOND_BAR)), words, "tied: {is_tied}");
+        let struck = steps_of(SECOND_BAR).start + HALF_BAR / 2;
+        assert_shaded_as(&reader, struck - 1, &["C", "E", "G"]);
+        assert_shaded_as(&reader, struck, &["G", "B", "D"]);
+    }
 }
 
 /// Chords from starts on the first track of the clip's scene that plays chords, shown with the scene; ENTER opens the

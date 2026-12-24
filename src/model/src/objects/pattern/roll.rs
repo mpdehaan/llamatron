@@ -191,6 +191,11 @@ impl<'a> Roll<'a> {
         self.backdrop.chord_at(step)
     }
 
+    /// The chord whose name is over a step.
+    pub fn chord_named_at(&self, step: usize) -> Option<&'a SoundingChord> {
+        self.backdrop.chord_named_at(step)
+    }
+
     /// The chord under a step whose notes a row's pitch is one of.
     pub fn chord_with(&self, pitch: i64, step: usize) -> Option<&'a SoundingChord> {
         let key = self.sounding_key(pitch)?;

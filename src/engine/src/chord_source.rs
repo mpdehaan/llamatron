@@ -16,6 +16,12 @@ use crate::sound::{struck_sounds, NoteSound, Playable};
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
 pub(crate) type HeardChord = (i64, Vec<i64>);
 
+/// A chord struck: what a follower hears of it, and when the last of its notes ends.
+struct StruckChord {
+    heard: HeardChord,
+    end: Rational,
+}
+
 /// Half the half steps of an octave: a root is placed within this many half steps below or above another note.
 const HALF_AN_OCTAVE: i64 = 6;
 
@@ -39,7 +45,7 @@ pub(crate) fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
 }
 
 pub(crate) struct ChordSource {
-    chords: Vec<(Rational, HeardChord)>,
+    chords: Vec<(Rational, StruckChord)>,
     /// The first note the followed clip strikes, the lowest of its first chord: what a follower with no notes of its
     /// own holds over its length, so that it plays its figure over these chords (3545 A).
     first_note: Option<NoteSound>,
@@ -50,11 +56,11 @@ impl ChordSource {
     pub(crate) fn of(clip: &Clip) -> Rendered<ChordSource> {
         let sounds = clip.resolved_sounds()?;
         let end = clip.total_length()?;
-        let mut chords: Vec<(Rational, HeardChord)> = Vec::new();
+        let mut chords: Vec<(Rational, StruckChord)> = Vec::new();
         let mut first_note = None;
         for (time, sound) in struck_sounds(&sounds, end) {
             first_note = first_note.or_else(|| lowest_note(sound));
-            chords.push((time, chord_of(sound)));
+            chords.push((time, StruckChord { heard: chord_of(sound), end: time + sound.place() }));
         }
         chords.sort_by_key(|(time, _)| *time);
         Ok(ChordSource { chords, first_note })
@@ -62,7 +68,7 @@ impl ChordSource {
 
     /// Whether the clip strikes two or more different notes together anywhere, octaves of one note being one.
     pub(crate) fn has_a_chord(&self) -> bool {
-        self.chords.iter().any(|(_, (_, notes))| notes.len() > 1)
+        self.chords.iter().any(|(_, chord)| chord.heard.1.len() > 1)
     }
 
     /// A follower's clip as an Accompaniment plays it over these chords: one with notes of its own as it is; one with
@@ -81,13 +87,29 @@ impl ChordSource {
 
     /// The chord most recently started at or before a time, or None before the first; a chord goes on through the rests after it.
     pub(crate) fn chord_at(&self, time: Rational) -> Option<&HeardChord> {
-        latest_started(&self.chords, time)
+        latest_started(&self.chords, time).map(|chord| &chord.heard)
+    }
+
+    /// Whether a chord struck at a time or before it still sounds after it, as long as its own notes last.
+    fn sounds_past(&self, time: Rational) -> bool {
+        self.chords.iter().any(|(start, chord)| *start <= time && time < chord.end)
+    }
+
+    /// The first chord struck after a time and a wait, where nothing sounds at the time and no chord comes in during the
+    /// wait; None where one does or none is struck later.
+    pub(crate) fn chord_after_silence(
+        &self,
+        time: Rational,
+        wait: Rational,
+    ) -> Option<&HeardChord> {
+        let (struck, chord) = self.chord_after(time)?;
+        (struck > time + wait && !self.sounds_past(time)).then_some(chord)
     }
 
     /// The first chord that starts after a time, with when it starts, or None where no chord starts later.
     pub(crate) fn chord_after(&self, time: Rational) -> Option<(Rational, &HeardChord)> {
         let started = self.chords.partition_point(|(start, _)| *start <= time);
-        self.chords.get(started).map(|(start, chord)| (*start, chord))
+        self.chords.get(started).map(|(start, chord)| (*start, &chord.heard))
     }
 }
 

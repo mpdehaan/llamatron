@@ -16,6 +16,7 @@ pub(super) const CHORDS_PATTERN: &str = "pushes";
 /// The bars the tests read, counted from 1, and that some rows are read in pairs.
 pub(super) const FIRST_BAR: usize = 1;
 pub(super) const SECOND_BAR: usize = 2;
+pub(super) const THIRD_BAR: usize = 3;
 pub(super) const PAIR: usize = 2;
 /// The patterns of the tests' set that the verse's tune can be compared with, none first: every other melodic one.
 pub(super) const CHOICES: [&str; 9] = [
@@ -36,6 +37,11 @@ pub(super) const BORROWED_SCALE: &str = "minor";
 /// The words on the overview of the chorus's tune: its bars and the chord of each.
 pub(super) const OVERVIEW_WORDS: [&str; 10] =
     ["8", "bars", "G", "Eb", "F", "G", "G", "Eb", "F", "G"];
+/// The words on the overview of the verse's tune.
+pub(super) const VERSE_OVERVIEW_WORDS: [&str; 10] =
+    ["8", "bars", "G", "G", "F", "C", "G", "G", "F", "C"];
+/// The length of a chord struck in the middle of a bar that lasts to the bar's end.
+pub(super) const HALF_A_BAR: &str = "1/2";
 /// The folders the exports' tests write to.
 pub(super) const CHORDS_EXPORT_FOLDER: &str = "chords_from";
 pub(super) const COMPARED_EXPORT_FOLDER: &str = "compare_with";

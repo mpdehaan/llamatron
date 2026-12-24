@@ -44,8 +44,7 @@ impl Playback {
         (pattern, clip): (&str, ClipId),
         from: ChordTrack,
     ) -> ChordsUnder {
-        let place = (document.setlist(), document.song());
-        let Some(around) = ClipSurroundings::of(place, clip, self.chords_seed()) else {
+        let Some(around) = ClipSurroundings::of(document.scope(), clip, self.chords_seed()) else {
             return ChordsUnder::default();
         };
         let track = match from {
