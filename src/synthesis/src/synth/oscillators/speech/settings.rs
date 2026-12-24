@@ -163,10 +163,10 @@ impl HasLayout for SpeechOscillators {
         ObjectLayout::columns(
             tabs::OSCILLATORS,
             vec![
-                (Some(text::MSG_VOICE_HEADING), voice),
-                (Some(text::MSG_WORDS_HEADING), words),
-                (Some(text::MSG_COMPUTER_HEADING), computer),
-                (Some(text::MSG_TOY_HEADING), toy),
+                (text::MSG_VOICE_HEADING, voice),
+                (text::MSG_WORDS_HEADING, words),
+                (text::MSG_COMPUTER_HEADING, computer),
+                (text::MSG_TOY_HEADING, toy),
             ],
         )
     }
@@ -283,6 +283,7 @@ impl OscillatorSettings for SpeechOscillators {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::column::ColumnHeading;
     use llamatron_core::editing::edited::VisibleColumn;
     use llamatron_core::editing::word::ClosedSet;
 
@@ -323,10 +324,10 @@ mod tests {
     fn the_tab_shows_the_voice_the_words_and_the_chosen_modes_column_under_its_name() {
         for (mode, heading, settings) in MODE_COLUMNS {
             let columns = shown_columns(mode);
-            let headings: Vec<Option<&str>> =
-                columns.iter().map(|column| column.heading.as_deref()).collect();
-            let expected =
-                [Some(text::MSG_VOICE_HEADING), Some(text::MSG_WORDS_HEADING), Some(heading)];
+            let headings: Vec<Option<ColumnHeading>> =
+                columns.iter().map(|column| column.heading.clone()).collect();
+            let expected = [text::MSG_VOICE_HEADING, text::MSG_WORDS_HEADING, heading]
+                .map(|heading| Some(ColumnHeading::Own(heading.to_string())));
             assert_eq!(headings, expected, "{mode}");
             assert_eq!(words(&columns[MODE_COLUMN]), settings, "{mode}");
         }

@@ -66,6 +66,7 @@ pub const MSG_LFO_LABEL: &str = "Mod {number}";
 /// the rest of the choice's name, " / Slow X".
 pub const MSG_MATRIX_CHOICE_WITH_TYPE: &str = "{name} ({kind})";
 pub const MSG_SLOT_HEADING: &str = "Slot {number}";
+pub const MSG_OUTPUT_HEADING: &str = "Output";
 pub const MSG_LFO_TYPE_LABEL: &str = "LFO {number} type";
 pub const MSG_GM_SOUND_SHOWN: &str = "{number} {name}";
 pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";

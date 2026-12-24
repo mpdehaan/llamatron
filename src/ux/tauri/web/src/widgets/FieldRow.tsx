@@ -138,11 +138,19 @@ function BlankLines({ count }: { count: number }) {
   );
 }
 
+/** A heading, those beside it over a list whose rows show a gauge and a text beside their names, and the field a press
+ * on the heading takes, where it takes one. */
+type UiHeadingShown = {
+  heading: string;
+  details?: UiDetailHeadings | undefined;
+  target?: UiTargetId | undefined;
+};
+
 /** A heading over the fields of a box, or over a group of them; over a list whose rows show a gauge and a text beside
  * their names, those of the gauge and of the text too, each at the place where what it is over starts. */
-export function ColumnHeading({ heading, details }: { heading: string; details?: UiDetailHeadings | undefined }) {
+export function ColumnHeading({ heading, details, target }: UiHeadingShown) {
   return (
-    <div class={details ? `${COLUMN_HEADING} with-details` : COLUMN_HEADING}>
+    <div class={details ? `${COLUMN_HEADING} with-details` : COLUMN_HEADING} data-press-target={target}>
       <span>{heading}</span>
       {details && (
         <>

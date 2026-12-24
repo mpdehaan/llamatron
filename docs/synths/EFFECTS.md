@@ -14,12 +14,13 @@ FluidSynth instruments have the same effect slots and Bypass.
 
 ## Moving Effects
 
-Drag a slot by its FX line onto another slot to move its effect there, with
-all its settings and its Bypass. The two slots swap places, so an effect
-dropped on a slot that holds one trades places with it. Mod Matrix routes to
-the moved effect go with it. While the music plays, the effects fade out,
-change places and fade back in, without a click. `Ctrl+Z` undoes the move. An
-empty slot does not drag.
+Each slot is a box headed by its number, such as FX 1, and its Type chooses the
+effect. Drag a slot by its heading or its Type onto another slot to move its
+effect there, with all its settings and its Bypass. The two slots swap places,
+so an effect dropped on a slot that has one trades places with it. Mod Matrix
+routes to the moved effect go with it. While the music plays, the effects fade
+out, change places and fade back in, without a click. `Ctrl+Z` undoes the move.
+An empty slot does not drag.
 
 ## Bitcrush
 

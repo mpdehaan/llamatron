@@ -5,7 +5,10 @@
 //! Pan and the note that plays it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::column::ColumnHeading;
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess};
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
@@ -39,8 +42,8 @@ impl HasLayout for KitVoiceSettings {
     }
 
     /// Its name first in its file, which its kit's list shows, then its drum voice, its Level and Pan, and its note. Its
-    /// tab shows two columns: its drum voice's Machine and Model and knobs, under no heading of their own; then its Level,
-    /// its Pan, its drum voice's Choke and Overlap, and its note, under the mix's heading.
+    /// tab shows two columns: its drum voice's Machine and Model and knobs, under the voice's name; then its Level, its
+    /// Pan, its drum voice's Choke and Overlap, and its note, under the mix's heading.
     fn layout() -> ObjectLayout<KitVoiceSettings> {
         let voice = drum_voice::entries();
         let mix = [LEVEL.id(), PAN.id(), CHOKE.id(), OVERLAP.id(), NOTE.id()];
@@ -52,8 +55,10 @@ impl HasLayout for KitVoiceSettings {
             ObjectSetting::of(&PAN),
             ObjectSetting::of(&NOTE).not_cleared(),
         ]);
-        let columns = vec![(None, sound), (Some(MSG_KIT_MIX_HEADING), mix.to_vec())];
-        ObjectLayout::filed(entries).tab(tabs::OSCILLATORS, columns)
+        let mix = (ColumnHeading::Own(MSG_KIT_MIX_HEADING.to_string()), mix.to_vec());
+        let column_groups = vec![vec![(ColumnHeading::OfPlace, sound), mix]];
+        let tab = SettingsTab::new(tabs::OSCILLATORS, Vec::new());
+        ObjectLayout::filed(entries).with_tab(SettingsTab { column_groups, ..tab })
     }
 }
 
@@ -101,7 +106,7 @@ impl Kit {
             NamedObject { name, object }
         };
         let items = self.voices.iter().enumerate().map(listed).collect();
-        ObjectList { heading: Some(MSG_KIT_VOICES_HEADING), items }
+        ObjectList { heading: MSG_KIT_VOICES_HEADING, items }
     }
 
     /// The voice of a number, from 1.
@@ -169,7 +174,7 @@ mod tests {
     fn a_kit_with_no_voices_of_its_own_lists_every_starting_voice_by_its_starting_name() {
         let kit = Kit::of(&Data::Null);
         assert_eq!(names(&kit), MSG_KIT_VOICE_NAMES);
-        assert_eq!(kit.voices().heading, Some(MSG_KIT_VOICES_HEADING));
+        assert_eq!(kit.voices().heading, MSG_KIT_VOICES_HEADING);
     }
 
     #[test]

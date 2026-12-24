@@ -6,7 +6,9 @@
 
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -62,7 +64,8 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for TraitChoice {
     fn layout() -> ObjectLayout<TraitChoice, WizardChoicesContext<'a>> {
         let mut entries = trait_entries();
         entries.extend(rhythm_entries());
-        ObjectLayout::filed(entries).tab(BAND_TAB, vec![(None, vec![TRAIT.id()])])
+        let tab = SettingsTab::new(BAND_TAB, Vec::new());
+        ObjectLayout::filed(entries).with_tab(SettingsTab { top: vec![TRAIT.id()], ..tab })
     }
 }
 

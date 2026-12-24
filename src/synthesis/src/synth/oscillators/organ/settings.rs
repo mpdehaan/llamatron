@@ -153,9 +153,9 @@ impl HasLayout for OrganOscillators {
         ObjectLayout::columns(
             tabs::OSCILLATORS,
             vec![
-                (Some(text::MSG_DRAWBARS_HEADING), drawbars),
-                (Some(text::MSG_PERCUSSION_HEADING), percussion),
-                (Some(text::MSG_TONE_HEADING), tone),
+                (text::MSG_DRAWBARS_HEADING, drawbars),
+                (text::MSG_PERCUSSION_HEADING, percussion),
+                (text::MSG_TONE_HEADING, tone),
             ],
         )
     }

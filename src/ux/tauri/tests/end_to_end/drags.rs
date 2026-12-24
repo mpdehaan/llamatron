@@ -15,6 +15,10 @@ use crate::constants::{DOWN, ENTER, ESCAPE, MOVE_ROW, NOTHING, SINGLE_CLICK, UND
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
+/// How the drags of an effect onto another's slot are named, and the headings of those two slots' boxes.
+const ONTO_ANOTHER_SLOT: &str = "an effect onto another";
+const SLOT_HEADINGS: [&str; 2] = ["FX 1", "FX 3"];
+
 /// Each drag made by the mouse, at the window's size.
 pub(crate) fn every_drag_lands_where_it_is_let_go(tour: &mut UiTour, cases: &[UiDragCase]) {
     for case in cases {
@@ -36,6 +40,31 @@ pub(crate) fn every_drag_lands_where_it_is_let_go(tour: &mut UiTour, cases: &[Ui
         if let Some(downs) = case.downs {
             move_by_keys(tour, (case, &made), downs);
         }
+    }
+}
+
+/// An effect's slot dragged by the heading of its box onto the heading of another's, on every page that has slots: it
+/// lands where a drag from Type to Type puts it.
+pub(crate) fn an_effects_slot_is_dragged_by_the_heading_of_its_box(
+    tour: &mut UiTour,
+    cases: &[UiDragCase],
+) {
+    let of_slots: Vec<&UiDragCase> =
+        cases.iter().filter(|case| case.name.starts_with(ONTO_ANOTHER_SLOT)).collect();
+    tour.expect(!of_slots.is_empty(), format!("no drag is named {ONTO_ANOTHER_SLOT}"));
+    for case in of_slots {
+        let making = case.clone();
+        let Some(made) = tour.door_window(move |window| making.make(window)) else {
+            tour.fault(format!("{}: the window drags nothing", case.name));
+            continue;
+        };
+        open(tour, case);
+        let [from, onto] = SLOT_HEADINGS.map(str::to_string);
+        let _: UiDragShown = tour.ask(&UiDoorStep::DragOver { from, onto });
+        let_go(tour);
+        expect_state(tour, &made.after, &format!("{}: by its heading", case.name));
+        tour.press(&[UNDO]);
+        expect_state(tour, &made.before, &format!("{}: by its heading, undone", case.name));
     }
 }
 

@@ -89,7 +89,7 @@ pub fn move_in_list<T>(items: &mut Vec<T>, place: usize, offset: i64) -> bool {
 /// The objects an object holds, under the heading a page shows over them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObjectList<O> {
-    pub heading: Option<&'static str>,
+    pub heading: &'static str,
     pub items: Vec<NamedObject<O>>,
 }
 
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn an_item_is_found_by_its_number_from_one_and_none_past_the_last() {
         let named = |name: &&str| NamedObject { name: name.to_string(), object: () };
-        let listing = ObjectList { heading: None, items: NAMES.iter().map(named).collect() };
+        let listing = ObjectList { heading: FIRST, items: NAMES.iter().map(named).collect() };
         for (place, name) in NAMES.iter().enumerate() {
             assert_eq!(listing.item(place + 1).map(|item| item.name.as_str()), Some(*name));
         }

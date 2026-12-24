@@ -38,12 +38,12 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading where it has one, its rows, the blank lines above it, so that its rows are beside
+/// A column of a tab: its heading, its rows, the blank lines above it, so that its rows are beside
 /// those under another column's heading, the fewest lines it takes, its heading's counted, so that a column whose rows
 /// come and go does not change its height, and whether it starts a new row of columns under the row before.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct PageColumn {
-    pub heading: Option<String>,
+    pub heading: String,
     pub rows: Vec<PageRow>,
     pub blank_lines_above: u32,
     pub fewest_lines: usize,
@@ -51,8 +51,14 @@ pub struct PageColumn {
 }
 
 impl PageColumn {
-    pub fn new(heading: Option<String>, rows: Vec<PageRow>) -> PageColumn {
-        PageColumn { heading, rows, ..PageColumn::default() }
+    pub fn new(heading: String, rows: Vec<PageRow>) -> PageColumn {
+        let (blank_lines_above, fewest_lines, is_row_start) = (0, 0, false);
+        PageColumn { heading, rows, blank_lines_above, fewest_lines, is_row_start }
+    }
+
+    /// The column's rows as a group of a longer column's, under its heading.
+    pub fn into_rows_under_heading(self) -> impl Iterator<Item = PageRow> {
+        std::iter::once(PageRow::Heading(self.heading)).chain(self.rows)
     }
 
     /// Every row of the column, as its tab places it.
@@ -73,14 +79,13 @@ impl PlacedRow<'_> {
     }
 }
 
-/// A block of a tab, as its object declares it: its own heading where it has one, the rows at its head that choose what
-/// it holds, the chosen thing's columns, and the rows at its foot, none while nothing is chosen.
-#[derive(Clone, Debug, Default)]
+/// A block of a tab, as its object declares it: a column under the block's heading, of the rows that choose what the
+/// block contains, the first column of the chosen thing and the rows at the block's foot; and the chosen thing's
+/// further columns, in the same box beside it.
+#[derive(Clone, Debug)]
 pub struct PageBlock {
-    pub heading: Option<String>,
-    pub head: Vec<PageRow>,
-    pub columns: Vec<PageColumn>,
-    pub foot: Vec<PageRow>,
+    pub first: PageColumn,
+    pub further: Vec<PageColumn>,
 }
 
 /// A table of a tab: its columns, and a row of cells for each of its items.
@@ -160,11 +165,11 @@ pub struct TabItem {
     pub columns: Vec<PageColumn>,
 }
 
-/// A list of items beside a tab's columns, under its heading and those of what it shows beside a name, where it has
-/// them, and whether a row after them all adds an item; the item chosen decides which columns show.
+/// A list of items beside a tab's columns, under its heading and, where it has them, those of what it shows beside a
+/// name, and whether a row after them all adds an item; the item chosen decides which columns show.
 #[derive(Clone, Debug)]
 pub struct TabItems {
-    pub heading: Option<String>,
+    pub heading: String,
     pub detail_headings: Option<ItemDetailHeadings>,
     pub items: Vec<TabItem>,
     pub is_added_to: bool,
@@ -249,9 +254,7 @@ impl PageTab {
     /// The rows that show whichever item is chosen, in the order the tab places them.
     fn own_rows(&self) -> impl Iterator<Item = PlacedRow<'_>> {
         let blocks = self.blocks.iter().flat_map(|block| {
-            let head = block.head.iter().map(PlacedRow::new);
-            let foot = block.foot.iter().map(PlacedRow::new);
-            head.chain(block.columns.iter().flat_map(PageColumn::placed_rows)).chain(foot)
+            block.first.placed_rows().chain(block.further.iter().flat_map(PageColumn::placed_rows))
         });
         let cells = self.table.iter().flat_map(|table| &table.rows).flat_map(|row| &row.cells);
         let lines = self.lines.iter().flatten().map(|field| &field.row);
@@ -269,13 +272,15 @@ impl PageTab {
         placed.into_iter().map(|tab| PageTab::from_placed(tab, rows)).collect()
     }
 
-    /// A tab of an object's rows, placed as its layout places them.
+    /// A tab of an object's rows, placed as its layout places them, a column with no heading of its own under the tab's
+    /// name.
     pub fn from_placed(placed: SettingsTab, rows: &SharedRows) -> PageTab {
+        let of_tab = placed.name.label();
         let mut columns = Vec::new();
         for (row, group) in placed.column_groups.into_iter().enumerate() {
             for (at, (heading, settings)) in group.into_iter().enumerate() {
                 let rows = PageRow::settings(rows, &settings);
-                let column = PageColumn::new(heading.map(str::to_string), rows);
+                let column = PageColumn::new(heading.text(&of_tab), rows);
                 columns.push(PageColumn { is_row_start: row > 0 && at == 0, ..column });
             }
         }

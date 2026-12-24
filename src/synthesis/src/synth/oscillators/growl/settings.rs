@@ -107,9 +107,9 @@ impl HasLayout for GrowlOscillators {
         let tab = SettingsTab::new(
             tabs::OSCILLATORS,
             vec![
-                (Some(text::MSG_OSCILLATORS_HEADING), ids(&oscillators)),
-                (Some(text::MSG_MIXER_HEADING), ids(&mixer)),
-                (Some(text::MSG_CHARACTER_HEADING), ids(&character)),
+                (text::MSG_OSCILLATORS_HEADING, ids(&oscillators)),
+                (text::MSG_MIXER_HEADING, ids(&mixer)),
+                (text::MSG_CHARACTER_HEADING, ids(&character)),
             ],
         );
         let filed = [oscillators, mixer, character].into_iter().flatten().collect();

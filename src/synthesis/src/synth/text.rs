@@ -25,13 +25,15 @@ pub static MSG_PART_NAMES: &[(&str, &str)] = &[
     (file_format::MatrixDestination::AMP, "Amp"),
 ];
 pub static MSG_PART_HEADINGS: &[(&str, &str)] = &[
-    (OSCILLATORS, "Oscillators"),
+    (OSCILLATORS, MSG_OSCILLATORS_HEADING),
     (file_format::SoundPart::ENV1, "Env 1 (amp)"),
     (file_format::SoundPart::ENV2, "Env 2 (filter)"),
     (file_format::SoundPart::ENV3, "Env 3"),
     (file_format::SoundWords::FILTER, "Filter"),
     (file_format::MatrixDestination::AMP, "Amp"),
 ];
+/// The heading of the oscillators' part, and of a column of a type's own that shows the part's other settings.
+pub(crate) const MSG_OSCILLATORS_HEADING: &str = "Oscillators";
 pub(crate) const MSG_AGE: &str = "Age";
 pub(crate) const MSG_ATTACK: &str = "Attack";
 pub(crate) const MSG_CIRCUIT: &str = "Circuit";

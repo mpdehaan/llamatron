@@ -184,7 +184,10 @@ impl HasLayout for MultiTapEffect {
             ObjectSetting::of(&FLUTTER).when(analog),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::columns(tabs::FX, vec![(None, entries), (None, taps)])
+        ObjectLayout::columns(
+            tabs::FX,
+            vec![(text::MSG_DELAY_HEADING, entries), (text::MSG_TAPS_HEADING, taps)],
+        )
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

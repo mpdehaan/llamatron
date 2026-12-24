@@ -37,11 +37,11 @@ impl HasLayout for CutFilterEffect {
             tabs::FX,
             vec![
                 (
-                    Some(text::MSG_LOW_HEADING),
+                    text::MSG_LOW_HEADING,
                     vec![ObjectSetting::of(&LOW_FREQ), ObjectSetting::of(&LOW_SLOPE)],
                 ),
                 (
-                    Some(text::MSG_HIGH_HEADING),
+                    text::MSG_HIGH_HEADING,
                     vec![ObjectSetting::of(&HIGH_FREQ), ObjectSetting::of(&HIGH_SLOPE)],
                 ),
             ],

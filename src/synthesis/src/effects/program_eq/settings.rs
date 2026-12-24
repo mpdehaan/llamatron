@@ -51,7 +51,7 @@ impl HasLayout for ProgramEqEffect {
         ];
         ObjectLayout::columns(
             tabs::FX,
-            vec![(Some(text::MSG_LOW_HEADING), low), (Some(text::MSG_HIGH_HEADING), high)],
+            vec![(text::MSG_LOW_HEADING, low), (text::MSG_HIGH_HEADING, high)],
         )
     }
 

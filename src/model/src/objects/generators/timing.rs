@@ -276,7 +276,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let mut entries = vec![enabled_entry()];
     let mut columns = Vec::new();
     for (heading, steps, step, amount) in parts {
-        columns.push((Some(heading), vec![step.id(), amount.id(), steps.id()]));
+        columns.push((heading, vec![step.id(), amount.id(), steps.id()]));
         entries.extend([steps, step, amount]);
     }
     entries.push(ObjectSetting::of(&RESTART));

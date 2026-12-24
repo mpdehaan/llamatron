@@ -5,7 +5,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
@@ -92,17 +94,18 @@ impl HasLayout<PresetContext> for PresetChoice {
         PresetChoice { settings }
     }
 
-    /// One column on the Presets tab: the Type, then its presets in the order its synth declares them.
+    /// The box at the top of the Presets tab: the Type, then its presets in the order its synth declares them.
     fn layout() -> ObjectLayout<PresetChoice, PresetContext> {
-        ObjectLayout::column(
-            tabs::PRESETS,
-            vec![
-                ObjectSetting::with_access(&TYPE, type_access)
-                    .offering(synths_offered)
-                    .defaulting_by(|_, around| PlainValue::Text(around.synth.clone())),
-                ObjectSetting::of(&PRESET).offering(presets_offered).defaulting_by(first_preset),
-            ],
-        )
+        ObjectLayout::filed(vec![
+            ObjectSetting::with_access(&TYPE, type_access)
+                .offering(synths_offered)
+                .defaulting_by(|_, around| PlainValue::Text(around.synth.clone())),
+            ObjectSetting::of(&PRESET).offering(presets_offered).defaulting_by(first_preset),
+        ])
+        .with_tab(SettingsTab {
+            top: vec![TYPE.id(), PRESET.id()],
+            ..SettingsTab::new(tabs::PRESETS, Vec::new())
+        })
     }
 }
 

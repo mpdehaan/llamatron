@@ -97,8 +97,8 @@ impl HasLayout for PowerCartOscillators {
             entries.iter().map(ObjectSetting::id).collect::<Vec<_>>()
         };
         let columns = vec![
-            (Some(text::MSG_CHIP_HEADING), [ids(&voice), ids(&tone)].concat()),
-            (Some(text::MSG_SWEEP_HEADING), ids(&sweep)),
+            (text::MSG_CHIP_HEADING, [ids(&voice), ids(&tone)].concat()),
+            (text::MSG_SWEEP_HEADING, ids(&sweep)),
         ];
         let filed = [voice, sweep, tone].into_iter().flatten().collect();
         ObjectLayout::filed(filed).tab(tabs::OSCILLATORS, columns)

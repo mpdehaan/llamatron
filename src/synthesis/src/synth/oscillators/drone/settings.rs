@@ -5,6 +5,7 @@
 //! the band-pass with Howl on the first, the low-pass and the sub, the sweep, and the pulses on the second.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
@@ -227,7 +228,8 @@ impl HasLayout for DroneOscillators {
         for row in [sound_columns(), motion_columns()] {
             let mut placed = Vec::new();
             for (heading, entries) in row {
-                placed.push((Some(heading), entries.iter().map(ObjectSetting::id).collect()));
+                let heading = ColumnHeading::Own(heading.to_string());
+                placed.push((heading, entries.iter().map(ObjectSetting::id).collect()));
                 filed.extend(entries);
             }
             column_groups.push(placed);

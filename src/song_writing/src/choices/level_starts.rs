@@ -4,7 +4,7 @@
 //! The Energy each state of a player or of the drummer starts at, as a person chooses it: a row a state, the
 //! subgenre's where it is left out.
 
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -35,15 +35,15 @@ const fn start(key: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::optional(key, label, WholeKind::between(LEAST_ENERGY, MOST_ENERGY))
 }
 
-/// A player's choices on the Band tab: its own, then under a heading the Energy its states start at.
+/// A player's choices on the Band tab: its own above the column of the Energy its states start at.
 pub(crate) fn with_starts<'a, O: HasSettings>(
     mut entries: Vec<ObjectSetting<O, WizardChoicesContext<'a>>>,
 ) -> ObjectLayout<O, WizardChoicesContext<'a>> {
     let own = entries.iter().map(ObjectSetting::id).collect();
     entries.extend(start_entries());
     let starts = STARTS.iter().map(Setting::id).collect();
-    let columns = vec![(None, own), (Some(labels::MSG_WIZARD_STARTS_HEADING), starts)];
-    ObjectLayout::filed(entries).tab(BAND_TAB, columns)
+    let tab = SettingsTab::new(BAND_TAB, vec![(labels::MSG_WIZARD_STARTS_HEADING, starts)]);
+    ObjectLayout::filed(entries).with_tab(SettingsTab { top: own, ..tab })
 }
 
 /// The rows, each shown where the player plays something in its state.

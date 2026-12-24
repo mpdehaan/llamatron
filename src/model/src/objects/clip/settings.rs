@@ -237,13 +237,14 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             FOLLOW_ACTION.id(),
         ];
         let settings = SettingsTab {
-            name: tabs::SETTINGS,
             top: vec![NAME.id()],
-            remarks: &[],
-            column_groups: vec![vec![
-                (Some(labels::MSG_ORDER_HEADING), order),
-                (Some(labels::MSG_PLAYING_HEADING), vec![SCALE.id(), GRAB_TRACK.id()]),
-            ]],
+            ..SettingsTab::new(
+                tabs::SETTINGS,
+                vec![
+                    (labels::MSG_ORDER_HEADING, order),
+                    (labels::MSG_PLAYING_HEADING, vec![SCALE.id(), GRAB_TRACK.id()]),
+                ],
+            )
         };
         ObjectLayout::filed(entries)
             .with_tab(settings)

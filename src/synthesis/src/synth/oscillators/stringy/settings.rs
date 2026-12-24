@@ -62,10 +62,7 @@ impl HasLayout for StringyOscillators {
         ];
         ObjectLayout::columns(
             tabs::OSCILLATORS,
-            vec![
-                (Some(text::MSG_SECTIONS_HEADING), sections),
-                (Some(text::MSG_TONE_HEADING), tone),
-            ],
+            vec![(text::MSG_SECTIONS_HEADING, sections), (text::MSG_TONE_HEADING, tone)],
         )
     }
 

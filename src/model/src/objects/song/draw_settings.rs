@@ -152,5 +152,5 @@ pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
         ObjectSetting::of(&HIGHEST),
         ObjectSetting::of(&CONDITIONS_REDRAW),
     ];
-    ObjectLayout::filed(filed).tab(tabs::DRAW, vec![(None, fields)])
+    ObjectLayout::filed(filed).tab(tabs::DRAW, vec![(labels::MSG_SLOTS_HEADING, fields)])
 }

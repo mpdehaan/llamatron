@@ -92,8 +92,10 @@ impl GeneratorAddress {
             |ids: &[SettingId]| ids.iter().any(|id| is_shown(id) && columns_holding(id) == 1);
         let shown = |group: &Vec<PlacedColumn>| {
             let own = group.iter().filter(|(_, ids)| shows_its_own(ids));
-            own.map(|(heading, ids)| (*heading, ids.iter().copied().filter(is_shown).collect()))
-                .collect()
+            own.map(|(heading, ids)| {
+                (heading.clone(), ids.iter().copied().filter(is_shown).collect())
+            })
+            .collect()
         };
         placed.column_groups = placed.column_groups.iter().map(shown).collect();
         let on_top = placed.top.iter().copied().filter(is_shown);

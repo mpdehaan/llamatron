@@ -80,7 +80,7 @@ fn part_column<O: HasLayout<C>, C>(
 ) -> PageColumn {
     let columns = placed_tab::<O, C>(tab, part, rows_of).columns;
     let rows = columns.into_iter().flat_map(|column| column.rows).collect();
-    PageColumn::new(Some(heading.to_uppercase()), rows)
+    PageColumn::new(heading.to_uppercase(), rows)
 }
 
 /// The Band tab: a list of the band as a whole, then of the players by their tracks' names, in the band's order, then the
@@ -89,13 +89,12 @@ fn band_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
     let panel_of = |playing| BandPanel { chart, playing, rows_of };
     let player = |(place, member): (usize, &BandMember)| {
         let panel = panel_of(RhythmPlayer::Member(place));
-        let columns = placed_tab::<MemberChoices, WizardChoicesContext<'_>>(
+        let choices = placed_tab::<MemberChoices, WizardChoicesContext<'_>>(
             BAND_TAB,
             SongPart::Player(place),
             rows_of,
-        )
-        .columns;
-        panel.item(member.style.track, member.style.role.word().to_string(), columns)
+        );
+        panel.item(member.style.track, member.style.role.word().to_string(), choices)
     };
     let players = chart.band.iter().enumerate().map(player);
     let mut items: Vec<TabItem> = std::iter::once(whole_band(chart)).chain(players).collect();
@@ -106,8 +105,9 @@ fn band_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
     );
     let drummer = panel_of(RhythmPlayer::Drummer);
     let role = labels::MSG_WIZARD_DRUMS_NODE.to_string();
-    items.push(drummer.item(SongPartWord::DRUMMER, role, choices.columns));
-    let items = TabItems { heading: None, detail_headings: None, items, is_added_to: false };
+    items.push(drummer.item(SongPartWord::DRUMMER, role, choices));
+    let heading = labels::MSG_WIZARD_PLAYERS_HEADING.to_string();
+    let items = TabItems { heading, detail_headings: None, items, is_added_to: false };
     PageTab { items: Some(items), ..PageTab::new(BAND_TAB) }
 }
 
@@ -129,7 +129,7 @@ fn whole_band(chart: &Chart) -> TabItem {
         &[(fill::COUNT, count.into()), (fill::WHAT, what.as_str().into())],
     );
     let row = PageRow::Fixed { label: labels::MSG_WIZARD_BAND_LABEL, text };
-    let heading = Some(labels::MSG_WIZARD_BAND_HEADING.to_string());
+    let heading = labels::MSG_WIZARD_BAND_HEADING.to_string();
     TabItem {
         id: TabItemId { tab: BAND_TAB, key: SongPartWord::BAND.to_string() },
         name: labels::MSG_WIZARD_BAND_HEADING.to_string(),
@@ -137,11 +137,6 @@ fn whole_band(chart: &Chart) -> TabItem {
         target: None,
         columns: vec![PageColumn::new(heading, vec![row])],
     }
-}
-
-/// A column's rows as a group of a longer column's, under the heading the column has.
-pub(super) fn rows_under_heading(column: PageColumn) -> impl Iterator<Item = PageRow> {
-    column.heading.map(PageRow::Heading).into_iter().chain(column.rows)
 }
 
 /// The panel of a player of the band or of the drummer.
@@ -153,18 +148,16 @@ struct BandPanel<'p> {
 }
 
 impl BandPanel<'_> {
-    /// The panel under its item's key: one column of its role, the rows its choices place, its rows of traits, and the
-    /// rows its choices place under a heading.
-    fn item(self, key: &str, role: String, columns: Vec<PageColumn>) -> TabItem {
+    /// The panel under its item's key: one column of its role, the rows its choices place above their columns, its rows
+    /// of traits, and those columns' rows, each under its heading.
+    fn item(self, key: &str, role: String, choices: PageTab) -> TabItem {
         let name = self.chart.player_name(self.playing).to_uppercase();
         let mut rows = vec![PageRow::Fixed { label: labels::MSG_WIZARD_ROLE_LABEL, text: role }];
-        let (headed, own): (Vec<PageColumn>, Vec<PageColumn>) =
-            columns.into_iter().partition(|column| column.heading.is_some());
-        rows.extend(own.into_iter().flat_map(|column| column.rows));
+        rows.extend(choices.top);
         rows.extend(self.trait_rows());
-        rows.extend(headed.into_iter().flat_map(rows_under_heading));
+        rows.extend(choices.columns.into_iter().flat_map(PageColumn::into_rows_under_heading));
         let id = TabItemId { tab: BAND_TAB, key: key.to_string() };
-        let columns = vec![PageColumn::new(Some(name.clone()), rows)];
+        let columns = vec![PageColumn::new(name.clone(), rows)];
         TabItem { id, name, detail: None, target: None, columns }
     }
 
@@ -229,7 +222,7 @@ fn summary_columns(chart: &Chart, name: &str) -> Vec<PageColumn> {
         (labels::MSG_WIZARD_LENGTH_LABEL, length_text(chart)),
     ];
     let heading = labels::MSG_WIZARD_SONG_HEADING.to_string();
-    vec![PageColumn::new(Some(heading), song.into_iter().map(fixed).collect())]
+    vec![PageColumn::new(heading, song.into_iter().map(fixed).collect())]
 }
 
 /// The song's key: its root and its scale's kind.

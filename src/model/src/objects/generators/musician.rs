@@ -164,7 +164,7 @@ pub fn sections(musician: &GeneratorSettings) -> ObjectList<MusicianSection> {
         name: kind.as_written(),
         object: MusicianSection::from_data(data),
     };
-    ObjectList { heading: Some(MSG_SECTIONS_CAPTION), items: named.iter().map(listed).collect() }
+    ObjectList { heading: MSG_SECTIONS_CAPTION, items: named.iter().map(listed).collect() }
 }
 
 /// A kind of section as it names it; where it names none, one it plays the whole of its part in.
@@ -215,5 +215,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&RANGE).when_in(plays_pitches),
         ObjectSetting::of(&BY_SECTION),
     ])
-    .tab(tabs::MUSICIAN, vec![(Some(MSG_PLAYER_HEADING), player), (Some(MSG_TOUCH_HEADING), touch)])
+    .tab(tabs::MUSICIAN, vec![(MSG_PLAYER_HEADING, player), (MSG_TOUCH_HEADING, touch)])
 }

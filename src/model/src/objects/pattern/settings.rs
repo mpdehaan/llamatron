@@ -174,7 +174,13 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
     let timing =
         vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), GROUPING.id(), ENTRY_SIZE.id(), DIRECTION.id()];
     ObjectLayout::filed(entries)
-        .tab(tabs::DETAILS, vec![(None, timing), (None, vec![WORDS.id()])])
+        .tab(
+            tabs::DETAILS,
+            vec![
+                (labels::MSG_TIMING_HEADING, timing),
+                (labels::MSG_SPEECH_HEADING, vec![WORDS.id()]),
+            ],
+        )
         .with_tab(fades_tab(fades.map(|ids| ids.concat())))
 }
 

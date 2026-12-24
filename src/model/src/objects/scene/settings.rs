@@ -232,7 +232,7 @@ pub fn velocity_tab() -> SettingsTab {
 
 /// The tab of the draws a scene and a clip start again.
 pub fn reset_draws_tab() -> SettingsTab {
-    SettingsTab::new(tabs::RESET_DRAWS, vec![(None, vec![RESET_DRAWS.id()])])
+    SettingsTab::new(tabs::RESET_DRAWS, vec![(labels::MSG_DRAWS_HEADING, vec![RESET_DRAWS.id()])])
 }
 
 /// The draws a scene or a clip may start again, each under its switch's label.
@@ -262,9 +262,8 @@ fn has_values(song: &Song, name: &str) -> bool {
 
 /// The shapes tab a scene and a clip share: a column of each shape they place, under its name.
 pub fn shapes_tab() -> SettingsTab {
-    let column = |word: &&str| {
-        Some((Some(Shape::from_word(word)?.shown_name()), shape_settings(word)?.ids()))
-    };
+    let column =
+        |word: &&str| Some((Shape::from_word(word)?.shown_name(), shape_settings(word)?.ids()));
     SettingsTab::new(tabs::SHAPES, PLACED_SHAPES.iter().filter_map(column).collect())
 }
 
@@ -364,7 +363,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         let playing =
             [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
         ObjectLayout::filed(entries)
-            .tab(tabs::SETTINGS, vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())])
+            .tab(tabs::SETTINGS, vec![(labels::MSG_PLAYING_HEADING, playing.to_vec())])
             .with_tab(velocity_tab())
             .with_tab(fades_tab([FADE_IN.ids(), FADE_OUT.ids()]))
             .with_tab(ramps_tab(

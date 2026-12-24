@@ -129,8 +129,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   `Ctrl+T`, `F1` and the type size's, and a click but on a button or the legend drops it · `L` Listen ·
   Mouse: a pattern dragged from the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged
   onto another takes its place, onto `+ Add` goes last
-- An instrument's FX tab and a mixer's tab: Mouse: an effect slot dragged by its FX line onto another slot swaps
-  places with it, each with its effect and settings; an empty slot does not drag
+- An instrument's FX tab and a mixer's tab: Mouse: an effect slot dragged by its heading or its Type onto another slot
+  swaps places with it, each with its effect and settings; an empty slot does not drag
 
 ## The Song Wizard
 

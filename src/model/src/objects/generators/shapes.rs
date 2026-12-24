@@ -7,7 +7,7 @@
 //! them in its file's order, its page showing each shape under its heading.
 
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -76,7 +76,7 @@ pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<Obje
 }
 
 /// A Shapes generator's settings in its file's order, each shape's parts and then the Swell's accent; its page showing
-/// each shape under its heading, the accent after the Swell's parts, and its Restart after them all.
+/// its Restart above each shape under its heading, the accent last of the Swell's.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let shown = [
         (Shape::Density, shape_entries::<_, _, { Shape::Density as usize }>(), None),
@@ -86,12 +86,11 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let mut entries = vec![enabled_entry()];
     let mut columns = Vec::new();
     for (shape, parts, accent) in shown {
-        let ids: Vec<SettingId> = parts.iter().map(ObjectSetting::id).collect();
-        columns.push((Some(shape.shown_name()), ids));
-        columns.extend(accent.map(|accent| (None, vec![accent])));
+        let ids: Vec<SettingId> = parts.iter().map(ObjectSetting::id).chain(accent).collect();
+        columns.push((shape.shown_name(), ids));
         entries.extend(parts);
     }
-    columns.push((None, vec![RESTART.id()]));
     entries.extend([ObjectSetting::of(&SWELL_ACCENT), ObjectSetting::of(&RESTART)]);
-    ObjectLayout::filed(entries).tab(tabs::SHAPES_GENERATOR, columns)
+    let tab = SettingsTab::new(tabs::SHAPES_GENERATOR, columns);
+    ObjectLayout::filed(entries).with_tab(SettingsTab { top: vec![RESTART.id()], ..tab })
 }

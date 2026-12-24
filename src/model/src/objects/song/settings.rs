@@ -184,7 +184,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ])
         .with_tab(SettingsTab {
             top: vec![DESCRIPTION.id(), GENRE.id(), SUBGENRE.id()],
-            ..SettingsTab::new(tabs::SONG, vec![(None, music)])
+            ..SettingsTab::new(tabs::SONG, vec![(labels::MSG_PLAYING_HEADING, music)])
         })
     }
 }

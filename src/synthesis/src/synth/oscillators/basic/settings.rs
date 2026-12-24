@@ -5,6 +5,7 @@
 //! shows through that oscillator's own editor, and puts it back in the list.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess, VisibleColumn};
 use llamatron_core::editing::plain::PlainValue;
@@ -94,16 +95,15 @@ fn shown_columns(part: &Data, _starts: &Data) -> Vec<VisibleColumn> {
     let heading = named(text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, SHOWN_NUMBER.into())]);
     let mut columns = (OSCILLATOR_EDITOR.columns)(&shown, &Data::Null);
     for column in &mut columns {
-        column.heading = Some(heading.clone());
+        column.heading = Some(ColumnHeading::Own(heading.clone()));
     }
     columns
 }
 
-/// The most lines the page's column of a part's data can take: the shown oscillator's most, and the heading
-/// `shown_columns` gives it, its layout's one column having none of its own.
+/// The most lines the page's column of a part's data can take: the shown oscillator's most.
 fn most_shown_lines(part: &Data, _starts: &Data) -> usize {
     let shown = BasicOscillators::from_data(part).shown_mut().to_data();
-    (OSCILLATOR_EDITOR.most_lines)(&shown, &Data::Null) + 1
+    (OSCILLATOR_EDITOR.most_lines)(&shown, &Data::Null)
 }
 
 /// A part's data with a value stored through a row of the shown oscillator; refused where that oscillator refuses it.

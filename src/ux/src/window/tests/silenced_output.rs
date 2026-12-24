@@ -14,7 +14,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_WAV_SILENCED};
 use llamatron_strings::messages::MSG_OUTPUT_SILENCED;
-use llamatron_strings::synths::MSG_MASTER_TAB;
+use llamatron_strings::synths::{MSG_MASTER_TAB, MSG_PART_TYPE_LABEL};
 
 use super::exporting::{empty_folder, export_into, files_in, short_song_reader};
 use super::silent_tracks::{assert_told, set_playing_through};
@@ -63,7 +63,8 @@ fn on_first_tracks_instrument(mut reader: UiDescriptionReader) -> UiDescriptionR
 /// Lift the lows of the mixer shown as far as its slots can.
 fn lift_lows(reader: &mut UiDescriptionReader) {
     for slot in SLOTS_FROM_LAST {
-        assert!(reader.click(slot, UiClickCount::Single), "{slot} is shown");
+        let kind = reader.field_place(Some(slot), MSG_PART_TYPE_LABEL);
+        assert!(reader.click_place(&kind, UiClickCount::Single), "{slot} is shown");
         assert!(reader.click_subwindow_row(SHELVES), "{slot} offers {SHELVES}");
         assert!(reader.click(GAIN, UiClickCount::Single), "{slot} shows its {GAIN}");
         for _ in 0..STEPS_TO_MOST {

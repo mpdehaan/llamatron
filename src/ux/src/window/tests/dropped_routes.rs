@@ -29,10 +29,10 @@ const NOTHING: &str = "(none)";
 const FIRST_LANE: usize = 0;
 const SECOND_LANE: usize = 1;
 const THIRD_LANE: usize = 2;
-/// The part a type is chosen for, by the heading over its Type, and the first effect block, by its label.
+/// The part a type is chosen for, by the heading over its Type.
 const ENV_2: Option<&str> = Some("Env 2 (filter)");
 const MOD_2: Option<&str> = Some("Mod 2");
-const FX_1: &str = "FX 1";
+const FX_1: Option<&str> = Some("FX 1");
 /// The types the tests choose, as their pickers show them.
 const BASIC: &str = "Basic";
 const ASHEVILLE: &str = "Asheville";
@@ -109,9 +109,7 @@ fn choose_type(reader: &mut UiDescriptionReader, (tab, heading): (&str, Option<&
 
 /// The first effect block's effect chosen in its picker.
 fn choose_effect(reader: &mut UiDescriptionReader, effect: &str) {
-    click_tab(reader, MSG_FX_TAB);
-    assert!(reader.click(FX_1, UiClickCount::Single), "the FX tab shows {FX_1}");
-    assert!(reader.click_subwindow_row(effect), "{FX_1} offers {effect}");
+    choose_type(reader, (MSG_FX_TAB, FX_1), effect);
 }
 
 /// The tests' track's instrument with a type of oscillators, a Ladder filter and no other route than one, in the first

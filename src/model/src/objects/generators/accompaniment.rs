@@ -67,6 +67,7 @@ pub const MSG_MODE_LABEL: &str = "Mode";
 pub const MSG_GUITAR: &str = "guitar";
 pub const MSG_STRUM: &str = "strum";
 pub const MSG_KEYS_BAND: &str = "keys/band";
+pub const MSG_KEYS_BAND_HEADING: &str = "Keys/Band";
 pub const MSG_FINGERING_HEADING: &str = "Fingering";
 pub const MSG_STROKES_HEADING: &str = "Strokes";
 pub const MSG_STYLE_LABEL: &str = "Style";
@@ -513,14 +514,15 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&RESTART).when(plays_strings),
     ])
     .with_tab(SettingsTab {
-        name: tabs::ACCOMPANIMENT,
         top: vec![MODE.id()],
-        remarks: &[],
-        column_groups: vec![vec![
-            (None, keys_band),
-            (Some(MSG_STRUM_HEADING), strum),
-            (Some(MSG_FINGERING_HEADING), fingering),
-            (Some(MSG_STROKES_HEADING), strokes),
-        ]],
+        ..SettingsTab::new(
+            tabs::ACCOMPANIMENT,
+            vec![
+                (MSG_KEYS_BAND_HEADING, keys_band),
+                (MSG_STRUM_HEADING, strum),
+                (MSG_FINGERING_HEADING, fingering),
+                (MSG_STROKES_HEADING, strokes),
+            ],
+        )
     })
 }

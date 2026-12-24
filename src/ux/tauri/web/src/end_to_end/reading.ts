@@ -48,8 +48,8 @@ const REGIONS = {
 export const EDGE_GRAIN = 0.5;
 
 /** The words a thing on the page is pointed at by: a tab's title, a field's label or its value where it is a cell of a
- * line of two, a table's cell or a name. */
-const WORDS = '.tab-title, .label, .cell-text, .cell, .name';
+ * line of two, a table's cell, a name or the heading of a box that takes a press. */
+const WORDS = '.tab-title, .label, .cell-text, .cell, .name, [data-press-target]';
 
 /** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
 const OUTLINE_SOLID = 'solid';
@@ -92,6 +92,9 @@ export function words(element: Element | null | undefined): string | null {
   return named?.textContent ?? null;
 }
 
+/** What a press on the page takes: a place, or the heading of a box that takes the presses of one. */
+const PRESSABLE = '[data-target], [data-press-target]';
+
 /** The thing a person would point at by its words, in an open dropdown, which stands over everything, then on the
  * glass they see, then in the sidebar; or in the sidebar before the glass, where it is asked. */
 export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement | undefined {
@@ -99,7 +102,7 @@ export function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLE
   const sidebar = document.querySelector('.sidebar');
   const dropdown = document.querySelector(`.${DROPDOWN}`);
   const regions = [dropdown, ...(first === 'sidebar' ? [sidebar, glass] : [glass, sidebar])];
-  const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>('[data-target]') ?? [])]);
+  const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>(PRESSABLE) ?? [])]);
   return targets.find((element) => words(element) === text);
 }
 

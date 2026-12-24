@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasSettings as _, ObjectLayout, ObjectSetting, SettingsTab,
@@ -263,8 +264,8 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
     .with_tab(SettingsTab {
         name: tabs::INSTRUMENT_SETTINGS,
         top: vec![SOUND_ENGINE.id()],
-        column_groups: vec![vec![(None, engines)]],
+        column_groups: vec![vec![(ColumnHeading::OfPlace, engines)]],
         remarks: &[],
     })
-    .tab(tabs::VOICE, vec![(None, voice)])
+    .tab(tabs::VOICE, vec![(labels::MSG_SOUND_HEADING, voice)])
 }

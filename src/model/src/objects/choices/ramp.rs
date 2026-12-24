@@ -81,7 +81,7 @@ pub(crate) fn ramps_tab(
     headings: [&'static str; RAMPS_IN_A_TAB],
     ramps: [Vec<SettingId>; RAMPS_IN_A_TAB],
 ) -> SettingsTab {
-    let columns = headings.into_iter().map(Some).zip(ramps).collect();
+    let columns = headings.into_iter().zip(ramps).collect();
     SettingsTab { top, ..SettingsTab::new(name, columns) }
 }
 

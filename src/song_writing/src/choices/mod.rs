@@ -217,11 +217,11 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for WizardChoices {
         let style = entries.iter().map(ObjectSetting::id).collect();
         let mut groups = Vec::new();
         for (heading, group) in song_groups() {
-            groups.push((Some(heading), group.iter().map(ObjectSetting::id).collect()));
+            groups.push((heading, group.iter().map(ObjectSetting::id).collect()));
             entries.extend(group);
         }
         ObjectLayout::filed(entries)
-            .tab(GENRE_TAB, vec![(Some(labels::MSG_WIZARD_GENRE_HEADING), style)])
+            .tab(GENRE_TAB, vec![(labels::MSG_WIZARD_GENRE_HEADING, style)])
             .tab(FORM_TAB, groups)
     }
 }

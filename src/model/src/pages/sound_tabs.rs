@@ -5,6 +5,7 @@
 //! sound, and a mixer's tab, its settings and its effect blocks; each row read and changed through the object it is of.
 
 use llamatron_core::editing::block::TabBlock;
+use llamatron_core::editing::column::ColumnHeading;
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_core::editing::edited::{VisibleColumn, VisibleRow};
 use llamatron_core::editing::setting::SettingId;
@@ -128,7 +129,7 @@ impl SoundTabs<'_> {
     fn settings_tab(&self, rows: &SharedRows, engine: SoundEngine) -> PageTab {
         let mut tab = instrument_tab(rows, INSTRUMENT_SETTINGS);
         if let Some(last) = tab.columns.last_mut() {
-            last.heading = engine.heading().map(str::to_string);
+            last.heading = engine.heading().map_or(last.heading.clone(), str::to_string);
             last.rows.extend(self.sound_rows(&engine_sound_settings(engine)));
             last.fewest_lines = engine_column_lines(INSTRUMENT_SETTINGS);
         }
@@ -141,7 +142,9 @@ impl SoundTabs<'_> {
         let mut top = self.type_rows(OSCILLATORS);
         let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE.id().again(), GLIDE_SHAPE.id()];
         top.extend(self.sound_rows(&voice));
-        let columns = self.part_columns(VoicePlace::Part(OSCILLATORS));
+        let part = self.part(VoicePlace::Part(OSCILLATORS));
+        top.extend(part.rows_above_columns());
+        let columns = part.page_columns(&named_in(MSG_PART_HEADINGS, OSCILLATORS));
         PageTab { top, items: self.kit_voices(), columns, ..PageTab::new(part_tabs::OSCILLATORS) }
     }
 
@@ -151,17 +154,13 @@ impl SoundTabs<'_> {
         let voices = plays_a_kit(&self.sound).then(|| kit_of(&self.sound).voices())?;
         let names = voices.items.into_iter().map(|voice| voice.name);
         let items = (FIRST_VOICE..).zip(names).map(|(number, name)| self.kit_voice(number, name));
-        let heading = voices.heading.map(str::to_string);
-        let items = items.collect();
+        let (heading, items) = (voices.heading.to_string(), items.collect());
         Some(TabItems { heading, detail_headings: None, items, is_added_to: false })
     }
 
     /// A kit's voice of a number and a name, which its rename is asked of.
     fn kit_voice(&self, number: usize, name: String) -> TabItem {
-        let mut columns = self.part_columns(VoicePlace::KitVoice { number });
-        if let Some(first) = columns.first_mut() {
-            first.heading.get_or_insert_with(|| name.to_uppercase());
-        }
+        let columns = self.part(VoicePlace::KitVoice { number }).page_columns(&name.to_uppercase());
         let target = Some(Target::Voice { owner: self.owner.clone(), number });
         TabItem { id: kit_voice_item(number), name, detail: None, target, columns }
     }
@@ -177,7 +176,7 @@ impl SoundTabs<'_> {
             let mut rows = self.type_rows(part);
             rows.extend(self.part_rows(VoicePlace::Part(part)));
             rows.extend(self.sound_rows(&connection(part)));
-            PageColumn::new(Some(named_in(MSG_PART_HEADINGS, part)), rows)
+            PageColumn::new(named_in(MSG_PART_HEADINGS, part), rows)
         };
         let columns = ENVELOPE_PARTS.into_iter().map(envelope).collect();
         PageTab { columns, ..PageTab::new(part_tabs::ENVELOPES) }
@@ -185,7 +184,8 @@ impl SoundTabs<'_> {
 
     /// The Filter tab: the filter's type over its settings.
     fn filter_tab(&self) -> PageTab {
-        let columns = self.part_columns(VoicePlace::Part(SoundWords::FILTER));
+        let heading = named_in(MSG_PART_HEADINGS, SoundWords::FILTER);
+        let columns = self.part(VoicePlace::Part(SoundWords::FILTER)).page_columns(&heading);
         let top = self.type_rows(SoundWords::FILTER);
         PageTab { top, columns, ..PageTab::new(part_tabs::FILTER) }
     }
@@ -194,8 +194,8 @@ impl SoundTabs<'_> {
     fn amp_tab(&self) -> PageTab {
         let mut rows = self.sound_rows(&[VOLUME.id()]);
         rows.extend(self.part_rows(VoicePlace::Part(AMP)));
-        let (top, columns) = (self.type_rows(AMP), vec![PageColumn::new(None, rows)]);
-        PageTab { top, columns, ..PageTab::new(part_tabs::AMP) }
+        let columns = vec![PageColumn::new(named_in(MSG_PART_HEADINGS, AMP), rows)];
+        PageTab { top: self.type_rows(AMP), columns, ..PageTab::new(part_tabs::AMP) }
     }
 
     /// The Effects tab: an instrument's effect blocks.
@@ -220,13 +220,13 @@ impl SoundTabs<'_> {
         PageTab { table, ..PageTab::new(part_tabs::MATRIX) }
     }
 
-    /// A mixer's tab: its Volume, a submixer's Mute, its Character and the Character's settings that act on it, what
-    /// plays into it, and its effects' blocks.
+    /// A mixer's tab: under one heading its Volume, a submixer's Mute, its Character and the Character's settings that
+    /// act on it, and what plays into it; then its effects' blocks.
     fn mixer_tab(&self, mixer: MixerPlace) -> PageTab {
         let mute = matches!(mixer, MixerPlace::Submixer(_)).then(|| MUTE.id());
         let settings: Vec<SettingId> =
             [Some(VOLUME.id()), mute, Some(CHARACTER.id())].into_iter().flatten().collect();
-        let mut top = PageRow::settings(&mixer.shared(), &settings);
+        let mut rows = PageRow::settings(&mixer.shared(), &settings);
         let held_open = amp::held_open(&self.sound.part_type(AMP));
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let part = VoicePartRef { owner: self.owner.clone(), place: VoicePlace::Part(AMP) };
@@ -234,12 +234,15 @@ impl SoundTabs<'_> {
         let acting = columns.iter().flat_map(|column| &column.rows);
         let acting = acting.filter(|row| row.facts.setting.is_some_and(is_held_open));
         let part_rows = part.shared();
-        top.extend(acting.map(|row| PageRow::Setting { rows: part_rows.clone(), setting: row.id }));
+        rows.extend(
+            acting.map(|row| PageRow::Setting { rows: part_rows.clone(), setting: row.id }),
+        );
         if let MixerPlace::Submixer(index) = mixer {
             let text = plays_text(self.scope, index + 1);
-            top.push(PageRow::Fixed { label: synths::MSG_PLAYS_LABEL, text });
+            rows.push(PageRow::Fixed { label: synths::MSG_PLAYS_LABEL, text });
         }
-        PageTab { top, blocks: self.effect_blocks(), ..PageTab::new(mixer.tab()) }
+        let columns = vec![PageColumn::new(synths::MSG_OUTPUT_HEADING.to_string(), rows)];
+        PageTab { columns, blocks: self.effect_blocks(), ..PageTab::new(mixer.tab()) }
     }
 
     /// The sound's effect blocks in one row, FX 1 to FX 4, each holding its effect's columns where it holds an effect.
@@ -255,18 +258,22 @@ impl SoundTabs<'_> {
     }
 
     /// The block of an item of one of the sound's lists, as the item's object declares it: its heading filled with its
-    /// number, the rows at its head, and, while it holds something chosen, the chosen thing's columns and the rows at its
-    /// foot.
+    /// number over the rows at its head, and, while it contains something chosen, the chosen thing's columns, the first
+    /// after those rows, under its own heading where it has one, and the rows at its foot.
     fn item_block(&self, declared: &TabBlock, item: BlockItem) -> PageBlock {
         let BlockItem { list, number, rows, is_chosen } = item;
-        let heading =
-            declared.heading().map(|heading| named(heading, &[(fill::NUMBER, number.into())]));
+        let heading = named(declared.heading(), &[(fill::NUMBER, number.into())]);
         let head = PageRow::settings(&rows, declared.head());
-        if !is_chosen {
-            return PageBlock { heading, head, ..PageBlock::default() };
+        let mut block = PageBlock { first: PageColumn::new(heading, head), further: Vec::new() };
+        if is_chosen {
+            let part = self.part(VoicePlace::Item { list, number });
+            block.further = part.page_columns(&block.first.heading);
+            let own = (!block.further.is_empty()).then(|| block.further.remove(0));
+            block.first.rows.extend(part.first_heading());
+            block.first.rows.extend(own.into_iter().flat_map(|column| column.rows));
+            block.first.rows.extend(PageRow::settings(&rows, declared.foot()));
         }
-        let columns = self.part_columns(VoicePlace::Item { list, number });
-        PageBlock { heading, head, columns, foot: PageRow::settings(&rows, declared.foot()) }
+        block
     }
 
     /// The rows of some of the sound's own settings; none for a mixer's sound, which has no such rows.
@@ -281,26 +288,62 @@ impl SoundTabs<'_> {
         self.sound_rows(&setting)
     }
 
-    /// A voice part's columns as its type's object shows them, each keeping the room of the most lines any of them
-    /// can show over every combination of the part's choices (3513 A, 7311 A); none where its type is described
-    /// otherwise.
-    fn part_columns(&self, place: VoicePlace) -> Vec<PageColumn> {
+    /// A voice part as its type's object shows it; with no columns where its type is described otherwise.
+    fn part(&self, place: VoicePlace) -> ShownPart {
         let part = VoicePartRef { owner: self.owner.clone(), place };
-        let rows = part.shared();
-        let fewest_lines = part.most_lines(self.scope);
-        let column = |column: VisibleColumn| {
-            let row = |row: &VisibleRow| PageRow::Setting { rows: rows.clone(), setting: row.id };
-            let rows = column.rows.iter().map(row).collect();
-            let is_row_start = column.is_row_start;
-            PageColumn { fewest_lines, is_row_start, ..PageColumn::new(column.heading, rows) }
-        };
-        part.columns(self.scope).into_iter().map(column).collect()
+        ShownPart {
+            columns: part.columns(self.scope),
+            fewest_lines: part.most_lines(self.scope),
+            rows: part.shared(),
+        }
     }
 
     /// Every row of a voice part, its columns one after another, for a part shown in one column of a tab shared with
     /// others, as each envelope is.
     fn part_rows(&self, place: VoicePlace) -> Vec<PageRow> {
-        self.part_columns(place).into_iter().flat_map(|column| column.rows).collect()
+        let part = self.part(place);
+        part.columns.iter().flat_map(|column| part.rows_of(column)).collect()
+    }
+}
+
+/// A voice part as its type's object shows it: its columns, the most lines any of them can show over every combination
+/// of the part's choices (3513 A, 7311 A), and its rows.
+struct ShownPart {
+    columns: Vec<VisibleColumn>,
+    fewest_lines: usize,
+    rows: SharedRows,
+}
+
+impl ShownPart {
+    /// The rows of a column, each by its setting.
+    fn rows_of(&self, column: &VisibleColumn) -> Vec<PageRow> {
+        let row = |row: &VisibleRow| PageRow::Setting { rows: self.rows.clone(), setting: row.id };
+        column.rows.iter().map(row).collect()
+    }
+
+    /// The rows the part shows above its columns, as Drone does its Glide.
+    fn rows_above_columns(&self) -> Vec<PageRow> {
+        let above = self.columns.iter().filter(|column| column.heading.is_none());
+        above.flat_map(|column| self.rows_of(column)).collect()
+    }
+
+    /// The part's columns, one with no heading of its own under the heading given, each with the room of the most lines.
+    fn page_columns(&self, heading: &str) -> Vec<PageColumn> {
+        let column = |column: &VisibleColumn| {
+            let shown =
+                PageColumn::new(column.heading.as_ref()?.text(heading), self.rows_of(column));
+            let is_row_start = column.is_row_start;
+            Some(PageColumn { fewest_lines: self.fewest_lines, is_row_start, ..shown })
+        };
+        self.columns.iter().filter_map(column).collect()
+    }
+
+    /// The row of the first column's own heading; none where it has none.
+    fn first_heading(&self) -> Option<PageRow> {
+        match self.columns.first()?.heading.as_ref()? {
+            ColumnHeading::Own(text) => Some(PageRow::Heading(text.clone())),
+            ColumnHeading::OfPlace => None,
+        }
     }
 }
 

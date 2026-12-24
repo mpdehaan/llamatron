@@ -81,7 +81,7 @@ impl HasLayout for GlitchDrumOscillators {
         ];
         ObjectLayout::columns(
             tabs::OSCILLATORS,
-            vec![(Some(text::MSG_TONE_HEADING), tone), (Some(text::MSG_HIT_HEADING), hit)],
+            vec![(text::MSG_TONE_HEADING, tone), (text::MSG_HIT_HEADING, hit)],
         )
     }
 

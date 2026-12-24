@@ -48,7 +48,6 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_strings::utils::pairs::lookup;
 
 use self::tables::{Waveform, TABLE_MASK, TABLE_SIZE};
 use self::wave_tables::WaveTables;
@@ -65,7 +64,6 @@ use crate::registry::{self, Registered};
 use crate::synth::presets::SoundPreset;
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::sound::PartType;
-use crate::synth::text::MSG_PART_HEADINGS;
 use crate::{MatrixOffers, Part, PartConfig};
 
 /// Concert A, the pitch every tuning is equal tempered from, as a MIDI number and in hertz.
@@ -296,14 +294,9 @@ fn untuned(_spec: &Data) -> f64 {
     0.0
 }
 
-/// The Oscillators tab of a type's page whose settings stand in one column, headed as the part.
+/// The Oscillators tab of a type's page whose settings are in one column, under the part's heading.
 fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
-    ObjectLayout::columns(tabs::OSCILLATORS, vec![(part_column_heading(), entries)])
-}
-
-/// The heading of a column of a type's page that has none of its own: the part's.
-fn part_column_heading() -> Option<&'static str> {
-    lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied()
+    ObjectLayout::column(tabs::OSCILLATORS, entries)
 }
 
 /// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says up to the most the

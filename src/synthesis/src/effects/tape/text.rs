@@ -11,6 +11,7 @@ pub(crate) const MSG_ASPERITY_LABEL: &str = "FX {number} asperity";
 pub(crate) const MSG_HISS_LABEL: &str = "FX {number} hiss";
 pub(crate) const MSG_WEAR_LABEL: &str = "FX {number} wear";
 pub(crate) const MSG_DROPOUTS_LABEL: &str = "FX {number} dropouts";
+pub(crate) const MSG_MACHINE_HEADING: &str = "MACHINE";
 pub(crate) const MSG_SERVICE_HEADING: &str = "SERVICE";
 pub(crate) const MSG_ASPERITY_SHOWN: &str = "Asperity";
 pub(crate) const MSG_HISS_SHOWN: &str = "Hiss";

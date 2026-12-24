@@ -99,7 +99,7 @@ impl HasLayout for UltrasawrusOscillators {
         ];
         ObjectLayout::columns(
             tabs::OSCILLATORS,
-            vec![(Some(text::MSG_SAWS_HEADING), saws), (Some(text::MSG_LAYERS_HEADING), layers)],
+            vec![(text::MSG_SAWS_HEADING, saws), (text::MSG_LAYERS_HEADING, layers)],
         )
     }
 

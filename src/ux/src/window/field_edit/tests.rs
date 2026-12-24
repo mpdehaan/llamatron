@@ -27,7 +27,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_DEFAULT_WORDS, MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_PROTECTED_LABEL,
-    MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_SPEECH_HEADING, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
@@ -779,7 +779,7 @@ fn words_typed(typed: &str) -> (UiDescriptionReader, String) {
 #[test]
 fn esc_leaves_a_patterns_words_keeping_the_lines_typed() {
     let (mut reader, name) = words_typed(TYPED_WORDS);
-    let words = reader.field_place(None, MSG_WORDS_LABEL);
+    let words = reader.field_place(Some(MSG_SPEECH_HEADING), MSG_WORDS_LABEL);
     reader.press(Key::Escape);
     assert!(!reader.window().has_subwindow(), "the box is closed");
     let lines: Vec<String> = TYPED_WORDS.lines().map(str::to_string).collect();
@@ -792,7 +792,7 @@ fn esc_leaves_a_patterns_words_keeping_the_lines_typed() {
 #[test]
 fn tab_leaves_a_patterns_words_keeping_the_lines_typed() {
     let (mut reader, name) = words_typed(TYPED_WORDS);
-    let words = reader.field_place(None, MSG_WORDS_LABEL);
+    let words = reader.field_place(Some(MSG_SPEECH_HEADING), MSG_WORDS_LABEL);
     reader.press(Key::Tab);
     assert!(!reader.window().has_subwindow(), "the box is closed");
     let lines: Vec<String> = TYPED_WORDS.lines().map(str::to_string).collect();

@@ -76,14 +76,13 @@ function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
   const isItems = column.frame === UiColumnFrameValues.Items;
   const rowDrag = isOfBoxes(drag) ? null : drag;
   const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
-  const above = column.fields_above_heading;
+  const { heading, detail_headings: details, heading_target: target } = column;
   const marks = isBoxed ? boxMarks([column], drag) : [];
   const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items', ...marks].filter(Boolean);
   return (
     <div class={classes.join(' ')} style={{ ...cells, ...pairCells }}>
-      {column.fields.slice(0, above).map(field)}
-      {column.heading !== null && <ColumnHeading heading={column.heading} details={column.detail_headings} />}
-      {column.fields.slice(above).map(field)}
+      {heading !== null && <ColumnHeading heading={heading} details={details} target={target} />}
+      {column.fields.map(field)}
     </div>
   );
 }

@@ -89,6 +89,6 @@ impl HasLayout for GlobalSettings {
         let entries = midi_input_entries();
         let midi_input = entries.iter().map(ObjectSetting::id).collect();
         ObjectLayout::filed(entries)
-            .tab(tabs::GLOBAL, vec![(Some(labels::MSG_MIDI_INPUT_HEADING), midi_input)])
+            .tab(tabs::GLOBAL, vec![(labels::MSG_MIDI_INPUT_HEADING, midi_input)])
     }
 }

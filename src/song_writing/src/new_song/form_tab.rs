@@ -21,7 +21,7 @@ use crate::constants::wizard::SongPartWord;
 use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
 use crate::new_song::parts::SongPart;
 use crate::new_song::section_list::section_item;
-use crate::new_song::tabs::{length_text, placed_tab, rows_under_heading};
+use crate::new_song::tabs::{length_text, placed_tab};
 
 /// The buttons under the tab: Copy and Delete for the section chosen, then Listen, which plays it.
 static SECTION_BUTTONS: [&Bar; 2] = [&ITEM_BUTTONS, &LISTEN_BUTTONS];
@@ -31,7 +31,7 @@ pub(super) fn form_tab(chart: &Chart, rows_of: PartRows<'_>) -> PageTab {
     let sections = (0..chart.sections.len()).map(|place| section(chart, place, rows_of));
     let items = std::iter::once(song(chart, rows_of)).chain(sections).collect();
     let items = TabItems {
-        heading: Some(labels::MSG_WIZARD_SECTION_HEADING.to_string()),
+        heading: labels::MSG_WIZARD_SECTION_HEADING.to_string(),
         detail_headings: Some(ItemDetailHeadings {
             gauge: labels::MSG_WIZARD_ENERGY_HEADING.to_string(),
             text: labels::MSG_WIZARD_BARS_HEADING.to_string(),
@@ -49,14 +49,14 @@ fn song(chart: &Chart, rows_of: PartRows<'_>) -> TabItem {
         placed_tab::<WizardChoices, WizardChoicesContext<'_>>(FORM_TAB, choices, rows_of).columns;
     let label = labels::MSG_WIZARD_LENGTH_LABEL;
     let mut rows = vec![PageRow::Fixed { label, text: song_summary(chart) }];
-    rows.extend(groups.into_iter().flat_map(rows_under_heading));
+    rows.extend(groups.into_iter().flat_map(PageColumn::into_rows_under_heading));
     let heading = labels::MSG_WIZARD_SONG_HEADING.to_string();
     TabItem {
         id: TabItemId { tab: FORM_TAB, key: SongPartWord::CHOICES.to_string() },
         name: labels::MSG_WIZARD_SONG_NODE.to_string(),
         detail: None,
         target: None,
-        columns: vec![PageColumn::new(Some(heading), rows)],
+        columns: vec![PageColumn::new(heading, rows)],
     }
 }
 
@@ -80,7 +80,7 @@ fn section(chart: &Chart, place: usize, rows_of: PartRows<'_>) -> TabItem {
     let mut columns =
         placed_tab::<ChosenSection, WizardChoicesContext<'_>>(FORM_TAB, part, rows_of).columns;
     if let Some(first) = columns.first_mut() {
-        first.heading = Some(name.to_uppercase());
+        first.heading = name.to_uppercase();
     }
     let switch = |player| {
         let part = SongPart::SectionPlayer { section: place, player };
@@ -88,7 +88,7 @@ fn section(chart: &Chart, place: usize, rows_of: PartRows<'_>) -> TabItem {
     };
     // The band's players, then the drummer.
     let switches = (0..=chart.band.len()).flat_map(switch).flat_map(|column| column.rows);
-    let heading = Some(labels::MSG_WIZARD_PLAYERS_HEADING.to_string());
+    let heading = labels::MSG_WIZARD_PLAYERS_HEADING.to_string();
     columns.push(PageColumn::new(heading, switches.collect()));
     TabItem {
         id: section_item(place),

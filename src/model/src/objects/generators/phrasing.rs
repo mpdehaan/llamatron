@@ -23,6 +23,7 @@ pub const MSG_CHANGED_WORD: &str = "Phrasing";
 pub const MSG_NOTES_LABEL: &str = "Notes";
 pub const MSG_TAB_LABEL: &str = "Phrasing";
 pub const MSG_LINE_LABEL: &str = "Line";
+pub const MSG_LINES_HEADING: &str = "Lines";
 pub const MSG_BREATH_LABEL: &str = "Breath";
 pub const MSG_RISE_AND_FALL_LABEL: &str = "Rise and fall";
 pub const MSG_N_1_BAR_NAME: &str = "1 bar";
@@ -109,7 +110,7 @@ pub static NOTES: Setting<ChoiceKind<NoteJoin>> =
     Setting::new(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::named(&[]))
         .defaulting_to(NoteJoin::AsWritten);
 
-/// A Phrasing's settings in its file's order, its page showing all but Enabled.
+/// A Phrasing's settings in its file's order, its page showing all but Enabled under its lines' heading.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let shown = vec![
         ObjectSetting::of(&LINE_BARS),
@@ -120,5 +121,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let placed = shown.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(shown);
-    ObjectLayout::filed(entries).tab(tabs::PHRASING, vec![(None, placed)])
+    ObjectLayout::filed(entries).tab(tabs::PHRASING, vec![(MSG_LINES_HEADING, placed)])
 }

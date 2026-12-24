@@ -26,8 +26,9 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// The kinds of generator that have a row under Enabled over their columns, and that row.
-const UNDER_ENABLED: [(&str, &str); 3] = [
+const UNDER_ENABLED: [(&str, &str); 4] = [
     (generators::TIMING, MSG_RESTART_LABEL),
+    (generators::SHAPES, MSG_RESTART_LABEL),
     (generators::CHORDS, chords::MSG_MODE_LABEL),
     (generators::ACCOMPANIMENT, accompaniment::MSG_MODE_LABEL),
 ];

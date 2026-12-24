@@ -19,7 +19,8 @@ Generators fields.
 
 Each shape has Start, End, Over and Then, described in
 [Generators](../GENERATORS.md#shapes). Each shape has a column of its own,
-headed by its name.
+headed by its name. Swell accent is the last row of the Swell column, and
+Restart is above the columns.
 
 | Shape | What it changes | Range |
 | --- | --- | --- |

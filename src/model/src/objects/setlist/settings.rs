@@ -159,10 +159,7 @@ impl HasLayout for Setlist {
         ];
         ObjectLayout::filed(entries).tab(
             tabs::SET,
-            vec![
-                (Some(labels::MSG_GENERAL_HEADING), general),
-                (Some(labels::MSG_DEFAULTS_HEADING), starting),
-            ],
+            vec![(labels::MSG_GENERAL_HEADING, general), (labels::MSG_DEFAULTS_HEADING, starting)],
         )
     }
 }

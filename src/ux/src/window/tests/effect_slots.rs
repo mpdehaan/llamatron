@@ -12,7 +12,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::synths::{MSG_BYPASS_LABEL, MSG_FX_TAB};
 
-use crate::description::details::{UiColumnGroupDescription, UiFieldControl, UiFieldDescription};
+use crate::description::details::{
+    UiColumnDescription, UiColumnGroupDescription, UiFieldControl, UiFieldDescription,
+};
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
 use crate::testing::UiDescriptionReader;
@@ -28,25 +30,20 @@ const FIRST_SLOT: usize = 1;
 const SECOND_SLOT: usize = 2;
 const THIRD_SLOT: usize = 3;
 
-/// The place of a slot's FX field, by its number from 1, its slot's owner and the field's description.
+/// The place of a slot's Type, by its number from 1, its slot's owner and the field's description.
 fn head_of(field: &UiFieldDescription) -> Option<(usize, SoundOwner, Focus)> {
     let place = Focus::Field(field.id()?.clone());
     let (owner, number) = place.effect_block_head_of()?;
     Some((number, owner.clone(), place.clone()))
 }
 
-/// The FX fields the page shows, FX 1 first.
+/// The slots' Types the page shows, FX 1's first.
 fn heads(reader: &UiDescriptionReader) -> Vec<UiFieldDescription> {
     let fields = reader.details().map(|page| page.fields().cloned().collect::<Vec<_>>());
     let mut heads: Vec<UiFieldDescription> =
         fields.unwrap_or_default().into_iter().filter(|field| head_of(field).is_some()).collect();
     heads.sort_by_key(|field| head_of(field).map(|(number, ..)| number));
     heads
-}
-
-/// The FX label of a slot, by its number from 1.
-fn slot_label(reader: &UiDescriptionReader, number: usize) -> String {
-    heads(reader).get(number - 1).map(|field| field.label.clone()).unwrap_or_default()
 }
 
 /// What a slot shows it holds, by its number from 1.
@@ -59,7 +56,7 @@ fn every_held(reader: &UiDescriptionReader) -> Vec<String> {
     heads(reader).into_iter().map(|field| field.value_text).collect()
 }
 
-/// The place of a slot's FX field, by its number from 1.
+/// The place of a slot's Type, by its number from 1.
 fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
     let place = heads(reader).get(number - 1).and_then(head_of).map(|(_, _, place)| place);
     place.expect("the slot is shown")
@@ -67,8 +64,8 @@ fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
 
 /// A slot's effect chosen in its picker, by its name as the picker shows it.
 fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) {
-    let label = slot_label(reader, number);
-    assert!(reader.click(&label, UiClickCount::Single), "{label} is shown");
+    let place = slot(reader, number);
+    assert!(reader.click_place(&place, UiClickCount::Single), "FX {number}'s Type is shown");
     assert!(reader.click_subwindow_row(effect), "the picker offers {effect}");
 }
 
@@ -80,21 +77,40 @@ fn on_instruments_fx_tab() -> UiDescriptionReader {
     reader
 }
 
-/// The FX labels each row of the page's groups shows, row by row.
+/// The headings of the slots' boxes each row of the page's groups shows, row by row.
 fn slot_rows(reader: &UiDescriptionReader) -> Vec<Vec<String>> {
     let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+    let is_slot =
+        |column: &&UiColumnDescription| column.fields.iter().any(|field| head_of(field).is_some());
     let row = |group: &UiColumnGroupDescription| {
-        let fields = group.columns.iter().flat_map(|column| &column.fields);
-        fields.filter(|field| head_of(field).is_some()).map(|field| field.label.clone()).collect()
+        group.columns.iter().filter(is_slot).filter_map(|column| column.heading.clone()).collect()
     };
     groups.iter().map(row).filter(|row: &Vec<String>| !row.is_empty()).collect()
 }
 
-/// Four slots stand in one row, FX 1 to FX 4.
+/// The four slots are in one row, under their headings, FX 1 to FX 4.
 fn assert_in_one_row(reader: &UiDescriptionReader) {
-    let labels: Vec<String> = heads(reader).into_iter().map(|field| field.label).collect();
-    assert_eq!(labels.len(), EFFECT_BLOCKS, "{labels:?}");
-    assert_eq!(slot_rows(reader), vec![labels]);
+    let headings: Vec<String> =
+        (FIRST_SLOT..=EFFECT_BLOCKS).map(|number| format!("FX {number}")).collect();
+    assert_eq!(slot_rows(reader), vec![headings]);
+}
+
+/// A press on the heading of a slot's box takes the slot's Type, which a drag moves the slot by; no other box's heading
+/// takes a press.
+#[test]
+fn a_press_on_the_heading_of_a_slots_box_is_one_on_its_type() {
+    for reader in [on_instruments_fx_tab(), on_first_mixer()] {
+        let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+        for column in groups.iter().flat_map(|group| &group.columns) {
+            let head = column.fields.iter().find(|field| head_of(field).is_some());
+            assert_eq!(
+                column.heading_target,
+                head.map(|field| field.target),
+                "{:?}",
+                column.heading
+            );
+        }
+    }
 }
 
 /// An instrument's FX tab shows its four slots in one row, those it never chose empty; and so does a mixer's tab.

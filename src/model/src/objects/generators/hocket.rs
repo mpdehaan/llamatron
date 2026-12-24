@@ -19,6 +19,7 @@ use crate::objects::ids::TrackId;
 pub const MSG_LABEL: &str = "Hocket";
 pub const MSG_CAPTION_WORD: &str = "hocket";
 pub const MSG_CHANGED_WORD: &str = "Hocket";
+pub const MSG_SOURCE_HEADING: &str = "Source";
 pub const MSG_SOURCE_TRACK_LABEL: &str = "Source track";
 
 /// The track whose notes the Hocket deals out; left out, none.
@@ -28,5 +29,6 @@ pub static SOURCE: Setting<CheckedKind<TrackId>> =
 /// A Hocket's settings in its file's order, its page showing all but Enabled.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let entries = vec![enabled_entry(), followed_track_entry(&SOURCE), ObjectSetting::of(&RESTART)];
-    ObjectLayout::filed(entries).tab(tabs::HOCKET, vec![(None, vec![SOURCE.id(), RESTART.id()])])
+    let placed = vec![SOURCE.id(), RESTART.id()];
+    ObjectLayout::filed(entries).tab(tabs::HOCKET, vec![(MSG_SOURCE_HEADING, placed)])
 }

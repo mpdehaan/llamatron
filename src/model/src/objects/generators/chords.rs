@@ -466,14 +466,15 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&RESTART),
     ])
     .with_tab(SettingsTab {
-        name: tabs::CHORDS,
         top: vec![MODE.id()],
-        remarks: &[],
-        column_groups: vec![vec![
-            (Some(MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),
-            (Some(MSG_FOLLOW_HEADING), vec![CHORDS_FROM.id()]),
-            (Some(MSG_AUTOCHORD_HEADING), vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
-            (Some(MSG_VOICING_HEADING), voicing),
-        ]],
+        ..SettingsTab::new(
+            tabs::CHORDS,
+            vec![
+                (MSG_PROGRESSION_HEADING, vec![EVERY.id(), PROGRESSION.id()]),
+                (MSG_FOLLOW_HEADING, vec![CHORDS_FROM.id()]),
+                (MSG_AUTOCHORD_HEADING, vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
+                (MSG_VOICING_HEADING, voicing),
+            ],
+        )
     })
 }

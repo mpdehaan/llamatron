@@ -59,8 +59,8 @@ impl HasLayout for ShelfEqEffect {
         ObjectLayout::columns(
             tabs::FX,
             vec![
-                (Some(text::MSG_LOW_HEADING), LOW_BAND.entries()),
-                (Some(text::MSG_HIGH_HEADING), HIGH_BAND.entries()),
+                (text::MSG_LOW_HEADING, LOW_BAND.entries()),
+                (text::MSG_HIGH_HEADING, HIGH_BAND.entries()),
             ],
         )
     }

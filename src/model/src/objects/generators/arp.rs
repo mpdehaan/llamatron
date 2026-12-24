@@ -141,5 +141,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let placed = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(notes);
-    ObjectLayout::filed(entries).tab(tabs::ARP, vec![(Some(MSG_NOTES_HEADING), placed)])
+    ObjectLayout::filed(entries).tab(tabs::ARP, vec![(MSG_NOTES_HEADING, placed)])
 }

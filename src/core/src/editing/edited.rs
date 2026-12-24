@@ -6,7 +6,7 @@
 //! end reaches every kind of such object through one Editor, whatever the object's type.
 
 use crate::data::Data;
-use crate::editing::column::Column;
+use crate::editing::column::{Column, ColumnHeading};
 use crate::editing::described::{HasLayout, HasSettings, ObjectSetting};
 use crate::editing::facts::ResolvedRow;
 use crate::editing::most_lines::most_lines;
@@ -51,10 +51,10 @@ impl<O: HasLayout<C>, C> SavedObject<C> for O {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RowIndex(usize);
 
-/// A column of rows the object shows as it stands: its heading, each row shown, by its setting, with its facts, and
-/// whether it starts a new row of columns under the row before.
+/// A column of rows the object shows as it is: its heading, none over the rows its tab shows above its columns, each
+/// row shown, by its setting, with its facts, and whether it starts a new row of columns under the row before.
 pub struct VisibleColumn {
-    pub heading: Option<String>,
+    pub heading: Option<ColumnHeading>,
     pub rows: Vec<VisibleRow>,
     pub is_row_start: bool,
 }

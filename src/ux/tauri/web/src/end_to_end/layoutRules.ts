@@ -139,6 +139,7 @@ const RULE = {
   LegendStaysInPlace: 54,
   AcrossMarkBetweenGridAndLegend: 55,
   ChevronArrowsInView: 56,
+  BoxesHaveHeadings: 57,
 } as const;
 type Rule = (typeof RULE)[keyof typeof RULE];
 /** The rules that have looked at nothing since the rules were last run. */
@@ -201,7 +202,8 @@ function all(region: HTMLElement, selector: string): HTMLElement[] {
 }
 
 /** The columns of a settings page's groups: a header's, over a pattern's drawing, set its words as the text UI did. */
-const SETTINGS_COLUMNS = '.column-row:not(.header) .column';
+const SETTINGS_ROWS = '.column-row:not(.header)';
+const SETTINGS_COLUMNS = `${SETTINGS_ROWS} .column`;
 const HEADER_COLUMNS = '.column-row.header .column';
 /** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
 const HEADER_GAP = 0;
@@ -1126,6 +1128,20 @@ function chevronArrowsInView(): string[] {
   });
 }
 
+/** The columns of a row of a page's boxes that are in a box: alone in one, or beside others in one. */
+const BOXED_COLUMNS = ':is(.column.box, .column-box > .column)';
+
+/** Rule 57: every column of a page's boxes has a heading, but the box at the top of the page, alone in the first row,
+ * with what names the page's thing and the rows under it. */
+function boxesHaveHeadings(glass: HTMLElement): string[] {
+  const rows = all(glass, SETTINGS_ROWS).map((row) => all(row, BOXED_COLUMNS));
+  const [first, ...others] = rows;
+  const headed = [...(first && first.length > 1 ? first : []), ...others.flat()];
+  return lookedAt(RULE.BoxesHaveHeadings, headed)
+    .filter((column) => !column.querySelector(`.${COLUMN_HEADING}`))
+    .map((column) => `57: the box of "${column.querySelector(`.${FIELD}`)?.textContent}" has no heading`);
+}
+
 /** Rule 27: a table drawn in parts, as Help's keys list, stands each shown part's rows on the same lines as the first
  * shown part's, its heading row included. */
 function tablePartsRowsLevel(): string[] {
@@ -1551,6 +1567,7 @@ export function brokenRules(): string[] {
     ...tableColumnsWholePixels(glass),
     ...firstRowOnFirstLine(glass),
     ...fieldsAboveDrawing(glass),
+    ...boxesHaveHeadings(glass),
     ...drawingFillsItsBox(glass),
     ...buttonsClearOfLegend(glass),
     ...legendKeysWhole(glass),

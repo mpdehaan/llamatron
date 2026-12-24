@@ -9,7 +9,7 @@ use std::ops::RangeInclusive;
 
 use crate::data::Data;
 use crate::editing::allowed::{AllowedValues, KindValues, LabeledChoice};
-use crate::editing::column::Column;
+use crate::editing::column::{Column, ColumnHeading};
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
@@ -107,8 +107,8 @@ type CheckData = Box<dyn Fn(&Data) -> Result<(), NearestValueError>>;
 type Refusal<O, C> = fn(&O, &C, &PlainValue) -> Option<Refused>;
 /// The choices offered around the key of the value an object holds.
 type OfferedAround = fn(Option<&str>) -> Vec<LabeledChoice>;
-/// A column of entries, headed or not.
-pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
+/// A column of entries under a heading.
+pub(crate) type ObjectSettingColumn<O, C> = (&'static str, Vec<ObjectSetting<O, C>>);
 
 /// Where a setting stands on its object: what its declaration says of it, and what depends on the object and where it
 /// stands. A page reads it as one of its rows.
@@ -601,8 +601,8 @@ fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Opt
     (setting.is_optional() || own != settings.default_value(setting)).then(|| held.clone())
 }
 
-/// A column a tab places: its heading, where it has one, and the settings it shows, top to bottom.
-pub type PlacedColumn = (Option<&'static str>, Vec<SettingId>);
+/// A column a tab places: what it is under, and the settings it shows, top to bottom.
+pub type PlacedColumn = (ColumnHeading, Vec<SettingId>);
 
 /// A page's tab as its settings are placed: its name, the settings it shows above its columns, its column groups, each
 /// a row of columns side by side and each after the first starting a new row under the one before, and its remarks,
@@ -616,9 +616,13 @@ pub struct SettingsTab {
 }
 
 impl SettingsTab {
-    /// A tab of one column group, with nothing above it and no remarks.
-    pub fn new(name: TabName, columns: Vec<PlacedColumn>) -> SettingsTab {
-        SettingsTab { name, top: Vec::new(), column_groups: vec![columns], remarks: &[] }
+    /// A tab of one column group, each column under a heading of its own, with nothing above it and no remarks.
+    pub fn new(name: TabName, columns: Vec<(&'static str, Vec<SettingId>)>) -> SettingsTab {
+        let placed = |(heading, settings): (&'static str, _)| {
+            (ColumnHeading::Own(heading.to_string()), settings)
+        };
+        let column_groups = vec![columns.into_iter().map(placed).collect()];
+        SettingsTab { name, top: Vec::new(), column_groups, remarks: &[] }
     }
 
     /// Every column of the tab, its column groups one after another.
@@ -639,12 +643,15 @@ pub struct ObjectLayout<O, C = ()> {
 }
 
 impl<O: HasSettings, C> ObjectLayout<O, C> {
-    /// One tab of one column, its entries in the file's order.
+    /// One tab of one column, its entries in the file's order, under the heading of the place that shows the object.
     pub fn column(name: TabName, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
-        ObjectLayout::columns(name, vec![(None, entries)])
+        let placed = (ColumnHeading::OfPlace, entries.iter().map(|entry| entry.id).collect());
+        let tab = SettingsTab::new(name, Vec::new());
+        ObjectLayout::filed(entries)
+            .with_tab(SettingsTab { column_groups: vec![vec![placed]], ..tab })
     }
 
-    /// One tab of columns side by side, each headed or not, the file writing them column after column.
+    /// One tab of columns side by side, each under its heading, the file writing them column after column.
     pub fn columns(name: TabName, columns: Vec<ObjectSettingColumn<O, C>>) -> ObjectLayout<O, C> {
         let mut layout = ObjectLayout { entries: Vec::new(), tabs: Vec::new() };
         let mut tab_placements = Vec::new();
@@ -660,11 +667,11 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         ObjectLayout { entries, tabs: Vec::new() }
     }
 
-    /// The layout with a tab more, its columns of settings each headed or not.
+    /// The layout with a tab more, its columns of settings each under its heading.
     pub fn tab(
         self,
         name: TabName,
-        columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
+        columns: Vec<(&'static str, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
         self.with_tab(SettingsTab::new(name, columns))
     }
@@ -714,7 +721,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.filed_entries().map(|entry| entry.name).collect()
     }
 
-    /// Each tab's name, and its columns, each headed or not, of the settings it shows.
+    /// Each tab's name, and its columns of the settings it shows.
     pub fn tab_placements(&self) -> Vec<SettingsTab> {
         self.tabs.clone()
     }
@@ -751,7 +758,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             }
             for (at, placed) in place.column_groups.iter().enumerate() {
                 let columns = placed.iter().map(|(heading, ids)| Column {
-                    heading: heading.map(str::to_string),
+                    heading: Some(heading.clone()),
                     groups: vec![take_placed(&mut entries, ids)],
                 });
                 column_groups.push(ColumnGroup {
@@ -804,6 +811,8 @@ mod tests {
     use crate::editing::kinds::whole_list::WholeListKind;
 
     const LEVEL_START: i64 = 5;
+    /// The heading of a made-up panel's column.
+    const PANEL_HEADING: &str = "Panel heading";
     const LEVEL_HIGHEST: i64 = 10;
     const PANEL_LABEL: &str = "Panel";
     const PANEL_TAB: TabName = TabName::new(PANEL_NAME, PANEL_LABEL);
@@ -862,7 +871,7 @@ mod tests {
         fn layout() -> ObjectLayout<LevelAndDepthPanel> {
             let depth = ObjectSetting::of(&DEPTH).when(LevelAndDepthPanel::is_on);
             ObjectLayout::filed(vec![depth, ObjectSetting::of(&LEVEL), ObjectSetting::of(&ON)])
-                .tab(PANEL_TAB, vec![(None, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
+                .tab(PANEL_TAB, vec![(PANEL_HEADING, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
         }
     }
 

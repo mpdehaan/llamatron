@@ -540,12 +540,12 @@ fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
     }
 }
 
-/// Drone's top field, which stands on a line of its own above its columns.
-const DRONE_TOP: [&str; 1] = ["Glide"];
+/// The rows of the box over Drone's columns.
+const DRONE_TOP: [&str; 2] = ["Type", "Glide"];
 
-/// Drone's Glide stands on its own line above OSCILLATORS, SWARM and DIRT, never beside them (3718 A).
+/// Drone's Glide is on a line of its own, under the Type, over OSCILLATORS, SWARM and DIRT, never beside them (3718 A).
 #[test]
-fn drones_glide_stands_on_its_own_line_above_its_columns() {
+fn drones_glide_is_on_its_own_line_under_the_type_over_its_columns() {
     let reader = on_drone();
     let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
     let labels = |group: &UiColumnGroupDescription| -> Vec<String> {
@@ -553,14 +553,15 @@ fn drones_glide_stands_on_its_own_line_above_its_columns() {
         fields.map(|field| field.label.clone()).collect()
     };
     let top =
-        groups.iter().position(|group| labels(group).iter().any(|label| label == DRONE_TOP[0]));
+        groups.iter().position(|group| labels(group).iter().any(|label| label == DRONE_TOP[1]));
     let top = top.expect("the Drone shows its Glide");
-    assert_eq!(labels(&groups[top]), DRONE_TOP, "Glide stands alone on its line");
+    assert_eq!(labels(&groups[top]), DRONE_TOP, "nothing else is over the columns");
+    assert_eq!(groups[top].columns.len(), 1, "one box is over the columns");
     let below = groups
         .get(top + 1)
         .map(|group| group.columns.iter().filter_map(|column| column.heading.clone()));
     let below: Vec<String> = below.map(Iterator::collect).unwrap_or_default();
-    assert_eq!(below, DRONE_FIRST_ROW, "the first row of columns stands under it");
+    assert_eq!(below, DRONE_FIRST_ROW, "the first row of columns is under it");
 }
 
 /// A key pressed on a field until its value stops changing: the value it stops at.

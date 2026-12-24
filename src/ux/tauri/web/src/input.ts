@@ -131,13 +131,14 @@ function onKey(event: KeyboardEvent): void {
   sendKey(event);
 }
 
-/** The place an element belongs to: itself or the nearest around it that carries a target. */
+/** The place an element belongs to: itself or the nearest around it that has a target, or that takes the presses of
+ * one, as the heading of a box does. */
 export function targetElement(element: Element | null): HTMLElement | null {
-  return element?.closest<HTMLElement>('[data-target]') ?? null;
+  return element?.closest<HTMLElement>('[data-target], [data-press-target]') ?? null;
 }
 
 function targetId(element: HTMLElement): UiTargetId {
-  return Number(element.dataset.target);
+  return Number(element.dataset.target ?? element.dataset.pressTarget);
 }
 
 /** A drag in progress: the target it began on and its box then, which the steps are measured along even where the

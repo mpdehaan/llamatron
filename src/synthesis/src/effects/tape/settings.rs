@@ -69,7 +69,7 @@ impl HasLayout for TapeEffect {
         ];
         ObjectLayout::columns(
             tabs::FX,
-            vec![(None, machine), (Some(text::MSG_SERVICE_HEADING), service)],
+            vec![(text::MSG_MACHINE_HEADING, machine), (text::MSG_SERVICE_HEADING, service)],
         )
     }
 

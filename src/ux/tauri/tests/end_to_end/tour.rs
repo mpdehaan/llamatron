@@ -713,6 +713,7 @@ fn every_drag_lands_where_it_is_let_go_and_escape_puts_it_back() {
     let (window, cases) = every_drag();
     let mut tour = UiTour::start_after(window, boot::skip_the_boot);
     drags::every_drag_lands_where_it_is_let_go(&mut tour, &cases);
+    drags::an_effects_slot_is_dragged_by_the_heading_of_its_box(&mut tour, &cases);
     tour.finish();
 }
 

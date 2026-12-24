@@ -26,7 +26,9 @@ use llamatron_strings::synths::MSG_PLAYS_LABEL;
 use llamatron_strings::text::traits;
 use llamatron_strings::{labels, named, text::fill};
 
-use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
+use crate::description::details::{
+    UiColumnFrame, UiDetailsDescription, UiFieldControl, UiFieldDescription,
+};
 use crate::testing::constants::{REDO_KEY, UNDO_KEY};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -228,7 +230,9 @@ fn a_level_starts_at_the_energy_typed_for_it_until_bksp_gives_it_back() {
 
 /// The heading over the chosen item's rows, beside the list.
 fn panel_heading(details: &UiDetailsDescription) -> Option<String> {
-    details.groups.iter().flat_map(|group| &group.columns).find_map(|column| column.heading.clone())
+    let columns = details.groups.iter().flat_map(|group| &group.columns);
+    let mut panels = columns.filter(|column| column.frame != UiColumnFrame::Items);
+    panels.find_map(|column| column.heading.clone())
 }
 
 #[test]

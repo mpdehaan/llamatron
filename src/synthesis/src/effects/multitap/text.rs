@@ -6,6 +6,8 @@
 
 use crate::constants::spec;
 
+pub(crate) const MSG_DELAY_HEADING: &str = "DELAY";
+pub(crate) const MSG_TAPS_HEADING: &str = "TAPS";
 pub const MSG_EFFECT_MODE_LABEL: &str = "FX {number} mode";
 pub(crate) const MSG_EFFECT_SYNC_LABEL: &str = "FX {number} sync";
 pub const MSG_EFFECT_TIME_CHANGE_LABEL: &str = "FX {number} time change";

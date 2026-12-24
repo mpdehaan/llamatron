@@ -25,7 +25,9 @@ use crate::effects::{self, text::MSG_EFFECT_BLOCK_LABEL, EMPTY, REGISTRY};
 
 /// The effect the block holds, by its word; the empty block's where it names none.
 pub static EFFECT: Setting<TypedTextKind> =
-    Setting::new(spec::EFFECT, MSG_EFFECT_BLOCK_LABEL, TypedTextKind).defaulting_to(EMPTY);
+    Setting::new(spec::EFFECT, MSG_EFFECT_BLOCK_LABEL, TypedTextKind)
+        .short(synths::MSG_PART_TYPE_LABEL)
+        .defaulting_to(EMPTY);
 /// Whether the block is passed by, its effect silent.
 pub static BYPASS: Setting<FlagKind> =
     Setting::new(spec::BYPASS, synths::MSG_BYPASS_LABEL, FlagKind);
@@ -48,9 +50,10 @@ impl EffectBlock {
         })
     }
 
-    /// The block as a tab shows it: its Effect at its head, the chosen effect's columns, its Bypass at its foot.
+    /// The block as a tab shows it: headed by its number, its effect's Type at its head, the chosen effect's columns,
+    /// its Bypass at its foot.
     pub fn block() -> TabBlock {
-        TabBlock::new(vec![EFFECT.id()], vec![BYPASS.id()])
+        TabBlock::new(MSG_EFFECT_BLOCK_LABEL, vec![EFFECT.id()], vec![BYPASS.id()])
     }
 
     /// The block with its effect's settings replaced by those of an effect's data: its own Effect and Bypass first, as

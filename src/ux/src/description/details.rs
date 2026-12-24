@@ -166,14 +166,12 @@ impl UiDetailsDescription {
 }
 
 impl UiColumnDescription {
-    /// The line of the column a row of its fields stands on: past the blank lines above, past the heading where the row
-    /// is under it, past the fields before it, each with every line it takes, and past the heading over the field.
+    /// The line of the column a row of its fields is on: past the blank lines above, past the column's heading, past
+    /// the fields before it, each with every line it takes, and past the heading over the field.
     pub fn line_of(&self, row: usize) -> u32 {
         let before: u32 = self.fields.iter().take(row).map(UiFieldDescription::lines).sum();
         let above = self.fields.get(row).map_or(0, UiFieldDescription::heading_lines);
-        let row = u32::try_from(row).unwrap_or(u32::MAX);
-        let is_under_heading = self.heading.is_some() && row >= self.fields_above_heading;
-        self.blank_lines_above + before + u32::from(is_under_heading) + above
+        self.blank_lines_above + before + u32::from(self.heading.is_some()) + above
     }
 
     /// The lines the column takes: its blank lines above, its heading and its fields, each with the line under it.
@@ -271,10 +269,10 @@ pub struct UiDetailHeadings {
     pub text: String,
 }
 
-/// A column of fields under an optional heading, with its measure; some of its fields may
-/// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
-/// its top, so that its heading stands beside a heading lower in the column before it; and the box it stands in, where
-/// it stands in one.
+/// A column of fields under its heading, none over the box at the top of a tab and over a pattern's drawing, with its
+/// measure; the field a press on its heading takes, where a drag of that field moves the whole box; blank lines at its
+/// top, so that its heading is beside a heading lower in the column before it; and the box it is in, where it is in
+/// one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -285,7 +283,9 @@ pub struct UiColumnDescription {
     pub detail_headings: Option<UiDetailHeadings>,
     pub measure: UiColumnMeasure,
     pub fields: Vec<UiFieldDescription>,
-    pub fields_above_heading: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub heading_target: Option<UiTargetId>,
     pub blank_lines_above: u32,
     pub frame: UiColumnFrame,
 }

@@ -18,8 +18,9 @@ use super::{
 };
 use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
-use crate::synth::oscillators::{part_column_heading, CompiledOscillators, OscillatorSettings};
+use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 use crate::synth::speeds;
+use crate::synth::text::MSG_OSCILLATORS_HEADING;
 
 /// Whether each oscillator switches among the panel's waves, or sweeps one Shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -147,9 +148,9 @@ impl HasLayout for AshevilleOscillators {
         let mut columns: Vec<_> = OSCILLATOR_HEADINGS
             .iter()
             .zip(&oscillators)
-            .map(|(heading, entries)| (Some(*heading), ids(entries)))
+            .map(|(heading, entries)| (*heading, ids(entries)))
             .collect();
-        columns.push((part_column_heading(), [ids(&model), ids(&mixer)].concat()));
+        columns.push((MSG_OSCILLATORS_HEADING, [ids(&model), ids(&mixer)].concat()));
         let mut filed = model;
         filed.extend(oscillators.into_iter().flatten());
         filed.extend(mixer);

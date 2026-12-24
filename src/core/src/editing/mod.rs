@@ -8,7 +8,7 @@
 
 pub mod allowed;
 pub mod block;
-pub(crate) mod column;
+pub mod column;
 pub(crate) mod column_group;
 pub mod control;
 pub mod described;
