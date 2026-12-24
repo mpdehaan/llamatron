@@ -20,6 +20,7 @@ use crate::UiDoorStep;
 /// The tab of the current song, and the labels of its fields and of a named generator's that a person goes through.
 pub(crate) const SONG_TAB: &str = "Song";
 pub(crate) const NAME: &str = "Name";
+const ACTIVE_SONG: &str = "Active song";
 const DESCRIPTION: &str = "Description";
 /// The rows under a song's name in its box, then the first row under the box; and those under a named generator's name
 /// that are in its box.
@@ -36,7 +37,7 @@ pub(crate) fn the_arrows_go_through_the_box_over_the_columns(tour: &mut UiTour) 
     tour.click(SONG_TAB);
     walk_under_the_name(tour, &UNDER_A_SONGS_NAME);
     tour.press(&[UP]);
-    expect_cursor_on(tour, SONG_TAB);
+    expect_cursor_on(tour, ACTIVE_SONG);
     a_long_description_shows_whole(tour);
     let name = added_generator_name(generators::TIMING);
     open(tour, &PageAddress::Item { mode: SidebarMode::Generators, name });
