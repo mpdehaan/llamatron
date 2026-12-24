@@ -656,19 +656,20 @@
 .panel-body {
   display: flex;
   flex: 1;
-  gap: calc(2 * var(--glass-cell) + var(--chevron-margin));
   min-height: 0;
   padding: calc(var(--tile-padding) * 0.8) var(--chevron-margin) var(--tile-padding);
 }
 
 /* The settings take the room of their columns, as far as the pictures' own, a chevron of theirs in the panel's own
-   margins. */
+   margins; the gap before the pictures is there before they arrive, so that no column moves then. */
 .panel-settings {
+  --before-pictures: calc(2 * var(--glass-cell) + var(--chevron-margin));
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
   min-width: 0;
-  max-width: calc(100% - var(--panel-pictures-width));
+  max-width: calc(100% - max(var(--panel-pictures-width), var(--before-pictures)));
+  margin-right: var(--before-pictures);
 }
 
 .panel-settings > .tab-frame {
