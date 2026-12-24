@@ -2,18 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A note's name, the same wherever a person reads it, middle C being C3: on a pattern's Roll, on the line under it, on
-//! its Grid, and in the dialog that says why the song cannot play.
+//! its Grid, on its scale's page, and in the dialog that says why the song cannot play.
+
+use std::collections::BTreeSet;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
+use llamatron_drawing::SPACE;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::commands::command::Command;
-use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::file::constants::file_format::{SetSectionWords, SongWords};
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::scale::ROOT;
+use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
@@ -23,11 +27,14 @@ use llamatron_strings::labels::{
 use llamatron_strings::marks::MSG_DRUM_LETTER_ROW;
 use llamatron_strings::text::errors::ERR_CANT_PLAY_TITLE;
 use llamatron_strings::text::window::{MSG_WINDOW_GRID_TAB, MSG_WINDOW_ROLL_TAB};
+use llamatron_strings::{messages, named};
 
+use super::tests::roll_and_sound::TALL_ROOM;
 use super::tests::{choose, ARRANGE_KEY};
 use super::UiWindow;
+use crate::testing::roll::UiRollShown;
 use crate::testing::{self, UiDescriptionReader};
-use crate::window::input::UiClickCount;
+use crate::window::input::{UiClickCount, UiUserInput};
 
 /// The set of drum voice tracks and a melodic one, and the pattern of the first, whose first step is the kick's note.
 const DRUM_VOICES: &str = "pages/drum_voices.yml";
@@ -44,6 +51,12 @@ const LISTEN_KEY: Key = Key::Character('l');
 const KICK_NAME: &str = "C1";
 const KICK_DESCRIBED: &str = "Step 1: C1";
 const KICK_OCTAVE: &str = "1";
+/// Major scales by their roots, each with the notes its key signature gives it: one of flats, one whose Cb is in the
+/// octave over that of the B it sounds as, one of sharps.
+const MAJOR_SCALES: [(&str, &str); 3] =
+    [("F", "F G A Bb C D E"), ("Gb", "Gb Ab Bb Cb Db Eb F"), ("D", "D E F# G A B C#")];
+/// The letter an octave starts on.
+const FIRST_LETTER: &str = "C";
 /// The highest octave a step is put in, and what the dialog says of the B there.
 const HIGHEST_OCTAVE: &str = "8";
 const B_REFUSED: &str = "B8 is outside the MIDI range: its number would be 131";
@@ -138,6 +151,73 @@ fn midi_note_36_of_a_drum_voice_has_one_name_on_the_roll_under_it_and_on_the_gri
     let text = reader.details_text();
     let octave = [MSG_OCTAVE_PATTERN_ROW_LABEL, KICK_OCTAVE];
     assert!(text.lines().any(|line| words(line).starts_with(&octave)), "{octave:?} in {text}");
+}
+
+/// The Roll's rows by their notes, from the highest.
+fn roll_rows(reader: &UiDescriptionReader) -> Vec<String> {
+    let drawings = reader.drawings();
+    let roll = drawings.iter().find_map(|drawing| UiRollShown::new(drawing)).expect("the Roll");
+    roll.rows().into_iter().map(|(note, _)| note).collect()
+}
+
+/// A note's letter with its sign, and its octave's number, such as -1.
+fn name_and_octave(note: &str) -> (&str, i64) {
+    let is_octave = |letter: char| letter == '-' || letter.is_ascii_digit();
+    let (name, octave) = note.split_at(note.find(is_octave).expect("an octave"));
+    (name, octave.parse().expect("its number"))
+}
+
+/// Whether the line under the Roll names a note in its scale.
+fn is_described(reader: &UiDescriptionReader, note: &str) -> bool {
+    let in_scale = named(messages::MSG_IN_SCALE, &[(SongWords::SCALE, String::new().into())]);
+    reader.details_text().contains(&[SPACE, note, &in_scale].concat())
+}
+
+/// A major scale's notes have the names its key signature gives them, such as Bb in F and Cb in Gb, wherever a person
+/// reads them: on the Roll's rows, whose octaves' numbers change at the letter C; on the line under the Roll, for a note
+/// drawn on each of its rows; at the Grid's Degree row; and on the scale's page.
+#[test]
+fn a_scales_notes_are_spelled_as_its_key_on_the_roll_under_it_on_the_grid_and_on_its_page() {
+    for (root, notes) in MAJOR_SCALES {
+        let mut set = read_set(DRUM_VOICES);
+        for scale in set.names_of(SetSectionWords::SCALES) {
+            let scale = set.named_scale_mut(&scale).expect("a scale of the set");
+            scale.set(&ROOT, Some(root.to_string())).expect("a root");
+            scale.set(&KIND, Some(ScaleTypeWords::MAJOR.to_string())).expect("a kind");
+        }
+        let scales = set.names_of(SetSectionWords::SCALES);
+        let mut reader = on_set_tab(set);
+        reader.send(UiUserInput::Room(TALL_ROOM));
+        go_to_drawing(&mut reader, TUNE, MSG_WINDOW_ROLL_TAB);
+        let expected: BTreeSet<&str> = words(notes).into_iter().collect();
+        let rows = roll_rows(&reader);
+        let named: BTreeSet<&str> = rows.iter().map(|note| name_and_octave(note).0).collect();
+        assert_eq!(named, expected, "the Roll's rows in {root} major: {rows:?}");
+        for (upper, lower) in rows.iter().zip(rows.iter().skip(1)) {
+            let (name, above) = name_and_octave(upper);
+            let (_, below) = name_and_octave(lower);
+            let is_c = name.starts_with(FIRST_LETTER);
+            assert_eq!(above - below, i64::from(is_c), "{upper} over {lower} in {root} major");
+        }
+        for _ in &expected {
+            reader.press(Key::Down);
+            let row = cursor_line(&reader).first().expect("the cursor's row").to_string();
+            if !is_described(&reader, &row) {
+                reader.press(Key::Space);
+            }
+            assert!(is_described(&reader, &row), "{row} drawn in {root} major");
+        }
+        go_to_drawing(&mut reader, TUNE, MSG_WINDOW_GRID_TAB);
+        let text = reader.details_text();
+        for note in &expected {
+            let has_note = text.lines().any(|line| words(line).contains(note));
+            assert!(has_note, "{note} beside the Degree row in {root} major: {text}");
+        }
+        assert!(reader.click_mode(PageName::SCALES), "the sidebar has its Scales");
+        assert!(reader.click(&scales[0], UiClickCount::Double), "the sidebar lists the scale");
+        let text = reader.details_text();
+        assert!(text.contains(notes), "{notes} in {text}");
+    }
 }
 
 /// Where a song cannot play because a note is above the highest MIDI note, the dialog names the note as its pattern's

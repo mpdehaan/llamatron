@@ -59,6 +59,11 @@ pub fn semitones_above_c(name: &str) -> Option<i64> {
     lookup(SEMITONES_ABOVE_C, &name).copied()
 }
 
+/// The octave a MIDI number is in as a spelling writes it: Cb is in the octave over that of the B it sounds as.
+pub(crate) fn spelled_octave(name: &str, key: i64) -> i64 {
+    (key - semitones_above_c(name).unwrap_or(0)).div_euclid(HALF_STEPS_PER_OCTAVE)
+}
+
 /// The static spelling a name is, so that a note holds no text of its own.
 fn known_name(name: &str) -> Option<&'static str> {
     SEMITONES_ABOVE_C.iter().find(|(known, _)| *known == name).map(|(known, _)| *known)

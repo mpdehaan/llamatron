@@ -4,9 +4,12 @@
 //! The chords under a pattern on its piano roll: the rows of each chord's notes shaded for as long as it sounds, its name
 //! and its notes over the steps, and Chords from, the field that says which track they are from.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::Document;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
+use llamatron_model::objects::scale::ROOT;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::marks::MSG_NONE_SHOWN;
@@ -28,6 +31,9 @@ const CHORUS_WORDS: [&str; 4] = ["1 G G B D", "2 Eb Eb G Bb", "3 F F A C", "4 G 
 /// The words over the first bars of the verse's tune, whose chords are struck on every second eighth note, the first two
 /// steps after each bar's line.
 const VERSE_WORDS: [&str; 4] = ["1 G G B D", "2 G G B D", "3 F F A C", "4 C C E G"];
+/// A root whose major scale has a flat, and the words over the same bars where the scale is on it.
+const ROOT_WITH_A_FLAT: &str = "F";
+const VERSE_WORDS_IN_F: [&str; 4] = ["1 F F A C", "2 F F A C", "3 Eb Eb G Bb", "4 Bb Bb D F"];
 const STEPS_BEFORE_A_STAB: usize = 2;
 /// Triads by their step and their degree, the first a quarter of a bar in, and the words over a bar where the first comes
 /// after the second still sounds past the bar's line, and after it does not.
@@ -95,6 +101,30 @@ fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
     reader.send(UiUserInput::Room(WIDE_ROOM));
     assert_eq!(roll(&reader).words_over(1..HALF_BAR + 1), "1 G G B D");
     assert_eq!(roll(&reader).words_over(HALF_BAR + 1..BAR + 1), "C C E G");
+}
+
+/// The chords' names and notes over the steps are spelled as the scale's rows are: in F Major the chord on its fourth
+/// degree is Bb, and the row of its root is Bb.
+#[test]
+fn the_chords_over_the_steps_are_spelled_as_the_rows_are() {
+    let mut window = test_window();
+    window.session.document.change_set(|set| {
+        for name in set.names_of(SetSectionWords::SCALES) {
+            let scale = set.named_scale_mut(&name).expect("a scale of the set");
+            scale.set(&ROOT, Some(ROOT_WITH_A_FLAT.to_string())).expect("a root");
+        }
+    });
+    let mut reader = on_clips_roll(window, TUNES, VERSE);
+    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let shown = roll(&reader);
+    let rows = shown.rows();
+    let named: BTreeSet<&str> = rows.iter().map(|(note, _)| note_name(note)).collect();
+    for (bar, words) in (1..).zip(VERSE_WORDS_IN_F) {
+        assert_eq!(shown.words_over(steps_of(bar)), words);
+        for note in words.split_whitespace().skip(1) {
+            assert!(named.contains(note), "{note} of bar {bar} has a row: {named:?}");
+        }
+    }
 }
 
 /// Where nothing sounds at a bar's line and a chord comes in later in the bar, its name is at the bar's start, over the

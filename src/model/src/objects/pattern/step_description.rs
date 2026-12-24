@@ -12,19 +12,17 @@ use llamatron_strings::{fill, messages, named};
 
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
+use crate::fundamentals::chord_text::key_name;
 use crate::objects::choices::step_dot::StepDot;
 use crate::objects::pattern::chord_tones::{step_scale, tone_half_steps};
-use crate::objects::pattern::notes::{self, letter_name, scale_root, value};
+use crate::objects::pattern::notes::{self, letter_name, value};
 use crate::objects::pattern::roll::Roll;
 use crate::objects::pattern::rows::MAX_GATE;
-use crate::objects::setlist::shown::shown_note_name;
+use crate::objects::setlist::shown::{shown_key_name, shown_note_name};
 use crate::objects::song::{self, Song};
 use crate::pages::pattern_rows::data_text;
 use crate::schema::validation::written_length;
-use crate::values::note::{Expression, Note, Spelling};
-
-/// The octave a scale's notes are spelled in, before their own octave is added.
-const REFERENCE_OCTAVE: i64 = 5;
+use crate::values::note::Spelling;
 
 /// The sentence describing a step of the roll's pattern, played in a song: an empty or tied step said as such, else the
 /// note it plays (or that it grabs), its scale, the chord under it that the note is one of, its gate with its dot, and
@@ -113,8 +111,9 @@ fn gate_text(roll: &Roll<'_>, step: usize) -> String {
     gate
 }
 
-/// The name and octave of the note a step plays: a drum's letter as written, else its degree in a scale, as the chord
-/// under it spells it where it is one of its notes; none for a step without a degree, or a melodic step without a scale.
+/// The name and octave of the note a step plays: a drum's letter as written; else its row's name on the roll, where the
+/// rows are notes; else its degree's note in a scale; none for a step without a degree, or a melodic step without a
+/// scale.
 fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
     let degree = value(roll.pattern, PatternRowWords::DEGREE, step)?;
     let accidental =
@@ -126,17 +125,13 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         let name = letter_name(degree, accidental);
         return Some(shown_note_name(Spelling { name: &name, octave }));
     }
-    let (setlist, scale) = (roll.setlist, scale?);
-    let own_scale = setlist.named_scale(scale)?.chord_scale();
+    if roll.scale().is_some() {
+        let pitch = roll.pitch_of(step)?;
+        return roll.note_name(pitch, roll.chord_with(pitch, step));
+    }
+    let own_scale = roll.setlist.named_scale(scale?)?.chord_scale();
     let step_scale = step_scale(roll.pattern, step, own_scale.as_ref())?;
-    let in_first_octave = (degree.as_i64()?, 0, Some(accidental.to_string()));
-    let moved = tone_half_steps(&in_first_octave, &step_scale);
-    let root = scale_root(setlist, scale);
-    let note = Note::new(Spelling { name: &root, octave: REFERENCE_OCTAVE }, Expression::default())
-        .ok()?
-        .half_step(moved)
-        .ok()?;
-    let octave = note.octave_number() - REFERENCE_OCTAVE + octave;
-    let chord = roll.pitch_of(step).and_then(|pitch| roll.chord_with(pitch, step));
-    Some(roll.shown_note(chord, note.name(), octave))
+    let tone = (degree.as_i64()?, octave, Some(accidental.to_string()));
+    let key = step_scale.root_key() + tone_half_steps(&tone, &step_scale);
+    Some(shown_key_name(&key_name(Some(&step_scale), key), key))
 }

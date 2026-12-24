@@ -18,7 +18,7 @@ use crate::objects::choices::note_doubling::NoteDoubling;
 use crate::objects::choices::written_chord::{chord_said, StoredChord};
 use crate::values::note::semitones_above_c;
 use crate::values::scale::ScaleType;
-use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
+use crate::values::tables::note::{FIRST_DEGREE, FLAT_NAMES, SHARP_NAMES};
 
 const FALLBACK_LETTER: char = 'C';
 
@@ -51,6 +51,37 @@ impl ChordScale {
     pub fn new(root: &str, kind: &str) -> Option<ChordScale> {
         let shape = ScaleType::named(kind)?.shape().to_vec();
         Some(ChordScale { root: root.to_string(), kind: kind.to_string(), shape })
+    }
+
+    /// The MIDI number of its root in octave 0.
+    pub(crate) fn root_key(&self) -> i64 {
+        semitones(&self.root)
+    }
+
+    /// The names of its notes from its root up, such as F G A Bb C D E.
+    pub(crate) fn note_names(&self) -> Vec<String> {
+        (FIRST_DEGREE..).zip(&self.shape).map(|(degree, _)| self.degree_name(degree)).collect()
+    }
+
+    /// The name of its note that a MIDI number sounds in any octave; none for a number that sounds none of its notes.
+    pub(crate) fn note_name(&self, key: i64) -> Option<String> {
+        let above_root = (key - self.root_key()).rem_euclid(HALF_STEPS_PER_OCTAVE);
+        degree_on(&self.shape, above_root).map(|degree| self.degree_name(degree))
+    }
+
+    fn degree_name(&self, degree: i64) -> String {
+        root_name(Some(self), degree, None)
+    }
+}
+
+/// The name of the note a MIDI number sounds beside a scale: the scale's own for a note of it, else a black key's with
+/// a flat where the scale's root has one and with a sharp elsewhere; with no scale, as C major's degrees write it.
+pub(crate) fn key_name(scale: Option<&ChordScale>, key: i64) -> String {
+    match scale {
+        Some(scale) => scale
+            .note_name(key)
+            .unwrap_or_else(|| pitch_name(key, scale.root.contains(marks::MSG_FLAT_SPELLED))),
+        None => pitch_class_name(None, key.rem_euclid(HALF_STEPS_PER_OCTAVE)),
     }
 }
 

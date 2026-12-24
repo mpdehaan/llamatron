@@ -10,7 +10,6 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::fundamentals::chord_text::{pitch_class_name, spelled_note, ChordScale};
 use crate::fundamentals::heard_chords::{chord_texts, sounded_together};
-use crate::values::note::semitones_above_c;
 
 /// A chord under a pattern: its steps, the step its name is at, its root in half steps above C, its notes in half steps above the root, from the
 /// root up, and its symbol, none where its notes are no chord that has a name.
@@ -72,23 +71,23 @@ impl SoundingChord {
         self.symbol.is_some()
     }
 
-    /// The name and the octave of a note as the chord spells it, such as Eb where D# is given; as given where the note is
-    /// none of the chord's.
-    pub fn spelled(&self, name: &str, octave: i64, scale: Option<&ChordScale>) -> (String, i64) {
-        let given = semitones_above_c(name).filter(|note| self.has_note(*note));
-        let spelled = given.and_then(|note| {
-            let own = spelled_note(&pitch_class_name(scale, self.root), note - self.root);
-            let octaves = (note - semitones_above_c(&own)?) / HALF_STEPS_PER_OCTAVE;
-            Some((own, octave + octaves))
-        });
-        spelled.unwrap_or_else(|| (name.to_string(), octave))
+    /// The name of its note that a MIDI number sounds in any octave: as a scale spells it where it is a note of the
+    /// scale, else on the letter it has over the chord's root, such as Eb; none for a number that sounds none of its
+    /// notes.
+    pub fn note_name(&self, key: i64, scale: Option<&ChordScale>) -> Option<String> {
+        self.has_note(key).then(|| {
+            let of_scale = scale.and_then(|scale| scale.note_name(key));
+            of_scale.unwrap_or_else(|| {
+                let over_root = (key - self.root).rem_euclid(HALF_STEPS_PER_OCTAVE);
+                spelled_note(&pitch_class_name(scale, self.root), over_root)
+            })
+        })
     }
 
     /// Its notes' names from its root up as a scale spells them, such as Eb G Bb.
     pub fn note_names(&self, scale: Option<&ChordScale>) -> String {
-        let root = pitch_class_name(scale, self.root);
-        let names: Vec<String> = self.notes.iter().map(|note| spelled_note(&root, *note)).collect();
-        names.join(SPACE)
+        let names = self.notes.iter().filter_map(|note| self.note_name(self.root + note, scale));
+        names.collect::<Vec<String>>().join(SPACE)
     }
 }
 

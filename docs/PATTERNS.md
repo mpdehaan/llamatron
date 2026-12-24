@@ -144,7 +144,8 @@ A pattern made from a clip is of its track's kind.
 The Roll tab shows a melodic or a drum voice pattern on a piano roll. Each
 column is a step, and each row is a note of the scale, or on a drum voice
 pattern every note ([Drum Voice Patterns](#drum-voice-patterns)). `E3   3` is the E in octave 3, the
-scale's third degree. The rows stand taller than lines of text, so that a
+scale's third degree. The rows have the names the scale gives its notes, such
+as `Bb` in F Major. The rows stand taller than lines of text, so that a
 note reads as a bar. The rows that do not fit the window scroll as the
 cursor moves. The line under the roll names the note under the cursor, such
 as `Step 1: G1 in G Major, gate 1/8`, and the chord that sounds there, such as

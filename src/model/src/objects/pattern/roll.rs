@@ -18,7 +18,7 @@ use llamatron_strings::{fill, labels, marks, named};
 use crate::addresses::scope::ReadScope;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::PatternRowWords;
-use crate::fundamentals::chord_text::{key_degree, ChordScale};
+use crate::fundamentals::chord_text::{key_degree, key_name, ChordScale};
 use crate::objects::instrument::listened_instrument::{listened_among, listened_instrument};
 use crate::objects::pattern::chord_spans::SoundingChord;
 use crate::objects::pattern::chord_tones::{
@@ -33,10 +33,11 @@ use crate::objects::pattern::roll_notes::{RollNote, RollNotes};
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
-use crate::objects::setlist::shown::{drum_key, drums_from, shown_note_name, shown_octave};
+use crate::objects::setlist::shown::{
+    drum_key, drums_from, shown_key_name, shown_note_name, shown_octave,
+};
 use crate::objects::setlist::Setlist;
 use crate::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
-use crate::values::scale::SPELLING_OCTAVE;
 use crate::values::tables::note::ROOT_NAMES;
 
 /// The notes of a scale of seven, the fewest degrees a pattern without a scale has rows for.
@@ -529,64 +530,31 @@ impl<'a> Roll<'a> {
         snap_to_row(self.clamp_pitch(pitch), rows)
     }
 
-    /// The label of a row's pitch: its note's name, as a chord under the pattern spells it where it is one of its notes,
-    /// and its degree where the rows have degrees; its octave and its degree where the pattern plays in no scale.
+    /// The label of a row's pitch: its note's name, and its degree where it is one of the scale's notes; its octave and
+    /// its degree where the pattern plays in no scale.
     pub fn row_label(&self, pitch: i64) -> String {
         let (degree, octave, accidental) = self.degree_at(&self.context.scale_steps, pitch);
         let key = self.sounding_key(pitch);
         let is_of_chord = |chord: &&SoundingChord| key.is_some_and(|key| chord.has_note(key));
         let chord = self.chords().iter().find(is_of_chord);
-        let shown = |name: &str, octave: i64| self.shown_note(chord, name, octave);
-        let label = |note: String, degree: String| {
-            named(
-                labels::MSG_ROLL_ROW_LABEL,
-                &[(fill::NOTE, note.as_str().into()), (fill::DEGREE, degree.as_str().into())],
-            )
-        };
-        let root = match &self.context.pitches {
-            RollPitches::Scale(scale) => scale_root(self.setlist, scale),
-            RollPitches::HalfSteps => {
-                let note = self.note_in(&self.context.scale_steps, pitch);
-                let name = letter_name(&note.degree, note.accidental.unwrap_or(""));
-                return label(shown(&name, note.octave), String::new()).trim_end().to_string();
-            }
-            RollPitches::Degrees => return label(self.octave_label(octave), degree.to_string()),
-        };
-        let Ok(at) = Note::new(Spelling { name: &root, octave }, Expression::default()) else {
-            return String::new();
-        };
-        if accidental.is_some() {
-            let (name, sounding) = at.spelled_half_step(pitch.rem_euclid(self.context.per_octave));
-            return label(shown(name, sounding), String::new()).trim_end().to_string();
-        }
-        let place = (degree - MIN_DEGREE) as usize;
-        let Ok(spelling) =
-            Note::new(Spelling { name: &root, octave: SPELLING_OCTAVE }, Expression::default())
-        else {
-            return String::new();
-        };
-        let sounding = octave
-            + (spelling.midi_number() + self.context.scale_steps[place])
-                .div_euclid(HALF_STEPS_PER_OCTAVE)
-            - SPELLING_OCTAVE;
-        let name = spelling
-            .half_step(self.context.scale_steps[place])
-            .map(|note| note.name())
-            .unwrap_or("");
-        label(shown(name, sounding), degree.to_string())
+        let note = self.note_name(pitch, chord).unwrap_or_else(|| self.octave_label(octave));
+        let has_degree = self.has_chords() && accidental.is_none();
+        let degree = if has_degree { degree.to_string() } else { String::new() };
+        let label = named(
+            labels::MSG_ROLL_ROW_LABEL,
+            &[(fill::NOTE, note.as_str().into()), (fill::DEGREE, degree.as_str().into())],
+        );
+        label.trim_end().to_string()
     }
 
-    /// A note's name and octave as they are shown, as a chord spells them where the note is one of its notes.
-    pub(super) fn shown_note(
-        &self,
-        chord: Option<&SoundingChord>,
-        name: &str,
-        octave: i64,
-    ) -> String {
+    /// The name and the octave of the note a row's pitch sounds, as they are shown: as the scale spells its own notes;
+    /// for another, as a chord spells it where the note is one of the chord's; none where the rows are degrees of no
+    /// scale.
+    pub(super) fn note_name(&self, pitch: i64, chord: Option<&SoundingChord>) -> Option<String> {
+        let key = self.sounding_key(pitch)?;
         let scale = self.context.chord_scale.as_ref();
-        let (name, octave) = chord
-            .map_or_else(|| (name.to_string(), octave), |chord| chord.spelled(name, octave, scale));
-        shown_note_name(Spelling { name: &name, octave })
+        let of_chord = chord.and_then(|chord| chord.note_name(key, scale));
+        Some(shown_key_name(&of_chord.unwrap_or_else(|| key_name(scale, key)), key))
     }
 
     /// An octave as a row's label shows it where the pattern plays in no scale, and so names no note.

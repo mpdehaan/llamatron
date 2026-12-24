@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Scales and the scale types llamatron names: a scale runs upward from its root, and
-//! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
+//! each degree of it plays the note its shape gives.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -12,10 +12,11 @@ use llamatron_strings::{errors, marks, messages, TemplateValue};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
+use crate::fundamentals::chord_text::ChordScale;
 use crate::fundamentals::tables::enums::{ScaleTypeEntry, SCALE_TYPES};
 use crate::kinds::checked::CheckedKind;
 use crate::schema::validation::{refused_unless, KnownNames};
-use crate::values::note::{Expression, Note, Spelling};
+use crate::values::note::{semitones_above_c, Note};
 
 /// A scale type, by the member it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -68,25 +69,10 @@ impl ScaleType {
     }
 }
 
-/// The octave a scale's notes are spelled in when only their names are wanted.
-pub const SPELLING_OCTAVE: i64 = 4;
-
-/// A scale's notes by name from its root, such as "C D E F G A B"; empty for a root or kind that names none.
+/// A scale's notes by name from its root, such as "F G A Bb C D E"; empty for a root or kind that names none.
 pub fn scale_notes(root: &str, kind: &str) -> String {
-    let Some(kind) = ScaleType::named(kind) else {
-        return String::new();
-    };
-    let Ok(start) =
-        Note::new(Spelling { name: root, octave: SPELLING_OCTAVE }, Expression::default())
-    else {
-        return String::new();
-    };
-    let mut note_names = Vec::new();
-    for step in kind.shape() {
-        let note = start.half_step(*step).ok();
-        note_names.extend(note.map(|note| note.name()));
-    }
-    note_names.join(marks::MSG_SCALE_NOTES_GAP)
+    let scale = ChordScale::new(root, kind).filter(|_| semitones_above_c(root).is_some());
+    scale.map_or(String::new(), |scale| scale.note_names().join(marks::MSG_SCALE_NOTES_GAP))
 }
 
 /// A setting holding a scale type by name, such as a scale's type or the wizard's scale.

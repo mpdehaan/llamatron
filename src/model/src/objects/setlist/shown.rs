@@ -14,7 +14,7 @@ use llamatron_strings::{errors, named};
 
 use crate::objects::naming::name_order;
 use crate::objects::setlist::{self, Setlist};
-use crate::values::note::{NoteError, Spelling};
+use crate::values::note::{spelled_octave, NoteError, Spelling};
 
 /// How much higher the number a set stores an octave as is than the number a person reads: a set counts octaves from 0,
 /// and middle C, in the octave it stores as 5, is C3.
@@ -28,6 +28,11 @@ pub fn shown_octave(octave: i64) -> i64 {
 /// A note's name as every page and message shows it, such as C#1: its letter with its sign, and its octave's number.
 pub fn shown_note_name(spelling: Spelling<'_>) -> String {
     format!("{}{}", spelling.name, shown_octave(spelling.octave))
+}
+
+/// The note a MIDI number sounds as every page and message shows it, by a name that spells it, such as Bb2.
+pub fn shown_key_name(name: &str, key: i64) -> String {
+    shown_note_name(Spelling { name, octave: spelled_octave(name, key) })
 }
 
 /// Why no note can be made, as a person reads it, a note outside the MIDI range by the name the pages show it by.
