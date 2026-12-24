@@ -11,8 +11,8 @@ description: |-
   Articulate scales how long each note sounds, as a percentage of what the pattern writes, from
   10% to 200%. Shorter leaves a gap before the next note; longer holds a note over the rests
   after it, but a note never runs past where the next one starts, so 200% joins the notes end
-  to end. The line's synth has Glide on, and slides from each step with Glide on into the note
-  right after it. Articulate is set three ways, and this
+  to end. The line's synth has Glide on, and where the notes join it slides from each step with
+  Glide on into the next note. Articulate is set three ways, and this
   demo uses all three: on the Scene page for every clip of the scene, on the clip page for the
   line alone, and as a Shapes generator's Articulate in a clip's "More Generators" section, which wins over both.
 
