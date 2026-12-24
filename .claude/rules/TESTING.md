@@ -11,7 +11,8 @@ How each check works, and which tests run at which level, is in `development/dev
 ## Every test
 
 **MUST**
-- A test MUST check something the program must go on doing for a person, at the layer where a person meets it, and be named for that behavior.
+- A test MUST check something the program must go on doing for a person, and be named for that behavior. A rule with many cases (what an edit stores, where a note ends, which choices a list offers) MUST be tested with every case in the crate that decides it, and through the window with one case, which shows that a key or a click reaches it.
+- A test MUST be written from a sentence of the agreed design or of the user, before the code. A test that compares the program's result with the same code's own result (a picture with the function that draws it) MUST NOT be the only test of that result.
 - A behavior every component of a kind has MUST be one test that walks the kind's registry, placed with the kind; a test of one component MUST sit with that component.
 - A test MUST start from a test scenario built through the model's own operations, as a person's edits are; only a test of reading or writing a file MAY start from a file's data.
 - A new test MUST go to the model, the session or the window.
@@ -28,6 +29,8 @@ How each check works, and which tests run at which level, is in `development/dev
 - A window test MUST reach its place by what is under the cursor, and assert on a named part (a field's shown value, a dialog's title).
 - A tour MUST picture layout and looks only: each page kind and tab, each state that changes the look, and each built-in component, once.
 - A built-in synth's control, engine or effect MUST be tested as a person plays it, through the sound the session writes (`sound_spec`) compiled and played by the backend, showing that every setting, when moved, changes the sound and that an effect is heard at full Mix.
+- A test that visits every page MUST be a check of the page walk, or MUST visit one page of each kind.
+- A test of a picture MUST say what a person reads from it: what it shows, which axis does not change, and the least change a person can see.
 - A written file MUST be checked by reading it back.
 - A recorded answer MUST change only through `--record-approved-export-change`, in the commit that makes the change the user asked for.
 

@@ -47,6 +47,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, which records still apply (their paths and commit), and the next command to run.
 - A run MUST continue from that file where it says a step is part done.
 - A hand-back MUST give what landed (commit ids, measured lines), how it was proven, numbered gaps, decisions, questions with A recommended, and rules caught broken.
+- A run MUST write its scripts in `scratch/scripts/{lane}/run{N}/`, and its hand-back MUST list each one with its purpose in one line.
 - A run MAY build an agreed design without showing it again.
 
 **MUST NOT**
