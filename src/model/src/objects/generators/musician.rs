@@ -196,6 +196,12 @@ pub fn set_section(
     musician.set(&BY_SECTION, (!sections.is_empty()).then_some(Data::Map(sections)))
 }
 
+/// The entry of Gives way in the list of a Musician and of a wizard's player, its picker saying beside each choice how
+/// the part plays under the tune.
+pub fn gives_way_entry<O: HasSettings, C>() -> ObjectSetting<O, C> {
+    ObjectSetting::of(&GIVES_WAY).described_by::<GivingWay>()
+}
+
 /// Whether it plays pitches where it stands, as it does but on a drum track.
 fn plays_pitches(_: &GeneratorSettings, stands: &GeneratorSettingsContext) -> bool {
     !stands.track_type.is_drum()
@@ -214,7 +220,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&ACTIVITY),
         ObjectSetting::of(&LOUDNESS),
         ObjectSetting::of(&LOOSENESS),
-        ObjectSetting::of(&GIVES_WAY).when(names_a_tune).described_by::<GivingWay>(),
+        gives_way_entry().when(names_a_tune),
         ObjectSetting::of(&ACCENTS),
         ObjectSetting::of(&NOTES),
         ObjectSetting::of(&RANGE).when_in(plays_pitches),

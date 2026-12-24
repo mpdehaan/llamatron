@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A few words beside each choice in an open list of a generator's setting, that say what the choice does: every
-//! generator's Restart, a Musician's Gives way and a Chords' Mode.
+//! generator's Restart, Gives way of a Musician and of a song wizard's player, and a Chords' Mode.
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
@@ -14,13 +14,15 @@ use llamatron_model::objects::generators::{accompaniment, chords};
 use llamatron_strings::labels::{
     MSG_EVERY_CLIP_RESTART, MSG_EVERY_CLIP_RESTART_SAID, MSG_ON_NEW_SCENE_RESTART,
     MSG_ON_NEW_SCENE_RESTART_SAID, MSG_RESTART_LABEL, MSG_WHOLE_SONG_RESTART,
-    MSG_WHOLE_SONG_RESTART_SAID,
+    MSG_WHOLE_SONG_RESTART_SAID, MSG_WIZARD_BAND_TAB,
 };
 
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::reader_on_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::tests::band_tab::{go_to, GUITAR};
+use crate::window::tests::song_wizard::{open_wizard, show_tab};
 
 /// Each choice of a Restart, and what the list says beside it.
 const RESTARTS: [[&str; 2]; 3] = [
@@ -88,6 +90,15 @@ fn a_musicians_gives_way_list_says_what_each_choice_plays() {
     assert!(reader.click_subwindow_row(generators::OFTEN));
     let shown = reader.field(MSG_GIVES_WAY_LABEL).map(|field| field.value_text.clone());
     assert_eq!(shown.as_deref(), Some(generators::OFTEN));
+}
+
+/// Gives way of a player on the song wizard's Band tab says beside each choice what a Musician's says.
+#[test]
+fn a_wizard_players_gives_way_list_says_what_a_musicians_says() {
+    let mut reader = open_wizard();
+    show_tab(&mut reader, MSG_WIZARD_BAND_TAB);
+    go_to(&mut reader, GUITAR, MSG_GIVES_WAY_LABEL);
+    assert_eq!(opened_list(&mut reader, MSG_GIVES_WAY_LABEL), GIVING_WAY);
 }
 
 /// A Chords' Mode says beside each mode what its page says once the mode is chosen.

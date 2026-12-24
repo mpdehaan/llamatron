@@ -15,7 +15,8 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_model::objects::generators::musician::{
-    ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE, TOUCH_SETTINGS,
+    gives_way_entry, ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE,
+    TOUCH_SETTINGS,
 };
 use llamatron_model::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND};
@@ -118,7 +119,7 @@ fn touch_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext<
             .inherited_from(InheritedFrom::Type, |_, at| at.typed(LOUDNESS.id())),
         ObjectSetting::of(&LOOSENESS)
             .inherited_from(InheritedFrom::Type, |_, at| at.typed(LOOSENESS.id())),
-        ObjectSetting::of(&GIVES_WAY)
+        gives_way_entry()
             .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'a>| {
                 at.typed(GIVES_WAY.id())
             })
