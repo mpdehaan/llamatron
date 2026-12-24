@@ -275,7 +275,7 @@ pub static ERR_WAV_NOTES_MISSING: &[&str] = &[
     "{count} notes would be missing from the WAV file, because too many notes sound at once, so no file was written",
 ];
 pub const ERR_WAV_SYNTH_FAILED: &str = "a synth stopped working during the export and would be silent in the WAV file, so no file was written";
-pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's Instrument Settings tab";
+pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on a track's Instrument page";
 pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its name; the ports are: {names}";
 pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels, and the song has {total} tracks: {names}";
 pub const ERR_ROUTES_NEED_PORT: &str = "--list-routes and --track-assign need --midi-port";
