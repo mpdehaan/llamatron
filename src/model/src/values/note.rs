@@ -73,7 +73,6 @@ fn known_name(name: &str) -> Option<&'static str> {
 #[derive(Clone, Copy, Debug)]
 pub struct Note {
     name: &'static str,
-    octave_number: i64,
     length: Option<Number>,
     velocity: Option<i64>,
     glide: bool,
@@ -165,15 +164,11 @@ impl Note {
             let spelling = Spelling { name, octave: octave_number };
             return Err(NoteError::OutsideMidi { spelling, number: midi_number });
         }
-        Ok(Note { name, octave_number, length, velocity, glide, midi_number })
+        Ok(Note { name, length, velocity, glide, midi_number })
     }
 
     pub fn name(&self) -> &'static str {
         self.name
-    }
-
-    pub fn octave_number(&self) -> i64 {
-        self.octave_number
     }
 
     pub fn midi_number(&self) -> i64 {
@@ -200,7 +195,7 @@ impl Note {
                 Expression { length: self.length, velocity: self.velocity, glide: self.glide };
             return Note::new(spelling, expression);
         }
-        Ok(Note { name, octave_number, midi_number, ..*self })
+        Ok(Note { name, midi_number, ..*self })
     }
 }
 
