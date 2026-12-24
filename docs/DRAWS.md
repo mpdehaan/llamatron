@@ -25,7 +25,7 @@ Press `ENTER` on one, or click it, to open its page.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Direction | forward | The order in which numbers are taken. See [How a Draw Moves](#how-a-draw-moves). |
-| Slots | 8 | How many numbers the draw can hold |
+| Slots | 8 | How many numbers the draw can have |
 | Value Min | -99 | The lowest number allowed. Lower ones are raised to it. |
 | Value Max | 99 | The highest number allowed. Higher ones are lowered to it. |
 | Conditions redraw | off | Whether a condition takes a new number. See [Draws in Conditions](#draws-in-conditions). |
@@ -56,8 +56,8 @@ A number stays between Value Min and Value Max. Each edit is one undo step.
 
 Empty slots are skipped. A draw of 0, empty and 5 gives 0, 5, 0, 5.
 
-Every track that uses a draw takes numbers from the same list. A draw carries
-on from scene to scene.
+Every track that uses a draw takes numbers from the same list. A draw continues
+from scene to scene.
 
 ## Use Draws
 

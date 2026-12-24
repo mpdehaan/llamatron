@@ -40,7 +40,7 @@ The Set tab holds the set's title, description and defaults.
 | Follow action | What happens after a clip plays live, unless the clip sets its own. The choices are "With Scene", "Next" and "Off". Exports ignore it. |
 | Drum octave | The octave a new drum note goes in. |
 | Octave | The octave a new note goes in. |
-| Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern on the pattern's Details tab. |
+| Step size | How long a step is, from 1/64 to 4 whole notes, with the triplet lengths 1/48, 1/24 and 1/12. Change it for one pattern on the pattern's Details tab. |
 
 Under the settings stand the buttons **New**, **Open**, **Save** and
 **Save As**. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
@@ -91,7 +91,7 @@ the song shown, after asking. A set needs at least one song.
 | Name | The song's name. `ENTER` renames it. |
 | Description | What the song is, in any number of lines. See [Description](#description). |
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
-| Tempo | Beats per minute, from 10 to 999. A scene can set its own. |
+| Tempo | Beats per minute, from 20 to 999. A scene can set its own. |
 | Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own on its Details tab. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. By default it is the time signature's usual grouping. The pattern editor draws a heavy line at the start of each group. A pattern in the song's time signature plays the song's grouping unless it sets its own. See [Patterns](PATTERNS.md). |
 | Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |

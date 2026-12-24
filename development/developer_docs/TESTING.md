@@ -79,7 +79,7 @@ typed as a command, handed to a shell with `sh -c`, or started by a script in
 A unit test sits with the one thing it tests: in a `tests` module at the
 bottom of that component's file, or in a `tests.rs` beside it where the tests
 are long. A page's tests sit beside the page, one file for the whole page and
-one for each tab or part with tests of its own, such as `kit_tests.rs`. A file
+one for each tab or part with tests of its own, such as `kit_keys_tests.rs`. A file
 for a kind (every effect, every filter) holds only tests that walk the kind's
 registry; a test of one component sits in that component's folder. A test of
 one crate alone sits in the crate's `tests/` folder. A test that reads a set or

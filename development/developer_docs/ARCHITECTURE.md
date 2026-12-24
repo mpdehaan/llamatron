@@ -29,8 +29,8 @@ files or a WAV file.
 What a set holds and how its parts refer to one another; the code's layout and
 the file format follow it closely. Everything above the songs is shared by
 every song, and everything inside a song is its own. A clip is where a scene
-meets a track: the one pattern that track plays while that scene plays, with
-the settings for that playing.
+meets a track: the pattern, or the list of patterns, that track plays while
+that scene plays, with the settings for that playing.
 
 ```mermaid
 erDiagram
@@ -49,7 +49,7 @@ erDiagram
     SCENE ||--o{ CLIP : "starts together"
     TRACK ||--o{ CLIP : "plays"
     TRACK }o--o| GROOVE : "may use instead, or none"
-    CLIP }o--|| PATTERN : "plays, repeating or looping"
+    CLIP }o--|{ PATTERN : "plays one or a list of, repeating or looping"
     CLIP }o--o| PATTERN : "may morph to"
     CLIP }o--o{ GENERATOR : "may run, in order"
     CLIP }o--o| TRACK : "may grab notes from"
@@ -378,7 +378,7 @@ of surface.
 
 Raised keys of plain molded plastic stand outside the display. They are the top
 bar's buttons, the program's name with its power icon, the song's button, the
-sidebar's mode keys and group dropdown, and the keys at the sidebar's foot.
+sidebar's mode keys, and the keys at the sidebar's foot.
 Each key has nearly square corners and a flat gray face, or a light face at
 the sidebar's foot, dished a little behind its icon or word. The light falls
 from the upper right, so the thicker, darker edge is at the bottom and left,
@@ -533,7 +533,7 @@ The parts themselves are the synthesis crate's:
 
 | Folder | What it contains |
 | --- | --- |
-| `src/synthesis/src/synth/` | The parts of a voice, each in a folder with its settings, texts and sound, and the sound's defaults (`sound.rs`) |
+| `src/synthesis/src/synth/` | The parts of a voice, each in a folder with its settings, texts and sound, and the sound's defaults (`src/synthesis/src/synth/sound/`) |
 | `src/synthesis/src/effects/` | The effects, each in a folder |
 | `src/synthesis/src/drums/` | MechaDrum's drums |
 | `src/synthesis/src/dsp/` | Filter building blocks and a seeded random source, which every part shares |
@@ -547,7 +547,7 @@ The parts themselves are the synthesis crate's:
 | Env 1 to Env 3 | `src/synthesis/src/synth/envelopes/`, a folder each |
 | Mod 1 to Mod 4 | `src/synthesis/src/synth/modulators/`, a folder each |
 | Filter | `src/synthesis/src/synth/filters/`, a folder each |
-| Mod Matrix | `src/synthesis/src/synth/matrix/`, with a slot's description in `slot.rs` |
+| Mod Matrix | `src/synthesis/src/synth/matrix/`, with a route's settings in `settings.rs` |
 | FX 1 to FX 4 | `src/synthesis/src/effects/`, a folder each |
 
 `src/backend/src/instrument/patch/` joins the parts into an instrument and plays its notes one

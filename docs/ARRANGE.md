@@ -199,9 +199,9 @@ when `F` is pressed on the track's name.
 ## Details View
 
 The details view, which shows each cell's generators and changed settings on
-Arrange: (not available in the application yet, porting in progress)
+Arrange, is not built yet.
 
 ## Scene View
 
-Scene View, which shows all of a scene's notes on one piano roll: (not
-available in the application yet, porting in progress)
+Scene View, which shows all of a scene's notes on one piano roll, is not built
+yet.

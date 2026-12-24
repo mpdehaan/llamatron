@@ -388,14 +388,17 @@ over other drums does not change it.
 
 On a step with no hit, `Space` or a click on the Velocity or Chance lane adds
 a hit at the Default velocity, and a Velocity, an Accent or a Chance set there
-adds one with it. `H` plays a hit at the Default velocity at the track's
-Default velocity.
+adds one with it. `H` plays the cursor's drum once, at the velocity of its hit
+on that step. A hit at the Default velocity plays at the track's Default
+velocity.
 
 ## Fades
 
 The Fades tab, after the tabs that show the steps, turns the pattern's sound up
 or down as it plays, as a mixer's fader does. Fade In turns the pattern up from
 its start. Fade Out turns it down up to its end.
+
+![A pattern's Fades tab](screenshots/pattern_fades.png)
 
 | Setting | What it does |
 | --- | --- |
