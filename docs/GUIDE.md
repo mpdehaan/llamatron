@@ -223,7 +223,9 @@ Ableton and Ableton Live are trademarks of Ableton AG. Elektron and
 Monomachine are trademarks of Elektron Music Machines MAV AB. Sequentix and
 Cirklon are trademarks of Sequentix Music Systems Ltd. SINE is a trademark of
 Schwarzer & Mantik GmbH. Omnisphere and Keyscape are trademarks of
-Spectrasonics, Inc. Softube is a trademark of Softube AB. Apple and macOS are
+Spectrasonics, Inc. Softube is a trademark of Softube AB. Kontakt is a
+trademark of Native Instruments. DUNE is a trademark of Synapse Audio. Seventh
+Heaven and Cinematic Rooms are trademarks of LiquidSonics. Apple and macOS are
 trademarks of Apple Inc., registered in the U.S. and other countries. YouTube
 is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc. Linux is
 the registered trademark of Linus Torvalds in the U.S. and other countries.
