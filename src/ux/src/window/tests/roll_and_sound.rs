@@ -92,7 +92,7 @@ static VOICINGS: [&[(&str, &str)]; 5] = [
 ];
 
 /// A glass tall enough for three octaves of the Roll's rows.
-pub(in crate::window) const TALL_ROOM: UiGlassRoom = UiGlassRoom { lines: 48, columns: 120 };
+pub(in crate::window) const TALL_ROOM: UiGlassRoom = UiGlassRoom { lines: 56, columns: 120 };
 
 /// The window on the Roll of a pattern of one note, a degree on the first step, with values written on its steps, every
 /// row of its notes on screen.

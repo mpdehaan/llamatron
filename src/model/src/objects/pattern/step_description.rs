@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sentence that describes a step of a pattern: the note it plays and in which scale, its gate where its instrument
-//! plays notes' lengths, and its chord.
+//! The sentence that describes a step of a pattern: the note it plays and in which scale, the chord under it that the
+//! note is one of, its gate where its instrument plays notes' lengths, and its own chord.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -27,8 +27,8 @@ use crate::values::note::{Expression, Note, Spelling};
 const REFERENCE_OCTAVE: i64 = 5;
 
 /// The sentence describing a step of the roll's pattern, played in a song: an empty or tied step said as such, else the
-/// note it plays (or that it grabs), its scale, its gate with its dot, and its chord. Where the roll offers no lengths,
-/// no gate is said and a tied step, drawn as an empty cell, is empty.
+/// note it plays (or that it grabs), its scale, the chord under it that the note is one of, its gate with its dot, and
+/// its own chord. Where the roll offers no lengths, no gate is said and a tied step, drawn as an empty cell, is empty.
 pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
     let number = step + 1;
     if !notes::has_sound(roll.pattern, step) {
@@ -40,6 +40,11 @@ pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
         );
     }
     let sound = sound_text(roll, song, step);
+    let under = roll.pitch_of(step).and_then(|pitch| roll.chord_with(pitch, step));
+    let under = under.map_or(String::new(), |chord| {
+        let chord = roll.chord_name(chord);
+        named(messages::MSG_DESCRIBE_CHORD_UNDER, &[(fill::CHORD, chord.as_str().into())])
+    });
     let gate = match roll.plays_lengths() {
         true => named(
             messages::MSG_DESCRIBE_GATE,
@@ -57,6 +62,7 @@ pub fn step_description(roll: &Roll<'_>, song: &Song, step: usize) -> String {
         &[
             (fill::STEP, number.into()),
             (fill::SOUND, sound.as_str().into()),
+            (fill::UNDER, under.as_str().into()),
             (fill::GATE, gate.as_str().into()),
             (fill::CHORD, chord.as_str().into()),
         ],
@@ -107,8 +113,8 @@ fn gate_text(roll: &Roll<'_>, step: usize) -> String {
     gate
 }
 
-/// The name and octave of the note a step plays: a drum's letter as written, else its degree in a scale; none for a
-/// step without a degree, or a melodic step without a scale.
+/// The name and octave of the note a step plays: a drum's letter as written, else its degree in a scale, as the chord
+/// under it spells it where it is one of its notes; none for a step without a degree, or a melodic step without a scale.
 fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
     let degree = value(roll.pattern, PatternRowWords::DEGREE, step)?;
     let accidental =
@@ -131,5 +137,6 @@ fn note_name(roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String
         .half_step(moved)
         .ok()?;
     let octave = note.octave_number() - REFERENCE_OCTAVE + octave;
-    Some(shown_note_name(Spelling { name: note.name(), octave }))
+    let chord = roll.pitch_of(step).and_then(|pitch| roll.chord_with(pitch, step));
+    Some(roll.shown_note(chord, note.name(), octave))
 }

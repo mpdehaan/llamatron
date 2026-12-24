@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The line of the moment playing, glowing, slid across by the lights: over a tab box's drawings of steps, one unbroken
 // line from the top of the first drawing's rows of steps to the foot of the last, crossing every section's heading and
-// every drawing between, placed on the tab box's own dots; and on Arrange, across the header of a scene that plays and
+// every drawing between, placed on the tab box's own dots; another over the whole pattern drawn small, where a drawing
+// has it; and on Arrange, across the header of a scene that plays and
 // the picture of each clip that plays, a clip's once a pass, with a box filled for each pass of a clip of a set number.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
@@ -23,9 +24,24 @@ export const BOX_PLAY_HEAD_CLASS = 'box-play-head';
 export const PASSES_ATTRIBUTE = 'data-passes';
 export const PASSES_CLASS = 'passes';
 export const PASSED_TOKEN = '--passed';
-/** The attributes a drawing's layer of shapes carries where the line can stand down it: its first and last dot down. */
-export const PLAY_HEAD_TOP_ATTRIBUTE = 'data-play-head-top';
-export const PLAY_HEAD_BOTTOM_ATTRIBUTE = 'data-play-head-bottom';
+/** A line over a tab box's drawings: its class beside the play head's, and the attributes of a drawing's layer of shapes
+ * that say where it can be down it, its first and last dot down. */
+export interface UiDrawingPlayHead {
+  part: string;
+  top: string;
+  bottom: string;
+}
+/** The line over the steps, and the one over the whole pattern drawn small. */
+export const STEPS_PLAY_HEAD: UiDrawingPlayHead = {
+  part: 'over-steps',
+  top: 'data-play-head-top',
+  bottom: 'data-play-head-bottom',
+};
+export const OVERVIEW_PLAY_HEAD: UiDrawingPlayHead = {
+  part: 'over-overview',
+  top: 'data-overview-play-head-top',
+  bottom: 'data-overview-play-head-bottom',
+};
 /** The class of a section's heading, which the line crosses. */
 export const SECTION_HEADING_CLASS = 'section-heading';
 
@@ -37,9 +53,9 @@ function offsetIn(box: HTMLElement, rect: DOMRect) {
 
 /** Places the line in its box: across, at the dots' left edge of the first drawing it crosses; down, from the first
  * drawing's first dot it can stand on to the lower of the last drawing's last such dot and the last heading's foot. */
-function placePlayHead(line: HTMLElement): void {
+function placePlayHead(line: HTMLElement, playHead: UiDrawingPlayHead): void {
   const box = line.parentElement;
-  const layers = box ? [...box.querySelectorAll<SVGSVGElement>(`[${PLAY_HEAD_TOP_ATTRIBUTE}]`)] : [];
+  const layers = box ? [...box.querySelectorAll<SVGSVGElement>(`[${playHead.top}]`)] : [];
   const first = layers.at(0);
   const last = layers.at(-1);
   if (!box || !first || !last) {
@@ -50,13 +66,13 @@ function placePlayHead(line: HTMLElement): void {
     const at = offsetIn(box, layer.getBoundingClientRect());
     return { ...at, top: at.top + Number(layer.getAttribute(attribute)) * pixelsADot(layer) };
   };
-  const start = dotAt(first, PLAY_HEAD_TOP_ATTRIBUTE);
+  const start = dotAt(first, playHead.top);
   const headings = [...box.querySelectorAll<HTMLElement>(`.${SECTION_HEADING_CLASS}`)];
   const feet = headings.map((heading) => {
     const rect = heading.getBoundingClientRect();
     return offsetIn(box, rect).top + rect.height;
   });
-  const foot = Math.max(dotAt(last, PLAY_HEAD_BOTTOM_ATTRIBUTE).top, ...feet);
+  const foot = Math.max(dotAt(last, playHead.bottom).top, ...feet);
   line.style.top = `${start.top}px`;
   line.style.left = `${start.left}px`;
   line.style.height = `${foot - start.top}px`;
@@ -64,14 +80,14 @@ function placePlayHead(line: HTMLElement): void {
 
 /** The line, shown only while the lights place it; placed again after every drawing of the page, as a section opened
  * or closed or the glass's room changed moves what it crosses. */
-export function PlayHead() {
+export function PlayHead({ over }: { over: UiDrawingPlayHead }) {
   const line = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (line.current) {
-      placePlayHead(line.current);
+      placePlayHead(line.current, over);
     }
   });
-  return <div class={PLAY_HEAD_CLASS} ref={line} />;
+  return <div class={`${PLAY_HEAD_CLASS} ${over.part}`} ref={line} />;
 }
 
 /** What shows how much of a box on Arrange has played: the box's light, and how many times it plays through. */

@@ -23,8 +23,11 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// The pattern shown as its piano roll draws it; none off a pattern's page.
     pub(crate) fn shown_roll(&self) -> Option<Roll<'_>> {
-        let shown = self.shown_pattern()?;
-        Some(Roll::of(self.session.document.scope(), &shown.name))
+        let visit = self.session.navigation.trail().top();
+        let scope = self.session.document.scope();
+        let name =
+            visit.address.pattern_name().filter(|name| scope.setlist().pattern(name).is_some());
+        Some(Roll::of(scope, name?).over(visit.pattern.behind().backdrop()))
     }
 
     /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first where

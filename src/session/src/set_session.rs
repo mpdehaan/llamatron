@@ -21,6 +21,7 @@ use crate::keyboard::MidiKeyboard;
 use crate::launch::LaunchProgress;
 use crate::navigation::Navigation;
 use crate::open_dialog::OpenDialog;
+use crate::pattern_page::roll_behind::RollBehindFrom;
 use crate::program_start::terminal_folder;
 use crate::prompts::PromptState;
 use crate::status::StatusMessage;
@@ -58,6 +59,8 @@ pub struct SetSession {
     pub(crate) launch: Option<LaunchProgress>,
     /// The MIDI keyboard: the input opened and the keys held down.
     pub(crate) keyboard: MidiKeyboard,
+    /// What the backdrop of the piano roll shown was last worked out from; none before the first.
+    pub(crate) roll_behind_from: Option<RollBehindFrom>,
 }
 
 impl SetSession {
@@ -79,6 +82,7 @@ impl SetSession {
             is_quitting: false,
             launch: None,
             keyboard: MidiKeyboard::default(),
+            roll_behind_from: None,
         }
     }
 

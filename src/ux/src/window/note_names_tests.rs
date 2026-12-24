@@ -8,7 +8,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names::TUNE;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Primitive, Role, DOTS_DOWN};
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -27,7 +26,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_GRID_TAB, MSG_WINDOW_ROLL_TAB};
 
 use super::tests::{choose, ARRANGE_KEY};
 use super::UiWindow;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{self, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 
 /// The set of drum voice tracks and a melodic one, and the pattern of the first, whose first step is the kick's note.
@@ -87,12 +86,10 @@ fn words(line: &str) -> Vec<&str> {
 
 /// The words of the line of the pattern's drawing that the cursor is on.
 fn cursor_line(reader: &UiDescriptionReader) -> Vec<&str> {
-    let cursor = reader.drawn_shapes(Role::Cursor).into_iter().find_map(|shape| match shape {
-        Primitive::Box { area, .. } => Some((area.top / DOTS_DOWN) as usize),
-        _ => None,
-    });
-    let grid = reader.details().and_then(|details| details.grid.as_ref());
-    let line = grid.zip(cursor).and_then(|(grid, cursor)| grid.drawing.lines.get(cursor));
+    let drawing =
+        reader.details().and_then(|details| details.grid.as_ref()).map(|grid| &grid.drawing);
+    let line =
+        drawing.and_then(|drawing| drawing.lines.get(testing::cursor_line(drawing)? as usize));
     line.map(|line| words(line)).unwrap_or_default()
 }
 

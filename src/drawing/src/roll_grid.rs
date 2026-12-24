@@ -1,20 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws the pattern editor's piano roll: its rules, step numbers and rows as text, and its lines, notes, drag handles,
-//! cursor and where the play head can stand as shapes over the text.
+//! Draws the pattern editor's piano roll: its rules, its row of bars and chords, its step numbers and its rows as text,
+//! and its lines, shaded rows, notes, drag handles, cursor and where the play head can be as shapes over the text.
 
-use llamatron_model::objects::pattern::beat_steps::BeatSteps;
+use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 
 use crate::drawn::{
     DotArea, Drawing, Primitive, Role, RoleRun, ScrolledRows, DOTS_ACROSS, DOTS_DOWN,
 };
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
+use crate::pattern::chord_row::ChordRow;
 use crate::pattern_grid::{
-    roll_row_line, rule_middle, spans_around, step_numbers_line, with_keyswitch_lights, CellEdge,
-    CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS,
-    CELL_WIDTH, MARK_COLUMN,
+    cell_down, column_middle, roll_row_line, rule_middle, spans_around, step_numbers_line,
+    with_keyswitch_lights, CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns,
+    StepSpan, CELL_DOTS, CELL_WIDTH, MARK_COLUMN,
 };
 use crate::text::{cell_width, Text};
 use crate::SPACE;
@@ -35,15 +36,20 @@ struct RollNoteBox {
     role: Role,
 }
 
+/// The box of a note from a dot across to another on a row drawn at a line, inset from its steps and its row.
+fn note_area((left, right): (u32, u32), line: u32) -> DotArea {
+    DotArea {
+        left: left + NOTE_INSET_DOTS,
+        top: line * DOTS_DOWN + NOTE_INSET_DOTS,
+        width: (right - left).saturating_sub(2 * NOTE_INSET_DOTS),
+        height: DOTS_DOWN - 2 * NOTE_INSET_DOTS,
+    }
+}
+
 impl RollNoteBox {
-    /// The note's box on a row drawn at a line, inset from its steps and its row.
+    /// The note's box on a row drawn at a line.
     fn area(&self, line: u32) -> DotArea {
-        DotArea {
-            left: self.left + NOTE_INSET_DOTS,
-            top: line * DOTS_DOWN + NOTE_INSET_DOTS,
-            width: (self.right - self.left).saturating_sub(2 * NOTE_INSET_DOTS),
-            height: DOTS_DOWN - 2 * NOTE_INSET_DOTS,
-        }
+        note_area((self.left, self.right), line)
     }
 
     /// The dots across a drag of the note's length starts from: a reach either side of its right edge, inside the grid.
@@ -69,9 +75,11 @@ struct DragReach {
     grid_end: u32,
 }
 
-/// A line of the piano roll: a rule, drawn as a shape over a blank line; the step numbers; or a pitch's row.
+/// A line of the piano roll: a rule, drawn as a shape over a blank line; the bars and the chords under the pattern; the
+/// step numbers; or a pitch's row.
 pub enum RollPart {
     Rule(RuledLineKind),
+    Chords(ChordRow),
     StepNumbers,
     Pitch(RollRow),
 }
@@ -171,6 +179,7 @@ impl RollGrid {
         let columns = self.columns();
         match part {
             RollPart::Rule(_) => Text::plain(&SPACE.repeat(columns.right_column() + 1)),
+            RollPart::Chords(row) => row.line(&columns),
             RollPart::StepNumbers => step_numbers_line(columns.span, columns.widths),
             RollPart::Pitch(row) => roll_row_line(row, self.label_width),
         }
@@ -215,26 +224,84 @@ impl RollGrid {
         notes
     }
 
+    /// The steps of the rows shaded over which each row's pitch is a note of the chord under the pattern.
+    fn add_chord_cells(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
+        let columns = self.columns();
+        for (line, row) in rows {
+            let (cell_top, bottom) = self.row_down(top, *line);
+            let on_screen = row.chord_steps.iter().filter_map(|steps| {
+                let (first, last) = (steps.start.max(self.first), steps.end.min(self.last));
+                let left = columns.line_dot(first).filter(|_| first < last)?;
+                Some(DotArea {
+                    left,
+                    top: cell_top,
+                    width: columns.line_dot(last)? - left,
+                    height: bottom - cell_top,
+                })
+            });
+            let boxes = on_screen.map(|area| Primitive::Box { area, role: Role::ChordCell });
+            drawing.primitives.extend(boxes);
+        }
+    }
+
+    /// The notes of a pattern compared with this one, where none of a row's own notes covers them.
+    fn add_compared_notes(&self, drawing: &mut Drawing, rows: &[(u32, &RollRow)]) {
+        let columns = self.columns();
+        for (line, row) in rows {
+            let on_screen = row.compared.iter().filter_map(|note| columns.dots_between(note));
+            let boxes = on_screen.map(|dots| Primitive::Box {
+                area: note_area((dots.start, dots.end), *line),
+                role: Role::NoteBehind,
+            });
+            drawing.primitives.extend(boxes);
+        }
+    }
+
     /// The rows of a drum voice's roll outside its drum's octave shaded, those next to each other as one box.
-    fn add_outside_rows(&self, drawing: &mut Drawing, rows: &[(u32, &RollRow)]) {
+    fn add_outside_rows(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
         let columns = self.columns();
         let is_outside = |(_, row): &(u32, &RollRow)| row.is_outside_drum_octave;
         let runs = rows.chunk_by(|one, next| is_outside(one) == is_outside(next));
         let boxes = runs.filter(|run| is_outside(&run[0])).map(|run| {
-            let lines = (run[0].0, run[run.len() - 1].0);
-            columns.row_box(lines, Role::OutsideRow)
+            let [first, last] =
+                [run[0].0, run[run.len() - 1].0].map(|line| self.row_down(top, line));
+            columns.row_box((first.0, last.1), Role::OutsideRow)
         });
         drawing.primitives.extend(boxes);
     }
 
-    /// The line at the left of each step, down from a dot to a dot, broken across each row on which a note covers it.
-    fn add_step_lines(&self, drawing: &mut Drawing, span: (u32, u32), rows: &[(u32, &RollRow)]) {
+    /// Where the row of bars and chords ends, in dots down, the grid's top at a line of the drawing; none in a grid
+    /// without one.
+    fn chords_foot(&self, top: u32) -> Option<u32> {
+        let is_chords = |part: &RollPart| matches!(part, RollPart::Chords(_));
+        let line = self.parts.iter().position(is_chords)?;
+        Some((top + line as u32 + 1) * DOTS_DOWN)
+    }
+
+    /// The dot down from which the line at the left of a step is drawn: a bar's and the grid's two sides from its top;
+    /// any other from under the row of bars and chords, whose text is over it.
+    fn line_top(&self, step: usize, grid_top: u32, chords_foot: Option<u32>) -> u32 {
+        let is_side = step == self.first || step == self.last;
+        match chords_foot {
+            Some(foot) if !is_side && self.beats.place(step) != MeterPlace::Bar => foot,
+            _ => grid_top,
+        }
+    }
+
+    /// The line at the left of each step, from the top its step gives it down to a dot, broken across each row on which
+    /// a note covers it.
+    fn add_step_lines(
+        &self,
+        drawing: &mut Drawing,
+        (tops, bottom): (impl Fn(usize) -> u32, u32),
+        rows: &[(u32, &RollRow)],
+    ) {
         let columns = self.columns();
         for step in columns.line_steps() {
-            let is_covered = |row: &RollRow| row.edge_at(step) == Some(CellEdge::Covered);
-            let covered: Vec<u32> =
-                rows.iter().filter(|(_, row)| is_covered(row)).map(|(line, _)| *line).collect();
-            let spans = spans_around(span, &covered);
+            let is_covered = |(_, row): &&(u32, &RollRow)| row.covers_line(step);
+            let down = |(line, _): &(u32, &RollRow)| (line * DOTS_DOWN, (line + 1) * DOTS_DOWN);
+            let covered: Vec<(u32, u32)> = rows.iter().filter(is_covered).map(down).collect();
+            let spans = spans_around((tops(step), bottom), &covered);
             drawing
                 .primitives
                 .extend(spans.into_iter().filter_map(|span| columns.step_line(step, span)));
@@ -250,9 +317,15 @@ impl RollGrid {
         (top..).zip(&self.parts).filter_map(rule).collect()
     }
 
+    /// The dots the cells of a pitch row reach down from and to, the row on a line of a drawing, the grid's top at another.
+    fn row_down(&self, top: u32, line: u32) -> (u32, u32) {
+        let part = |at: u32| self.parts.get(at.checked_sub(top)? as usize);
+        cell_down(line, |at| matches!(part(at), Some(RollPart::Rule(_))))
+    }
+
     /// The grid's rules from a line, its pitch rows on their lines: under everything the cursor's row and column lit,
-    /// then the frame, the line under the step numbers, the step lines, and under each row but the last its line, or the
-    /// octave's boundary under a row that starts one.
+    /// then the frame, the lines under the bars and chords and under the step numbers, the step lines, and under each row
+    /// but the last its line, or the octave's boundary under a row that starts one.
     fn add_rules(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
         let rules = self.rules(top);
         let columns = self.columns();
@@ -260,11 +333,15 @@ impl RollGrid {
         let span = frame_top.zip(rule_middle(&rules, RuledLineKind::Bottom));
         let cursor = rows.iter().find_map(|(line, row)| Some((*line, row.cursor_step()?)));
         if let (Some(span), Some((line, step))) = (span, cursor) {
-            drawing.primitives.extend(columns.cursor_lines(step, Some(line), span));
+            let row = Some(self.row_down(top, line));
+            drawing.primitives.extend(columns.cursor_lines(step, row, span));
         }
         columns.add_frame(drawing, &rules, (top, top + self.parts.len() as u32));
-        if let Some(span) = span {
-            self.add_step_lines(drawing, span, rows);
+        let chords_foot = self.chords_foot(top);
+        drawing.primitives.extend(chords_foot.map(|foot| columns.across(foot, Role::GridLine)));
+        if let Some((grid_top, bottom)) = span {
+            let tops = |step| self.line_top(step, grid_top, chords_foot);
+            self.add_step_lines(drawing, (tops, bottom), rows);
         }
         let above_last = &rows[..rows.len().saturating_sub(1)];
         for (line, row) in above_last {
@@ -292,14 +369,18 @@ impl RollGrid {
             count: self.row_count as u32,
             top: first * DOTS_DOWN,
             bottom: (last + 1) * DOTS_DOWN,
+            right: column_middle(self.columns().right_column()),
         });
-        self.add_outside_rows(drawing, &rows);
-        self.add_rules(drawing, top as u32, &rows);
+        let top = top as u32;
+        self.add_outside_rows(drawing, top, &rows);
+        self.add_chord_cells(drawing, top, &rows);
+        self.add_rules(drawing, top, &rows);
+        self.add_compared_notes(drawing, &rows);
         for (line, row) in &rows {
             self.add_notes(drawing, *line, row);
         }
         let frame = |(line, row): &(u32, &RollRow)| {
-            Some(self.columns().cursor_frame(row.cursor_step()?, *line))
+            Some(self.columns().cursor_frame(row.cursor_step()?, self.row_down(top, *line)))
         };
         drawing.primitives.extend(rows.iter().filter_map(frame).flatten());
         drawing.widen_to_shapes();
@@ -385,6 +466,8 @@ mod tests {
             beats: BeatSteps::default(),
             starts_an_octave: pitch.rem_euclid(PER_OCTAVE) == 0,
             is_outside_drum_octave: false,
+            chord_steps: Vec::new(),
+            compared: Vec::new(),
         }
     }
 
@@ -485,6 +568,11 @@ mod tests {
         assert_eq!(pitch_lines, vec![under_first], "a line under every other row but the last");
         let drawing = shapes_of(&roll_of_rows(rows(&[octave_start + 1, octave_start])));
         assert_eq!(drawing.lines_of(Role::OctaveBoundary), Vec::new(), "none under the last row");
+    }
+
+    /// The dots down the rules over and under the grid's one pitch row are at.
+    fn rules_around_row() -> (u32, u32) {
+        (line_middle(PITCH_LINE as u32 - 1), line_middle(PITCH_LINE as u32 + 1))
     }
 
     /// Empty cells, the cursor on its step.
@@ -631,7 +719,7 @@ mod tests {
         assert_eq!(cursor.left, line_of(&grid, CURSOR_STEP));
         assert_eq!(cursor.width, grid.columns().step_dots(), "a step wide");
         assert!(note.left + note.width > cursor.left + cursor.width, "the note goes on past it");
-        assert_eq!((cursor.top, cursor.height), (PITCH_LINE as u32 * DOTS_DOWN, DOTS_DOWN));
+        assert_eq!((cursor.top, cursor.top + cursor.height), rules_around_row());
         let gap = drawing.boxes_of(Role::CursorGap);
         let inside = |area: &DotArea| {
             area.left >= cursor.left
@@ -653,7 +741,7 @@ mod tests {
         assert_eq!(cursor.len(), 1);
         let left = line_of(&grid, CURSOR_STEP);
         assert_eq!((cursor[0].left, cursor[0].width), (left, grid.columns().step_dots()));
-        assert_eq!(cursor[0].top, PITCH_LINE as u32 * DOTS_DOWN);
+        assert_eq!((cursor[0].top, cursor[0].top + cursor[0].height), rules_around_row());
         assert!(drawing.primitives.iter().all(|shape| shape.role() != Role::DragHandle));
     }
 
@@ -671,10 +759,11 @@ mod tests {
         let left = dot_of(&grid, step);
         let start = span.dot(step as u32, 0.0).expect("the step on screen");
         assert!(start < f64::from(left));
-        assert_eq!(start + f64::from(span.step_width), f64::from(left + CELL_DOTS));
+        let step_width = f64::from(span.width) / f64::from(span.last_step - span.first_step);
+        assert_eq!(start + step_width, f64::from(left + CELL_DOTS));
         let quarter = 0.25;
         let between = span.dot(step as u32, quarter).expect("the step on screen");
-        assert_eq!(between, start + quarter * f64::from(span.step_width));
+        assert_eq!(between, start + quarter * step_width);
         assert_eq!(span.dot(LAST as u32, 0.0), None, "a step off screen");
     }
 

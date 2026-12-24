@@ -994,6 +994,11 @@ pub(crate) fn described(row: &str) -> Option<&'static RowDescription> {
     ROW_DESCRIPTIONS.iter().find(|found| found.name == row)
 }
 
+/// Whether a step's value in a row can use a draw.
+pub fn reads_draws(row: &str) -> bool {
+    described(row).is_some_and(|description| description.reads_draws)
+}
+
 /// A row's label on the pattern editor's pages, or its name for a row no description has.
 pub fn row_label(row: &str) -> &str {
     described(row).map_or(row, |description| description.label)

@@ -8,6 +8,7 @@
 //! Insert step and Remove step.
 
 pub mod beat_steps;
+pub mod chord_spans;
 pub mod chord_tones;
 pub mod gate_dots;
 pub mod hit_edits;
@@ -23,6 +24,7 @@ pub mod notes;
 pub mod played_keys;
 pub mod playing_clips;
 pub mod roll;
+pub mod roll_backdrop;
 pub mod roll_notes;
 pub mod rows;
 pub(crate) mod settings;
@@ -304,6 +306,12 @@ impl Pattern {
     pub fn row(&self, row: &str) -> Option<&[Data]> {
         let place = PATTERN_ROWS.iter().position(|name| *name == row)?;
         self.rows[place].as_deref()
+    }
+
+    /// The rows the pattern has, by name, with their values.
+    pub fn present_rows(&self) -> impl Iterator<Item = (&'static str, &[Data])> {
+        let named = PATTERN_ROWS.iter().zip(&self.rows);
+        named.filter_map(|(row, values)| Some((*row, values.as_deref()?)))
     }
 
     /// Its steps, its settings and its rows, leaving out rows with nothing in them.

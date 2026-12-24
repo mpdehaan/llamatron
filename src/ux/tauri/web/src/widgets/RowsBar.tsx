@@ -26,8 +26,11 @@ export const ROWS_BAR = 'rows-bar';
 /** Where on the block a press on the track puts the pointer, as a share of the block's length. */
 const BLOCK_MIDDLE = 0.5;
 
-/** The bar's track placed level with the rows and as long as they are, in its frame. */
-function placeTrack(track: HTMLElement, layer: SVGSVGElement, { top, bottom }: ScrolledRows): void {
+/** The style sheet's token of the room between the rows' right side and the frame's, which the bar is moved across. */
+const ROOM_BESIDE_ROWS = '--room-beside-rows';
+
+/** The bar's track placed level with the rows, as long as they are, and right beside them, in its frame. */
+function placeTrack(track: HTMLElement, layer: SVGSVGElement, { top, bottom, right }: ScrolledRows): void {
   const frame = track.parentElement;
   if (!frame) {
     return;
@@ -36,6 +39,8 @@ function placeTrack(track: HTMLElement, layer: SVGSVGElement, { top, bottom }: S
   const pixelsADot = box.height / layer.viewBox.baseVal.height;
   track.style.setProperty(TRACK_START, `${box.top - outer.top + top * pixelsADot}px`);
   track.style.setProperty(TRACK_LENGTH, `${(bottom - top) * pixelsADot}px`);
+  const rowsRight = box.left + (right * box.width) / layer.viewBox.baseVal.width;
+  track.style.setProperty(ROOM_BESIDE_ROWS, `${outer.right - rowsRight}px`);
 }
 
 /** The rows each bar shown was last drawn with, which the pointer's and the wheel's listeners read. */
@@ -43,7 +48,7 @@ const rowsShown = new WeakMap<Element, ScrolledRows>();
 
 export function RowsBar({ rows }: { rows: ScrolledRows }) {
   const bar = useRef<HTMLDivElement>(null);
-  const { top, bottom } = rows;
+  const { top, bottom, right } = rows;
   useLayoutEffect(() => {
     const track = bar.current;
     const layer = track?.parentElement?.querySelector<SVGSVGElement>(`.${SHAPES_CLASS}`);
@@ -53,7 +58,7 @@ export function RowsBar({ rows }: { rows: ScrolledRows }) {
     return fitAndWatch(layer, () => {
       placeTrack(track, layer, rows);
     });
-  }, [top, bottom]);
+  }, [top, bottom, right]);
   useLayoutEffect(() => {
     if (bar.current) {
       rowsShown.set(bar.current, rows);

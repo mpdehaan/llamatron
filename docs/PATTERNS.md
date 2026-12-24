@@ -77,7 +77,9 @@ Steps, Step size, Kind and Direction over Time, Scale and Entry. They are
 the same settings Details shows and edit the same way; Steps opens Size.
 Kind is shown only. Scale shows the scale the pattern plays in, and is left
 out on a drum voice's or a kit's pattern. Down from the lower row goes into
-the drawing, and Up from the drawing's top comes back.
+the drawing, and Up from the drawing's top comes back. The Roll has two more
+fields after them, [Chords from](#chords-under-the-notes) and
+[Compare with](#comparing-two-patterns).
 
 The line under the fields shows which steps are in view when they do not
 fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
@@ -143,9 +145,58 @@ pattern every note ([Drum Voice Patterns](#drum-voice-patterns)). `E3   3` is th
 scale's third degree. The rows stand taller than lines of text, so that a
 note reads as a bar. The rows that do not fit the window scroll as the
 cursor moves. The line under the roll names the note under the cursor, such
-as `Step 1: G1 in G Major, gate 1/8`.
+as `Step 1: G1 in G Major, gate 1/8`, and the chord that sounds there, such as
+`Step 22: Eb5 in G Major, in the chord Eb, gate 1/16`.
 
 ![The piano roll, on a bass pattern](screenshots/pattern_roll.png)
+
+### Chords under the Notes
+
+When you open a melody or a bass line from its clip, the Roll shows the chords
+that play with it. In each bar, the rows of the chord's notes are shaded, in
+every octave, so you can see which notes belong to the chord. The line over the
+steps gives each bar its number, the chord's name and, where there is room, its
+notes, such as `2  Eb  Eb G Bb`. Where the chord changes inside a bar, the
+shading and the name change on that step. A chord's note that is not in the
+scale has a row of its own.
+
+Chords from chooses the track whose chords are shown, by its name and the clip's
+scene, such as `chords (chorus)`. It starts on the first track of the scene that
+plays chords, whether they are written in its pattern or made by its
+[generators](GENERATORS.md). `ENTER` lists the scene's other tracks, with
+`(none)` first. The choice changes only what you see, not what plays, and is
+not saved in the set.
+
+Chords from starts on `(none)`, and the line over the steps has bar numbers
+alone, where:
+
+- no clip plays the pattern;
+- the pattern is a drum's, or the chords' own;
+- the clip's generators move its notes with the chords, so that the notes you
+  hear are not the ones written.
+
+### The Whole Pattern
+
+Over the Roll, the whole pattern is drawn small, with its number of bars, its
+bar lines, its chords' names and all of its notes. A frame shows the part you
+see in the Roll. Click anywhere on it to see the steps there, or drag to scroll.
+The cursor stays where it is, and the next key that moves it brings its step
+back. While the pattern plays, a thin line crosses it. In a window too low for
+an octave of rows under it, it is not drawn.
+
+### Comparing Two Patterns
+
+Compare with draws the notes of another pattern behind the ones you are
+writing, for example the verse's tune while you write the chorus's. Press
+`ENTER` on it or click it to choose from the set's melodic patterns, or drag a
+pattern onto it from the sidebar. `Bksp` sets it back to `(none)`.
+
+The other pattern's notes are outlines filled with slanted lines, each at the
+time and the pitch where it sounds, even if that pattern has another step size
+or scale. Where one of your own notes covers one, that part is not drawn. A
+shorter pattern is drawn once, and a longer one only as far as your last step.
+The compared notes cannot be clicked or changed here, and they are not heard.
+The choice lasts while the set is open and is not saved in it.
 
 ### Piano Roll Keys
 

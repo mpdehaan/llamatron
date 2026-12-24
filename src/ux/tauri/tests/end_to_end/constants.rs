@@ -101,3 +101,5 @@ pub(crate) const DESCRIBE_CALL: &str = "describe";
 pub(crate) const DRUM_VOICE_SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/learning/09_groove.yml");
 pub(crate) const DRUM_VOICE_PATTERN: &str = "kick_snare";
+/// The track of the tests' set whose clip opens a tune, one that plays no chords.
+pub(crate) const TUNE_TRACK: &str = "lead";

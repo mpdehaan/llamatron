@@ -5,6 +5,7 @@
 //! scene in order, a scene that repeats written out once for each repeat, each track's clip in it played, and a scene's
 //! length worked out without playing, as its longest clip that does not loop.
 
+pub mod chords_under;
 pub(crate) mod draws;
 pub mod estimates;
 pub(crate) mod generator_steps;

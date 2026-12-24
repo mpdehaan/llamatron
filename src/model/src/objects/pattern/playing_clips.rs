@@ -10,7 +10,7 @@ use llamatron_core::editing::described::HasSettings as _;
 
 use crate::addresses::scope::ReadScope;
 use crate::objects::clip::{self, ClipSlot};
-use crate::objects::ids::TrackId;
+use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::previews;
 use crate::objects::pattern::notes::{
     scale_half_steps, scales_of_preview, DEGREE_LIMIT_WITHOUT_A_SCALE,
@@ -128,6 +128,25 @@ impl<'a> PlayingClips<'a> {
         };
         let track = first.song.track(first.track).filter(|_| self.clips.iter().all(is_first))?;
         Some((track.get(&track::LOWEST_OCTAVE), track.get(&track::HIGHEST_OCTAVE)))
+    }
+
+    /// The first clip of a scope's song that plays the pattern, by its scene from the top of Arrange, then by its track
+    /// from the left.
+    pub fn first_clip(&self, scope: ReadScope<'_>) -> Option<ClipId> {
+        let first = self.clips.iter().find(|placed| placed.song_name == scope.song_name())?;
+        let in_scene = self.clips.iter().filter(|placed| std::ptr::eq(placed.scene, first.scene));
+        let playing: Vec<TrackId> = in_scene.map(|placed| placed.track).collect();
+        let mut shown = scope.song().shown_tracks().into_iter().map(Track::id);
+        let track = shown.find(|track| playing.contains(track))?;
+        Some(ClipId { scene: first.scene.id(), track })
+    }
+
+    /// Whether a clip of a scope's song plays the pattern.
+    pub fn has_clip(&self, scope: ReadScope<'_>, clip: ClipId) -> bool {
+        self.clips.iter().any(|placed| {
+            placed.song_name == scope.song_name()
+                && ClipId { scene: placed.scene.id(), track: placed.track } == clip
+        })
     }
 
     /// The first track, from the left on Arrange, with a clip of the song that plays the pattern.

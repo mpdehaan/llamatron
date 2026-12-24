@@ -62,9 +62,12 @@
   --play-glow: drop-shadow(0 0 3px rgb(255 255 255 / 100%)) drop-shadow(0 0 8px rgb(255 255 255 / 75%))
     drop-shadow(0 0 18px rgb(255 255 255 / 50%));
   /* The tints a drawing's lines take: a step line a light grey, clearly lighter than a beat line; the ink's tints for a
-     pitch's row line and an octave's boundary (the user's mockup). */
+     pitch's row line and an octave's boundary (the user's mockup), for a step on which a row's note is one of the
+     chord's under the pattern, and for the text over the steps that is lighter than a beat's number. */
   --step-line-ink: rgb(128 128 128 / 45%);
   --outside-row-ink: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+  --chord-cell-ink: color-mix(in srgb, var(--glass-ink) 18%, transparent);
+  --over-steps-ink: color-mix(in srgb, var(--glass-ink) 82%, transparent);
   --pitch-line-ink: color-mix(in srgb, var(--glass-ink) 15%, transparent);
   --octave-line-ink: color-mix(in srgb, var(--glass-ink) 70%, transparent);
   /* The light tint a drawing's cursor's row and column take, slightly lighter than the glass. */

@@ -17,6 +17,7 @@ use llamatron_model::commands::command::Command;
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::sidebar::SidebarState;
 use crate::navigation::trail::PageTrail;
+use crate::pattern_page::roll_behind::RollChoices;
 
 /// The regions that take the keys, the sidebar's from its top: its mode icons, its filter box, its list and the buttons at its foot; then the page; the top bar's buttons; and the page's own
 /// buttons under its tab box, such as Listen and Stop.
@@ -51,8 +52,9 @@ impl KeyRegion {
 }
 
 /// Where the person is: the pages open, the sidebar, the region the keys go to, which of the top bar's buttons and of
-/// the page's own buttons the keys' cursor is on there, each counted from the left of those shown, and the top bar's
-/// buttons the window is too narrow to show, which the cursor skips (3414 A).
+/// the page's own buttons the keys' cursor is on there, each counted from the left of those shown, the top bar's
+/// buttons the window is too narrow to show, which the cursor skips (3414 A), and what the person chose to see behind the
+/// notes of the patterns' piano rolls.
 pub struct Navigation {
     trail: PageTrail,
     sidebar: SidebarState,
@@ -60,6 +62,7 @@ pub struct Navigation {
     top_bar_cursor: usize,
     page_button_cursor: usize,
     hidden_top_bar_buttons: Vec<Command>,
+    roll_choices: RollChoices,
 }
 
 /// Arrange alone, the sidebar with no mode chosen, the keys on the page, every bar's cursor on its first button, every
@@ -73,6 +76,7 @@ impl Default for Navigation {
             top_bar_cursor: 0,
             page_button_cursor: 0,
             hidden_top_bar_buttons: Vec::new(),
+            roll_choices: RollChoices::default(),
         }
     }
 }
@@ -86,6 +90,16 @@ impl Navigation {
     /// The pages open, to open, close or move on.
     pub fn trail_mut(&mut self) -> &mut PageTrail {
         &mut self.trail
+    }
+
+    /// What the person chose to see behind the notes of the patterns' piano rolls.
+    pub(crate) fn roll_choices(&self) -> &RollChoices {
+        &self.roll_choices
+    }
+
+    /// The same choices, to change.
+    pub(crate) fn roll_choices_mut(&mut self) -> &mut RollChoices {
+        &mut self.roll_choices
     }
 
     /// Where the person is in the sidebar.
@@ -175,8 +189,10 @@ impl Navigation {
         self.trail.pages().any(|visit| visit.address == *address)
     }
 
-    /// Every page open on what it showed under its new name, where a change of the set renamed it.
+    /// Every page open on what it showed under its new name, and every pattern a person chose something for, where a
+    /// change of the set renamed it.
     pub fn follow_renames(&mut self, renames: &Renames) {
+        self.roll_choices.follow_renames(renames);
         self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(renames));
     }
 
@@ -204,9 +220,10 @@ impl Navigation {
         self.leave_page_buttons();
     }
 
-    /// Arrange alone, the sidebar with no mode chosen and the keys on the page, as a set opens; the bars' cursors stay
-    /// where they were.
+    /// Arrange alone, the sidebar with no mode chosen, nothing chosen for any piano roll and the keys on the page, as a
+    /// set opens; the bars' cursors stay where they were.
     pub fn start_over(&mut self) {
+        self.roll_choices = RollChoices::default();
         self.trail.start_over();
         self.sidebar = SidebarState::default();
         self.give_keys(KeyRegion::Page);

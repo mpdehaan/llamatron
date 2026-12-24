@@ -71,6 +71,13 @@ impl UiWindow {
         if id == FieldId::Size {
             return self.edit_size(input);
         }
+        if let FieldId::RollSource(source) = id {
+            return match input {
+                UiFieldInput::Step(by) => self.session.step_roll_source(source, by),
+                UiFieldInput::Clear => self.session.clear_roll_source(source),
+                _ => {}
+            };
+        }
         match input {
             UiFieldInput::Prompt => self.open_prompt(id, &field),
             UiFieldInput::Step(by) => self.change_field(&edit, FieldEdit::Step(by)),
@@ -82,7 +89,8 @@ impl UiWindow {
     }
 
     /// Store a field's answer: the choice of the row chosen in its dropdown, a song made current or added on the Song
-    /// field's and the songs' dropdown; or a text typed in its box, a setting's value or the page's new name.
+    /// field's and the songs' dropdown, where what is behind a piano roll's notes is from; or a text typed in its box, a
+    /// setting's value or the page's new name.
     pub(crate) fn answer_field(&mut self, id: &FieldId, answer: Answer) {
         let chosen = match &answer {
             Answer::Number(row) => usize::try_from(*row).ok(),
@@ -90,6 +98,9 @@ impl UiWindow {
         };
         if let (FieldId::CurrentSong, Some(row)) = (id, chosen) {
             return self.choose_song(row);
+        }
+        if let (&FieldId::RollSource(source), Some(row)) = (id, chosen) {
+            return self.session.choose_roll_source_at(source, row);
         }
         let Some(edit) = self.field_subject(id) else {
             return;
@@ -261,6 +272,7 @@ impl UiWindow {
             | FieldId::Fixed(_)
             | FieldId::CurrentSong
             | FieldId::NewItem
+            | FieldId::RollSource(_)
             | FieldId::Size => return,
         };
         self.session.ask_in_box(id, dialog, area);

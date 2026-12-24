@@ -13,6 +13,7 @@ import { describeAgain, lights } from './bridge';
 import { CLOCK, SCENE_TIME } from './classNames';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
 import {
+  OVERVIEW_PLAY_HEAD,
   PASSED_TOKEN,
   PASSES_ATTRIBUTE,
   PASSES_CLASS,
@@ -20,6 +21,8 @@ import {
   PLAY_HEAD_DOT_TOKEN,
   PLAY_HEAD_LIGHT_ATTRIBUTE,
   PLAY_HEAD_SHARE_TOKEN,
+  STEPS_PLAY_HEAD,
+  type UiDrawingPlayHead,
 } from './widgets/PlayHead';
 
 /** The attribute naming the light an element shows. */
@@ -41,6 +44,7 @@ interface UiPlayedPart {
 let elements = new Map<number, HTMLElement[]>();
 let playedParts = new Map<number, UiPlayedPart[]>();
 let drawingPlayHeads: HTMLElement[] = [];
+let overviewPlayHeads: HTMLElement[] = [];
 let sceneTimes = new Map<number, Element>();
 let clock: Element | null = null;
 let lastStates = new Map<number, UiLightState>();
@@ -73,7 +77,11 @@ function findLights(): void {
   });
   const parts = [...byLight(PLAY_HEAD_LIGHT_ATTRIBUTE)];
   playedParts = new Map(parts.map(([light, elements]) => [light, elements.map(part)]));
-  drawingPlayHeads = [...document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)];
+  const linesOver = ({ part }: UiDrawingPlayHead) => [
+    ...document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}.${part}`),
+  ];
+  drawingPlayHeads = linesOver(STEPS_PLAY_HEAD);
+  overviewPlayHeads = linesOver(OVERVIEW_PLAY_HEAD);
   const times = [...document.querySelectorAll(`.${SCENE_TIME}`)];
   sceneTimes = new Map(
     times.map((time) => [Number(time.closest(`[${LIGHT_ATTRIBUTE}]`)?.getAttribute(LIGHT_ATTRIBUTE)), time]),
@@ -126,6 +134,9 @@ function showState(element: HTMLElement, state: UiLightState): void {
 function show(report: UiLightReport): void {
   for (const line of drawingPlayHeads) {
     movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.play_head);
+  }
+  for (const line of overviewPlayHeads) {
+    movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.overview_play_head);
   }
   showTime(clock, report.clock_text);
   for (const time of report.scene_times) {

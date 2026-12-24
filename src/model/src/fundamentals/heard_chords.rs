@@ -128,6 +128,18 @@ fn find_chord(
     Some((root, symbol, bass))
 }
 
+/// The chord some pitch classes make where they are struck together, its root and its symbol, one struck first taken as
+/// the root where two chords fit; None where they are no chord that has a name.
+pub(crate) fn sounded_together(struck: &[i64], first: i64) -> Option<(i64, &'static str)> {
+    let class = |note: &i64| note.rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let mut classes: Vec<i64> = struck.iter().map(class).collect();
+    classes.sort_unstable();
+    classes.dedup();
+    let weights: Vec<(i64, Rational)> =
+        classes.into_iter().map(|note| (note, Rational::whole(1))).collect();
+    find_chord(&weights, Some(class(&first))).map(|(root, symbol, _)| (root, symbol))
+}
+
 fn shape_quality(shape: &[i64]) -> &'static str {
     if shape.contains(&MINOR_THIRD) {
         return if shape.contains(&DIMINISHED_FIFTH) && !shape.contains(&(AUGMENTED_FIFTH - 1)) {

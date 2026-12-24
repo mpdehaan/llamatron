@@ -4,8 +4,8 @@
 //! Draws the grid of a one-row editor, such as a groove's cells or an arpeggiator's offsets: its labels and cells as
 //! text, and its frame, the lines between its cells, its gauge's bars and its cursor as shapes under the text.
 
-use crate::drawn::{Drawing, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
-use crate::pattern_grid::{cell_outline, column_middle, line_middle, ruled_frame, RuledLineKind};
+use crate::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
+use crate::pattern_grid::{cell_down, cell_outline, column_middle, ruled_frame, RuledLineKind};
 use crate::text::{cell_width, Text};
 use crate::theme::style_of;
 use crate::vertical_gauge::{bar_box, GaugeFill};
@@ -150,7 +150,7 @@ impl RowGrid {
                 let place = cells.iter().position(|(step, _)| step == selected);
                 let dots = |place| (self.cell_left(place) * DOTS_ACROSS as usize) as u32;
                 let cell_dots = self.cell_width as u32 * DOTS_ACROSS;
-                let down = self.cell_down(line);
+                let down = cell_down(line, |at| self.is_rule(at));
                 place
                     .map(|place| cell_outline((dots(place), dots(place) + cell_dots), down))
                     .into_iter()
@@ -160,14 +160,9 @@ impl RowGrid {
         }
     }
 
-    /// The dots a cell on a line of the grid reaches down from and to: the rules over and under it, and where it has
-    /// another line of the row there, the line's own edge.
-    fn cell_down(&self, line: u32) -> (u32, u32) {
-        let is_rule = |at: u32| matches!(self.lines.get(at as usize), Some(RowGridLine::Rule(_)));
-        let over = line.checked_sub(1).filter(|over| is_rule(*over));
-        let under = Some(line + 1).filter(|under| is_rule(*under));
-        let top = over.map_or(line * DOTS_DOWN, line_middle);
-        (top, under.map_or((line + 1) * DOTS_DOWN, line_middle))
+    /// Whether a line of the grid is a rule.
+    fn is_rule(&self, line: u32) -> bool {
+        matches!(self.lines.get(line as usize), Some(RowGridLine::Rule(_)))
     }
 
     /// The rules across the grid, and the frame's sides and the lines after the label and between the cells down
@@ -202,6 +197,9 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::drawn::DOTS_DOWN;
+    use crate::pattern_grid::line_middle;
+
     const VALUE: &str = "5";
     const STEPS_SHOWN: &str = "1-3 of 3";
     const CURSOR_STEP: usize = 1;

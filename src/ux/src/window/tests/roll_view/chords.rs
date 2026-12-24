@@ -1,0 +1,201 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The chords under a pattern on its piano roll: the rows of each chord's notes shaded for as long as it sounds, its name
+//! and its notes over the steps, and Chords from, the field that says which track they are from.
+
+use llamatron_document::testing::sets::read_set;
+use llamatron_document::Document;
+use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::set_session::SetSession;
+use llamatron_strings::marks::MSG_NONE_SHOWN;
+
+use super::constants::{CHORDS_EXPORT_FOLDER, FIRST_BAR, SECOND_BAR};
+use super::*;
+use crate::testing::roll::UiRollNote;
+use crate::window::drum_roll_tests::HIT_BEAT;
+
+/// The steps of 1/16 in a bar of four beats, and in half of one.
+const BAR: usize = 16;
+const HALF_BAR: usize = 8;
+/// The chords of the tests' chorus, a bar each, by their notes, and the words over each of its bars.
+const CHORUS_CHORDS: [&[&str]; 4] =
+    [&["G", "B", "D"], &["Eb", "G", "Bb"], &["F", "A", "C"], &["G", "B", "D"]];
+const CHORUS_WORDS: [&str; 4] = ["1 G G B D", "2 Eb Eb G Bb", "3 F F A C", "4 G G B D"];
+/// The track and the scene the chords of the chorus are from, and those of its bass, as Chords from shows them.
+const CHORDS_OF_CHORUS: &str = "chords (chorus)";
+const BASS_OF_CHORUS: &str = "bass (chorus)";
+/// A drum voice's set.
+const DRUM_VOICES: &str = "pages/drum_voices.yml";
+
+/// The steps of a bar, both counted from 1.
+fn steps_of(bar: usize) -> std::ops::Range<usize> {
+    (bar - 1) * BAR + 1..bar * BAR + 1
+}
+
+/// The name of a row's note without its octave.
+fn note_name(row: &str) -> &str {
+    row.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-')
+}
+
+/// The rows shaded at a step are every row of a chord's notes, in every octave on screen, and no other.
+fn assert_shaded_as(reader: &UiDescriptionReader, step: usize, chord: &[&str]) {
+    let shown = roll(reader);
+    let rows = shown.rows().into_iter().map(|(note, _)| note);
+    let expected: Vec<String> = rows.filter(|note| chord.contains(&note_name(note))).collect();
+    let shaded = shown.shaded(step);
+    assert!(
+        chord.iter().all(|note| expected.iter().filter(|row| note_name(row) == *note).count() > 1),
+        "every note of {chord:?} in more than one octave: {expected:?}"
+    );
+    assert_eq!(shaded, expected.into_iter().collect(), "step {step}");
+}
+
+/// Chords from shows none, no row is shaded, and over each bar is its number alone.
+fn assert_no_chords(reader: &UiDescriptionReader, what: &str) {
+    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), Some(MSG_NONE_SHOWN), "{what}");
+    let shown = roll(reader);
+    assert!(!shown.is_shaded(), "{what}: no row is shaded");
+    let words = shown.words_over(steps_of(1));
+    assert_eq!(words.split(' ').next(), Some("1"), "{what}: the bar's number");
+    assert!(words.split(' ').all(|word| word.parse::<usize>().is_ok()), "{what}: alone in {words}");
+}
+
+/// In each bar of a tune opened from its clip the rows of the chord that sounds there are shaded in every octave, and
+/// where the chord changes inside a bar the shading changes at that step (1).
+#[test]
+fn the_rows_of_the_chord_that_sounds_are_shaded_in_every_octave_and_change_where_it_changes() {
+    let reader = on_chorus_tune();
+    for (bar, chord) in (1..).zip(CHORUS_CHORDS) {
+        assert_shaded_as(&reader, steps_of(bar).start, chord);
+        assert_shaded_as(&reader, steps_of(bar).end - 1, chord);
+    }
+    let mut reader = on_clips_roll(window_of_written_chords(), TUNES, CHORUS);
+    reader.send(UiUserInput::Room(WIDE_ROOM));
+    assert_shaded_as(&reader, HALF_BAR, &["G", "B", "D"]);
+    assert_shaded_as(&reader, HALF_BAR + 1, &["C", "E", "G"]);
+}
+
+/// Over the steps are each bar's number, its chord's name and its notes; a chord that changes inside a bar has its name
+/// where it starts, and its notes where there is room for them (2).
+#[test]
+fn over_the_steps_are_each_bars_number_and_its_chords_name_and_notes() {
+    let reader = on_chorus_tune();
+    for (bar, words) in (1..).zip(CHORUS_WORDS) {
+        assert_eq!(roll(&reader).words_over(steps_of(bar)), words);
+    }
+    let mut reader = on_clips_roll(window_of_written_chords(), TUNES, CHORUS);
+    reader.send(UiUserInput::Room(WIDE_ROOM));
+    assert_eq!(roll(&reader).words_over(1..HALF_BAR + 1), "1 G G B D");
+    assert_eq!(roll(&reader).words_over(HALF_BAR + 1..BAR + 1), "C C E G");
+}
+
+/// Chords from starts on the first track of the clip's scene that plays chords, shown with the scene; ENTER opens the
+/// scene's other tracks, none first and the drums left out (3).
+#[test]
+fn chords_from_starts_on_the_first_track_that_plays_chords_and_lists_the_scenes_other_tracks() {
+    let mut reader = on_chorus_tune();
+    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), Some(CHORDS_OF_CHORUS));
+    go_to_field(&mut reader, MSG_CHORDS_FROM_LABEL);
+    reader.press(Key::Enter);
+    assert_eq!(reader.subwindow_rows(), [MSG_NONE_SHOWN, CHORDS_OF_CHORUS, BASS_OF_CHORUS]);
+    assert_eq!(reader.list_cursor().as_deref(), Some(CHORDS_OF_CHORUS), "on the one chosen");
+}
+
+/// Another track chosen changes the shading and the row over the steps alone: the notes stay, an export is the same byte
+/// for byte, and the set has no unsaved change (4).
+#[test]
+fn another_track_chosen_in_chords_from_changes_the_shading_and_nothing_of_the_set() {
+    let mut reader = on_chorus_tune();
+    let before = exported(&mut reader, CHORDS_EXPORT_FOLDER);
+    let notes = roll(&reader).notes(Role::Note);
+    let set = reader.window().session.document.setlist().clone();
+    assert!(!notes.is_empty() && roll(&reader).is_shaded());
+    choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, MSG_NONE_SHOWN);
+    assert_no_chords(&reader, "none chosen");
+    choose_in(&mut reader, MSG_CHORDS_FROM_LABEL, BASS_OF_CHORUS);
+    assert_eq!(reader.value(MSG_CHORDS_FROM_LABEL), Some(BASS_OF_CHORUS));
+    assert_ne!(roll(&reader).words_over(steps_of(1)), CHORUS_WORDS[0], "the bass plays no triad");
+    let rows: Vec<String> = roll(&reader).rows().into_iter().map(|(note, _)| note).collect();
+    let still = roll(&reader).notes(Role::Note);
+    let on_both = |(note, _, _): &&UiRollNote| rows.contains(note);
+    assert!(notes.iter().filter(on_both).all(|note| still.contains(note)), "the notes stay");
+    let document = &reader.window().session.document;
+    assert_eq!(*document.setlist(), set, "nothing of the set changed");
+    assert!(!document.is_dirty(), "no unsaved change");
+    assert_eq!(exported(&mut reader, CHORDS_EXPORT_FOLDER), before, "the export is the same");
+}
+
+/// A track whose clip has a Chords generator gives the chords it plays; with the generator off it gives those its
+/// pattern's notes are, the same in every bar (5).
+#[test]
+fn a_track_with_a_chords_generator_gives_the_chords_it_plays_not_its_patterns() {
+    let reader = on_chorus_tune();
+    assert_eq!(
+        roll(&reader).words_over(steps_of(SECOND_BAR)),
+        CHORUS_WORDS[1],
+        "the generator's chord"
+    );
+    let mut reader = on_clips_roll(window_of_written_chords(), TUNES, CHORUS);
+    reader.send(UiUserInput::Room(WIDE_ROOM));
+    let words = roll(&reader).words_over(steps_of(SECOND_BAR));
+    assert_eq!(words, "2 G G B D C C E G", "the pattern's own");
+}
+
+/// Chords from starts on none on a pattern no clip plays, a drum's pattern, the chords' own pattern and a pattern whose
+/// clip moves its notes with the chords; no row is then shaded, and the bars' numbers are alone over the steps (6).
+#[test]
+fn chords_from_starts_on_none_where_no_other_tracks_chords_sound_under_the_pattern() {
+    assert_no_chords(&on_clips_roll(test_window(), TEST_TRACK, VERSE), "the chords' own pattern");
+    assert_no_chords(&on_clips_roll(test_window(), BASS, VERSE), "a clip that follows the chords");
+
+    let mut window = test_window();
+    let name = "unplayed tune";
+    let kind = TrackType::Normal;
+    let blank = BlankPattern { name, steps: BAR as i64, group: None, kind };
+    window.session.document.change_set(|set| set.add_blank_pattern(&blank).expect("it is added"));
+    assert!(window.open(PageAddress::pattern(name)));
+    assert_no_chords(&UiDescriptionReader::of(window), "a pattern no clip plays");
+
+    let drums = Document::new(read_set(DRUM_VOICES), None);
+    let mut window = UiWindow::new(SetSession::new(drums));
+    assert!(window.open(PageAddress::pattern(HIT_BEAT)));
+    assert_no_chords(&UiDescriptionReader::of(window), "a drum's pattern");
+}
+
+/// A chord's note outside the scale has a row in every octave on screen: Eb and Bb in G Major under the chord Eb (7).
+#[test]
+fn a_chords_note_outside_the_scale_has_a_row_in_every_octave() {
+    let reader = on_chorus_tune();
+    let rows: Vec<String> = roll(&reader).rows().into_iter().map(|(note, _)| note).collect();
+    for (over, outside) in [("E", "Eb"), ("B", "Bb")] {
+        let mut after = rows.windows(PAIR).filter(|pair| note_name(&pair[0]) == over);
+        assert!(after.clone().count() > 1, "{over} in more than one octave: {rows:?}");
+        assert!(
+            after.all(|pair| note_name(&pair[1]) == outside),
+            "{outside} under {over}: {rows:?}"
+        );
+    }
+}
+
+/// The line under the Roll names the chord where the step's note is one of its notes, and does not where it is none (8).
+#[test]
+fn the_line_under_the_roll_names_the_chord_where_the_note_is_one_of_its_notes() {
+    let mut reader = on_chorus_tune();
+    reader.press(Key::Home);
+    let mut said = Vec::new();
+    for _ in steps_of(FIRST_BAR).chain(steps_of(SECOND_BAR)) {
+        let text = reader.details_text();
+        said.extend(
+            text.lines()
+                .map(str::trim)
+                .filter(|line| line.contains(" in G Major"))
+                .map(str::to_string),
+        );
+        reader.press(Key::Right);
+    }
+    let line = "Step 22: Eb5 in G Major, in the chord Eb, gate 1/16";
+    assert!(said.iter().any(|shown| shown == line), "{line} in {said:#?}");
+    assert!(said.iter().any(|shown| !shown.contains("in the chord")), "a note of no chord");
+}

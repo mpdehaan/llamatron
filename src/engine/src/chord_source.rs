@@ -60,6 +60,11 @@ impl ChordSource {
         Ok(ChordSource { chords, first_note })
     }
 
+    /// Whether the clip strikes two or more different notes together anywhere, octaves of one note being one.
+    pub(crate) fn has_a_chord(&self) -> bool {
+        self.chords.iter().any(|(_, (_, notes))| notes.len() > 1)
+    }
+
     /// A follower's clip as an Accompaniment plays it over these chords: one with notes of its own as it is; one with
     /// none holding the followed clip's first note over its whole length, which the Accompaniment then cuts at each
     /// chord as it cuts a written note (3545 A). It takes none of that note's marks, which are the followed clip's.

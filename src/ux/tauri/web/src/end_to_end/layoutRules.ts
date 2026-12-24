@@ -904,9 +904,27 @@ function legendKeysWhole(glass: HTMLElement): string[] {
     .map((key) => `35: the legend's key "${key.textContent}" is not shown whole`);
 }
 
+/** The lines of the frame around a drawing's grid; none where it draws no grid. */
+function frameLines(drawing: Element | null | undefined): Element[] {
+  return [...(drawing?.querySelectorAll(`.${SHAPES_CLASS} > line.${roleClass(RoleValues.GridFrame)}`) ?? [])];
+}
+
+/** Where a drawing's grid is, by its frame, which a line of text over the grid can be wider than; the drawing's own box
+ * where it draws no grid. */
+export function gridPlace(drawing: Element): DOMRect {
+  const sides = frameLines(drawing).map((line) => line.getBoundingClientRect());
+  if (sides.length === 0) {
+    return drawing.getBoundingClientRect();
+  }
+  const [left, top] = [Math.min(...sides.map((side) => side.left)), Math.min(...sides.map((side) => side.top))];
+  const right = Math.max(...sides.map((side) => side.right));
+  const bottom = Math.max(...sides.map((side) => side.bottom));
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
 /** Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame. */
 function endsOnFrameRule(drawing: Element | null | undefined): boolean {
-  const frame = [...(drawing?.querySelectorAll(`.${SHAPES_CLASS} > line.${roleClass(RoleValues.GridFrame)}`) ?? [])];
+  const frame = frameLines(drawing);
   const dots = (line: Element) => [Number(line.getAttribute('y1')), Number(line.getAttribute('y2'))];
   const lowest = Math.max(...frame.map((line) => Math.max(...dots(line))));
   return frame.some((line) => dots(line).every((y) => y === lowest));
@@ -979,7 +997,7 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
 const SCROLL_MARKS = `[data-scroll-run], .${SCROLL_MARK}`;
 
 /** Rule 23: every scroll mark shown on the glass, a scroll mark's track and a row's chevrons, overlaps no other shown
- * mark and no target shown, so that nothing a person clicks is over another (3126). */
+ * mark and no target shown, a drawing's target being its grid, so that nothing a person clicks is over another (3126). */
 function scrollMarksClear(glass: HTMLElement): string[] {
   const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
   const marks = all(glass, SCROLL_MARKS).filter(isShown);
@@ -987,7 +1005,7 @@ function scrollMarksClear(glass: HTMLElement): string[] {
   return lookedAt(RULE.ScrollMarksClear, marks).flatMap((mark, at) =>
     [...marks.slice(at + 1), ...targets]
       .filter((other) => !other.contains(mark) && !mark.contains(other))
-      .filter((other) => overlaps(mark.getBoundingClientRect(), other.getBoundingClientRect()))
+      .filter((other) => overlaps(mark.getBoundingClientRect(), gridPlace(other)))
       .map((other) => `23: "${mark.textContent}" overlaps "${other.textContent}"`),
   );
 }
@@ -1207,11 +1225,13 @@ function everyScrollingBoxHasItsMark(): string[] {
 const NOT_DISPLAYED = 'none';
 
 /** Rule 29: every shape a drawing draws, a line, a box or a path, stands inside the drawing's layer of shapes, so that
- * none is drawn over what stands around the drawing; a shape its role's look leaves out is not drawn. */
+ * none is drawn over what stands around the drawing; a shape its role's look leaves out is not drawn, nor is what a
+ * box is filled with, which is only defined there. */
 function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   return [...glass.querySelectorAll<SVGSVGElement>(`.${SHAPES_CLASS}`)].flatMap((layer) => {
     const box = layer.getBoundingClientRect();
-    const drawn = [...layer.children].filter((shape) => getComputedStyle(shape).display !== NOT_DISPLAYED);
+    const shapes = [...layer.querySelectorAll(':scope > :not(defs)')];
+    const drawn = shapes.filter((shape) => getComputedStyle(shape).display !== NOT_DISPLAYED);
     return lookedAt(RULE.ShapesInsideTheirDrawing, drawn)
       .filter((shape) => !isInside(shape.getBoundingClientRect(), box))
       .map((shape) => `29: a drawing's ${shape.getAttribute('class') ?? shape.tagName} stands outside its drawing`);

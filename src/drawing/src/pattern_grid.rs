@@ -5,6 +5,9 @@
 //! the frame's sides, the lines between steps, the cursor's outline and where the line of the moment playing can
 //! stand.
 
+use std::ops::Range;
+
+use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 use llamatron_strings::{labels, marks};
 
@@ -136,10 +139,13 @@ pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Opt
     rules.iter().find(|(_, kind)| *kind == wanted).map(|(line, _)| line_middle(*line))
 }
 
-/// The area of the cursor's outline on a line of a grid, around the dots across from a left to a right and into the
-/// lines between cells beside them, as far as the drawing's left edge.
-fn outline_area(across: (u32, u32), line: u32) -> DotArea {
-    cell_area(across, (line * DOTS_DOWN, (line + 1) * DOTS_DOWN))
+/// The dots a cell on a line of a grid reaches down from and to: the rules over and under it, and where a line next to it
+/// is no rule, the line's own edge.
+pub fn cell_down(line: u32, is_rule: impl Fn(u32) -> bool) -> (u32, u32) {
+    let over = line.checked_sub(1).filter(|over| is_rule(*over));
+    let under = Some(line + 1).filter(|under| is_rule(*under));
+    let top = over.map_or(line * DOTS_DOWN, line_middle);
+    (top, under.map_or((line + 1) * DOTS_DOWN, line_middle))
 }
 
 /// The area of a cell between the dots across from a left to a right and down from a top to a bottom, and into the lines
@@ -152,7 +158,7 @@ fn cell_area((left, right): (u32, u32), (top, bottom): (u32, u32)) -> DotArea {
 
 /// The cursor's outline on a line of a grid, around the dots across from a left to a right.
 pub fn outline(across: (u32, u32), line: u32) -> Primitive {
-    Primitive::Box { area: outline_area(across, line), role: Role::Cursor }
+    cell_outline(across, (line * DOTS_DOWN, (line + 1) * DOTS_DOWN))
 }
 
 /// The cursor's outline as a cell's own four sides, around the dots across from a left to a right and down from a top to
@@ -161,10 +167,10 @@ pub fn cell_outline(across: (u32, u32), down: (u32, u32)) -> Primitive {
     Primitive::Box { area: cell_area(across, down), role: Role::Cursor }
 }
 
-/// The spans down from a dot to a dot that leave out each of some lines, given in order from the top.
-pub fn spans_around((from, to): (u32, u32), lines: &[u32]) -> Vec<(u32, u32)> {
-    let tops = std::iter::once(from).chain(lines.iter().map(|line| (line + 1) * DOTS_DOWN));
-    let ends = lines.iter().map(|line| line * DOTS_DOWN).chain(std::iter::once(to));
+/// The spans down from a dot to a dot that leave out each of some spans, given in order from the top.
+pub fn spans_around((from, to): (u32, u32), left_out: &[(u32, u32)]) -> Vec<(u32, u32)> {
+    let tops = std::iter::once(from).chain(left_out.iter().map(|(_, bottom)| *bottom));
+    let ends = left_out.iter().map(|(top, _)| *top).chain(std::iter::once(to));
     tops.zip(ends).filter(|(top, end)| end > top).collect()
 }
 
@@ -312,36 +318,42 @@ impl StepColumns<'_> {
         Some(Primitive::Box { area, role })
     }
 
-    /// The cursor's frame around a step's cell on a line, over the glass left clear just inside it; nothing for a step
-    /// off screen.
-    pub fn cursor_frame(&self, step: usize, line: u32) -> Vec<Primitive> {
+    /// The cursor's frame around a step's cell, down from a dot to a dot, over the glass left clear just inside it;
+    /// nothing for a step off screen.
+    pub fn cursor_frame(&self, step: usize, down: (u32, u32)) -> Vec<Primitive> {
         let Some(left) = self.cell_dot(step) else { return Vec::new() };
         let across = (left, left + self.cell_dots());
-        let gap = inner_edges(outline_area(across, line), Role::CursorGap);
-        gap.into_iter().chain([outline(across, line)]).collect()
+        let gap = inner_edges(cell_area(across, down), Role::CursorGap);
+        gap.into_iter().chain([cell_outline(across, down)]).collect()
     }
 
-    /// A box of a role across the whole grid, its labels included, from a line to a line.
-    pub fn row_box(&self, (first, last): (u32, u32), role: Role) -> Primitive {
+    /// A box of a role across the whole grid, its labels included, down from a dot to a dot.
+    pub fn row_box(&self, (top, bottom): (u32, u32), role: Role) -> Primitive {
         let left = column_middle(0);
         let area = DotArea {
             left,
-            top: first * DOTS_DOWN,
+            top,
             width: column_middle(self.right_column()) - left,
-            height: (last + 1 - first) * DOTS_DOWN,
+            height: bottom - top,
         };
         Primitive::Box { area, role }
     }
 
-    /// The cursor's step's column lit down from a dot to a dot, and the line of the grid the cursor is on, where it is
-    /// in this grid, lit whole, the column broken there so that no dot is lit twice; nothing for a step off screen.
-    pub fn cursor_lines(&self, step: usize, line: Option<u32>, span: (u32, u32)) -> Vec<Primitive> {
+    /// The cursor's step's column lit down from a dot to a dot, and the row of the grid the cursor is on, where it is in
+    /// this grid, lit whole between the dots its cells reach down from and to, the column broken there so that no dot is
+    /// lit twice; nothing for a step off screen.
+    pub fn cursor_lines(
+        &self,
+        step: usize,
+        row: Option<(u32, u32)>,
+        span: (u32, u32),
+    ) -> Vec<Primitive> {
         let Some(left) = self.cell_dot(step).and(self.line_dot(step)) else { return Vec::new() };
-        let column = spans_around(span, line.as_slice()).into_iter().map(|(top, end)| {
+        let column = spans_around(span, row.as_slice()).into_iter().map(|(top, end)| {
             let area = DotArea { left, top, width: self.step_dots(), height: end - top };
             Primitive::Box { area, role: Role::CursorLine }
         });
-        let row = line.map(|line| self.row_box((line, line), Role::CursorLine));
+        let row = row.map(|down| self.row_box(down, Role::CursorLine));
         column.chain(row).collect()
     }
 
@@ -352,6 +364,21 @@ impl StepColumns<'_> {
             return None;
         }
         Some(column_middle(self.widths.cell_column(self.span.first, step)? - EDGE_WIDTH))
+    }
+
+    /// The dots across from one moment to another, in steps, as far as they are on screen; none where neither is.
+    pub fn dots_between(&self, moments: &Range<Rational>) -> Option<Range<u32>> {
+        let on_screen = |moment: Rational| {
+            let (first, last) = (self.span.first as i128, self.span.last as i128);
+            moment.clamp(Rational::whole(first), Rational::whole(last)) - Rational::whole(first)
+        };
+        let left = self.line_dot(self.span.first)?;
+        let dot = |moment| {
+            let across = on_screen(moment) * Rational::whole(self.step_dots().into());
+            left + across.round() as u32
+        };
+        let dots = dot(moments.start)..dot(moments.end);
+        (dots.start < dots.end).then_some(dots)
     }
 
     /// The steps whose lines at their left a grid draws: each on screen, and the one after the last, at its right edge.
@@ -371,14 +398,15 @@ impl StepColumns<'_> {
             first_step: self.span.first as u32,
             last_step: self.span.last as u32,
             left,
-            step_width: self.step_dots(),
+            width: (self.span.last - self.span.first) as u32 * self.step_dots(),
             top: top * DOTS_DOWN,
             bottom: (bottom + 1) * DOTS_DOWN,
         })
     }
 }
 
-/// The line of a grid's step numbers, the lines at its ends and between its steps left blank for their shapes.
+/// The line of a grid's step numbers, those that start a beat heavier than the others, the lines at its ends and between
+/// its steps left blank for their shapes.
 pub fn step_numbers_line(span: StepSpan<'_>, widths: PatternGridWidths) -> Text {
     let StepSpan { first, last, beats } = span;
     let mut line = Text::plain(SPACE);
@@ -386,9 +414,9 @@ pub fn step_numbers_line(span: StepSpan<'_>, widths: PatternGridWidths) -> Text 
     for step in first..last {
         line.append(SPACE, Styles::PLAIN);
         let style = if matches!(beats.place(step), MeterPlace::Bar | MeterPlace::Group) {
-            Styles::BOLD
+            Styles::BEAT_NUMBER
         } else {
-            Styles::PLAIN
+            Styles::OVER_STEPS
         };
         line.append_cell(&(step + 1).to_string(), widths.cell, style);
     }
@@ -412,6 +440,13 @@ pub struct RowLines {
     pub gauge: Vec<Vec<GaugeFill>>,
     /// The steps whose cells on the row's first line a box fills, each with the box's role, such as a kit's hits.
     pub filled: Vec<(usize, Role)>,
+}
+
+impl RowLines {
+    /// The line of the rule under the row's gauge, the row drawn from a line; none on a row with no gauge.
+    pub fn gauge_rule(&self, top: u32) -> Option<u32> {
+        self.gauge.first().map(|fills| top + fills.len() as u32)
+    }
 }
 
 /// A row's lines of labels and cells, the lines at its ends and between its steps left blank for their shapes; a
@@ -512,12 +547,23 @@ pub struct RollRow {
     pub starts_an_octave: bool,
     /// Whether the row is of a drum voice's roll, outside the octave its drum is played in.
     pub is_outside_drum_octave: bool,
+    /// The steps over which its pitch is a note of the chord under the pattern, each chord's by themselves.
+    pub chord_steps: Vec<Range<usize>>,
+    /// The parts of the row, in steps, that notes of a pattern compared with this one are seen on.
+    pub compared: Vec<Range<Rational>>,
 }
 
 impl RollRow {
     /// The step on screen of the row's cell the cursor is on; none where it is on another row.
     pub fn cursor_step(&self) -> Option<usize> {
         self.steps.iter().find(|(_, _, cell)| cell.selected).map(|(step, _, _)| *step)
+    }
+
+    /// Whether a note covers the line at the left of a step on the row: one of the pattern's, or of the one compared.
+    pub fn covers_line(&self, step: usize) -> bool {
+        let at = Rational::whole(step as i128);
+        let is_inside = |note: &Range<Rational>| note.start < at && at < note.end;
+        self.edge_at(step) == Some(CellEdge::Covered) || self.compared.iter().any(is_inside)
     }
 
     /// What stands before the row's cell on a step; none for a step off screen.

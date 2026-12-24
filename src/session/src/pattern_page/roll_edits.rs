@@ -6,7 +6,6 @@
 
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
 use llamatron_model::objects::pattern::notes::NoteMove;
-use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 
@@ -26,7 +25,7 @@ impl PatternPage<'_> {
     /// Where the piano roll's cursor is, on the pattern as it stands.
     pub fn note_place(&self) -> NotePlace {
         let step = self.cursor_step();
-        let roll = Roll::of(self.document.scope(), self.name);
+        let roll = self.roll();
         let rows = roll.rows(self.view.fixed_rows());
         let pitch = roll.cursor_pitch(self.view.pitch(), &rows);
         let drawn = roll.note_on(pitch, step).map(RollNote::first_step);
@@ -46,7 +45,7 @@ impl RollDrag {
     /// The drag as the model makes it of a pattern as it stood when the drag began, its pitch the roll's note; a move
     /// to another pitch than the cursor's, where the drag's step before left it, is a new pitch to be heard.
     pub fn to_note_drag(self, page: &PatternPage<'_>, before: &Pattern) -> NoteDrag {
-        let roll = Roll::of(page.document.scope(), page.name);
+        let roll = page.roll();
         let (shape, is_new_pitch) = match self {
             RollDrag::Move { start, to, pitch } => {
                 let is_new_pitch = page.view.pitch().is_some_and(|last| last != pitch);

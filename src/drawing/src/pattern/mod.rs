@@ -4,8 +4,10 @@
 //! A pattern's page drawn: the pattern by name with the page's cursor and scroll, and the width of its labels, which
 //! every view of it shares; each view, the line over it and its scrolling in a module of its own.
 
+pub mod chord_row;
 pub mod header;
 pub mod kit;
+pub mod overview;
 pub mod roll;
 pub mod scroll;
 pub mod steps;
@@ -15,6 +17,7 @@ use std::collections::BTreeSet;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::pattern::roll_backdrop::RollBackdrop;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::pattern_cursor::{MovedView, PatternCursor};
 use llamatron_model::pages::pattern_rows::PatternRows;
@@ -38,7 +41,7 @@ pub struct PatternScroll {
 
 /// A pattern of the set by name, read on the song of a scope, with its page's cursor, the part of the pattern a person
 /// moved the view to, the kit's voice whose hits its lanes show, the steps' sections open, the pitches of the roll's rows where they are fixed while a note is dragged, and
-/// how far it is scrolled: what each of its views draws.
+/// what the roll shows behind its notes, and how far it is scrolled: what each of its views draws.
 #[derive(Clone, Copy)]
 pub struct PatternDrawing<'a> {
     pub scope: ReadScope<'a>,
@@ -48,6 +51,7 @@ pub struct PatternDrawing<'a> {
     pub lanes_voice: usize,
     pub open: &'a BTreeSet<RowSection>,
     pub fixed_rows: Option<&'a [i64]>,
+    pub backdrop: &'a RollBackdrop,
     pub scroll: PatternScroll,
 }
 
@@ -64,7 +68,7 @@ impl<'a> PatternDrawing<'a> {
 
     /// The pattern as the piano roll shows it.
     pub fn roll(&self) -> Roll<'a> {
-        Roll::of(self.scope, self.name)
+        Roll::of(self.scope, self.name).over(self.backdrop)
     }
 
     /// The width of the labels of the steps' rows and the roll, the gap after them counted, so that both views line up.
@@ -82,11 +86,18 @@ impl<'a> PatternDrawing<'a> {
         self.cursor.step.min(count.saturating_sub(1))
     }
 
-    /// The first step on screen and the step after the last, of a count of steps with room for a number of them,
-    /// scrolled only to keep in sight the play head's step where the steps follow it, else the cursor's.
+    /// The first step on screen and the step after the last, of a count of steps with room for a number of them: from
+    /// the step a person moved the view to, else scrolled only as far as shows the play head's step where the steps
+    /// follow it, else the cursor's.
     fn shown_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let followed = self.scroll.play_head_step.unwrap_or(self.cursor.step);
-        let steps = steps_window(count, shown, self.scroll.first_step, followed);
+        let (first, followed) = match self.moved.first_step {
+            Some(first) => (first, first),
+            None => {
+                let cursor = self.scroll.play_head_step.unwrap_or(self.cursor.step);
+                (self.scroll.first_step, cursor)
+            }
+        };
+        let steps = steps_window(count, shown, first, followed);
         (steps.start, steps.end)
     }
 }

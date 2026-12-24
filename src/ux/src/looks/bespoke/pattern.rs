@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading), each
-//! under the lines of the pattern's fields, its size first; then Fades, its fades' settings as fields.
+//! under the lines of the pattern's fields, its size first and on the Roll what is behind its notes last; then Fades,
+//! its fades' settings as fields.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
@@ -26,6 +27,7 @@ use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiPageSection,
 };
 use crate::description::drawing::{UiDrawing, UiDrawingHeight};
+use crate::looks::bespoke::roll_sources::source_fields;
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, header_group, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
@@ -117,6 +119,7 @@ fn drawing_of<'a>(
         lanes_voice: view.lanes_voice(),
         open: view.open_sections(),
         fixed_rows: view.fixed_rows(),
+        backdrop: view.behind().backdrop(),
         scroll,
     }
 }
@@ -172,15 +175,23 @@ fn describe(
         }
         return Some(described);
     }
+    let sources = match tab == tabs::ROLL {
+        true => source_fields(document, view.behind(), size_target),
+        false => Vec::new(),
+    };
+    let last_target = UiTargetId(size_target.0 + sources.len() as u32);
     if let Some(group) = first_group {
         let mut lines = group.header_lines();
         if let Some(top) = lines.first_mut() {
             top.insert(0, size);
         }
+        if let Some(bottom) = lines.last_mut() {
+            bottom.extend(sources);
+        }
         *group = header_group(&lines);
     }
     let drawing = drawing_of(document, name, &view, shown.scroll);
-    draw(&mut described, (&page, &drawing), size_target, drawing_room(shown.room));
+    draw(&mut described, (&page, &drawing), last_target, drawing_room(shown.room));
     Some(described)
 }
 

@@ -230,9 +230,12 @@
   margin-left: calc(var(--gap) / 2);
 }
 
-/* The bar of a drawing's rows, always shown, is in the margin a row of boxes has its chevron in, which is over the rows:
-   so that it takes no width from the drawing or from the fields over it. */
+/* The bar of a drawing's rows, always shown, takes no width from the drawing or from the fields over it: right beside
+   the rows' own right side, and where they fill the glass in the margin a row of boxes has its chevron in, which is over
+   the rows. */
 .tab-frame > .rows-bar {
+  position: relative;
+  right: var(--room-beside-rows, 0px);
   margin-right: calc(-1 * (var(--gap) / 2 + var(--scroll-block-width)));
 }
 
@@ -459,6 +462,46 @@
   color: var(--glass-backlight);
 }
 
+/* The steps of a roll's row whose note is one of the chord's that sounds under the pattern there, and the chord's name
+   over them, heavier and larger than the bar's number and its notes beside it, in the same cells. */
+.drawing-shapes .role-ChordCell {
+  fill: var(--chord-cell-ink);
+}
+
+.character-grid .role-ChordName {
+  font-weight: 800;
+  transform: scale(1.2);
+}
+
+/* The number of a step that starts a beat, over the steps of a grid, heavier than the other text there, which is a
+   little lighter than the ink. */
+.character-grid .role-BeatNumber {
+  font-weight: 800;
+}
+
+.character-grid .role-OverSteps {
+  color: var(--over-steps-ink);
+}
+
+/* A note of a pattern compared with the one shown: outlined in the ink, lines at 45 degrees inside it and no fill. */
+.drawing-shapes .role-NoteBehind {
+  stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .hatch-line {
+  vector-effect: none;
+  stroke: var(--glass-ink);
+  stroke-width: 1px;
+  shape-rendering: auto;
+}
+
+/* The part of the whole pattern, drawn small, that is on screen. */
+.drawing-shapes .role-PartOnScreen {
+  stroke: var(--glass-ink);
+  stroke-width: var(--heaviest-line);
+}
+
 /* The rows of a drum voice's piano roll outside the octave its drum is played in, in the lightest tint of the ink. */
 .drawing-shapes .role-OutsideRow {
   fill: var(--outside-row-ink);
@@ -564,8 +607,8 @@
 
 /* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
    a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
-   each column as wide as its measure, with no rule, mark or blank line;
-   the cursor's field inverted. */
+   each column as wide as its measure and the mark of a field whose picker opens on it, with no rule, other mark or
+   blank line; the cursor's field inverted. */
 .column-row.header {
   padding-left: var(--header-indent);
   font-family: var(--font-grid);
@@ -586,7 +629,9 @@
 
 .column-row.header .column {
   flex-direction: column;
-  width: calc((var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--value-gap));
+  width: calc(
+    (var(--label-cells) + var(--value-cells)) * var(--glass-cell) + 2 * var(--value-gap) + var(--picker-mark-size)
+  );
 }
 
 .column-row.header .field {
@@ -600,6 +645,11 @@
 }
 
 .column-row.header .field .marks {
+  width: auto;
+  margin-left: var(--value-gap);
+}
+
+.column-row.header .field .marks > :not(.picker-mark) {
   display: none;
 }
 

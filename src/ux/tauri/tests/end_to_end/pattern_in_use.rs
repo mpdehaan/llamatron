@@ -28,7 +28,7 @@ const LOW_G: u8 = 31;
 const LOW_G_ROW: &str = "G0";
 const STRUCK: u8 = 100;
 const SPACE: &str = " ";
-const RIGHT: &str = "ArrowRight";
+pub(crate) const RIGHT: &str = "ArrowRight";
 const LEFT: &str = "ArrowLeft";
 const STEP_UP: &str = "]";
 /// The fields over the drawing, each of the upper line with the one under it, those the test steps, and how many values
@@ -39,8 +39,12 @@ const TIME_FIELD: &str = "Time";
 const ENTRY_FIELD: &str = "Entry";
 const DIRECTION_FIELD: &str = "Direction";
 const STEPPED_VALUES: usize = 4;
+/// The heading of the line of the steps' numbers.
+pub(crate) const STEP_HEADING: &str = "Step ";
+/// The word after the number of bars on the whole pattern drawn small over the Roll.
+const OVERVIEW_BARS: &str = " bars ";
 /// The tab of a pattern's page that draws the piano roll.
-const ROLL_TAB: &str = "Roll";
+pub(crate) const ROLL_TAB: &str = "Roll";
 /// More presses than a pattern's Roll has octaves.
 const MOST_PRESSES: usize = 20;
 /// The rows a person's one turn of the wheel scrolls in the test, and the quick turns it is made of.
@@ -74,25 +78,25 @@ impl UiHeadingShown {
 }
 
 /// The bar of the Roll's rows: where its block starts and ends, as shares of its track, and whether the bar is whole in
-/// the glass at the right of the rows.
+/// the glass, right beside the grid's right side and level with the rows.
 #[derive(Deserialize, Debug)]
-struct UiBarShown {
+pub(crate) struct UiBarShown {
     from: f64,
     to: f64,
-    is_beside_rows: bool,
+    pub(crate) is_beside_rows: bool,
 }
 
 /// A pattern's tab as the page shows it: its first drawing's lines and the line its cursor is on, how far down the tab
 /// box is scrolled and could be, whether the cursor is in view, its sections' headings and the bar of the Roll's rows.
 #[derive(Deserialize, Debug)]
-struct UiPatternOnPage {
+pub(crate) struct UiPatternOnPage {
     lines: Vec<String>,
     cursor_line: Option<usize>,
     scrolled: f64,
     most_scrolled: f64,
     is_cursor_in_view: bool,
     headings: Vec<UiHeadingShown>,
-    bar: Option<UiBarShown>,
+    pub(crate) bar: Option<UiBarShown>,
 }
 
 impl UiPatternOnPage {
@@ -100,6 +104,20 @@ impl UiPatternOnPage {
     fn notes(&self) -> Vec<&str> {
         let names = self.lines.iter().filter_map(|line| line.split_whitespace().next());
         names.filter(|name| name.starts_with(char::is_alphabetic)).filter(ends_in_octave).collect()
+    }
+
+    /// The numbers over the Roll's steps on screen, from the left.
+    pub(crate) fn step_numbers(&self) -> Vec<String> {
+        let numbers = self.lines.iter().find_map(|line| line.trim().strip_prefix(STEP_HEADING));
+        numbers.unwrap_or_default().split_whitespace().map(str::to_string).collect()
+    }
+
+    /// The line of the drawing the whole pattern small starts on, which says how many bars it has, and the last column
+    /// of the drawing; none where the window has no room for it.
+    pub(crate) fn overview_end(&self) -> Option<(u32, u32)> {
+        let line = self.lines.iter().position(|line| line.contains(OVERVIEW_BARS))?;
+        let columns = self.lines.iter().map(|line| line.trim_end().chars().count()).max()?;
+        Some((line as u32, columns.saturating_sub(1) as u32))
     }
 
     /// Where the bar's block starts and ends on its track.
@@ -123,7 +141,7 @@ impl UiPatternOnPage {
     }
 }
 
-fn shown(tour: &mut UiTour) -> UiPatternOnPage {
+pub(crate) fn shown(tour: &mut UiTour) -> UiPatternOnPage {
     tour.ask(&UiDoorStep::PatternShown)
 }
 

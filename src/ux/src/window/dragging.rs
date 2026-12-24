@@ -26,13 +26,14 @@ pub struct UiPress {
 }
 
 /// What a press was on: a place of the page, a row of the sidebar's list by its mode and name, a note of the piano
-/// roll, or a gauge's step, of a setting's own editor or of a pattern's Degree gauge, by where the press's undo step
-/// began.
+/// roll, the whole pattern drawn small over the roll, by how many steps after the first on screen, or a gauge's step, of
+/// a setting's own editor or of a pattern's Degree gauge, by where the press's undo step began.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
     Sidebar { place: Focus, mode: SidebarMode, name: String },
     RollNote(Box<UiRollPress>),
+    Overview { offset: usize },
     GaugeStep(GestureStart),
 }
 
@@ -68,7 +69,9 @@ impl UiPressOrigin {
                 );
                 is_named_by_places.then(|| Carried::Item { mode: *mode, name: name.clone() })
             }
-            UiPressOrigin::RollNote(_) | UiPressOrigin::GaugeStep(_) => None,
+            UiPressOrigin::RollNote(_)
+            | UiPressOrigin::Overview { .. }
+            | UiPressOrigin::GaugeStep(_) => None,
         }
     }
 }
@@ -146,7 +149,15 @@ impl UiWindow {
             (UiPressOrigin::GaugeStep(gesture), _) if is_dragged => {
                 self.drag_on_gauge(*gesture, step);
             }
-            (UiPressOrigin::RollNote(_) | UiPressOrigin::GaugeStep(_), _) => {}
+            (UiPressOrigin::Overview { offset }, _) if is_dragged => {
+                self.drag_on_overview(*offset, step);
+            }
+            (
+                UiPressOrigin::RollNote(_)
+                | UiPressOrigin::Overview { .. }
+                | UiPressOrigin::GaugeStep(_),
+                _,
+            ) => {}
             _ if step.phase == UiDragPhase::End && !has_moved => self.let_go(origin),
             (_, Some(carried)) => self.carry(carried, step, has_moved && !had_moved),
             _ if step.phase != UiDragPhase::Cancel => self.drag_on_page(step),

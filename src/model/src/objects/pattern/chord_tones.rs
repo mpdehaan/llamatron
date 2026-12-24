@@ -4,6 +4,8 @@
 //! Works out the notes that a step's chord adds to its root. The piano roll draws them, and voice
 //! leading compares them.
 
+use std::borrow::Cow;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -80,12 +82,15 @@ pub fn value_text(pattern: &Pattern, row: &str, step: usize) -> Option<String> {
 
 /// The scale a step's notes are of: the scale type its Scale row borrows, on the root of the clip's scale, else the
 /// clip's scale; none where the clip has none.
-pub(crate) fn step_scale(
+pub(crate) fn step_scale<'s>(
     pattern: &Pattern,
     step: usize,
-    scale: Option<&ChordScale>,
-) -> Option<ChordScale> {
-    borrowed(scale, value(pattern, PatternRowWords::CHORD_SCALE, step).and_then(Data::as_str))
+    scale: Option<&'s ChordScale>,
+) -> Option<Cow<'s, ChordScale>> {
+    match value(pattern, PatternRowWords::CHORD_SCALE, step).and_then(Data::as_str) {
+        Some(kind) => borrowed(scale, Some(kind)).map(Cow::Owned),
+        None => scale.map(Cow::Borrowed),
+    }
 }
 
 /// How many half steps above the scale's root in octave 0 a note spelled in the scale is.

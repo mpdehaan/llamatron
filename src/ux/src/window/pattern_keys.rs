@@ -66,10 +66,11 @@ impl UiWindow {
         self.pattern_scrolls.push((shown, scroll));
     }
 
-    /// The piano roll laid out in the room the glass has, where the page on top shows it, its scroll stored; only once
-    /// the set, the page's visit, the room or the scroll differ from what the last laying out left, as laying out
-    /// again from that gives the same.
+    /// The piano roll laid out in the room the glass has, where the page on top shows it, over what is behind its notes
+    /// as the set is now, its scroll stored; only once the set, the page's visit, the room or the scroll differ from
+    /// what the last laying out left, as laying out again from that gives the same.
     pub(crate) fn lay_out_roll(&mut self) {
+        self.session.refresh_roll_behind();
         let revision = self.session.document.revision();
         let shown = self.shown_visit();
         if self.roll_laid_from.as_ref() == Some(&(revision, shown)) {

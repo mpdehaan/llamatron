@@ -12,6 +12,7 @@ use serde::Deserialize;
 
 use crate::arrange::open_dropped;
 use crate::constants::{DRUM_VOICE_PATTERN, DRUM_VOICE_SET, UNDO};
+use crate::pattern_in_use::STEP_HEADING;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -76,11 +77,12 @@ impl UiDrawn {
         is_written && self.edges.iter().any(runs_through)
     }
 
-    /// The first column of an empty cell of a pitch row with room for the tour's drag after it: a run of a cell's
-    /// width of spaces after a step's line, with no note drawn on the row.
+    /// The first column of an empty cell of a pitch row, under the steps' numbers, with room for the tour's drag after it:
+    /// a run of a cell's width of spaces after a step's line, with no note drawn on the row.
     fn empty_cell(&self) -> Option<(u32, u32)> {
         let blank = " ".repeat(CELL_WIDTH as usize);
-        (0..).zip(&self.lines).find_map(|(line, text)| {
+        let is_over_rows = |(_, text): &(u32, &String)| !text.trim().starts_with(STEP_HEADING);
+        (0..).zip(&self.lines).skip_while(is_over_rows).find_map(|(line, text)| {
             let characters: Vec<char> = text.chars().collect();
             let has_note = self.notes.iter().any(|note| note.line == line);
             let at = (1..characters.len()).find(|at| {

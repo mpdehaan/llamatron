@@ -545,6 +545,7 @@ pub const MSG_SECTION_LABEL: &str = "{mark} {name}";
 pub const MSG_SEVERAL_SCALES: &str = "varies by scene";
 /// The short labels of a pattern's fields over its drawing, where the room is a line's (3391 A).
 pub const MSG_STEPS_SHORT_LABEL: &str = "Steps";
+pub const MSG_COMPARE_WITH_LABEL: &str = "Compare with";
 pub const MSG_TIME_SHORT_LABEL: &str = "Time";
 pub const MSG_DIRECTION_SHORT_LABEL: &str = "Direction";
 pub const MSG_ENTRY_SHORT_LABEL: &str = "Entry";

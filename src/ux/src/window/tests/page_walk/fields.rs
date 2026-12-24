@@ -152,6 +152,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &UiEnteredSettings) {
                 FieldId::Name
                 | FieldId::CurrentSong
                 | FieldId::Size
+                | FieldId::RollSource(_)
                 | FieldId::Item(_)
                 | FieldId::NewItem,
                 _,

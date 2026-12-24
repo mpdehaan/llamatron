@@ -48,6 +48,7 @@ mod pattern_in_use;
 mod pictures;
 #[cfg(test)]
 mod roll;
+mod roll_behind;
 #[cfg(test)]
 mod single_tab;
 #[cfg(test)]

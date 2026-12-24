@@ -7,6 +7,7 @@
 
 mod draw;
 pub mod pattern;
+mod roll_sources;
 mod scale;
 
 use llamatron_document::Document;

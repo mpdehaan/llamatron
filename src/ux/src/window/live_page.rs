@@ -174,7 +174,8 @@ fn changed_as(field: &UiFieldDescription) -> &UiFieldControl {
 }
 
 /// Whether a field takes one of the common editing keys: `[` and `]` step a gauge, a stepped value, a choice and a
-/// switch, and `Bksp` gives a setting or the typed name of a tab's item back; none on a locked field.
+/// switch, and `Bksp` gives a setting, where what is behind a piano roll's notes is from or the typed name of a tab's
+/// item back; none on a locked field.
 pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
     let is_changed = match key {
         Key::Character('[' | ']') => matches!(
@@ -187,7 +188,7 @@ pub(crate) fn is_taken_by_field(field: &UiFieldDescription, key: Key) -> bool {
         Key::Backspace => {
             let is_named = field.control == UiFieldControl::Typed;
             match field.id() {
-                Some(FieldId::Setting { .. }) => true,
+                Some(FieldId::Setting { .. } | FieldId::RollSource(_)) => true,
                 Some(FieldId::Item(_)) => is_named,
                 _ => false,
             }

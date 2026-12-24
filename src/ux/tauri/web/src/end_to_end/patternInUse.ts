@@ -11,13 +11,14 @@ import { SECTION_HEADING_CLASS } from '../widgets/PlayHead';
 import { ROWS_BAR } from '../widgets/RowsBar';
 import { SCROLL_BLOCK, lineOf } from '../widgets/scrolling';
 import { pointer } from './inputs';
-import { shownGlass } from './layoutRules';
+import { HALF, gridPlace, shownGlass } from './layoutRules';
 import { DRAWING, middle, painted } from './reading';
 
-/** The line of a drawing its cursor's outline is on; none where the cursor is not in it. */
+/** The line of a drawing the middle of its cursor's outline is on; none where the cursor is not in it. */
 function cursorLine(drawing: HTMLElement): number | null {
   const outline = drawing.querySelector<SVGRectElement>(`.${roleClass(RoleValues.Cursor)}`);
-  return outline ? Math.floor(Number(outline.getAttribute('y')) / cellDots().down) : null;
+  const dots = (side: string) => Number(outline?.getAttribute(side));
+  return outline ? Math.floor((dots('y') + dots('height') * HALF) / cellDots().down) : null;
 }
 
 /** Whether the cell or the heading the cursor is on is whole inside the tab box. */
@@ -28,7 +29,7 @@ function isCursorInView(box: HTMLElement): boolean {
 }
 
 /** The bar of the Roll's rows: where its block starts and ends, as shares of its track, and whether the bar is whole
- * inside the glass at the right of the drawing's rows; none where the page shows no such bar. */
+ * inside the glass, right beside the grid's right side and level with its rows; none where the page shows no such bar. */
 function barShown(glass: HTMLElement, drawing: HTMLElement): object | null {
   const track = glass.querySelector(`.${ROWS_BAR}`)?.getBoundingClientRect();
   const block = glass.querySelector(`.${ROWS_BAR} > .${SCROLL_BLOCK}`)?.getBoundingClientRect();
@@ -36,11 +37,13 @@ function barShown(glass: HTMLElement, drawing: HTMLElement): object | null {
     return null;
   }
   const [room, rows] = [glass.getBoundingClientRect(), drawing.getBoundingClientRect()];
+  const apart = track.left - gridPlace(drawing).right;
   return {
     from: (block.top - track.top) / track.height,
     to: (block.bottom - track.top) / track.height,
     is_beside_rows:
-      track.left >= rows.right - 1 &&
+      apart >= 0 &&
+      apart <= lineOf(drawing) &&
       track.right <= room.right &&
       track.top >= rows.top - 1 &&
       track.bottom <= rows.bottom + 1,

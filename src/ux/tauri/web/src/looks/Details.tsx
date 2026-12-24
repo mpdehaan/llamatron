@@ -38,7 +38,7 @@ import { ColumnHeading, FieldRow } from '../widgets/FieldRow';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
-import { PlayHead } from '../widgets/PlayHead';
+import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
 import { dragMarks, dragOf } from '../widgets/dragMarks';
 import { RowsBar } from '../widgets/RowsBar';
 import { ScrollFrame } from '../widgets/ScrollFrame';
@@ -194,7 +194,8 @@ function TabContents({ details, drag }: { details: UiDetailsDescription; drag: U
       {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
       {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
       {details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
-      {hasPlayHead(details) && <PlayHead />}
+      {hasPlayHead(details) && <PlayHead over={STEPS_PLAY_HEAD} />}
+      {details.grid?.drawing.overview_play_head && <PlayHead over={OVERVIEW_PLAY_HEAD} />}
     </>
   );
 }

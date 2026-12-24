@@ -50,6 +50,7 @@ mod program_keys;
 mod ramp_lengths;
 mod replacing_files;
 pub(super) mod roll_and_sound;
+mod roll_view;
 mod saving_as;
 mod scene_countdown;
 mod scene_names;

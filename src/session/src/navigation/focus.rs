@@ -16,6 +16,8 @@ use llamatron_model::pages::page_tab::TabItemId;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::track_half::TrackHalf;
 
+use crate::pattern_page::roll_behind::RollSource;
+
 /// What the cursor is on: Arrange's corner, a half of a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the others'), on the
 /// headers' row or a scene's, as the text UI's cursor stood on it on every row, the `+` that adds a scene, or a cell of
@@ -112,8 +114,8 @@ impl Focus {
 
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the
 /// word a row of names shows where it offers none; a line the page shows under its declared label; the name the page
-/// calls its object by; the current song; a pattern's count of steps, which Size changes; the name of an item of a
-/// tab's list of items; or the row that adds an item to such a list.
+/// calls its object by; the current song; a pattern's count of steps, which Size changes; where what is behind a piano
+/// roll's notes is from; the name of an item of a tab's list of items; or the row that adds an item to such a list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldId {
     Setting { rows: RowsAddress, setting: SettingId },
@@ -123,6 +125,7 @@ pub enum FieldId {
     Name,
     CurrentSong,
     Size,
+    RollSource(RollSource),
     Item(TabItemId),
     NewItem,
 }

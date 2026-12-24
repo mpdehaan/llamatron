@@ -64,6 +64,11 @@ impl PlayingPlace {
 }
 
 impl PatternPlays {
+    /// The first time a pattern plays in the clip; None where it never does.
+    pub(crate) fn first_of(&self, pattern: &str) -> Option<&PatternPlay> {
+        self.0.iter().find(|play| play.name == pattern)
+    }
+
     /// Where a pattern plays so many whole notes into the clip, or None where the clip plays another pattern then, or
     /// nothing.
     pub fn place(&self, pattern: &str, wholes: f64) -> Option<PlayingPlace> {

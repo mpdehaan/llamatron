@@ -763,7 +763,9 @@ fn on_overlapping_notes(chord: Option<&str>, later: i64, later_gate: Option<&str
     ];
     values.extend(chord.map(|chord| (0, PatternRowWords::CHORD, Data::text(chord))));
     values.extend(later_gate.map(|gate| (LATER_STEP, PatternRowWords::GATE, Data::text(gate))));
-    on_roll_of(&values)
+    let mut window = on_roll_of(&values);
+    window.perform(UiUserInput::Room(TALL_ROOM));
+    window
 }
 
 /// The pitches of the notes on the first step, its chord's too.
@@ -854,6 +856,7 @@ fn on_short_notes(steps: usize, chord: Option<&str>, later: &[(usize, i64)]) -> 
         .collect();
     values.extend(chord.map(|chord| (0, PatternRowWords::CHORD, Data::text(chord))));
     let mut window = on_roll_of(&values);
+    window.perform(UiUserInput::Room(TALL_ROOM));
     change_shown_pattern(&mut window, |pattern| Ok(pattern.set_steps(steps as i128)?));
     window
 }

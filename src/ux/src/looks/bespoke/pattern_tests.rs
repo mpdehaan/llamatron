@@ -12,7 +12,7 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Drawing, LineKind, Primitive, Role, DOTS_ACROSS};
+use llamatron_drawing::drawn::{Drawing, LineKind, PlayHeadSpan, Primitive, Role, DOTS_ACROSS};
 use llamatron_drawing::SPACE;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::{self, Pattern};
@@ -212,7 +212,8 @@ fn ends_on_frame_rule(drawing: &Drawing) -> bool {
 
 /// Where the line of the moment playing stands in a drawing: its first step's dot and a step's width.
 fn play_head_place(drawing: &Drawing) -> Option<(u32, u32)> {
-    drawing.play_head.map(|span| (span.left, span.step_width))
+    let step_width = |span: PlayHeadSpan| span.width / (span.last_step - span.first_step);
+    drawing.play_head.map(|span| (span.left, step_width(span)))
 }
 
 /// The line of the moment playing stands at one place across the drawing over the sections and each section's, so

@@ -91,6 +91,11 @@ impl Styles {
     pub const DETAILS_STOCK: &'static str = styles::RED;
     /// Dim as a remark, and set apart from it, so that the window finds a value given from elsewhere by its style.
     pub const INHERITED: &'static str = "dim italic";
+    /// A chord's name over a roll's steps, and the number of a step that starts a beat, each found so by its style too.
+    pub const CHORD_NAME: &'static str = "bold italic";
+    pub const BEAT_NUMBER: &'static str = "bold underline";
+    /// The other text over a grid's steps.
+    pub const OVER_STEPS: &'static str = styles::UNDERLINE;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

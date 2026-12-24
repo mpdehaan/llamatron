@@ -635,13 +635,14 @@ impl UiWindow {
     pub fn lights(&self) -> UiLightReport {
         let pattern = self.page_address().pattern_name();
         let page = self.describe_page();
-        let span = match page.as_ref() {
-            UiPageDescription::Details(details) => {
-                details.grid.as_ref().and_then(|grid| grid.drawing.play_head)
-            }
+        let drawing = match page.as_ref() {
+            UiPageDescription::Details(details) => details.grid.as_ref().map(|grid| &grid.drawing),
             UiPageDescription::Arrange(_) | UiPageDescription::List(_) => None,
         };
-        UiLightReport::of(&self.session, &self.arrangement(), UiPatternPlayHead { pattern, span })
+        let span = drawing.and_then(|drawing| drawing.play_head);
+        let overview = drawing.and_then(|drawing| drawing.overview_play_head);
+        let played = UiPatternPlayHead { pattern, span, overview };
+        UiLightReport::of(&self.session, &self.arrangement(), played)
     }
 
     /// The page shown, as its look describes it, its cursor where the visit puts it: the one place a page's

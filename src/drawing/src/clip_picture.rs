@@ -19,7 +19,7 @@ use llamatron_model::objects::pattern::{time_signature_played, Pattern};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::values::time_signature::TimeSignature;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 /// The parts a picture's width and height are counted in, as many across as a step of any usual bar divides whole.
@@ -57,8 +57,8 @@ pub enum ClipPictureKind {
 const NUMBERS_OF_A_BOX: usize = 4;
 
 /// A box of a picture, a note or a strike, in the picture's parts from its left and its top; written as four numbers.
-#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(into = "[u16; NUMBERS_OF_A_BOX]")]
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(into = "[u16; NUMBERS_OF_A_BOX]", from = "[u16; NUMBERS_OF_A_BOX]")]
 #[ts(type = "[left: number, top: number, width: number, height: number]")]
 pub struct PictureBox {
     pub left: u16,
@@ -70,6 +70,12 @@ pub struct PictureBox {
 impl From<PictureBox> for [u16; NUMBERS_OF_A_BOX] {
     fn from(shown: PictureBox) -> [u16; NUMBERS_OF_A_BOX] {
         [shown.left, shown.top, shown.width, shown.height]
+    }
+}
+
+impl From<[u16; NUMBERS_OF_A_BOX]> for PictureBox {
+    fn from([left, top, width, height]: [u16; NUMBERS_OF_A_BOX]) -> PictureBox {
+        PictureBox { left, top, width, height }
     }
 }
 
@@ -133,6 +139,17 @@ impl DrawnPicture {
     pub fn picture(&self) -> &ClipPicture {
         &self.picture
     }
+}
+
+/// The notes of a whole pattern as a picture's boxes, row by row from the lowest: a melody's as long as they last, and a
+/// drum's strikes on their steps.
+pub fn whole_pattern_boxes(roll: &Roll<'_>, steps_a_bar: Rational) -> Vec<PictureBox> {
+    let (kind, notes) = match roll.pattern.is_drum() {
+        true => (ClipPictureKind::Strikes, drum_strikes(roll)),
+        false => (ClipPictureKind::Notes, melody_notes(roll)),
+    };
+    let across = PictureSteps { count: roll.pattern.step_count().max(1), bar: steps_a_bar };
+    across.boxes(&notes, &PictureRows::of(&notes, across.count, kind), kind)
 }
 
 impl ClipPicture {

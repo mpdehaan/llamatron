@@ -9,6 +9,7 @@ pub mod constants;
 pub mod live_pages;
 #[cfg(test)]
 pub(crate) mod record;
+pub mod roll;
 #[cfg(test)]
 mod tests;
 
@@ -20,7 +21,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::with_fixed_random;
 use llamatron_document::Document;
 use llamatron_drawing::clip_picture::ClipPicture;
-use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role};
+use llamatron_drawing::drawn::{DotArea, Drawing, Primitive, Role, DOTS_DOWN};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
@@ -1069,6 +1070,12 @@ pub fn box_areas(drawing: &Drawing, role: Role) -> Vec<DotArea> {
         _ => None,
     });
     boxes.collect()
+}
+
+/// The line of a drawing's text the middle of its cursor's outline is on; none where the cursor is not in it.
+pub fn cursor_line(drawing: &Drawing) -> Option<u32> {
+    let outline = box_areas(drawing, Role::Cursor).into_iter().next()?;
+    Some((outline.top + outline.height / 2) / DOTS_DOWN)
 }
 
 /// The choices' list open in the dropdown under the cell a drawing's cursor outlines, such as a pattern's row of

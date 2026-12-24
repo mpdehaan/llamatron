@@ -191,7 +191,7 @@ impl Grid for StepCells<'_> {
 impl<'a> RollCells<'a> {
     /// The pattern as the piano roll shows it.
     fn roll(&self) -> Roll<'a> {
-        Roll::of(self.0.document.scope(), self.0.name)
+        self.0.roll()
     }
 
     /// The roll's pitches, from the top.
@@ -329,6 +329,11 @@ impl Grid for KitCells<'_> {
 }
 
 impl<'a> PatternPage<'a> {
+    /// The pattern as the piano roll shows it, over what is behind its notes.
+    pub fn roll(&self) -> Roll<'a> {
+        Roll::of(self.document.scope(), self.name).over(self.view.behind().backdrop())
+    }
+
     /// The grid the page shows.
     fn grid(self) -> PatternGrid<'a> {
         match self.shown() {

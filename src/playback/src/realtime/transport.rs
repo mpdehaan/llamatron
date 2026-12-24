@@ -495,7 +495,6 @@ impl Transport {
     }
 
     /// The seed of the play now or last, which its draws take, or None before the first play.
-    #[cfg(feature = "testing")]
     pub fn play_seed(&self) -> Option<i64> {
         self.seed
     }

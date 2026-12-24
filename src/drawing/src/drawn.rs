@@ -8,8 +8,10 @@ use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::clip_picture::PictureBox;
 use crate::style::Style;
 use crate::text::Text;
+use crate::theme::style_of;
 use crate::{Styles, SPACE};
 
 /// What a thing a drawing shows is, for text and primitives alike, never how it looks: each front end gives each role
@@ -69,6 +71,19 @@ pub enum Role {
     PitchLine,
     /// A row of a drum voice's piano roll outside the octave its drum is played in.
     OutsideRow,
+    /// A step's cell on a row whose pitch is a note of the chord that sounds under the pattern there.
+    ChordCell,
+    /// The name of a chord in the row over a roll's steps.
+    ChordName,
+    /// The number of a step that starts a beat, over a grid's steps.
+    BeatNumber,
+    /// The other text over a grid's steps: the other steps' numbers, a bar's number, a chord's notes, and the chords'
+    /// names over a whole pattern drawn small.
+    OverSteps,
+    /// A note of another pattern compared with the one drawn, behind its notes.
+    NoteBehind,
+    /// The part of a whole pattern drawn small that is on screen.
+    PartOnScreen,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
     /// A kit's hit, a box filling its cell, by how hard it is.
@@ -93,8 +108,8 @@ pub enum LineKind {
 
 /// A drawing: its lines, each character one cell, and what kind of line each is; the role each run of text plays; the
 /// cells whose values are centered across them, such as a grid's steps; the primitives drawn with the text; where the
-/// line of the moment playing can be, in a drawing of steps that shows one; and the rows on screen, in a drawing whose
-/// rows scroll by themselves.
+/// line of the moment playing can be, in a drawing of steps that shows one, and in the whole pattern drawn small over
+/// it, where it is; and the rows on screen, in a drawing whose rows scroll by themselves.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
@@ -104,11 +119,12 @@ pub struct Drawing {
     pub centered: Vec<CellSpan>,
     pub primitives: Vec<Primitive>,
     pub play_head: Option<PlayHeadSpan>,
+    pub overview_play_head: Option<PlayHeadSpan>,
     pub scrolled_rows: Option<ScrolledRows>,
 }
 
 /// The rows a drawing shows of all it can scroll to: the first on screen, counted from 0, how many are on screen and how
-/// many there are; and the dots they are drawn between, down from the drawing's top.
+/// many there are; the dots they are drawn between, down from the drawing's top; and the dot across of their right side.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ScrolledRows {
@@ -117,17 +133,18 @@ pub struct ScrolledRows {
     pub count: u32,
     pub top: u32,
     pub bottom: u32,
+    pub right: u32,
 }
 
-/// Where the line of the moment playing can stand, in dots: the steps on screen, from the first to before the last;
-/// the dot where the first step's time starts and a step's width; and the dots the line runs down between.
+/// Where the line of the moment playing can be, in dots: the steps drawn, from the first to before the last; the dot
+/// where the first step's time starts and the width of all of them; and the dots the line runs down between.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PlayHeadSpan {
     pub first_step: u32,
     pub last_step: u32,
     pub left: u32,
-    pub step_width: u32,
+    pub width: u32,
     pub top: u32,
     pub bottom: u32,
 }
@@ -139,8 +156,9 @@ impl PlayHeadSpan {
         if !(self.first_step..self.last_step).contains(&step) {
             return None;
         }
-        let within = fraction.clamp(0.0, 1.0) * f64::from(self.step_width);
-        Some(f64::from(self.left + (step - self.first_step) * self.step_width) + within)
+        let steps = f64::from(step - self.first_step) + fraction.clamp(0.0, 1.0);
+        let all = f64::from(self.last_step - self.first_step);
+        Some(f64::from(self.left) + steps * f64::from(self.width) / all)
     }
 }
 
@@ -184,6 +202,12 @@ pub enum Primitive {
     Handle {
         area: DotArea,
     },
+    /// Notes drawn small in an area, each a box at a share of its width and its height, as in a clip's picture.
+    Notes {
+        area: DotArea,
+        boxes: Vec<PictureBox>,
+        role: Role,
+    },
 }
 
 impl Primitive {
@@ -191,7 +215,8 @@ impl Primitive {
         match self {
             Primitive::Line { role, .. }
             | Primitive::Box { role, .. }
-            | Primitive::Path { role, .. } => *role,
+            | Primitive::Path { role, .. }
+            | Primitive::Notes { role, .. } => *role,
             Primitive::Handle { .. } => Role::DragHandle,
         }
     }
@@ -200,7 +225,9 @@ impl Primitive {
     fn right_dot(&self) -> u32 {
         match self {
             Primitive::Line { from, to, .. } => from.x.max(to.x),
-            Primitive::Box { area, .. } | Primitive::Handle { area, .. } => area.left + area.width,
+            Primitive::Box { area, .. }
+            | Primitive::Handle { area, .. }
+            | Primitive::Notes { area, .. } => area.left + area.width,
             Primitive::Path { points, .. } => points.iter().map(|dot| dot.x).max().unwrap_or(0),
         }
     }
@@ -277,6 +304,7 @@ impl Drawing {
             centered: Vec::new(),
             primitives: Vec::new(),
             play_head: None,
+            overview_play_head: None,
             scrolled_rows: None,
         };
         for (line, text) in (0..).zip(lines) {
@@ -333,16 +361,21 @@ fn is_blocked_mark(style: &Style, text: &str) -> bool {
         && text.trim() == MSG_BLOCKED_CELL
 }
 
+/// The roles whose text is drawn in a style of their own.
+const STYLED_ROLES: [Role; 4] =
+    [Role::Inherited, Role::ChordName, Role::BeatNumber, Role::OverSteps];
+
 /// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked;
-/// in the inherited style, inherited; dim and not blank, a remark; else none.
+/// in a style of one role's own, that role; dim and not blank, a remark; else none.
 fn role_of(style: &Style, text: &str, is_blocked: bool) -> Option<Role> {
     let dim = Style::parse(Styles::DIM);
+    let is_styled_as = |role: &Role| *style == Style::parse(style_of(*role));
     if style.is_on(Styles::REVERSE) {
         Some(Role::Cursor)
     } else if is_blocked {
         Some(Role::Blocked)
-    } else if *style == Style::parse(Styles::INHERITED) {
-        Some(Role::Inherited)
+    } else if let Some(role) = STYLED_ROLES.into_iter().find(is_styled_as) {
+        Some(role)
     } else {
         (*style == dim && !text.trim().is_empty()).then_some(Role::Remark)
     }
@@ -387,6 +420,9 @@ mod tests {
         let cases = [
             (Styles::REVERSE, Role::Cursor),
             (Styles::INHERITED, Role::Inherited),
+            (Styles::CHORD_NAME, Role::ChordName),
+            (Styles::BEAT_NUMBER, Role::BeatNumber),
+            (Styles::OVER_STEPS, Role::OverSteps),
             (Styles::DIM, Role::Remark),
         ];
         for (style, role) in cases {

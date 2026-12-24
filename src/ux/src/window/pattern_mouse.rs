@@ -7,7 +7,7 @@
 //! and dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
 //! column or the divider after it) ends on the step under the pointer, a step at a time, and a press on an empty cell and
 //! a drag draws a note as long as the drag, a whole drag one undo step. The wheel and the roll's scroll bar move the rows
-//! on screen, the cursor staying.
+//! on screen, and a click or a drag on the whole pattern drawn small over the roll the steps, the cursor staying.
 
 use llamatron_document::history::GestureStart;
 use llamatron_drawing::pattern::steps::StepsLine;
@@ -15,7 +15,6 @@ use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
-use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::roll_notes::RollNote;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::is_pattern_drawing;
@@ -102,6 +101,9 @@ impl UiWindow {
             return false;
         };
         let Some(cell) = press.cell else { return false };
+        if shown.tab == tabs::ROLL && self.press_on_overview(&shown, press, cell) {
+            return true;
+        }
         let Some((at, level)) = self.cursor_under(&shown, press.target, cell) else {
             return false;
         };
@@ -138,10 +140,56 @@ impl UiWindow {
         true
     }
 
+    /// A press on the whole pattern drawn small over the roll: beside the frame around the steps on screen, those shown
+    /// around the step pressed; a drag then moves the steps on screen with the pointer. The pattern's cursor stays, the
+    /// keys in the drawing. False anywhere else.
+    fn press_on_overview(
+        &mut self,
+        shown: &UiShownPattern,
+        press: &UiPointerPress,
+        cell: UiGridCell,
+    ) -> bool {
+        let room = drawing_room(self.room);
+        let document = &self.session.document;
+        let drawing = shown.drawing(document, self.pattern_scroll()).roll_laid_out(room);
+        let Some(step) = drawing.overview_step(room, cell.line as usize, cell.x()) else {
+            return false;
+        };
+        if pointer_press(press) == PointerPress::SecondaryClick || !self.is_drawing(press.target) {
+            return false;
+        }
+        let steps = drawing.roll_steps(room);
+        let is_in_frame = steps.contains(&step);
+        let offset = if is_in_frame { step - steps.start } else { steps.len() / 2 };
+        let place = shown.page(document).focus();
+        let visit = self.session.navigation.trail_mut().top_mut();
+        visit.cursor = Some(place);
+        if !is_in_frame {
+            visit.pattern.show_from_step(step.saturating_sub(offset));
+        }
+        self.begin_press(UiPressOrigin::Overview { offset });
+        true
+    }
+
+    /// A step of a drag begun on the whole pattern drawn small: the steps on screen moved so that the step grabbed is
+    /// under the pointer, or as far as they go.
+    pub(crate) fn drag_on_overview(&mut self, offset: usize, step: &UiDragStep) {
+        let Some(shown) = self.shown_pattern() else { return };
+        let Some(cell) = step.cell else { return };
+        let room = drawing_room(self.room);
+        let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
+        let drawing = drawing.roll_laid_out(room);
+        let Some(over) = drawing.overview_step_toward(room, cell.x()) else { return };
+        let steps = drawing.roll_steps(room);
+        let last = drawing.roll().pattern.step_count() as usize;
+        let first = over.saturating_sub(offset).min(last.saturating_sub(steps.len()));
+        self.session.navigation.trail_mut().top_mut().pattern.show_from_step(first);
+    }
+
     /// The step the note starts on whose drawn right edge is at a spot of the roll, a chord's from any of its notes;
     /// none off a note's last cell's right edge, or where the roll offers no lengths.
     fn note_edge(&self, shown: &UiShownPattern, spot: RollSpot) -> Option<usize> {
-        let roll = Roll::of(self.session.document.scope(), &shown.name);
+        let roll = shown.page(&self.session.document).roll();
         let note = roll.note_on(spot.pitch, spot.step).filter(|_| roll.plays_lengths())?;
         let is_edge = spot.grip == RollGrip::RightEdge && spot.step == note.last_step();
         is_edge.then(|| note.first_step())
@@ -219,7 +267,7 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern().filter(|shown| shown.tab == tabs::ROLL) else {
             return;
         };
-        let roll = Roll::of(self.session.document.scope(), &shown.name);
+        let roll = shown.page(&self.session.document).roll();
         let pitches = roll.rows(shown.view.fixed_rows());
         if let Some(pitch) = pitches.get(rows.first as usize).or(pitches.last()) {
             self.session.navigation.trail_mut().top_mut().pattern.show_from_pitch(*pitch);
@@ -290,7 +338,7 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = self.pressed_note(&shown) else { return };
         let Some(now) = self.drag_start(name) else { return };
-        let roll = Roll::of(self.session.document.scope(), name);
+        let roll = shown.page(&self.session.document).roll();
         let (kind, from) = match before_put {
             Some(before) if roll.plays_lengths() => {
                 (UiNoteDragKind::Draw { pitch: spot.pitch }, before)
@@ -336,7 +384,7 @@ impl UiWindow {
         if self.session.document.setlist().pattern(&shown.name).is_none() {
             return start;
         }
-        let roll = Roll::of(self.session.document.scope(), &shown.name);
+        let roll = shown.page(&self.session.document).roll();
         let rows = roll.rows(shown.view.fixed_rows());
         let pitch = roll.cursor_pitch(shown.view.pitch(), &rows);
         roll.note_on(pitch, start).map_or(start, RollNote::last_step)

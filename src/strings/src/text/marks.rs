@@ -24,6 +24,8 @@ pub const MSG_SCENE_VIEW_FROM_SONG: &str = "song";
 pub const MSG_SCENE_VIEW_FROM_SCENE: &str = "scene";
 pub const MSG_SCENE_VIEW_NO_GROOVE: &str = "none";
 pub const MSG_TEMPO_SHOWN: &str = "{tempo} BPM";
+/// A track as a choice names it beside the scene it is read in.
+pub const MSG_TRACK_IN_SCENE_SHOWN: &str = "{track} ({scene})";
 pub const MSG_BAR_SHOWN: &str = "{bars} bar";
 pub const MSG_BARS_SHOWN: &str = "{bars} bars";
 pub const MSG_PERCENT_SHOWN: &str = "{percent}%";

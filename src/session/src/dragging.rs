@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A drag of a thing onto Arrange, a clip's Patterns, a new song's sections, a group of the sidebar's patterns or
-//! another effect block of its sound: what is dragged, where it would land, how, and whether it can land there; put back
-//! by ESC, or dropped there as one undo step.
+//! A drag of a thing onto Arrange, a clip's Patterns, a new song's sections, a group of the sidebar's patterns, a field
+//! over a piano roll or another effect block of its sound: what is dragged, where it would land, how, and whether it can
+//! land there; put back by ESC, or dropped there as one undo step, or as a choice of the field's.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
@@ -39,6 +39,7 @@ use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 use crate::navigation::focus::{FieldId, Focus};
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::KeyRegion;
+use crate::pattern_page::roll_behind::{RollSource, RollSourceChoice};
 use crate::set_session::SetSession;
 
 /// What is dragged: a scene or a track of Arrange, by its header, a clip of Arrange, by its cell, an item of the
@@ -72,12 +73,12 @@ pub enum DragPlace {
     Sidebar(Focus),
 }
 
-/// Where a drag would land: the place, how, what letting it go there changes, refused where it cannot land there, and
+/// Where a drag would land: the place, how, what letting it go there does, refused where it cannot land there, and
 /// whether it can, the refusal shown only once it is let go there.
 pub struct Landing {
     place: DragPlace,
     kind: LandingKind,
-    edit: Result<DropEdit, Refused>,
+    drop: DropAction,
     can_land: bool,
 }
 
@@ -116,6 +117,13 @@ impl Drag {
     pub fn landing(&self) -> Option<&Landing> {
         self.landing.as_ref()
     }
+}
+
+/// What letting a drag go on a place does: an edit of the set, or its refusal; or a choice made in a field over a piano
+/// roll, which is no edit.
+enum DropAction {
+    Edit(Result<Box<DropEdit>, Refused>),
+    Choose(RollSource, RollSourceChoice),
 }
 
 /// What letting a drag go on a place changes: an operation of the model asked of a request, or the setting of what the
@@ -200,8 +208,14 @@ impl SetSession {
         let landing = landing?;
         self.put_cursor_on(&landing.place);
         let was_live = self.live_pages();
-        let result =
-            landing.edit.and_then(|edit| self.edit(|scope, random| edit.apply(scope, random)));
+        let edit = match landing.drop {
+            DropAction::Edit(edit) => edit,
+            DropAction::Choose(source, choice) => {
+                self.choose_roll_source(source, choice);
+                return None;
+            }
+        };
+        let result = edit.and_then(|edit| self.edit(|scope, random| edit.apply(scope, random)));
         let mut outcome = self.apply_result(result, &was_live)?;
         if let (DragPlace::Sidebar(_), Carried::Item { name, .. }) = (&landing.place, carried) {
             outcome.focus_after = Some(FocusAfter::SidebarRow(name));
@@ -224,7 +238,7 @@ impl SetSession {
     }
 
     /// Where a thing dragged over a place would land: on Arrange, on a clip's Patterns, among a pending object's items,
-    /// or on a group of the sidebar's patterns; none elsewhere.
+    /// on a field over a piano roll, or on a group of the sidebar's patterns; none elsewhere.
     fn landing(&self, carried: &Carried, over: DragPlace) -> Option<Landing> {
         if let (Carried::EffectBlock { owner, number }, DragPlace::Page(over)) = (carried, &over) {
             return self.effect_block_landing(owner, *number, over);
@@ -233,6 +247,9 @@ impl SetSession {
             (DragPlace::Sidebar(over), _) => self.group_landing(carried, &over),
             (DragPlace::Page(over), PageAddress::Arrange) => self.arrange_landing(carried, over),
             (DragPlace::Page(over), PageAddress::Pending(_)) => self.item_landing(carried, &over),
+            (DragPlace::Page(Focus::Field(FieldId::RollSource(source))), _) => {
+                self.roll_source_landing(carried, source)
+            }
             (DragPlace::Page(over), _) => self.clip_list_landing(carried, over),
         }
     }
@@ -371,6 +388,19 @@ impl SetSession {
         Some(self.checked_landing(DragPlace::Page(over), kind, Ok(edit)))
     }
 
+    /// Where a pattern of the sidebar's list dragged over a field over a piano roll would land: onto the field, where its
+    /// list has the pattern. None for anything else dragged.
+    fn roll_source_landing(&self, carried: &Carried, source: RollSource) -> Option<Landing> {
+        let Carried::Item { mode: SidebarMode::Patterns, name } = carried else { return None };
+        let choice = RollSourceChoice::Pattern(name.clone());
+        self.roll_source_choices(source).contains(&choice).then(|| Landing {
+            place: DragPlace::Page(Focus::Field(FieldId::RollSource(source))),
+            kind: LandingKind::Onto,
+            drop: DropAction::Choose(source, choice),
+            can_land: true,
+        })
+    }
+
     /// The cell of the clip whose list of patterns the page on top shows; none on any other page or tab.
     fn shown_clip_list(&self) -> Option<ArrangePlace> {
         let visit = self.navigation.trail().top();
@@ -401,7 +431,7 @@ impl SetSession {
         let can_land = edit.as_ref().is_ok_and(|edit| {
             self.document.check_change(|scope, random| edit.apply(scope, random)).is_ok()
         });
-        Landing { place, kind, edit, can_land }
+        Landing { place, kind, drop: DropAction::Edit(edit.map(Box::new)), can_land }
     }
 
     /// What dropping an item of the sidebar's list on a place of Arrange changes: a pattern played where the place

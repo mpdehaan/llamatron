@@ -16,6 +16,7 @@ pub fn style_of(role: Role) -> &'static str {
         Role::StepLine | Role::BeatLine | Role::GroupLine | Role::BarLine => Styles::PLAIN,
         Role::OctaveBoundary | Role::PitchLine | Role::OutsideRow => Styles::PLAIN,
         Role::CursorGap | Role::CursorLine => Styles::PLAIN,
+        Role::ChordCell | Role::NoteBehind | Role::PartOnScreen => Styles::PLAIN,
         Role::Chosen | Role::Heading => Styles::BOLD,
         Role::Remark | Role::DimEdge | Role::OutsideKey | Role::Blocked => Styles::DIM,
         Role::ChordKey => Styles::CHORD_KEY,
@@ -29,5 +30,8 @@ pub fn style_of(role: Role) -> &'static str {
         Role::ValueError => Styles::REFUSAL,
         Role::Cursor => Styles::CURSOR,
         Role::Inherited => Styles::INHERITED,
+        Role::ChordName => Styles::CHORD_NAME,
+        Role::BeatNumber => Styles::BEAT_NUMBER,
+        Role::OverSteps => Styles::OVER_STEPS,
     }
 }

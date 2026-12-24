@@ -364,8 +364,8 @@ const KINDS_CHANGED: usize = 6;
 
 /// What a field shows on the page: its value's text, and whether a switch is on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
-struct UiValueShown {
-    value: Option<String>,
+pub(crate) struct UiValueShown {
+    pub(crate) value: Option<String>,
     is_on: bool,
 }
 
@@ -407,8 +407,9 @@ fn fields_shown(tour: &UiTour) -> Vec<UiFieldDescription> {
     fields.iter().filter(is_changed).cloned().collect()
 }
 
-fn value_of(tour: &mut UiTour, field: &UiFieldDescription) -> UiValueShown {
-    tour.ask(&UiDoorStep::Field { label: field.label.clone() })
+/// The value a field shows, by its label.
+pub(crate) fn value_of(tour: &mut UiTour, label: &str) -> UiValueShown {
+    tour.ask(&UiDoorStep::Field { label: label.to_string() })
 }
 
 /// A way a person changes a field's value from the one shown.
@@ -427,13 +428,13 @@ fn field_takes_keys_and_the_pointer(
     tour.click(label);
     close_what_is_open(tour);
     for (way, change) in ways {
-        let before = value_of(tour, field);
+        let before = value_of(tour, &field.label);
         change(tour, field, &before);
         close_what_is_open(tour);
-        let after = value_of(tour, field);
+        let after = value_of(tour, &field.label);
         tour.expect(after != before, format!("{way} change nothing in the {kind:?} {label}"));
         tour.press(&[UNDO]);
-        let undone = value_of(tour, field);
+        let undone = value_of(tour, &field.label);
         tour.expect(
             undone == before,
             format!("Undo leaves the {kind:?} {label} at {undone:?} after {way}, not {before:?}"),
@@ -574,14 +575,14 @@ fn change_by_keys(tour: &mut UiTour, field: &UiFieldDescription, before: &UiValu
     match field.control {
         UiFieldControl::Gauge { .. } | UiFieldControl::Stepped => {
             tour.press(&[STEP_UP]);
-            if value_of(tour, field) == *before {
+            if value_of(tour, &field.label) == *before {
                 tour.press(&[STEP_DOWN]);
             }
         }
         UiFieldControl::Toggle { .. } => tour.press(&[FLIP]),
         UiFieldControl::Choice { .. } => {
             tour.press(&[ENTER, DOWN, ENTER]);
-            if value_of(tour, field) == *before {
+            if value_of(tour, &field.label) == *before {
                 tour.press(&[ENTER, UP, ENTER]);
             }
         }

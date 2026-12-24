@@ -7,11 +7,13 @@
 pub mod grids;
 pub mod kit;
 pub mod questions;
+pub mod roll_behind;
 pub mod roll_edits;
 #[cfg(test)]
 mod rows_tests;
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -22,6 +24,8 @@ use llamatron_model::pages::pattern_cursor::{KitCursorRow, MovedView, PatternCur
 use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
+use crate::pattern_page::roll_behind::RollBehind;
+
 /// The velocity of the first hit that a person puts in a kit's grid.
 const STARTING_VELOCITY: i64 = 100;
 
@@ -30,8 +34,8 @@ const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
 /// What a pattern's page stores while it is open: its cursor, the part of the pattern a person moved the view to, the
 /// velocity the next hit a person puts in a kit's grid starts at, the kit's voice a hit was last put on, the sections of the steps that are open, which of its views a
-/// melodic pattern shows, and the pitches of the piano roll's rows as the button went down on it, until it is let go, so
-/// that no row comes or goes under the pointer; none while it is not pressed.
+/// melodic pattern shows, the pitches of the piano roll's rows as the button went down on it, until it is let go, so
+/// that no row comes or goes under the pointer, none while it is not pressed; and what the roll shows behind its notes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
@@ -41,6 +45,7 @@ pub struct PatternView {
     open: BTreeSet<RowSection>,
     melodic: MelodicView,
     fixed_rows: Option<Vec<i64>>,
+    behind: Arc<RollBehind>,
 }
 
 /// The view a melodic pattern shows: its piano roll, or its steps.
@@ -68,6 +73,7 @@ impl Default for PatternView {
             open: BTreeSet::from(OPEN_AT_START),
             melodic: MelodicView::PianoRoll,
             fixed_rows: None,
+            behind: Arc::default(),
         }
     }
 }
@@ -124,6 +130,21 @@ impl PatternView {
     /// Move the piano roll's view so that its highest row on screen is a pitch's, the cursor staying.
     pub fn show_from_pitch(&mut self, pitch: i64) {
         self.moved.top_pitch = Some(pitch);
+    }
+
+    /// Move the view of the steps so that the first on screen is a step, the cursor staying.
+    pub fn show_from_step(&mut self, step: usize) {
+        self.moved.first_step = Some(step);
+    }
+
+    /// What the piano roll shows behind its notes, and where it is from.
+    pub fn behind(&self) -> &RollBehind {
+        &self.behind
+    }
+
+    /// Put what the piano roll shows behind its notes there, worked out for the set as it is now.
+    pub(crate) fn put_behind(&mut self, behind: Arc<RollBehind>) {
+        self.behind = behind;
     }
 
     /// Keep a velocity stepped to for the next hit put in.

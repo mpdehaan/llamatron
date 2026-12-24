@@ -7,12 +7,13 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
+use llamatron_drawing::drawn::{DotArea, Role, DOTS_ACROSS};
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::{PatternRowWords, NOTE_LETTERS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::generators::chords::MSG_CHORDS_FROM_LABEL;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::DIRECTION;
@@ -28,8 +29,8 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_strings::labels::{
-    MSG_DIRECTION_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL, MSG_KIND_LABEL, MSG_SCALE_LABEL,
-    MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
+    MSG_COMPARE_WITH_LABEL, MSG_DIRECTION_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL, MSG_KIND_LABEL,
+    MSG_SCALE_LABEL, MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
 };
 use llamatron_strings::marks;
 
@@ -45,7 +46,7 @@ use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::looks::details::cells;
 use crate::looks::measures::VALUE_GAP_CELLS;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{box_areas, cursor_line, UiDescriptionReader};
 use crate::window::input::{
     UiClickCount, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
     UiUserInput,
@@ -211,8 +212,9 @@ fn on_every_drawing() -> Vec<(TabName, UiWindow)> {
     ]
 }
 
-/// Over a melodic pattern's Roll and Grid stand its fields in two lines, the lower directly under the upper: Steps,
-/// Step size, Kind and Direction over Time, Scale and Entry; a drum voice's and a kit's pattern leave Scale out.
+/// Over a melodic pattern's Roll and Grid its fields are in two lines, the lower directly under the upper: Steps, Step
+/// size, Kind and Direction over Time, Scale and Entry; a drum voice's and a kit's pattern leave Scale out. The Roll
+/// has two more, Chords from under Direction and Compare with after it.
 #[test]
 fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_drums() {
     for (tab, window) in on_every_drawing() {
@@ -223,7 +225,11 @@ fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_dr
         });
         let lower: Vec<&str> =
             if is_drum { DRUM_LOWER_LINE.to_vec() } else { MELODIC_LINES[1].to_vec() };
-        let expected = [MELODIC_LINES[0].to_vec(), lower];
+        let mut expected = [MELODIC_LINES[0].to_vec(), lower];
+        if tab == tabs::ROLL {
+            expected[0].push(MSG_COMPARE_WITH_LABEL);
+            expected[1].push(MSG_CHORDS_FROM_LABEL);
+        }
         let shown: Vec<Vec<&str>> =
             lines.iter().map(|labels| labels.iter().map(String::as_str).collect()).collect();
         assert_eq!(shown, expected, "the fields over {tab:?}");
@@ -640,7 +646,9 @@ fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
         let dot = window.lights().play_head.expect("the play head while the pattern plays");
         let first = span.dot(span.first_step, 0.0).expect("the first step on screen");
         let steps = f64::from(span.last_step - span.first_step);
-        assert!((first..=first + steps * f64::from(span.step_width)).contains(&dot), "{tab:?}");
+        let shown = f64::from(span.last_step - span.first_step);
+        let step_width = f64::from(span.width) / shown;
+        assert!((first..=first + steps * step_width).contains(&dot), "{tab:?}");
     }
     window.perform(choose(Command::Stop));
     assert_eq!(window.lights().play_head, None, "Stop takes the play head away");
@@ -764,14 +772,11 @@ fn press_of(target: UiTargetId) -> UiPointerPress {
 fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool {
     let page = window.live_page().expect("the pattern's page");
     let section = page.sections.iter().find(|section| section.title == title);
-    let (top, across) = (line * DOTS_DOWN, column * DOTS_ACROSS + DOTS_ACROSS / 2);
+    let across = column * DOTS_ACROSS + DOTS_ACROSS / 2;
     section.is_some_and(|section| {
-        section.grid.drawing.primitives.iter().any(|primitive| match primitive {
-            Primitive::Box { area, role: Role::Cursor } => {
-                area.top == top && (area.left..area.left + area.width).contains(&across)
-            }
-            _ => false,
-        })
+        let outlines = box_areas(&section.grid.drawing, Role::Cursor);
+        let is_over = |area: &DotArea| (area.left..area.left + area.width).contains(&across);
+        cursor_line(&section.grid.drawing) == Some(line) && outlines.iter().any(is_over)
     })
 }
 

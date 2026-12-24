@@ -80,6 +80,11 @@ impl RollNotes {
         (note.last_step() >= step).then_some(note)
     }
 
+    /// The notes of a row, in the order they start.
+    pub(super) fn on_row(&self, pitch: i64) -> impl Iterator<Item = &RollNote> {
+        self.0.range((pitch, 0)..=(pitch, usize::MAX)).map(|(_, note)| note)
+    }
+
     /// Every note, row by row from the lowest, each row's in the order they start.
     pub(super) fn iter(&self) -> impl Iterator<Item = &RollNote> {
         self.0.values()

@@ -14,7 +14,7 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::rows::ROW_DESCRIPTIONS;
+use llamatron_model::objects::pattern::rows::reads_draws;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::{clip, scene};
@@ -60,17 +60,14 @@ pub(super) fn song_draws(song: &Song) -> Vec<DrawSlots> {
 /// song whose draw holding a value redraws in conditions.
 pub(super) fn takes_draws(setlist: &Setlist) -> bool {
     let patterns = setlist.items(SetSectionWords::PATTERNS).iter().any(|(_, item)| match item {
-        Item::Pattern(pattern) => ROW_DESCRIPTIONS
-            .iter()
-            .filter(|described| described.reads_draws)
-            .map(|described| described.name)
-            .any(|row| {
-                pattern.row(row).is_some_and(|values| {
-                    values.iter().any(|value| {
-                        !value.is_null() && *value != Data::Bool(false) && *value != Data::Whole(0)
-                    })
+        Item::Pattern(pattern) => {
+            let mut read = pattern.present_rows().filter(|(row, _)| reads_draws(row));
+            read.any(|(_, values)| {
+                values.iter().any(|value| {
+                    !value.is_null() && *value != Data::Bool(false) && *value != Data::Whole(0)
                 })
-            }),
+            })
+        }
         _ => false,
     });
     patterns

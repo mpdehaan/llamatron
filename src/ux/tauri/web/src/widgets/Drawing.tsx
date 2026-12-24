@@ -21,7 +21,9 @@ import type {
   UiTargetId,
 } from '../generated/descriptions';
 import { PrimitiveKinds, RoleValues } from '../generated/descriptions';
-import { PLAY_HEAD_BOTTOM_ATTRIBUTE, PLAY_HEAD_TOP_ATTRIBUTE } from './PlayHead';
+import { pictureView, shapeOf } from './ClipPicture';
+import { NOTE_HATCH, NoteHatch } from './NoteHatch';
+import { OVERVIEW_PLAY_HEAD, STEPS_PLAY_HEAD } from './PlayHead';
 import { SCROLL_AREA } from './scrolling';
 import { tokenOf } from './tokens';
 
@@ -109,14 +111,25 @@ const LINE_CORE_CLASS = 'line-core';
 const roleOf = (primitive: Primitive): Role =>
   primitive.kind === PrimitiveKinds.Handle ? RoleValues.DragHandle : primitive.role;
 
-/** A primitive as its shape, in dots, with its role's class; a drag handle as its area, which the style sheet hides. */
+/** A primitive as its shape, in dots, with its role's class; a drag handle as its area, which the style sheet hides; a
+ * note of a pattern compared filled with lines at 45 degrees. */
 function Shape({ primitive }: { primitive: Primitive }) {
   const kind = roleClass(roleOf(primitive));
   switch (primitive.kind) {
     case PrimitiveKinds.Handle:
     case PrimitiveKinds.Box: {
       const { left, top, width, height } = primitive.area;
-      return <rect class={kind} x={left} y={top} width={width} height={height} />;
+      const style = roleOf(primitive) === RoleValues.NoteBehind ? { fill: NOTE_HATCH } : undefined;
+      return <rect class={kind} style={style} x={left} y={top} width={width} height={height} />;
+    }
+    case PrimitiveKinds.Notes: {
+      const { left, top, width, height } = primitive.area;
+      const place = { x: left, y: top, width, height };
+      return (
+        <svg {...place} viewBox={pictureView()} preserveAspectRatio="none">
+          <path class={kind} d={shapeOf(primitive.boxes)} />
+        </svg>
+      );
     }
     case PrimitiveKinds.Line: {
       const ends = { x1: primitive.from.x, y1: primitive.from.y, x2: primitive.to.x, y2: primitive.to.y };
@@ -139,7 +152,14 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
   const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
   const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
-  const span = drawing.play_head;
+  const hasNotesBehind = shown.some((primitive) => roleOf(primitive) === RoleValues.NoteBehind);
+  const [steps, overview] = [drawing.play_head, drawing.overview_play_head];
+  const playHeads = {
+    [STEPS_PLAY_HEAD.top]: steps?.top,
+    [STEPS_PLAY_HEAD.bottom]: steps?.bottom,
+    [OVERVIEW_PLAY_HEAD.top]: overview?.top,
+    [OVERVIEW_PLAY_HEAD.bottom]: overview?.bottom,
+  };
   return (
     <svg
       class={SHAPES_CLASS}
@@ -147,8 +167,9 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
       viewBox={`0 0 ${columns * cellDots().across} ${lines * cellDots().down}`}
       preserveAspectRatio="none"
       aria-hidden="true"
-      {...{ [PLAY_HEAD_TOP_ATTRIBUTE]: span?.top, [PLAY_HEAD_BOTTOM_ATTRIBUTE]: span?.bottom }}
+      {...playHeads}
     >
+      {hasNotesBehind && <NoteHatch />}
       {shown.map((primitive) => (
         <Shape primitive={primitive} />
       ))}

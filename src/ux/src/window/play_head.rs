@@ -60,12 +60,15 @@ impl UiWindow {
         details.steps_on_screen()
     }
 
-    /// Whether the drawing's following of the play head has left the cursor's step off screen.
+    /// Whether the drawing's following of the play head has left the cursor's step off screen; not where a person moved
+    /// the steps on screen, which the next cursor key brings back.
     fn is_cursor_off_screen(&self) -> bool {
-        if self.pattern_scroll().play_head_step.is_none() {
+        let view = &self.session.navigation.trail().top().pattern;
+        let is_moved = view.moved().first_step.is_some();
+        if is_moved || self.pattern_scroll().play_head_step.is_none() {
             return false;
         }
-        let step = self.session.navigation.trail().top().pattern.cursor().step;
+        let step = view.cursor().step;
         self.steps_on_screen().is_some_and(|steps| !steps.contains(&step))
     }
 

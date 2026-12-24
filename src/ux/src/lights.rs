@@ -48,8 +48,9 @@ impl UiLightState {
 }
 
 /// The clock's text, every light's state, the time in every scene's header, whether anything plays or blinks, the dot
-/// across the page's drawing, a part of a dot included, where its play head is, and whether the drawing scrolled to
-/// follow the play head, so that the page asks for its description again.
+/// across the page's drawing, a part of a dot included, where its play head is, the dot across the whole pattern drawn
+/// small where that one's is, and whether the drawing scrolled to follow the play head, so that the page asks for its
+/// description again.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -58,14 +59,17 @@ pub struct UiLightReport {
     pub scene_times: Vec<UiSceneTime>,
     pub is_moving: bool,
     pub play_head: Option<f64>,
+    pub overview_play_head: Option<f64>,
     pub is_page_scrolled: bool,
 }
 
-/// The pattern a page shows, where it shows one, and where its drawing's play head can stand, where it has one.
+/// The pattern a page shows, where it shows one, and where the play head can be in its drawing and in the whole pattern
+/// drawn small, where it has them.
 #[derive(Clone, Copy)]
 pub struct UiPatternPlayHead<'a> {
     pub pattern: Option<&'a str>,
     pub span: Option<PlayHeadSpan>,
+    pub overview: Option<PlayHeadSpan>,
 }
 
 /// One light's state, and where the play head of the box it lights stands across the box while it plays, a share from
@@ -128,10 +132,11 @@ impl UiLightReport {
             .map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
         let clock_text = looping.or_else(|| session.playback.transport().playing_clock());
         let place = played.pattern.and_then(|pattern| session.playback.playing_place(pattern));
-        let play_head = played
-            .span
-            .zip(place)
-            .and_then(|(span, place)| span.dot(u32::try_from(place.step).ok()?, place.across()));
+        let dot = |span: Option<PlayHeadSpan>| {
+            let (span, place) = (span?, place?);
+            span.dot(u32::try_from(place.step).ok()?, place.across())
+        };
+        let (play_head, overview_play_head) = (dot(played.span), dot(played.overview));
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
         let is_moving =
             session.playback.is_playing() || lights.iter().any(|reading| reading.state.is_moving());
@@ -141,6 +146,7 @@ impl UiLightReport {
             scene_times,
             is_moving,
             play_head,
+            overview_play_head,
             is_page_scrolled: false,
         }
     }
