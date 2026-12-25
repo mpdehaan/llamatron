@@ -11,7 +11,7 @@ use llamatron_strings::text::fill;
 
 use super::scripts::script_lines;
 use super::{
-    command_folder, commands_in_folders, letters_of, program_and_arguments, resolved,
+    command_folder, commands_in_folders, file_name, letters_of, program_and_arguments, resolved,
     without_heredoc_bodies,
 };
 use crate::constants::lane_work::{
@@ -157,11 +157,6 @@ fn option_count(arguments: &[String]) -> usize {
 /// `-lc`.
 fn hands_a_line(option: &str) -> bool {
     letters_of(option).contains(COMMAND_OPTION)
-}
-
-/// A program's name without the path before it.
-fn file_name(program: &str) -> &str {
-    program.rsplit('/').next().unwrap_or(program)
 }
 
 #[cfg(test)]

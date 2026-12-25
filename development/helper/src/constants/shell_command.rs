@@ -17,12 +17,7 @@ pub(crate) const FORBIDDEN: [ForbiddenCommand; 6] = [
     ForbiddenCommand::new(GIT, Some("commit"), RefusedWhen::Always, MSG_COMMIT_FORM),
     ForbiddenCommand::new(GIT, Some("rm"), RefusedWhen::Always, MSG_GIT_RM),
     ForbiddenCommand::new(GIT, Some("reset"), RefusedWhen::Always, MSG_GIT_RESET),
-    ForbiddenCommand::new(
-        "python3",
-        Some("-c"),
-        RefusedWhen::Always,
-        MSG_PYTHON_INLINE,
-    ),
+    ForbiddenCommand::new(PYTHON3, Some("-c"), RefusedWhen::Always, MSG_PYTHON_INLINE),
     ForbiddenCommand::new("pgrep", None, RefusedWhen::Always, MSG_PGREP),
 ];
 /// The program asked where a repository's git folder holds a path, and the folders a rebase leaves there while it
@@ -106,9 +101,17 @@ pub(crate) const TEE_APPEND: &str = "-a";
 /// The editors that change a file in place with `-i`.
 pub(crate) const IN_PLACE_EDITORS: [&str; 2] = ["sed", "perl"];
 pub(crate) const IN_PLACE_OPTION: char = 'i';
-/// The interpreters an inline script runs in, the options that hand them one, and what such a script writes files with.
-pub(crate) const INTERPRETERS: [&str; 4] = ["python", "python3", ".venv/bin/python", "perl"];
+/// The interpreters a script runs in, the options that hand them an inline one, and what such a script writes files
+/// with.
+pub(crate) const INTERPRETERS: [&str; 4] = ["python", PYTHON3, ".venv/bin/python", "perl"];
+pub(crate) const PYTHON3: &str = "python3";
 pub(crate) const INLINE_OPTIONS: [&str; 2] = ["-c", "-e"];
+/// The options with which an interpreter only prints what it is and runs no script, and those that take the word after
+/// them as their value.
+pub(crate) const READ_ONLY_OPTIONS: [&str; 4] = ["--version", "-V", "--help", "-h"];
+pub(crate) const VALUE_OPTIONS: [&str; 2] = ["-W", "-X"];
+/// The folder of a copy's scratch folder that holds the saved scripts, the only scripts an interpreter may run.
+pub(crate) const SCRIPTS: &str = "scripts";
 pub(crate) const WRITES: [&str; 8] = [
     "write_text",
     "write_bytes",

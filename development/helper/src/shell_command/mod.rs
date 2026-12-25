@@ -5,8 +5,10 @@
 //! JSON on standard input: it refuses what the shell rule of `CLAUDE.md` forbids, answering as Claude Code reads a hook's denial, and lets every
 //! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, but for one that
 //! builds or tests from a lane that is not open (`lane_work.rs`), as does a write into the scratch folder, which git
-//! ignores.
+//! ignores; an interpreter runs only a script saved in a copy's `scratch/scripts/`, never one from standard input; and
+//! while a lane is open, a `cd` stays inside an open lane's worktree (`folder_change.rs`).
 
+mod folder_change;
 pub(crate) mod lane_work;
 mod scripts;
 
@@ -21,21 +23,22 @@ use llamatron_model::file::data::loading::load;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
+use self::folder_change::left_lanes;
 use self::lane_work::closed_lane;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
     COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
     FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HERE_STRING, HOME, HOME_START,
     INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, NOT_IN_A_COMMIT,
-    NOT_RULE_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS,
-    REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH, SHELL,
-    SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORD_AND_NEXT,
-    WORKTREES, WRITES,
+    NOT_RULE_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, READ_ONLY_OPTIONS, REASON,
+    REBASE_FOLDERS, REDIRECT, REDIRECT_MARKS, RULE_COMMIT_CALL, RULE_FILE, RULE_FOLDER, SCRATCH,
+    SCRIPTS, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
+    TOOL_INPUT, VALUE_OPTIONS, WORD_AND_NEXT, WORKTREES, WRITES,
 };
 use crate::open_lanes::WorkLanes;
 use crate::text::{
     MSG_COMMIT_FORM, MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO,
-    MSG_WRITES_INTO,
+    MSG_UNSAVED_SCRIPT, MSG_WRITES_INTO,
 };
 
 /// When a forbidden command is refused: always, or only while no rebase stands stopped in its repository, since a
@@ -146,8 +149,10 @@ pub(crate) fn run(_arguments: &[String]) -> ExitCode {
     let folder = named_folder
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default();
+    let lanes = WorkLanes::of_this_build();
     let refused = refusal(command, &folder)
-        .or_else(|| closed_lane(command, &folder, &WorkLanes::of_this_build()));
+        .or_else(|| closed_lane(command, &folder, &lanes))
+        .or_else(|| left_lanes(command, &folder, &lanes));
     if let Some(why) = refused {
         println!("{}", json(&denial(&why)));
     }
@@ -168,6 +173,7 @@ fn denial(why: &str) -> Data {
 pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
     let commands = without_heredoc_bodies(command);
     run_refusal(&commands, folder)
+        .or_else(|| unsaved_script(&commands, folder))
         .or_else(|| write_refusal(&commands, folder))
         .or_else(|| inline_writes(command, &commands))
 }
@@ -570,6 +576,71 @@ fn inline_writes(command: &str, commands: &str) -> Option<String> {
     (inline && writes).then(|| MSG_INLINE_WRITES.to_string())
 }
 
+/// Why one of a line's commands, run from a folder, runs an interpreter on a script that is not saved in a copy's
+/// `scratch/scripts/`: one read from standard input (a heredoc, a pipe, `-`, `/dev/stdin`) or a file anywhere else.
+/// None where none does, and for an interpreter handed an inline script, which the forbidden commands and the inline
+/// writes judge, or asked only what it is (`--version`).
+fn unsaved_script(line: &str, folder: &Path) -> Option<String> {
+    let commands = commands_in_folders(line, folder);
+    let program = commands.iter().find_map(|command| {
+        let (program, arguments) = program_and_arguments(&command.words)?;
+        if !INTERPRETERS.contains(&file_name(program)) {
+            return None;
+        }
+        let (options, rest) = arguments.split_at(interpreter_option_count(arguments));
+        let judged_elsewhere = options
+            .iter()
+            .any(|option| is_inline_option(option) || READ_ONLY_OPTIONS.contains(&option.as_str()));
+        let saved = rest
+            .first()
+            .is_some_and(|script| is_saved_script(&resolved(script, &command.folder)));
+        (!(judged_elsewhere || saved)).then_some(program)
+    })?;
+    Some(named(MSG_UNSAVED_SCRIPT, &[(fill::NAME, program.into())]))
+}
+
+/// Whether an option hands an interpreter an inline script: `-c` or `-e`, alone or last in a group of letters, such as
+/// the `-pe` of `perl -pe`.
+fn is_inline_option(option: &str) -> bool {
+    let letters = letters_of(option);
+    INLINE_OPTIONS
+        .iter()
+        .any(|inline| letters.ends_with(inline.trim_start_matches(OPTION_START)))
+}
+
+/// How many of an interpreter's arguments are its options before the script, each with its value where it takes one;
+/// `-` alone is the script, read from standard input.
+fn interpreter_option_count(arguments: &[String]) -> usize {
+    match arguments {
+        [option, _, rest @ ..] if VALUE_OPTIONS.contains(&option.as_str()) => {
+            WORD_AND_NEXT + interpreter_option_count(rest)
+        }
+        [option, rest @ ..] if option.len() > 1 && option.starts_with(OPTION_START) => {
+            1 + interpreter_option_count(rest)
+        }
+        _ => 0,
+    }
+}
+
+/// Whether a path lies in the scratch folder's scripts of a copy of the repository: the repository's own, or a
+/// worktree's standing in its scratch folder's worktrees.
+fn is_saved_script(path: &Path) -> bool {
+    let top = repository();
+    let in_scripts = |copy: &Path| path.starts_with(copy.join(SCRATCH).join(SCRIPTS));
+    let worktrees = top.join(SCRATCH).join(WORKTREES);
+    let worktree = path
+        .strip_prefix(&worktrees)
+        .ok()
+        .and_then(|inside| inside.components().next())
+        .map(|name| worktrees.join(name));
+    in_scripts(&top) || worktree.is_some_and(|worktree| in_scripts(&worktree))
+}
+
+/// A program's name without the path before it.
+fn file_name(program: &str) -> &str {
+    program.rsplit('/').next().unwrap_or(program)
+}
+
 /// A command's words as the shell splits them: quotes keep their spaces and are taken off, and a backslash in double
 /// quotes keeps the character after it.
 fn words_of(line: &str) -> Vec<String> {
@@ -646,6 +717,7 @@ fn repository() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::shell_command::PYTHON3;
     use crate::text::{MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE};
 
     const FOLLOWED_BUILD: &str = "sh build.sh; git status";
@@ -969,6 +1041,83 @@ mod tests {
     fn python3_with_an_option_before_its_inline_script_is_refused() {
         let command = "python3 -I -c \"print(1)\"";
         assert_eq!(refusal_at_top(command), Some(MSG_PYTHON_INLINE.to_string()));
+    }
+
+    /// The refusal of an interpreter, by the program typed, run on a script not saved in `scratch/scripts/`.
+    fn unsaved_script_refusal(program: &str) -> Option<String> {
+        Some(named(MSG_UNSAVED_SCRIPT, &[(fill::NAME, program.into())]))
+    }
+
+    #[test]
+    fn python3_fed_its_script_by_a_heredoc_is_refused() {
+        for command in [
+            "python3 - <<'EOF'\nprint(1)\nEOF",
+            "python3 <<EOF\nprint(1)\nEOF",
+            "cd src && python3 -I - <<'EOF'\nprint(1)\nEOF",
+        ] {
+            let refused = unsaved_script_refusal(PYTHON3);
+            assert_eq!(refusal_at_top(command), refused, "{command}");
+        }
+    }
+
+    #[test]
+    fn python3_fed_its_script_by_a_pipe_or_standard_input_is_refused() {
+        for command in [
+            "cat scratch/scripts/rename.py | python3",
+            "python3 /dev/stdin < scratch/scripts/rename.py",
+            "python3 < scratch/scripts/rename.py",
+        ] {
+            let refused = unsaved_script_refusal(PYTHON3);
+            assert_eq!(refusal_at_top(command), refused, "{command}");
+        }
+    }
+
+    #[test]
+    fn python3_running_a_script_outside_scratch_scripts_is_refused() {
+        for command in [
+            "python3 src/rename.py",
+            "python3 scratch/rename.py",
+            "python3 scratch/scripts/../rename.py",
+            "python3 /private/tmp/claude/rename.py",
+            "python3 -m rename",
+        ] {
+            let refused = unsaved_script_refusal(PYTHON3);
+            assert_eq!(refusal_at_top(command), refused, "{command}");
+        }
+    }
+
+    #[test]
+    fn every_interpreter_fed_an_unsaved_script_is_refused() {
+        for program in INTERPRETERS {
+            let command = format!("{program} - <<'EOF'\nprint 1\nEOF");
+            let refused = unsaved_script_refusal(program);
+            assert_eq!(refusal_at_top(&command), refused, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_script_saved_in_scratch_scripts_or_a_worktrees_scratch_scripts_passes() {
+        for command in [
+            "python3 scratch/scripts/rename.py --apply",
+            "python3 -W ignore scratch/scripts/rename.py",
+            "cd src && python3 ../scratch/scripts/rename.py",
+            "python3 scratch/worktrees/lane/scratch/scripts/rename.py",
+            "perl scratch/scripts/rename.pl",
+        ] {
+            assert_eq!(refusal_at_top(command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn an_interpreter_asked_only_what_it_is_or_handed_a_reading_inline_script_passes() {
+        for command in [
+            "python3 --version",
+            "python3 -V",
+            "perl --version",
+            "perl -ne 'print if /x/' README.md",
+        ] {
+            assert_eq!(refusal_at_top(command), None, "{command}");
+        }
     }
 
     #[test]

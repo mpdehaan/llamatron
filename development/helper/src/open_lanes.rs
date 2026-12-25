@@ -126,6 +126,16 @@ impl WorkLanes {
         self.open_names().iter().any(|open| open == lane)
     }
 
+    /// Whether any lane is open.
+    pub(crate) fn has_open(&self) -> bool {
+        !self.open_names().is_empty()
+    }
+
+    /// Whether a folder lies in the worktree of a lane that is open.
+    pub(crate) fn is_in_open_lane(&self, folder: &Path) -> bool {
+        self.lane_of(folder).is_some_and(|lane| self.is_open(&lane))
+    }
+
     /// The names of the open lanes, in order.
     fn open_names(&self) -> Vec<String> {
         names_in(&self.record())

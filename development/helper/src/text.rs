@@ -121,12 +121,17 @@ pub(crate) const MSG_GIT_RESET: &str =
     "git reset changes what is staged or undoes work: leave staging to the commit script";
 pub(crate) const MSG_PYTHON_INLINE: &str = "python3 -c runs an inline script: save the script in \
 scratch/scripts/ and run it by its path";
+pub(crate) const MSG_UNSAVED_SCRIPT: &str = "{name} runs a script from standard input or from outside \
+scratch/scripts/: save the script in scratch/scripts/, printing its plan first, and run it by its path";
 pub(crate) const MSG_PGREP: &str =
     "pgrep looks for a process by polling: wait for a background job \
 by its completion notice, or by its process id with kill -0";
 pub(crate) const MSG_PRINTED_INTO: &str =
     "echo, printf or a heredoc writes {file}: write a file with the editing tool";
 
+pub(crate) const MSG_FOLDER_OUTSIDE_LANES: &str = "cd moves out of every open lane's worktree while a lane is \
+open: the coordinator does not change the session's folder while a run is being worked on, and names paths outside \
+it in full instead";
 pub(crate) const MSG_LANE_NOT_OPEN: &str =
     "{name} is not open for work on code, so its run hands back to the coordinator";
 
