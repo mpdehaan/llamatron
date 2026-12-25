@@ -11,7 +11,8 @@
 #
 # It checks what building needs, Apple's command line tools on a Mac, ALSA's headers on Linux, and Rust, and offers to
 # install what is missing, installing nothing unless you say yes; then it builds llamatron's window, its backend within
-# it, into src/target/release/llamatron, the full optimized build every time. Running it again rebuilds only what changed.
+# it, into src/target/release/llamatron, and beside it llamatron-plugin-host, which runs each plugin in a process of its
+# own, the full optimized build every time. Running it again rebuilds only what changed.
 
 set -eu
 cd "$(dirname "$0")"

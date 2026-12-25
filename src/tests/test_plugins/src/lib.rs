@@ -21,6 +21,8 @@ pub const STARTING_DELAY: u32 = 0;
 pub const LEVEL_CONTROLLER: u8 = 7;
 /// The test synth's level before it was given a state, the peak of its sine.
 pub const STARTING_LEVEL: f32 = 0.5;
+/// The level the test synth's window sets as it is asked for, as a person turning its knob there would.
+pub const WINDOW_LEVEL: f32 = 0.25;
 
 /// The test synth's saved state: its delay in samples and its level, as its component's block of bytes.
 pub fn synth_state(delay: u32, level: f32) -> Vec<u8> {

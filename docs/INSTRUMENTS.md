@@ -32,7 +32,7 @@ others, so it can be changed back.
 | MIDI | A hardware synthesizer, a software synthesizer or a DAW |
 | Sampled (FluidSynth) | General MIDI sounds, through [FluidSynth](FLUIDSYNTH.md) |
 | Synth | One of the [built-in synths](SYNTHS.md), with a tile for each part of its sound |
-| Plugin | A VST3 synth installed on the computer, macOS only (see [Plugin Instruments](#plugin-instruments)) |
+| Plugin (VST3) | A VST3 synth installed on the computer, macOS only (see [Plugin Instruments](#plugin-instruments)) |
 | Use from other track | Another track's instrument settings |
 
 By default, a new melodic track uses Synth with the Basic oscillators. A new
@@ -91,11 +91,11 @@ for one more. There is no limit on drum tracks.
 
 ### Plugin Instruments
 
-Plugin plays the track through a VST3 synth installed on the computer, in its
+Plugin (VST3) plays the track through a VST3 synth installed on the computer, in its
 own window, with llamatron's effects and mixers after it.
 
 > [!NOTE]
-> Plugin is offered on macOS only: on Windows and Linux the Engine field does
+> Plugin (VST3) is offered on macOS only: on Windows and Linux the Engine field does
 > not offer it. MIDI, FluidSynth and the built-in synths work on every system.
 
 | Setting | What it does |
@@ -106,7 +106,8 @@ After you pick a plugin, a mark turns after the Plugin field's value, and in
 place of the track's light on Arrange, while the plugin loads. The track keeps
 its old instrument until then. Once it has loaded, the Plugin field shows its
 name and the track plays through it; Undo takes the pick back. A plugin that
-turns out to be an effect is refused on the status line, and nothing changes.
+turns out to be an effect is refused on the status line, and nothing changes;
+so is a plugin that cannot be loaded, as "Plugin cannot be loaded (Surge XT)".
 
 Open, the first button under the page, opens the plugin's own window, outside
 llamatron's window, titled with the track's name and the plugin's, such as

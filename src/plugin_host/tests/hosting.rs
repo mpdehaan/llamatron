@@ -206,11 +206,13 @@ fn a_backend_that_goes_away_ends_the_plugins_process() {
     assert!(process.wait().unwrap().success());
 }
 
+/// The test synth shows no window, but edits its level as it is asked for one, as a person would in a window.
 #[test]
-fn opening_the_window_of_a_plugin_with_no_window_is_answered_as_closed() {
+fn opening_the_window_of_a_plugin_with_no_window_is_answered_as_closed_and_its_edit_as_edited() {
     let (mut host, _) = TestHost::load(TestPluginKind::Synth, ProcessingMode::Realtime);
     host.send(&PluginCommand::OpenWindow { title: String::from("bass: Test Synth") });
     assert_eq!(host.answer(), PluginAnswer::WindowClosed);
+    assert_eq!(host.answer(), PluginAnswer::Edited);
     host.end();
 }
 

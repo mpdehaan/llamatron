@@ -20,6 +20,11 @@
   },
   "bundle": {
     "active": true,
+    "macOS": {
+      "files": {
+        "MacOS/llamatron-plugin-host": "../../target/release/llamatron-plugin-host"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",

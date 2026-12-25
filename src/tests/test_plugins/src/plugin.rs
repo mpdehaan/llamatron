@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The test plugins' VST3 plugin: a synth that plays a sine for each note, its sound late by the delay it reports, at a
-//! level its state stores and MIDI's channel volume moves; or an effect that passes its input on at that level. One
+//! level its state stores, MIDI's channel volume moves and its window sets as it is asked for; or an effect that passes its input on at that level. One
 //! object is the component, the processor and the controller, as VST3 allows, after the vst3 crate's gain example
 //! (MIT OR Apache-2.0, Micah Johnston).
 
@@ -35,7 +35,7 @@ use vst3::Steinberg::{
 };
 use vst3::{uid, Class, ComPtr, ComRef, ComWrapper, Interface};
 
-use crate::{synth_state, LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL};
+use crate::{synth_state, LEVEL_CONTROLLER, STARTING_DELAY, STARTING_LEVEL, WINDOW_LEVEL};
 
 pub(crate) const SYNTH_NAME: &str = "Test Synth";
 pub(crate) const EFFECT_NAME: &str = "Test Effect";
@@ -493,7 +493,21 @@ impl IEditControllerTrait for TestPlugin {
         kResultOk
     }
 
+    /// No window is shown; asked for one, the level is edited as a person turning its knob there would edit it, and the
+    /// host told of the edit, so that a test follows a change in a plugin's own window without opening one.
     unsafe fn createView(&self, _name: FIDString) -> *mut IPlugView {
+        let mut playing = self.playing();
+        playing.level = WINDOW_LEVEL;
+        let handler = playing.handler.clone();
+        drop(playing);
+        if let Some(handler) = handler {
+            // SAFETY: the handler is live while the host has set it.
+            unsafe {
+                handler.beginEdit(LEVEL);
+                handler.performEdit(LEVEL, f64::from(WINDOW_LEVEL));
+                handler.endEdit(LEVEL);
+            }
+        }
         std::ptr::null_mut()
     }
 }

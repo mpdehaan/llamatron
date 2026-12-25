@@ -3,23 +3,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's Instrument page with Plugin chosen, as a person meets it, the test plugins found in place of the
 //! computer's: a synth picked shows the turning mark on the field and the track until it loads, then its name, as one
-//! undo step, Open pressed once it has loaded; an effect picked refused on the status line, nothing changed; the
-//! plugin's own window closed leaving it loaded; and FX 1 to FX 4 and the Output after it, as after every sound.
+//! undo step, Open pressed once it has loaded; an effect, or a plugin that cannot be loaded, refused on the status
+//! line, nothing changed; the plugin's own window closed leaving it loaded, and a change made there saved with its
+//! instrument as no undo step.
 
 use std::time::{Duration, Instant};
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::found::track_named;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::plugins::list_plugins_with;
+use llamatron_model::objects::instrument::COMPONENT_STATE;
 use llamatron_playback::plugins::{find_plugins_in, installed_synths};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
-use llamatron_strings::messages::MSG_PLUGIN_IS_AN_EFFECT;
+use llamatron_strings::messages::{MSG_PLUGIN_IS_AN_EFFECT, MSG_PLUGIN_NOT_LOADED};
 use llamatron_strings::{fill, named};
-use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+use llamatron_test_plugins::{
+    make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_DELAY, WINDOW_LEVEL,
+};
 
 use crate::lights::UiLightState;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
@@ -36,16 +43,25 @@ const TICK: Duration = Duration::from_millis(5);
 /// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as Surge XT
 /// Effects has none, so that the picker lists it.
 fn find_test_plugins() {
-    let folder = test_folder();
+    find_test_plugins_in(test_folder());
+}
+
+/// The test synth and the test effect made in a folder and found as the computer's plugins, beside any other there.
+fn find_test_plugins_in(folder: std::path::PathBuf) {
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
     find_plugins_in(vec![folder]);
     list_plugins_with(installed_synths);
 }
 
-/// The Instrument page of the tests' track with Plugin chosen in its Engine field.
+/// The Instrument page of the tests' track with Plugin chosen in its Engine field, the test plugins found.
 fn on_plugin_engine() -> UiDescriptionReader {
     find_test_plugins();
+    on_plugin_engine_of_plugins_found()
+}
+
+/// The Instrument page of the tests' track with Plugin chosen in its Engine field, among the plugins found already.
+fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
@@ -55,11 +71,40 @@ fn on_plugin_engine() -> UiDescriptionReader {
 
 /// A plugin picked by its name in the Plugin field's picker.
 fn pick(reader: &mut UiDescriptionReader, name: &str) {
+    open_plugin_picker(reader);
+    pick_offered(reader, name);
+}
+
+/// The Plugin field's picker opened by a click on the field.
+fn open_plugin_picker(reader: &mut UiDescriptionReader) {
     let id = reader.field(MSG_PLUGIN_LABEL).and_then(|field| field.id().cloned());
     let field = Focus::Field(id.expect("the page shows the Plugin field"));
     assert!(reader.click_place(&field, UiClickCount::Single), "the Plugin's picker opens");
+}
+
+/// A plugin picked by its name in the picker open.
+fn pick_offered(reader: &mut UiDescriptionReader, name: &str) {
     let offered = reader.subwindow_rows();
     assert!(reader.click_subwindow_row(name), "{name} is offered: {offered:?}");
+}
+
+/// The block of its sound engine's state that the tests' track's instrument saves; none where it saves none.
+fn component_state(reader: &UiDescriptionReader) -> Option<Vec<u8>> {
+    let document = &reader.window().session.document;
+    let track = track_named(document.song(), TEST_TRACK)?;
+    let key = InstrumentOwner { song: document.current_song_name(), track }.key();
+    document.setlist().instrument(&key)?.own(&COMPONENT_STATE).map(|block| block.to_vec())
+}
+
+/// The window ticked, as between inputs, until the tests' track's instrument saves a state.
+fn wait_for_state(reader: &mut UiDescriptionReader, state: &[u8]) {
+    let began = Instant::now();
+    while component_state(reader).as_deref() != Some(state) {
+        assert!(began.elapsed() < LOAD_DEADLINE, "the plugin's state was not saved");
+        std::thread::sleep(TICK);
+        reader.tick();
+        reader.read();
+    }
 }
 
 /// Whether the Plugin field shows the turning mark.
@@ -74,9 +119,14 @@ fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
 
 /// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark.
 fn wait_for_load(reader: &mut UiDescriptionReader) {
+    wait_for_load_until(reader, LOAD_DEADLINE);
+}
+
+/// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark, up to a deadline.
+fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
     let began = Instant::now();
     while is_field_loading(reader) {
-        assert!(began.elapsed() < LOAD_DEADLINE, "the plugin was not answered");
+        assert!(began.elapsed() < deadline, "the plugin was not answered");
         std::thread::sleep(TICK);
         reader.tick();
         reader.read();
@@ -156,4 +206,68 @@ fn open_asks_for_the_plugins_window_and_closing_it_leaves_the_plugin_loaded() {
         assert_eq!(open_button(&reader), Some(Availability::Enabled), "the plugin is loaded");
         assert!(reader.window().session.status().text.is_empty(), "nothing is refused");
     }
+}
+
+/// A change in the plugin's own window, here the test synth's level, set as its window is asked for, is saved with its
+/// instrument as no undo step; Undo of the pick and Redo give the plugin back as it was last left (acceptance tests 7
+/// and 9, 3957 A).
+#[test]
+fn a_change_in_the_plugins_window_is_saved_with_its_instrument_as_no_undo_step() {
+    let mut reader = on_plugin_engine();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    let steps = reader.window().session.document.undo_step_count();
+    reader.click_button(KeyRegion::PageButtons, Command::OpenPlugin);
+    let edited = synth_state(STARTING_DELAY, WINDOW_LEVEL);
+    wait_for_state(&mut reader, &edited);
+    assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
+    reader.press(UNDO_KEY);
+    reader.send(choose(Command::Redo));
+    assert_eq!(component_state(&reader), Some(edited), "Redo gives back the state last left");
+}
+
+/// The name of a plugin whose folder has no plugin in it, as a damaged one would, and its folder.
+const DAMAGED: &str = "Damaged Synth";
+const DAMAGED_FOLDER: &str = "Damaged Synth.vst3";
+
+/// A plugin that cannot be loaded, here a folder holding no plugin, is refused on the status line as not loaded, the
+/// field showing "(none)" and the undo history as it was (3990 A).
+#[test]
+fn a_plugin_that_cannot_be_loaded_is_refused_on_the_status_line() {
+    let folder = test_folder();
+    std::fs::create_dir_all(folder.join(DAMAGED_FOLDER))
+        .expect("the damaged plugin's folder is made");
+    find_test_plugins_in(folder);
+    let mut reader = on_plugin_engine_of_plugins_found();
+    let steps = reader.window().session.document.undo_step_count();
+    pick(&mut reader, DAMAGED);
+    wait_for_load(&mut reader);
+    let refused = named(MSG_PLUGIN_NOT_LOADED, &[(fill::NAME, DAMAGED.into())]);
+    assert_eq!(reader.window().session.status().text, refused);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
+}
+
+/// The VST3 folder the synth of the person's test is installed in, and how long it may take to load.
+const INSTALLED: &str = "/Library/Audio/Plug-Ins/VST3";
+const INSTALLED_LOAD_DEADLINE: Duration = Duration::from_secs(60);
+const SURGE_XT: &str = "Surge XT";
+
+/// Surge XT picked on the Plugin field loads: the field shows its name and Open can be pressed (acceptance test 5).
+#[test]
+#[ignore = "a person's: loads the Surge XT synth installed on this computer; run with cargo test -- --ignored"]
+fn the_installed_surge_xt_picked_on_the_plugin_field_loads_and_open_is_ready() {
+    find_plugins_in(vec![INSTALLED.into()]);
+    list_plugins_with(installed_synths);
+    let mut reader = on_plugin_engine_of_plugins_found();
+    pick(&mut reader, SURGE_XT);
+    assert!(is_field_loading(&reader), "the field shows the turning mark");
+    wait_for_load_until(&mut reader, INSTALLED_LOAD_DEADLINE);
+    assert!(
+        reader.window().session.status().text.is_empty(),
+        "{}",
+        reader.window().session.status().text
+    );
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(SURGE_XT));
+    assert_eq!(open_button(&reader), Some(Availability::Enabled));
 }

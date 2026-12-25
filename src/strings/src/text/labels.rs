@@ -730,7 +730,7 @@ pub const MSG_BUILT_IN_SYNTH_ENGINE: &str = "Synth";
 pub const MSG_BUILT_IN_SYNTH_ENGINE_HEADING: &str = "SYNTH";
 pub const MSG_OTHER_TRACK_ENGINE: &str = "Use from other track";
 pub const MSG_OTHER_TRACK_ENGINE_HEADING: &str = "OTHER TRACK";
-pub const MSG_PLUGIN_ENGINE: &str = "Plugin";
+pub const MSG_PLUGIN_ENGINE: &str = "Plugin (VST3)";
 pub const MSG_PLUGIN_ENGINE_HEADING: &str = "PLUGIN";
 /// The Plugin field: its label, and a plugin the set names that this computer does not have.
 pub const MSG_PLUGIN_LABEL: &str = "Plugin";

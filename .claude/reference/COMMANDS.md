@@ -33,13 +33,15 @@ sh setup.sh                    # once: make and jq offered through Homebrew wher
 make                           # the Makefile's targets, those of playing llamatron, each with what it does
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh                    # llamatron's window, its backend within it, built into src/target/release/llamatron by
-                               #   development/scripts/build_window.sh (the page's type check and build, then the program), the full optimized build,
+                               #   development/scripts/build_window.sh (the page's type check and build, then llamatron-plugin-host, which runs each
+                               #   plugin in a process of its own, beside it, then the program, failing where either is missing), the full optimized build,
                                #   its debug information in src/target/release/llamatron.dSYM beside the program, which is stripped of it,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the computer's default output; never builds
 ./llamatron.sh --stress-table  # the window on the speed harness's table of 1,300 cells, every one of which changes on any key
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
+                               #   llamatron-plugin-host beside the program in its Contents/MacOS folder,
                                #   copied to scratch/llamatron.app (never committed), apart from make build's program
 make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (a set, --stress-table) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into
