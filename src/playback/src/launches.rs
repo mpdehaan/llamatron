@@ -130,7 +130,8 @@ impl Playback {
         let words = KeyWords::of(document.setlist(), &played.instrument);
         let words_line = self.keys.next_words_line(listened, words);
         let sent = SoundingKey { note, velocity: key.velocity };
-        let down = KeyDown { key: key.note, sent, words_line, engine, track, route };
+        let marks = self.keys.placed_marks(&played.instrument, track, note);
+        let down = KeyDown { key: key.note, sent, words_line, marks, engine, track, route };
         let struck = down.note(NOTE_ON, i64::from(key.velocity));
         self.key_transport_mut(engine).send_now(vec![struck]);
         self.keys.press(down, listened, document.revision());

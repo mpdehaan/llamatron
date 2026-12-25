@@ -10,7 +10,6 @@ use crate::pictures::measures::outline_picture;
 use crate::pictures::{
     DrawFunction, DrawnSound, MovedBy, PictureEntry, PictureInputs, PicturePlan, PointsSource,
 };
-use crate::synth::oscillators::compiled;
 use crate::synth::oscillators::key_run::KeyRun;
 use crate::synth::oscillators::pictures::middle;
 
@@ -25,8 +24,7 @@ pub(super) const PLAN: PicturePlan = PicturePlan::Pictures(&[PictureEntry {
 }]);
 
 fn hit(inputs: &PictureInputs<'_>) -> DrawnSound {
-    let part = compiled(inputs.part, inputs.rate);
-    let mut run = KeyRun::new(part, &[PERCUSSION_PITCH], 0.0, inputs.rate);
+    let mut run = KeyRun::new(inputs.part, &[PERCUSSION_PITCH], 0.0, inputs.rate);
     let mut samples = Vec::new();
     let most = (LONGEST_SECONDS * inputs.rate) as usize;
     while let Some(sample) = run.next_samples().next().filter(|sample| !sample.is_over) {

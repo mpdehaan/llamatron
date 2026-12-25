@@ -2,13 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip's notes as they play: when each starts and ends,
-//! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut where its pitch starts again and at the clip's end.
+//! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut where its pitch starts again and at the clip's end. On an instrument that plays in lanes each note then has its place in one.
 
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::objects::choices::guitar::StrumDirection;
 use llamatron_model::objects::pattern::note_ends::{end_at_next_starts, EndedNote};
-use llamatron_synthesis::synth::note_details::NoteDetails;
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteToPlace};
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::clip::{Clip, FinishedClip, Glides};
 use crate::error::Rendered;
@@ -155,7 +156,26 @@ pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)>
     let slots = slots_of(&positions);
     let mut timed = timed_slots(clip, &slots, clip_length);
     timed.extend(timed_handed(clip, clip_length));
-    Ok((without_overlaps(timed), clip_length))
+    let mut events = without_overlaps(timed);
+    if let Some(placer) = &clip.timing.placer {
+        place_events(placer, &mut events);
+    }
+    Ok((events, clip_length))
+}
+
+/// A clip's timed notes each given the place in a lane its instrument chooses, where it has none yet.
+fn place_events(placer: &NotePlacer, events: &mut [NoteEvent]) {
+    let to_place = |event: &NoteEvent| NoteToPlace {
+        start: event.start,
+        end: event.end,
+        pitch: event.midi_number,
+        marks: event.details.marks,
+    };
+    let mut notes: Vec<NoteToPlace> = events.iter().map(to_place).collect();
+    placer.place(&mut notes);
+    for (event, note) in events.iter_mut().zip(notes) {
+        event.details.marks = note.marks;
+    }
 }
 
 /// Where a clip's notes start as written, before any timing moves them, in order, notes starting together counted

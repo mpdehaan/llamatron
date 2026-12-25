@@ -26,7 +26,7 @@ use llamatron_model::objects::pattern::kit_hits::{KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle};
 use llamatron_tests::scenarios::{first_clip, list_generator, song_of_pattern};
 use llamatron_tests::test_names;
 
@@ -44,10 +44,10 @@ const RATCHET: i64 = 3;
 /// The channel the song's MIDI instrument plays on.
 const CHANNEL: i64 = 1;
 
-const PLAIN: NoteMarks = NoteMarks { accent: false, glide: false };
+const PLAIN: NoteMarks = NoteMarks { accent: false, glide: false, style: NoteStyle::NONE };
 const ACCENTED: NoteMarks = NoteMarks { accent: true, ..PLAIN };
 const GLIDED: NoteMarks = NoteMarks { glide: true, ..PLAIN };
-const BOTH: NoteMarks = NoteMarks { accent: true, glide: true };
+const BOTH: NoteMarks = NoteMarks { accent: true, glide: true, ..PLAIN };
 
 /// A bar of a kind of track with nothing on its steps.
 fn empty_bar(kind: TrackType) -> Pattern {

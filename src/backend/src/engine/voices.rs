@@ -6,6 +6,7 @@
 use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::synth::note_details::LanePlace;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 
 use super::{
@@ -398,6 +399,9 @@ fn take_over_voice(patch: &mut Patch, playing: &mut VoiceList, mut voice: Voice)
     if voice.hit.is_some() {
         return Some(voice);
     }
+    if let Some(place) = voice.place() {
+        return take_over_lane(patch, playing, voice, place.lane());
+    }
     let sounding = (patch.voices == 1)
         .then(|| playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none()))
         .flatten();
@@ -415,6 +419,24 @@ fn take_over_voice(patch: &mut Patch, playing: &mut VoiceList, mut voice: Voice)
     } else {
         playing.replace_as_newest(place, voice);
     }
+    None
+}
+
+/// A note of an engine that plays in lanes restruck in the voice that sounds its lane, so that the lane's sound goes on
+/// under it; the voice handed back where no voice sounds the lane.
+fn take_over_lane(
+    patch: &mut Patch,
+    playing: &mut VoiceList,
+    mut voice: Voice,
+    lane: usize,
+) -> Option<Voice> {
+    let is_in_lane =
+        |old: &Voice| old.cut_at.is_none() && old.place().map(LanePlace::lane) == Some(lane);
+    let Some(place) = playing.iter().position(is_in_lane) else {
+        return Some(voice);
+    };
+    patch.restrike(&mut voice, &playing[place]);
+    playing.replace(place, voice);
     None
 }
 

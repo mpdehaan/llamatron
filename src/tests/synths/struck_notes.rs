@@ -13,15 +13,15 @@ use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, MATRIX, OSCILLATORS};
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::Source;
-use llamatron_synthesis::synth::note_details::NoteDetails;
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::oscillators::{Suitability, REGISTRY};
 use llamatron_synthesis::synth::sound::offered_types;
 use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
-    engine_of, instrument, rendered, route, sound, struck, text, typed, whole, CHUNK, PITCH,
-    UNDER_THE_LIMITER,
+    engine_of, instrument, placed_marks, rendered, route, sound, struck, text, typed, whole, CHUNK,
+    PITCH, UNDER_THE_LIMITER,
 };
 
 /// The sample the second note is first struck at, how many moments it is tried at and how far apart they are, so that
@@ -159,23 +159,24 @@ impl StruckTrial {
     }
 }
 
-/// What each note carries to a sound: the word it says to a speech synth, and nothing to any other.
-fn details_for(made: &Data) -> NoteDetails {
+/// What a note of a pitch carries to a sound: the word it says to a speech synth, and its place on a sound that plays
+/// in lanes.
+fn details_for(made: &Data, pitch: f64) -> NoteDetails {
     let is_speech =
         made.get(OSCILLATORS).and_then(|part| part.get(spec::TYPE)) == Some(&text(spec::SPEECH));
     let word = SaidLine { line: 0, length: Rational::from(1), fit: LineFit::Natural };
-    NoteDetails { words_line: is_speech.then_some(word), ..NoteDetails::default() }
+    let marks = placed_marks(&instrument(made.clone()), pitch, NoteMarks::default());
+    NoteDetails { words_line: is_speech.then_some(word), marks }
 }
 
 /// What a sound plays of a first note at a velocity and, struck over it at a sample, a second at another; the first
 /// alone where none is struck.
 fn played(made: &Data, over: StruckOver, first: f64, second: Option<(usize, f64)>) -> Vec<f64> {
     let mut engine = engine_of(&instrument(made.clone()));
-    let details = details_for(made);
     let note = |pitch: f64, velocity: f64, sample: usize| EngineEvent {
         velocity,
         sample: sample as i64,
-        details,
+        details: details_for(made, pitch),
         ..struck(pitch)
     };
     engine.schedule(note(PITCH, first, 0));

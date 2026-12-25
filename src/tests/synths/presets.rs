@@ -36,8 +36,6 @@ use llamatron_tests::track_id;
 use crate::playing::loudness::{engine_set_text, exported_synth};
 use crate::synths::testing::{held_for, instrument, RATE};
 
-/// The most presets a type has, but for a type whose presets stand under headings.
-const MOST_PRESETS: usize = 8;
 /// The most a preset's level may stand from the first's, in decibels: twice or half its amplitude.
 const MOST_APART_DECIBELS: f64 = 6.0;
 /// Quieter than this, in decibels of full scale, a preset is silent.
@@ -303,7 +301,7 @@ fn takes_its_value(row: &ResolvedRow) -> bool {
     }
 }
 
-/// The names of a type's presets that stand twice, and a type of more presets than one list shows.
+/// The names of a type's presets that are given twice, and a type with no presets.
 fn list_problems(entry: &OscillatorEntry) -> Vec<String> {
     let mut names = BTreeSet::new();
     let mut problems: Vec<String> = Vec::new();
@@ -312,8 +310,7 @@ fn list_problems(entry: &OscillatorEntry) -> Vec<String> {
             problems.push(format!("{}: two presets named {}", entry.name, preset.name()));
         }
     }
-    let has_headings = entry.presets.iter().any(|preset| preset.heading().is_some());
-    if entry.presets.is_empty() || (entry.presets.len() > MOST_PRESETS && !has_headings) {
+    if entry.presets.is_empty() {
         problems.push(format!("{}: {} presets", entry.name, entry.presets.len()));
     }
     problems

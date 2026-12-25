@@ -520,8 +520,8 @@ impl<'a> PatternPlayer<'a> {
                 let place = ScalePlace { octave, shift };
                 sound = self.voiced(sound, values, place)?;
             }
-            let marks =
-                NoteMarks { accent: values.accent, glide: slice.glide == NoteGlide::IntoNext };
+            let glide = slice.glide == NoteGlide::IntoNext;
+            let marks = NoteMarks { accent: values.accent, glide, ..NoteMarks::default() };
             slices.push(sound.marked(marks));
         }
         // A step whose statement mutes it isn't heard, so a ratchet sounds all its slices or none; counting plays every slice.

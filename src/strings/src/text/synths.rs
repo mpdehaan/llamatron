@@ -95,6 +95,7 @@ pub const MSG_TENTH_MILLISECONDS_SHOWN: &str = "{number:.1f} ms";
 pub const MSG_TENTH_SECONDS_SHOWN: &str = "{number:.1f} s";
 pub const MSG_NUMBER_SHOWN: &str = "{number}";
 pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
+pub const MSG_MILLIMETERS_SHOWN: &str = "{number} mm";
 pub const MSG_SECONDS_SHOWN: &str = "{number} s";
 /// The marks along the foot of a picture over frequency.
 pub const MSG_HUNDRED_HERTZ_MARK: &str = "100";

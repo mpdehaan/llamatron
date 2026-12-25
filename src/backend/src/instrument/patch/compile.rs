@@ -210,7 +210,8 @@ impl Patch {
             ),
             oscillators::Polyphony::Voices(_)
             | oscillators::Polyphony::OneVoice
-            | oscillators::Polyphony::Keys => CompiledSound::Modular(Box::new(modular(
+            | oscillators::Polyphony::Keys
+            | oscillators::Polyphony::Lanes(_) => CompiledSound::Modular(Box::new(modular(
                 &synth,
                 tuned_from,
                 &beside.get(&WORDS),
@@ -221,6 +222,7 @@ impl Patch {
         let voices = match plays {
             oscillators::Polyphony::OneVoice => 1,
             oscillators::Polyphony::Keys => MOST_VOICES_AN_INSTRUMENT,
+            oscillators::Polyphony::Lanes(lanes) => lanes.count as usize,
             _ => (synth.get(&VOICES) as usize).max(1),
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.

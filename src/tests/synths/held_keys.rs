@@ -37,6 +37,7 @@ use llamatron_playback::realtime::transport::Transport;
 use llamatron_synthesis::constants::spec as sound_words;
 use llamatron_synthesis::dsp::{FIRST_TEMPO, SECONDS_A_MINUTE, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_synthesis::synth::oscillators::guitar::constants as guitar_words;
 use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 use llamatron_tests::scenarios::{pattern_of, song_of_pattern};
 use llamatron_tests::sounds::{built_in, list, speech};
@@ -118,6 +119,17 @@ fn energy_before(samples: &[f32], seconds: f64) -> f64 {
     let end = (seconds * RATE) as usize * CHANNELS;
     let start = end - (MEASURED_SECONDS * RATE) as usize * CHANNELS;
     energy_of(&samples[start..end])
+}
+
+/// A key played live on a Guitar track sounds: playback places it on a string and fret as it is played, and the
+/// guitar's string plays it.
+#[test]
+fn a_key_played_on_a_guitar_track_sounds() {
+    let guitar = built_in(sound(&[(sound_words::OSCILLATORS, typed(guitar_words::NAME))]));
+    let set = song_of_pattern(pattern_of(&REST_BAR, &[]), TrackType::Normal, guitar);
+    let document = Document::new(set, None);
+    let samples = held_on_lead(&document, SoundingKey { note: NOTE, velocity: HARD });
+    assert!(energy_before(&samples, MEASURED_SECONDS) > 0.0, "the key is heard");
 }
 
 /// A key held sounds until the moment it is let go, however long that is, and the sound dies away once it is let go.

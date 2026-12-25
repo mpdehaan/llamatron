@@ -5,13 +5,16 @@
 //! oscillators: each key started as a note starts, the shared source worked out a span at a time where the type has
 //! one, and each key's table band chosen again every span.
 
+use llamatron_core::data::Data;
+
 use super::source::{SourceSpan, SOURCE_SPAN};
 use super::{
-    organ, CompiledOscillators, OscillatorModulation, OscillatorSample, OscillatorState,
-    SampledNote, BAND_SPAN,
+    compiled, organ, placed_together, CompiledOscillators, OscillatorModulation, OscillatorSample,
+    OscillatorState, SampledNote, BAND_SPAN,
 };
 use crate::dsp::smoother::SETTLED;
 use crate::dsp::Random;
+use crate::synth::note_details::{NoteMarks, NoteStyle};
 
 /// The seed that an instrument's oscillators' parts are drawn from, and the seed of the random numbers its notes draw.
 pub(crate) const INSTRUMENT_SEED: u64 = 7;
@@ -33,20 +36,18 @@ struct PlayedKey {
 }
 
 impl KeyRun {
-    /// Keys of some pitches started together, the shared source bent by some semitones where the type has one.
-    pub(crate) fn new(
-        mut part: CompiledOscillators,
-        pitches: &[f64],
-        bend: f64,
-        rate: f64,
-    ) -> KeyRun {
+    /// Keys of some pitches of the oscillators a spec describes started together at full velocity, placed as a chord
+    /// where the type plays in lanes, the shared source bent by some semitones where the type has one.
+    pub(crate) fn new(spec: &Data, pitches: &[f64], bend: f64, rate: f64) -> KeyRun {
+        let mut part = compiled(spec, rate);
         part.seed_unit(INSTRUMENT_SEED);
         let mut random = Random::new(NOTES_SEED);
-        let started = |(place, pitch): (usize, &f64)| PlayedKey {
+        let styles = placed_styles(spec, pitches);
+        let started = |(place, (pitch, style)): (usize, (&f64, NoteStyle))| PlayedKey {
             pitch: *pitch,
-            state: started_state(&part, *pitch, &mut random, place),
+            state: started_state(&part, StartedKey { pitch: *pitch, style, place }, &mut random),
         };
-        let keys = pitches.iter().enumerate().map(started).collect();
+        let keys = pitches.iter().zip(styles).enumerate().map(started).collect();
         KeyRun { part, keys, bend, rate, next: 0 }
     }
 
@@ -92,19 +93,37 @@ pub(crate) fn first_draw() -> f64 {
     Random::new(NOTES_SEED).between(-1.0, 1.0)
 }
 
-/// The state of a key's note started as an instrument starts one, the key pressed at a place among those down: begun
-/// at its pitch, its free-running oscillators set going at phases drawn from the note's random number, and told whether
-/// other keys were down.
+/// A key as it is started: its pitch, the style its note is placed with, and its place among the keys down.
+#[derive(Clone, Copy)]
+struct StartedKey {
+    pitch: f64,
+    style: NoteStyle,
+    place: usize,
+}
+
+/// The style each key's note is played with: its place in a lane where the type plays in lanes, the keys placed
+/// together as one chord.
+fn placed_styles(spec: &Data, pitches: &[f64]) -> Vec<NoteStyle> {
+    let notes: Vec<(f64, NoteMarks)> =
+        pitches.iter().map(|pitch| (*pitch, NoteMarks::default())).collect();
+    placed_together(spec, &notes).iter().map(|marks| marks.style).collect()
+}
+
+/// The state of a key's note started as an instrument starts one, at full velocity: placed where its type plays in
+/// lanes, begun at its pitch, its free-running oscillators set going at phases drawn from the note's random number, and
+/// told whether other keys were down.
 fn started_state(
     part: &CompiledOscillators,
-    pitch: f64,
+    key: StartedKey,
     random: &mut Random,
-    place: usize,
 ) -> OscillatorState {
-    let mut state = OscillatorState::default();
-    part.begin(&mut state, pitch, None);
+    let mut state = OscillatorState {
+        placed: part.placed(key.pitch, key.style, 1.0),
+        ..OscillatorState::default()
+    };
+    part.begin(&mut state, key.pitch, None);
     part.free_run(&mut state, random.between(-1.0, 1.0), 0.0);
-    part.begin_among(&mut state, keys_down(place));
+    part.begin_among(&mut state, keys_down(key.place));
     state
 }
 

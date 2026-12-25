@@ -34,6 +34,11 @@ metal. See [Glitch1](oscillators/GLITCH1.md).
 Two raw analog oscillators that drive the filter hard. See
 [Growl](oscillators/GROWL.md).
 
+## Guitar
+
+A clean electric guitar, each note on a string and a fret. See
+[Guitar](oscillators/GUITAR.md).
+
 ## MechaDrum
 
 A drum machine of eight drums. MechaDrum (Voice) plays one drum on a drum
@@ -82,8 +87,8 @@ Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
 
 | Setting | Tile | What it does |
 | --- | --- | --- |
-| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville, Oh3, Drone and Growl always play one note at a time and do not have it, nor do drums. Stringy and Organ sound every key held and do not have it. |
-| Glide | Oscillators | Slides between notes, and plays the track's glide steps. It shows only when the synth plays one note at a time. Glitch Computer, Glitch1, Pocket, PowerCart and SID have no Glide. Drone has a Glide of its own, described on its page. On Growl, Glide moves Osc 1 alone. It is off by default, and the glide steps are then ignored. Speech, which plays one voice, shows Pitch glide in its place, the time its voice takes to slide to each note's pitch. |
+| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville, Oh3, Drone and Growl always play one note at a time and do not have it, nor do drums. Stringy and Organ sound every key held and do not have it. Guitar plays a note on each of its six strings and does not have it. |
+| Glide | Oscillators | Slides between notes, and plays the track's glide steps. It shows only when the synth plays one note at a time. Glitch Computer, Glitch1, Guitar, Pocket, PowerCart and SID have no Glide. Drone has a Glide of its own, described on its page. On Growl, Glide moves Osc 1 alone. It is off by default, and the glide steps are then ignored. Speech, which plays one voice, shows Pitch glide in its place, the time its voice takes to slide to each note's pitch. |
 | Glide time | Oscillators | How long a slide takes |
 | Glide shape | Oscillators | How the pitch moves. See below. |
 | Filter | Filter | With more than one voice, "Per note" gives each note its own filter. "Shared" uses one filter, moved by the newest note. |

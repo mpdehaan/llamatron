@@ -99,6 +99,24 @@ pub(crate) fn with_sound(instrument: &Instrument, sound: &Data) -> Instrument {
     changed
 }
 
+/// The marks a note of a pitch is sent to an instrument with: placed by the instrument's own placing, alone, as the
+/// realizer places a clip's note, where it plays in lanes; else as given.
+pub(crate) fn placed_marks(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteMarks {
+    placed_chord(instrument, &[(pitch, marks)])[0]
+}
+
+/// The marks notes started together are sent to an instrument with: placed as one chord by the instrument's own
+/// placing where it plays in lanes; else as given.
+pub(crate) fn placed_chord(instrument: &Instrument, notes: &[(f64, NoteMarks)]) -> Vec<NoteMarks> {
+    oscillators::placed_together(&Sound::of(instrument).part(spec::OSCILLATORS), notes)
+}
+
+/// A note struck at the start on an instrument, for the engine to play, placed as playback places it.
+pub(crate) fn struck_on(instrument: &Instrument, pitch: f64) -> EngineEvent {
+    let marks = placed_marks(instrument, pitch, NoteMarks::default());
+    EngineEvent { details: marks.into(), ..struck(pitch) }
+}
+
 /// One note of an instrument, held and released, sample by sample.
 pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
     played_notes(instrument, &[PITCH])
@@ -118,6 +136,7 @@ pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32>
             id: number as u64 + 1,
             pitch: *pitch,
             start: begins,
+            marks: placed_marks(instrument, *pitch, NoteMarks::default()),
             ..first_note()
         });
         patch.begin(&mut voice);
@@ -148,7 +167,7 @@ pub(crate) fn engine_of(instrument: &Instrument) -> AudioEngine {
 /// What the engine plays of an instrument holding a note for some seconds: its left and right.
 pub(crate) fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
     let mut engine = engine_of(instrument);
-    engine.schedule(struck(pitch));
+    engine.schedule(struck_on(instrument, pitch));
     rendered(&mut engine, (seconds * RATE) as i64)
 }
 
@@ -343,7 +362,7 @@ pub(crate) const EDITED_AT: usize = CHUNKS_BEFORE_EDIT * CHUNK;
 /// playback sends both, sample by sample.
 pub(crate) fn held_through_edit(before: &Instrument, after: &Instrument) -> Vec<f32> {
     let mut engine = engine_of(before);
-    engine.schedule(struck(PITCH));
+    engine.schedule(struck_on(before, PITCH));
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let mut out = Vec::new();
     for chunk in 0..EDITED_CHUNKS {

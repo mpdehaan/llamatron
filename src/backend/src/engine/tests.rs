@@ -13,7 +13,8 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
-use llamatron_synthesis::synth::note_details::NoteDetails;
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
+use llamatron_synthesis::synth::oscillators::{placed_together, NotePlacer};
 use llamatron_synthesis::FULL_PERCENT;
 
 use super::metering::MeteredOutput;
@@ -121,6 +122,17 @@ fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
         hit: None,
         details: NoteDetails::default(),
     }
+}
+
+/// Whether some oscillators play in lanes, their notes placed before they are played.
+fn plays_in_lanes(oscillators: &Data) -> bool {
+    NotePlacer::from_spec(oscillators).is_some()
+}
+
+/// A note struck on an instrument of some oscillators, placed as playback places it where they play in lanes.
+fn placed_note(oscillators: &Data, sample: i64, pitch: f64) -> EngineEvent {
+    let marks = placed_together(oscillators, &[(pitch, NoteMarks::default())])[0];
+    EngineEvent { details: marks.into(), ..note(sample, NOTE_ON, pitch) }
 }
 
 /// Whether Env 2 reaches the filter's cutoff, as the sound's Disconnect filter says.
@@ -775,10 +787,13 @@ fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
 /// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike: Drone's a
 /// lone triangle through its band-pass at its lowest, open and still, gliding at once; Asheville's first oscillator
 /// alone, since its others, detuned and an octave down, rise through zero as the phases a note starts at fall; Growl's
-/// Osc 1 alone and still, since two saws a slow beat apart rise through zero once or twice a cycle by where they stand.
+/// Osc 1 alone and still, since two saws a slow beat apart rise through zero once or twice a cycle by where they stand;
+/// the Guitar's Tone and Hardness at 0, so that its string's high partials, which a restruck string goes on sounding,
+/// add no rises of their own.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     use llamatron_synthesis::synth::oscillators::drone::{self, constants as drone_words};
     use llamatron_synthesis::synth::oscillators::growl::constants as growl_words;
+    use llamatron_synthesis::synth::oscillators::guitar::constants as guitar_words;
     let mut spec = part_of_defaults(part);
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
@@ -804,7 +819,9 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             | drone_words::PULSE_AMOUNT
             | drone_words::DRIFT
             | growl_words::LEVEL2
-            | growl_words::DRIFT => Data::whole(0),
+            | growl_words::DRIFT
+            | guitar_words::TONE
+            | guitar_words::HARDNESS => Data::whole(0),
             _ => continue,
         };
         spec.set(name, steady);
@@ -836,23 +853,41 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
         .map(|(_, oscillators)| {
             let mut alone = AudioEngine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(oscillators, NoteOverlap::Restruck));
-            alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
+            alone.schedule(placed_note(oscillators, 0, LOW_NOTE + SEMITONES_AN_OCTAVE));
             loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS)
         })
         .collect();
+    // Each type's own note, as loud as it is once held as long as a carried note has been, which a string dies away by.
+    let held_sounds: Vec<f32> = types
+        .iter()
+        .map(|(_, oscillators)| {
+            let mut alone = AudioEngine::new(RATE, None);
+            alone.set_instrument(0, one_voice_of(oscillators, NoteOverlap::Restruck));
+            alone.schedule(placed_note(oscillators, 0, LOW_NOTE));
+            let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
+            loudest_and_rises(&mut alone, PLAYED_CHUNKS, PLAYED_CHUNKS).0
+        })
+        .collect();
     for (from_name, from) in &types {
-        for ((to_name, to), fresh) in types.iter().zip(&fresh_sounds) {
+        let sounds = fresh_sounds.iter().zip(&held_sounds);
+        for ((to_name, to), (fresh, held)) in types.iter().zip(sounds) {
             let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, one_voice_of(from, NoteOverlap::Restruck));
-            engine.schedule(note(0, NOTE_ON, LOW_NOTE));
+            engine.schedule(placed_note(from, 0, LOW_NOTE));
             let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
             engine.set_instrument(0, one_voice_of(to, NoteOverlap::Restruck));
             let (carried, _) = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
             let again = (THIRD_PART * CHUNK) as i64;
-            engine.schedule(note(again, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
+            engine.schedule(placed_note(to, again, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
             let half = 0.5;
-            assert!(carried > fresh.0 * half, "{from_name} carried into {to_name}: {carried}");
+            // A note reaches a type that plays in lanes placed before it is played, so one carried into it from a type
+            // that does not has no place there and is silent until the next note.
+            let has_place = !plays_in_lanes(to) || plays_in_lanes(from);
+            assert!(
+                !has_place || carried > held * half,
+                "{from_name} carried into {to_name}: {carried}"
+            );
             assert!(restruck.0 > fresh.0 * half, "{from_name} to {to_name} restruck: {restruck:?}");
             assert!(
                 restruck.1.abs_diff(fresh.1) <= RISES_APART,

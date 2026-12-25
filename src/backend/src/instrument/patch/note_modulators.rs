@@ -89,7 +89,8 @@ impl<'a> NoteModulators<'a> {
 
 /// What the newest note leaves the filter the notes share, by which it goes on moving once that note has ended and
 /// others still sound through it: the note's pitch and the sample it started at, the phases of its own LFOs, what the
-/// Mod Matrix last read, and how far Env 2 and the note's key had moved the cutoff, in octaves.
+/// Mod Matrix last read, how far Env 2 and the note's key had moved the cutoff, in octaves, and the place in the chunk
+/// after the last sample it played, from which the filter goes on moving where the note ends inside a span.
 #[derive(Clone, Copy, Default)]
 pub(super) struct NewestNote {
     pub(super) pitch: f64,
@@ -97,4 +98,5 @@ pub(super) struct NewestNote {
     pub(super) lfo_cycles: [f64; LFO_COUNT],
     pub(super) sources: SourceValues,
     pub(super) octaves: f64,
+    pub(super) played_to: usize,
 }

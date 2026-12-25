@@ -14,12 +14,13 @@ use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::note_readings::NoteSpectrum;
 use llamatron_synthesis::dsp::testing::{decibels, rms};
 use llamatron_synthesis::dsp::threads::map_on_threads;
+use llamatron_synthesis::synth::note_details::NoteMarks;
 use llamatron_synthesis::synth::oscillators::{
     self, frequency_of, Aliasing, OscillatorEntry, Tracking,
 };
 use llamatron_tests::sounds::sent_spec;
 
-use crate::synths::testing::{first_note, instrument, sound, typed, CHUNK, RATE};
+use crate::synths::testing::{first_note, instrument, placed_marks, sound, typed, CHUNK, RATE};
 
 /// How long each note is played, in seconds, and the samples at its end it is read over, about a sixth of a second.
 const NOTE_SECONDS: f64 = 0.25;
@@ -82,9 +83,11 @@ fn folding_read_from(engine: &str) -> Data {
 
 /// An engine's sound playing one note, held, for a quarter second.
 fn played_note(played: &Data, pitch: f64) -> Vec<f32> {
-    let spec = sent_spec(&instrument(played.clone()));
+    let playing = instrument(played.clone());
+    let spec = sent_spec(&playing);
     let mut patch = Patch::compiled(&spec, RATE);
-    let mut voice = Voice::new(NoteStart { pitch, ..first_note() });
+    let marks = placed_marks(&playing, pitch, NoteMarks::default());
+    let mut voice = Voice::new(NoteStart { pitch, marks, ..first_note() });
     patch.begin(&mut voice);
     let end = (NOTE_SECONDS * RATE) as i64;
     let mut out = Vec::with_capacity(end as usize);

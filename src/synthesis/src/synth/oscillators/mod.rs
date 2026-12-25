@@ -24,6 +24,7 @@ pub(crate) mod glitch_computer;
 pub(crate) mod glitch_drum;
 pub mod grain;
 pub mod growl;
+pub mod guitar;
 pub(crate) mod key_run;
 pub mod kit;
 pub(crate) mod offers;
@@ -50,6 +51,7 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_math::Rational;
 
 use self::tables::{Waveform, TABLE_MASK, TABLE_SIZE};
 use self::wave_tables::WaveTables;
@@ -64,6 +66,7 @@ use crate::dsp::{
 };
 use crate::pictures::PicturePlan;
 use crate::registry::{self, Registered};
+use crate::synth::note_details::{LanePlace, NoteMarks, NoteStyle, NoteToPlace, Techniques};
 use crate::synth::presets::SoundPreset;
 use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::sound::PartType;
@@ -172,6 +175,20 @@ pub struct OscillatorState {
     /// The line of Words the voice says, which only Speech reads: the one its own pass started, never carried from a
     /// voice it takes over.
     pub words_line: Option<speech::SpokenLine>,
+    /// Where and how the voice's note is played, which only a type that plays in lanes reads: its own note's, like its
+    /// line.
+    pub placed: Option<PlacedNote>,
+    pub(crate) guitar: guitar::GuitarVoice,
+}
+
+/// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1 and its
+/// pitch.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlacedNote {
+    pub place: LanePlace,
+    pub techniques: Techniques,
+    pub velocity: f64,
+    pub pitch: f64,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -223,6 +240,7 @@ pub enum CompiledOscillators {
     Ultrasawrus(Box<ultrasawrus::Ultrasawrus>),
     PowerCart(Box<power_cart::PowerCart>),
     Stringy(Box<stringy::Stringy>),
+    Guitar(Box<guitar::GuitarSound>),
     Organ(Box<organ::Organ>),
     Drone(Box<drone::Drone>),
     Growl(Box<growl::Growl>),
@@ -300,20 +318,95 @@ fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLay
 /// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says up to the most the
 /// type plays, or only ever one, as a monosynth with no Voices setting does, a voice for every key held, as many as the
 /// instrument has room for, each gated from one source the instrument shares, as a divide-down or tonewheel keyboard
-/// plays with no Voices setting, or in their place one drum's hits or a kit's.
+/// plays with no Voices setting, a voice in each of its lanes, or in their place one drum's hits or a kit's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Polyphony {
     Voices(i64),
     OneVoice,
     Keys,
+    Lanes(LaneLayout),
     Hits,
     Kit,
+}
+
+/// How a type that plays in lanes plays, as a guitar plays on its strings: a voice in each of so many lanes, each note
+/// placed in one before it is played by the type's own placing, a note in a lane another voice sounds taking that voice
+/// over; and the notes its lanes reach, by its spec.
+#[derive(Clone, Copy, Debug)]
+pub struct LaneLayout {
+    pub count: i64,
+    pub(crate) place: PlaceNotes,
+    pub(crate) range: PlayedRange,
+}
+
+/// How a type that plays in lanes places notes, by its spec: every note of a list that has no place yet, in time order.
+pub(crate) type PlaceNotes = fn(&Data, &mut [NoteToPlace]);
+
+/// The notes, by MIDI number, the lanes of a type that plays in lanes reach, by its spec.
+pub(crate) type PlayedRange = fn(&Data) -> RangeInclusive<i64>;
+
+impl PartialEq for LaneLayout {
+    fn eq(&self, other: &LaneLayout) -> bool {
+        self.count == other.count
+            && std::ptr::fn_addr_eq(self.place, other.place)
+            && std::ptr::fn_addr_eq(self.range, other.range)
+    }
+}
+
+impl Eq for LaneLayout {}
+
+/// The oscillators of a type that plays in lanes, as a spec describes them, which place the notes they are to play.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NotePlacer {
+    spec: Data,
+    lanes: LaneLayout,
+}
+
+impl NotePlacer {
+    /// The placer of the oscillators a spec describes; none where their type plays in no lanes.
+    pub fn from_spec(spec: &Data) -> Option<NotePlacer> {
+        match plays_of(spec) {
+            Polyphony::Lanes(lanes) => Some(NotePlacer { spec: spec.clone(), lanes }),
+            _ => None,
+        }
+    }
+
+    /// Every note of a list that has no place yet given one, in time order, by the type's own placing; a note none of
+    /// its lanes reaches stays with no place, and is silent.
+    pub fn place(&self, notes: &mut [NoteToPlace]) {
+        (self.lanes.place)(&self.spec, notes);
+    }
+
+    /// The notes its lanes reach as its spec sets them, by MIDI number.
+    pub fn range(&self) -> RangeInclusive<i64> {
+        (self.lanes.range)(&self.spec)
+    }
+}
+
+/// The marks of notes, each of a pitch with its marks, started together on the oscillators a spec describes: placed as
+/// one chord by their type's own placing where it plays in lanes, as a clip's notes are; else as given.
+pub fn placed_together(spec: &Data, notes: &[(f64, NoteMarks)]) -> Vec<NoteMarks> {
+    let (start, end) = (Rational::ZERO, Rational::whole(1));
+    let to_place = |(pitch, marks): &(f64, NoteMarks)| NoteToPlace {
+        start,
+        end,
+        pitch: pitch.round() as i64,
+        marks: *marks,
+    };
+    let mut placed: Vec<NoteToPlace> = notes.iter().map(to_place).collect();
+    if let Some(placer) = NotePlacer::from_spec(spec) {
+        placer.place(&mut placed);
+    }
+    placed.iter().map(|note| note.marks).collect()
 }
 
 impl Polyphony {
     /// Whether it plays voices of its oscillators, however many.
     pub fn has_voices(self) -> bool {
-        matches!(self, Polyphony::Voices(_) | Polyphony::OneVoice | Polyphony::Keys)
+        matches!(
+            self,
+            Polyphony::Voices(_) | Polyphony::OneVoice | Polyphony::Keys | Polyphony::Lanes(_)
+        )
     }
 
     /// Whether each note it plays has envelopes of its own, as a voice and one drum's hit have: a kit's hits have none.
@@ -561,6 +654,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     drone::ENTRY,
     growl::ENTRY,
     speech::ENTRY,
+    guitar::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -693,7 +787,7 @@ impl CompiledOscillators {
         pitch: f64,
         words_line: Option<speech::SpokenLine>,
     ) {
-        *state = OscillatorState { words_line, ..OscillatorState::default() };
+        *state = OscillatorState { words_line, placed: state.placed, ..OscillatorState::default() };
         if let CompiledOscillators::GlitchComputer(computer) = self {
             computer.begin(state, pitch);
         }
@@ -730,6 +824,7 @@ impl CompiledOscillators {
         self.carry_register(state, from, pitch);
         match self {
             CompiledOscillators::Growl(growl) => growl.carry(state),
+            CompiledOscillators::Guitar(guitar) => guitar.carry(state),
             CompiledOscillators::Drone(drone) => drone.carry(state),
             _ => {}
         }
@@ -763,6 +858,9 @@ impl CompiledOscillators {
         if let CompiledOscillators::Speech(speaker) = self {
             speaker.begin(&mut state.speech, state.words_line);
         }
+        if let CompiledOscillators::Guitar(guitar) = self {
+            guitar.strike(state);
+        }
     }
 
     /// End the swell that a type starts each note with, where it has one, so that the note is at its full level.
@@ -788,7 +886,26 @@ impl CompiledOscillators {
 
     /// Whether a note rings past its end, by an envelope of the oscillator's own.
     pub fn rings_out(&self) -> bool {
-        matches!(self, CompiledOscillators::GlitchDrum(_) | CompiledOscillators::Stringy(_))
+        matches!(
+            self,
+            CompiledOscillators::GlitchDrum(_)
+                | CompiledOscillators::Stringy(_)
+                | CompiledOscillators::Guitar(_)
+        )
+    }
+
+    /// Whether the type strikes each note as hard as its velocity says, so that its sound is at the note's level
+    /// already and the voice adds no level of its own.
+    pub fn sets_own_level(&self) -> bool {
+        matches!(self, CompiledOscillators::Guitar(_))
+    }
+
+    /// How a type that plays in lanes plays a note of a pitch and a velocity from 0 to 1: at the place it was given
+    /// before it was played, with its techniques; none on any other type, and for a note with no place, which none of
+    /// its lanes reaches.
+    pub fn placed(&self, pitch: f64, style: NoteStyle, velocity: f64) -> Option<PlacedNote> {
+        let place = style.place.filter(|_| matches!(self, CompiledOscillators::Guitar(_)))?;
+        Some(PlacedNote { place, techniques: style.techniques, velocity, pitch })
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.
@@ -936,6 +1053,7 @@ impl CompiledOscillators {
                 OscillatorSample::ending(cart.sample(state, note))
             }
             CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
+            CompiledOscillators::Guitar(guitar) => guitar.sample(state, note),
             CompiledOscillators::Organ(organ) => organ.sample(state, note),
             CompiledOscillators::Drone(drone) => drone.sample(state, note),
             CompiledOscillators::Growl(growl) => growl.sample(state, note),

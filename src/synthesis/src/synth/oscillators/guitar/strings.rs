@@ -1,0 +1,246 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The physics of a guitar's six strings: each string's gauge, tension, mass and stiffness, and the loss law that gives
+//! each of its partials its decay.
+//!
+//! The stiff string's partials (N. H. Fletcher and T. D. Rossing, "The Physics of Musical Instruments", 1998):
+//! `f_n = n f_1 sqrt(1 + B n^2)` with `B = pi^2 E I / (T L^2)`.
+//!
+//! The loss law: C. Valette, "The mechanics of vibrating strings" (1995), in the form and with the constants of A.
+//! Pate, J.-L. Le Carrou and B. Fabre, "Predicting the decay time of solid body electric guitar tones", J. Acoust.
+//! Soc. Am. 135(5), 2014, eqs. (9) to (12): air friction, visco- and thermo-elastic loss, and a constant dislocation
+//! loss (Q = 5500, fitted on a plain G string). The wound string's term, the end's loss at a fret and the body's
+//! coupling loss are starting values tuned by ear (4152).
+
+use std::f64::consts::PI;
+
+use llamatron_core::editing::picker::PickerOrder;
+use llamatron_core::editing::word::ClosedSet;
+
+use super::constants as words;
+use super::fingering::{OpenTuning, GUITAR_STRINGS, STANDARD_STRINGS};
+use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
+use crate::synth::oscillators::frequency_of;
+
+/// The scale length, from the nut to the bridge, in meters: 25.5 inches.
+pub(crate) const SCALE: f64 = 0.648;
+/// Steel's Young's modulus, in pascals.
+const STEEL_YOUNG: f64 = 2.0e11;
+/// Air's viscosity, in pascal seconds, and its density, in kilograms a cubic meter.
+const AIR_VISCOSITY: f64 = 1.8e-5;
+const AIR_DENSITY: f64 = 1.2;
+/// Steel's visco- and thermo-elastic loss angle, and the dislocation loss's Q (Pate and others).
+const ELASTIC_LOSS: f64 = 1.0e-3;
+const DISLOCATION_Q: f64 = 5500.0;
+/// The loss of a wound string's windings, round and flat, and how much more elastic loss a flat winding has.
+const ROUND_WOUND_LOSS: f64 = 4.0e-4;
+const FLAT_WOUND_LOSS: f64 = 2.5e-3;
+const FLAT_ELASTIC_FACTOR: f64 = 4.0;
+/// The loss at the end a fret makes, which an open string's nut does not have.
+const FRETTED_END_LOSS: f64 = 3.0e-4;
+/// Newtons in a pound of force, and meters in an inch.
+const POUND_FORCE: f64 = 4.448;
+const INCH: f64 = 0.0254;
+/// The open strings' notes the gauges' tensions are given at: standard tuning.
+const GAUGED_AT: [i64; GUITAR_STRINGS] = STANDARD_STRINGS;
+/// A round string's second moment of area is `pi d^4 / 64`, and its area `pi d^2 / 4`.
+const DIAMETER_POWER: i32 = 4;
+const SECOND_MOMENT_DIVISOR: f64 = 64.0;
+const AREA_DIVISOR: f64 = 4.0;
+/// The share of a body's loss, as an inverse Q, a solid, a semi-hollow and a hollow body take.
+const SOLID_LOSS: f64 = 1.0e-4;
+const SEMI_HOLLOW_LOSS: f64 = 4.0e-4;
+const HOLLOW_LOSS: f64 = 1.0e-3;
+/// The elastic loss is `4 pi^2 E I delta f^2 / (T c^2)` (Valette).
+const ELASTIC_FACTOR: f64 = 4.0;
+
+/// The set of strings on the guitar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StringSet {
+    Light,
+    Regular,
+    Heavy,
+    FlatWound,
+}
+
+impl ClosedSet for StringSet {
+    const ALL: &'static [StringSet] =
+        &[StringSet::Light, StringSet::Regular, StringSet::Heavy, StringSet::FlatWound];
+    const WORDS: &'static [&'static str] =
+        &[words::LIGHT, words::REGULAR, words::HEAVY, words::FLAT_WOUND];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+/// The guitar's body, which takes energy from the strings the more it is hollow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum GuitarBody {
+    Solid,
+    SemiHollow,
+    Hollow,
+}
+
+impl ClosedSet for GuitarBody {
+    const ALL: &'static [GuitarBody] =
+        &[GuitarBody::Solid, GuitarBody::SemiHollow, GuitarBody::Hollow];
+    const WORDS: &'static [&'static str] = &[words::SOLID, words::SEMI_HOLLOW, words::HOLLOW];
+    const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+impl GuitarBody {
+    /// The share of a partial's energy the body takes each cycle, as an inverse Q.
+    fn loss(self) -> f64 {
+        match self {
+            GuitarBody::Solid => SOLID_LOSS,
+            GuitarBody::SemiHollow => SEMI_HOLLOW_LOSS,
+            GuitarBody::Hollow => HOLLOW_LOSS,
+        }
+    }
+}
+
+/// One string's gauge: its outer and core diameters in inches, its tension in pounds at standard tuning, and whether
+/// it is wound.
+struct StringGauge {
+    outer: f64,
+    core: f64,
+    pounds: f64,
+    is_wound: bool,
+}
+
+const fn plain(outer: f64, pounds: f64) -> StringGauge {
+    StringGauge { outer, core: outer, pounds, is_wound: false }
+}
+
+const fn wound(outer: f64, core: f64, pounds: f64) -> StringGauge {
+    StringGauge { outer, core, pounds, is_wound: true }
+}
+
+/// The usual gauges of each set, the low E first; their tensions and cores approximate.
+const LIGHT_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+    wound(0.042, 0.017, 15.2),
+    wound(0.032, 0.015, 15.8),
+    wound(0.024, 0.012, 15.8),
+    plain(0.016, 14.7),
+    plain(0.011, 11.0),
+    plain(0.009, 13.1),
+];
+const REGULAR_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+    wound(0.046, 0.0175, 17.5),
+    wound(0.036, 0.0155, 19.5),
+    wound(0.026, 0.013, 18.4),
+    plain(0.017, 16.6),
+    plain(0.013, 15.4),
+    plain(0.010, 16.2),
+];
+const HEAVY_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+    wound(0.049, 0.018, 19.5),
+    wound(0.038, 0.016, 21.2),
+    wound(0.028, 0.0135, 21.6),
+    plain(0.018, 18.6),
+    plain(0.014, 17.8),
+    plain(0.011, 19.6),
+];
+const FLAT_WOUND_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+    wound(0.050, 0.018, 21.0),
+    wound(0.039, 0.016, 21.0),
+    wound(0.030, 0.0135, 21.0),
+    wound(0.022, 0.011, 18.0),
+    plain(0.014, 17.8),
+    plain(0.011, 19.6),
+];
+
+/// The gauges of a set, the low E first.
+fn gauges(set: StringSet) -> &'static [StringGauge; GUITAR_STRINGS] {
+    match set {
+        StringSet::Light => &LIGHT_GAUGES,
+        StringSet::Regular => &REGULAR_GAUGES,
+        StringSet::Heavy => &HEAVY_GAUGES,
+        StringSet::FlatWound => &FLAT_WOUND_GAUGES,
+    }
+}
+
+/// One string's fixed physics: its open note, its tension in newtons, its mass a meter, its outer diameter, its
+/// bending stiffness `E I`, its core's area, and what its losses are made of.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct StringPhysics {
+    pub(crate) open_pitch: f64,
+    pub(crate) tension: f64,
+    pub(crate) mass: f64,
+    outer_diameter: f64,
+    pub(crate) bending_stiffness: f64,
+    pub(crate) core_area: f64,
+    wound_loss: f64,
+    elastic_factor: f64,
+    body_loss: f64,
+}
+
+/// The six strings of a set on a body, tuned to a tuning, each tensioned to its open note.
+pub(crate) fn strung(
+    set: StringSet,
+    body: GuitarBody,
+    tuning: OpenTuning,
+) -> [StringPhysics; GUITAR_STRINGS] {
+    let all = gauges(set);
+    let open = tuning.open_strings();
+    std::array::from_fn(|index| {
+        let gauge = &all[index];
+        let retuned = (open[index] - GAUGED_AT[index]) as f64 / SEMITONES_AN_OCTAVE;
+        let tension = gauge.pounds * POUND_FORCE * OCTAVE.powf(2.0 * retuned);
+        let wave_speed = 2.0 * SCALE * frequency_of(open[index] as f64);
+        let core = gauge.core * INCH;
+        let is_flat = set == StringSet::FlatWound && gauge.is_wound;
+        let wound_loss = match (gauge.is_wound, is_flat) {
+            (true, true) => FLAT_WOUND_LOSS,
+            (true, false) => ROUND_WOUND_LOSS,
+            (false, _) => 0.0,
+        };
+        StringPhysics {
+            open_pitch: open[index] as f64,
+            tension,
+            mass: tension / (wave_speed * wave_speed),
+            outer_diameter: gauge.outer * INCH,
+            bending_stiffness: STEEL_YOUNG * PI * core.powi(DIAMETER_POWER) / SECOND_MOMENT_DIVISOR,
+            core_area: PI * core * core / AREA_DIVISOR,
+            wound_loss,
+            elastic_factor: if is_flat { FLAT_ELASTIC_FACTOR } else { 1.0 },
+            body_loss: body.loss(),
+        }
+    })
+}
+
+impl StringPhysics {
+    /// The inharmonicity `B` of a vibrating length (Fletcher and Rossing).
+    pub(crate) fn inharmonicity(&self, length: f64) -> f64 {
+        PI * PI * self.bending_stiffness / (self.tension * length * length)
+    }
+
+    /// Its stiffness to stretching, `E A` of its core, in newtons.
+    pub(crate) fn stretch_stiffness(&self) -> f64 {
+        STEEL_YOUNG * self.core_area
+    }
+
+    /// The decay rate of a partial at a frequency, in nepers a second (its amplitude falls as `e^(-rate t)`): `pi f /
+    /// Q` by Valette's law, the fret's end loss added on a fretted string.
+    pub(crate) fn natural_decay(&self, frequency: f64, is_fretted: bool) -> f64 {
+        let wave_speed_squared = self.tension / self.mass;
+        let resistance = 2.0 * PI * AIR_VISCOSITY
+            + 2.0
+                * PI
+                * self.outer_diameter
+                * (PI * AIR_VISCOSITY * AIR_DENSITY * frequency).sqrt();
+        let friction = resistance / (2.0 * PI * self.mass * frequency);
+        let elastic = ELASTIC_FACTOR
+            * PI
+            * PI
+            * self.bending_stiffness
+            * ELASTIC_LOSS
+            * self.elastic_factor
+            * frequency
+            * frequency
+            / (self.tension * wave_speed_squared);
+        let end = if is_fretted { FRETTED_END_LOSS } else { 0.0 };
+        let inverse_q =
+            friction + elastic + 1.0 / DISLOCATION_Q + self.wound_loss + end + self.body_loss;
+        PI * frequency * inverse_q
+    }
+}

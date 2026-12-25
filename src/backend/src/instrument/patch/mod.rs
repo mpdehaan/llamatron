@@ -330,6 +330,8 @@ impl Patch {
         voice.filter.seed(voice.random);
         voice.right_filter.seed(voice.random);
         let words_line = voice.oscillator.words_line;
+        voice.oscillator.placed =
+            modular.oscillator.placed(voice.pitch, voice.marks.style, voice.level);
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
@@ -607,6 +609,7 @@ impl Patch {
         let mut last_weights = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
         let mut last_knobs = UNMOVED;
         let mut last_bend = 0.0;
+        let mut played = count;
         for place in 0..count {
             let sample = first + place as i64;
             // The table's band is chosen as the note starts and then once a span of the song's samples, from the
@@ -714,6 +717,8 @@ impl Patch {
             // would, its edges rounded so that it never clicks.
             let level = if modular.env1_to_amp {
                 sources.envelopes[ENV1_PLACE] * env1_velocity
+            } else if modular.oscillator.sets_own_level() {
+                1.0
             } else if rings_out {
                 voice.level
             } else {
@@ -726,6 +731,11 @@ impl Patch {
             if let Some(channel) = right_channel.as_deref_mut() {
                 let side = RightSample { wave: right_wave, moved: &moved, opening };
                 channel.buffer[offset + place] += right_stage(modular, voice, &side) as f32;
+            }
+            // A voice whose hit or oscillators end adds nothing after that sample, however the chunk is cut.
+            if voice.silent {
+                played = place + 1;
+                break;
             }
         }
         // The note ends once the Amp has closed for good, since nothing passes it: Env 1 where it opens the Amp, or the
@@ -750,6 +760,7 @@ impl Patch {
                 lfo_cycles: voice.lfo_cycles,
                 sources,
                 octaves: cutoff_octaves(modular, voice, sweep),
+                played_to: offset + played,
             };
         }
         if is_newest && modular.matrix.moves_weights() {
@@ -978,7 +989,8 @@ impl Patch {
     fn play_voices(&mut self, playing: &mut VoiceList, start: i64, part: Range<usize>) {
         for within in self.spans(part) {
             self.run_source(playing.iter().map(|voice| voice.pitch), start, &within);
-            if self.outlives_newest_note(playing) {
+            let outlived = self.outlives_newest_note(playing);
+            if outlived {
                 self.move_shared_filter(start, within.clone());
             }
             let mut place = 0;
@@ -994,6 +1006,19 @@ impl Patch {
                     self.spent.push(hit);
                 }
             }
+            if !outlived && self.outlives_newest_note(playing) {
+                self.move_shared_filter_after_newest(start, within);
+            }
+        }
+    }
+
+    /// Move the filter the notes share through the rest of a span in which its newest note ended, from the sample after
+    /// the note's last, so that it moves at the same samples however the chunk is cut.
+    fn move_shared_filter_after_newest(&mut self, start: i64, within: Range<usize>) {
+        let ended = self.sound.modular().newest_note.played_to;
+        let from = ended.clamp(within.start, within.end);
+        if from < within.end {
+            self.move_shared_filter(start, from..within.end);
         }
     }
 }

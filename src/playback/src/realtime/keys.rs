@@ -21,7 +21,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_synthesis::synth::note_details::NoteDetails;
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, NoteToPlace};
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
 
 #[cfg(feature = "testing")]
@@ -53,13 +53,14 @@ pub enum KeyEngine {
     Listen,
 }
 
-/// A key that is down: the key struck, the note it sounds, the piece of Words that note says, and the engine, track and
-/// route the note went to.
+/// A key that is down: the key struck, the note it sounds, the piece of Words that note says, its marks (its place, on
+/// an instrument that plays in lanes), and the engine, track and route the note went to.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct KeyDown {
     pub(crate) key: u8,
     pub(crate) sent: SoundingKey,
     pub(crate) words_line: Option<SaidLine>,
+    pub(crate) marks: NoteMarks,
     pub(crate) engine: KeyEngine,
     pub(crate) track: TrackId,
     pub(crate) route: TrackOutput,
@@ -78,7 +79,7 @@ impl KeyDown {
             value: velocity,
             tag: ClipTag::from_keys(self.track),
             switch: false,
-            details: NoteDetails { words_line: self.words_line, ..NoteDetails::default() },
+            details: NoteDetails { words_line: self.words_line, marks: self.marks },
         }
     }
 
@@ -240,6 +241,33 @@ impl Keys {
         let line = words.said(count);
         self.said = Some(SaidWords { listened: listened.clone(), words, count: count + 1 });
         line
+    }
+
+    /// The marks of a key's note on an instrument that plays in lanes: its place beside the keys down on its track, by
+    /// the instrument's own placing, at the moment it is played; no marks on any other instrument.
+    pub(crate) fn placed_marks(
+        &self,
+        instrument: &Instrument,
+        track: TrackId,
+        note: u8,
+    ) -> NoteMarks {
+        let Some(placer) = instrument.note_placer() else {
+            return NoteMarks::default();
+        };
+        let (before, now) = (Rational::ZERO, Rational::whole(1));
+        let later = now + now;
+        let sounding = |pitch: u8, start: Rational, marks: NoteMarks| NoteToPlace {
+            start,
+            end: later,
+            pitch: i64::from(pitch),
+            marks,
+        };
+        let down = self.down.iter().filter(|down| down.track == track);
+        let mut notes: Vec<NoteToPlace> =
+            down.map(|down| sounding(down.sent.note, before, down.marks)).collect();
+        notes.push(sounding(note, now, NoteMarks::default()));
+        placer.place(&mut notes);
+        notes.last().map_or_else(NoteMarks::default, |placed| placed.marks)
     }
 
     /// Have the next key say the first of the instrument's Words.

@@ -8,18 +8,19 @@ use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{
     self, EFFECT, EFFECTS, FILTER_SHARING, LFOS, OSCILLATORS,
 };
 use llamatron_synthesis::effects::tilt_eq;
-use llamatron_synthesis::synth::note_details::NoteDetails;
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::list;
 
 use crate::synths::testing::{
-    energy_of, engine_of, instrument, route, sound, struck, text, typed, whole, PITCH,
+    energy_of, engine_of, instrument, placed_chord, route, sound, struck, text, typed, whole, PITCH,
 };
 
 /// The lengths of the chunks a sound is played in, each run over and over: one sample at a time, lengths no span goes
@@ -51,12 +52,20 @@ fn moving_sound(engine: &str) -> Data {
     ])
 }
 
-/// The chord's notes, one after another, each on a sample of its own, and all let go, over a line of Words, which
-/// Speech alone plays.
-fn chord() -> Vec<EngineEvent> {
-    let notes = CHORD.iter().zip(0..).flat_map(|(above, place)| {
+/// The chord's notes on an instrument, one after another, each on a sample of its own, placed together as a chord where
+/// it plays in lanes, and all let go, over a line of Words, which Speech alone plays.
+fn chord(instrument: &Instrument) -> Vec<EngineEvent> {
+    let unmarked: Vec<(f64, NoteMarks)> =
+        CHORD.iter().map(|above| (PITCH + above, NoteMarks::default())).collect();
+    let placed = placed_chord(instrument, &unmarked);
+    let notes = CHORD.iter().zip(placed).zip(0..).flat_map(|((above, marks), place)| {
         let pitch = PITCH + above;
-        let starts = EngineEvent { sample: place * NOTES_APART, kind: NOTE_ON, ..struck(pitch) };
+        let starts = EngineEvent {
+            sample: place * NOTES_APART,
+            kind: NOTE_ON,
+            details: marks.into(),
+            ..struck(pitch)
+        };
         [starts, EngineEvent { sample: LET_GO + place, kind: NOTE_OFF, ..struck(pitch) }]
     });
     let line = SaidLine { line: 0, length: Rational::whole(1), fit: LineFit::Natural };
@@ -66,8 +75,9 @@ fn chord() -> Vec<EngineEvent> {
 
 /// The chord on a sound, its left and right, asked for in chunks of a run of lengths over and over.
 fn played_in(moving: &Data, lengths: &[usize]) -> (Vec<f32>, Vec<f32>) {
-    let mut engine = engine_of(&instrument(moving.clone()));
-    for event in chord() {
+    let played = instrument(moving.clone());
+    let mut engine = engine_of(&played);
+    for event in chord(&played) {
         engine.schedule(event);
     }
     let (mut left, mut right) = (vec![0.0; PLAYED], vec![0.0; PLAYED]);

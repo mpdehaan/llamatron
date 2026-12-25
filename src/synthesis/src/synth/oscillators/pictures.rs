@@ -6,8 +6,7 @@
 
 use super::key_run::KeyRun;
 use super::{
-    compiled, frequency_of, range, text, tuning_cents, OscillatorSample, Suitability,
-    OSCILLATORS_TYPE,
+    frequency_of, range, text, tuning_cents, OscillatorSample, Suitability, OSCILLATORS_TYPE,
 };
 use crate::dsp::{CENTS_A_SEMITONE, HALF, SEMITONES_AN_OCTAVE};
 use crate::pictures::measures::wave_curve;
@@ -73,8 +72,7 @@ pub(crate) fn drawn_pitch(inputs: &PictureInputs<'_>) -> f64 {
 
 fn drawn_note(inputs: &PictureInputs<'_>, heard: usize) -> DrawnSound {
     let pitch = drawn_pitch(inputs);
-    let part = compiled(inputs.part, inputs.rate);
-    let mut run = KeyRun::new(part, &[pitch], 0.0, inputs.rate).past_swell();
+    let mut run = KeyRun::new(inputs.part, &[pitch], 0.0, inputs.rate).past_swell();
     let samples: Vec<f64> =
         (0..heard).flat_map(|_| run.next_samples().map(middle).collect::<Vec<f64>>()).collect();
     let periods = (DRAWN_PERIODS * inputs.rate / frequency_of(pitch)) as usize;
@@ -146,7 +144,7 @@ mod tests {
                 pictures.filter(|drawn| drawn.picture.up.unit == AxisUnit::Semitones);
             let picture = of_pitch.next().expect("a picture of its pitch").picture;
             let pitch = drawn_pitch(&inputs);
-            let mut run = KeyRun::new(compiled(&part, RATE), &[pitch], 0.0, RATE);
+            let mut run = KeyRun::new(&part, &[pitch], 0.0, RATE);
             let samples = std::iter::from_fn(|| run.next_samples().next())
                 .take((picture.across.high * RATE) as usize)
                 .take_while(|sample| !sample.is_over)

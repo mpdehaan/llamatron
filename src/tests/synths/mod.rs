@@ -18,6 +18,7 @@ mod glitch_drum;
 mod grain;
 mod growl;
 mod growl_oscillator;
+mod guitar;
 mod held_keys;
 mod kits;
 mod live_edits;

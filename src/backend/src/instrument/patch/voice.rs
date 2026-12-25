@@ -9,7 +9,7 @@ use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{EnvelopeState, StruckNote, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
-use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks};
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 use llamatron_synthesis::synth::oscillators::speech::SpokenLine;
 use llamatron_synthesis::synth::oscillators::OscillatorState;
@@ -96,10 +96,11 @@ impl Voice {
     /// old one left it, so that a restruck voice neither clicks nor restarts its waves; its envelopes restart from where
     /// the old one's had reached by their own types (Patch::restrike).
     pub(crate) fn restrike_from(&mut self, old: &Voice, rate: f64) {
-        // The note says its own line, never the one the voice it takes over was saying.
-        let words_line = self.oscillator.words_line;
+        // The note says its own line and is played where it is, never as the voice it takes over was.
+        let (words_line, placed) = (self.oscillator.words_line, self.oscillator.placed);
         self.oscillator = old.oscillator;
         self.oscillator.words_line = words_line;
+        self.oscillator.placed = placed;
         self.filter = old.filter;
         self.right_filter = old.right_filter;
         self.amp = old.amp;
@@ -114,6 +115,12 @@ impl Voice {
         self.octaves.strike();
         self.last_wave = old.last_wave;
         self.reach = old.reach;
+    }
+
+    /// The place in a lane its note is played at, as it was placed before it was played; none on an engine that plays
+    /// in no lanes.
+    pub(crate) fn place(&self) -> Option<LanePlace> {
+        self.marks.style.place
     }
 
     /// The note as its envelopes hear it struck, at a sample rate.

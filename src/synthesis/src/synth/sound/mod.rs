@@ -278,7 +278,7 @@ impl SynthSound {
         match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
             Polyphony::OneVoice => true,
             Polyphony::Voices(_) => self.get(&VOICES) <= 1,
-            Polyphony::Keys | Polyphony::Hits | Polyphony::Kit => false,
+            Polyphony::Keys | Polyphony::Lanes(_) | Polyphony::Hits | Polyphony::Kit => false,
         }
     }
 
@@ -302,7 +302,11 @@ impl SynthSound {
     pub(crate) fn most_voices(&self) -> i64 {
         match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
             Polyphony::Voices(most) => most,
-            Polyphony::OneVoice | Polyphony::Keys | Polyphony::Hits | Polyphony::Kit => 1,
+            Polyphony::OneVoice
+            | Polyphony::Keys
+            | Polyphony::Lanes(_)
+            | Polyphony::Hits
+            | Polyphony::Kit => 1,
         }
     }
 

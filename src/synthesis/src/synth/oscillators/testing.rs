@@ -6,7 +6,6 @@
 
 use llamatron_core::data::Data;
 
-use super::compiled;
 use super::key_run::KeyRun;
 use crate::dsp::testing::{RATE, SECOND};
 
@@ -19,7 +18,7 @@ pub(crate) fn played(pairs: Vec<(&str, Data)>, pitch: f64) -> Vec<f64> {
 /// semitones where it has one.
 pub(crate) fn played_keys(pairs: Vec<(&str, Data)>, pitches: &[f64], bend: f64) -> Vec<Vec<f64>> {
     let spec = Data::Map(pairs.into_iter().map(|(key, value)| (Data::from(key), value)).collect());
-    let mut run = KeyRun::new(compiled(&spec, RATE), pitches, bend, RATE);
+    let mut run = KeyRun::new(&spec, pitches, bend, RATE);
     let mut heard = vec![Vec::with_capacity(SECOND); pitches.len()];
     for _ in 0..SECOND {
         for (samples, sample) in heard.iter_mut().zip(run.next_samples()) {

@@ -37,7 +37,7 @@ use llamatron_synthesis::plugins;
 pub use llamatron_synthesis::plugins::SavedPluginState;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::kit::{self, Kit, KitVoiceSettings};
-use llamatron_synthesis::synth::oscillators::Polyphony;
+use llamatron_synthesis::synth::oscillators::{NotePlacer, Polyphony};
 use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
@@ -354,6 +354,13 @@ impl Instrument {
             .collect();
         let map = slots.iter().any(Option::is_some).then_some(slots);
         self.set(&KEYSWITCHES, map)
+    }
+
+    /// What places the notes it plays in lanes before they are played, where it is a built-in synth whose oscillators
+    /// play in lanes, as a guitar's strings; none for any other.
+    pub fn note_placer(&self) -> Option<NotePlacer> {
+        let sound = Sound::of(self);
+        self.is_built_in().then(|| NotePlacer::from_spec(&sound.part(spec::OSCILLATORS))).flatten()
     }
 
     /// The note a key of a MIDI keyboard plays on it, on a track of a kind, whatever the key's octave where the track

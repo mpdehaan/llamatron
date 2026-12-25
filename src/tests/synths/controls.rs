@@ -27,6 +27,7 @@ use llamatron_synthesis::instrument_spec::{CENTER_PAN, RIGHTMOST_PAN};
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
+use llamatron_synthesis::synth::oscillators::guitar::constants as guitar;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
 use llamatron_tests::sounds::{list, sent_spec, settings, source_word};
@@ -133,7 +134,9 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
 
 /// The settings tried apart from the rest: a list of steps and how fast it goes, what one note leaves the next,
 /// Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`),
-/// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), and the drum's knobs,
+/// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), the Guitar's Palm mute
+/// depth, Bend amount and Bend time, which act only on a note with Palm mute or Bend (`synths/guitar.rs`), and the
+/// drum's knobs,
 /// which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
@@ -142,6 +145,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (spec::VACTROL, spec::MEMORY)
             | (growl::NAME, growl::DUO)
             | (spec::SPEECH, spec::NOTE_TRIGGER)
+            | (guitar::NAME, guitar::PALM_MUTE_DEPTH | guitar::BEND_AMOUNT | guitar::BEND_TIME)
             | (spec::DRUM, _)
     )
 }

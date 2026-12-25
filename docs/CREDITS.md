@@ -48,6 +48,21 @@ Sacia and C. J. Beck, "The power of fundamental speech sounds", *Bell System
 Technical Journal* 5(3), 1926, for how loud each sound stands against the
 others.
 
+Guitar follows these papers: J. Bensa, S. Bilbao, R. Kronland-Martinet and J.
+O. Smith, "The simulation of piano string vibration: from physical models to
+finite difference schemes and digital waveguides", *JASA* 114(2), 2003, for the
+stiff, damped string's equation that each string's partials are worked out
+from; N. H. Fletcher and T. D. Rossing, *The Physics of Musical Instruments*,
+1998, for a stiff string's partials; C. Valette, "The mechanics of vibrating
+strings", in *Mechanics of Musical Instruments*, 1995, for how fast each
+partial dies away; A. Paté, J.-L. Le Carrou and B. Fabre, "Predicting the
+decay time of solid body electric guitar tones", *JASA* 135(5), 2014, for that
+loss law's form and constants; T. Jungmann, "Theoretical and practical studies
+on the behaviour of electric guitar pickups", thesis, Helsinki University of
+Technology, 1994, and R. Paiva, J. Pakarinen and V. Välimäki, "Acoustics and
+modeling of pickups", *Journal of the Audio Engineering Society* 60(10), 2012,
+for the pickups' circuit and how a pickup hears a string.
+
 The CMU Pronouncing Dictionary is built into the program under this notice:
 
 ```

@@ -1,0 +1,395 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Where a guitar plays a note: the tunings of its open strings, and the fretting hand that places notes before they
+//! are played, its first finger staying at its position. A note goes on the string that reaches it from there, the
+//! lower fret winning where two do; a note out of reach on the string whose fret is nearest the hand; notes that
+//! sound together on strings of their own; and a note the note before glides into on that note's string.
+
+use std::ops::RangeInclusive;
+
+use llamatron_core::editing::picker::PickerOrder;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::Rational;
+
+use super::constants as words;
+use super::touches::needs_a_fret;
+use crate::synth::note_details::{LanePlace, NoteToPlace};
+
+/// How many strings a guitar has.
+pub const GUITAR_STRINGS: usize = 6;
+/// The highest fret a note is played at.
+pub const HIGHEST_FRET: i64 = 22;
+/// How many frets past its position the hand reaches without moving.
+pub const REACH: i64 = 4;
+/// The lowest fret a note that needs a fret is played at.
+const FIRST_FRET: i64 = 1;
+
+/// The open strings of each tuning, by MIDI number, lowest first.
+pub(crate) const STANDARD_STRINGS: [i64; GUITAR_STRINGS] = [40, 45, 50, 55, 59, 64];
+const DROP_D_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 59, 64];
+const OPEN_G_STRINGS: [i64; GUITAR_STRINGS] = [38, 43, 50, 55, 59, 62];
+const OPEN_D_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 54, 57, 62];
+const DADGAD_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 57, 62];
+
+/// The tuning of a guitar's open strings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpenTuning {
+    Standard,
+    DropD,
+    OpenG,
+    OpenD,
+    Dadgad,
+}
+
+impl ClosedSet for OpenTuning {
+    const ALL: &'static [OpenTuning] = &[
+        OpenTuning::Standard,
+        OpenTuning::DropD,
+        OpenTuning::OpenG,
+        OpenTuning::OpenD,
+        OpenTuning::Dadgad,
+    ];
+    const WORDS: &'static [&'static str] =
+        &[words::STANDARD, words::DROP_D, words::OPEN_G, words::OPEN_D, words::DADGAD];
+    const ORDER: PickerOrder = PickerOrder::ByName;
+}
+
+impl OpenTuning {
+    /// The open strings' notes, by MIDI number, lowest first.
+    pub const fn open_strings(self) -> [i64; GUITAR_STRINGS] {
+        match self {
+            OpenTuning::Standard => STANDARD_STRINGS,
+            OpenTuning::DropD => DROP_D_STRINGS,
+            OpenTuning::OpenG => OPEN_G_STRINGS,
+            OpenTuning::OpenD => OPEN_D_STRINGS,
+            OpenTuning::Dadgad => DADGAD_STRINGS,
+        }
+    }
+
+    /// The notes a guitar in the tuning plays, by MIDI number: from its lowest open string to its highest string's
+    /// highest fret.
+    pub const fn range(self) -> RangeInclusive<i64> {
+        let open = self.open_strings();
+        open[0]..=open[GUITAR_STRINGS - 1] + HIGHEST_FRET
+    }
+}
+
+/// The fretting hand: the tuning it plays in, and the fret its first finger stays at, from which it reaches REACH frets
+/// higher (at 0, the open strings to the fourth fret).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrettingHand {
+    pub tuning: OpenTuning,
+    pub position: i64,
+}
+
+/// What a note's string is chosen beside: the strings the notes sounding as it starts use, and the place of the note
+/// that glides into it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct StringsInUse {
+    taken: [bool; GUITAR_STRINGS],
+    slid: Option<LanePlace>,
+}
+
+impl StringsInUse {
+    /// The strings the placed notes still sounding as a chord starts use, and the place the note before glides from.
+    fn at(notes: &[NoteToPlace], start: Rational, before: Option<NoteToPlace>) -> StringsInUse {
+        let slid = before.filter(|before| before.marks.glide).and_then(|before| before.place());
+        let mut in_use = StringsInUse { slid, ..StringsInUse::default() };
+        let sounding = notes.iter().filter(|note| note.is_sounding_at(start));
+        for place in sounding.filter_map(NoteToPlace::place) {
+            in_use.take(place);
+        }
+        in_use
+    }
+
+    /// The same with a place's string taken.
+    fn take(&mut self, place: LanePlace) {
+        self.taken[place.lane().min(GUITAR_STRINGS - 1)] = true;
+    }
+
+    /// The same with every string free.
+    fn freed(self) -> StringsInUse {
+        StringsInUse { taken: [false; GUITAR_STRINGS], ..self }
+    }
+}
+
+impl FrettingHand {
+    /// Every note of a list that has no place yet given one, in time order, so that a note's string follows from its
+    /// pitch, the notes sounding with it and the note before it, and nothing else: the notes that start together are
+    /// placed as one chord.
+    pub fn place_notes(&self, notes: &mut [NoteToPlace]) {
+        let starts: Vec<Rational> = notes.iter().map(|note| note.start).collect();
+        let mut order: Vec<usize> = (0..notes.len()).collect();
+        order.sort_by_key(|index| starts[*index]);
+        let mut before: Option<NoteToPlace> = None;
+        for chord in order.chunk_by(|one, other| starts[*one] == starts[*other]) {
+            let mut in_use = StringsInUse::at(notes, notes[chord[0]].start, before);
+            self.place_chord(notes, chord, &mut in_use);
+            before = chord.last().map(|last| notes[*last]);
+        }
+    }
+
+    /// The notes a guitar in the hand's tuning plays.
+    pub fn range(&self) -> RangeInclusive<i64> {
+        self.tuning.range()
+    }
+
+    /// The notes of a chord that have no place given one, a string each, the lowest and the highest first so that they
+    /// win a string over the middle ones.
+    fn place_chord(&self, notes: &mut [NoteToPlace], chord: &[usize], in_use: &mut StringsInUse) {
+        for place in chord.iter().filter_map(|index| notes[*index].place()) {
+            in_use.take(place);
+        }
+        let mut unplaced: Vec<usize> =
+            chord.iter().copied().filter(|index| notes[*index].place().is_none()).collect();
+        unplaced.sort_by_key(|index| notes[*index].pitch);
+        for index in outside_in(&unplaced) {
+            let place = self.place_of(&notes[index], in_use);
+            if let Some(place) = place {
+                in_use.take(place);
+            }
+            notes[index].marks.style.place = place;
+        }
+    }
+
+    /// Where a note is played: on the string of a place it glides from, where that string reaches it; else on the free
+    /// string nearest the hand, else, where every string that reaches it is taken, the string it would have with all
+    /// free, which it plays again; never open where a technique needs a fret; none for a note no string reaches.
+    fn place_of(&self, note: &NoteToPlace, in_use: &StringsInUse) -> Option<LanePlace> {
+        let lowest = if needs_a_fret(note.marks.style.techniques) { FIRST_FRET } else { 0 };
+        let on_slid = in_use.slid.and_then(|slid| self.on_string(slid.lane(), note.pitch, lowest));
+        on_slid
+            .or_else(|| self.nearest(note.pitch, in_use, lowest))
+            .or_else(|| self.nearest(note.pitch, &in_use.freed(), lowest))
+    }
+
+    /// The place of a pitch at a lowest fret or above on a free string nearest the hand, the lower fret winning between
+    /// two as near.
+    fn nearest(&self, pitch: i64, in_use: &StringsInUse, lowest: i64) -> Option<LanePlace> {
+        let free = (0..GUITAR_STRINGS).filter(|string| !in_use.taken[*string]);
+        let places = free.filter_map(|string| self.on_string(string, pitch, lowest));
+        places.min_by_key(|place| (self.distance(place.position()), place.position()))
+    }
+
+    /// The place of a pitch on a string, where the string reaches it at a lowest fret or above.
+    fn on_string(&self, string: usize, pitch: i64, lowest: i64) -> Option<LanePlace> {
+        let open = self.tuning.open_strings().get(string).copied()?;
+        let fret = pitch - open;
+        (lowest..=HIGHEST_FRET).contains(&fret).then_some(LanePlace::new(string, fret))
+    }
+
+    /// How many frets a fret is outside the hand's reach.
+    fn distance(&self, fret: i64) -> i64 {
+        (self.position - fret).max(fret - (self.position + REACH)).max(0)
+    }
+}
+
+/// The notes of a chord, lowest first, in the order they choose a string: the lowest, the highest, then inward.
+fn outside_in(sorted: &[usize]) -> Vec<usize> {
+    let (mut low, mut high) = (0, sorted.len());
+    let mut order = Vec::with_capacity(sorted.len());
+    while low < high {
+        order.push(sorted[low]);
+        low += 1;
+        if low < high {
+            high -= 1;
+            order.push(sorted[high]);
+        }
+    }
+    order
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::synth::note_details::{NoteMarks, Techniques};
+
+    const MIDDLE_C: i64 = 60;
+    const LOW_E: usize = 0;
+    const A_STRING: usize = 1;
+    const D_STRING: usize = 2;
+    const G_STRING: usize = 3;
+    const B_STRING: usize = 4;
+    const HIGH_E: usize = 5;
+
+    fn hand(position: i64) -> FrettingHand {
+        FrettingHand { tuning: OpenTuning::Standard, position }
+    }
+
+    /// A note of a pitch from one step to another, counted in whole notes.
+    fn note(start: i128, end: i128, pitch: i64) -> NoteToPlace {
+        let (start, end) = (Rational::whole(start), Rational::whole(end));
+        NoteToPlace { start, end, pitch, marks: NoteMarks::default() }
+    }
+
+    /// The places the hand at a position gives a list of notes.
+    fn placed(position: i64, mut notes: Vec<NoteToPlace>) -> Vec<Option<LanePlace>> {
+        hand(position).place_notes(&mut notes);
+        notes.iter().map(NoteToPlace::place).collect()
+    }
+
+    /// The place the hand at a position gives one note of a pitch with techniques, alone.
+    fn alone(position: i64, pitch: i64, techniques: Techniques) -> Option<LanePlace> {
+        let mut played = note(0, 1, pitch);
+        played.marks.style.techniques = techniques;
+        placed(position, vec![played])[0]
+    }
+
+    #[test]
+    fn middle_c_at_position_0_is_on_the_b_string_at_the_first_fret() {
+        let first_fret = 1;
+        let place = alone(0, MIDDLE_C, Techniques::default());
+        assert_eq!(place, Some(LanePlace::new(B_STRING, first_fret)));
+    }
+
+    #[test]
+    fn middle_c_at_position_7_is_on_the_d_string_at_the_tenth_fret() {
+        let (position, tenth_fret) = (7, 10);
+        let place = alone(position, MIDDLE_C, Techniques::default());
+        assert_eq!(place, Some(LanePlace::new(D_STRING, tenth_fret)));
+    }
+
+    #[test]
+    fn an_open_string_is_played_at_position_0() {
+        let open_g = 55;
+        let place = alone(0, open_g, Techniques::default());
+        assert_eq!(place, Some(LanePlace::new(G_STRING, 0)));
+    }
+
+    #[test]
+    fn a_bent_note_is_never_played_on_an_open_string() {
+        let (open_g, fifth_fret) = (55, 5);
+        let bent = Techniques::default().with(super::super::touches::BEND);
+        assert_eq!(alone(0, open_g, bent), Some(LanePlace::new(D_STRING, fifth_fret)));
+    }
+
+    #[test]
+    fn above_position_0_a_note_an_open_string_plays_is_fretted_on_the_string_below() {
+        let (high_e, position, fifth_fret) = (64, 5, 5);
+        let place = alone(position, high_e, Techniques::default());
+        assert_eq!(place, Some(LanePlace::new(B_STRING, fifth_fret)));
+    }
+
+    #[test]
+    fn where_two_strings_reach_a_note_the_lower_fret_wins() {
+        let b_below_middle_c = 59;
+        let place = alone(0, b_below_middle_c, Techniques::default());
+        assert_eq!(place, Some(LanePlace::new(B_STRING, 0)));
+    }
+
+    #[test]
+    fn a_tune_climbing_past_position_0_goes_up_the_thinnest_string() {
+        let (high_c, eighth_fret) = (72, 8);
+        let place = alone(0, high_c, Techniques::default());
+        assert_eq!(place, Some(LanePlace::new(HIGH_E, eighth_fret)));
+    }
+
+    #[test]
+    fn a_note_below_the_lowest_string_has_no_place() {
+        let below_low_e = 39;
+        assert_eq!(alone(0, below_low_e, Techniques::default()), None);
+    }
+
+    #[test]
+    fn a_note_above_the_highest_fret_has_no_place() {
+        let above_the_highest_fret = STANDARD_STRINGS[HIGH_E] + HIGHEST_FRET + 1;
+        assert_eq!(alone(0, above_the_highest_fret, Techniques::default()), None);
+    }
+
+    #[test]
+    fn standard_tuning_plays_from_the_open_low_e_to_the_high_e_strings_highest_fret() {
+        let (low_e, high_d) = (40, 86);
+        assert_eq!(OpenTuning::Standard.range(), low_e..=high_d);
+    }
+
+    #[test]
+    fn a_drop_tuning_plays_down_to_its_dropped_string() {
+        let low_d = 38;
+        assert_eq!(*OpenTuning::DropD.range().start(), low_d);
+    }
+
+    #[test]
+    fn a_hand_written_chord_plays_each_note_on_a_string_of_its_own_within_the_hands_reach() {
+        let position = 3;
+        let c_major_barre = [48, 55, 60, 64, 67];
+        let chord = c_major_barre.iter().map(|pitch| note(0, 1, *pitch)).collect();
+        let places: Vec<LanePlace> = placed(position, chord).into_iter().flatten().collect();
+        let mut strings: Vec<usize> = places.iter().map(|place| place.lane()).collect();
+        strings.sort_unstable();
+        strings.dedup();
+        assert_eq!(strings.len(), c_major_barre.len(), "{places:?}");
+        let reached = |place: &LanePlace| hand(position).distance(place.position()) == 0;
+        assert!(places.iter().all(reached), "{places:?}");
+    }
+
+    #[test]
+    fn a_note_starting_while_another_on_its_string_sounds_takes_the_nearest_free_string() {
+        let (c, c_sharp) = (MIDDLE_C, MIDDLE_C + 1);
+        let (first_fret, sixth_fret) = (1, 6);
+        let (second_step, third_step, fifth_step) = (1, 2, 4);
+        let (long, short) = (note(0, fifth_step, c), note(second_step, third_step, c_sharp));
+        let places = placed(0, vec![long, short]);
+        let expected = [
+            Some(LanePlace::new(B_STRING, first_fret)),
+            Some(LanePlace::new(G_STRING, sixth_fret)),
+        ];
+        assert_eq!(places, expected);
+    }
+
+    #[test]
+    fn a_note_after_one_that_has_ended_is_placed_by_its_pitch_alone() {
+        let (c, c_sharp) = (MIDDLE_C, MIDDLE_C + 1);
+        let (first_fret, second_fret) = (1, 2);
+        let third_step = 2;
+        let (first, second) = (note(0, 1, c), note(1, third_step, c_sharp));
+        let places = placed(0, vec![first, second]);
+        let expected = [
+            Some(LanePlace::new(B_STRING, first_fret)),
+            Some(LanePlace::new(B_STRING, second_fret)),
+        ];
+        assert_eq!(places, expected);
+    }
+
+    #[test]
+    fn a_note_a_glide_runs_into_stays_on_the_string_it_glides_from() {
+        let (low_a, high_e) = (57, 64);
+        let (second_fret, ninth_fret) = (2, 9);
+        let (third_step, fourth_step) = (2, 3);
+        let mut gliding = note(0, third_step, low_a);
+        gliding.marks.glide = true;
+        let after = note(1, fourth_step, high_e);
+        let places = placed(0, vec![gliding, after]);
+        let expected = [
+            Some(LanePlace::new(G_STRING, second_fret)),
+            Some(LanePlace::new(G_STRING, ninth_fret)),
+        ];
+        assert_eq!(places, expected);
+    }
+
+    #[test]
+    fn a_note_that_brings_a_place_keeps_it_and_its_string_is_taken() {
+        let (low_g, low_c) = (43, 48);
+        let third_fret = 3;
+        let mut brought = note(0, 1, low_g);
+        brought.marks.style.place = Some(LanePlace::new(LOW_E, third_fret));
+        let places = placed(0, vec![brought, note(0, 1, low_c)]);
+        let expected =
+            [Some(LanePlace::new(LOW_E, third_fret)), Some(LanePlace::new(A_STRING, third_fret))];
+        assert_eq!(places, expected);
+    }
+
+    #[test]
+    fn a_clips_notes_are_placed_the_same_whatever_comes_before_them() {
+        let tune = [64, 67, 69, 71, 72, 71, 69, 67];
+        let second_bar = tune.len() as i128;
+        let bar = |first: i128| {
+            tune.iter().zip(first..).map(|(pitch, step)| note(step, step + 1, *pitch)).collect()
+        };
+        let once = placed(0, bar(0));
+        let looped: Vec<NoteToPlace> = [bar(0), bar(second_bar)].concat();
+        let twice = placed(0, looped);
+        assert_eq!(twice[..tune.len()], twice[tune.len()..]);
+        assert_eq!(once, twice[..tune.len()]);
+    }
+}

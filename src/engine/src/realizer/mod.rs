@@ -536,6 +536,7 @@ impl<'a> SongRealizer<'a> {
             handed,
             keyswitch_lead,
             glides: Glides::of(self.glides_on(track)),
+            placer: self.song.track_instrument(track).and_then(Instrument::note_placer),
         };
         Ok(Some(FinishedClip::timed(clip, timing)))
     }

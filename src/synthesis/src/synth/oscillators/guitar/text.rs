@@ -1,0 +1,80 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The texts of the Guitar: its name, its columns, its settings' labels, its choices' names and its presets' names.
+
+use super::constants as words;
+
+pub(crate) const MSG_GUITAR_NAME: &str = "Guitar";
+pub(crate) const MSG_GUITAR_HEADING: &str = "GUITAR";
+pub(crate) const MSG_ELECTRIC_HEADING: &str = "ELECTRIC";
+pub(crate) const MSG_FINGERING_HEADING: &str = "FINGERING";
+pub(crate) const MSG_PLAYED_WITH: &str = "Played with";
+pub(crate) const MSG_PICK_POSITION: &str = "Pick position";
+pub(crate) const MSG_HARDNESS: &str = "Hardness";
+pub(crate) const MSG_STRINGS: &str = "Strings";
+pub(crate) const MSG_PALM_MUTE_DEPTH: &str = "Palm mute depth";
+pub(crate) const MSG_LET_RING: &str = "Let ring";
+pub(crate) const MSG_BEND_AMOUNT: &str = "Bend amount";
+pub(crate) const MSG_BEND_TIME: &str = "Bend time";
+pub(crate) const MSG_PICKUPS: &str = "Pickups";
+pub(crate) const MSG_PICKUP_TYPE: &str = "Pickup type";
+pub(crate) const MSG_TONE: &str = "Tone";
+pub(crate) const MSG_BODY: &str = "Body";
+pub(crate) const MSG_TUNING: &str = "Tuning";
+pub(crate) const MSG_POSITION: &str = "Position";
+
+pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] = &[(words::ELECTRIC, "Electric")];
+pub(crate) static MSG_PLAYED_WITH_NAMES: &[(&str, &str)] =
+    &[(words::PLECTRUM, "Plectrum"), (words::FINGERS, "Fingers"), (words::TAPPING, "Tapping")];
+pub(crate) static MSG_STRINGS_NAMES: &[(&str, &str)] = &[
+    (words::LIGHT, "Light"),
+    (words::REGULAR, "Regular"),
+    (words::HEAVY, "Heavy"),
+    (words::FLAT_WOUND, "Flat-wound"),
+];
+pub(crate) static MSG_BEND_AMOUNT_NAMES: &[(&str, &str)] = &[
+    (words::HALF_STEP, "Half step"),
+    (words::WHOLE_STEP, "Whole step"),
+    (words::STEP_AND_A_HALF, "Step and a half"),
+];
+pub(crate) static MSG_PICKUPS_NAMES: &[(&str, &str)] = &[
+    (words::NECK, "Neck"),
+    (words::NECK_MIDDLE, "Neck + Middle"),
+    (words::MIDDLE, "Middle"),
+    (words::MIDDLE_BRIDGE, "Middle + Bridge"),
+    (words::BRIDGE, "Bridge"),
+    (words::NECK_BRIDGE, "Neck + Bridge"),
+];
+pub(crate) static MSG_PICKUP_TYPE_NAMES: &[(&str, &str)] = &[
+    (words::SINGLE_COIL, "Single coil"),
+    (words::WIDE_SINGLE_COIL, "Wide single coil"),
+    (words::TWO_COILS, "Two coils"),
+    (words::SPLIT, "Split"),
+];
+pub(crate) static MSG_BODY_NAMES: &[(&str, &str)] =
+    &[(words::SOLID, "Solid"), (words::SEMI_HOLLOW, "Semi-hollow"), (words::HOLLOW, "Hollow")];
+/// The tunings a guitar's open strings may be in, each by the name a page shows it by, for the Guitar's Tuning and the
+/// Accompaniment's.
+pub(crate) static MSG_TUNING_NAMES: &[(&str, &str)] = &[
+    (words::STANDARD, "standard"),
+    (words::DROP_D, "drop D"),
+    (words::OPEN_G, "open G"),
+    (words::OPEN_D, "open D"),
+    (words::DADGAD, "DADGAD"),
+];
+
+/// The presets' names, each its setup.
+pub(crate) const MSG_NECK_SINGLE_COIL_PRESET: &str = "Neck single coil";
+pub(crate) const MSG_NECK_MIDDLE_PRESET: &str = "Neck + middle single coils";
+pub(crate) const MSG_BRIDGE_HARD_PICK_PRESET: &str = "Bridge single coil, hard pick";
+pub(crate) const MSG_NECK_TWO_COILS_PRESET: &str = "Neck two coils, tone 70%";
+pub(crate) const MSG_HOLLOW_FLAT_WOUND_PRESET: &str = "Hollow body, flat-wound";
+pub(crate) const MSG_MIDDLE_FINGERS_PRESET: &str = "Middle single coil, fingers";
+pub(crate) const MSG_BRIDGE_TAPPED_PRESET: &str = "Bridge two coils, tapped";
+pub(crate) const MSG_MIDDLE_BRIDGE_PRESET: &str = "Middle + bridge single coils";
+pub(crate) const MSG_NECK_TONE_DOWN_PRESET: &str = "Neck two coils, tone 20%";
+pub(crate) const MSG_BRIDGE_DEEP_MUTE_PRESET: &str = "Bridge two coils, deep mute";
+pub(crate) const MSG_BRIDGE_LIGHT_STRINGS_PRESET: &str = "Bridge, light strings";
+pub(crate) const MSG_WIDE_COIL_HEAVY_STRINGS_PRESET: &str = "Wide coil, heavy strings";
+pub(crate) const MSG_NECK_FINGERS_PRESET: &str = "Neck single coil, fingers";

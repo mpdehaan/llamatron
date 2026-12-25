@@ -13,6 +13,7 @@ use llamatron_model::values::scale::Scale;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
+use llamatron_synthesis::synth::oscillators::NotePlacer;
 
 use crate::error::{refused, RenderError, Rendered};
 use crate::fades::ClipFade;
@@ -79,6 +80,9 @@ pub struct ClipTiming {
     pub(crate) keyswitch_lead: Option<Rational>,
     /// Whether a glided step runs on into the next note, as it does where the track's instrument has Glide on.
     pub(crate) glides: Glides,
+    /// What places the clip's notes in lanes once they are timed, where the track's instrument plays in lanes, so that
+    /// a clip plays in the same lanes on every pass, from any starting point and in every export.
+    pub(crate) placer: Option<NotePlacer>,
 }
 
 /// Whether a track's glided steps run on into the next note.
