@@ -226,6 +226,9 @@ function isCursorOnTab(): boolean {
   return shownGlass()?.querySelector(`.${CURSOR}`)?.matches(TAB) ?? false;
 }
 
+/** A line of a column of fields: a field, or a button among the fields, such as a plugin effect's Open. */
+const COLUMN_LINE = `.${FIELD}, .button-bar`;
+
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
  * line of the field's own column where it has one, else on a field of a band above or below (Up else on a tab, and Down on one from the line above the
  * tabs), never on another column of the field's own band; Left and Right in the field's
@@ -233,7 +236,7 @@ function isCursorOnTab(): boolean {
 function isRightLanding(field: Element, key: string, landed: Element | null | undefined): boolean {
   const band = field.closest(`.${COLUMN_ROW}`);
   const line = field.closest(`.${FIELD}`);
-  const own = [...(field.closest('.column')?.querySelectorAll(`.${FIELD}`) ?? [])];
+  const own = [...(field.closest('.column')?.querySelectorAll(COLUMN_LINE) ?? [])];
   const at = own.findIndex((each) => each === line);
   const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
   const landedBand = landed?.closest(`.${COLUMN_ROW}`);
@@ -241,7 +244,7 @@ function isRightLanding(field: Element, key: string, landed: Element | null | un
     return landedBand === band;
   }
   if (next) {
-    return landed?.closest(`.${FIELD}`) === next;
+    return landed?.closest(COLUMN_LINE) === next;
   }
   const isBesideTabs = key === UP || field.closest(`.${ABOVE_TABS}`) !== null;
   return landedBand !== band || landed === field || (isBesideTabs && !!landed?.matches(TAB));
