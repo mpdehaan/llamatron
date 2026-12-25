@@ -271,6 +271,9 @@ impl ModalString {
     /// Work out every partial's frequency, decay, weight at the pickups and rotation, for its length, its contacts and
     /// its pitch.
     pub(crate) fn refresh(&mut self) {
+        // The phasors' meaning depends on each partial's decay and frequency, so the string's shape and speed are read
+        // before the change and set again after it: else what the pickups hear jumps in one sample, a click.
+        let shape = self.shape();
         let pitch = self.sounded_pitch();
         self.pitch = pitch;
         let first = frequency_of(pitch) * self.sag * self.palm_rise();
@@ -297,6 +300,7 @@ impl ModalString {
             self.out_re[n] = (-heard * decay) as f32;
             self.out_im[n] = (-heard * omega) as f32;
         }
+        self.set_shape(&shape);
     }
 
     /// Its shape now.
@@ -497,5 +501,70 @@ impl ModalString {
             }
         }
         f64::from(sum.iter().sum::<f32>())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::electric::{PickupSelection, PickupType};
+    use super::super::fingering::OpenTuning;
+    use super::super::strings::{strung, GuitarBody, StringSet};
+    use super::*;
+
+    const RATE: f64 = 48_000.0;
+    const G_STRING: usize = 3;
+    /// How long the string rings before it is touched, and how long before that its steps are read, in samples.
+    const RUNG: usize = 2_400;
+    const READ_BEFORE: usize = 240;
+    /// A soft fingertip's pluck 90 mm from the bridge, pulling the string 1 mm, its low-pass at 300 Hz so that the
+    /// fundamental is most of the sound and the sample-to-sample steps before a touch are as small as a sine's.
+    const PICKED: StringPluck =
+        StringPluck { place: 0.09, height: 0.001, cutoff: 300.0, width: 0.010 };
+
+    /// The open G string, picked near the bridge.
+    fn plucked() -> ModalString {
+        let physics = strung(StringSet::Regular, GuitarBody::Solid, OpenTuning::Standard)[G_STRING];
+        let pickups = PickupPlaces::new(PickupSelection::Neck, PickupType::SingleCoil, G_STRING);
+        let mut string = ModalString::new(physics, pickups, RATE);
+        string.pluck(&PICKED);
+        string
+    }
+
+    /// The moments a touch is tried at, after RUNG samples, an eighth of the G string's cycle apart, so that one falls
+    /// where the string is swung farthest.
+    const MOMENTS: usize = 8;
+    const MOMENTS_APART: usize = 31;
+
+    /// The change from one sample to the next across a touch made after some samples, as a share of the largest change
+    /// over the READ_BEFORE samples before it.
+    fn step_across(rung: usize, touch: &impl Fn(&mut ModalString)) -> f64 {
+        let mut string = plucked();
+        let samples: Vec<f64> = (0..rung).map(|_| string.next()).collect();
+        let before = samples[rung - READ_BEFORE..]
+            .windows(PAIR)
+            .map(|pair| (pair[1] - pair[0]).abs())
+            .fold(0.0, f64::max);
+        touch(&mut string);
+        (string.next() - samples[rung - 1]).abs() / before
+    }
+
+    /// The largest step across a touch, over the moments it is tried at, as a share of the steps before it.
+    fn largest_step_across(touch: impl Fn(&mut ModalString)) -> f64 {
+        (0..MOMENTS)
+            .map(|moment| step_across(RUNG + moment * MOMENTS_APART, &touch))
+            .fold(0.0, f64::max)
+    }
+
+    #[test]
+    fn a_finger_lifted_from_a_ringing_string_makes_no_click() {
+        let share = largest_step_across(|string| string.touch(HandContact::Lifted, None));
+        assert!(share <= 1.0, "the step across the lift is {share} of the largest before it");
+    }
+
+    #[test]
+    fn a_bend_starting_on_a_ringing_string_makes_no_click() {
+        let semitone = 1.0;
+        let share = largest_step_across(|string| string.move_pitch(semitone));
+        assert!(share <= 1.0, "the step across the bend is {share} of the largest before it");
     }
 }
