@@ -222,11 +222,20 @@ fn misformed_commit(line: &str) -> Option<String> {
 /// Whether a line is a call of the commit script in its one form: its path first, then nothing the shell would put
 /// something else in the place of, and no redirect but the one heredoc of the message.
 fn is_commit_call(line: &str) -> bool {
-    let Some(rest) = line.trim().strip_prefix(COMMIT_SCRIPT_PATH) else {
+    let Some((script, rest)) = line.trim().split_once(is_space) else {
         return false;
     };
     let typed_out = rest.replacen(HEREDOC, "", 1);
-    typed_out.starts_with(is_space) && !typed_out.contains(NOT_IN_A_COMMIT)
+    is_commit_script(script) && !typed_out.contains(NOT_IN_A_COMMIT)
+}
+
+/// Whether a path, as typed, names the commit script: by its path from the top folder, or by the full path of a
+/// worktree's own in the repository's scratch folder's worktrees.
+fn is_commit_script(script: &str) -> bool {
+    let path = Path::new(script);
+    let is_worktrees_own = worktree_of(path)
+        .is_some_and(|worktree| path.as_os_str() == worktree.join(COMMIT_SCRIPT_PATH).as_os_str());
+    script == COMMIT_SCRIPT_PATH || is_worktrees_own
 }
 
 /// Why a line writes a file from the shell: by `echo`, `printf` or a heredoc anywhere, or into the repository by a
@@ -625,15 +634,19 @@ fn interpreter_option_count(arguments: &[String]) -> usize {
 /// Whether a path lies in the scratch folder's scripts of a copy of the repository: the repository's own, or a
 /// worktree's standing in its scratch folder's worktrees.
 fn is_saved_script(path: &Path) -> bool {
-    let top = repository();
     let in_scripts = |copy: &Path| path.starts_with(copy.join(SCRATCH).join(SCRIPTS));
-    let worktrees = top.join(SCRATCH).join(WORKTREES);
-    let worktree = path
-        .strip_prefix(&worktrees)
-        .ok()
-        .and_then(|inside| inside.components().next())
-        .map(|name| worktrees.join(name));
-    in_scripts(&top) || worktree.is_some_and(|worktree| in_scripts(&worktree))
+    in_scripts(&repository()) || worktree_of(path).is_some_and(|worktree| in_scripts(&worktree))
+}
+
+/// The worktree a path lies in, among the repository's scratch folder's worktrees, by the folder's name after them;
+/// None outside them, and where that name is no folder's, such as `..`.
+fn worktree_of(path: &Path) -> Option<PathBuf> {
+    let worktrees = repository().join(SCRATCH).join(WORKTREES);
+    let inside = path.strip_prefix(&worktrees).ok()?;
+    match inside.components().next()? {
+        Component::Normal(name) => Some(worktrees.join(name)),
+        _ => None,
+    }
 }
 
 /// A program's name without the path before it.
@@ -718,7 +731,12 @@ fn repository() -> PathBuf {
 mod tests {
     use super::*;
     use crate::constants::shell_command::PYTHON3;
+    use crate::open_lanes::testing::LANES;
     use crate::text::{MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE};
+    use crate::workspace::PROGRAM_SOURCE;
+
+    /// A folder outside the repository, whose copy of the commit script no call may commit by.
+    const TEST_OUTSIDE: &str = "/elsewhere";
 
     const FOLLOWED_BUILD: &str = "sh build.sh; git status";
     const PIPED_CHECK: &str = "make -f Makefile.dev check 2>&1 | tail -5";
@@ -1222,6 +1240,59 @@ mod tests {
         ] {
             let refused = Some(MSG_COMMIT_FORM.to_string());
             assert_eq!(refusal_at_top(command), refused, "{command}");
+        }
+    }
+
+    /// The full path of the commit script below a folder of the repository's scratch folder's worktrees, as a call
+    /// from anywhere types it.
+    fn worktree_commit_script(below_worktrees: &Path) -> String {
+        let worktrees = repository().join(SCRATCH).join(WORKTREES);
+        let script = worktrees.join(below_worktrees).join(COMMIT_SCRIPT_PATH);
+        script.display().to_string()
+    }
+
+    /// A commit of one file by a call that starts with a script's path.
+    fn commit_by(script: &str) -> String {
+        format!("{script} src/lib.rs <<'M'\nText.\nM")
+    }
+
+    #[test]
+    fn a_worktrees_own_commit_script_called_by_its_full_path_passes() {
+        let [lane, ..] = LANES;
+        let script = worktree_commit_script(Path::new(lane));
+        for command in [
+            format!("{script} src/lib.rs <<'MESSAGE'\nThe code.\n\ngit add\nMESSAGE"),
+            format!("{script} src/a.rs 'docs/A B.md' <<'M'\nIt says $x; a * b.\nM\n"),
+        ] {
+            assert_eq!(refusal(&command, Path::new("/")), None, "{command}");
+            assert_eq!(refusal_at_top(&command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_call_by_full_path_in_any_other_form_or_of_any_other_commit_script_is_refused() {
+        let [lane, other, ..] = LANES;
+        let script = worktree_commit_script(Path::new(lane));
+        let main_checkouts = repository().join(COMMIT_SCRIPT_PATH);
+        let outside = Path::new(TEST_OUTSIDE).join(COMMIT_SCRIPT_PATH);
+        let above_worktrees = Path::new(Component::ParentDir.as_os_str());
+        let climbing = Path::new(lane).join(above_worktrees).join(other);
+        let inside_a_worktree = Path::new(lane).join(PROGRAM_SOURCE);
+        for command in [
+            format!("{script} src/lib.rs <<'M'\nText.\nM\ngit log"),
+            format!("{script} src/lib.rs <<'M' && git log\nText.\nM"),
+            format!("{script} src/lib.rs < scratch/message.txt"),
+            format!("{script} $(git diff --name-only) <<'M'\nText.\nM"),
+            format!("{script} src/*.rs <<'M'\nText.\nM"),
+            format!("sh {script} src/lib.rs <<'M'\nText.\nM"),
+            commit_by(&main_checkouts.display().to_string()),
+            commit_by(&outside.display().to_string()),
+            commit_by(&worktree_commit_script(above_worktrees)),
+            commit_by(&worktree_commit_script(&climbing)),
+            commit_by(&worktree_commit_script(&inside_a_worktree)),
+        ] {
+            let refused = Some(MSG_COMMIT_FORM.to_string());
+            assert_eq!(refusal_at_top(&command), refused, "{command}");
         }
     }
 

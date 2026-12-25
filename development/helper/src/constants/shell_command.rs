@@ -47,7 +47,8 @@ pub(crate) const ALONE: [&str; 12] = [
     "make -f Makefile.dev check",
     "make -f Makefile.dev push",
 ];
-/// The commit script by its name and by the path a call of it starts with; and the marks no call of it may hold, its
+/// The commit script by its name and by its path from the top folder, which a call of it starts with, alone or after
+/// the full path of a worktree in the repository's scratch folder's worktrees; and the marks no call of it may hold, its
 /// heredoc's body apart: what a shell puts something else in the place of (a command's output, a variable, the files a
 /// pattern matches), what joins another command to it, and what sends its input or its output to a file.
 pub(crate) const COMMIT_SCRIPT: &str = "commit.sh";

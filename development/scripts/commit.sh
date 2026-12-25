@@ -6,14 +6,18 @@
 # What it does: commits the files named, and only those, with the message read from its input; where any of them is
 # one the commit check reads (development/scripts/checked_files.sh), it refuses unless
 # development/scripts/check_before_commit.sh passed on the files exactly as they stand now: its functional tests on a
-# branch other than main, its integration tests on main.
+# branch other than main, its integration tests on main. It commits in the copy of the repository it lies in, so that a
+# call by a worktree's full path, such as scratch/worktrees/lane2/development/scripts/commit.sh from the main checkout's
+# top folder, commits in that worktree from any folder.
 #
 #     development/scripts/commit.sh FILE... <<'MESSAGE'
 #     What the change does.
 #     MESSAGE
 
 set -e
-cd "$(git rev-parse --show-toplevel)"
+# Run from the top folder, the one above this script's folder's, wherever it is started from, so that a call by the
+# full path of a worktree's own script commits in that worktree.
+cd "$(dirname "$0")/../.."
 . development/scripts/checked_files.sh
 if [ "$#" = 0 ]; then
     echo 'commit: name each file to commit' >&2
