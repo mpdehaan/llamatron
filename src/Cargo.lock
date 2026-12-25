@@ -353,6 +353,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "com-scrape-types"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ce183b975b8fc736a20919c4002717255fbd867df575c792aeefa9a56a73ad0"
+
+[[package]]
 name = "combine"
 version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1988,8 +1994,10 @@ dependencies = [
  "llamatron-core",
  "llamatron-math",
  "llamatron-midi",
+ "llamatron-plugin-host",
  "llamatron-strings",
  "llamatron-synthesis",
+ "llamatron-test-plugins",
  "log",
  "midir",
  "rtrb",
@@ -2010,6 +2018,7 @@ dependencies = [
 name = "llamatron-core"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "llamatron-math",
  "llamatron-strings",
  "serde",
@@ -2153,8 +2162,25 @@ dependencies = [
  "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
+ "llamatron-plugin-host",
  "llamatron-strings",
  "llamatron-synthesis",
+]
+
+[[package]]
+name = "llamatron-plugin-host"
+version = "0.1.0"
+dependencies = [
+ "core-foundation",
+ "libc",
+ "llamatron-midi",
+ "llamatron-test-plugins",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "serde_json",
+ "thiserror 1.0.69",
+ "vst3",
 ]
 
 [[package]]
@@ -2207,6 +2233,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-test-plugins"
+version = "0.1.0"
+dependencies = [
+ "core-foundation",
+ "vst3",
+]
+
+[[package]]
 name = "llamatron-tests"
 version = "0.1.0"
 dependencies = [
@@ -2224,6 +2258,7 @@ dependencies = [
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
+ "llamatron-test-plugins",
 ]
 
 [[package]]
@@ -4520,6 +4555,15 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "vst3"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e31e3fe7a6f028ded8c5a9984cf283319e6dc63572c9b71da1d4ee9d71d3b6bf"
+dependencies = [
+ "com-scrape-types",
+]
 
 [[package]]
 name = "vswhom"

@@ -10,7 +10,8 @@ use llamatron_synthesis::pictures::PicturePlan;
 
 use crate::file::constants::file_format::SoundEngineWords;
 
-/// What makes an instrument's sound: nothing, a MIDI port, the sampler, the built-in synth or another track's instrument.
+/// What makes an instrument's sound: nothing, a MIDI port, the sampler, the built-in synth, another track's instrument
+/// or a VST3 synth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SoundEngine {
     Off,
@@ -18,6 +19,7 @@ pub enum SoundEngine {
     Fluidsynth,
     Synth,
     OtherTrack,
+    Plugin,
 }
 
 impl ClosedSet for SoundEngine {
@@ -27,6 +29,7 @@ impl ClosedSet for SoundEngine {
         SoundEngine::Fluidsynth,
         SoundEngine::Synth,
         SoundEngine::OtherTrack,
+        SoundEngine::Plugin,
     ];
     const WORDS: &'static [&'static str] = &[
         SoundEngineWords::OFF,
@@ -34,6 +37,7 @@ impl ClosedSet for SoundEngine {
         SoundEngineWords::FLUIDSYNTH,
         SoundEngineWords::BUILT_IN,
         SoundEngineWords::OTHER_TRACK,
+        SoundEngineWords::PLUGIN,
     ];
     const ORDER: PickerOrder = PickerOrder::ByNameAfter(SoundEngineWords::OFF);
 }
@@ -45,6 +49,7 @@ pub static SOUND_ENGINE_NAMES: &[(&str, &str)] = &[
     (SoundEngineWords::FLUIDSYNTH, labels::MSG_FLUIDSYNTH_ENGINE),
     (SoundEngineWords::BUILT_IN, labels::MSG_BUILT_IN_SYNTH_ENGINE),
     (SoundEngineWords::OTHER_TRACK, labels::MSG_OTHER_TRACK_ENGINE),
+    (SoundEngineWords::PLUGIN, labels::MSG_PLUGIN_ENGINE),
 ];
 
 impl SoundEngine {
@@ -58,6 +63,7 @@ impl SoundEngine {
             SoundEngine::OtherTrack => {
                 PicturePlan::Values(labels::MSG_OTHER_TRACK_ENGINE_AS_VALUES)
             }
+            SoundEngine::Plugin => PicturePlan::Values(labels::MSG_PLUGIN_ENGINE_AS_VALUES),
         }
     }
 
@@ -69,6 +75,7 @@ impl SoundEngine {
             SoundEngine::Fluidsynth => Some(labels::MSG_FLUIDSYNTH_ENGINE_HEADING),
             SoundEngine::Synth => Some(labels::MSG_BUILT_IN_SYNTH_ENGINE_HEADING),
             SoundEngine::OtherTrack => Some(labels::MSG_OTHER_TRACK_ENGINE_HEADING),
+            SoundEngine::Plugin => Some(labels::MSG_PLUGIN_ENGINE_HEADING),
         }
     }
 }

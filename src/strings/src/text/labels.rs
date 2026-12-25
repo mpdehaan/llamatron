@@ -730,6 +730,11 @@ pub const MSG_BUILT_IN_SYNTH_ENGINE: &str = "Synth";
 pub const MSG_BUILT_IN_SYNTH_ENGINE_HEADING: &str = "SYNTH";
 pub const MSG_OTHER_TRACK_ENGINE: &str = "Use from other track";
 pub const MSG_OTHER_TRACK_ENGINE_HEADING: &str = "OTHER TRACK";
+pub const MSG_PLUGIN_ENGINE: &str = "Plugin";
+pub const MSG_PLUGIN_ENGINE_HEADING: &str = "PLUGIN";
+/// The Plugin field: its label, and a plugin the set names that this computer does not have.
+pub const MSG_PLUGIN_LABEL: &str = "Plugin";
+pub const MSG_PLUGIN_NOT_INSTALLED: &str = "{name} (not installed)";
 /// Why each engine is drawn as its values, or not at all.
 pub const MSG_OFF_ENGINE_NOT_DRAWN: &str = "An instrument that is Off has no sound and no settings.";
 pub const MSG_MIDI_ENGINE_AS_VALUES: &str =
@@ -739,6 +744,8 @@ pub const MSG_FLUIDSYNTH_ENGINE_AS_VALUES: &str =
 pub const MSG_BUILT_IN_SYNTH_ENGINE_NOT_DRAWN: &str = "The built-in synth is drawn by each of its parts.";
 pub const MSG_OTHER_TRACK_ENGINE_AS_VALUES: &str =
     "The sound is the other track's, which is drawn on that track's own page.";
+pub const MSG_PLUGIN_ENGINE_AS_VALUES: &str =
+    "The sound is made by the plugin, whose settings are changed in its own window.";
 pub const MSG_LFO_TYPE_SHOWN_LABEL: &str = "Type";
 pub const MSG_DEGREE_PATTERN_ROW_LABEL: &str = "Degree";
 pub const MSG_GATE_PATTERN_ROW_LABEL: &str = "Gate";

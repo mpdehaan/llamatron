@@ -50,23 +50,23 @@ pub fn synth_spec(instrument: &Instrument, given: SetGiven) -> Result<Data, Valu
     InstrumentSpec::written(sound.synth().played(), instrument, tuned_from, given.words)
 }
 
-/// What each FluidSynth channel, counted from 0, plays into: the submixer its instrument chose, counted from 1, and
-/// its instrument's effect blocks as the backend compiles them.
+/// What each outside sound (a FluidSynth channel, then a plugin's slot) plays into, in the outside sounds' order: the
+/// submixer its instrument chose, counted from 1, and its instrument's effect blocks as the backend compiles them.
 #[derive(Clone, Debug, Default)]
-pub struct FluidChannels {
+pub struct OutsideSounds {
     pub submixers: Vec<i64>,
     pub(crate) effects: Vec<Data>,
 }
 
-/// The effect blocks a FluidSynth channel plays its instrument through, as the backend compiles them; a built-in
-/// synth's go in its own spec (synth_spec).
-pub fn fluid_channel_effects(instrument: &Instrument) -> Data {
+/// The effect blocks an outside sound plays its instrument through, as the backend compiles them; a built-in synth's
+/// go in its own spec (synth_spec).
+pub fn outside_effects(instrument: &Instrument) -> Data {
     let blocks = Sound::of(instrument).synth().items(EFFECTS);
     Data::List(effects::playing_blocks(&blocks))
 }
 
-/// A song's mixers as the backend compiles them, with the submixer and the effect blocks of each FluidSynth channel;
-/// refused where a channel's submixer is none of the song's.
-pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Result<Data, ValueError> {
-    Ok(SongMixers::of_song(song, &fluid.submixers, &fluid.effects)?.to_data())
+/// A song's mixers as the backend compiles them, with the submixer and the effect blocks of each outside sound;
+/// refused where a submixer is none of the song's.
+pub fn mixers_spec(song: &Song, outside: &OutsideSounds) -> Result<Data, ValueError> {
+    Ok(SongMixers::of_song(song, &outside.submixers, &outside.effects)?.to_data())
 }

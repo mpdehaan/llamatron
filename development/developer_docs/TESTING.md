@@ -117,8 +117,8 @@ card and MIDI ports are named outside the backend's files that open them.
 
 Some forms of Rust are never written. `llamatron-helper check-code-forms`
 fails where the code defines a macro of its own, names a function `get_`, or
-writes `unsafe` outside the four files that call the operating system or the
-sampler. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
+writes `unsafe` outside the files that call the operating system, the
+sampler or a hosted plugin. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
 reaches 3,000 words.
 
 Each crate uses only the crates its line in `.claude/core/CODE.md` names.

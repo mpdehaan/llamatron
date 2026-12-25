@@ -12,6 +12,7 @@ use llamatron_document::saving::save_as_offer;
 use llamatron_document::Document;
 use llamatron_engine::realizer::{draw_seed, SongRealizer};
 use llamatron_math::MersenneTwister;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -35,6 +36,7 @@ impl ExportKind {
         let name = export_name(document);
         let files: Vec<MidiExport> = match self {
             ExportKind::LiveSet => {
+                refuse_plugin_tracks(song)?;
                 let xml = live_set(&grid, DEFAULT_TEMPLATE)?;
                 vec![(self.file_name(&name), zipped(&xml)?)]
             }
@@ -77,6 +79,16 @@ impl ExportKind {
 pub(crate) fn refuse_empty(song: &Song) -> Result<(), ExportError> {
     if song.track_names().is_empty() || song.scenes().is_empty() {
         return Err(ExportError::new(errors::ERR_NOTHING_TO_EXPORT.to_string()));
+    }
+    Ok(())
+}
+
+/// Refuses a song with a track that plays through a plugin, whose sound a Live set does not have.
+fn refuse_plugin_tracks(song: &Song) -> Result<(), ExportError> {
+    let plays_a_plugin =
+        |track| song.track_instrument(track).and_then(Instrument::played_plugin).is_some();
+    if song.track_ids().into_iter().any(plays_a_plugin) {
+        return Err(ExportError::new(errors::ERR_LIVE_SET_HAS_PLUGIN_TRACKS.to_string()));
     }
     Ok(())
 }

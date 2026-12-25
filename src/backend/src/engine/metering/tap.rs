@@ -7,6 +7,7 @@
 use llamatron_synthesis::pictures::movement::NoteOnPictures;
 
 use crate::constants::audio::STEREO;
+use crate::mixers::OutsideSound;
 
 /// How many samples the queue takes: a third of a second at 48 kHz, many times what comes between two looks of the
 /// thread that reads it.
@@ -14,11 +15,12 @@ const QUEUED_SAMPLES: usize = 16_384;
 /// How many notes the queue takes, one a block: many times what comes between two looks.
 const QUEUED_NOTES: usize = 128;
 
-/// The output a meter reads: a built-in instrument's, by its number, or a FluidSynth channel's, from 0.
+/// The output a meter reads: a built-in instrument's, by its number, or an outside sound's (a FluidSynth channel or a
+/// plugin).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MeteredOutput {
     Instrument(usize),
-    FluidChannel(usize),
+    Outside(OutsideSound),
 }
 
 /// The callback's ends of the queues, the output it copies, and whether it last told that a note sounds.

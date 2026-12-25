@@ -42,6 +42,7 @@ llamatron-music-theory = { path = "../music_theory" }
 [dev-dependencies]
 llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
+llamatron-test-plugins = { path = "test_plugins" }
 
 [lints]
 workspace = true

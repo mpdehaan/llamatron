@@ -4,6 +4,8 @@
 //! What playback asks of the live loop, the real-time sender: opening on its ports, the events to send, taking
 //! events back, silencing, a play's seed, the built-in instruments' sounds and the song's mixers, and closing.
 
+use std::path::PathBuf;
+
 use llamatron_core::data::Data;
 use llamatron_synthesis::dsp::PlaySeed;
 
@@ -33,6 +35,11 @@ pub enum LiveRequest {
     Mixers(Data),
     /// Tell the spectrum of what a port's channel plays, in place of the one told before; or of none.
     Meter(Option<MeteredChannel>),
+    /// Play a plugin's slot through the block of the plugin's process in a folder, or play nothing in it.
+    Plugin {
+        slot: usize,
+        block: Option<PathBuf>,
+    },
     Close,
 }
 
@@ -76,12 +83,14 @@ pub struct OpenedPort {
     pub kind: PortKind,
 }
 
-/// What a port plays through: a MIDI output, a group of sixteen built-in instruments, or FluidSynth.
+/// What a port plays through: a MIDI output, a group of sixteen built-in instruments, FluidSynth, or the plugin in a
+/// slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortKind {
     Midi,
     BuiltIn { group: usize },
     FluidSynth,
+    Plugin { slot: usize },
 }
 
 impl OpenedPort {
@@ -89,7 +98,7 @@ impl OpenedPort {
     pub(crate) fn first_instrument(&self) -> Option<usize> {
         match self.kind {
             PortKind::BuiltIn { group } => Some(group * INSTRUMENTS_PER_PORT),
-            PortKind::Midi | PortKind::FluidSynth => None,
+            PortKind::Midi | PortKind::FluidSynth | PortKind::Plugin { .. } => None,
         }
     }
 }

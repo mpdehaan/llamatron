@@ -6,3 +6,5 @@
 /// The names of the MIDI ports llamatron opens: FluidSynth's, and the built-in synths', each followed by its number.
 pub(crate) const FLUIDSYNTH_PORT_PREFIX: &str = "llamatron FluidSynth";
 pub(crate) const BUILT_IN_PORT_PREFIX: &str = "llamatron built-in";
+/// The name of the port of a plugin's slot, followed by the slot's number.
+pub(crate) const PLUGIN_PORT_PREFIX: &str = "llamatron plugin";

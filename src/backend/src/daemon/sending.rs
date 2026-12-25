@@ -10,11 +10,13 @@
 //! the events to send, taking them back, stopping, silencing, the instruments' sounds and the mixers, until told to
 //! close, which it answers with what it sent and its timing.
 
+use std::path::Path;
 use std::sync::mpsc::Receiver;
 use std::sync::{mpsc, Arc, Mutex};
 
 use llamatron_core::data::Data;
 use llamatron_midi::NOTE_ON;
+use llamatron_plugin_host::shared_block::SharedBlock;
 use llamatron_synthesis::dsp::{PlaySeed, MILLISECONDS_A_SECOND};
 
 use crate::audio::player::{AudioCommand, AudioStream};
@@ -25,7 +27,10 @@ use crate::daemon::{
     tell, DrumHitRequest, HitStore, OnBackendAnswer,
 };
 use crate::engine::metering::MeteredOutput;
+use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::span::SPAN;
+use crate::engine::MidiTarget;
+use crate::mixers::OutsideSound;
 use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
     LiveRequest, MeteredChannel, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
@@ -83,7 +88,9 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     };
     let outputs: Vec<PortOutput> =
         setup.ports.iter().map(|port| maker.output(port)).collect::<Result<_, _>>()?;
-    let plays_fluidsynth = outputs.iter().any(|output| matches!(output, PortOutput::Fluid { .. }));
+    let plays_fluidsynth = outputs
+        .iter()
+        .any(|output| matches!(output, PortOutput::Outside { target: MidiTarget::FluidSynth, .. }));
     if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
         load_fluid(setup.fluid.as_ref(), player, rate)?;
     }
@@ -110,11 +117,14 @@ impl OutputMaker {
                 first: group * INSTRUMENTS_PER_PORT,
                 shared: shared.clone(),
             }),
+            (PortKind::Plugin { slot }, Some(shared), _) => {
+                Ok(PortOutput::Outside { target: MidiTarget::Plugin(slot), shared: shared.clone() })
+            }
             (_, _, SoundOutput::Silent) => {
                 Ok(PortOutput::Recording { sent: Vec::new(), scheduled: self.scheduled })
             }
             (PortKind::FluidSynth, Some(shared), _) => {
-                Ok(PortOutput::Fluid { shared: shared.clone() })
+                Ok(PortOutput::Outside { target: MidiTarget::FluidSynth, shared: shared.clone() })
             }
             _ => self.midi_output(&port.name),
         }
@@ -288,6 +298,10 @@ fn take(
             set_metered(channel, sender);
             return;
         }
+        LiveRequest::Plugin { slot, block } => {
+            set_plugin(slot, block.as_deref(), sender);
+            return;
+        }
         LiveRequest::Open(_) | LiveRequest::Close => {
             log::warn!("a sender request out of its place: an open after opening, or a close");
             return;
@@ -334,7 +348,10 @@ fn set_metered(metered: Option<MeteredChannel>, sender: &mut SenderSession<'_>) 
             PortKind::BuiltIn { group } => {
                 Some(MeteredOutput::Instrument(group * INSTRUMENTS_PER_PORT + channel))
             }
-            PortKind::FluidSynth => Some(MeteredOutput::FluidChannel(channel)),
+            PortKind::FluidSynth => {
+                Some(MeteredOutput::Outside(OutsideSound::FluidChannel(channel)))
+            }
+            PortKind::Plugin { slot } => Some(MeteredOutput::Outside(OutsideSound::Plugin(slot))),
             PortKind::Midi => None,
         });
     let started =
@@ -350,6 +367,21 @@ fn set_mixers(mixers: &Data, sender: &mut SenderSession<'_>) {
         return;
     };
     player.send(AudioCommand::Mixers(compiled_mixers(mixers, sender.rate)));
+}
+
+/// Put a plugin in a slot, its block opened here and handed to the player, or empty the slot; a block that cannot be
+/// opened leaves the slot empty, its track silent.
+fn set_plugin(slot: usize, block: Option<&Path>, sender: &mut SenderSession<'_>) {
+    let Some(player) = sender.player.as_mut() else {
+        return;
+    };
+    let opened = block.and_then(|block| {
+        SharedBlock::open(block)
+            .inspect_err(|problem| log::warn!("a plugin's block could not be opened: {problem}"))
+            .ok()
+    });
+    let plugin = opened.map(|block| Box::new(PluginSlot::new(block)));
+    player.send(AudioCommand::Plugin { slot, plugin });
 }
 
 /// Give built-in ports' channels their sounds, compiled here and handed to the player.

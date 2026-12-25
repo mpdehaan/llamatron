@@ -38,12 +38,12 @@ use crate::addresses::sound_addresses::{
     kit_of, plays_a_kit, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
 use crate::addresses::{InstrumentRef, PresetRef};
-use crate::constants::tabs::{ENGINE, VOICE};
+use crate::constants::tabs::{ENGINE, PLUGIN, VOICE};
 use crate::fields::shown_rows::shown_row;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::instrument::preset_choice::{PRESET, TYPE};
 use crate::objects::instrument::sound::Sound;
-use crate::objects::instrument::{Instrument, GM_SOUND, SOUND_ENGINE};
+use crate::objects::instrument::{Instrument, GM_SOUND, PLUGIN as PLUGIN_SETTING, SOUND_ENGINE};
 use crate::objects::setlist::shown::named_in;
 use crate::pages::matrix_table::{connected_routes, matrix_table};
 use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab, TabTile, TilePlace};
@@ -70,7 +70,8 @@ pub(crate) fn instrument_tabs(scope: ReadScope<'_>, instrument: &str) -> Option<
             above_tabs.extend(PageRow::settings(&preset, &[TYPE.id(), PRESET.id()]));
             shown.synth_tabs(&rows)
         }
-        SoundEngine::Fluidsynth => shown.sampled_tabs(&rows),
+        SoundEngine::Fluidsynth => shown.sampled_tabs(&rows, VOICE, GM_SOUND.id()),
+        SoundEngine::Plugin => shown.sampled_tabs(&rows, PLUGIN, PLUGIN_SETTING.id()),
         SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {
             vec![engine_tab(&rows, engine)]
         }
@@ -128,11 +129,17 @@ impl SoundTabs<'_> {
         tabs
     }
 
-    /// The tabs of an instrument that plays sampled sounds: its voice, its effects, and where it goes.
-    fn sampled_tabs(&self, rows: &SharedRows) -> Vec<PageTab> {
-        let mut voice = instrument_tab(rows, VOICE);
-        let detail = self.shown_value(&PageRow::settings(rows, &[GM_SOUND.id()]));
-        voice.tile = Some(TabTile { detail, ..TabTile::new(part_tiles::VOICE, &VOICE.label()) });
+    /// The tabs of an instrument whose sound is made outside the built-in synth, by FluidSynth or a plugin: the tab of
+    /// what makes it, its tile showing the setting that names it, then its effects, and where it goes.
+    fn sampled_tabs(
+        &self,
+        rows: &SharedRows,
+        source: TabName,
+        named_by: SettingId,
+    ) -> Vec<PageTab> {
+        let mut voice = instrument_tab(rows, source);
+        let detail = self.shown_value(&PageRow::settings(rows, &[named_by]));
+        voice.tile = Some(TabTile { detail, ..TabTile::new(part_tiles::VOICE, &source.label()) });
         let mut tabs = vec![voice];
         tabs.extend(self.effect_tabs());
         tabs.push(self.output_tab(rows));

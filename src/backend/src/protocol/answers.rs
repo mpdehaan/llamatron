@@ -31,7 +31,7 @@ pub struct BackendError {
 }
 
 /// What failed: the sound output (no such device, its settings, its stream, too slow to start), a MIDI port, or
-/// FluidSynth.
+/// FluidSynth, or a plugin's process.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BackendErrorKind {
     NoDevice,
@@ -40,6 +40,7 @@ pub enum BackendErrorKind {
     TooSlow,
     Port,
     FluidSynth,
+    Plugin,
 }
 
 /// The audio callback's load over the last half second: the share of the time it was busy, its longest chunk against

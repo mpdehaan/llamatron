@@ -25,6 +25,7 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
+use crate::constants::ports::PLUGIN_PORT_PREFIX;
 use crate::realtime::transport::fluidsynth_port;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
@@ -116,9 +117,11 @@ pub struct TrackOutput {
 }
 
 impl TrackOutput {
-    /// Whether the route plays inside llamatron, on a built-in instrument or FluidSynth, never a MIDI device.
+    /// Whether the route plays inside llamatron, on a built-in instrument, FluidSynth or a plugin, never a MIDI device.
     pub(crate) fn is_internal(&self) -> bool {
-        self.sound.is_some() || self.port == fluidsynth_port()
+        self.sound.is_some()
+            || self.port == fluidsynth_port()
+            || self.port.starts_with(PLUGIN_PORT_PREFIX)
     }
 }
 

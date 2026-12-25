@@ -7,12 +7,16 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use llamatron_backend::built_in_event::BuiltInEvent;
 use llamatron_backend::constants::audio::STEREO;
 use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF, NOTE_ON};
 use llamatron_backend::daemon::{render, OnBackendAnswer};
+use llamatron_backend::engine::MidiTarget;
+use llamatron_backend::plugin_process::PluginProcess;
 use llamatron_backend::protocol::answers::{BackendAnswer, BackendError, RenderReport};
+use llamatron_backend::protocol::live::PortKind;
 use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote, TimedMidi};
 use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::editing::described::HasSettings as _;
@@ -28,17 +32,21 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track::{self, Track};
+use llamatron_plugin_host::commands::{PluginAnswer, ProcessingMode};
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::constants::environment;
 use crate::engine_setup::{routed_instruments, start_controls, EngineSetup, RoutedInstrument};
 use crate::error::PlaybackError;
+use crate::plugins::{song_plugins, start_plugin};
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{
     gain_controls, tempo_controls, ControlValue, TrackOutput, SCENE_STARTED,
 };
-use crate::realtime::transport::{built_in_route, fluidsynth_port, routes};
+use crate::realtime::transport::{
+    built_in_route, fluidsynth_port, opened_port, plugin_port, routes,
+};
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -48,7 +56,9 @@ const SOUNDFONT: &str = "soundfonts/GeneralUser-GS.sf2";
 const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
 const SWITCHED_ON: &str = "1";
 /// The rate the song is rendered at.
-const SAMPLE_RATE: u32 = 44100;
+pub(crate) const SAMPLE_RATE: u32 = 44100;
+/// How long an export waits for a plugin to load before its tracks add no sound.
+const PLUGIN_LOAD_DEADLINE: Duration = Duration::from_secs(30);
 /// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
 /// never ends in a click; it is cut sooner, right after the last sample still heard.
 const TAIL_SECONDS: f64 = 10.0;
@@ -122,10 +132,13 @@ pub fn render_song(
             built_in.push(timed);
         }
     }
-    // The FluidSynth tracks take the channels, submixers and effects that playing the song gives them.
+    // The FluidSynth and plugin tracks take the channels, slots, submixers and effects that playing the song gives them.
     let mut routes = routes(document);
-    routes.retain(|(_, route)| route.port == fluidsynth_port());
+    routes.retain(|(track, route)| {
+        route.port == fluidsynth_port() || (is_plugin_route(route) && sounding.contains(track))
+    });
     played.extend(routed_instruments(document, &routes));
+    let plugins = OfflinePlugins::new(document, grid, &routes)?;
     let library = fluidsynth_library().filter(|_| is_installed && !on_fluidsynth.is_empty());
     let fluid = match library {
         Some(library) => {
@@ -139,8 +152,9 @@ pub fn render_song(
         built_in,
         fluid,
         seconds: song_seconds + TAIL_SECONDS,
+        plugins,
     };
-    let mut samples = render_offline(song)?;
+    let mut samples = render_offline(&song)?;
     end_tail_gently(&mut samples, SAMPLE_RATE, song_seconds);
     Ok(RenderedSound { rate: SAMPLE_RATE, samples })
 }
@@ -222,7 +236,10 @@ fn check_heard(
     if on_fluidsynth > 0 && !is_installed {
         return Err(PlaybackError::new(counted(on_fluidsynth, errors::ERR_TRACKS_NOT_EXPORTED)));
     }
-    let has_built_in = playing.iter().any(|track| plays_on_built_in_synth(document, *track));
+    let has_built_in = playing.iter().any(|track| {
+        plays_on_built_in_synth(document, *track)
+            || instrument_of(document, *track).and_then(Instrument::played_plugin).is_some()
+    });
     if on_fluidsynth == 0 && !has_built_in {
         return Err(PlaybackError::new(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()));
     }
@@ -236,6 +253,89 @@ struct OfflineSong {
     built_in: Vec<TimedTrack>,
     fluid: Option<FluidPart>,
     seconds: f64,
+    plugins: OfflinePlugins,
+}
+
+/// The plugin tracks of a WAV export: each plugin's process, started offline from the state the set saves, with its
+/// slot, its delay in seconds and its tracks' MIDI; and how much earlier than the rest the song starts, the largest
+/// delay, so that each plugin is sent its notes early by its own delay and every track lines up to the sample (3933 A,
+/// 3982; Ardour's playback offset, `libs/ardour/route.cc`, GPL-2.0-or-later).
+struct OfflinePlugins {
+    plugins: Vec<OfflinePlugin>,
+    lead: f64,
+}
+
+/// One plugin of a WAV export.
+struct OfflinePlugin {
+    process: PluginProcess,
+    slot: usize,
+    delay: f64,
+    midi: Vec<TimedMidi>,
+}
+
+impl OfflinePlugins {
+    /// Each sounding plugin track's plugin started offline and waited for, with its tracks' MIDI; a plugin not
+    /// installed, or that does not load as a synth, adds no sound.
+    fn new(
+        document: &Document,
+        grid: &ExportedSong,
+        routes: &[(TrackId, TrackOutput)],
+    ) -> Result<OfflinePlugins, PlaybackError> {
+        let mut plugins = Vec::new();
+        for plugin in song_plugins(document) {
+            let port = plugin_port(plugin.slot);
+            let tracks: Vec<&(TrackId, TrackOutput)> =
+                routes.iter().filter(|(_, route)| route.port == port).collect();
+            let Some(instrument) =
+                tracks.first().and_then(|(track, _)| instrument_of(document, *track))
+            else {
+                continue;
+            };
+            let Some(process) =
+                start_plugin(instrument, f64::from(SAMPLE_RATE), ProcessingMode::Offline)
+            else {
+                continue;
+            };
+            let Some(PluginAnswer::Loaded { delay, .. }) =
+                process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
+            else {
+                continue;
+            };
+            let mut midi = Vec::new();
+            for (track, route) in tracks {
+                if let Some(timed) = timed_track(grid, *track)? {
+                    midi.extend(track_midi(route, &timed, MidiTarget::Plugin(plugin.slot)));
+                }
+            }
+            let delay = f64::from(delay) / f64::from(SAMPLE_RATE);
+            plugins.push(OfflinePlugin { process, slot: plugin.slot, delay, midi });
+        }
+        let lead = plugins.iter().map(|plugin| plugin.delay).fold(0.0, f64::max);
+        Ok(OfflinePlugins { plugins, lead })
+    }
+
+    /// The requests that put each plugin in its slot and send it its MIDI, early by its delay against the song's start.
+    fn requests(&self) -> Vec<RenderRequest> {
+        let mut requests = Vec::new();
+        for plugin in &self.plugins {
+            let block = plugin.process.block().to_path_buf();
+            requests.push(RenderRequest::Plugin { slot: plugin.slot, block });
+            let shift = self.lead - plugin.delay;
+            requests.push(RenderRequest::Midi(later_by(&plugin.midi, shift)));
+        }
+        requests
+    }
+}
+
+/// MIDI messages each later by some seconds.
+fn later_by(midi: &[TimedMidi], seconds: f64) -> Vec<TimedMidi> {
+    let later = |message: &TimedMidi| TimedMidi { seconds: message.seconds + seconds, ..*message };
+    midi.iter().map(later).collect()
+}
+
+/// Whether a route plays through a plugin's slot.
+fn is_plugin_route(route: &TrackOutput) -> bool {
+    matches!(opened_port(&route.port).kind, PortKind::Plugin { .. })
 }
 
 /// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it.
@@ -246,27 +346,33 @@ struct FluidPart {
 
 /// The requests that tell the backend's renderer the song and render it: the engine's setup, each built-in track's
 /// notes, FluidSynth with its SoundFont and MIDI, then the render.
-fn offline_requests(song: OfflineSong) -> Vec<RenderRequest> {
-    let mut requests = song.setup.into_requests();
+fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
+    let lead = song.plugins.lead;
+    let mut requests = song.setup.clone().into_requests();
     for (number, timed) in song.built_in.iter().enumerate() {
-        requests.push(RenderRequest::Notes(offline_notes(number, timed)));
+        let mut notes = offline_notes(number, timed);
+        for note in &mut notes {
+            note.seconds += lead;
+        }
+        requests.push(RenderRequest::Notes(notes));
     }
-    if let Some(fluid) = song.fluid {
+    if let Some(fluid) = &song.fluid {
         requests.push(RenderRequest::SoundFont(FluidSetup {
             library: fluid.library.display().to_string(),
             soundfont: soundfont_path().display().to_string(),
             gain: FLUIDSYNTH_GAIN,
         }));
-        requests.push(RenderRequest::Midi(fluid.midi));
+        requests.push(RenderRequest::Midi(later_by(&fluid.midi, lead)));
     }
-    requests.push(RenderRequest::Render { seconds: song.seconds });
+    requests.extend(song.plugins.requests());
+    requests.push(RenderRequest::Render { seconds: song.seconds + lead });
     requests.push(RenderRequest::Close);
     requests
 }
 
 /// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
 /// right in turn; refused if the renderer answers that anything failed, or that the sound is not the whole song.
-fn render_offline(song: OfflineSong) -> Result<Vec<f64>, PlaybackError> {
+fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
     let failed = |answer: &str| {
         PlaybackError::new(named(
             errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
@@ -297,7 +403,10 @@ fn render_offline(song: OfflineSong) -> Result<Vec<f64>, PlaybackError> {
     });
     let rendered = rendered.ok_or_else(|| failed(""))?;
     check_whole(rendered)?;
-    Ok(rendered.samples().iter().map(|sample| f64::from(*sample)).collect())
+    // The song starts early by the plugins' largest delay, which is cut from the head.
+    let head = (song.plugins.lead * f64::from(SAMPLE_RATE)).round() as usize * STEREO;
+    let samples = rendered.samples().iter().skip(head);
+    Ok(samples.map(|sample| f64::from(*sample)).collect())
 }
 
 /// Refused where a render left out a part of the song: the safety guard ended muting the output of a mix far too loud,
@@ -336,20 +445,22 @@ fn fluid_midi(
             continue;
         }
         if let Some(timed) = timed_track(grid, *track)? {
-            midi.extend(track_midi(route, &timed));
+            midi.extend(track_midi(route, &timed, MidiTarget::FluidSynth));
         }
     }
     Ok(midi)
 }
 
-/// One FluidSynth track's MIDI, as playing the song sends it: its program and pan at each clip's start, its notes and
-/// CCs, every note ended where a clip ends, and the gain its clips' fades set, which the renderer keeps from FluidSynth.
-fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
+/// One FluidSynth or plugin track's MIDI, for what plays it, as playing the song sends it: its program and pan at each
+/// clip's start, its notes and CCs, every note ended where a clip ends, and the gain its clips' fades set, which the
+/// renderer takes before FluidSynth or the plugin.
+fn track_midi(route: &TrackOutput, timed: &TimedTrack, target: MidiTarget) -> Vec<TimedMidi> {
     let channel = u8::try_from(route.channel).unwrap_or(0) & CHANNEL_MASK;
-    // Each data byte is held to a byte's range, as the renderer takes it.
+    // Each data byte is limited to a byte's range, as the renderer takes it.
     let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
     let at = |seconds: f64, kind: u8, first: i64, second: i64| TimedMidi {
         seconds,
+        target,
         status: kind | channel,
         first: byte(first),
         second: byte(second),

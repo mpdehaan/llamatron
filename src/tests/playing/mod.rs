@@ -29,6 +29,8 @@ mod musician;
 mod musician_over_accompaniment;
 mod musician_touch;
 mod note_marks;
+#[cfg(target_os = "macos")]
+mod plugin_tracks;
 mod ramp_lengths;
 mod repeated_notes;
 mod shared_names;

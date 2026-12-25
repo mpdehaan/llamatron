@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check of the forms of Rust the code never writes: a macro of its own, a function named as a getter with `get_`,
-//! and `unsafe` outside the four files that call the system (.claude/core/CODE.md, "The code").
+//! and `unsafe` outside the files that call the system, the sampler or a hosted plugin (.claude/core/CODE.md, "The
+//! code").
 //!
 //! Run with no arguments, it reads every Rust file of `src/` and `development/`, tests included; with files named, each
 //! of them. It prints each place that writes such a form, and fails where it prints any.
@@ -15,12 +16,20 @@ use syn::{ExprUnsafe, ItemImpl, ItemMacro, ItemTrait, Macro, Signature, StmtMacr
 
 use crate::{every_rust_file, exit_code, read_trees, rust_names, BUILT, RUST_SUFFIX, SAMPLES};
 
-/// The files that call the operating system's or the sampler's functions, the only ones that write `unsafe`.
-const CALLS_THE_SYSTEM: [&str; 4] = [
+/// The files that call the operating system's, the sampler's or a hosted plugin's functions, and the memory shared
+/// with a plugin's process, the only ones that write `unsafe` (3986 A).
+const CALLS_THE_SYSTEM: [&str; 11] = [
     "src/backend/src/audio/clock.rs",
     "src/backend/src/engine/workers.rs",
     "src/backend/src/fluid/mod.rs",
     "src/ux/tauri/src/platform.rs",
+    "src/plugin_host/src/hosting/module.rs",
+    "src/plugin_host/src/hosting/plugin.rs",
+    "src/plugin_host/src/hosting/host_interfaces.rs",
+    "src/plugin_host/src/hosting/processing.rs",
+    "src/plugin_host/src/hosting/window.rs",
+    "src/plugin_host/src/shared_block.rs",
+    "src/tests/test_plugins/src/plugin.rs",
 ];
 /// How a getter's name would start.
 const GETTER_START: &str = "get_";
@@ -28,7 +37,7 @@ const GETTER_START: &str = "get_";
 const DEFINES_A_MACRO: &str = "defines a macro: the code adds no macro of its own";
 const NAMES_A_GETTER: &str = "names a function get_: a getter is a bare noun";
 const WRITES_UNSAFE: &str =
-    "writes unsafe outside the four files that call the operating system or the sampler";
+    "writes unsafe outside the files that call the operating system, the sampler or a hosted plugin";
 
 /// The places of a file that write a form the code never writes, each by its line and what a report says of it.
 struct FormFinder {

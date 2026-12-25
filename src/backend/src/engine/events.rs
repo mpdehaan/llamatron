@@ -11,6 +11,7 @@ use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use super::metering::OutputTap;
+use super::plugin_slot::PluginSlot;
 use crate::fluid::Fluid;
 use crate::instant_place::InstantPlace;
 use crate::instrument::patch::Patch;
@@ -23,39 +24,48 @@ pub enum Trash {
     Fluid(Box<Fluid>),
     Mixers(Box<Mixers>),
     Tap(Box<OutputTap>),
+    Plugin(Box<PluginSlot>),
 }
 
-/// A MIDI message for FluidSynth at its sample.
-pub struct FluidMidiEvent {
+/// What plays a MIDI message the engine is sent: FluidSynth, or the plugin in a slot, counted from 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MidiTarget {
+    FluidSynth,
+    Plugin(usize),
+}
+
+/// A MIDI message for FluidSynth or a plugin at its sample.
+pub struct MidiEvent {
     pub(crate) sample: i64,
     pub(crate) order: u64,
+    pub(crate) target: MidiTarget,
     pub(crate) status: u8,
     pub(crate) first: u8,
     pub(crate) second: u8,
 }
 
-impl FluidMidiEvent {
+impl MidiEvent {
     /// What it is ordered by: its sample, its place among those of one sample, then the order they came in.
     fn key(&self) -> (i64, InstantPlace, u64) {
         (self.sample, InstantPlace::from_midi(self.status & KIND_MASK, self.first), self.order)
     }
 }
 
-impl PartialEq for FluidMidiEvent {
+impl PartialEq for MidiEvent {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
     }
 }
 
-impl Eq for FluidMidiEvent {}
+impl Eq for MidiEvent {}
 
-impl PartialOrd for FluidMidiEvent {
+impl PartialOrd for MidiEvent {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for FluidMidiEvent {
+impl Ord for MidiEvent {
     // Reversed, so that the heap's top is the earliest message.
     fn cmp(&self, other: &Self) -> Ordering {
         other.key().cmp(&self.key())

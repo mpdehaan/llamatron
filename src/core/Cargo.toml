@@ -22,6 +22,8 @@ typescript = ["dep:serde", "dep:ts-rs"]
 [dependencies]
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
+# A setting whose value is a block of bytes, such as a plugin's saved state, is written in the set file as base64.
+base64 = "0.22"
 serde = { version = "1", features = ["derive"], optional = true }
 ts-rs = { version = "12", features = ["no-serde-warnings"], optional = true }
 

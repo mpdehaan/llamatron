@@ -223,8 +223,8 @@ if [ -n "$changed" ]; then
         # Nothing but the program's own start chooses a sound output device, and only the backend's files that open
         # the sound card and MIDI ports name their libraries, so that every test and tool plays silently.
         timed check_sound_outputs "$helper" check-sound-outputs || true
-        # No macro of the code's own, no getter named get_, and unsafe only in the four files that call the operating
-        # system or the sampler (.claude/core/CODE.md, "The code").
+        # No macro of the code's own, no getter named get_, and unsafe only in the files that call the operating
+        # system, the sampler or a hosted plugin (.claude/core/CODE.md, "The code").
         timed check_code_forms "$helper" check-code-forms || true
         # Each crate uses only the crates its line in .claude/core/CODE.md names, and the checks' table of crates and
         # those lines agree (.claude/core/CODE.md, "Crates").

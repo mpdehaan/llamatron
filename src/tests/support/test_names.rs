@@ -52,7 +52,9 @@ pub mod unsampled {
     pub const OF_A_TRACK: [&str; 2] = ["chains", "built_in"];
     pub const OF_A_SCENE: [&str; 1] = ["chains"];
     pub const OF_A_CLIP: [&str; 5] = ["patterns", "chains", "morph_to", "grab_track", "built_in"];
-    pub const OF_AN_INSTRUMENT: [&str; 3] = ["keyswitches", "track", "sound"];
+    // A plugin is offered only from those installed, which no test has, and its state is in the plugin's own format.
+    pub const OF_AN_INSTRUMENT: [&str; 6] =
+        ["plugin", "component_state", "controller_state", "keyswitches", "track", "sound"];
     pub const OF_CHORDS: [&str; 6] =
         ["chords", "accidentals", "inversions", "scales", "qualities", "tensions"];
     pub const OF_AN_ACCOMPANIMENT: [&str; 2] = ["bar", "accents"];

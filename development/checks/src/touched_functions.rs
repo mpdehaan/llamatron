@@ -4,7 +4,8 @@
 //! The check that every function a change touches is brought up whole (.claude/core/CODE.md, "The code"): each function
 //! the working tree adds a line to or takes one from since the last commit, a change that only renames aside, or every function of a
 //! file git does not track yet, is read from the file's syntax tree and held to what the shape rules can be counted
-//! by: at most four parameters, `self` among them; no `true` or `false` passed to a call bare or labelled by a `let`;
+//! by: at most four parameters, `self` among them, but in an implementation of a trait, which gives them; no `true`
+//! or `false` passed to a call bare or labelled by a `let`;
 //! three blocks deep at most; at most three steps of one chain given a closure; and no `let` holding a half-finished
 //! chain. A function exempted from one by an `#[expect]` of the matching lint, with its reason, as a timing path's
 //! allowance is written, is passed over for that one.
@@ -18,7 +19,7 @@ use std::process::ExitCode;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
-use syn::{Attribute, Block, Expr, ExprLit, ImplItemFn, ItemFn, Lit, Signature};
+use syn::{Attribute, Block, Expr, ExprLit, ImplItemFn, ItemFn, ItemImpl, Lit, Signature};
 
 use crate::chains::{block_chains, working_steps};
 use crate::changed_lines::{touched_lines, ChangedFiles, ChangedLines};
@@ -29,13 +30,16 @@ const MOST_PARAMETERS: usize = 4;
 const MOST_DEPTH: usize = 3;
 /// The methods that store the value they are given rather than choose what they do by it, and the types that hold a
 /// value they are made with, by the start of their names.
-pub(crate) const STORING_METHODS: [&str; 6] = [
+pub(crate) const STORING_METHODS: [&str; 9] = [
     rust_names::STORE,
     rust_names::SWAP,
     rust_names::SET,
     rust_names::PUSH,
     rust_names::APPEND,
     rust_names::CREATE,
+    rust_names::CREATE_NEW,
+    rust_names::READ,
+    rust_names::WRITE,
 ];
 const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.
@@ -246,6 +250,8 @@ struct TouchedFunctionFinder<'l> {
     path: &'l str,
     touched: Option<&'l ChangedLines>,
     found: Vec<String>,
+    /// Whether the functions read now implement a trait, whose parameters the trait gives them.
+    is_in_trait_impl: bool,
 }
 
 /// A function as the check reads it: its signature, its body, its attributes, and where it stands in its file.
@@ -271,7 +277,12 @@ impl TouchedFunctionFinder<'_> {
             return;
         }
         let name = signature.ident.to_string();
-        for said in breakages(signature, block, attributes) {
+        let is_own_signature = |said: &&str| !self.is_in_trait_impl || *said != TOO_MANY_PARAMETERS;
+        let broken: Vec<&str> = breakages(signature, block, attributes)
+            .into_iter()
+            .filter(is_own_signature)
+            .collect();
+        for said in broken {
             self.found
                 .push(format!("{}:{first}: {name}: {said}", self.path));
         }
@@ -287,6 +298,14 @@ impl<'tree> Visit<'tree> for TouchedFunctionFinder<'_> {
             span: function.span(),
         });
         visit::visit_item_fn(self, function);
+    }
+
+    /// The functions of an implementation, read knowing whether it implements a trait.
+    fn visit_item_impl(&mut self, implemented: &'tree ItemImpl) {
+        let was_in_trait_impl = self.is_in_trait_impl;
+        self.is_in_trait_impl = implemented.trait_.is_some();
+        visit::visit_item_impl(self, implemented);
+        self.is_in_trait_impl = was_in_trait_impl;
     }
 
     fn visit_impl_item_fn(&mut self, function: &'tree ImplItemFn) {
@@ -308,6 +327,7 @@ fn file_breakages(path: &str, touched: Option<&ChangedLines>) -> Result<Vec<Stri
         path,
         touched,
         found: Vec::new(),
+        is_in_trait_impl: false,
     };
     finder.visit_file(&tree);
     Ok(finder.found)

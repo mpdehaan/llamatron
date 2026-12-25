@@ -13,9 +13,9 @@ use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
 use llamatron_playback::constants::spec::SONG;
-use llamatron_playback::engine_setup::{fluid_channels, routed_instruments};
+use llamatron_playback::engine_setup::{outside_sounds, routed_instruments};
 use llamatron_playback::realtime::transport::routes;
-use llamatron_playback::sound_spec::{mixers_spec, FluidChannels};
+use llamatron_playback::sound_spec::{mixers_spec, OutsideSounds};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
 use llamatron_synthesis::song_mixers::SongMixers;
@@ -47,7 +47,7 @@ fn a_saved_set_keeps_its_songs_mixers() {
 fn a_songs_mixers_reach_the_engine_as_its_file_holds_them() {
     let setlist = read_set(MIXERS_SET);
     let song = setlist.song(SONG).expect("the song");
-    let sent = mixers_spec(song, &FluidChannels::default()).expect("the mixers are sent");
+    let sent = mixers_spec(song, &OutsideSounds::default()).expect("the mixers are sent");
     let mixers = SongMixers::from_data(&sent);
     let submixer = |index: usize| mixers.mixer(MixerPlace::Submixer(index));
     let (whole, second_volume, master_volume) = (1.0, 0.6, 0.8);
@@ -72,7 +72,7 @@ fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose()
         let (_, route) = routes.iter().find(|(id, _)| *id == track).expect("the track's route");
         usize::try_from(route.channel).expect("a channel")
     };
-    let submixers = fluid_channels(&routed_instruments(&document, &routes)).submixers;
+    let submixers = outside_sounds(&routed_instruments(&document, &routes)).submixers;
     let (third, first) = (3, FIRST_SUBMIXER);
     assert_eq!(submixers[channel_of(CHOSEN)], third);
     assert_eq!(submixers[channel_of(LEFT_ALONE)], first);

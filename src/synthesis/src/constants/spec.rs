@@ -162,9 +162,10 @@ pub const MIXER: &str = "mixer";
 /// A song's submixers and its master mixer, which they feed.
 pub const MIXERS: &str = "mixers";
 pub const MASTER: &str = "master";
-/// The submixer and the effect blocks of each FluidSynth channel, a list each by channel, sent beside a song's mixers.
-pub const FLUID_SUBMIXERS: &str = "fluid_submixers";
-pub const FLUID_EFFECTS: &str = "fluid_effects";
+/// The submixer and the effect blocks of each sound made outside llamatron's own synths (each FluidSynth channel, then
+/// each plugin's slot), a list each in that order, sent beside a song's mixers.
+pub const OUTSIDE_SUBMIXERS: &str = "outside_submixers";
+pub const OUTSIDE_EFFECTS: &str = "outside_effects";
 pub const MODE: &str = "mode";
 pub const MODEL: &str = "model";
 pub(crate) const MONO: &str = "mono";

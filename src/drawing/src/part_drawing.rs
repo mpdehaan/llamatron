@@ -108,7 +108,7 @@ pub fn ready_drawings(scope: ReadScope<'_>, instrument: &str) -> Vec<(String, Pa
     let Some(played) = scope.setlist().instrument(instrument) else { return Vec::new() };
     let mut drawings = match played.get(&SOUND_ENGINE) {
         SoundEngine::Synth => synth_drawings(&Sound::of(played)),
-        SoundEngine::Fluidsynth => Vec::new(),
+        SoundEngine::Fluidsynth | SoundEngine::Plugin => Vec::new(),
         SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => return Vec::new(),
     };
     let output = PartDrawing::Output(OutputPicture::new(played));

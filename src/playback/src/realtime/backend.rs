@@ -34,7 +34,7 @@ use llamatron_synthesis::dsp::PlaySeed;
 use crate::constants::{environment, playback};
 use crate::engine_setup::{EngineSetup, RouteSound};
 use crate::error::PlaybackError;
-use crate::offline::{fluidsynth_path, soundfont_path};
+use crate::offline::{fluidsynth_path, soundfont_path, SAMPLE_RATE};
 use crate::realtime::player::Sender;
 #[cfg(feature = "testing")]
 use crate::realtime::sent_events::SentEvents;
@@ -137,6 +137,8 @@ pub struct BackendSender {
     /// The play's seed last sent, which the sounds and mixers sent since are seeded with.
     play_seed: Option<PlaySeed>,
     started: Instant,
+    /// The sound card's sample rate.
+    rate: f64,
     /// The synths' latest load report, stored by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
     /// The port and channel whose output is told, none where nothing shows one, and what was last told of it.
@@ -208,7 +210,11 @@ impl BackendSender {
         })?;
         let _ = to_sender.send(LiveRequest::Open(Self::setup(ports)));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
-        let ready = matches!(answer, Some(BackendAnswer::Ready { .. }));
+        let rate = match answer {
+            Some(BackendAnswer::Ready { rate, .. }) => Some(rate),
+            _ => None,
+        };
+        let ready = rate.is_some();
         let mut sender = BackendSender {
             to_sender: Some(to_sender),
             closed,
@@ -222,6 +228,7 @@ impl BackendSender {
             mixers: None,
             play_seed: None,
             started: Instant::now(),
+            rate: rate.unwrap_or(f64::from(SAMPLE_RATE)),
             load: Arc::new(SynthLoad::default()),
             metered: None,
             output: Arc::default(),
@@ -402,6 +409,16 @@ impl BackendSender {
             })
             .collect();
         self.send(LiveRequest::Silence(places));
+    }
+
+    /// The sound card's sample rate, in samples a second.
+    pub fn rate(&self) -> f64 {
+        self.rate
+    }
+
+    /// Play a plugin's slot through the block in a folder from now on, or play nothing in it.
+    pub(crate) fn play_plugin(&mut self, slot: usize, block: Option<PathBuf>) {
+        self.send(LiveRequest::Plugin { slot, block });
     }
 
     /// Whether the sender is still running.

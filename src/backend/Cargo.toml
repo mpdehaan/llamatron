@@ -22,6 +22,7 @@ testing = []
 llamatron-core = { path = "../core" }
 llamatron-synthesis = { path = "../synthesis" }
 llamatron-midi = { path = "../midi" }
+llamatron-plugin-host = { path = "../plugin_host" }
 llamatron-strings = { path = "../strings" }
 cpal = "0.18"
 rtrb = "0.3"
@@ -38,6 +39,8 @@ coremidi = "0.9"
 
 [dev-dependencies]
 llamatron-synthesis = { path = "../synthesis", features = ["testing"] }
+# The test synth the tests of a plugin's slot load in place of an installed plugin.
+llamatron-test-plugins = { path = "../tests/test_plugins" }
 # The test that the audio callback's work allocates nothing (BSD-1-Clause), counting rather than aborting in both
 # the quick and the optimized builds.
 assert_no_alloc = { version = "1", default-features = false, features = ["warn_debug", "warn_release"] }

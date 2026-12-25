@@ -3,6 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # A sample crate for the check of the crates' lines: it uses one crate its line does not name, drawing, and one only
 # in its tests, which is passed over.
+[package]
+name = "llamatron-session"
+
+# A sample has no code, so the check of unused dependencies passes over what it uses.
+[package.metadata.cargo-machete]
+ignored = ["llamatron-document", "llamatron-drawing", "llamatron-math"]
+
 [dependencies]
 llamatron-document = { path = "../document" }
 llamatron-drawing = { path = "../drawing" }

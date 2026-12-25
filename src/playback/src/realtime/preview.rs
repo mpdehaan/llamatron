@@ -51,6 +51,7 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
+use crate::plugins::{song_plugins, PlayingPlugin};
 use crate::realtime::backend::output_port_names;
 use crate::realtime::held_keys::trial_instrument;
 use crate::realtime::player::ClipLaunch;
@@ -60,7 +61,7 @@ use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::TimelineEvent;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{
-    device_of, fluidsynth_route, instrument, routes, PlaybackEnd, Transport,
+    device_of, fluidsynth_route, instrument, plugin_route, routes, PlaybackEnd, Transport,
 };
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
@@ -315,11 +316,16 @@ impl PatternPreview {
         self.transport.output()
     }
 
+    /// Play these plugins from now on, each in its slot; given none, the preview plays no plugin.
+    pub(crate) fn play_plugins(&mut self, plugins: &[PlayingPlugin]) {
+        self.transport.play_plugins(plugins);
+    }
+
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
     /// or not connected, or FluidSynth is not installed for it.
     pub fn instrument_refusal(document: &Document, name: &str) -> Option<Refused> {
         let held = instrument(document, name)?;
-        if held.is_built_in() {
+        if held.is_built_in() || held.played_plugin().is_some() {
             return None;
         }
         let name = instrument_label(document.setlist(), name);
@@ -741,6 +747,10 @@ fn run_pattern(numbers: &[i64], step_size: &str) -> Data {
 /// so that the song's own tracks keep theirs, or its device and channel.
 fn instrument_route(copy: &Document, name: &str, track: TrackId) -> TrackOutput {
     let held = instrument(copy, name);
+    let plugin = song_plugins(copy).into_iter().find(|plugin| plugin.key == name);
+    if let (Some(plugin), Some(held)) = (plugin, held) {
+        return plugin_route(held, plugin.slot);
+    }
     if held.is_some_and(Instrument::is_built_in) {
         let routes = routes(copy);
         if let Some((_, route)) = routes.into_iter().find(|(found, _)| *found == track) {

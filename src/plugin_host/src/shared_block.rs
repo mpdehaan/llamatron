@@ -1,0 +1,367 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The memory one plugin's process shares with the backend, through which a span crosses (3981): the span's MIDI
+//! events and timing going in, its stereo samples coming out, and two counters, the span asked for last and the span
+//! finished last. It is a file mapped into both processes, with two pipes beside it in its folder: one that wakes the
+//! process for a span, one that tells a waiting export the span is done.
+//!
+//! The backend writes a span into its slot and then counts it asked for; the process plays every span asked for in
+//! turn, writes its samples into the same slot and then counts it finished. A slot is used again only once its span
+//! is finished, so that neither side ever waits on the other to write: the audio callback never waits, and a span the
+//! process has not finished in time is silent.
+
+#![expect(
+    unsafe_code,
+    reason = "the block is memory mapped into two processes and its pipes are opened through the system's calls, each block saying why it is sound"
+)]
+
+use std::ffi::CString;
+use std::fs::{self, OpenOptions};
+use std::os::fd::{AsRawFd, OwnedFd};
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::time::Duration;
+
+use crate::constants::{DONE, MEMORY, PATH_WITH_ZERO, WAKE, WRONG_BLOCK_SIZE};
+use crate::error::PluginHostError;
+
+/// The most samples a span may have; the backend's spans are shorter.
+pub const BLOCK_CAPACITY: usize = 1024;
+/// The most MIDI events one span may carry.
+pub const MOST_SPAN_EVENTS: usize = 512;
+/// The spans that may be asked for and not yet finished.
+const SLOTS: usize = 4;
+/// The most bytes of a MIDI message a span carries.
+pub const MIDI_BYTES: usize = 3;
+/// Who may open the pipes: their owner alone.
+const OWNER_ONLY: libc::mode_t = 0o600;
+/// The one byte that wakes the other side.
+const SIGNAL: [u8; 1] = [1];
+/// Room for the bytes a reader takes off a pipe at once.
+const DRAINED: usize = 64;
+/// Whether the process has been told to end, as the block stores it.
+const RUNNING: u32 = 0;
+const ENDED: u32 = 1;
+
+/// One MIDI message of a span: its sample within the span and its bytes, a message shorter than three left with zeros.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SpanEvent {
+    pub offset: u32,
+    pub bytes: [u8; MIDI_BYTES],
+}
+
+/// Where in the song a span starts, which a plugin that follows the tempo reads.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpanTiming {
+    /// The tempo in beats a minute.
+    pub tempo: f64,
+    /// The span's first sample in quarter notes from the song's start.
+    pub quarter_notes: f64,
+    /// The span's first sample from the song's start.
+    pub sample: i64,
+    /// Whether the song is playing: 1, or 0 when stopped.
+    pub playing: u32,
+}
+
+/// One span's room in the block.
+#[repr(C)]
+struct Slot {
+    frames: u32,
+    event_count: u32,
+    timing: SpanTiming,
+    events: [SpanEvent; MOST_SPAN_EVENTS],
+    left: [f32; BLOCK_CAPACITY],
+    right: [f32; BLOCK_CAPACITY],
+}
+
+/// The block's layout in memory, the same in both processes.
+#[repr(C)]
+struct BlockLayout {
+    asked: AtomicU64,
+    finished: AtomicU64,
+    ended: AtomicU32,
+    slots: [Slot; SLOTS],
+}
+
+/// A span the process is to play: its length, timing and events.
+#[derive(Clone, Copy)]
+pub struct SpanInput<'a> {
+    pub frames: usize,
+    pub timing: SpanTiming,
+    pub events: &'a [SpanEvent],
+}
+
+/// The memory and pipes shared with one plugin's process, from either side.
+pub struct SharedBlock {
+    layout: *mut BlockLayout,
+    wake: OwnedFd,
+    done: OwnedFd,
+}
+
+// SAFETY: the block's memory is shared by design: its counters are atomics, and a slot is written by one side only
+// while the counters give it to that side, so the pointer may travel to and be used from another thread.
+unsafe impl Send for SharedBlock {}
+// SAFETY: as for Send: every write to shared memory goes through the counters' hand-over between the two sides.
+unsafe impl Sync for SharedBlock {}
+
+impl SharedBlock {
+    /// Make a new block in an empty folder of its own, for a process to open.
+    pub fn create(folder: &Path) -> Result<SharedBlock, PluginHostError> {
+        fs::create_dir_all(folder)?;
+        let memory =
+            OpenOptions::new().read(true).write(true).create_new(true).open(folder.join(MEMORY))?;
+        memory.set_len(size_of::<BlockLayout>() as u64)?;
+        for pipe in [WAKE, DONE] {
+            make_pipe(&folder.join(pipe))?;
+        }
+        SharedBlock::open(folder)
+    }
+
+    /// Open the block a backend made in a folder.
+    pub fn open(folder: &Path) -> Result<SharedBlock, PluginHostError> {
+        let memory = OpenOptions::new().read(true).write(true).open(folder.join(MEMORY))?;
+        if memory.metadata()?.len() != size_of::<BlockLayout>() as u64 {
+            return Err(PluginHostError::SharedMemory(String::from(WRONG_BLOCK_SIZE)));
+        }
+        // SAFETY: a fresh shared mapping of the whole file, whose length was just checked to be the layout's; the
+        // mapping stays valid after the file is closed and until it is unmapped in drop.
+        let address = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                size_of::<BlockLayout>(),
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_SHARED,
+                memory.as_raw_fd(),
+                0,
+            )
+        };
+        if address == libc::MAP_FAILED {
+            return Err(PluginHostError::SharedMemory(std::io::Error::last_os_error().to_string()));
+        }
+        let wake = open_pipe(&folder.join(WAKE))?;
+        let done = open_pipe(&folder.join(DONE))?;
+        Ok(SharedBlock { layout: address.cast(), wake, done })
+    }
+
+    fn layout(&self) -> &BlockLayout {
+        // SAFETY: the mapping is the layout's size and lives as long as self; its shared parts are atomics, and the
+        // slots are reached only through the raw pointers below.
+        unsafe { &*self.layout }
+    }
+
+    /// A slot's raw pointer, which only the side the counters give it to writes through.
+    fn slot(&self, span: u64) -> *mut Slot {
+        let index = (span % SLOTS as u64) as usize;
+        // SAFETY: the index is inside the slots, and the pointer is derived without making a reference to them.
+        unsafe { std::ptr::addr_of_mut!((*self.layout).slots).cast::<Slot>().add(index) }
+    }
+
+    /// The backend: ask for a span (counted from 1), its events and timing written into its slot first, and wake the
+    /// process. False where the process is so far behind that every slot is still in use, and the span is dropped.
+    pub fn ask(&self, span: u64, input: &SpanInput<'_>) -> bool {
+        let layout = self.layout();
+        if span > layout.finished.load(Ordering::Acquire) + SLOTS as u64 {
+            return false;
+        }
+        let SpanInput { frames, timing, events } = *input;
+        let slot = self.slot(span);
+        let count = events.len().min(MOST_SPAN_EVENTS);
+        // SAFETY: the slot is not the process's: its last span is finished (checked above) and this span is not yet
+        // asked for, so the backend alone touches it until the count below hands it over.
+        unsafe {
+            (*slot).frames = frames.min(BLOCK_CAPACITY) as u32;
+            (*slot).event_count = count as u32;
+            (*slot).timing = timing;
+            std::ptr::copy_nonoverlapping(events.as_ptr(), (*slot).events.as_mut_ptr(), count);
+        }
+        layout.asked.store(span, Ordering::Release);
+        signal(&self.wake);
+        true
+    }
+
+    /// The backend: a span's samples, where the process has finished it.
+    pub fn finished(&self, span: u64) -> Option<(&[f32], &[f32])> {
+        if self.layout().finished.load(Ordering::Acquire) < span {
+            return None;
+        }
+        let slot = self.slot(span);
+        // SAFETY: the span is finished, so the process no longer writes its slot, and the backend asks for no span
+        // that reuses the slot until it has read these.
+        unsafe {
+            let frames = (*slot).frames as usize;
+            Some((&(&(*slot).left)[..frames], &(&(*slot).right)[..frames]))
+        }
+    }
+
+    /// The backend, exporting: wait until a span is finished, up to a deadline.
+    pub fn wait_for(&self, span: u64, deadline: Duration) -> Result<(), PluginHostError> {
+        while self.layout().finished.load(Ordering::Acquire) < span {
+            if !wait_readable(&self.done, deadline) {
+                return Err(PluginHostError::Late);
+            }
+            drain(&self.done);
+        }
+        Ok(())
+    }
+
+    /// The process: wait to be woken, then the next span asked for and not yet played, if any.
+    pub fn next_asked(&self) -> Option<u64> {
+        let layout = self.layout();
+        let next = layout.finished.load(Ordering::Acquire) + 1;
+        if layout.asked.load(Ordering::Acquire) >= next {
+            return Some(next);
+        }
+        wait_readable(&self.wake, Duration::MAX);
+        drain(&self.wake);
+        None
+    }
+
+    /// The process: a span's input and its two channels to write, while it plays the span.
+    #[expect(
+        clippy::mut_from_ref,
+        reason = "the slot is the process's alone until the span is finished"
+    )]
+    pub fn play(&self, span: u64) -> (SpanInput<'_>, &mut [f32], &mut [f32]) {
+        let slot = self.slot(span);
+        // SAFETY: the span is asked for and not finished, so the backend does not touch its slot until `finish`.
+        unsafe {
+            let frames = (*slot).frames as usize;
+            let count = (*slot).event_count as usize;
+            let input =
+                SpanInput { frames, timing: (*slot).timing, events: &(&(*slot).events)[..count] };
+            (input, &mut (&mut (*slot).left)[..frames], &mut (&mut (*slot).right)[..frames])
+        }
+    }
+
+    /// The process: count a span finished, and tell a waiting export.
+    pub fn finish(&self, span: u64) {
+        self.layout().finished.store(span, Ordering::Release);
+        signal(&self.done);
+    }
+
+    /// Tell the process's player to end, waking it.
+    pub fn end(&self) {
+        self.layout().ended.store(ENDED, Ordering::Release);
+        signal(&self.wake);
+    }
+
+    pub fn is_ended(&self) -> bool {
+        self.layout().ended.load(Ordering::Acquire) != RUNNING
+    }
+}
+
+impl Drop for SharedBlock {
+    fn drop(&mut self) {
+        // SAFETY: the mapping made in open, of the layout's size, unmapped once; nothing borrows it past self.
+        unsafe {
+            libc::munmap(self.layout.cast(), size_of::<BlockLayout>());
+        }
+    }
+}
+
+/// Make a named pipe only its owner may open.
+fn make_pipe(path: &Path) -> Result<(), PluginHostError> {
+    let name = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| PluginHostError::SharedMemory(String::from(PATH_WITH_ZERO)))?;
+    // SAFETY: the name is a valid C string that outlives the call.
+    if unsafe { libc::mkfifo(name.as_ptr(), OWNER_ONLY) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    Ok(())
+}
+
+/// Open a named pipe for reading and writing, which never waits for the other side to open it, and never waits to
+/// write.
+fn open_pipe(path: &Path) -> Result<OwnedFd, PluginHostError> {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    let file =
+        OpenOptions::new().read(true).write(true).custom_flags(libc::O_NONBLOCK).open(path)?;
+    Ok(OwnedFd::from(file))
+}
+
+/// Write the one byte that wakes the other side; a full pipe has woken it already.
+fn signal(pipe: &OwnedFd) {
+    // SAFETY: one byte from a live array to an open descriptor; the pipe does not wait, and a full one is ignored.
+    unsafe {
+        libc::write(pipe.as_raw_fd(), SIGNAL.as_ptr().cast(), SIGNAL.len());
+    }
+}
+
+/// Take every byte waiting on a pipe.
+fn drain(pipe: &OwnedFd) {
+    let mut bytes = [0u8; DRAINED];
+    // SAFETY: reads into a live buffer of its own length from an open descriptor that does not wait.
+    while unsafe { libc::read(pipe.as_raw_fd(), bytes.as_mut_ptr().cast(), bytes.len()) } > 0 {}
+}
+
+/// Wait until a pipe has a byte, up to a deadline; whether it has one.
+fn wait_readable(pipe: &OwnedFd, deadline: Duration) -> bool {
+    let mut watched = libc::pollfd { fd: pipe.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+    let milliseconds = i32::try_from(deadline.as_millis()).unwrap_or(-1);
+    // SAFETY: one live pollfd for one open descriptor; a negative time waits with no deadline.
+    unsafe { libc::poll(&mut watched, 1, milliseconds) > 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> std::path::PathBuf {
+        let folder = std::env::temp_dir().join(env!("CARGO_PKG_NAME")).join(name);
+        let _ = fs::remove_dir_all(&folder);
+        folder
+    }
+
+    #[test]
+    fn a_span_asked_for_crosses_to_the_process_and_its_samples_back() {
+        let name = "crosses";
+        let folder = folder(name);
+        let backend = SharedBlock::create(&folder).unwrap();
+        let process = SharedBlock::open(&folder).unwrap();
+        let frames = 128;
+        let (offset, bytes) = (5, [0x90, 60, 100]);
+        let note = SpanEvent { offset, bytes };
+        let (tempo, quarter_notes, sample, playing) = (120.0, 2.0, 44_100, 1);
+        let timing = SpanTiming { tempo, quarter_notes, sample, playing };
+        let (left_level, right_level) = (0.5, -0.5);
+        let deadline_seconds = 1;
+        assert!(backend.ask(1, &SpanInput { frames, timing, events: &[note] }));
+        let span = process.next_asked().unwrap();
+        let (input, left, right) = process.play(span);
+        assert_eq!((input.frames, input.timing, input.events), (frames, timing, &[note][..]));
+        left.fill(left_level);
+        right.fill(right_level);
+        assert!(backend.finished(span).is_none());
+        process.finish(span);
+        backend.wait_for(span, Duration::from_secs(deadline_seconds)).unwrap();
+        let (left, right) = backend.finished(span).unwrap();
+        assert_eq!((left.len(), left[0], right[frames - 1]), (frames, left_level, right_level));
+    }
+
+    #[test]
+    fn a_span_is_dropped_while_every_slot_is_in_use() {
+        let name = "full";
+        let folder = folder(name);
+        let backend = SharedBlock::create(&folder).unwrap();
+        let input = SpanInput { frames: 1, timing: SpanTiming::default(), events: &[] };
+        for span in 1..=SLOTS as u64 {
+            assert!(backend.ask(span, &input));
+        }
+        assert!(!backend.ask(SLOTS as u64 + 1, &input));
+    }
+
+    #[test]
+    fn an_export_waiting_on_an_unfinished_span_stops_at_its_deadline() {
+        let name = "late";
+        let folder = folder(name);
+        let backend = SharedBlock::create(&folder).unwrap();
+        let deadline_milliseconds = 10;
+        let deadline = Duration::from_millis(deadline_milliseconds);
+        assert!(matches!(backend.wait_for(1, deadline), Err(PluginHostError::Late)));
+    }
+}

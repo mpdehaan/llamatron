@@ -34,6 +34,8 @@ license.
 | [The CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | Carnegie Mellon University, 1993 to 2015 | BSD-2-Clause | Speech's word list: every word's sounds and stress, looked up before the letter rules, the dictionary built into the program unchanged with its notice (`src/synthesis/src/synth/oscillators/speech/cmudict.dict`, `cmudict_license.txt` and `dictionary.rs`) |
 | [Festival](https://github.com/festvox/festival) | the Centre for Speech Technology Research, University of Edinburgh | its own permissive license | Speech's lengths of its sounds: Klatt's duration rules, and each sound's inherent and shortest length (`src/synthesis/src/synth/oscillators/speech/lengths.rs` and `src/synthesis/src/synth/oscillators/speech/sounds.rs`) |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | the eSpeak NG contributors, after Jonathan Duddington's eSpeak | GPL-3.0-or-later | Speech's breath under the voice: noise through a one-pole and halved in the second half of each pitch period (`src/synthesis/src/synth/oscillators/speech/toy.rs`); the Computer mode's cascade order, the parallel branch's alternating signs and the noise's one-pole (`src/synthesis/src/synth/oscillators/speech/computer.rs`); how each consonant bends the vowels beside it, its `Vowelin` and `Vowelout` lines and `AdjustFormants`'s moves (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`, `sounds.rs`, `frames.rs`); its English vowels' amplitudes by stress (`frames.rs`); the voice's top, F6 to F8 fixed in the cascade (`computer.rs`); the Robot 1 voice's formants, from its UniversalRobot voice variant (`constants/voices.rs`) |
+| [Ardour](https://github.com/Ardour/ardour) | Paul Davis, Robin Gareus and the Ardour contributors | GPL-2.0-or-later | How a VST3 plugin is hosted: its bundle opened and its factory read, a synth told from an effect by its "Instrument" sub-category, the order its sound engine and controls are made, connected, set up and started, its saved state's two blocks, the host's own objects it calls, its controllers through its MIDI mapping, and its own window (`src/plugin_host/src/found.rs`, `src/plugin_host/src/hosting/`) |
+| [rust-vst3-host](https://github.com/HelgeSverre/rust-vst3-host) | Helge Sverre | MIT | Two ideas, no code: a plugin's slow commands sent over a pipe apart from its sound (`src/plugin_host/src/commands.rs`), and a plugin's moduleinfo.json read once its comments and trailing commas are taken out (`src/plugin_host/src/found.rs`) |
 | [Pink Trombone](https://dood.al/pinktrombone/), as the [Faust libraries](https://github.com/grame-cncm/faustlibraries)' `pinktrombone.lib` holds it | Neil Thapen | MIT | The Computer mode's LF glottal pulse from Rd (`src/synthesis/src/synth/oscillators/speech/glottal.rs`) |
 
 Speech also follows these papers: D. H. Klatt, "Software for a
@@ -101,13 +103,15 @@ The application's code is compiled with these libraries:
 | [midir](https://github.com/Boddlnagg/midir) | Patrick Reisert | MIT | The computer's MIDI inputs (`src/backend/src/midi_input.rs`), and its MIDI outputs where CoreMIDI is not (`src/backend/src/sender/outputs.rs`) |
 | [coremidi](https://github.com/chris-zen/coremidi) | Christian Perez-Llamas | MIT | The MIDI outputs on macOS (`src/backend/src/sender/coremidi.rs`) |
 | [libloading](https://github.com/nagisa/rust_libloading) | Simonas Kazlauskas | ISC | Loading the FluidSynth library while the program runs (`src/backend/src/fluid/mod.rs`) |
-| [libc](https://github.com/rust-lang/libc) | the Rust Project's contributors | MIT or Apache-2.0 | The system's clock that notes are timed on (`src/backend/src/audio/clock.rs`), and the audio threads' priority (`src/backend/src/engine/workers.rs`) |
+| [libc](https://github.com/rust-lang/libc) | the Rust Project's contributors | MIT or Apache-2.0 | The system's clock that notes are timed on (`src/backend/src/audio/clock.rs`), and the audio threads' priority (`src/backend/src/engine/workers.rs`); the memory and pipes shared with a plugin's process (`src/plugin_host/src/shared_block.rs`) |
 | [thiserror](https://github.com/dtolnay/thiserror) | David Tolnay | MIT or Apache-2.0 | The error types of the sound output, the MIDI outputs and FluidSynth (`src/backend/src/`) |
 | [log](https://github.com/rust-lang/log) | the Rust Project Developers | MIT or Apache-2.0 | The warnings of the sound output and the MIDI outputs (`src/backend/src/`) |
 | [Tauri](https://github.com/tauri-apps/tauri), with its [wry](https://github.com/tauri-apps/wry) and [tao](https://github.com/tauri-apps/tao) | the Tauri Programme within The Commons Conservancy; tao with the winit contributors | MIT or Apache-2.0 (tao Apache-2.0) | The application itself: the system's web engine showing the page, and the calls between the page and llamatron (`src/ux/tauri/`) |
 | [Tauri's dialog plugin](https://github.com/tauri-apps/plugins-workspace), with its file system plugin | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | The system's own chooser of files and folders, from Open… and Export (`src/ux/tauri/src/file_chooser.rs`) |
 | [rfd](https://github.com/PolyMeilex/rfd) | Bartłomiej Maryńczak | MIT | The dialog plugin's way to the system's chooser |
-| [objc2](https://github.com/madsmtm/objc2), with objc2-app-kit and objc2-uniform-type-identifiers | Mads Marquart | MIT (objc2-app-kit and objc2-uniform-type-identifiers Zlib, Apache-2.0 or MIT) | Asking macOS for its own About panel (`src/ux/tauri/src/platform.rs`), and the chooser's file kinds |
+| [objc2](https://github.com/madsmtm/objc2), with objc2-app-kit and objc2-uniform-type-identifiers | Mads Marquart | MIT (objc2-app-kit and objc2-uniform-type-identifiers Zlib, Apache-2.0 or MIT) | Asking macOS for its own About panel (`src/ux/tauri/src/platform.rs`), and the chooser's file kinds; a VST3 plugin's own window (`src/plugin_host/src/hosting/window.rs`) |
+| [vst3](https://github.com/coupler-rs/vst3-rs), with com-scrape-types | Micah Johnston | MIT or Apache-2.0 | The VST3 interfaces, generated from Steinberg's headers, that llamatron's own hosting of a plugin calls and implements (`src/plugin_host/src/hosting/`) |
+| [core-foundation](https://github.com/servo/core-foundation-rs) | the Servo Project Developers | MIT or Apache-2.0 | Opening a VST3 plugin's bundle on macOS (`src/plugin_host/src/hosting/module.rs`) |
 | [option-ext](https://github.com/soc/option-ext) | Simon Ochsenreither | MPL-2.0 | A helper of the library that finds the system's folders for Tauri, built into the application's program; its source is on crates.io under its license |
 | [cssparser](https://github.com/servo/rust-cssparser) and cssparser-macros | Simon Sapin | MPL-2.0 | Only while building: Tauri reads the built page with them before embedding it |
 | [selectors](https://github.com/servo/stylo) | the Servo Project Developers | MPL-2.0 | Only while building, as cssparser |
@@ -219,4 +223,33 @@ Use the folder names in the table above. See [User Scripts](USER_SCRIPTS.md).
 
 Ableton and Ableton Live are trademarks of Ableton AG. Monomachine is a
 trademark of Elektron Music Machines MAV AB. Cirklon is a trademark of
-Sequentix. GarageBand is a trademark of Apple Inc.
+Sequentix. GarageBand is a trademark of Apple Inc. VST is a registered
+trademark of Steinberg Media Technologies GmbH.
+
+The VST3 interfaces llamatron's plugin hosting calls, through the vst3
+library's definitions generated from Steinberg's headers, are under this
+notice:
+
+```
+MIT License
+
+Copyright (c) 2026, Steinberg Media Technologies GmbH
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

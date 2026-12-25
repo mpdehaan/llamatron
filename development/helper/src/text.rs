@@ -33,7 +33,7 @@ more places outside the enum's own file and impl blocks; the files named, or els
 no tests. It reports, and fails nothing.";
 pub(crate) const MSG_CHECK_CODE_FORMS: &str =
     "No macro of the code's own, no function named get_, and no unsafe outside the \
-four files that call the operating system or the sampler, test code included; the files named, or else every Rust \
+files that call the operating system, the sampler or a hosted plugin, test code included; the files named, or else every Rust \
 file of src/ and development/.";
 pub(crate) const MSG_CHECK_CRATE_LINES: &str =
     "No crate of the program using a crate its line in .claude/core/CODE.md \

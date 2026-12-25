@@ -1,0 +1,52 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-plugin-host"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "llamatron's host of one VST3 plugin in a process of its own, the program llamatron-plugin-host, and the parts the backend shares with it"
+publish = false
+
+[lib]
+doctest = false
+name = "llamatron_plugin_host"
+path = "src/lib.rs"
+
+# The program that runs one plugin, started by the backend beside the llamatron program.
+[[bin]]
+name = "llamatron-plugin-host"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+llamatron-midi = { path = "../midi" }
+thiserror = "1"
+# Reading a plugin's moduleinfo.json, once its comments and trailing commas are taken out.
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The VST3 interfaces, generated from Steinberg's MIT headers (MIT OR Apache-2.0): definitions only, no hosting.
+vst3 = "0.3"
+# Opening a plugin's bundle.
+core-foundation = "0.10"
+# The plugin's own window, and the main thread's events it needs.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication", "NSEvent", "NSWindow", "NSView", "NSGraphics"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSDate", "NSGeometry", "NSRunLoop", "NSObjCRuntime"] }
+
+[dev-dependencies]
+# The test synth and the test effect the tests load in place of an installed plugin; built by cargo as a library of
+# this crate's tests, so that its .dylib is in the tests' folder before they run.
+llamatron-test-plugins = { path = "../tests/test_plugins" }
+
+[package.metadata.cargo-machete]
+# The test plugins are loaded by the tests as a plugin's file, never named in Rust.
+ignored = ["llamatron-test-plugins"]
+
+[lints]
+workspace = true

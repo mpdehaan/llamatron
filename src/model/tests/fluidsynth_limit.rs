@@ -13,6 +13,7 @@ use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::{InstrumentRef, TrackRef};
 use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::commands::operation::Target;
+use llamatron_model::constants::systems::HOSTS_PLUGINS;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SoundEngineWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
@@ -113,10 +114,20 @@ fn fluidsynth_given_to_one_more_melodic_track_is_refused_under_the_limits_title(
     assert_eq!(refused, Err(fluidsynth_limit()));
 }
 
+/// The engine just before FluidSynth in the Engine field's order, by name: Plugin where the system hosts plugins, else
+/// MIDI.
+fn engine_before_fluidsynth() -> SoundEngine {
+    if HOSTS_PLUGINS {
+        SoundEngine::Plugin
+    } else {
+        SoundEngine::Midi
+    }
+}
+
 #[test]
 fn stepping_the_engine_up_steps_over_fluidsynth_while_it_has_no_channel_left() {
     let (mut set, _, more) = full_set().expect("a full set");
-    assert_eq!(give_engine(&mut set, more, SoundEngine::Midi), Ok(()));
+    assert_eq!(give_engine(&mut set, more, engine_before_fluidsynth()), Ok(()));
     let up = 1;
     assert_eq!(edit_engine(&mut set, more, FieldEdit::Step(up)), Ok(()));
     assert_eq!(engine_of(&set, more), held(SoundEngine::Synth));
@@ -128,14 +139,14 @@ fn stepping_the_engine_down_steps_over_fluidsynth_while_it_has_no_channel_left()
     assert_eq!(give_engine(&mut set, more, SoundEngine::Synth), Ok(()));
     let down = -1;
     assert_eq!(edit_engine(&mut set, more, FieldEdit::Step(down)), Ok(()));
-    assert_eq!(engine_of(&set, more), held(SoundEngine::Midi));
+    assert_eq!(engine_of(&set, more), held(engine_before_fluidsynth()));
 }
 
 #[test]
 fn stepping_the_engine_takes_fluidsynth_while_it_has_a_channel_free() {
     let (mut set, first, more) = full_set().expect("a full set");
     assert_eq!(mute(&mut set, first), Ok(()));
-    assert_eq!(give_engine(&mut set, more, SoundEngine::Midi), Ok(()));
+    assert_eq!(give_engine(&mut set, more, engine_before_fluidsynth()), Ok(()));
     let up = 1;
     assert_eq!(edit_engine(&mut set, more, FieldEdit::Step(up)), Ok(()));
     assert_eq!(engine_of(&set, more), held(SoundEngine::Fluidsynth));

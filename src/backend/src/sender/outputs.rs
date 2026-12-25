@@ -8,7 +8,7 @@
 //!   outputs do; the scheduled kind forgets on a flush what was still to come.
 //! - Built in: sixteen built-in instruments a port, one a channel, played by the daemon's own engine; a note's moment
 //!   reaches the engine less the delay every instrument is held back by, since the timeline starts that delay later.
-//! - FluidSynth: its MIDI played by the daemon's own FluidSynth, likewise.
+//! - Outside: FluidSynth's MIDI, or a plugin's, played by the daemon's own engine, likewise.
 //! - CoreMIDI, on macOS: a destination of the computer's, each event stamped with the moment CoreMIDI delivers it; taken
 //!   back by giving the port up and opening another, never by CoreMIDI's own flush, which reaches another program's
 //!   destination as a system reset.
@@ -25,6 +25,7 @@ use crate::audio::player::{self, AudioCommand, Commands};
 use crate::built_in_event::BuiltInEvent;
 use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
 use crate::daemon::{DrumHitRequest, HitStore};
+use crate::engine::MidiTarget;
 use crate::sender::engine::TimedEvent;
 
 const MIDI_BYTES: usize = 3;
@@ -63,7 +64,9 @@ pub enum PortOutput {
         first: usize,
         shared: Shared,
     },
-    Fluid {
+    /// FluidSynth, or a plugin: MIDI played by the daemon's own engine.
+    Outside {
+        target: MidiTarget,
         shared: Shared,
     },
     #[cfg(target_os = "macos")]
@@ -125,9 +128,10 @@ impl PortOutput {
                     at,
                 );
             }
-            PortOutput::Fluid { shared } => {
+            PortOutput::Outside { target, shared } => {
                 let [status, first, second] = padded(data);
-                shared.send(AudioCommand::Midi { when: at - shared.delay, status, first, second });
+                let when = at - shared.delay;
+                shared.send(AudioCommand::Midi { when, target: *target, status, first, second });
             }
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.send_at(data, at),
@@ -151,8 +155,9 @@ impl PortOutput {
                     last,
                 });
             }
-            PortOutput::Fluid { shared } => {
-                shared.send(AudioCommand::ForgetMidi { when: shared.forget_after() });
+            PortOutput::Outside { target, shared } => {
+                let when = shared.forget_after();
+                shared.send(AudioCommand::ForgetMidi { when, target: *target });
             }
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.flush(),
@@ -164,14 +169,14 @@ impl PortOutput {
     /// Return every fade's gain the daemon's own engine plays to full, as stopping everything does; a port to a device
     /// has none.
     pub fn return_gains_to_full(&mut self) {
-        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Fluid { shared } = self {
+        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Outside { shared, .. } = self {
             shared.send(AudioCommand::FullGain);
         }
     }
 
     /// Stop every voice the daemon's own engine plays and clear its safety guard's mute; a port to a device has none.
     pub(crate) fn silence_voices(&mut self) {
-        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Fluid { shared } = self {
+        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Outside { shared, .. } = self {
             shared.send(AudioCommand::Silence);
         }
     }

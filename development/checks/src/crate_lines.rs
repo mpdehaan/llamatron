@@ -14,15 +14,15 @@
 //! a rules file named, those. It prints each difference, and fails where it prints any.
 
 use std::collections::BTreeSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use toml_edit::{DocumentMut, Item};
 
 use crate::rust_names::{
     BACKEND, BELOW, CORE, DEPENDENCIES, DOCUMENT, DRAWING, ENGINE, EXPORTERS, IMPORTERS, MANIFEST,
-    MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, PATH, PLAYBACK, SESSION, SONG_WRITING, SRC, STRINGS,
-    SYNTHESIS, TARGET, TESTS, UX, UX_TAURI, WORKSPACE,
+    MATH, MEMBERS, MIDI, MODEL, MUSIC_THEORY, NAME, PACKAGE, PATH, PLAYBACK, PLUGIN_HOST, SESSION,
+    SONG_WRITING, SRC, STRINGS, SYNTHESIS, TARGET, TESTS, TEST_PLUGINS, UX, UX_TAURI, WORKSPACE,
 };
 use crate::{FAILED, REPORTED, UNREADABLE};
 
@@ -34,7 +34,7 @@ enum Uses {
 }
 
 /// The crates each crate may use, every crate below a named one written out, as its line in CODE.md says.
-const CRATES: [(&str, Uses); 19] = [
+const CRATES: [(&str, Uses); 21] = [
     (MATH, Uses::Crates(&[])),
     (STRINGS, Uses::Crates(&[MATH])),
     (MIDI, Uses::Crates(&[])),
@@ -84,9 +84,18 @@ const CRATES: [(&str, Uses); 19] = [
         SONG_WRITING,
         Uses::Crates(&[MODEL, CORE, SYNTHESIS, MUSIC_THEORY, MIDI, MATH, STRINGS]),
     ),
+    (PLUGIN_HOST, Uses::Crates(&[MIDI])),
     (
         BACKEND,
-        Uses::Crates(&[SYNTHESIS, CORE, MATH, MIDI, MUSIC_THEORY, STRINGS]),
+        Uses::Crates(&[
+            SYNTHESIS,
+            PLUGIN_HOST,
+            CORE,
+            MATH,
+            MIDI,
+            MUSIC_THEORY,
+            STRINGS,
+        ]),
     ),
     (
         DRAWING,
@@ -102,6 +111,7 @@ const CRATES: [(&str, Uses); 19] = [
             DOCUMENT,
             ENGINE,
             BACKEND,
+            PLUGIN_HOST,
             MODEL,
             CORE,
             SYNTHESIS,
@@ -134,14 +144,16 @@ const CRATES: [(&str, Uses); 19] = [
     ),
     (UX_TAURI, Uses::Crates(&[UX])),
     (TESTS, Uses::Any),
+    (TEST_PLUGINS, Uses::Crates(&[])),
 ];
 
 /// The rules file with the crates' lines, which the check reads by default with the workspace of `src/`.
 const RULES: &str = ".claude/core/CODE.md";
-/// How a member outside the workspace's folder starts, and the mark between a crate's folders that its name writes
-/// as an underscore.
+/// How a member outside the workspace's folder starts; how the program's packages' names start, and the hyphen
+/// between their words, which a crate's name writes as an underscore.
 const OUTSIDE: &str = "..";
-const FOLDER_MARK: char = '/';
+const PROGRAM_PREFIX: &str = "llamatron-";
+const NAME_HYPHEN: char = '-';
 const NAME_MARK: &str = "_";
 /// How the rules file starts the crates' lines, each line, and how a line marks a name.
 const CRATES_HEADING: &str = "**Crates**";
@@ -162,6 +174,7 @@ const QUOTED_PIECES: usize = 2;
 const NO_ROW: &str = "has no row in the table of crates in development/checks/src/crate_lines.rs";
 const NO_MEMBER: &str = "the table of crates in development/checks/src/crate_lines.rs names a crate the workspace does not hold:";
 const NO_LINE: &str = "has no line in the crates' lines";
+const NO_PACKAGE: &str = "no package name";
 const LINE_ONLY: &str = "its line names crates the table of crates does not:";
 const TABLE_ONLY: &str = "the table of crates names crates its line does not:";
 const NOT_NAMED: &str = "uses a crate its line in .claude/core/CODE.md (\"Crates\") does not name:";
@@ -263,24 +276,26 @@ fn read_lines(rules: &str) -> LineUses {
     lines.filter_map(read_line).flatten().collect()
 }
 
-/// The folder a path names, `..` taken back a folder.
-fn normalized(path: &Path) -> PathBuf {
-    let mut folder = PathBuf::new();
-    for part in path.components() {
-        match part {
-            Component::ParentDir => {
-                folder.pop();
-            }
-            Component::CurDir => {}
-            other => folder.push(other),
-        }
-    }
-    folder
+/// A crate's name, by its package's name less the program's name before it, a hyphen written as an underscore:
+/// `llamatron-ux-tauri` is `ux_tauri`.
+fn crate_name(package: &str) -> String {
+    package
+        .strip_prefix(PROGRAM_PREFIX)
+        .unwrap_or(package)
+        .replace(NAME_HYPHEN, NAME_MARK)
 }
 
-/// A crate's name, by its folder within the workspace's, as `ux/tauri` is `ux_tauri`.
-fn crate_name(member: &str) -> String {
-    member.replace(FOLDER_MARK, NAME_MARK)
+/// A member's crate's name, by its package's name in the manifest of its folder within the workspace's.
+fn member_name(workspace: &Path, member: &str) -> Result<String, String> {
+    let path = workspace.join(member).join(MANIFEST);
+    let document = read_manifest(&path)?;
+    let package = document
+        .get(PACKAGE)
+        .and_then(|table| table.get(NAME))
+        .and_then(Item::as_str);
+    package
+        .map(crate_name)
+        .ok_or_else(|| format!("{}: {UNREADABLE}: {NO_PACKAGE}", path.display()))
 }
 
 /// The workspace's members within its folder, by their folders.
@@ -308,30 +323,29 @@ fn read_manifest(path: &Path) -> Result<DocumentMut, String> {
         .map_err(|problem| format!("{}: {UNREADABLE}: {problem}", path.display()))
 }
 
-/// The folders of a table of dependencies' crates that the workspace's folder holds, from the workspace's folder.
-fn dependency_folders(table: Option<&Item>, member: &str, found: &mut BTreeSet<String>) {
+/// The names of the crates of a table of dependencies that the workspace has, each given by its path, by their
+/// packages' names.
+fn dependency_names(table: Option<&Item>, found: &mut BTreeSet<String>) {
     let Some(table) = table.and_then(Item::as_table_like) else {
         return;
     };
-    for (_, dependency) in table.iter() {
-        let Some(path) = dependency.get(PATH).and_then(Item::as_str) else {
-            continue;
-        };
-        let folder = normalized(&Path::new(member).join(path));
-        found.insert(folder.display().to_string());
+    for (package, dependency) in table.iter() {
+        if dependency.get(PATH).is_some() {
+            found.insert(crate_name(package));
+        }
     }
 }
 
 /// The crates a member uses, by their names: its dependencies', every target's included.
 fn used_crates(workspace: &Path, member: &str) -> Result<BTreeSet<String>, String> {
     let document = read_manifest(&workspace.join(member).join(MANIFEST))?;
-    let mut folders = BTreeSet::new();
-    dependency_folders(document.get(DEPENDENCIES), member, &mut folders);
+    let mut names = BTreeSet::new();
+    dependency_names(document.get(DEPENDENCIES), &mut names);
     let targets = document.get(TARGET).and_then(Item::as_table_like);
     for (_, target) in targets.into_iter().flat_map(|targets| targets.iter()) {
-        dependency_folders(target.get(DEPENDENCIES), member, &mut folders);
+        dependency_names(target.get(DEPENDENCIES), &mut names);
     }
-    Ok(folders.iter().map(|folder| crate_name(folder)).collect())
+    Ok(names)
 }
 
 /// The names of a set, joined for a report.
@@ -378,7 +392,7 @@ impl Reading<'_> {
 
     /// Report what one member uses that its row does not allow, and where its line and its row differ.
     fn check_member(&self, member: &str, report: &mut Vec<String>) -> Result<(), String> {
-        let name = crate_name(member);
+        let name = member_name(self.workspace, member)?;
         let manifest = self.workspace.join(member).join(MANIFEST);
         let Some(uses) = table_uses(&name) else {
             report.push(format!("{}: {NO_ROW}", manifest.display()));
@@ -404,8 +418,12 @@ impl Reading<'_> {
     /// Report every crate that uses one its line does not name, and every difference of a line and the table.
     fn check(&self, report: &mut Vec<String>) -> Result<(), String> {
         let members = members(self.workspace)?;
+        let names = members
+            .iter()
+            .map(|member| member_name(self.workspace, member))
+            .collect::<Result<Vec<String>, String>>()?;
         for (name, _) in &CRATES {
-            if !members.iter().any(|member| crate_name(member) == *name) {
+            if !names.iter().any(|member| member == name) {
                 report.push(format!(
                     "{}: {NO_MEMBER} {name}",
                     self.workspace.join(MANIFEST).display()

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song's mixers: its submixers and its master, each declared once here, for the song that holds them and for the
-//! mixers the backend plays, which carry beside them the submixer and the effect blocks of each FluidSynth channel.
+//! mixers the backend plays, which also have the submixer and the effect blocks of each sound made outside llamatron's
+//! own synths (each FluidSynth channel and each plugin).
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -33,15 +34,20 @@ pub static MIXERS: Setting<OptionalListKind<MixerKind>> = Setting::optional(
 /// The master mixer, which the submixers feed.
 pub static MASTER: Setting<MixerKind> =
     Setting::optional(spec::MASTER, labels::MSG_MASTER_LABEL, MixerKind::new());
-/// The submixer each FluidSynth channel plays into, counted from 1, a list by channel.
-static CHANNEL_SUBMIXERS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
-    spec::FLUID_SUBMIXERS,
+/// The submixer each outside sound (a FluidSynth channel or a plugin's slot) plays into, counted from 1, a list in the
+/// outside sounds' order.
+static OUTSIDE_SUBMIXERS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
+    spec::OUTSIDE_SUBMIXERS,
     synths::MSG_MIXER_LABEL,
     OptionalListKind::of(WholeKind::between(FIRST_SUBMIXER, SUBMIXERS as i64)),
 );
-/// The effect blocks each FluidSynth channel plays its instrument through, as they play, a list by channel.
-static CHANNEL_EFFECTS: Setting<OptionalListKind<SoundPartKind>> =
-    Setting::optional(spec::FLUID_EFFECTS, synths::MSG_FX_TAB, OptionalListKind::of(SoundPartKind));
+/// The effect blocks each outside sound plays its instrument through, as they play, a list in the outside sounds'
+/// order.
+static OUTSIDE_EFFECTS: Setting<OptionalListKind<SoundPartKind>> = Setting::optional(
+    spec::OUTSIDE_EFFECTS,
+    synths::MSG_FX_TAB,
+    OptionalListKind::of(SoundPartKind),
+);
 
 /// One of the mixers an object holds, such as a song: a plain one where it holds none.
 pub fn mixer_in<O: HasSettings>(holder: &O, place: MixerPlace) -> MixerChannel {
@@ -74,36 +80,36 @@ pub struct SongMixers {
 }
 
 impl SongMixers {
-    /// The mixers a song holds, with each FluidSynth channel's submixer, counted from 1, and effect blocks as they
-    /// play, a list each; refused where a channel's submixer is none of the song's.
+    /// The mixers a song has, with each outside sound's submixer, counted from 1, and effect blocks as they play, a
+    /// list each in the outside sounds' order; refused where a submixer is none of the song's.
     pub fn of_song<O: HasSettings>(
         song: &O,
-        channel_submixers: &[i64],
-        channel_effects: &[Data],
+        outside_submixers: &[i64],
+        outside_effects: &[Data],
     ) -> Result<SongMixers, ValueError> {
         let mut mixers = SongMixers::from_data(&Data::Null);
         mixers.put(&MIXERS, song.own(&MIXERS));
         mixers.put(&MASTER, song.own(&MASTER));
-        mixers.put(&CHANNEL_EFFECTS, Some(channel_effects.iter().cloned().map(Some).collect()));
-        let submixers = channel_submixers.iter().copied().map(Some).collect();
-        mixers.set(&CHANNEL_SUBMIXERS, Some(submixers))?;
+        mixers.put(&OUTSIDE_EFFECTS, Some(outside_effects.iter().cloned().map(Some).collect()));
+        let submixers = outside_submixers.iter().copied().map(Some).collect();
+        mixers.set(&OUTSIDE_SUBMIXERS, Some(submixers))?;
         Ok(mixers)
     }
 
-    /// One of the mixers, a plain one where the song holds none.
+    /// One of the mixers, a plain one where the song has none.
     pub fn mixer(&self, place: MixerPlace) -> MixerChannel {
         mixer_in(self, place)
     }
 
-    /// The submixer a FluidSynth channel, counted from 0, plays into, counted from 0: the first where none was sent.
-    pub fn channel_submixer(&self, channel: usize) -> usize {
-        let sent = self.get(&CHANNEL_SUBMIXERS).get(channel).copied().flatten();
+    /// The submixer the outside sound at an index plays into, counted from 0: the first where none was sent.
+    pub fn outside_submixer(&self, index: usize) -> usize {
+        let sent = self.get(&OUTSIDE_SUBMIXERS).get(index).copied().flatten();
         (sent.unwrap_or(FIRST_SUBMIXER) - FIRST_SUBMIXER) as usize
     }
 
-    /// The effect blocks a FluidSynth channel, counted from 0, plays through: none where none were sent.
-    pub fn channel_effects(&self, channel: usize) -> Vec<Data> {
-        let sent = self.get(&CHANNEL_EFFECTS).get(channel).cloned().flatten();
+    /// The effect blocks the outside sound at an index plays through: none where none were sent.
+    pub fn outside_effects(&self, index: usize) -> Vec<Data> {
+        let sent = self.get(&OUTSIDE_EFFECTS).get(index).cloned().flatten();
         sent.as_ref().and_then(Data::as_list).map(<[Data]>::to_vec).unwrap_or_default()
     }
 }
@@ -127,8 +133,8 @@ impl HasLayout for SongMixers {
         ObjectLayout::filed(vec![
             ObjectSetting::of(&MIXERS),
             ObjectSetting::of(&MASTER),
-            ObjectSetting::of(&CHANNEL_SUBMIXERS),
-            ObjectSetting::of(&CHANNEL_EFFECTS),
+            ObjectSetting::of(&OUTSIDE_SUBMIXERS),
+            ObjectSetting::of(&OUTSIDE_EFFECTS),
         ])
     }
 }

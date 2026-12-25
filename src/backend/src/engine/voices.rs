@@ -114,6 +114,7 @@ impl AudioEngine {
                 let tempo = tenths / TEMPO_TENTHS;
                 patch.set_tempo(tempo);
                 self.mixers.set_tempo(tempo);
+                self.tempo = tempo;
             }
             _ => {}
         }

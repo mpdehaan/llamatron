@@ -4,6 +4,7 @@
 //! The kinds of a setting's value that every crate shares, and the refusals they give, each in its setting's wording
 //! where the setting has its own text, otherwise in one wording a kind.
 
+pub mod bytes;
 pub mod choice;
 pub mod flag;
 pub mod listed_number;
@@ -71,4 +72,8 @@ pub(crate) fn not_a_flag(wording: &Wording, data: &Data) -> NearestValueError {
 /// The refusal of data that is not text.
 pub(crate) fn not_text(wording: &Wording, data: &Data) -> NearestValueError {
     kind_error(wording, errors::ERR_NOT_TEXT_VALUE, data, &[])
+}
+
+pub(crate) fn not_base64(wording: &Wording, data: &Data) -> NearestValueError {
+    kind_error(wording, errors::ERR_NOT_BASE64_VALUE, data, &[])
 }

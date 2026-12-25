@@ -15,12 +15,14 @@ pub mod sending;
 mod spectrum_reporter;
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use llamatron_core::data::Data;
+use llamatron_plugin_host::shared_block::SharedBlock;
 use llamatron_synthesis::drums::{self, DrumNote, HitSamples};
 use llamatron_synthesis::dsp::{
     PlaySeed, MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
@@ -28,7 +30,8 @@ use llamatron_synthesis::dsp::{
 
 use crate::constants::audio::STEREO;
 use crate::constants::wire::event;
-use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent};
+use crate::engine::plugin_slot::PluginSlot;
+use crate::engine::{AudioEngine, EngineEvent, MidiEvent};
 use crate::fluid::{Fluid, FluidError};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
@@ -229,6 +232,7 @@ pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRe
             RenderRequest::Mixers(mixers) => renderer.set_mixers(&mixers),
             RenderRequest::Notes(notes) => renderer.schedule_notes(&notes),
             RenderRequest::SoundFont(settings) => tell(answers, renderer.set_soundfont(&settings)),
+            RenderRequest::Plugin { slot, block } => renderer.set_plugin(slot, &block),
             RenderRequest::Midi(midi) => renderer.schedule_midi(&midi),
             RenderRequest::Render { seconds } => tell(answers, renderer.render_samples(seconds)),
         }
@@ -299,12 +303,22 @@ impl OfflineRenderer {
         }
     }
 
-    /// MIDI messages timed from zero, for the SoundFont player.
+    /// A plugin's slot played through its process's block, which an export waits for span by span; a block that cannot
+    /// be opened leaves the slot silent.
+    fn set_plugin(&mut self, slot: usize, block: &Path) {
+        match SharedBlock::open(block) {
+            Ok(block) => self.engine.set_plugin(slot, Some(Box::new(PluginSlot::new(block)))),
+            Err(problem) => log::warn!("a plugin's block could not be opened: {problem}"),
+        }
+    }
+
+    /// MIDI messages timed from zero, for the SoundFont player and the plugins.
     fn schedule_midi(&mut self, midi: &[TimedMidi]) {
         for message in midi {
-            self.engine.schedule_midi(FluidMidiEvent {
+            self.engine.schedule_midi(MidiEvent {
                 sample: (message.seconds * self.rate).round() as i64,
                 order: 0,
+                target: message.target,
                 status: message.status,
                 first: message.first,
                 second: message.second,

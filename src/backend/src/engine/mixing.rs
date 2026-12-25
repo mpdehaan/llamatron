@@ -7,14 +7,16 @@ use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
 
 use super::fading::FadeGain;
 use super::metering::MeteredOutput;
+use super::plugin_slot::SpanRequest;
 use super::voices::is_busy;
 use super::{
-    AudioEngine, FluidMidiEvent, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
+    AudioEngine, MidiEvent, MidiTarget, Rendering, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
     SHARED_FROM_SHARE,
 };
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::{BlockOutcome, Chunk};
+use crate::mixers::OutsideSound;
 
 /// The gains a FluidSynth channel's sides are copied at, since FluidSynth sets its channels' levels itself.
 const UNTURNED: (f32, f32) = (1.0, 1.0);
@@ -41,38 +43,54 @@ impl AudioEngine {
     fn work_out_span(&mut self, start: i64) {
         let frames = self.worked.left.len();
         self.work_out_built_in(start, frames);
-        self.render_fluid(start, frames);
+        self.render_outside(start, frames);
         self.mixers.clear(frames);
         self.mix_instruments(frames);
         self.mix_fluid();
+        self.mix_plugins(frames);
         self.mixers.finish(&mut self.worked.left, &mut self.worked.right);
         self.counts.voices = self.voice_count() as u64;
         self.counts.failures = self.workers.failures();
         self.guard.guard(&mut self.worked.left, &mut self.worked.right);
     }
 
-    /// FluidSynth's part of the chunk, into its block: rendered up to each MIDI message's sample, the message played
-    /// there, then on to the next, so that each lands on its sample to FluidSynth's own block of 64. A fade's gain is
-    /// taken by its channel's gain and never reaches FluidSynth.
-    pub(super) fn render_fluid(&mut self, start: i64, frames: usize) {
+    /// The outside sounds' part of the chunk: each MIDI message due in it handed to what plays it at its sample.
+    /// FluidSynth renders into its block up to each of its messages' samples, the message played there, then on to the
+    /// next, so that each lands on its sample to FluidSynth's own block of 64; a plugin gathers its messages at their
+    /// samples, then works the span out. A fade's gain is taken by its channel's or its plugin's gain and never reaches
+    /// FluidSynth or the plugin.
+    pub(super) fn render_outside(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
         self.fluid_block.clear(frames);
-        let Some(fluid) = self.fluid.as_mut() else {
-            self.midi.retain(|event| event.sample >= end);
-            return;
-        };
         let mut done = 0;
         while self.midi.peek().is_some_and(|event| event.sample < end) {
             let Some(event) = self.midi.pop() else { break };
-            if take_fade(&mut self.fluid_gains, &event) {
+            if self.take_fade(&event) {
                 continue;
             }
             let place = ((event.sample - start).max(0) as usize).min(frames);
-            fluid.render(&mut self.fluid_block, done, place);
-            done = done.max(place);
-            fluid.play(event.status, event.first, event.second);
+            let bytes = [event.status, event.first, event.second];
+            match event.target {
+                MidiTarget::FluidSynth => {
+                    let Some(fluid) = self.fluid.as_mut() else { continue };
+                    fluid.render(&mut self.fluid_block, done, place);
+                    done = done.max(place);
+                    fluid.play(event.status, event.first, event.second);
+                }
+                MidiTarget::Plugin(slot) => {
+                    if let Some(plugin) = self.plugins.get_mut(slot).and_then(Option::as_mut) {
+                        plugin.take_event(place, bytes);
+                    }
+                }
+            }
         }
-        fluid.render(&mut self.fluid_block, done, frames);
+        if let Some(fluid) = self.fluid.as_mut() {
+            fluid.render(&mut self.fluid_block, done, frames);
+        }
+        let (tempo, rate, rendering) = (self.tempo, self.rate, self.rendering);
+        for plugin in self.plugins.iter_mut().flatten() {
+            plugin.work_out(SpanRequest { start, frames, tempo, rate, rendering });
+        }
     }
 
     /// Each FluidSynth channel's two sides, turned by its fade's gain, into the submixer its instrument chose.
@@ -83,12 +101,30 @@ impl AudioEngine {
         for channel in 0..FLUID_CHANNELS {
             let (left, right) = self.fluid_block.channel_mut(channel);
             self.fluid_gains[channel].apply(left, Some(&mut *right));
-            self.mixers.shape_fluid(channel, left, right);
+            let sound = OutsideSound::FluidChannel(channel);
+            self.mixers.shape_outside(sound, left, right);
             let sides = self.fluid_block.channel(channel);
-            self.mixers.add_fluid(channel, sides);
-            let output = MeteredOutput::FluidChannel(channel);
+            self.mixers.add_outside(sound, sides);
+            let output = MeteredOutput::Outside(sound);
             if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
                 tap.copy(sides, UNTURNED);
+            }
+        }
+    }
+
+    /// Each plugin's two sides, turned by its fade's gain, through its instrument's effects into the submixer its
+    /// instrument chose.
+    fn mix_plugins(&mut self, frames: usize) {
+        for (slot, plugin) in self.plugins.iter_mut().enumerate() {
+            let Some(plugin) = plugin.as_mut() else { continue };
+            let (left, right) = plugin.sides_mut(frames);
+            self.plugin_gains[slot].apply(left, Some(&mut *right));
+            let sound = OutsideSound::Plugin(slot);
+            self.mixers.shape_outside(sound, left, right);
+            self.mixers.add_outside(sound, (left, right));
+            let output = MeteredOutput::Outside(sound);
+            if let Some(tap) = self.tap.as_mut().filter(|tap| tap.is_on(output)) {
+                tap.copy((left, right), UNTURNED);
             }
         }
     }
@@ -204,7 +240,8 @@ impl AudioEngine {
 
     /// Every fade's gain heading back to full, as stopping everything and silence do.
     pub(crate) fn return_gains_to_full(&mut self) {
-        for gain in self.instrument_gains.iter_mut().chain(self.fluid_gains.iter_mut()) {
+        let gains = self.instrument_gains.iter_mut().chain(self.fluid_gains.iter_mut());
+        for gain in gains.chain(self.plugin_gains.iter_mut()) {
             gain.return_to_full();
         }
     }
@@ -231,14 +268,25 @@ impl AudioEngine {
     }
 }
 
-/// Whether a MIDI message for FluidSynth is a part of a fade's gain, which its channel's gain then takes.
-fn take_fade(gains: &mut [FadeGain], event: &FluidMidiEvent) -> bool {
-    if event.status & KIND_MASK != CONTROL_CHANGE {
-        return false;
+impl AudioEngine {
+    /// Whether a MIDI message is a part of a fade's gain, which its FluidSynth channel's or its plugin's gain then
+    /// takes.
+    fn take_fade(&mut self, event: &MidiEvent) -> bool {
+        if event.status & KIND_MASK != CONTROL_CHANGE {
+            return false;
+        }
+        let gain = match event.target {
+            MidiTarget::FluidSynth => {
+                self.fluid_gains.get_mut(usize::from(event.status & CHANNEL_MASK))
+            }
+            MidiTarget::Plugin(slot) => self.plugin_gains.get_mut(slot),
+        };
+        gain.is_some_and(|gain| set_fade(gain, event))
     }
-    let Some(gain) = gains.get_mut(usize::from(event.status & CHANNEL_MASK)) else {
-        return false;
-    };
+}
+
+/// Whether a control change is a part of a fade's gain, set on the gain where it is.
+fn set_fade(gain: &mut FadeGain, event: &MidiEvent) -> bool {
     match event.first {
         control::FADE_COARSE => gain.set_coarse(f64::from(event.second)),
         control::FADE_FINE => gain.set_fine(f64::from(event.second)),

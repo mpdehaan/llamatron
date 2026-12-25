@@ -16,6 +16,7 @@ mod fading;
 mod limiter;
 pub mod metering;
 mod mixing;
+pub mod plugin_slot;
 pub(crate) mod safety;
 mod schedule;
 pub(crate) mod span;
@@ -34,7 +35,8 @@ use metering::OutputTap;
 use safety::OutputGuard;
 use span::{WorkedSpan, SPAN};
 
-pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
+pub use self::events::{Bin, EngineEvent, MidiEvent, MidiTarget, Trash};
+use self::plugin_slot::{PluginSlot, MOST_PLUGINS};
 use crate::constants::wire;
 use crate::fluid::{Fluid, FluidBlock, FLUID_CHANNELS};
 use crate::instrument::patch::{Chunk, Patch};
@@ -67,12 +69,18 @@ pub struct AudioEngine {
     mixers: Box<Mixers>,
     events: BinaryHeap<EngineEvent>,
     fluid: Option<Box<Fluid>>,
-    midi: BinaryHeap<FluidMidiEvent>,
+    /// The MIDI for FluidSynth and the plugins, each message with what plays it.
+    midi: BinaryHeap<MidiEvent>,
     /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer.
     fluid_block: FluidBlock,
-    /// The gain fades set on each built-in instrument, by its number, and on each FluidSynth channel.
+    /// The plugins played, by their slots.
+    plugins: Vec<Option<Box<PluginSlot>>>,
+    /// The gain fades set on each built-in instrument, by its number, on each FluidSynth channel and on each plugin.
     instrument_gains: Vec<FadeGain>,
     fluid_gains: Vec<FadeGain>,
+    plugin_gains: Vec<FadeGain>,
+    /// The song's tempo as the built-in instruments were last told it, which the plugins are told too.
+    tempo: f64,
     order: u64,
     next_voice: u64,
     pub(crate) guard: OutputGuard,
@@ -104,7 +112,7 @@ pub struct AudioEngine {
 /// work is and its lists of events never growing; or a file, as fast as it can, its instruments always shared and its
 /// lists of events as long as the song needs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Rendering {
+pub(crate) enum Rendering {
     Live,
     Offline,
 }
@@ -135,8 +143,11 @@ impl AudioEngine {
             fluid: None,
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid_block: FluidBlock::new(llamatron_synthesis::dsp::MOST_FRAMES),
+            plugins: (0..MOST_PLUGINS).map(|_| None).collect(),
             instrument_gains: (0..MOST_INSTRUMENTS).map(|_| FadeGain::new(rate)).collect(),
             fluid_gains: (0..FLUID_CHANNELS).map(|_| FadeGain::new(rate)).collect(),
+            plugin_gains: (0..MOST_PLUGINS).map(|_| FadeGain::new(rate)).collect(),
+            tempo: llamatron_synthesis::dsp::FIRST_TEMPO,
             order: 0,
             next_voice: 0,
             guard: OutputGuard::new(rate),

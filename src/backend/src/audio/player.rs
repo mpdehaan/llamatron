@@ -28,8 +28,9 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 use crate::audio::clock;
 use crate::constants::audio::STEREO;
 use crate::engine::metering::OutputTap;
+use crate::engine::plugin_slot::PluginSlot;
 use crate::engine::span::SPAN;
-use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
+use crate::engine::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
@@ -82,14 +83,21 @@ pub enum AudioCommand {
     Fluid(Box<Fluid>),
     /// The tap on the output a meter shows, in place of the one before; or none.
     Tap(Option<Box<OutputTap>>),
+    /// A plugin put in a slot, opened off the audio thread, or the slot emptied.
+    Plugin {
+        slot: usize,
+        plugin: Option<Box<PluginSlot>>,
+    },
     Midi {
         when: f64,
+        target: MidiTarget,
         status: u8,
         first: u8,
         second: u8,
     },
     ForgetMidi {
         when: f64,
+        target: MidiTarget,
     },
     /// Every fade's gain heading back to full, as stopping everything does.
     FullGain,
@@ -411,6 +419,12 @@ pub fn output_names() -> Vec<String> {
         .collect()
 }
 
+/// The sample rate a stream opened on an output plays at, by its name or the default output's, without opening it; none
+/// where the output cannot be found.
+pub fn output_rate(name: Option<&str>) -> Option<f64> {
+    AudioDevice::find(name, SPAN).ok().map(|device| device.rate())
+}
+
 /// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
 struct AudioDevice {
     device: cpal::Device,
@@ -642,19 +656,21 @@ impl Callback {
             AudioCommand::Mixers(mixers) => self.engine.set_mixers(mixers),
             AudioCommand::Fluid(fluid) => self.engine.set_fluid(fluid),
             AudioCommand::Tap(tap) => self.engine.set_tap(tap),
-            AudioCommand::Midi { when, status, first, second } => {
+            AudioCommand::Plugin { slot, plugin } => self.engine.set_plugin(slot, plugin),
+            AudioCommand::Midi { when, target, status, first, second } => {
                 let sample = sample_of(when, self.played, self.delay);
-                self.engine.schedule_midi(FluidMidiEvent {
+                self.engine.schedule_midi(MidiEvent {
                     sample,
                     order: 0,
+                    target,
                     status,
                     first,
                     second,
                 });
             }
-            AudioCommand::ForgetMidi { when } => {
+            AudioCommand::ForgetMidi { when, target } => {
                 let sample = sample_of(when, self.played, self.delay);
-                self.engine.forget_midi(sample);
+                self.engine.forget_midi(target, sample);
             }
             AudioCommand::FullGain => self.engine.return_gains_to_full(),
             AudioCommand::Silence => self.engine.silence(),

@@ -38,6 +38,7 @@ pub const GLOBAL: TabName = TabName::new("global", labels::MSG_GLOBAL_TAB).with_
 pub const DETAILS: TabName =
     TabName::new("details", labels::MSG_DETAILS_TAB).with_icon(Icon::Wrench);
 pub const VOICE: TabName = TabName::new("voice", synths::MSG_VOICE_TAB);
+pub const PLUGIN: TabName = TabName::new("plugin", labels::MSG_PLUGIN_LABEL);
 
 /// Each kind of generator's tab.
 pub const ACCOMPANIMENT: TabName =

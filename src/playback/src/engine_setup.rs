@@ -6,6 +6,8 @@
 //! come first; then each built-in instrument is told that playback starts, and the tempo it starts at.
 
 use llamatron_backend::fluid::FLUID_CHANNELS;
+use llamatron_backend::mixers::{OutsideSound, OUTSIDE_SOUNDS};
+use llamatron_backend::protocol::live::PortKind;
 use llamatron_backend::protocol::offline::RenderRequest;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -17,9 +19,9 @@ use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
 use crate::realtime::timeline::{tempo_controls, ControlValue, TrackOutput, PLAY_STARTED};
-use crate::realtime::transport::{built_in_place, fluidsynth_port, instrument};
+use crate::realtime::transport::{built_in_place, instrument, opened_port};
 use crate::sound_spec::{
-    fluid_channel_effects, mixers_spec, sound_seed, synth_spec, FluidChannels, SetGiven,
+    mixers_spec, outside_effects, sound_seed, synth_spec, OutsideSounds, SetGiven,
 };
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
@@ -72,7 +74,7 @@ impl EngineSetup {
             let given = SetGiven::of(document.setlist(), instrument);
             sounds.push((place, synth_spec(instrument, given)?));
         }
-        let mixers = mixers_spec(document.song(), &fluid_channels(played))?;
+        let mixers = mixers_spec(document.song(), &outside_sounds(played))?;
         Ok(EngineSetup { seed: sound_seed(seed), sounds, mixers })
     }
 
@@ -96,21 +98,35 @@ pub(crate) fn start_controls(tempo: f64) -> Vec<ControlValue> {
     controls
 }
 
-/// What each FluidSynth channel, counted from 0, plays into: the submixer the instrument on it chose, counted from 1,
-/// and that instrument's effect blocks; the first submixer and no effects for a channel nothing plays.
-pub fn fluid_channels(played: &[RoutedInstrument<'_>]) -> FluidChannels {
-    let port = fluidsynth_port();
-    let mut channels = FluidChannels {
-        submixers: vec![FIRST_SUBMIXER; FLUID_CHANNELS],
-        effects: vec![Data::List(Vec::new()); FLUID_CHANNELS],
+/// What each outside sound, each FluidSynth channel from 0 and then each plugin's slot, plays into: the submixer the
+/// instrument on it chose, counted from 1, and that instrument's effect blocks; the first submixer and no effects for
+/// one nothing plays. The lists reach as far as the last plugin's slot played, and no further.
+pub fn outside_sounds(played: &[RoutedInstrument<'_>]) -> OutsideSounds {
+    let places: Vec<(usize, &Instrument)> = played
+        .iter()
+        .filter_map(|RoutedInstrument { route, instrument }| {
+            Some((outside_index(route)?, *instrument))
+        })
+        .collect();
+    let count = places.iter().map(|(index, _)| index + 1).fold(FLUID_CHANNELS, usize::max);
+    let mut sounds = OutsideSounds {
+        submixers: vec![FIRST_SUBMIXER; count],
+        effects: vec![Data::List(Vec::new()); count],
     };
-    for RoutedInstrument { route, instrument } in played {
-        let place = usize::try_from(route.channel).ok().filter(|place| *place < FLUID_CHANNELS);
-        let Some(place) = place.filter(|_| route.port == port) else {
-            continue;
-        };
-        channels.submixers[place] = instrument.get(&MIXER);
-        channels.effects[place] = fluid_channel_effects(instrument);
+    for (index, instrument) in places {
+        sounds.submixers[index] = instrument.get(&MIXER);
+        sounds.effects[index] = outside_effects(instrument);
     }
-    channels
+    sounds
+}
+
+/// The place among the outside sounds of what a route plays through: a FluidSynth channel, or a plugin's slot after
+/// them; none for any other route.
+fn outside_index(route: &TrackOutput) -> Option<usize> {
+    let sound = match opened_port(&route.port).kind {
+        PortKind::FluidSynth => OutsideSound::FluidChannel(usize::try_from(route.channel).ok()?),
+        PortKind::Plugin { slot } => OutsideSound::Plugin(slot),
+        PortKind::Midi | PortKind::BuiltIn { .. } => return None,
+    };
+    Some(sound.index()).filter(|index| *index < OUTSIDE_SOUNDS)
 }

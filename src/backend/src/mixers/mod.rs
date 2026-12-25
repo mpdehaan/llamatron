@@ -16,21 +16,42 @@ use llamatron_synthesis::song_mixers::SongMixers;
 
 use self::level::SoundLevel;
 use self::mixer::Mixer;
+use crate::engine::plugin_slot::MOST_PLUGINS;
 use crate::fluid::FLUID_CHANNELS;
 
 /// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
 /// both sides as they were.
 const BALANCE_REACH: f64 = 2.0;
-/// Where FluidSynth channels' effects' seeds start, past the mixers' own.
-const FLUID_SEEDS: u64 = 64;
+/// Where the outside sounds' effects' seeds start, past the mixers' own.
+const OUTSIDE_SEEDS: u64 = 64;
+/// How many outside sounds the mixers take: every FluidSynth channel, then every plugin's slot.
+pub const OUTSIDE_SOUNDS: usize = FLUID_CHANNELS + MOST_PLUGINS;
+
+/// A sound made outside llamatron's own synths, which plays into its submixer through its instrument's effect blocks:
+/// a FluidSynth channel or a plugin's slot, each counted from 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutsideSound {
+    FluidChannel(usize),
+    Plugin(usize),
+}
+
+impl OutsideSound {
+    /// Its place among the outside sounds, the FluidSynth channels first; the lists playback sends are in this order.
+    pub fn index(self) -> usize {
+        match self {
+            OutsideSound::FluidChannel(channel) => channel,
+            OutsideSound::Plugin(slot) => FLUID_CHANNELS + slot,
+        }
+    }
+}
 
 pub struct Mixers {
     submixers: [Mixer; SUBMIXERS],
     master: Mixer,
-    /// The submixer each FluidSynth channel plays into, counted from 0, and the effect blocks of the instrument it
-    /// plays, which shape its two sides before they reach the submixer.
-    fluid_submixers: [usize; FLUID_CHANNELS],
-    fluid_effects: Vec<EffectChain>,
+    /// The submixer each outside sound plays into, counted from 0, and the effect blocks of the instrument it plays,
+    /// which shape its two sides before they reach the submixer, by its index.
+    outside_submixers: [usize; OUTSIDE_SOUNDS],
+    outside_effects: Vec<EffectChain>,
     /// The seed of the play they were put in place for.
     play: PlaySeed,
 }
@@ -84,31 +105,37 @@ impl Mixers {
     pub(crate) fn compiled(spec: &Data, rate: f64) -> Mixers {
         let mixers = SongMixers::from_data(spec);
         let mixer = |place: MixerPlace| Mixer::compiled(&mixers.mixer(place), rate);
-        let fluid_chain = |channel: usize| {
-            EffectChain::compiled(&mixers.channel_effects(channel), ChainInput::Stereo, rate)
+        let outside_chain = |index: usize| {
+            EffectChain::compiled(&mixers.outside_effects(index), ChainInput::Stereo, rate)
         };
         Mixers {
             submixers: std::array::from_fn(|place| mixer(MixerPlace::Submixer(place))),
             master: mixer(MixerPlace::Master),
-            fluid_submixers: std::array::from_fn(|channel| mixers.channel_submixer(channel)),
-            fluid_effects: (0..FLUID_CHANNELS).map(fluid_chain).collect(),
+            outside_submixers: std::array::from_fn(|index| mixers.outside_submixer(index)),
+            outside_effects: (0..OUTSIDE_SOUNDS).map(outside_chain).collect(),
             play: PlaySeed::default(),
         }
     }
 
-    /// Shape a FluidSynth channel's two sides, counted from 0, through its instrument's effect blocks.
-    pub(crate) fn shape_fluid(&mut self, channel: usize, left: &mut [f32], right: &mut [f32]) {
-        if let Some(chain) = self.fluid_effects.get_mut(channel) {
+    /// Shape an outside sound's two sides through its instrument's effect blocks.
+    pub(crate) fn shape_outside(
+        &mut self,
+        sound: OutsideSound,
+        left: &mut [f32],
+        right: &mut [f32],
+    ) {
+        if let Some(chain) = self.outside_effects.get_mut(sound.index()) {
             if chain.has_effects() {
                 chain.apply_stereo(left, right, ChainInput::Stereo);
             }
         }
     }
 
-    /// Add a FluidSynth channel's two sides, counted from 0, into its submixer as they are, since FluidSynth sets its own
-    /// channels' levels and pans.
-    pub(crate) fn add_fluid(&mut self, channel: usize, sides: (&[f32], &[f32])) {
-        let submixer = &mut self.submixers[self.fluid_submixers[channel].min(SUBMIXERS - 1)];
+    /// Add an outside sound's two sides into its submixer as they are, since FluidSynth and a plugin set their own
+    /// levels and pans.
+    pub(crate) fn add_outside(&mut self, sound: OutsideSound, sides: (&[f32], &[f32])) {
+        let place = self.outside_submixers.get(sound.index()).copied().unwrap_or_default();
+        let submixer = &mut self.submixers[place.min(SUBMIXERS - 1)];
         add_into(sides.0, &mut submixer.left);
         add_into(sides.1, &mut submixer.right);
     }
@@ -163,7 +190,7 @@ impl Mixers {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
         }
-        for chain in &mut self.fluid_effects {
+        for chain in &mut self.outside_effects {
             chain.set_tempo(tempo);
         }
     }
@@ -174,12 +201,12 @@ impl Mixers {
         for (place, mixer) in self.every_mut().enumerate() {
             mixer.seed(play.mixed(place as u64));
         }
-        for (channel, chain) in self.fluid_effects.iter_mut().enumerate() {
-            chain.seed(play.mixed(FLUID_SEEDS + channel as u64));
+        for (index, chain) in self.outside_effects.iter_mut().enumerate() {
+            chain.seed(play.mixed(OUTSIDE_SEEDS + index as u64));
         }
     }
 
-    /// Go on from the sound of the mixers these replace, each mixer and each FluidSynth channel from its own; and, where
+    /// Go on from the sound of the mixers these replace, each mixer and each outside sound from its own; and, where
     /// an edit replaces them in the middle of a play, from their Volumes, which a new play starts at at once.
     pub(crate) fn carry(&mut self, from: &mut Mixers) {
         let is_one_play = self.play == from.play;
@@ -189,7 +216,7 @@ impl Mixers {
                 mixer.carry_volume(old);
             }
         }
-        for (chain, old) in self.fluid_effects.iter_mut().zip(&mut from.fluid_effects) {
+        for (chain, old) in self.outside_effects.iter_mut().zip(&mut from.outside_effects) {
             chain.carry(old);
         }
     }
@@ -217,7 +244,7 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 mod tests {
     use llamatron_synthesis::constants::spec;
     use llamatron_synthesis::constants::spec::{
-        FLUID_EFFECTS, FLUID_SUBMIXERS, MASTER, MIXERS, VOLUME,
+        MASTER, MIXERS, OUTSIDE_EFFECTS, OUTSIDE_SUBMIXERS, VOLUME,
     };
     use llamatron_synthesis::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
 
@@ -311,48 +338,59 @@ mod tests {
         assert_eq!(rms(&left), 0.0);
     }
 
-    /// A FluidSynth channel plays as it is into the submixer playback sent for it, and a channel sent none into the first.
+    /// A FluidSynth channel and a plugin, each an outside sound, as the tests send them.
+    const SENT_SOUNDS: [OutsideSound; 2] = [OutsideSound::FluidChannel(4), OutsideSound::Plugin(2)];
+
+    /// An outside sound plays as it is into the submixer playback sent for it, and one sent none into the first: a
+    /// FluidSynth channel and a plugin alike.
     #[test]
-    fn a_fluidsynth_channel_plays_into_the_submixer_sent_for_it() {
-        let (sent_channel, sent_submixer) = (4, 3);
-        let mut by_channel = vec![Data::from(1); FLUID_CHANNELS];
-        by_channel[sent_channel] = Data::from(sent_submixer);
-        let spec = map(vec![(FLUID_SUBMIXERS, Data::List(by_channel))]);
-        let submixer_heard = |mut mixers: Mixers| {
-            mixers.clear(TENTH_SECOND);
-            mixers.add_fluid(sent_channel, (&tone(), &tone()));
-            let holds_it = |mixer: &Mixer| {
-                mixer.left[..TENTH_SECOND] == tone() && mixer.right[..TENTH_SECOND] == tone()
+    fn an_outside_sound_plays_into_the_submixer_sent_for_it() {
+        let sent_submixer = 3;
+        for sent_sound in SENT_SOUNDS {
+            let mut by_index = vec![Data::from(1); OUTSIDE_SOUNDS];
+            by_index[sent_sound.index()] = Data::from(sent_submixer);
+            let spec = map(vec![(OUTSIDE_SUBMIXERS, Data::List(by_index))]);
+            let submixer_heard = |mut mixers: Mixers| {
+                mixers.clear(TENTH_SECOND);
+                mixers.add_outside(sent_sound, (&tone(), &tone()));
+                let has_it = |mixer: &Mixer| {
+                    mixer.left[..TENTH_SECOND] == tone() && mixer.right[..TENTH_SECOND] == tone()
+                };
+                mixers.submixers.iter().position(has_it)
             };
-            mixers.submixers.iter().position(holds_it)
-        };
-        let sent = submixer_heard(Mixers::compiled(&spec, RATE));
-        assert_eq!(sent, Some(sent_submixer as usize - 1));
-        assert_eq!(submixer_heard(Mixers::plain(RATE)), Some(0));
+            let sent = submixer_heard(Mixers::compiled(&spec, RATE));
+            assert_eq!(sent, Some(sent_submixer as usize - 1), "{sent_sound:?}");
+            assert_eq!(submixer_heard(Mixers::plain(RATE)), Some(0), "{sent_sound:?}");
+        }
     }
 
-    /// A FluidSynth channel plays through the effect blocks playback sent for its instrument, and a channel sent
-    /// none plays untouched.
+    /// An outside sound plays through the effect blocks playback sent for its instrument, and one sent none plays
+    /// untouched: a FluidSynth channel and a plugin alike.
     #[test]
-    fn a_fluidsynth_channel_plays_through_its_instruments_effects() {
-        let (shaped_channel, plain_channel) = (2, 5);
+    fn an_outside_sound_plays_through_its_instruments_effects() {
+        let plain_channel = 5;
+        let plain_sound = OutsideSound::FluidChannel(plain_channel);
         let darkest = -12;
         let tilt = map(vec![
             (spec::EFFECT, Data::from(llamatron_synthesis::effects::tilt_eq::constants::NAME)),
             (llamatron_synthesis::effects::tilt_eq::constants::TILT, Data::from(darkest)),
         ]);
-        let mut by_channel = vec![Data::List(Vec::new()); FLUID_CHANNELS];
-        by_channel[shaped_channel] = Data::List(vec![tilt]);
-        let spec = map(vec![(FLUID_EFFECTS, Data::List(by_channel))]);
+        let mut by_index = vec![Data::List(Vec::new()); OUTSIDE_SOUNDS];
+        for shaped_sound in SENT_SOUNDS {
+            by_index[shaped_sound.index()] = Data::List(vec![tilt.clone()]);
+        }
+        let spec = map(vec![(OUTSIDE_EFFECTS, Data::List(by_index))]);
         let mut mixers = Mixers::compiled(&spec, RATE);
-        let shaped_by = |mixers: &mut Mixers, channel: usize| {
+        let shaped_by = |mixers: &mut Mixers, sound: OutsideSound| {
             let (mut left, mut right) = (tone(), tone());
-            mixers.shape_fluid(channel, &mut left, &mut right);
+            mixers.shape_outside(sound, &mut left, &mut right);
             (rms(&left), rms(&tone()))
         };
-        let (shaped, before) = shaped_by(&mut mixers, shaped_channel);
-        assert!((shaped - before).abs() > EXACT, "the shaped channel is changed");
-        let (plain, before) = shaped_by(&mut mixers, plain_channel);
-        assert_eq!(plain, before, "a channel with no effects plays untouched");
+        for shaped_sound in SENT_SOUNDS {
+            let (shaped, before) = shaped_by(&mut mixers, shaped_sound);
+            assert!((shaped - before).abs() > EXACT, "{shaped_sound:?} is changed");
+        }
+        let (plain, before) = shaped_by(&mut mixers, plain_sound);
+        assert_eq!(plain, before, "a sound with no effects plays untouched");
     }
 }

@@ -8,7 +8,8 @@ use std::collections::BinaryHeap;
 use llamatron_synthesis::dsp::PlaySeed;
 
 use super::metering::OutputTap;
-use super::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
+use super::plugin_slot::PluginSlot;
+use super::{AudioEngine, EngineEvent, MidiEvent, MidiTarget, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
@@ -62,8 +63,19 @@ impl AudioEngine {
         }
     }
 
-    /// Schedule a MIDI message for FluidSynth at an exact sample.
-    pub(crate) fn schedule_midi(&mut self, mut event: FluidMidiEvent) {
+    /// Put a plugin in a slot, or empty the slot; what was there before thrown away, its MIDI still to play with it.
+    pub(crate) fn set_plugin(&mut self, slot: usize, plugin: Option<Box<PluginSlot>>) {
+        let Some(place) = self.plugins.get_mut(slot) else {
+            return;
+        };
+        if let Some(old) = std::mem::replace(place, plugin) {
+            self.throw_away(Trash::Plugin(old));
+        }
+        self.forget_midi(MidiTarget::Plugin(slot), i64::MIN);
+    }
+
+    /// Schedule a MIDI message for FluidSynth or a plugin at an exact sample.
+    pub(crate) fn schedule_midi(&mut self, mut event: MidiEvent) {
         if !self.rendering.has_room_after(self.midi.len()) {
             self.counts.dropped_notes += 1;
             return;
@@ -73,9 +85,10 @@ impl AudioEngine {
         self.midi.push(event);
     }
 
-    /// Take back every MIDI message for FluidSynth still to play from a sample on, as a MIDI port's flush does.
-    pub(crate) fn forget_midi(&mut self, sample: i64) {
-        self.midi.retain(|event| event.sample < sample);
+    /// Take back every MIDI message for FluidSynth or a plugin still to play from a sample on, as a MIDI port's flush
+    /// does.
+    pub(crate) fn forget_midi(&mut self, target: MidiTarget, sample: i64) {
+        self.midi.retain(|event| event.target != target || event.sample < sample);
     }
 
     /// Schedule an event at an exact sample.

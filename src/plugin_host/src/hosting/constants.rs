@@ -1,0 +1,31 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The names and numbers of VST3 that the program hosting a plugin uses.
+
+/// The functions a VST3 bundle exports on macOS.
+pub(crate) const BUNDLE_ENTRY: &str = "bundleEntry";
+pub(crate) const BUNDLE_EXIT: &str = "bundleExit";
+pub(crate) const GET_PLUGIN_FACTORY: &str = "GetPluginFactory";
+/// What separates a class's sub-categories in its factory's info.
+pub(crate) const SUB_CATEGORY_SEPARATOR: char = '|';
+/// The yes-or-no answers macOS's calls are given: a bundle's path names a folder; an event waited for is taken off the
+/// queue; a window's drawing is not put off; a window is not released when closed, since its owner releases it.
+pub(crate) const BUNDLE_IS_FOLDER: bool = true;
+pub(crate) const TAKES_EVENT: bool = true;
+pub(crate) const PUTS_OFF_DRAWING: bool = false;
+pub(crate) const RELEASED_WHEN_CLOSED: bool = false;
+/// How long the main thread waits for a window's event before it looks for the backend's commands again.
+pub(crate) const EVENT_WAIT_SECONDS: f64 = 0.01;
+/// The name the host gives a plugin that asks.
+pub(crate) const HOST_NAME: &str = "llamatron";
+/// The most events, parameters changed and points of one parameter in a span.
+pub(crate) const MOST_SPAN_EVENTS: usize = llamatron_plugin_host::shared_block::MOST_SPAN_EVENTS;
+pub(crate) const MOST_PARAMETER_QUEUES: usize = 64;
+pub(crate) const MOST_POINTS: usize = 64;
+/// MIDI's channels, and the controllers a plugin may map: MIDI's 128, then VST3's channel pressure and pitch bend.
+pub(crate) const MIDI_CHANNELS: i16 = 16;
+pub(crate) const MAPPED_CONTROLLERS: usize = 130;
+/// A pitch bend's high byte is seven bits up, and its top value.
+pub(crate) const SEVEN_BITS: u16 = 7;
+pub(crate) const PITCH_BEND_TOP: u16 = 16_383;

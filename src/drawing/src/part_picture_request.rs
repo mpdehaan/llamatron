@@ -58,7 +58,7 @@ impl PartPictureRequest {
         let sound = Sound::of(held);
         let parts = match held.get(&SOUND_ENGINE) {
             SoundEngine::Synth => synth_parts(sound.synth()),
-            SoundEngine::Fluidsynth => effect_parts(sound.synth()),
+            SoundEngine::Fluidsynth | SoundEngine::Plugin => effect_parts(sound.synth()),
             SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => Vec::new(),
         };
         let at = DrawnAt { rate: PICTURE_RATE, tempo: scope.song().get(&TEMPO).to_float() };

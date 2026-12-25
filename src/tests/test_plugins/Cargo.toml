@@ -1,0 +1,29 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The test synth and the test effect that the tests load as VST3 plugins in place of any installed (.claude/rules/
+# TESTING.md): one library, put in a bundle by the tests, that is a synth or an effect by its bundle's name. No part of
+# it is built into llamatron.
+[package]
+name = "llamatron-test-plugins"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "A test synth and a test effect, as VST3 plugins, for the tests of llamatron's plugin hosting"
+publish = false
+
+[lib]
+doctest = false
+test = false
+name = "llamatron_test_plugins"
+path = "src/lib.rs"
+# A plugin's library, and a Rust library so that the tests that depend on it have the plugin built before they run.
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_os = "macos")'.dependencies]
+vst3 = "0.3"
+core-foundation = "0.10"
+
+[lints]
+workspace = true

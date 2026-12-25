@@ -19,7 +19,8 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::preset_choice::{PRESET, TYPE};
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{
-    Instrument, KEYSWITCHES, PREVIEW_WORDS, SOUND, SOUND_ENGINE,
+    Instrument, COMPONENT_STATE, CONTROLLER_STATE, KEYSWITCHES, PLUGIN_CLASS, PREVIEW_WORDS, SOUND,
+    SOUND_ENGINE,
 };
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
@@ -153,13 +154,21 @@ impl ShownInstrument {
     /// Every row that the instrument and its sound have for a page, by its Engine.
     fn declared(&self) -> Option<Vec<String>> {
         let engine = self.set.instrument(&self.key)?.get(&SOUND_ENGINE);
-        // Its sound's rows are the sound's own; its keyswitches and its preview words have a button and a dialog each.
-        let elsewhere = [SOUND.id(), KEYSWITCHES.id(), PREVIEW_WORDS.id()];
+        // Its sound's rows are the sound's own; its keyswitches and its preview words have a button and a dialog each;
+        // a plugin's class and saved state are the plugin's to give.
+        let elsewhere = [
+            SOUND.id(),
+            KEYSWITCHES.id(),
+            PREVIEW_WORDS.id(),
+            PLUGIN_CLASS.id(),
+            COMPONENT_STATE.id(),
+            CONTROLLER_STATE.id(),
+        ];
         let own = ids::<Instrument, _>().map(|(id, _)| id).filter(|id| !elsewhere.contains(id));
         let mut rows = vec![(self.own_rows(), own.collect())];
         match engine {
             SoundEngine::Synth => rows.extend(self.synth_rows()?),
-            SoundEngine::Fluidsynth => rows.extend(self.effect_rows()?),
+            SoundEngine::Fluidsynth | SoundEngine::Plugin => rows.extend(self.effect_rows()?),
             SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {}
         }
         self.visible(rows)

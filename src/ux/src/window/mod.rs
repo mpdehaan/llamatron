@@ -121,9 +121,11 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
+use llamatron_model::objects::instrument::plugins::list_plugins_with;
 use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_playback::plugins::installed_synths;
 use llamatron_playback::realtime::backend::choose_sound_output;
 use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_session::commands::dispatcher::KeyScope;
@@ -1394,6 +1396,7 @@ impl UiWindow {
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
         list_midi_inputs_with(input_port_names);
+        list_plugins_with(installed_synths);
         Ok(window)
     }
 

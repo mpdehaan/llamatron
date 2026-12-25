@@ -23,6 +23,7 @@ use llamatron_model::objects::song::TEMPO;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
+use crate::plugins::{PluginFollower, PluginNews};
 use crate::realtime::held_keys::{HeldKeys, SoundingKey};
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
@@ -39,6 +40,7 @@ pub struct Playback {
     preview: PatternPreview,
     keys: HeldKeys,
     meter: OutputMeter,
+    plugins: PluginFollower,
 }
 
 impl Playback {
@@ -457,7 +459,8 @@ impl Playback {
     /// keys the sound as edited and the song's tempo; what to say of an output the safety guard has muted or of an edit
     /// that cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
-        let song_message = self.transport.tick(document);
+        let plugin_message = self.follow_plugins(document);
+        let song_message = self.transport.tick(document).or(plugin_message);
         let preview_message = self.preview.tick(document);
         self.keys.set_tempo(self.song_tempo(document));
         self.keys.follow(document);
@@ -465,6 +468,29 @@ impl Playback {
         let muted_message =
             self.take_newly_muted().then(|| messages::MSG_OUTPUT_SILENCED.to_string());
         muted_message.or(song_message).or(preview_message)
+    }
+
+    /// Match the plugins' processes to the document's current song and give the plugins loaded to what plays: the
+    /// preview while it plays, else the song; what the status line says of them, if anything.
+    fn follow_plugins(&mut self, document: &Document) -> Option<String> {
+        if let Some(rate) = self.transport.rate() {
+            self.plugins.use_rate(rate);
+        }
+        let mut said = None;
+        for news in self.plugins.follow(document) {
+            if let PluginNews::Said(text) = news {
+                said = Some(text);
+            }
+        }
+        let playing = self.plugins.playing();
+        let (song, preview) = if self.preview.is_playing() {
+            (&[][..], playing.as_slice())
+        } else {
+            (playing.as_slice(), &[][..])
+        };
+        self.transport.play_plugins(song);
+        self.preview.play_plugins(preview);
+        said
     }
 
     /// Show an instrument's output, by its key, from now on, or of none: measured only while it is

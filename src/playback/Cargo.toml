@@ -25,6 +25,7 @@ llamatron-math = { path = "../math" }
 llamatron-midi = { path = "../midi" }
 llamatron-model = { path = "../model" }
 llamatron-music-theory = { path = "../music_theory" }
+llamatron-plugin-host = { path = "../plugin_host" }
 llamatron-strings = { path = "../strings" }
 llamatron-synthesis = { path = "../synthesis" }
 

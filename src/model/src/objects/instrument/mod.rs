@@ -10,6 +10,7 @@ pub mod listened_instrument;
 pub mod named_keyswitch;
 pub(crate) mod named_keyswitch_settings;
 pub mod owner;
+pub mod plugins;
 pub mod preset_choice;
 pub mod previews;
 pub mod settings;
@@ -45,8 +46,9 @@ use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
 use crate::objects::instrument::previews::{spoken_preview, starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
-    InstrumentContext, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD, LATENCY,
-    PREVIEW_WORDS, SOUND, SOUND_ENGINE, TRACK,
+    InstrumentContext, CHANNEL, COMPONENT_STATE, CONTROLLER_STATE, DEVICE, GLIDES, GM_SOUND,
+    KEYSWITCHES, KEYSWITCH_LEAD, LATENCY, PLUGIN, PLUGIN_CLASS, PREVIEW_WORDS, SOUND, SOUND_ENGINE,
+    TRACK,
 };
 use crate::objects::instrument::sound::Sound;
 use crate::objects::pattern::Pattern;
@@ -253,9 +255,20 @@ impl Instrument {
 
 /// What the instrument's settings come to for whoever plays it.
 impl Instrument {
-    /// Whether it plays into one of the song's submixers: through FluidSynth or the built-in synth.
+    /// Whether it plays into one of the song's submixers: through FluidSynth, the built-in synth or a plugin.
     fn plays_into_a_submixer(&self) -> bool {
-        matches!(self.get(&SOUND_ENGINE), SoundEngine::Fluidsynth | SoundEngine::Synth)
+        matches!(
+            self.get(&SOUND_ENGINE),
+            SoundEngine::Fluidsynth | SoundEngine::Synth | SoundEngine::Plugin
+        )
+    }
+
+    /// The VST3 synth it plays through, by its name, where its engine is Plugin and a plugin is chosen.
+    pub fn played_plugin(&self) -> Option<String> {
+        if self.get(&SOUND_ENGINE) != SoundEngine::Plugin {
+            return None;
+        }
+        self.own(&PLUGIN)
     }
 
     /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
@@ -389,6 +402,7 @@ impl Instrument {
                 self.own(&GM_SOUND).map(|sound| gm_sound_name(sound).to_string())
             }
             SoundEngine::Midi => self.own(&DEVICE),
+            SoundEngine::Plugin => self.own(&PLUGIN),
             SoundEngine::Off | SoundEngine::Fluidsynth | SoundEngine::OtherTrack => None,
         };
         own.unwrap_or_else(|| named_in(SOUND_ENGINE_NAMES, engine.word()))

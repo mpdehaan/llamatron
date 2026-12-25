@@ -106,6 +106,7 @@ pub const ERR_BAD_VALUE: &str = "{name} must be an integer from {lowest} to {hig
 pub const ERR_BAD_NUMBER: &str = "{name} must be a number from {lowest} to {highest}, got {value!r}";
 pub const ERR_NOT_TRUE_OR_FALSE: &str = "{name} must be true or false, got {value!r}";
 pub const ERR_NOT_TEXT_VALUE: &str = "{name} must be text, got {value!r}";
+pub const ERR_NOT_BASE64_VALUE: &str = "{name} must be bytes written as base64, got {value!r}";
 pub const ERR_NOT_A_LIST_OF_PLACES: &str = "{name} must be a list, each place blank or a value, got {value!r}";
 pub const ERR_NOT_LINES_OF_TEXT: &str = "{name} must be a list of lines of text, got {value!r}";
 /// A line of a pattern's Words that Speech cannot read, its line counted from 1 before the reading's refusal.
@@ -145,6 +146,8 @@ pub const ERR_GROOVE_NOT_NAME_OR_FALSE: &str = "groove must be the name of a gro
 pub const ERR_NO_SUCH_GROOVE: &str = "no groove called ({name})";
 pub const ERR_INSTRUMENT_EXPECTED_SETTINGS: &str = "expected instrument settings, got {data!r}";
 pub const ERR_DEVICE_NOT_TEXT: &str = "device must be the name of a MIDI output port, got {value!r}";
+pub const ERR_PLUGIN_NOT_TEXT: &str = "plugin must be the name of a VST3 plugin, got {value!r}";
+pub const ERR_PLUGIN_CLASS_NOT_TEXT: &str = "plugin_class must be 32 hexadecimal digits, got {value!r}";
 pub const ERR_BAD_CHANNEL: &str = "channel must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_DEFAULT_VELOCITY: &str = "default_velocity must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_ACCENT: &str = "accent must be an integer from {lowest} to {highest}, got {value!r}";
@@ -304,6 +307,8 @@ pub const ERR_LIVE_TEMPLATE_UNREADABLE: &str = "the Live template cannot be read
 pub const ERR_LIVE_TEMPLATE_NO_AUTOMATION_TARGET: &str = "the Live template's {control} has no automation target";
 pub const ERR_LIVE_SET_NEEDS_SCENES_AND_TRACKS: &str = "a song with no scenes or no tracks cannot be a Live set";
 pub const ERR_NOTHING_TO_EXPORT: &str = "there is nothing to export yet, because the song needs a track and a scene";
+/// Why the Live set export is refused for a song with a plugin track.
+pub const ERR_LIVE_SET_HAS_PLUGIN_TRACKS: &str = "Songs with VST plugins cannot be exported to Live Sets at this time";
 pub const ERR_CANT_EXPORT_TITLE: &str = "Cannot export";
 pub const ERR_CANT_IMPORT_TITLE: &str = "Cannot import";
 pub const ERR_CANT_READ_MIDI: &str = "The file {file} cannot be read as MIDI: {problem}.";
