@@ -12,10 +12,13 @@
 #
 #     sh development/scripts/record_main.sh
 #
-# A work lane records itself after its check, with the helper the check built:
-#     src/target/commit-check/llamatron-helper record-window FOLDER
+# A work lane records itself after its check, with the helper the check built, from any folder, -C naming its
+# worktree:
+#     scratch/worktrees/LANE/src/target/commit-check/llamatron-helper -C scratch/worktrees/LANE record-window FOLDER
 
 set -eu
+# Run from the top folder, the one above this script's folder's, wherever it is started from.
+cd "$(dirname "$0")/../.."
 # The folder main is checked out in: the repository's own folder, which holds the records and the worktrees.
 top=$(git worktree list --porcelain | awk '/^worktree / { tree = substr($0, 10) } $0 == "branch refs/heads/main" { print tree }')
 cd "$top"
@@ -43,6 +46,6 @@ make -C "$tree" -s -f Makefile.dev page-for-tests
 cargo build --manifest-path "$tree/src/Cargo.toml" --workspace --all-targets --profile commit-check \
     --features llamatron-ux-tauri/end-to-end --quiet
 making="$record.making"
-env -C "$tree" src/target/commit-check/llamatron-helper record-window "$making"
+"$tree/src/target/commit-check/llamatron-helper" -C "$tree" record-window "$making"
 mv "$making" "$record"
 echo "record main: $record"

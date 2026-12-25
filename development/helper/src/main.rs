@@ -33,7 +33,11 @@ use llamatron_strings::{errors, named};
 
 use self::steps::run_step;
 use self::subcommands::{Build, Subcommand, SUBCOMMANDS};
-use self::text::{MSG_NO_SUCH_SUBCOMMAND, MSG_SUBCOMMAND_HELP, MSG_SUBCOMMAND_LINE, MSG_USAGE};
+use self::text::{
+    MSG_FOLDER_NOT_ENTERED, MSG_NO_FOLDER_NAMED, MSG_NO_SUCH_SUBCOMMAND, MSG_SUBCOMMAND_HELP,
+    MSG_SUBCOMMAND_LINE, MSG_USAGE,
+};
+use crate::constants::shell_command::FOLDER_OPTION;
 use crate::constants::subcommands::SHOW_STEP;
 
 /// The made-up routes give every fourth track a built-in sound; an edited step's velocity; the steps the pattern
@@ -62,7 +66,14 @@ const QUARTER: i128 = 4;
 const EDITED_DEGREE: i128 = 3;
 
 fn main() -> ExitCode {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let given: Vec<String> = std::env::args().skip(1).collect();
+    let arguments = match enter_named_folders(&given) {
+        Ok(arguments) => arguments,
+        Err(problem) => {
+            eprintln!("{problem}");
+            return ExitCode::from(MISUSED);
+        }
+    };
     let Some(name) = arguments.first().filter(|name| *name != HELP_OPTION) else {
         print_usage();
         return ExitCode::SUCCESS;
@@ -101,6 +112,29 @@ fn main() -> ExitCode {
 
 /// The option every subcommand answers with its usage.
 const HELP_OPTION: &str = "--help";
+
+/// The arguments after each folder `-C` names, the helper's folder changed to each in turn, the next from the one
+/// before, as git's `-C` does, so that every subcommand works there as if started there; the shell's folder where none
+/// is named.
+fn enter_named_folders(arguments: &[String]) -> Result<&[String], String> {
+    match arguments {
+        [option, folder, rest @ ..] if option == FOLDER_OPTION => {
+            std::env::set_current_dir(folder).map_err(|error| {
+                let words = [
+                    (fill::FILE, folder.as_str().into()),
+                    (fill::TEXT, error.to_string().into()),
+                ];
+                named(MSG_FOLDER_NOT_ENTERED, &words)
+            })?;
+            enter_named_folders(rest)
+        }
+        [option] if option == FOLDER_OPTION => Err(named(
+            MSG_NO_FOLDER_NAMED,
+            &[(fill::NAME, FOLDER_OPTION.into())],
+        )),
+        _ => Ok(arguments),
+    }
+}
 
 /// The usage, and every subcommand with its arguments and what it does.
 fn print_usage() {

@@ -15,7 +15,9 @@
 # run again; where main moved during the tests, it says so and stops, to be run again.
 
 set -e
-cd "$(git rev-parse --show-toplevel)"
+# Run from the top folder, the one above this script's folder's, wherever it is started from, so that a call by the
+# full path of a worktree's own script lands that worktree's branch.
+cd "$(dirname "$0")/../.."
 . development/scripts/checked_files.sh
 branch=$(git rev-parse --abbrev-ref HEAD)
 if [ "$branch" = main ]; then

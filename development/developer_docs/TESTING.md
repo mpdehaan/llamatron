@@ -312,7 +312,12 @@ by the pointer, every setting edited as a row of cells in each of its cells.
 those tests' lights and requests, and a picture of each look the tours
 stop at, once a tour, named by what it shows. No other run of the tours saves
 a picture. The record builds the tests as the commit check does, so the check's
-build serves it. `make -f Makefile.dev record-main` records main's newest
+build serves it. It records the code of the folder it runs in: the shell's,
+or the one `-C FOLDER` names before the subcommand, as `git -C` does, which
+every subcommand of the helper answers, so that a lane records its worktree
+from any folder
+(`scratch/worktrees/LANE/src/target/commit-check/llamatron-helper -C scratch/worktrees/LANE record-window FOLDER`).
+`make -f Makefile.dev record-main` records main's newest
 commit once, into `scratch/records/main_<commit>`, in the worktree kept at
 main. `llamatron-helper compare-records BEFORE AFTER` holds two records to each
 other, so that a change meant to leave what a person sees alone can be shown

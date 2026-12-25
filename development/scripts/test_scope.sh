@@ -17,7 +17,8 @@
 # table names a folder or crate that does not exist.
 
 set -e
-cd "$(git rev-parse --show-toplevel)"
+# Run from the top folder, the one above this script's folder's, wherever it is started from.
+cd "$(dirname "$0")/../.."
 tests_crate=llamatron-tests
 table=src/tests/folder_crates.txt
 # The walks only the integration tests run: the window's of every page's fields, pickers and arrows, the one of every

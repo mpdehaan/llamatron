@@ -7,7 +7,8 @@
 # the tree they would make, so that the commit script can tell whether the check passed on exactly these files.
 
 set -e
-cd "$(git rev-parse --show-toplevel)"
+# Run from the top folder, the one above this script's folder's, wherever it is started from.
+cd "$(dirname "$0")/../.."
 . development/scripts/checked_files.sh
 index=scratch/stamp_index
 mkdir -p scratch

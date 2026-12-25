@@ -16,7 +16,9 @@
 # tools, and commits only when it passes (CLAUDE.md).
 
 set -e
-cd "$(git rev-parse --show-toplevel)"
+# Run from the top folder, the one above this script's folder's, wherever it is started from, so that a call by the
+# full path of a worktree's own script checks that worktree.
+cd "$(dirname "$0")/../.."
 . development/scripts/checked_files.sh
 check_started=$(date +%s)
 # The lock file brought up to date with every Cargo.toml first: cargo rewrites src/Cargo.lock on its first build after

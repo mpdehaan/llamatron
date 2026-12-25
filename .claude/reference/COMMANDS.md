@@ -151,8 +151,10 @@ sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makef
                                                  #   however old; commit.sh runs it after each commit that holds code, and the push runs it last
 sh development/scripts/record_main.sh            # make -f Makefile.dev record-main: the record of the window of main's newest commit,
                                                  #   made once a commit into scratch/records/main_<commit> in the worktree kept at main
-                                                 #   (scratch/worktrees/before), with its commit-check helper; a lane records itself after
-                                                 #   its check with src/target/commit-check/llamatron-helper record-window FOLDER
+                                                 #   (scratch/worktrees/before), with its commit-check helper and -C naming that worktree;
+                                                 #   a lane records itself after its check, from any folder, with
+                                                 #   scratch/worktrees/LANE/src/target/commit-check/llamatron-helper -C scratch/worktrees/LANE
+                                                 #   record-window FOLDER
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 make -f Makefile.dev test                        # every crate's tests, in the quick build, run by cargo-nextest, each test in a process
@@ -161,6 +163,12 @@ make -f Makefile.dev test                        # every crate's tests, in the q
 
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
 Run with no arguments, it lists every subcommand with its arguments and what it does; each subcommand answers `--help`.
+`llamatron-helper -C FOLDER SUBCOMMAND ...` runs any subcommand in FOLDER as if started there, as `git -C` and `make -C`
+do: the code record-window records, the records record-songs writes and show-song-changes reads, and every relative path
+given; the shell's folder where none is named. A `-C` repeated names each folder from the one before, and a folder that
+cannot be entered, or a `-C` with none after it, is refused. The scripts of `development/scripts/` that are run, not read by another, each run from the top
+folder of the copy of the repository they lie in, found from their own path, so that a worktree's own script, called
+by its full path from any folder, works on that worktree.
 A subcommand is named for its kind: `check-` checks or tests, `compare-` holds an output to its answers, `generate-`
 writes a file, `record-` records what the code does for a later comparison, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
 
@@ -185,7 +193,8 @@ llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dea
                                                  #   lists it, or where a line of the exceptions keeps no such item
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
 llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
-                                                 #   the code of the folder it runs in into the folder named, made anew: each window
+                                                 #   the code of the folder it runs in (the shell's, or the one -C names) into the folder
+                                                 #   named, made anew: each window
                                                  #   test's descriptions, lights and engine requests (descriptions/), and the picture
                                                  #   of each look the tours stop at, once a tour (pictures/), built as the check builds; main is recorded
                                                  #   once a commit by make -f Makefile.dev record-main, and a run records its own

@@ -4,11 +4,14 @@
 //! What the helper prints for a person: its usage, each subcommand's arguments and what it does, and its refusals.
 
 pub(crate) const MSG_USAGE: &str =
-    "usage: llamatron-helper SUBCOMMAND [ARGUMENTS], or SUBCOMMAND --help for one";
+    "usage: llamatron-helper [-C FOLDER] SUBCOMMAND [ARGUMENTS], or SUBCOMMAND --help for one; \
+with -C, it works in FOLDER as if started there, as git -C does, the shell's folder where none is named";
 pub(crate) const MSG_SUBCOMMAND_LINE: &str = "  {name} {arguments}\n      {description}";
 pub(crate) const MSG_SUBCOMMAND_HELP: &str =
-    "usage: llamatron-helper {name} {arguments}\n\n{description}";
+    "usage: llamatron-helper [-C FOLDER] {name} {arguments}\n\n{description}";
 pub(crate) const MSG_NO_SUCH_SUBCOMMAND: &str = "llamatron-helper: no subcommand called ({name})";
+pub(crate) const MSG_NO_FOLDER_NAMED: &str = "llamatron-helper: {name} names no folder";
+pub(crate) const MSG_FOLDER_NOT_ENTERED: &str = "llamatron-helper: cannot work in ({file}): {text}";
 
 pub(crate) const MSG_FILES_ARGUMENTS: &str = "[FILE ...]";
 
@@ -221,7 +224,7 @@ pub(crate) const MSG_SHOW_SONG_CHANGES: &str =
 changed, in which tracks and sections and by how many notes, and how the songs grow now. It fails on no change.";
 pub(crate) const MSG_RECORD_WINDOW_ARGUMENTS: &str = "FOLDER";
 pub(crate) const MSG_RECORD_WINDOW: &str =
-    "The record of the window, made of the code in the folder it runs in, into the \
+    "The record of the window, made of the code in the folder it runs in (the shell's, or the one -C names), into the \
 folder named, made anew: in descriptions/, each window test's descriptions, lights and engine requests in order, one \
 file a test; in pictures/, the picture of each look the tours stop at, once a tour, one folder \
 a tour; never committed.";

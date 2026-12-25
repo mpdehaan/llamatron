@@ -342,6 +342,7 @@ mod tests {
         for command in [
             format!("cd {elsewhere} && cargo build"),
             format!("make -C {elsewhere} -f Makefile.dev check"),
+            format!("{elsewhere}/src/target/commit-check/llamatron-helper -C {elsewhere} record-window scratch/records/branch"),
         ] {
             let refused = closed_lane(&command, &lanes.worktree(open), &lanes);
             assert_eq!(refused, refused_for(closed), "{command}");
