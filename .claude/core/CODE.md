@@ -77,7 +77,7 @@ Its type check and its lint both test for strict types, unused names and switche
 
 **MUST**
 - A crate MUST contain only what its line below states.
-- A change that adds, removes or changes a crate MUST change its line, and the table in `development/checks/src/crate_lines.rs`, in the same commit.
+- A change to what a crate is for, or to which crates it uses, and a change that adds or removes a crate, MUST change that crate's line and the table in `development/checks/src/crate_lines.rs` in one commit, made with the commit script, after the user's yes to the line's wording.
 
 **Crates** (one line a crate, in the form the check reads; *today* marks where a crate still breaks its line, until the named step of `../llamatron_designs/WINDOW_ARCHITECTURE.md`).
 - `math`: numbers, rationals and the random source. Uses nothing.
