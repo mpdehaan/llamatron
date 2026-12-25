@@ -6,11 +6,13 @@
 //! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, but for one that
 //! builds or tests from a lane that is not open (`lane_work.rs`), as does a write into the scratch folder, which git
 //! ignores; an interpreter runs only a script saved in a copy's `scratch/scripts/`, never one from standard input; and
-//! while a lane is open, a `cd` stays inside an open lane's worktree (`folder_change.rs`).
+//! while a lane is open, a `cd` stays inside an open lane's worktree (`folder_change.rs`); and a worktree is placed only
+//! in the main checkout's scratch/worktrees/ (`worktree_place.rs`).
 
 mod folder_change;
 pub(crate) mod lane_work;
 mod scripts;
+mod worktree_place;
 
 use std::collections::VecDeque;
 use std::io::Read;
@@ -25,6 +27,7 @@ use llamatron_strings::text::fill;
 
 use self::folder_change::left_lanes;
 use self::lane_work::closed_lane;
+use self::worktree_place::misplaced_worktree;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, BOTH_OUTPUTS, CHANGE_FOLDER, CLOSED_DESCRIPTOR, COMMAND, COMMAND_BREAKS,
     COMMIT_SCRIPT, COMMIT_SCRIPT_PATH, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT, FOLDER,
@@ -152,7 +155,8 @@ pub(crate) fn run(_arguments: &[String]) -> ExitCode {
     let lanes = WorkLanes::of_this_build();
     let refused = refusal(command, &folder)
         .or_else(|| closed_lane(command, &folder, &lanes))
-        .or_else(|| left_lanes(command, &folder, &lanes));
+        .or_else(|| left_lanes(command, &folder, &lanes))
+        .or_else(|| misplaced_worktree(command, &folder, &lanes));
     if let Some(why) = refused {
         println!("{}", json(&denial(&why)));
     }
@@ -596,7 +600,7 @@ fn unsaved_script(line: &str, folder: &Path) -> Option<String> {
         if !INTERPRETERS.contains(&file_name(program)) {
             return None;
         }
-        let (options, rest) = arguments.split_at(interpreter_option_count(arguments));
+        let (options, rest) = arguments.split_at(option_count(arguments, &VALUE_OPTIONS));
         let judged_elsewhere = options
             .iter()
             .any(|option| is_inline_option(option) || READ_ONLY_OPTIONS.contains(&option.as_str()));
@@ -617,15 +621,16 @@ fn is_inline_option(option: &str) -> bool {
         .any(|inline| letters.ends_with(inline.trim_start_matches(OPTION_START)))
 }
 
-/// How many of an interpreter's arguments are its options before the script, each with its value where it takes one;
-/// `-` alone is the script, read from standard input.
-fn interpreter_option_count(arguments: &[String]) -> usize {
+/// How many of a program's arguments are its options before its first other word (an interpreter's script, git's
+/// command), each of the options that take a value with that value; `-` alone is no option, as it names standard
+/// input.
+fn option_count(arguments: &[String], value_options: &[&str]) -> usize {
     match arguments {
-        [option, _, rest @ ..] if VALUE_OPTIONS.contains(&option.as_str()) => {
-            WORD_AND_NEXT + interpreter_option_count(rest)
+        [option, _, rest @ ..] if value_options.contains(&option.as_str()) => {
+            WORD_AND_NEXT + option_count(rest, value_options)
         }
         [option, rest @ ..] if option.len() > 1 && option.starts_with(OPTION_START) => {
-            1 + interpreter_option_count(rest)
+            1 + option_count(rest, value_options)
         }
         _ => 0,
     }
@@ -728,7 +733,45 @@ fn repository() -> PathBuf {
 }
 
 #[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+    use crate::constants::worktrees::MAIN_BRANCH;
+
+    /// A repository the test makes anew in the scratch folder, under a folder name of its own, its first branch main.
+    pub(crate) fn test_repository(name: &str) -> PathBuf {
+        let folder = repository().join(SCRATCH).join(name);
+        if folder.exists() {
+            std::fs::remove_dir_all(&folder).expect("the last run's repository is removed");
+        }
+        std::fs::create_dir_all(&folder).expect("the repository's folder is made");
+        let init = ["init", "-q", "-b", MAIN_BRANCH];
+        run_git(&folder, &init);
+        folder
+    }
+
+    /// Make an empty commit on the branch a folder's repository is on.
+    pub(crate) fn commit_once(folder: &Path) {
+        let identity = ["-c", "user.name=test", "-c", "user.email=test"];
+        let first_commit = ["commit", "-q", "--allow-empty", "-m", "start"];
+        run_git(folder, &[&identity[..], &first_commit].concat());
+    }
+
+    /// Run git in a folder, the test failing where it fails; what it prints.
+    pub(crate) fn run_git(folder: &Path, arguments: &[&str]) -> String {
+        let ran = Command::new(GIT)
+            .arg(FOLDER_OPTION)
+            .arg(folder)
+            .args(arguments)
+            .output()
+            .expect("git runs");
+        assert!(ran.status.success(), "git {arguments:?} succeeds");
+        String::from_utf8_lossy(&ran.stdout).trim().to_string()
+    }
+}
+
+#[cfg(test)]
 mod tests {
+    use super::testing::{commit_once, run_git, test_repository};
     use super::*;
     use crate::constants::shell_command::PYTHON3;
     use crate::open_lanes::testing::LANES;
@@ -957,30 +1000,6 @@ mod tests {
         assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
     }
 
-    /// A repository the test makes anew in the scratch folder, under a folder name of its own.
-    fn test_repository(name: &str) -> PathBuf {
-        let folder = repository().join(SCRATCH).join(name);
-        if folder.exists() {
-            std::fs::remove_dir_all(&folder).expect("the last run's repository is removed");
-        }
-        std::fs::create_dir_all(&folder).expect("the repository's folder is made");
-        let init = ["init", "-q"];
-        run_git(&folder, &init);
-        folder
-    }
-
-    /// Run git in a folder, the test failing where it fails; what it prints.
-    fn run_git(folder: &Path, arguments: &[&str]) -> String {
-        let ran = Command::new(GIT)
-            .arg(FOLDER_OPTION)
-            .arg(folder)
-            .args(arguments)
-            .output()
-            .expect("git runs");
-        assert!(ran.status.success(), "git {arguments:?} succeeds");
-        String::from_utf8_lossy(&ran.stdout).trim().to_string()
-    }
-
     /// Leave the folder a rebase stopped mid-way leaves, where git keeps it for the repository or worktree a folder is.
     fn stop_a_rebase_in(folder: &Path) {
         let stopped = run_git(folder, &["rev-parse", "--git-path", REBASE_FOLDERS[0]]);
@@ -990,9 +1009,7 @@ mod tests {
     #[test]
     fn git_add_in_a_worktree_whose_rebase_stands_stopped_passes() {
         let folder = test_repository("shell-command-worktree-rebase-add");
-        let identity = ["-c", "user.name=test", "-c", "user.email=test"];
-        let first_commit = ["commit", "-q", "--allow-empty", "-m", "start"];
-        run_git(&folder, &[&identity[..], &first_commit].concat());
+        commit_once(&folder);
         let worktree = folder.join(WORKTREES).join(TEST_WORKTREE);
         let worktree_path = worktree.display().to_string();
         let add_worktree = ["worktree", "add", "-q", "-b", TEST_WORKTREE, &worktree_path];

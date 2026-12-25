@@ -66,13 +66,16 @@ push, with the architecture diagram.
 Claude's work on code runs in work lanes, each a git worktree in
 `scratch/worktrees/`, and at most three are open at once, so that their
 builds and tests do not slow each other down. `llamatron-helper open-lane LANE`
-opens one and `llamatron-helper close-lane LANE` closes it. The open lanes are
+opens one, making its worktree at `scratch/worktrees/LANE` where it has none,
+and `llamatron-helper close-lane LANE` closes it. The open lanes are
 recorded in the main checkout's `scratch/open_lanes/`. The hook that reads
 each of Claude's shell commands before it runs
 (`llamatron-helper check-shell-command`) refuses a build, a test, a check, a
 comparison or a landing started from the worktree of a lane that is not open,
 typed as a command, handed to a shell with `sh -c`, or started by a script in
-`scratch/`, a shell's or Python's, that the command runs.
+`scratch/`, a shell's or Python's, that the command runs; it also refuses a
+`git worktree add` or `git worktree move` that would put a worktree outside
+the main checkout's `scratch/worktrees/`.
 
 ## The Rust's Own Tests
 

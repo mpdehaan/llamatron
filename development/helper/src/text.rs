@@ -137,7 +137,8 @@ pub(crate) const MSG_LANE_NOT_OPEN: &str =
 
 pub(crate) const MSG_LANE_ARGUMENTS: &str = "LANE";
 pub(crate) const MSG_OPEN_LANE_HELP: &str = "Opens a work lane for work on code, named as its folder in \
-scratch/worktrees/; refuses it where three are open, naming them. The open lanes are recorded in the main checkout's \
+scratch/worktrees/, making its worktree there (branch LANE, from main, or the branch LANE where it is there \
+already) where it has none; refuses it where three are open, naming them. The open lanes are recorded in the main checkout's \
 scratch/open_lanes/.";
 pub(crate) const MSG_CLOSE_LANE_HELP: &str =
     "Closes a work lane, whose builds, tests, checks, comparisons and \
@@ -147,8 +148,12 @@ pub(crate) const MSG_LANE_CLOSED: &str = "{name} is closed; open lanes: {names}"
 pub(crate) const MSG_NO_LANES: &str = "none";
 pub(crate) const MSG_TOO_MANY_LANES: &str =
     "{name} is not opened: at most {count} lanes are open, and {names} are; close one first";
-pub(crate) const MSG_LANE_HAS_NO_WORKTREE: &str =
-    "{name} is not opened: it has no worktree in scratch/worktrees/";
+pub(crate) const MSG_LANE_NOT_A_NAME: &str =
+    "{name} is not opened: a lane is named as one folder in scratch/worktrees/";
+pub(crate) const MSG_LANE_UNMADE: &str =
+    "{name} is not opened: its worktree in scratch/worktrees/ is not made: {error}";
+pub(crate) const MSG_WORKTREE_OUTSIDE: &str = "git worktree puts a worktree in {path}, outside \
+scratch/worktrees/: make a lane's worktree with llamatron-helper open-lane LANE";
 
 pub(crate) const MSG_GENERATE_BOOT_ART_ARGUMENTS: &str = "[FOLDER]";
 pub(crate) const MSG_GENERATE_BOOT_ART: &str =
