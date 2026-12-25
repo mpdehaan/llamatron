@@ -24,7 +24,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 use syn::{
     Attribute, ImplItemFn, ItemConst, ItemEnum, ItemFn, ItemImpl, ItemMod, ItemStatic, ItemStruct,
-    ItemTrait,
+    ItemTrait, Variant,
 };
 
 use crate::scip::{read_index, Index};
@@ -77,6 +77,7 @@ enum Unseen {
     EntryPoint,
     TauriCommand,
     SerdeName,
+    Conversion,
     NamedElsewhere,
 }
 
@@ -87,6 +88,7 @@ impl Unseen {
             Unseen::EntryPoint => "an entry point or build script",
             Unseen::TauriCommand => "a Tauri command",
             Unseen::SerdeName => "a name serde reads or writes",
+            Unseen::Conversion => "an error's variant made by a conversion, as `?` makes it",
             Unseen::NamedElsewhere => "its name is written elsewhere in the program",
         }
     }
@@ -135,6 +137,15 @@ fn ends_in(attribute: &Attribute, name: &str) -> bool {
         .segments
         .last()
         .is_some_and(|segment| segment.ident == name)
+}
+
+/// Whether a variant of an error is made by a conversion from its field's type, as thiserror's `#[from]` declares, which
+/// `?` calls where the code index sees no use.
+fn is_converted_to(variant: &Variant) -> bool {
+    let attributes = variant.fields.iter().flat_map(|field| &field.attrs);
+    attributes
+        .into_iter()
+        .any(|attribute| ends_in(attribute, rust_names::FROM))
 }
 
 /// Whether a type derives what serde reads or writes it by.
@@ -208,6 +219,14 @@ impl<'tree> Visit<'tree> for FileRegions {
         if is_serde(&item.attrs) {
             self.unseen
                 .push((FileRegions::lines(item), Unseen::SerdeName));
+        }
+        for variant in item
+            .variants
+            .iter()
+            .filter(|variant| is_converted_to(variant))
+        {
+            self.unseen
+                .push((FileRegions::lines(variant), Unseen::Conversion));
         }
     }
 }

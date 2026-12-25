@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list of dead code reads a code index as rust-analyzer writes it: of its sample, it lists an item nothing uses and
-//! one only a `#[cfg(test)]` module reaches, leaves out one the program uses, and lists a trait's item apart; it fails
+//! one only a `#[cfg(test)]` module reaches, leaves out one the program uses, and lists a trait's item and an error's
+//! variant that `?` converts to apart; it fails
 //! where an item nothing uses is kept by no table, and passes what only tests reach and what it lists apart.
 
 use std::path::{Path, PathBuf};
@@ -34,6 +35,7 @@ const CALL_LINE: u64 = 9;
 const TRAIT_LINE: u64 = 11;
 const TRAIT_ITEM_LINE: u64 = 12;
 const TEST_CALL_LINE: u64 = 17;
+const CONVERTED_LINE: u64 = 21;
 const WIRE_BYTES: u64 = 2;
 const KEY_SHIFT: u64 = 3;
 const LOW_BITS: u64 = 0x7f;
@@ -71,13 +73,15 @@ fn occurrence(name: &str, line: u64, roles: u64) -> Vec<u8> {
     bytes
 }
 
-/// The occurrences of the sample's items that pass the list: the trait's, listed apart, and one only tests reach.
+/// The occurrences of the sample's items that pass the list: the trait's and an error's variant that `?` converts to,
+/// listed apart, and one only tests reach.
 fn passing_occurrences() -> Vec<Vec<u8>> {
     vec![
         occurrence("used_by_tests().", TESTS_ONLY_LINE, DEFINITION),
         occurrence("Shape#", TRAIT_LINE, DEFINITION),
         occurrence("Shape#area().", TRAIT_ITEM_LINE, DEFINITION),
         occurrence("used_by_tests().", TEST_CALL_LINE, USE),
+        occurrence("SampleError#Converted#", CONVERTED_LINE, DEFINITION),
     ]
 }
 
@@ -159,6 +163,7 @@ fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() 
     assert_eq!(listed(USED_LINE), None);
     assert!(listed(CALLER_LINE).unwrap().ends_with("nothing uses it"));
     assert!(listed(TRAIT_ITEM_LINE).unwrap().contains("a trait's item"));
+    assert!(listed(CONVERTED_LINE).unwrap().contains("a conversion"));
 }
 
 /// An item only tests reach, and a trait's item listed apart, are listed and pass.

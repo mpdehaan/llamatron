@@ -27,6 +27,8 @@ pub(crate) const EXPECT: &str = "expect";
 pub(crate) const EXPECT_ERR: &str = "expect_err";
 pub(crate) const FN_PARAMS_EXCESSIVE_BOOLS: &str = "fn_params_excessive_bools";
 pub(crate) const FORMAT: &str = "format";
+/// thiserror's attribute on a field that makes its variant by a conversion from the field's type.
+pub(crate) const FROM: &str = "from";
 pub(crate) const CFG: &str = "cfg";
 /// The word that gives an imported item another name.
 pub(crate) const AS: &str = "as";

@@ -17,3 +17,6 @@ mod tests {
         super::used_by_tests();
     }
 }
+pub enum SampleError {
+    Converted(#[from] std::io::Error),
+}
