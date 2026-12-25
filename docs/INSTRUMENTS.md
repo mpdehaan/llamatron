@@ -99,6 +99,8 @@ own window, with llamatron's effects and mixers after it.
 > Plugin (VST3) is offered on macOS only: on Windows and Linux the Engine field does
 > not offer it. MIDI, FluidSynth and the built-in synths work on every system.
 
+![The Plugin tile of a plugin instrument](screenshots/plugin_tile.png)
+
 | Setting | What it does |
 | --- | --- |
 | Plugin | Which VST3 synth plays. `ENTER` opens a picker of every plugin in `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3`, by its folder's name (`Surge XT.vst3` is Surge XT), in order by name; typing narrows it. A plugin known to be an effect is left out. A plugin the set names that this computer does not have shows as "Surge XT (not installed)", and the track is silent. |
