@@ -119,10 +119,13 @@ pub struct TrackOutput {
 impl TrackOutput {
     /// Whether the route plays inside llamatron, on a built-in instrument, FluidSynth or a plugin, never a MIDI device.
     pub(crate) fn is_internal(&self) -> bool {
-        self.sound.is_some()
-            || self.port == fluidsynth_port()
-            || self.port.starts_with(PLUGIN_PORT_PREFIX)
+        self.sound.is_some() || self.port == fluidsynth_port() || is_plugin_port(&self.port)
     }
+}
+
+/// Whether a port, by its name, is a plugin's slot.
+pub(crate) fn is_plugin_port(port: &str) -> bool {
+    port.starts_with(PLUGIN_PORT_PREFIX)
 }
 
 /// Which clip an event belongs to: the scene's place in the song from 0, the track's name, and which play of the clip.
@@ -131,6 +134,28 @@ pub struct ClipTag {
     pub scene: usize,
     pub track: TrackId,
     pub play: i64,
+}
+
+/// The scene a MIDI keyboard's events are tagged with, which no clip's play has.
+const KEYS_SCENE: usize = usize::MAX - 1;
+/// The scene Listen's events in the song's engine are tagged with, which no clip of the song has.
+const LISTEN_SCENE: usize = usize::MAX - 2;
+
+impl ClipTag {
+    /// The tag a MIDI keyboard's events on a track are sent with.
+    pub(crate) fn from_keys(track: TrackId) -> ClipTag {
+        ClipTag { scene: KEYS_SCENE, track, play: 0 }
+    }
+
+    /// The tag Listen's events of a tag are sent into the song's engine with.
+    pub(crate) fn from_listen(tag: &ClipTag) -> ClipTag {
+        ClipTag { scene: LISTEN_SCENE, ..tag.clone() }
+    }
+
+    /// Whether a MIDI keyboard's key sent the event, which a Stop leaves sounding (4055 A).
+    pub fn is_keys(&self) -> bool {
+        self.scene == KEYS_SCENE
+    }
 }
 
 /// One event of the timeline: when, in whole notes from the song's start and in seconds, where, what and whose, and

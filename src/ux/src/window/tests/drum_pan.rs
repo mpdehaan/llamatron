@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use llamatron_midi::{CONTROL_CHANGE, DRUM_CHANNEL, PAN_CONTROL};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{PAN, SOUND_ENGINE};
+use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_playback::realtime::timeline::TimelineEvent;
 
 use super::on_a_clock::{play_on, playing_on_clock};
@@ -65,6 +66,7 @@ fn a_fluidsynth_drum_is_heard_at_its_pan_in_the_song_by_listen_and_from_a_keyboa
     let listened = drums_placed(window.session.playback.preview().sent_events());
     window.perform(choose(Command::Stop));
     window.take_key(pressed(BASS_DRUM));
-    let from_the_keys = drums_placed(window.session.playback.held_keys().sent_events());
+    let engine = window.session.playback.key_transport(KeyEngine::Song);
+    let from_the_keys = drums_placed(engine.sent_events());
     assert_eq!([&listened, &from_the_keys], [&panned, &panned], "Listen, then the keys");
 }

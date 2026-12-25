@@ -280,7 +280,7 @@ fn take(
         }
         LiveRequest::Forget { tag, after } => SenderCommand::Forget { tag, after },
         LiveRequest::StopTag(tag) => SenderCommand::StopTag(tag),
-        LiveRequest::StopAll => SenderCommand::StopAll,
+        LiveRequest::StopAll { kept } => SenderCommand::StopAll(kept),
         LiveRequest::Silence(channels) => SenderCommand::Silence(channels),
         LiveRequest::Sounds(sounds) => {
             set_sounds(&sounds, sender);

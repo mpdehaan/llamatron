@@ -49,19 +49,22 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
+use crate::engine_setup::RoutedInstrument;
 use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
-use crate::plugins::{song_plugins, PlayingPlugin};
+use crate::plugins::song_plugins;
 use crate::realtime::backend::output_port_names;
-use crate::realtime::held_keys::trial_instrument;
+use crate::realtime::keys::KeyInstrument;
 use crate::realtime::player::ClipLaunch;
+use crate::realtime::relay::RelayedRequests;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 #[cfg(feature = "testing")]
 use crate::realtime::timeline::TimelineEvent;
-use crate::realtime::timeline::TrackOutput;
+use crate::realtime::timeline::{is_plugin_port, TrackOutput};
 use crate::realtime::transport::{
-    device_of, fluidsynth_route, instrument, plugin_route, routes, PlaybackEnd, Transport,
+    built_in_route, device_of, fluidsynth_route, instrument, plugin_route, routes, PlaybackEnd,
+    Transport,
 };
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
@@ -79,6 +82,9 @@ const TRIAL_PASSES: i64 = 1;
 /// tried it.
 const TRIAL_STEP_SIZE: &str = "1/8";
 const TRIAL_LOWEST_NOTE: i64 = 48;
+
+/// The built-in synth of Listen's engine a key on no track plays.
+const KEYS_SYNTH: usize = 0;
 
 /// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, a scale, a
 /// pattern's note, a General MIDI sound being tried, or a kit's voice hit, each by what tells it from another.
@@ -118,7 +124,8 @@ pub struct PatternToHear {
 }
 
 impl PatternToHear {
-    fn instrument(&self, document: &Document) -> ListenInstrument {
+    /// The instrument the pattern is listened to on.
+    pub(crate) fn instrument(&self, document: &Document) -> ListenInstrument {
         listened_instrument(document.scope(), &self.pattern, self.opened_track)
     }
 }
@@ -131,13 +138,24 @@ struct OneClip {
 }
 
 /// Plays one pattern again and again beside whatever the song's transport plays.
-#[derive(Default)]
 pub struct PatternPreview {
     transport: Transport,
     playing: Option<PreviewSource>,
     scale: Option<String>,
     /// The key of the instrument heard last; none where the set has none by the one heard.
     instrument: Option<String>,
+}
+
+impl Default for PatternPreview {
+    /// A preview that plays nothing yet, whose notes on a plugin go into the song's engine (4056 A).
+    fn default() -> PatternPreview {
+        PatternPreview {
+            transport: Transport::default().relaying_plugins(),
+            playing: None,
+            scale: None,
+            instrument: None,
+        }
+    }
 }
 
 impl PatternPreview {
@@ -316,9 +334,10 @@ impl PatternPreview {
         self.transport.output()
     }
 
-    /// Play these plugins from now on, each in its slot; given none, the preview plays no plugin.
-    pub(crate) fn play_plugins(&mut self, plugins: &[PlayingPlugin]) {
-        self.transport.play_plugins(plugins);
+    /// What Listen played on a plugin since last asked, for the song's engine, which plays every plugin (4056 A); none
+    /// where it played nothing there.
+    pub(crate) fn take_relayed(&mut self) -> Option<RelayedRequests> {
+        self.transport.take_relayed()
     }
 
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
@@ -498,6 +517,52 @@ impl PatternPreview {
 
     pub fn is_playing(&self) -> bool {
         self.transport.is_playing()
+    }
+
+    /// The route a key on an instrument, by its key, goes to in Listen's engine while Listen plays the instrument there;
+    /// none while it does not, or plays it through a plugin, which the song's engine plays.
+    pub(crate) fn key_route(&self, instrument: &str) -> Option<TrackOutput> {
+        let is_heard = self.playing().is_some() && self.instrument.as_deref() == Some(instrument);
+        let route = self.transport.first_route().filter(|_| is_heard)?;
+        (!is_plugin_port(&route.port)).then_some(route)
+    }
+
+    /// Make Listen's engine ready to sound a key on an instrument on no track of the song, without playing anything
+    /// (4041 A): its built-in synth, else the route Listen takes outside llamatron; the route the key goes to.
+    pub(crate) fn ready_for_key(
+        &mut self,
+        document: &Document,
+        played: &KeyInstrument,
+        tempo: f64,
+    ) -> Result<TrackOutput, PlaybackError> {
+        let route = match played.instrument.is_built_in() {
+            true => built_in_route("", KEYS_SYNTH),
+            false => outside_route(Some(&played.instrument), played.kind.is_drum()),
+        };
+        let track = TrackId::first_free(std::iter::empty());
+        let routed = RoutedInstrument { route: route.clone(), instrument: &played.instrument };
+        self.transport.ready_for_keys(document, &[(track, routed)], tempo)?;
+        Ok(route)
+    }
+
+    /// Listen's transport, for a test of what its engine was sent.
+    #[cfg(feature = "testing")]
+    pub(crate) fn transport(&self) -> &Transport {
+        &self.transport
+    }
+
+    /// Listen's transport, for the keys' notes sent into its engine.
+    pub(crate) fn transport_mut(&mut self) -> &mut Transport {
+        &mut self.transport
+    }
+}
+
+/// The instrument a MIDI input is tried on (3640 A): FluidSynth's piano where FluidSynth is installed, else a new
+/// melodic track's, which starts on Basic.
+pub(crate) fn trial_instrument() -> Instrument {
+    match fluidsynth_installed() {
+        true => Instrument::piano(),
+        false => Instrument::starting(TrackType::Normal),
     }
 }
 

@@ -9,6 +9,7 @@ use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_playback::realtime::keyboard::KeyMessage;
+use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_AUDITION_VELOCITY_LABEL, MSG_GLOBAL_TAB, MSG_KEYBOARD_VELOCITY, MSG_SET_TAB, MSG_SONG_TAB,
@@ -75,14 +76,12 @@ fn on_every_tab_a_midi_key_sounds_the_trial_instrument_until_it_is_let_go() {
         reader.take_midi_key(
             KeyMessage::from_bytes(&[NOTE_ON | CHANNEL, KEY, VELOCITY]).expect("a key pressed"),
         );
-        let sounding = reader.window().session.playback.held_keys().sounding().len();
-        assert_eq!(sounding, 1, "the key sounds on {tab}");
+        let keys = reader.window().session.playback.keys();
+        assert_eq!(keys.sounding().len(), 1, "the key sounds on {tab}");
+        assert_eq!(keys.engines(), [KeyEngine::Listen], "through Listen's engine (4041 A)");
         let released = KeyMessage::from_bytes(&[NOTE_OFF | CHANNEL, KEY, RELEASE_VELOCITY]);
         reader.take_midi_key(released.expect("a key let go"));
-        assert!(
-            reader.window().session.playback.held_keys().sounding().is_empty(),
-            "let go on {tab}"
-        );
+        assert!(reader.window().session.playback.keys().sounding().is_empty(), "let go on {tab}");
     }
     assert_eq!(reader.window().session.document.setlist(), &before, "nothing is written");
 }

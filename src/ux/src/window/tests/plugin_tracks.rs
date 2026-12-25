@@ -17,6 +17,7 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::plugins::list_plugins_with;
 use llamatron_model::objects::instrument::COMPONENT_STATE;
 use llamatron_playback::plugins::{find_plugins_in, installed_synths};
+use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
@@ -32,6 +33,7 @@ use crate::lights::UiLightState;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
+use crate::window::keyboard_keys_tests::{pressed, released};
 use crate::window::tests::choose;
 
 /// The key of Undo.
@@ -269,6 +271,36 @@ fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
         reader.click_button(KeyRegion::PageButtons, Command::Stop);
         assert!(falls_silent_within(&mut reader, LISTENED), "Listen {listen} ends at Stop");
     }
+}
+
+/// The key a MIDI keyboard plays on a plugin track, middle C, and how long it is down.
+const KEY: u8 = 60;
+const KEY_DOWN: Duration = Duration::from_millis(500);
+
+/// Whether a MIDI key on the plugin track's Instrument page goes into the song's engine, which plays the track's one
+/// plugin, and is heard on the Output picture while it is down.
+fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
+    reader.take_midi_key(pressed(KEY));
+    let is_in_song = reader.window().session.playback.keys().engines() == [KeyEngine::Song];
+    let is_heard = !loudest_bands_for(reader, KEY_DOWN).is_empty();
+    reader.take_midi_key(released(KEY));
+    is_in_song && is_heard
+}
+
+/// A MIDI key on a plugin track sounds through the track's one plugin in the song's engine, while the song does not
+/// play, while Listen plays the track, whose notes go into the song's engine too, and while the song plays (3962 A,
+/// 4056 A).
+#[test]
+fn a_midi_key_on_a_plugin_track_is_heard_through_its_one_plugin() {
+    let mut reader = on_plugin_engine();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    assert!(is_key_heard_through_plugin(&mut reader), "while the song does not play");
+    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    assert!(is_key_heard_through_plugin(&mut reader), "while Listen plays the plugin");
+    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    reader.send(choose(Command::Play));
+    assert!(is_key_heard_through_plugin(&mut reader), "while the song plays");
 }
 
 /// Whether the Output picture shows no sound within a time, the window ticked as between inputs.

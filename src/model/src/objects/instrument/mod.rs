@@ -17,6 +17,7 @@ pub mod settings;
 pub mod sound;
 pub mod sound_ranges;
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
@@ -241,11 +242,25 @@ impl Instrument {
     /// Words, with a preview that says its Preview words.
     pub fn prepare_to_try(&mut self) {
         if self.says_words() {
-            let cue = Sound::of(self).speech_cue();
-            // A test holds that the spoken preview reads.
-            self.preview = spoken_preview(&self.get(&PREVIEW_WORDS), cue).ok();
+            self.preview = self.spoken_preview();
             self.preview_scale = None;
         }
+    }
+
+    /// The preview pattern the instrument is tried with, by a MIDI keyboard's keys or by Listen: where its sound says
+    /// Words, one that says its Preview words; else its own preview pattern, where it has one.
+    pub fn tried_preview(&self) -> Option<Cow<'_, Pattern>> {
+        match self.says_words() {
+            true => self.spoken_preview().map(Cow::Owned),
+            false => self.preview.as_ref().map(Cow::Borrowed),
+        }
+    }
+
+    /// A preview pattern that says the instrument's Preview words.
+    fn spoken_preview(&self) -> Option<Pattern> {
+        let cue = Sound::of(self).speech_cue();
+        // A test checks that the spoken preview reads.
+        spoken_preview(&self.get(&PREVIEW_WORDS), cue).ok()
     }
 
     /// The settings the file writes, and last the preview pattern and its scale, if it has them.

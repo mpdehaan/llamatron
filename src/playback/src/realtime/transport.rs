@@ -11,6 +11,8 @@ use llamatron_backend::engine::metering::OutputReading;
 use llamatron_backend::engine::plugin_slot::LIVE_DELAY_SAMPLES;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 #[cfg(feature = "testing")]
+use llamatron_backend::protocol::offline::RenderRequest;
+#[cfg(feature = "testing")]
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -37,17 +39,23 @@ use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::clock::clock;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX, PLUGIN_PORT_PREFIX};
-use crate::engine_setup::{routed_instruments, EngineSetup};
+use crate::engine_setup::{
+    routed_instrument, routed_instruments, start_controls, EngineSetup, RoutedInstrument,
+};
 use crate::error::{cannot_play, PlaybackError};
 use crate::offline::{fluidsynth_installed, SAMPLE_RATE};
 use crate::plugins::{song_plugins, PlayingPlugin};
 use crate::realtime::backend::{output_port_names, BackendSender};
 use crate::realtime::play_seeds::PlaySeeds;
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
+use crate::realtime::relay::{Relay, RelayedRequest, RelayedRequests, RelayingSender};
 use crate::realtime::score::{PlayableSong, SceneProgress};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
-use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
+use crate::realtime::timeline::{
+    tempo_controls, ClipTag, ControlValue, TimelineEvent, TrackOutput, CONTROL_CHANGE,
+    PROGRAM_CHANGE,
+};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
@@ -72,6 +80,13 @@ pub struct Transport {
     /// Whether a plugin that plays reported a new delay since what plays last followed the set, so that the notes not yet
     /// sent move to it at once (3.6 of the design).
     is_delay_changed: bool,
+    /// The tempo the built-in instruments were last told while the engine was ready for a MIDI keyboard's keys with no
+    /// play; none after the engine opened or a play stopped, so that they are told that playback starts before the next
+    /// key.
+    keys_tempo: Option<f64>,
+    /// Where its player's events on a plugin's port are set aside for the song's engine, on Listen's transport; none on
+    /// the song's, which plays every plugin.
+    relay: Option<Relay>,
     /// How many scores this transport has made, for a test of whether an edit rendered the song again.
     #[cfg(feature = "testing")]
     scores_made: usize,
@@ -150,11 +165,11 @@ impl Transport {
     pub fn play_scene(&mut self, document: &Document, index: usize) -> Result<bool, PlaybackError> {
         self.previewing = false;
         let now = self.ready_on(document, self.routes_now(document))?;
-        let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
+        let Some((player, mut sender)) = self.player_and_sender() else {
             return Err(sender_gone());
         };
         let waits = player.next_bar(now).is_some();
-        player.play_scene(sender, now, index);
+        player.play_scene(&mut sender, now, index);
         Ok(waits)
     }
 
@@ -166,11 +181,11 @@ impl Transport {
         }
         self.previewing = true;
         let now = self.ready_on(document, routes(document))?;
-        let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
+        let Some((player, mut sender)) = self.player_and_sender() else {
             return Err(sender_gone());
         };
         let waits = player.next_bar(now).is_some();
-        player.loop_song(sender, now);
+        player.loop_song(&mut sender, now);
         Ok(waits)
     }
 
@@ -210,23 +225,21 @@ impl Transport {
         routes: Vec<(TrackId, TrackOutput)>,
     ) -> Result<bool, PlaybackError> {
         let now = self.ready_on(document, routes)?;
-        let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
+        let Some((player, mut sender)) = self.player_and_sender() else {
             return Err(sender_gone());
         };
         let waits = player.next_bar(now).is_some();
-        player.play_clips(sender, now, launch);
+        player.play_clips(&mut sender, now, launch);
         Ok(waits)
     }
 
     /// Stop everything playing, silencing what sounded.
     pub fn stop_all(&mut self) {
-        let Some(sender) = self.sender.as_mut() else {
-            return;
-        };
-        if let Some(player) = self.player.as_mut() {
-            player.stop_all(sender);
+        if let Some((player, mut sender)) = self.player_and_sender() {
+            player.stop_all(&mut sender);
         }
         self.previewing = false;
+        self.keys_tempo = None;
     }
 
     /// The emergency stop: note offs, all notes off and all sound off on every channel the instruments use, their devices
@@ -422,16 +435,17 @@ impl Transport {
         };
         following.music = document.setlist().music();
         self.set_up_sender(document, &new_routes)?;
-        let (Some(following), Some(sender), Some(player)) =
+        let (Some(following), Some(own), Some(player)) =
             (self.following.as_mut(), self.sender.as_mut(), self.player.as_mut())
         else {
             return Ok(());
         };
+        let now = own.now();
+        let sender = &mut RelayingSender { own, relay: self.relay.as_mut() };
         let song = document.song();
-        let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
         if !changes.is_empty() {
-            Sender::add(sender, changes);
+            sender.add(changes);
         }
         let new_scenes = scene_ids(song);
         let new_tracks = song.track_ids();
@@ -466,11 +480,19 @@ impl Transport {
 
     /// Plan ahead: turn the moments due within the lookahead into queued events.
     pub(crate) fn plan_ahead(&mut self) {
-        let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
+        let Some((player, mut sender)) = self.player_and_sender() else {
             return;
         };
-        let now = sender.now();
-        player.tick(sender, now);
+        let now = sender.own.now();
+        player.tick(&mut sender, now);
+    }
+
+    /// The player and the sender it sends through: the engine's own, with a plugin's events set aside for the song's
+    /// engine where this transport relays them; none before anything has played or while no sender is open.
+    fn player_and_sender(&mut self) -> Option<(&mut Player, RelayingSender<'_>)> {
+        let own = self.sender.as_mut()?;
+        let player = self.player.as_mut()?;
+        Some((player, RelayingSender { own, relay: self.relay.as_mut() }))
     }
 
     /// Meter what the first of the routes that is asked for plays, while the sender runs; nothing where none is.
@@ -691,6 +713,7 @@ impl Transport {
         #[cfg(feature = "testing")]
         self.give_sender_test_clock();
         self.ports = wanted;
+        self.keys_tempo = None;
         self.sent_plugins.clear();
         let plugins = std::mem::take(&mut self.plugins);
         self.play_plugins(&plugins);
@@ -712,14 +735,7 @@ impl Transport {
             _ => self.seeds.draw(),
         };
         self.seed = Some(seed);
-        let mut ports: Vec<OpenedPort> = Vec::new();
-        for (_, route) in &routes {
-            if !ports.iter().any(|port| port.name == route.port) {
-                ports.push(opened_port(&route.port));
-            }
-        }
-        ports.sort_by(|a, b| a.name.cmp(&b.name));
-        self.open_ports(ports)?;
+        self.open_ports(ports_of(&routes))?;
         let score = self.render(document, &routes)?;
         if self.is_playing() {
             self.follows_revision(document.revision());
@@ -808,6 +824,186 @@ impl Transport {
         }
         is_another
     }
+
+    /// Make the engine ready to sound a MIDI keyboard's keys on the document's song without starting it (3962 A), as
+    /// `ready_for_keys` does, through each track's route but those to a MIDI device not connected now.
+    pub(crate) fn ready_song_for_keys(
+        &mut self,
+        document: &Document,
+        tempo: f64,
+    ) -> Result<(), PlaybackError> {
+        let connected = output_port_names();
+        let is_there = |port: &str| {
+            opened_port(port).kind != PortKind::Midi || connected.iter().any(|name| name == port)
+        };
+        let mut routes = self.routes_now(document);
+        routes.retain(|(_, route)| is_there(&route.port));
+        let routed = |(track, route): &(TrackId, TrackOutput)| {
+            Some((*track, routed_instrument(document, *track, route)?))
+        };
+        let played: Vec<(TrackId, RoutedInstrument<'_>)> =
+            routes.iter().filter_map(routed).collect();
+        self.ready_for_keys(document, &played, tempo)
+    }
+
+    /// Make the engine ready to sound a MIDI keyboard's keys through tracks' routes, each with its instrument, without
+    /// playing anything: open on their ports, each instrument's sound given, and every built-in one told that playback
+    /// starts once after the engine opens or a play stops, with a play's seed drawn afresh, then told each new tempo.
+    /// Nothing changes while a play runs, whose own setup applies.
+    pub(crate) fn ready_for_keys(
+        &mut self,
+        document: &Document,
+        played: &[(TrackId, RoutedInstrument<'_>)],
+        tempo: f64,
+    ) -> Result<(), PlaybackError> {
+        if self.is_playing() {
+            return Ok(());
+        }
+        let routes: Vec<(TrackId, TrackOutput)> =
+            played.iter().map(|(track, routed)| (*track, routed.route.clone())).collect();
+        self.open_ports(ports_of(&routes))?;
+        let seed = match (self.keys_tempo, self.seed) {
+            (Some(_), Some(seed)) => seed,
+            _ => self.seeds.draw(),
+        };
+        self.seed = Some(seed);
+        let instruments: Vec<RoutedInstrument<'_>> = played
+            .iter()
+            .map(|(_, routed)| RoutedInstrument { route: routed.route.clone(), ..*routed })
+            .collect();
+        let setup = EngineSetup::new(document, &instruments, seed)?;
+        let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
+        sender.set_up(&setup);
+        let controls = match self.keys_tempo {
+            None => start_controls(tempo),
+            Some(told) if told != tempo => tempo_controls(tempo).to_vec(),
+            Some(_) => Vec::new(),
+        };
+        self.keys_tempo = Some(tempo);
+        self.following = Some(ScoreInputs {
+            revision: document.revision(),
+            music: document.setlist().music(),
+            routes,
+            scenes: scene_ids(document.song()),
+            seen: document.revision(),
+            changed_at: std::time::Instant::now(),
+        });
+        self.tell_built_ins_now(&controls);
+        Ok(())
+    }
+
+    /// Tell every built-in instrument the engine plays some controllers at once, tagged as the keys' events are.
+    fn tell_built_ins_now(&mut self, controls: &[ControlValue]) {
+        let routes = self.following.iter().flat_map(|following| &following.routes);
+        let built_in = routes.filter(|(_, route)| route.sound.is_some());
+        let told: Vec<TimelineEvent> = built_in
+            .flat_map(|(track, route)| {
+                controls.iter().map(|control| TimelineEvent {
+                    whole: Rational::ZERO,
+                    seconds: 0.0,
+                    port: route.port.clone(),
+                    channel: route.channel,
+                    kind: CONTROL_CHANGE,
+                    number: control.number,
+                    value: control.value,
+                    tag: ClipTag::from_keys(*track),
+                    switch: false,
+                    details: NoteDetails::default(),
+                })
+            })
+            .collect();
+        self.send_now(told);
+    }
+
+    /// Send events at once, each at the sender's now; nothing while no sender runs.
+    pub(crate) fn send_now(&mut self, mut events: Vec<TimelineEvent>) {
+        let Some(sender) = self.sender.as_mut() else { return };
+        if events.is_empty() {
+            return;
+        }
+        let now = sender.now();
+        for event in &mut events {
+            event.seconds = now;
+        }
+        Sender::add(sender, events);
+    }
+
+    /// The route a track plays through on this engine now, by its last play or its readiness for keys; none where it has
+    /// none.
+    pub(crate) fn route_of(&self, track: TrackId) -> Option<TrackOutput> {
+        let routes = &self.following.as_ref()?.routes;
+        routes.iter().find(|(each, _)| *each == track).map(|(_, route)| route.clone())
+    }
+
+    /// The first route this engine plays through now, as a Listen's one track plays; none before any.
+    pub(crate) fn first_route(&self) -> Option<TrackOutput> {
+        let routes = &self.following.as_ref()?.routes;
+        routes.first().map(|(_, route)| route.clone())
+    }
+
+    /// Whether the engine's sender runs.
+    pub(crate) fn is_running(&self) -> bool {
+        self.sender.as_ref().is_some_and(BackendSender::is_running)
+    }
+
+    /// This transport, its player's events on a plugin's port set aside for the song's engine, as Listen's are (4056 A).
+    pub(crate) fn relaying_plugins(mut self) -> Transport {
+        self.relay = Some(Relay::default());
+        self
+    }
+
+    /// The requests its player set aside for the song's engine since last asked; none where there are none.
+    pub(crate) fn take_relayed(&mut self) -> Option<RelayedRequests> {
+        let now = self.sender.as_ref()?.now();
+        self.relay.as_mut()?.take(now)
+    }
+
+    /// Send another engine's player's requests on into this engine, each time moved onto this engine's clock;
+    /// nothing while no sender runs.
+    pub(crate) fn send_relayed(&mut self, relayed: RelayedRequests) {
+        let Some(sender) = self.sender.as_mut() else { return };
+        let shift = sender.now() - relayed.now;
+        for request in relayed.requests {
+            match request {
+                RelayedRequest::Add(mut events) => {
+                    for event in &mut events {
+                        event.seconds += shift;
+                    }
+                    sender.add(events);
+                }
+                RelayedRequest::Forget { tag, after } => sender.forget(&tag, after + shift),
+                RelayedRequest::StopTag(tag) => sender.stop_tag(&tag),
+                RelayedRequest::StopAll(tags) => sender.stop_tags(&tags),
+            }
+        }
+    }
+
+    /// What the sender was given, as the offline renderer plays it, for a test of how the keys sound: what the engine
+    /// is told before the first note, and every event sent since.
+    #[cfg(feature = "testing")]
+    pub fn sent_requests(&self) -> Vec<RenderRequest> {
+        self.sender.as_ref().map(BackendSender::sent_requests).unwrap_or_default()
+    }
+
+    /// Stop the sender as the backend's thread stops when it fails, for a test that the next key starts it again.
+    #[cfg(feature = "testing")]
+    pub fn stop_sender(&mut self) {
+        if let Some(sender) = self.sender.as_mut() {
+            sender.close();
+        }
+    }
+}
+
+/// The ports some routes play through, each once, in order by name.
+fn ports_of(routes: &[(TrackId, TrackOutput)]) -> Vec<OpenedPort> {
+    let mut ports: Vec<OpenedPort> = Vec::new();
+    for (_, route) in routes {
+        if !ports.iter().any(|port| port.name == route.port) {
+            ports.push(opened_port(&route.port));
+        }
+    }
+    ports.sort_by(|a, b| a.name.cmp(&b.name));
+    ports
 }
 
 /// Why a launch found no sender.

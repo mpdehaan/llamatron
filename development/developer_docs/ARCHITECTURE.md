@@ -294,9 +294,14 @@ the song is not rendered again. An edit of the music is rendered again with
 the same seed once the keys settle, and taken from the moment the song's live
 response says. The pattern preview,
 which plays Listen, has its own transport
-(`src/playback/src/realtime/preview.rs`), so it plays beside the song. The
-keys of a MIDI keyboard held down sound on a sender of their own
-(`src/playback/src/realtime/held_keys.rs`), beside both.
+(`src/playback/src/realtime/preview.rs`), so it plays beside the song. Every
+plugin plays only in the song's engine: what Listen plays on a plugin's port is
+set aside (`src/playback/src/realtime/relay.rs`) and sent into the song's
+engine, opened without starting the song, as a key's notes are. A key of a
+MIDI keyboard has no engine of its own: its note goes into the engine that
+plays its track's instrument now, Listen's while Listen plays it on its own
+engine, else the song's, and Listen's for a key on no track; the keys that are
+down are listed in `src/playback/src/realtime/keys.rs`.
 
 The score's notes then go to the sound engine, the backend (`src/backend/`),
 which sends each event at its moment on threads of its own, so drawing a page

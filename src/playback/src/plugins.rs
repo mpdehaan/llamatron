@@ -12,7 +12,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use llamatron_backend::audio::player;
 use llamatron_backend::engine::plugin_slot::MOST_PLUGINS;
 use llamatron_backend::plugin_process::{PluginLoad, PluginProcess};
-use llamatron_backend::protocol::live::SoundOutput;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
@@ -357,13 +356,10 @@ impl Default for PluginFollower {
     }
 }
 
-/// The rate the sound output chosen plays at: the export's where none is chosen or it cannot be found.
+/// The rate the sound output chosen plays at, the silent one's included, so that a plugin loads at the rate of the
+/// engine that plays it: the export's where the output cannot be found.
 fn output_rate() -> f64 {
-    let device_rate = match sound_output() {
-        SoundOutput::Device(name) => player::output_rate(name.as_deref()),
-        SoundOutput::Silent => None,
-    };
-    device_rate.unwrap_or(f64::from(SAMPLE_RATE))
+    player::output_rate(&sound_output()).unwrap_or(f64::from(SAMPLE_RATE))
 }
 
 /// A plugin that plays: the slot it plays in, the folder of the block its spans cross through, and its delay in

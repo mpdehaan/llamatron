@@ -238,9 +238,11 @@ impl SenderLoop {
         }
     }
 
-    /// Forget everything, silence every sounding note, send all notes off and all sound off on every channel used, and
-    /// return every fade's gain to full.
-    pub(crate) fn stop_all(&mut self) {
+    /// Forget everything but the events of the tags kept, silence every sounding note but theirs, send all notes off
+    /// and all sound off on every channel used where none of their notes sounds (4055 A), and return every fade's gain
+    /// to full.
+    pub(crate) fn stop_all(&mut self, kept: &[u32]) {
+        let is_kept = |tag: u32| kept.contains(&tag);
         if self.scheduled {
             let now = self.elapsed();
             self.let_go_before(now);
@@ -251,15 +253,19 @@ impl SenderLoop {
                 .map(|handed| (handed.event.port, handed.event.channel))
                 .collect();
             self.channels_used = self.heard_channels.union(&handed_channels).copied().collect();
-            self.take_back(|_| true);
+            self.take_back(|event| !is_kept(event.tag));
             self.heard_channels.clear();
         }
-        self.pending.clear();
-        let keys: Vec<(usize, u8, u8)> = self.sounding.keys().copied().collect();
-        for key in keys {
+        self.pending.retain(|pending| is_kept(pending.event.tag));
+        let ended: Vec<(usize, u8, u8)> =
+            self.sounding.iter().filter(|(_, tag)| !is_kept(**tag)).map(|(key, _)| *key).collect();
+        for key in ended {
             self.note_off(key);
         }
-        for (port, channel) in std::mem::take(&mut self.channels_used) {
+        let still_sounding: BTreeSet<(usize, u8)> =
+            self.sounding.keys().map(|(port, channel, _)| (*port, *channel)).collect();
+        let used = std::mem::take(&mut self.channels_used);
+        for (port, channel) in used.into_iter().filter(|place| !still_sounding.contains(place)) {
             for number in ENDING_CONTROLS {
                 self.outputs[port].send(&[CONTROL_CHANGE | channel, number, 0]);
             }
@@ -311,7 +317,7 @@ impl SenderLoop {
 
     /// Stop everything and close the outputs.
     pub(crate) fn close(&mut self) {
-        self.stop_all();
+        self.stop_all(&[]);
         for output in self.outputs.iter_mut() {
             output.close();
         }

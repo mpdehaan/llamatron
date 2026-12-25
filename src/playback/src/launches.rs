@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person starts playing, as every front end starts it: the song from a scene, a clip on its own once or looped
 //! to listen to it, a pattern or an instrument listened to on its own, a MIDI keyboard's keys held, each refused where
-//! nothing can play and answered with what to say; what plays now; and the ticks that keep what plays ahead. One
-//! `Playback` holds the song's transport, the pattern preview and the keys held, reading the open set and never
-//! changing it.
+//! nothing can play and answered with what to say; what plays now; and the ticks that plan what plays ahead. One
+//! `Playback` has the song's transport and the pattern preview, each with an engine of its own, and the keys that are
+//! down, whose notes go into the engine that plays their instrument now; it reads the open set and never changes it.
 
 use llamatron_backend::engine::metering::OutputReading;
 use llamatron_core::editing::described::HasSettings as _;
@@ -24,21 +24,25 @@ use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
 use crate::plugins::{PluginFollower, PluginNews};
-use crate::realtime::held_keys::{HeldKeys, SoundingKey};
+use crate::realtime::keys::{KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey};
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
-use crate::realtime::transport::{PlaybackEnd, Transport};
+use crate::realtime::timeline::{TrackOutput, NOTE_ON};
+use crate::realtime::transport::{instrument, PlaybackEnd, Transport};
 
 /// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
-/// keyboard sounding an instrument beside both.
+/// keyboard that are down.
 #[derive(Default)]
 pub struct Playback {
     transport: Transport,
     preview: PatternPreview,
-    keys: HeldKeys,
+    keys: Keys,
+    /// The revision of the set the song's engine was last made ready at for Listen's notes on a plugin, while Listen
+    /// plays one.
+    listen_on_song: Option<u64>,
     meter: OutputMeter,
     plugins: PluginFollower,
     /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
@@ -71,34 +75,171 @@ impl Playback {
     pub fn open_plugin_window(&mut self, key: &str, title: &str) -> bool {
         self.plugins.open_window(key, title)
     }
-    /// The keys of a MIDI keyboard sounding, for a test of what they sound now.
+    /// The keys of a MIDI keyboard that are down, for a test of what they sound now.
     #[cfg(feature = "testing")]
-    pub fn held_keys(&self) -> &HeldKeys {
+    pub fn keys(&self) -> &Keys {
         &self.keys
     }
 
-    /// Stop the keys' sender as a failing backend stops it, for a test that the next key starts it again.
+    /// The transport whose engine a key's note went into, for a test of what it was sent.
     #[cfg(feature = "testing")]
-    pub fn stop_keys_sender(&mut self) {
-        self.keys.stop_sender();
+    pub fn key_transport(&self, engine: KeyEngine) -> &Transport {
+        match engine {
+            KeyEngine::Song => &self.transport,
+            KeyEngine::Listen => self.preview.transport(),
+        }
     }
 
-    /// Sound a key of a MIDI keyboard on an instrument until it is let go, as hard as it was struck; refused where the
-    /// instrument cannot sound.
+    /// Whether the engine a key's note went into runs, for a test of what the keys sound through.
+    #[cfg(feature = "testing")]
+    pub fn is_key_engine_running(&self, engine: KeyEngine) -> bool {
+        self.key_transport(engine).is_running()
+    }
+
+    /// Stop the sender of the engine a key's note went into, as the backend's thread stops when it fails, for a test that
+    /// the next key starts it again.
+    #[cfg(feature = "testing")]
+    pub fn stop_key_sender(&mut self, engine: KeyEngine) {
+        self.key_transport_mut(engine).stop_sender();
+    }
+
+    /// Sound a key of a MIDI keyboard on an instrument until it is let go, as hard as it was struck, in the engine that
+    /// plays the instrument now (3962 A); a key that sounds already is struck again, and a key that plays no note on
+    /// the instrument, or is on a muted track (4057), sounds nothing. Refused where the instrument cannot sound, or its
+    /// engine does not start.
     pub fn press_key(
         &mut self,
         document: &Document,
-        instrument: &ListenInstrument,
+        listened: &ListenInstrument,
         key: SoundingKey,
     ) -> Result<(), Refused> {
-        let held = instrument.key();
-        match held.and_then(|held| PatternPreview::instrument_refusal(document, held)) {
-            Some(refusal) => Err(refusal),
-            None => {
-                self.keys.set_tempo(self.song_tempo(document));
-                Ok(self.keys.press(document, instrument, key)?)
+        if KeyInstrument::is_muted(document, listened) {
+            return Ok(());
+        }
+        let held = listened.key();
+        if let Some(refusal) =
+            held.and_then(|held| PatternPreview::instrument_refusal(document, held))
+        {
+            return Err(refusal);
+        }
+        let played = KeyInstrument::of(document, listened)?;
+        let Some(note) = played.note(document, key.note) else { return Ok(()) };
+        let (engine, track, route) = self.key_engine(document, listened, &played)?;
+        self.release_key(key.note);
+        let words = KeyWords::of(document.setlist(), &played.instrument);
+        let words_line = self.keys.next_words_line(listened, words);
+        let sent = SoundingKey { note, velocity: key.velocity };
+        let down = KeyDown { key: key.note, sent, words_line, engine, track, route };
+        let struck = down.note(NOTE_ON, i64::from(key.velocity));
+        self.key_transport_mut(engine).send_now(vec![struck]);
+        self.keys.press(down, listened, document.revision());
+        Ok(())
+    }
+
+    /// The engine a key on an instrument goes into, made ready for it, with the track and the route the key plays
+    /// through: Listen's while Listen plays the instrument; the song's, opened without starting the song, for a track's
+    /// instrument the song plays; else Listen's (4041 A).
+    fn key_engine(
+        &mut self,
+        document: &Document,
+        listened: &ListenInstrument,
+        played: &KeyInstrument,
+    ) -> Result<(KeyEngine, TrackId, TrackOutput), PlaybackError> {
+        let tempo = self.song_tempo(document);
+        let held = listened.key();
+        let listen_track = TrackId::first_free(std::iter::empty());
+        if let Some(route) = held.and_then(|held| self.preview.key_route(held)) {
+            return Ok((KeyEngine::Listen, listen_track, route));
+        }
+        let song = document.current_song_name();
+        let owner = held.and_then(InstrumentOwner::of_key).filter(|owner| owner.song == song);
+        if let Some(track) = owner.map(|owner| owner.track) {
+            self.ready_song_engine(document)?;
+            if let Some(route) = self.transport.route_of(track) {
+                return Ok((KeyEngine::Song, track, route));
             }
         }
+        let route = self.preview.ready_for_key(document, played, tempo)?;
+        Ok((KeyEngine::Listen, listen_track, route))
+    }
+
+    /// The transport whose engine a key's note goes into.
+    fn key_transport_mut(&mut self, engine: KeyEngine) -> &mut Transport {
+        match engine {
+            KeyEngine::Song => &mut self.transport,
+            KeyEngine::Listen => self.preview.transport_mut(),
+        }
+    }
+
+    /// Make the engine the keys last sounded ready again once the set has changed, so that a key that is down, and the
+    /// release of a key let go, hear an edit at once; nothing while that engine's sender does not run.
+    fn follow_keys(&mut self, document: &Document) {
+        let engine = match self.keys.is_down_on(KeyEngine::Song) {
+            true => KeyEngine::Song,
+            false => KeyEngine::Listen,
+        };
+        if !self.key_transport_mut(engine).is_running() {
+            return;
+        }
+        let Some(listened) = self.keys.take_edited(document.revision()) else { return };
+        // A sound that cannot be compiled now plays on as it was, as a key that cannot sound says nothing.
+        if let Ok(played) = KeyInstrument::of(document, &listened) {
+            self.key_engine(document, &listened, &played).ok();
+        }
+    }
+
+    /// Make the song's engine, which plays every plugin, ready to sound notes on the document's song without starting it,
+    /// the plugins the set has now given to it first, so that no note reaches it before its plugin (3962 A, 4056 A).
+    fn ready_song_engine(&mut self, document: &Document) -> Result<(), PlaybackError> {
+        self.follow_plugins(document);
+        let tempo = self.song_tempo(document);
+        self.transport.ready_song_for_keys(document, tempo)
+    }
+
+    /// Start a Listen of an instrument, by its key: where the instrument plays through a plugin, the song's engine is
+    /// made ready as for a key on it, and what Listen plays there goes into the song's engine as a key's notes do,
+    /// the plugin never moving (4056 A).
+    fn listen<T>(
+        &mut self,
+        document: &Document,
+        listened: Option<&str>,
+        start: impl FnOnce(&mut PatternPreview) -> Result<T, PlaybackError>,
+    ) -> Result<T, PlaybackError> {
+        let is_plugin = |key: &str| {
+            instrument(document, key).is_some_and(|held| held.played_plugin().is_some())
+        };
+        self.listen_on_song = None;
+        if listened.is_some_and(is_plugin) {
+            self.ready_song_engine(document)?;
+            self.listen_on_song = Some(document.revision());
+        }
+        let started = start(&mut self.preview)?;
+        self.send_listen_on();
+        Ok(started)
+    }
+
+    /// Make the song's engine ready again once the set has changed while Listen plays a plugin, so that Listen's notes
+    /// there hear the edit; what the status line says where it cannot be.
+    fn follow_listen(&mut self, document: &Document) -> Option<String> {
+        let revision = self.listen_on_song.filter(|_| self.preview.is_playing())?;
+        if revision == document.revision() {
+            return None;
+        }
+        self.listen_on_song = Some(document.revision());
+        self.ready_song_engine(document).err().map(PlaybackError::into_message)
+    }
+
+    /// Send what Listen played on a plugin since last asked into the song's engine.
+    fn send_listen_on(&mut self) {
+        if let Some(relayed) = self.preview.take_relayed() {
+            self.transport.send_relayed(relayed);
+        }
+    }
+
+    /// Stop Listen, ending its notes in the song's engine too.
+    fn stop_listen(&mut self) {
+        self.preview.stop();
+        self.send_listen_on();
     }
 
     /// The tempo the song plays at now, or the tempo it is written at while it does not play, in quarter notes a minute.
@@ -106,9 +247,11 @@ impl Playback {
         self.transport.tempo().unwrap_or_else(|| document.song().get(&TEMPO).to_float())
     }
 
-    /// Let a key of a MIDI keyboard go, where it sounds.
+    /// Let a key of a MIDI keyboard go, where it is down, ending its note in the engine it went into.
     pub fn release_key(&mut self, note: u8) {
-        self.keys.release(note);
+        if let Some(down) = self.keys.release(note) {
+            self.key_transport_mut(down.engine).send_now(vec![down.note_off()]);
+        }
     }
 
     /// The song's transport, for what it plays now.
@@ -121,23 +264,21 @@ impl Playback {
         &self.preview
     }
 
-    /// Draw each new play's seed, the song's, the preview's and the keys', from one seeded from this, so that a test of a
+    /// Draw each new play's seed, the song's and the preview's, from one seeded from this, so that a test of a
     /// random outcome plays the same each time.
     #[cfg(feature = "testing")]
     pub fn seed_plays(&mut self, seed: i64) {
         self.transport.seed_plays(seed);
         self.preview.seed_plays(seed);
-        self.keys.seed_plays(seed);
     }
 
-    /// Run what plays, the song, the pattern preview and a MIDI keyboard's keys, on a test's clock from now on, which
+    /// Run what plays, the song and the pattern preview, and so a MIDI keyboard's keys, on a test's clock from now on, which
     /// stands still until the test moves it on, so that where a play head stands repeats exactly from run to run
     /// (3917 A).
     #[cfg(feature = "testing")]
     pub fn use_test_clock(&mut self, clock: &TestClock) {
         self.transport.use_test_clock(clock);
         self.preview.use_test_clock(clock);
-        self.keys.use_test_clock(clock);
     }
 
     /// Whether anything plays: the song, a clip or the pattern preview.
@@ -320,7 +461,8 @@ impl Playback {
             return Err(refusal);
         }
         self.transport.stop_all();
-        self.preview.play_pattern(document, listened)?;
+        let key = listened.instrument(document);
+        self.listen(document, key.key(), |preview| preview.play_pattern(document, listened))?;
         Ok(match self.preview.scale() {
             None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
             Some(scale) => named(
@@ -341,7 +483,9 @@ impl Playback {
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
         }
-        Ok(self.preview.play_voice(document, listened, voice)?)
+        let key = listened.instrument(document);
+        Ok(self
+            .listen(document, key.key(), |preview| preview.play_voice(document, listened, voice))?)
     }
 
     /// Hear one note of a melodic pattern once, by the step it starts on, as the pattern's Listen would play it; refused
@@ -364,7 +508,9 @@ impl Playback {
             .pattern(&listened.pattern)
             .map_or(1, |pattern| note_span(pattern, start, setlist.pattern_step_size(pattern)));
         let steps: Vec<usize> = (start..start + span).collect();
-        Ok(self.preview.play_note(document, listened, &steps)?)
+        let key = listened.instrument(document);
+        Ok(self
+            .listen(document, key.key(), |preview| preview.play_note(document, listened, &steps))?)
     }
 
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
@@ -378,7 +524,7 @@ impl Playback {
             return Err(refusal);
         }
         self.transport.stop_all();
-        self.preview.play_scale(document, scale, &instrument)?;
+        self.listen(document, key, |preview| preview.play_scale(document, scale, &instrument))?;
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
@@ -393,7 +539,9 @@ impl Playback {
             return Err(refusal);
         }
         self.transport.stop_all();
-        self.preview.play_instrument(document, instrument)?;
+        self.listen(document, Some(instrument), |preview| {
+            preview.play_instrument(document, instrument)
+        })?;
         let name = instrument_label(document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
@@ -413,7 +561,10 @@ impl Playback {
         self.transport.stop_all();
         let track = InstrumentOwner::of_key(instrument).map(|owner| owner.track);
         let velocity = document.song().default_velocity_of(track);
-        Ok(self.preview.play_drum(document, instrument, (drum, velocity))?)
+        let drum = (drum, velocity);
+        Ok(self.listen(document, Some(instrument), |preview| {
+            preview.play_drum(document, instrument, drum)
+        })?)
     }
 
     /// Try a General MIDI sound once, by its number, through an instrument's own route with its program set to the
@@ -428,20 +579,22 @@ impl Playback {
             return Err(refusal);
         }
         self.transport.stop_all();
-        Ok(self.preview.play_sound(document, instrument, sound)?)
+        Ok(self.listen(document, Some(instrument), |preview| {
+            preview.play_sound(document, instrument, sound)
+        })?)
     }
 
     /// Stop a sound's trial, where one plays, leaving anything else playing.
     pub fn stop_sound_trial(&mut self) {
         if self.preview.playing_sound().is_some() {
-            self.preview.stop();
+            self.stop_listen();
         }
     }
 
     /// Stop every preview, leaving a song that plays from Arrange alone.
     pub fn stop_every_preview(&mut self) {
         if self.preview.playing().is_some() {
-            self.preview.stop();
+            self.stop_listen();
         }
         if self.transport.is_previewing() {
             self.transport.stop_all();
@@ -455,7 +608,7 @@ impl Playback {
 
     /// Stop everything playing: the song, a clip and the pattern preview.
     pub fn stop(&mut self) {
-        self.preview.stop();
+        self.stop_listen();
         self.transport.stop_all();
     }
 
@@ -463,14 +616,13 @@ impl Playback {
     /// silenced, and every output the safety guard has muted sounding again; what to say of it.
     pub fn silence(&mut self, document: &Document) -> String {
         self.preview.silence();
-        self.keys.silence();
+        self.keys.release_all();
         self.transport.silence_everything(document)
     }
 
-    /// Why the song, the preview or a MIDI keyboard's keys ended by themselves since last asked, where one did.
+    /// Why the song or the preview ended by themselves since last asked, where one did.
     pub fn take_ended(&mut self) -> Option<PlaybackEnd> {
-        let ended =
-            [self.transport.take_ended(), self.preview.take_ended(), self.keys.take_ended()];
+        let ended = [self.transport.take_ended(), self.preview.take_ended()];
         ended.into_iter().flatten().next()
     }
 
@@ -479,46 +631,33 @@ impl Playback {
     pub fn lose_output(&self) {
         self.transport.lose_output();
         self.preview.lose_output();
-        self.keys.lose_output();
     }
 
-    /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, and give the MIDI keyboard's
-    /// keys the sound as edited and the song's tempo; what to say of an output the safety guard has muted or of an edit
-    /// that cannot be heard, if anything.
+    /// Plan what plays and what the preview plays ahead, hearing the edits made meanwhile, and make the engine the MIDI
+    /// keyboard's keys sound in ready for the set as edited and the song's tempo; what to say of an output the safety
+    /// guard has muted or of an edit that cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
-        let plugin_message = self.follow_plugins(document);
-        let song_message = self.transport.tick(document).or(plugin_message);
+        self.follow_plugins(document);
+        let song_message = self.transport.tick(document);
         let preview_message = self.preview.tick(document);
-        self.keys.set_tempo(self.song_tempo(document));
-        self.keys.follow(document);
+        let listen_message = self.follow_listen(document);
+        self.send_listen_on();
+        self.follow_keys(document);
         self.follow_metered(document);
         let muted_message =
             self.take_newly_muted().then(|| messages::MSG_OUTPUT_SILENCED.to_string());
-        muted_message.or(song_message).or(preview_message)
+        muted_message.or(song_message).or(preview_message).or(listen_message)
     }
 
-    /// Match the plugins' processes to the document's current song and give the plugins loaded to what plays: the
-    /// preview while it plays, else the song; what the status line says of them, if anything.
-    fn follow_plugins(&mut self, document: &Document) -> Option<String> {
+    /// Match the plugins' processes to the document's current song, their news set aside for the session, and give the
+    /// plugins loaded to the song's engine, the only one that plays a plugin (4056 A).
+    fn follow_plugins(&mut self, document: &Document) {
         if let Some(rate) = self.transport.rate() {
             self.plugins.use_rate(rate);
         }
-        let mut said = None;
-        for news in self.plugins.follow(document) {
-            match news {
-                PluginNews::Said(text) => said = Some(text),
-                news => self.plugin_news.push(news),
-            }
-        }
-        let playing = self.plugins.playing();
-        let (song, preview) = if self.preview.is_playing() {
-            (&[][..], playing.as_slice())
-        } else {
-            (playing.as_slice(), &[][..])
-        };
-        self.transport.play_plugins(song);
-        self.preview.play_plugins(preview);
-        said
+        let news = self.plugins.follow(document);
+        self.plugin_news.extend(news);
+        self.transport.play_plugins(&self.plugins.playing());
     }
 
     /// Show an instrument's output, by its key, from now on, or of none: measured only while it is
@@ -527,11 +666,11 @@ impl Playback {
         self.meter.show(instrument);
     }
 
-    /// The spectrum of the output shown, the loudest of what the song, the preview and the keys play through the
-    /// instrument, with the newest note of all; or, where it has not sounded since it was shown, the spectrum of what it
-    /// last played. None where it has played nothing.
+    /// The spectrum of the output shown, the louder of what the song's engine and Listen's play through the instrument,
+    /// with the newest note of both; or, where it has not sounded since it was shown, the spectrum of what it last
+    /// played. None where it has played nothing.
     pub fn output_reading(&mut self) -> Option<OutputReading> {
-        let outputs = [self.transport.output(), self.preview.output(), self.keys.output()];
+        let outputs = [self.transport.output(), self.preview.output()];
         self.meter.read(outputs)
     }
 
@@ -544,16 +683,11 @@ impl Playback {
             shown.is_some() && instrument_key(setlist, song, track).as_deref() == shown
         });
         self.preview.meter(shown);
-        self.keys.meter(shown);
     }
 
-    /// Whether the safety guard has muted an output since last asked: the song's, the preview's or the keys'.
+    /// Whether the safety guard has muted an output since last asked: the song's or the preview's.
     fn take_newly_muted(&self) -> bool {
-        let muted = [
-            self.transport.take_newly_muted(),
-            self.preview.take_newly_muted(),
-            self.keys.take_newly_muted(),
-        ];
+        let muted = [self.transport.take_newly_muted(), self.preview.take_newly_muted()];
         muted.contains(&true)
     }
 }
@@ -567,12 +701,103 @@ fn clip_name(document: &Document, index: usize, track: TrackId) -> String {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::described::HasSettings as _;
     use llamatron_document::testing::found::track_named;
     use llamatron_document::testing::sets::read_set;
     use llamatron_document::testing::test_names::LEAD;
     use llamatron_document::Document;
+    use llamatron_model::addresses::addressed::SettingRows as _;
+    use llamatron_model::addresses::TrackRef;
+    use llamatron_model::fields::field_edits::FieldEdit;
+    use llamatron_model::objects::choices::sound_engine::SoundEngine;
+    use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
+    use llamatron_model::objects::instrument::owner::InstrumentOwner;
+    use llamatron_model::objects::instrument::SOUND_ENGINE;
+    use llamatron_model::objects::track::MUTE;
 
     use super::Playback;
+    use crate::offline::fluidsynth_installed;
+    use crate::realtime::keys::SoundingKey;
+    use crate::realtime::preview::PatternToHear;
+    use crate::realtime::timeline::{is_plugin_port, ClipTag, TimelineEvent, NOTE_ON};
+
+    /// A key struck on the lead, middle C, and how hard.
+    const KEY: SoundingKey = SoundingKey { note: 60, velocity: 100 };
+
+    /// The set's lead on an engine, and a key on its instrument.
+    fn lead_on(engine: SoundEngine) -> (Document, ListenInstrument) {
+        let mut document = Document::new(read_set("pages/listening.yml"), None);
+        let lead = track_named(document.song(), LEAD).expect("the lead");
+        let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
+        document.change_set(|setlist| {
+            let changed =
+                setlist.change_instrument(&key, |held| held.set(&SOUND_ENGINE, Some(engine)));
+            changed.expect("the lead's instrument takes the engine");
+        });
+        (document, ListenInstrument::Held(key))
+    }
+
+    /// The lead's Mute turned on, as a person turns it on.
+    fn mute_lead(document: &mut Document) {
+        let lead = TrackRef { id: track_named(document.song(), LEAD).expect("the lead") };
+        let muted =
+            document.change_whole_set(|scope, _| lead.edit(scope, MUTE.id(), FieldEdit::Flip));
+        muted.expect("the lead takes its Mute");
+    }
+
+    /// A key on a muted track makes no sound, whatever the track's engine, and sounds once the track is unmuted (4057).
+    #[test]
+    fn a_key_on_a_muted_track_is_silent_on_every_engine() {
+        for engine in [SoundEngine::Synth, SoundEngine::Fluidsynth, SoundEngine::Plugin] {
+            for is_muted in [true, false] {
+                let (mut document, listened) = lead_on(engine);
+                if is_muted {
+                    mute_lead(&mut document);
+                }
+                let mut playback = Playback::default();
+                // FluidSynth missing refuses the unmuted key, which says nothing either.
+                playback.press_key(&document, &listened, KEY).ok();
+                let is_sounding = !playback.keys().sounding().is_empty();
+                // No plugin is loaded here, so a key on the plugin track sounds nothing even unmuted.
+                let can_sound = match engine {
+                    SoundEngine::Fluidsynth => fluidsynth_installed(),
+                    SoundEngine::Plugin => false,
+                    _ => true,
+                };
+                assert_eq!(is_sounding, !is_muted && can_sound, "{engine:?}, muted {is_muted}");
+            }
+        }
+    }
+
+    /// The plugin and its class the lead plays through, which need not be installed: a note's route names its slot.
+    const PLUGIN: (&str, &str) = ("Test Synth", "Instrument|Synth");
+    /// The lead's pattern, which the second scene plays.
+    const LEAD_PATTERN: &str = "shared tune";
+    const LEAD_SCENE: usize = 1;
+
+    /// A note heard once on a plugin track's pattern while the song plays goes into the song's engine, which plays the
+    /// track's one plugin, under a tag of Listen's own beside the song's notes (4056 A).
+    #[test]
+    fn a_note_heard_on_a_plugin_pattern_while_the_song_plays_goes_into_the_songs_engine() {
+        let (mut document, listened) = lead_on(SoundEngine::Plugin);
+        let key = listened.key().expect("the lead's key").to_string();
+        document.change_set(|setlist| {
+            let changed =
+                setlist.change_instrument(&key, |held| held.use_plugin(PLUGIN.0, PLUGIN.1));
+            changed.expect("the lead takes the plugin");
+        });
+        let lead = track_named(document.song(), LEAD).expect("the lead");
+        let mut playback = Playback::default();
+        playback.play_from_scene(&document, LEAD_SCENE).expect("the song plays");
+        let heard = PatternToHear { pattern: LEAD_PATTERN.to_string(), opened_track: Some(lead) };
+        playback.hear_note(&document, &heard, 0).expect("the note is heard");
+        let is_listens = |event: &&TimelineEvent| {
+            is_plugin_port(&event.port)
+                && event.kind == NOTE_ON
+                && ClipTag::from_listen(&event.tag) == event.tag
+        };
+        assert!(playback.transport().sent_events().iter().any(|event| is_listens(&event)));
+    }
 
     /// A clip whose track's instrument is off cannot be listened to; one whose instrument sounds can.
     #[test]

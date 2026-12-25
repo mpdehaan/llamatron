@@ -14,8 +14,8 @@ use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, listened_instrument, ListenInstrument,
 };
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_playback::realtime::held_keys::SoundingKey;
 use llamatron_playback::realtime::keyboard::{KeyMessage, KeyMotion, KeyboardInput};
+use llamatron_playback::realtime::keys::SoundingKey;
 
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternShown;

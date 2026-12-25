@@ -28,9 +28,13 @@ const SLEEP_SLICE_SECONDS: f64 = 0.0005;
 pub enum SenderCommand {
     Start(Option<f64>),
     Add(Vec<TimedEvent>),
-    Forget { tag: u32, after: f64 },
+    Forget {
+        tag: u32,
+        after: f64,
+    },
     StopTag(u32),
-    StopAll,
+    /// Everything stopped but the notes of the tags kept.
+    StopAll(Vec<u32>),
     Silence(Vec<(usize, u8)>),
     Close(Vec<String>, Sender<ClosingReport>),
 }
@@ -113,7 +117,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
             SenderCommand::Add(events) => engine.add(events),
             SenderCommand::Forget { tag, after } => engine.forget(tag, after),
             SenderCommand::StopTag(tag) => engine.stop_tag(tag),
-            SenderCommand::StopAll => engine.stop_all(),
+            SenderCommand::StopAll(kept) => engine.stop_all(&kept),
             SenderCommand::Silence(channels) => engine.silence(&channels),
             SenderCommand::Close(ports, answer) => {
                 engine.close();
@@ -126,7 +130,7 @@ pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f6
 
 #[cfg(test)]
 mod tests {
-    use llamatron_midi::{NOTE_OFF, NOTE_ON};
+    use llamatron_midi::{CONTROL_CHANGE, ENDING_CONTROLS, NOTE_OFF, NOTE_ON};
     use llamatron_synthesis::synth::note_details::NoteDetails;
     use outputs::PortOutput;
 
@@ -170,5 +174,31 @@ mod tests {
         let sent: Vec<Vec<u8>> = engine.recordings()[0].iter().map(|item| item.1.clone()).collect();
         assert_eq!(sent, vec![vec![NOTE_ON, PITCH, VELOCITY], vec![NOTE_OFF, PITCH, 0]]);
         assert_eq!(engine.next_action(), None);
+    }
+
+    /// Stop ends the song's notes and sends all notes off and all sound off only on the channels where no key of a MIDI
+    /// keyboard is down; a key's note, whose tag is kept, sounds on (4055 A).
+    #[test]
+    fn a_stop_leaves_a_keys_note_sounding_and_ends_the_channels_where_none_is_down() {
+        let mut engine = engine(SendTiming::Immediate, 0.0);
+        engine.start(clock::now() - 1.0);
+        // The song's note is the tests' own, of tag 1 on the first channel.
+        let (key_tag, key_channel) = (2, 3);
+        let key_note =
+            TimedEvent { tag: key_tag, channel: key_channel, ..note_event(NOTE_ON, VELOCITY, 0.0) };
+        engine.add(vec![note_event(NOTE_ON, VELOCITY, 0.0), key_note]);
+        engine.send_due();
+        engine.stop_all(&[key_tag]);
+        let sent: Vec<Vec<u8>> = engine.recordings()[0].iter().map(|item| item.1.clone()).collect();
+        let song_end = vec![NOTE_OFF, PITCH, 0];
+        assert!(sent.contains(&song_end), "the song's note ends: {sent:?}");
+        let key_end = vec![NOTE_OFF | key_channel, PITCH, 0];
+        assert!(!sent.contains(&key_end), "the key's note sounds on: {sent:?}");
+        let is_ending_on = |channel: u8| {
+            let ending = |message: &&Vec<u8>| message[0] == CONTROL_CHANGE | channel;
+            sent.iter().filter(ending).count() == ENDING_CONTROLS.len()
+        };
+        assert!(is_ending_on(0), "the song's channel is ended: {sent:?}");
+        assert!(!is_ending_on(key_channel), "the key's channel is not: {sent:?}");
     }
 }

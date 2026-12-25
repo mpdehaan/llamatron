@@ -26,6 +26,7 @@ use llamatron_model::objects::global::midi_input::{
 };
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::pattern::kit_rows::kit_rows;
 use llamatron_model::objects::pattern::notes::{played_scale, value};
@@ -34,10 +35,12 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Setlist, DEFAULT_DRUM_OCTAVE};
+use llamatron_model::objects::track::MUTE;
 use llamatron_model::pages::track_half::TrackHalf;
-use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
+use llamatron_playback::realtime::keys::{KeyEngine, Keys, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
+use llamatron_playback::realtime::timeline::TimelineEvent;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::{
     MSG_ARPEGGIO_LABEL, MSG_FILTER_TAB, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PREVIEW_WORDS,
@@ -81,7 +84,7 @@ pub(crate) fn pressed(note: u8) -> KeyMessage {
 }
 
 /// A key let go, as a keyboard sends it.
-fn released(note: u8) -> KeyMessage {
+pub(crate) fn released(note: u8) -> KeyMessage {
     KeyMessage::from_bytes(&[NOTE_OFF | SENT_CHANNEL, note, 0]).expect("a note off")
 }
 
@@ -354,7 +357,7 @@ fn a_key_is_written_in_the_first_clips_scale_where_the_editor_was_opened_from_th
 
 /// The keys sounding now, each by its note and how hard it was struck.
 fn sounding(window: &UiWindow) -> Vec<SoundingKey> {
-    window.session.playback.held_keys().sounding()
+    window.session.playback.keys().sounding()
 }
 
 /// A key as it sounds, struck at the tests' velocity.
@@ -428,12 +431,16 @@ fn a_key_on_a_kit_pattern_sounds_nothing() {
     assert!(sounding(&window).is_empty());
 }
 
-/// A track of the window's song that plays a clip, and the scene of that clip.
+/// A track of the window's song that plays a clip and is not muted, so that a key on it sounds (4057), and the scene
+/// of that clip.
 fn track_with_clip(window: &UiWindow) -> (TrackId, SceneId) {
     let song = window.session.document.song();
-    let scene = song.scenes().iter().find(|scene| !scene.clip_slots().is_empty());
-    let scene = scene.expect("the song has a clip");
-    (scene.clip_slots()[0].0, scene.id())
+    let is_heard = |track: &TrackId| song.track(*track).is_some_and(|held| !held.get(&MUTE));
+    let found = song.scenes().iter().find_map(|scene| {
+        let track = scene.clip_slots().iter().map(|(track, _)| *track).find(is_heard)?;
+        Some((track, scene.id()))
+    });
+    found.expect("the song has a clip on a track that is not muted")
 }
 
 /// On a track's page and on a clip's page a key always sounds the track's instrument, Audition notes off and
@@ -488,11 +495,13 @@ fn is_key_heard(reader: &mut UiDescriptionReader) -> bool {
     is_heard_as(reader, G, G)
 }
 
-/// Whether a key pressed sounds a note while it is held, the keys' sender open, and ends once it is let go.
+/// Whether a key pressed sounds a note while it is held, the engine it went into running, and ends once it is let go.
 fn is_heard_as(reader: &mut UiDescriptionReader, key: u8, note: u8) -> bool {
     reader.take_midi_key(pressed(key));
+    let playback = &reader.window().session.playback;
+    let engines = playback.keys().engines();
     let is_heard = sounding(reader.window()) == [struck(note)]
-        && reader.window().session.playback.held_keys().is_sending();
+        && engines.iter().all(|engine| playback.is_key_engine_running(*engine));
     reader.take_midi_key(released(key));
     is_heard && sounding(reader.window()).is_empty()
 }
@@ -595,24 +604,64 @@ fn a_key_on_the_offsets_of_the_sidebars_arpeggiator_sounds_nothing() {
     assert!(sounding(reader.window()).is_empty());
 }
 
-/// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the keys'
-/// sender the sound as edited, the key still held, where before the edit was heard only from the next key.
+/// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the song's
+/// engine, which the key sounds in, the sound as edited, the key still held, where before the edit was heard only from
+/// the next key.
 #[test]
 fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
     let mut reader = on_filter_gauge(UiDescriptionReader::new());
     reader.take_midi_key(pressed(G));
+    let listened = reader.window().session.keys_instrument().expect("the track's instrument");
+    let owner = listened.key().and_then(InstrumentOwner::of_key).expect("a track's instrument");
     let sent = |reader: &UiDescriptionReader| {
-        reader.window().session.playback.held_keys().sent_sound().cloned()
+        let engine = reader.window().session.playback.key_transport(KeyEngine::Song);
+        engine.sent_sound(owner.track).cloned()
     };
     let before = sent(&reader);
     assert!(before.is_some(), "the key's sound is sent");
     step_up(&mut reader);
     reader.tick();
-    let listened = reader.window().session.keys_instrument().expect("the track's instrument");
-    let edited = HeldKeys::sound(&reader.window().session.document, &listened);
+    let edited = Keys::sound(&reader.window().session.document, &listened);
     assert_ne!(sent(&reader), before, "the edited sound is sent");
     assert_eq!(sent(&reader), edited);
     assert_eq!(sounding(reader.window()), [struck(G)], "the key is still held");
+}
+
+/// A note's start as the engine is sent it.
+const SENT_NOTE_ON: i64 = NOTE_ON as i64;
+
+/// Whether a key pressed on the page the reader shows went into the song's engine, the one that plays the track's
+/// instrument, as a note on its route at the velocity it sounds; let go after.
+fn is_sent_into_songs_engine(reader: &mut UiDescriptionReader) -> bool {
+    let keys_sent = |reader: &UiDescriptionReader| {
+        let engine = reader.window().session.playback.key_transport(KeyEngine::Song);
+        let is_keys_start = |event: &&TimelineEvent| {
+            event.number == i64::from(G) && event.kind == SENT_NOTE_ON && event.tag.is_keys()
+        };
+        engine.sent_events().iter().filter(is_keys_start).count()
+    };
+    let before = keys_sent(reader);
+    reader.take_midi_key(pressed(G));
+    let is_in_song = reader.window().session.playback.keys().engines() == [KeyEngine::Song]
+        && keys_sent(reader) == before + 1;
+    reader.take_midi_key(released(G));
+    is_in_song
+}
+
+/// A key on a track's Instrument page goes into the song's engine, which plays the track's one instrument, while the
+/// song does not play and while it plays, with no instrument of its own (3962 A).
+#[test]
+fn a_key_on_a_track_goes_into_the_songs_engine_stopped_and_playing() {
+    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (track, _) = track_with_clip(&window);
+    window.show_arrange();
+    let page = PageAddress::Track { track, half: TrackHalf::Instrument };
+    assert!(window.open(page), "the track's Instrument page opens");
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(is_sent_into_songs_engine(&mut reader), "while the song does not play");
+    reader.send(choose(Command::Play));
+    assert!(is_sent_into_songs_engine(&mut reader), "while the song plays");
+    assert!(reader.window().session.playback.is_song_playing(), "the song goes on");
 }
 
 /// The key that asks a Speech instrument's Preview words; the type of oscillators that says words, and its field that
@@ -633,7 +682,7 @@ fn words_said(window: &UiWindow) -> Vec<String> {
     tried.prepare_to_try();
     let lines = setlist.words_lines(&tried);
     let pieces = Sound::of(&tried).speech_cue().pieces(&lines);
-    let said = window.session.playback.held_keys().said_lines();
+    let said = window.session.playback.keys().said_lines();
     said.iter().map(|said| pieces[usize::from(said.line)].to_string()).collect()
 }
 
@@ -740,8 +789,8 @@ fn a_key_after_the_keys_sender_stopped_starts_it_again_and_sounds() {
     );
     window.take_key(pressed(G));
     window.take_key(released(G));
-    window.session.playback.stop_keys_sender();
-    assert!(!window.session.playback.held_keys().is_sending(), "the sender has stopped");
+    window.session.playback.stop_key_sender(KeyEngine::Song);
+    assert!(!window.session.playback.is_key_engine_running(KeyEngine::Song), "it has stopped");
     assert!(is_key_heard(&mut UiDescriptionReader::of(window)), "after the sender stopped");
 }
 

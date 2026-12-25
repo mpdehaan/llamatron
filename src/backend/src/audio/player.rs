@@ -419,10 +419,15 @@ pub fn output_names() -> Vec<String> {
         .collect()
 }
 
-/// The sample rate a stream opened on an output plays at, by its name or the default output's, without opening it; none
-/// where the output cannot be found.
-pub fn output_rate(name: Option<&str>) -> Option<f64> {
-    AudioDevice::find(name, SPAN).ok().map(|device| device.rate())
+/// The sample rate a stream opened on a sound output plays at, without opening it: a device's, by its name or the
+/// default output's, or the silent output's; none where the device cannot be found.
+pub fn output_rate(output: &SoundOutput) -> Option<f64> {
+    match output {
+        SoundOutput::Device(name) => {
+            AudioDevice::find(name.as_deref(), SPAN).ok().map(|device| device.rate())
+        }
+        SoundOutput::Silent => Some(SILENT_RATE),
+    }
 }
 
 /// The sound output a stream is opened on: the device, its stream's settings, and its sample format.

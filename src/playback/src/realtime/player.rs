@@ -50,7 +50,8 @@ pub trait Sender {
     fn forget(&mut self, tag: &ClipTag, after: f64);
     /// Stop a tag at once: its sounding notes ended and its events forgotten.
     fn stop_tag(&mut self, tag: &ClipTag);
-    /// Stop everything, silencing every channel used.
+    /// Stop everything but the notes of a MIDI keyboard's keys that are down, silencing every channel used where none of
+    /// them sounds (4055 A).
     fn stop_all(&mut self);
 }
 

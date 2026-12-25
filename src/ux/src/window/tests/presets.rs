@@ -9,12 +9,13 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::realtime::held_keys::HeldKeys;
 use llamatron_playback::realtime::keyboard::KeyMessage;
+use llamatron_playback::realtime::keys::{KeyEngine, Keys};
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_MIDI_ENGINE;
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL};
@@ -295,15 +296,18 @@ fn a_midi_key_plays_the_preset_just_chosen_and_the_song_goes_on() {
     let mut reader = on_sid();
     reader.send(choose(Command::Play));
     choose_in(&mut reader, MSG_PRESET_LABEL, SID_PRESET);
+    // The song's engine, which the key goes into, hears the edit on the window's next tick, as every edit while it plays.
+    reader.tick();
     reader.take_midi_key(key(NOTE_ON, VELOCITY));
     let session = &reader.window().session;
-    let keys = session.playback.held_keys();
-    assert_eq!(keys.sounding().len(), 1, "the key sounds");
+    assert_eq!(session.playback.keys().sounding().len(), 1, "the key sounds");
     assert!(session.playback.is_song_playing(), "the song goes on");
     let listened = session.keys_instrument().expect("the track's instrument");
-    let loaded = HeldKeys::sound(&session.document, &listened);
+    let owner = listened.key().and_then(InstrumentOwner::of_key).expect("a track's instrument");
+    let loaded = Keys::sound(&session.document, &listened);
     assert!(loaded.is_some(), "a built-in sound");
-    assert_eq!(keys.sent_sound(), loaded.as_ref(), "the key plays the sound loaded");
+    let sent = session.playback.key_transport(KeyEngine::Song).sent_sound(owner.track);
+    assert_eq!(sent, loaded.as_ref(), "the key plays the sound loaded, in the song's engine");
     reader.take_midi_key(key(NOTE_OFF, 0));
 }
 

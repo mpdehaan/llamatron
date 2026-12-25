@@ -127,9 +127,6 @@ controllers and pitch bend; it sends no program change and no polyphonic
 pressure. For what each export does with a plugin track, see
 [Export Contents](EXPORTING.md#export-contents).
 
-> [!WARNING]
-> A key of a MIDI keyboard does not yet play a track whose Engine is Plugin.
-
 ## Output
 
 Output is the last tile of a built-in synth, of a FluidSynth instrument and of a

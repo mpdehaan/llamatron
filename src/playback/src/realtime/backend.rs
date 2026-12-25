@@ -421,6 +421,18 @@ impl BackendSender {
         self.send(LiveRequest::Plugin { slot, block });
     }
 
+    /// Stop some tags as a stop of everything stops, every other tag going on: their notes ended, their events
+    /// forgotten, and all notes off and all sound off on every channel used where no other tag's note sounds.
+    pub(crate) fn stop_tags(&mut self, stopped: &[ClipTag]) {
+        #[cfg(feature = "testing")]
+        for tag in stopped {
+            self.sent_events.forget(tag, self.now());
+        }
+        let numbers: Vec<u32> = stopped.iter().map(|tag| self.tag_number(tag)).collect();
+        let kept = self.tags.values().copied().filter(|number| !numbers.contains(number)).collect();
+        self.send(LiveRequest::StopAll { kept });
+    }
+
     /// Whether the sender is still running.
     pub fn is_running(&self) -> bool {
         !self.closed.load(Ordering::SeqCst)
@@ -509,7 +521,9 @@ impl Sender for BackendSender {
     fn stop_all(&mut self) {
         #[cfg(feature = "testing")]
         self.sent_events.forget_all(self.now());
-        self.send(LiveRequest::StopAll);
+        let keys = self.tags.iter().filter(|(tag, _)| tag.is_keys());
+        let kept = keys.map(|(_, number)| *number).collect();
+        self.send(LiveRequest::StopAll { kept });
     }
 }
 

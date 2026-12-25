@@ -31,8 +31,9 @@ use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
 use llamatron_playback::launches::Playback;
-use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
+use llamatron_playback::realtime::keys::{KeyEngine, SoundingKey};
 use llamatron_playback::realtime::test_clock::TestClock;
+use llamatron_playback::realtime::transport::Transport;
 use llamatron_synthesis::constants::spec as sound_words;
 use llamatron_synthesis::dsp::{FIRST_TEMPO, SECONDS_A_MINUTE, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::frequency_of;
@@ -86,12 +87,12 @@ fn held_on_lead(document: &Document, struck: SoundingKey) -> Vec<f32> {
     playback.press_key(document, &lead_synth(document), struck).expect("the lead's synth sounds");
     clock.advance(Duration::from_secs_f64(HELD_SECONDS));
     playback.release_key(struck.note);
-    rendered_keys(playback.held_keys(), HELD_SECONDS + RINGING_SECONDS)
+    rendered_keys(playback.key_transport(KeyEngine::Song), HELD_SECONDS + RINGING_SECONDS)
 }
 
-/// What the engine plays of everything the keys sent it, for so many seconds, left and right in turn.
-fn rendered_keys(keys: &HeldKeys, seconds: f64) -> Vec<f32> {
-    let mut requests = keys.sent_requests();
+/// What the engine the keys sounded in plays of everything it was sent, for so many seconds, left and right in turn.
+fn rendered_keys(engine: &Transport, seconds: f64) -> Vec<f32> {
+    let mut requests = engine.sent_requests();
     requests.extend([RenderRequest::Render { seconds }, RenderRequest::Close]);
     let (to_renderer, inbox) = std::sync::mpsc::channel();
     for request in requests {
@@ -220,7 +221,8 @@ fn a_key_held_while_the_song_plays_follows_its_tempo_into_the_next_scene() {
         clock.advance(TICK);
         playback.tick(&document);
     }
-    let samples = rendered_keys(playback.held_keys(), SCENE_SECONDS + SCENE_SECONDS);
+    let samples =
+        rendered_keys(playback.key_transport(KeyEngine::Song), SCENE_SECONDS + SCENE_SECONDS);
     let scene = (SCENE_SECONDS * RATE) as usize * CHANNELS;
     let (first, second) = samples.split_at(scene);
     assert_eq!(heard_tempo(first), FIRST_SCENE_TEMPO);
@@ -236,8 +238,8 @@ fn the_keys_taken_up_again_make_other_random_choices() {
     let mut playback = playback_on(&clock);
     let mut played = || {
         playback.press_key(&document, &lead_synth(&document), struck).expect("the synth sounds");
-        let samples = rendered_keys(playback.held_keys(), HELD_SECONDS);
-        playback.stop_keys_sender();
+        let samples = rendered_keys(playback.key_transport(KeyEngine::Song), HELD_SECONDS);
+        playback.stop_key_sender(KeyEngine::Song);
         samples
     };
     let (first, second) = (played(), played());

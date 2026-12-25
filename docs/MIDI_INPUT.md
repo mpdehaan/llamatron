@@ -93,8 +93,11 @@ Audition velocity, and write nothing. They play it too on a page of its own
 opened from one of these to edit a setting, such as the steps of SID's
 Arpeggio or an arpeggiator's Offsets. These pages show no marks. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
-the same way. A change to the instrument's sound made while a key is held
-reaches that key at once, without pressing it again. On Speech, each key
+the same way. The keys play the track's own instrument, whatever its Engine,
+a plugin included, while the song is stopped and while it plays; a key on a
+muted track makes no sound. Stop ends the song's notes and leaves a key that is
+down sounding until it is let go. A change to the instrument's sound made while
+a key is held reaches that key at once, without pressing it again. On Speech, each key
 [says the words](synths/oscillators/SPEECH.md#words-from-a-midi-keyboard) of
 the instrument's preview words.
 

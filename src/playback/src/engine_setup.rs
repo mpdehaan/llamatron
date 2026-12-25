@@ -38,15 +38,21 @@ pub fn routed_instruments<'a>(
     document: &'a Document,
     routes: &[(TrackId, TrackOutput)],
 ) -> Vec<RoutedInstrument<'a>> {
-    let instrument_of = |track: TrackId, route: &TrackOutput| match &route.sound {
+    routes.iter().filter_map(|(track, route)| routed_instrument(document, *track, route)).collect()
+}
+
+/// The instrument a track's route plays: a built-in route's by the name it carries, any other the track's own; none
+/// where the set has none.
+pub(crate) fn routed_instrument<'a>(
+    document: &'a Document,
+    track: TrackId,
+    route: &TrackOutput,
+) -> Option<RoutedInstrument<'a>> {
+    let instrument = match &route.sound {
         Some(name) => instrument(document, name),
         None => document.song().track_instrument(track),
-    };
-    let routed = |(track, route): &(TrackId, TrackOutput)| {
-        let instrument = instrument_of(*track, route)?;
-        Some(RoutedInstrument { route: route.clone(), instrument })
-    };
-    routes.iter().filter_map(routed).collect()
+    }?;
+    Some(RoutedInstrument { route: route.clone(), instrument })
 }
 
 /// A play's seed as its sound takes it, the sound of each built-in route, and the song's mixers.

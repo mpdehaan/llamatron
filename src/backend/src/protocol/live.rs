@@ -26,7 +26,10 @@ pub enum LiveRequest {
         after: f64,
     },
     StopTag(u32),
-    StopAll,
+    /// Everything stopped but the notes of the tags kept, a MIDI keyboard's keys that are down.
+    StopAll {
+        kept: Vec<u32>,
+    },
     /// Note offs, all notes off and all sound off on each port's place and channel.
     Silence(Vec<(usize, u8)>),
     /// The seed of a new play's sound, for the sounds and mixers sent after it and the drums' hits.
