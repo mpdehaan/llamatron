@@ -1,0 +1,251 @@
+version: 1.0.591
+title: Guitarify Plugin
+description: |-
+  twenty-one short scenes of guitar playing, from a strum as written to an arena, on the built-in Guitar's presets
+
+  Guitarify Plugin: Guitarify's tour of guitar playing played on the built-in Guitar synth in place of
+  General MIDI guitars, twenty-one scenes, each four bars (the shuffle its full twelve), on thirteen
+  tracks, one for each of the Guitar's presets, a mild reverb on every track and a warm drive on the
+  loud ones.
+  Run it with: llamatron examples/learning/25_guitarify_plugin.yml
+
+  Every pattern here is only a row of chords or low notes, one a bar or two a bar. The playing is the
+  Accompaniment generator's, in guitar mode, one for each scene, as in Guitarify. Each note it plays
+  then lands on a string and a fret of the Guitar, and rings, darkens and dies away as a string does.
+
+  Scene 1: the chords as written, strummed by the beat, on the neck single coil.
+  Scenes 2 and 3: country, on the middle and bridge coils, then picked with the fingers.
+  Scene 4: bluegrass crosspicking, neck and middle coils. Scene 5: jazz on a hollow body with
+  flat-wound strings. Scene 6: blues in open G on two coils. Scene 7: rock and roll, a hard pick at
+  the bridge. Scene 8: surf on light strings. Scene 9: the folk strum. Scene 10: folk rock, ringing.
+  Scene 11: soul on a dark neck pickup. Scene 12: funk, deeply muted at the bridge.
+  Scene 13: a singer's rolled chords, plucked with the fingers. Scenes 14 and 15: hard rock and punk.
+  Scenes 16 to 18: metal, galloping, thrashing, then slow in drop D on heavy strings.
+  Scene 19: alternative, tapped. Scene 20: a twelve bar blues shuffle. Scene 21: the last chord, rolled.
+real_time: true
+protected: true
+
+scales:
+  - { name: G Major, root: G, type: major }
+  - { name: C Major, root: C, type: major }
+  - { name: A Major, root: A, type: major }
+  - { name: A Minor, root: A, type: minor }
+  - { name: D Major, root: D, type: major }
+  - { name: E Major, root: E, type: major }
+  - { name: E Minor, root: E, type: minor }
+  - { name: D Minor, root: D, type: minor }
+
+patterns:
+  - name: strummed
+    steps: 16
+    group: neck
+    step_size: 1/4
+    degree: [1, 1, 1, 1, 4, 4, 4, 4, 5, 5, 5, 5, 1, 1, 1, 1]
+    octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    chord: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+  - name: porch
+    steps: 4
+    group: middle bridge
+    step_size: 1
+    degree: [1, 4, 5, 1]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 3]
+  - name: thumb and fingers
+    steps: 4
+    group: middle fingers
+    step_size: 1
+    degree: [1, 4, 1, 5]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 7]
+  - name: crosspick
+    steps: 8
+    group: neck middle
+    step_size: 1/2
+    degree: [1, 1, 4, 4, 1, 5, 1, 1]
+    octave: [3, 3, 3, 3, 3, 3, 3, 3]
+    chord: [3, 3, 3, 3, 3, 3, 3, 3]
+  - name: four to the bar
+    steps: 4
+    group: hollow flat
+    step_size: 1
+    degree: [2, 5, 1, 6]
+    octave: [3, 3, 3, 3]
+    chord: [7, 7, 7, dom7]
+  - name: open g
+    steps: 4
+    group: neck two coils
+    step_size: 1
+    degree: [1, 4, 1, 5]
+    octave: [3, 3, 3, 3]
+    chord: [dom7, dom7, dom7, dom7]
+  - name: backbeat eighths
+    steps: 4
+    group: bridge hard
+    step_size: 1
+    degree: [1, 4, 1, 5]
+    octave: [2, 2, 2, 2]
+  - name: tremolo
+    steps: 4
+    group: bridge light
+    step_size: 1
+    degree: [1, 7, 6, 5]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, M]
+  - name: campfire
+    steps: 4
+    group: neck
+    step_size: 1
+    degree: [1, 6, 4, 5]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 3]
+  - name: chime
+    steps: 4
+    group: neck middle
+    step_size: 1
+    degree: [1, 7, 4, 1]
+    accidental: [~, b, ~, ~]
+    octave: [3, 3, 3, 3]
+    chord: [3, M, 3, 3]
+  - name: backbeat
+    steps: 4
+    group: neck dark
+    step_size: 1
+    degree: [1, 4, 2, 5]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 3]
+  - name: scratch
+    steps: 4
+    group: bridge mute
+    step_size: 1
+    degree: [1, 1, 1, 1]
+    octave: [3, 3, 3, 3]
+    chord: [dom9, dom9, dom9, dom9]
+  - name: harp
+    steps: 4
+    group: neck fingers
+    step_size: 1
+    degree: [1, 5, 6, 4]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 3]
+    inversion: [~, 1, ~, ~]
+  - name: arena
+    steps: 4
+    group: wide heavy
+    step_size: 1
+    degree: [1, 3, 4, 1]
+    accidental: [~, b, ~, ~]
+    octave: [2, 2, 2, 2]
+  - name: three chords loud
+    steps: 4
+    group: bridge hard
+    step_size: 1
+    degree: [1, 4, 5, 4]
+    octave: [2, 2, 2, 2]
+  - name: gallop
+    steps: 4
+    group: bridge mute
+    step_size: 1
+    degree: [1, 1, 6, 7]
+    octave: [2, 2, 2, 2]
+  - name: thrash
+    steps: 8
+    group: wide heavy
+    step_size: 1/2
+    degree: [1, 1, 2, 2, 1, 1, 3, 2]
+    accidental: [~, ~, b, b, ~, ~, ~, b]
+    octave: [2, 2, 2, 2, 2, 2, 2, 2]
+  - name: low and slow
+    steps: 4
+    group: wide heavy
+    step_size: 1
+    degree: [1, 1, 3, 5]
+    accidental: [~, ~, ~, b]
+    octave: [2, 2, 2, 2]
+  - name: quiet loud
+    steps: 4
+    group: bridge tapped
+    step_size: 1
+    degree: [1, 3, 7, 4]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, M]
+  - name: shuffle
+    steps: 12
+    group: middle bridge
+    step_size: 1
+    degree: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5]
+    octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    chord: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7]
+  - name: last chord
+    steps: 4
+    group: neck
+    step_size: 1
+    degree: [1, 4, 5, 1]
+    octave: [3, 3, 3, 3]
+    chord: [3, 3, 3, 3]
+
+songs:
+  - name: guitarify plugin
+    tempo: 104
+    scale: G Major
+    genre: Exercise
+
+    tracks:
+      - { id: 1, name: neck, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 2, name: neck middle, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pickups: neck_middle }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 3, name: bridge hard, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pick_position: 60, guitar_hardness: 85, guitar_pickups: bridge }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }, { effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 4, name: neck two coils, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pickup_type: two_coils, guitar_tone: 70, guitar_tuning: open_g }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 5, name: hollow flat, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pick_position: 130, guitar_hardness: 40, guitar_strings: flat_wound, guitar_pickup_type: two_coils, guitar_tone: 40, guitar_body: hollow }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 6, name: middle fingers, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_played_with: fingers, guitar_hardness: 50, guitar_pickups: middle }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 7, name: bridge tapped, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_played_with: tapping, guitar_pickups: bridge, guitar_pickup_type: two_coils, guitar_position: 7 }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }, { effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 8, name: middle bridge, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pick_position: 70, guitar_hardness: 80, guitar_strings: light, guitar_pickups: middle_bridge }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 9, name: neck dark, instrument: { sound_engine: built_in, sound: { volume: 100, oscillators: { type: guitar, guitar_pick_position: 150, guitar_hardness: 30, guitar_strings: flat_wound, guitar_pickup_type: two_coils, guitar_tone: 20, guitar_body: semi_hollow }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 10, name: bridge mute, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pick_position: 50, guitar_hardness: 80, guitar_palm_mute_depth: 85, guitar_pickups: bridge, guitar_pickup_type: two_coils }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }, { effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 11, name: bridge light, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pick_position: 45, guitar_hardness: 95, guitar_strings: light, guitar_pickups: bridge }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 20 }] } } }
+      - { id: 12, name: wide heavy, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_pick_position: 40, guitar_hardness: 90, guitar_strings: heavy, guitar_pickups: bridge, guitar_pickup_type: wide_single_coil, guitar_tuning: drop_d }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }, { effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+      - { id: 13, name: neck fingers, instrument: { sound_engine: built_in, sound: { volume: 80, oscillators: { type: guitar, guitar_played_with: fingers, guitar_pick_position: 140, guitar_hardness: 25, guitar_let_ring: true, guitar_tone: 60 }, envelopes: [{ type: none }, { type: none }, { type: none }], filter: { type: none }, amp: { type: clean }, effects: [{ effect: reverb1, reverb1_program: small_hall, mix: 12 }] } } }
+
+    scenes:
+      - { id: 1, name: "strum: as written", scale: G Major, tempo: 92 }
+      - { id: 2, name: "country: porch", scale: G Major, tempo: 100 }
+      - { id: 3, name: "country: thumb and fingers", scale: C Major, tempo: 92 }
+      - { id: 4, name: "bluegrass: crosspick", scale: G Major, tempo: 121 }
+      - { id: 5, name: "jazz: four to the bar", scale: C Major, tempo: 127 }
+      - { id: 6, name: "blues: open g", scale: G Major, tempo: 81 }
+      - { id: 7, name: "rock and roll: backbeat eighths", scale: A Major, tempo: 146 }
+      - { id: 8, name: "surf: tremolo", scale: A Minor, tempo: 144 }
+      - { id: 9, name: "folk: campfire", scale: G Major, tempo: 92 }
+      - { id: 10, name: "folk rock: chime", scale: D Major, tempo: 112 }
+      - { id: 11, name: "soul: backbeat", scale: E Major, tempo: 100 }
+      - { id: 12, name: "funk: scratch", scale: E Major, tempo: 96 }
+      - { id: 13, name: "singer-songwriter: harp", scale: D Major, tempo: 77 }
+      - { id: 14, name: "hard rock: arena", scale: A Major, tempo: 115 }
+      - { id: 15, name: "punk: three chords loud", scale: G Major, tempo: 177 }
+      - { id: 16, name: "metal: gallop", scale: E Minor, tempo: 144 }
+      - { id: 17, name: "metal: thrash", scale: E Minor, tempo: 183 }
+      - { id: 18, name: "metal: low and slow", scale: D Minor, tempo: 67 }
+      - { id: 19, name: "alternative: quiet loud", scale: A Minor, tempo: 106 }
+      - { id: 20, name: "blues: shuffle", scale: E Major, tempo: 115 }
+      - { id: 21, name: "finale: last chord", scale: G Major, tempo: 88 }
+
+    clips:
+      - [1, 1, { patterns: [strummed], built_in: { accompaniment: { enabled: true, mode: strum, spread: 15 } } }]
+      - [2, 8, { patterns: [porch], built_in: { accompaniment: { enabled: true, bar: [bass, nothing, down, nothing, alt_bass, nothing, down, nothing], accents: [true, false, false, false, true, false, false, false], cell: 1/8 } } }]
+      - [3, 6, { patterns: [thumb and fingers], built_in: { accompaniment: { enabled: true, bar: [bass, string_2, alt_bass, string_1, bass, string_3, alt_bass, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }]
+      - [4, 2, { patterns: [crosspick], built_in: { accompaniment: { enabled: true, bar: [string_3, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [true, false, false, true, false, false, true, false], cell: 1/8, let_ring: true } } }]
+      - [5, 5, { patterns: [four to the bar], built_in: { accompaniment: { enabled: true, bar: [down, down, down, down], accents: [false, true, false, true], cell: 1/4, position: 3, strings: 4, spread: 4 } } }]
+      - [6, 4, { patterns: [open g], built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up], accents: [true, false, false, false, false, false, true, false], cell: 1/8, tuning: open_g, let_ring: true, spread: 14 } } }]
+      - [7, 3, { patterns: [backbeat eighths], built_in: { accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [false, false, true, false, false, false, true, false], cell: 1/8, single_notes: power_chord, spread: 2 } } }]
+      - [8, 11, { patterns: [tremolo], built_in: { accompaniment: { enabled: true, bar: [string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1, string_1], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/16, position: 5 } } }]
+      - [9, 1, { patterns: [campfire], built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up], accents: [true, false, false, false, false, false, true, false], cell: 1/8 } } }]
+      - [10, 2, { patterns: [chime], built_in: { accompaniment: { enabled: true, bar: [string_4, string_2, string_1, string_3, string_2, string_1, string_3, string_2], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }]
+      - [11, 9, { patterns: [backbeat], built_in: { accompaniment: { enabled: true, bar: [nothing, nothing, stab, nothing, nothing, nothing, stab, nothing], accents: [false, false, true, false, false, false, true, false], cell: 1/8, position: 4, strings: 4, spread: 3 } } }]
+      - [12, 10, { patterns: [scratch], built_in: { accompaniment: { enabled: true, bar: [down, mute, mute, up, mute, mute, down, mute, mute, up, down, mute, mute, up, mute, mute], accents: [true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false], cell: 1/16, position: 6, strings: 4, spread: 2 } } }]
+      - [13, 13, { patterns: [harp], built_in: { accompaniment: { enabled: true, bar: [bass, string_4, string_3, string_2, string_1, nothing, nothing, nothing], accents: [false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }]
+      - [14, 12, { patterns: [arena], built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, down, nothing, down, nothing, nothing], accents: [true, false, false, false, false, false, false, false], cell: 1/8, single_notes: power_chord, let_ring: true, spread: 2 } } }]
+      - [15, 3, { patterns: [three chords loud], built_in: { accompaniment: { enabled: true, bar: [down, down, down, down, down, down, down, down], accents: [false, false, false, false, false, false, false, false], cell: 1/8, single_notes: power_chord, spread: 2, fade: 0 } } }]
+      - [16, 10, { patterns: [gallop], built_in: { accompaniment: { enabled: true, bar: [muted_bass, nothing, muted_bass, muted_bass, muted_bass, nothing, muted_bass, muted_bass, muted_bass, nothing, muted_bass, muted_bass, down, nothing, muted_bass, muted_bass], accents: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false], cell: 1/16, single_notes: power_chord, spread: 2, fade: 0 } } }]
+      - [17, 12, { patterns: [thrash], built_in: { accompaniment: { enabled: true, bar: [down, muted_bass, muted_bass, muted_bass, muted_bass, muted_bass, down, muted_bass, muted_bass, muted_bass, down, muted_bass, muted_bass, muted_bass, muted_bass, muted_bass], accents: [true, false, false, false, false, false, true, false, false, false, true, false, false, false, false, false], cell: 1/16, single_notes: power_chord, spread: 2, fade: 0 } } }]
+      - [18, 12, { patterns: [low and slow], built_in: { accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing], accents: [false, false, false, false], cell: 1/4, tuning: drop_d, single_notes: power_chord, let_ring: true, spread: 2, fade: 0 } } }]
+      - [19, 7, { patterns: [quiet loud], built_in: { accompaniment: { enabled: true, bar: [bass, string_3, string_2, string_1, string_2, string_3, string_2, string_1, bass, string_3, string_2, string_1, string_2, string_3, string_2, string_1, down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up], accents: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, true, false, true, false, true, false, false, false, true, false], cell: 1/8, let_ring: true } } }]
+      - [20, 8, { patterns: [shuffle], built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, down, nothing, down, down, nothing, down, down, nothing, down], accents: [false, false, false, true, false, false, false, false, false, true, false, false], cell: 1/12, strings: 4, spread: 4 } } }]
+      - [21, 1, { patterns: [last chord], built_in: { accompaniment: { enabled: true, bar: [down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up, down, nothing, down, up, nothing, up, down, up, bass, string_4, string_3, string_2, string_1, nothing, nothing, nothing], accents: [true, false, false, false, false, false, true, false, true, false, false, false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false], cell: 1/8, let_ring: true } } }]

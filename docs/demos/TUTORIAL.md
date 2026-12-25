@@ -26,6 +26,7 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Follow Chords](#follow_chords): `22_follow_chords.yml`
 - [Phrasing](#phrasing): `23_phrasing.yml`
 - [Musician](#musician): `24_musician.yml`
+- [Guitarify Plugin](#guitarify_plugin): `25_guitarify_plugin.yml`
 - [Accents](#accents): `26_accents.yml`
 - [Pattern Lists](#pattern_lists): `27_pattern_lists.yml`
 - [Draws](#draws): `28_draws.yml`
@@ -452,6 +453,30 @@ a bar and the rhythm guitar is muted.
 | musician |
 | :---: |
 | [✓](../generators/MUSICIAN.md) |
+
+<a id="guitarify_plugin"></a>
+## Guitarify Plugin: `25_guitarify_plugin.yml`
+
+Guitarify's twenty-one guitar styles played on the built-in Guitar synth, one
+track for each of its thirteen presets: a strum on the neck single coil,
+country on the middle and bridge coils, jazz on a hollow body with flat-wound
+strings, funk deeply muted at the bridge, metal on heavy strings in drop D, and
+an alternative song tapped. The Accompaniment generator plays the chords as a
+guitarist would, and the Guitar plays each note on a string and a fret. A mild
+reverb is on every track and a warm drive on the loud ones.
+
+[`examples/learning/25_guitarify_plugin.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/25_guitarify_plugin.yml)
+· G major · 104 BPM · 3:21 · 21 scenes · 13 tracks
+
+| built-in synth | Guitar | chords | accompaniment | key changes | tempo changes | effects |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| [✓](../INSTRUMENTS.md) | [✓](../synths/oscillators/GUITAR.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ACCOMPANIMENT.md) | [✓](../SCENES.md#scene-settings) | [✓](../SCENES.md#scene-settings) | [✓](../synths/EFFECTS.md) |
+
+**New Features Introduced**
+
+| Guitar |
+| :---: |
+| [✓](../synths/oscillators/GUITAR.md) |
 
 <a id="accents"></a>
 ## Accents: `26_accents.yml`

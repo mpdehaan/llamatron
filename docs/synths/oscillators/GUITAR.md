@@ -8,6 +8,10 @@ string does, and a new note on a string that still sounds stops the old one.
 
 ![Guitar on the Oscillators tile, with its three columns](../../screenshots/osc_guitar.png)
 
+Open `examples/learning/25_guitarify_plugin.yml` to hear every preset play
+twenty-one guitar styles; see
+[Guitarify Plugin](../../demos/TUTORIAL.md#guitarify_plugin).
+
 ## Which notes to give it
 
 > [!TIP]

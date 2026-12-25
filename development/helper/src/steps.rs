@@ -147,6 +147,9 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         _ => Err(StepError::Unknown),
     }
 }
+/// Locked while the WAV step exports one set, so that the sets' exports wait for each other.
+static WAV_EXPORTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The digest of the WAV export of a set's current song, where every track that sounds plays on the built-in synths,
 /// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
 /// one for the step.
@@ -169,7 +172,12 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
         std::process::id(),
         wav_count()
     ));
+    // The step's sets run side by side, and an export refuses to start while another runs in the process.
+    let one_at_a_time = WAV_EXPORTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let exported = llamatron_exporters::wav::export(&document, &grid, COMPARISON_SEED, &written);
+    drop(one_at_a_time);
     let bytes = exported.map_err(StepError::from).and_then(|()| {
         std::fs::read(&written).map_err(|problem| StepError::Refused(problem.to_string()))
     });
