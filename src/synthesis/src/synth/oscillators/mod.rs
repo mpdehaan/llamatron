@@ -331,25 +331,19 @@ pub enum Polyphony {
 
 /// How a type that plays in lanes plays, as a guitar plays on its strings: a voice in each of so many lanes, each note
 /// placed in one before it is played by the type's own placing, a note in a lane another voice sounds taking that voice
-/// over; and the notes its lanes reach, by its spec.
+/// over.
 #[derive(Clone, Copy, Debug)]
 pub struct LaneLayout {
     pub count: i64,
     pub(crate) place: PlaceNotes,
-    pub(crate) range: PlayedRange,
 }
 
 /// How a type that plays in lanes places notes, by its spec: every note of a list that has no place yet, in time order.
 pub(crate) type PlaceNotes = fn(&Data, &mut [NoteToPlace]);
 
-/// The notes, by MIDI number, the lanes of a type that plays in lanes reach, by its spec.
-pub(crate) type PlayedRange = fn(&Data) -> RangeInclusive<i64>;
-
 impl PartialEq for LaneLayout {
     fn eq(&self, other: &LaneLayout) -> bool {
-        self.count == other.count
-            && std::ptr::fn_addr_eq(self.place, other.place)
-            && std::ptr::fn_addr_eq(self.range, other.range)
+        self.count == other.count && std::ptr::fn_addr_eq(self.place, other.place)
     }
 }
 
@@ -375,11 +369,6 @@ impl NotePlacer {
     /// its lanes reaches stays with no place, and is silent.
     pub fn place(&self, notes: &mut [NoteToPlace]) {
         (self.lanes.place)(&self.spec, notes);
-    }
-
-    /// The notes its lanes reach as its spec sets them, by MIDI number.
-    pub fn range(&self) -> RangeInclusive<i64> {
-        (self.lanes.range)(&self.spec)
     }
 }
 

@@ -130,11 +130,6 @@ impl FrettingHand {
         }
     }
 
-    /// The notes a guitar in the hand's tuning plays.
-    pub fn range(&self) -> RangeInclusive<i64> {
-        self.tuning.range()
-    }
-
     /// The notes of a chord that have no place given one, a string each, the lowest and the highest first so that they
     /// win a string over the middle ones.
     fn place_chord(&self, notes: &mut [NoteToPlace], chord: &[usize], in_use: &mut StringsInUse) {

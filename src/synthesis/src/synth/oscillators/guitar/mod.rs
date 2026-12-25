@@ -149,7 +149,6 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Lanes(LaneLayout {
         count: fingering::GUITAR_STRINGS as i64,
         place: place_notes,
-        range: played_range,
     }),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
@@ -171,9 +170,4 @@ const PIANO_LEVEL_DECIBELS: f64 = -3.1;
 /// Every note of a list that has no place yet placed by the fretting hand a spec's Fingering column sets.
 fn place_notes(spec: &Data, notes: &mut [NoteToPlace]) {
     settings::GuitarOscillators::from_data(spec).fretting_hand().place_notes(notes);
-}
-
-/// The notes the Guitar a spec describes plays, by MIDI number, in its Tuning.
-fn played_range(spec: &Data) -> RangeInclusive<i64> {
-    settings::GuitarOscillators::from_data(spec).fretting_hand().range()
 }
