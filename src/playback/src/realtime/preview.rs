@@ -56,7 +56,7 @@ use crate::plugins::song_plugins;
 use crate::realtime::backend::output_port_names;
 use crate::realtime::keys::KeyInstrument;
 use crate::realtime::player::ClipLaunch;
-use crate::realtime::relay::RelayedRequests;
+use crate::realtime::relay::{RelayedRequests, RelayedRoute};
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 #[cfg(feature = "testing")]
@@ -527,9 +527,10 @@ impl PatternPreview {
         (!self.transport.is_relaying()).then_some(route)
     }
 
-    /// Send what Listen plays from now on into the song's engine, or play it in Listen's own.
-    pub(crate) fn relay_to_song(&mut self, is_relaying: bool) {
-        self.transport.relay_events(is_relaying);
+    /// Send what Listen plays from now on into the song's engine, on the route that engine plays the instrument
+    /// through, or with none play it in Listen's own.
+    pub(crate) fn relay_to_song(&mut self, onto: Option<RelayedRoute>) {
+        self.transport.relay_events(onto);
     }
 
     /// Make Listen's engine ready to sound a key on an instrument on no track of the song, without playing anything

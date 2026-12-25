@@ -29,6 +29,7 @@ use crate::realtime::keys::{KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, S
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
+use crate::realtime::relay::RelayedRoute;
 #[cfg(feature = "testing")]
 use crate::realtime::test_clock::TestClock;
 use crate::realtime::timeline::{TrackOutput, NOTE_ON};
@@ -41,13 +42,19 @@ pub struct Playback {
     transport: Transport,
     preview: PatternPreview,
     keys: Keys,
-    /// The revision of the set the song's engine was last made ready at for Listen's notes on a plugin, while Listen
-    /// plays one.
-    listen_on_song: Option<u64>,
+    /// The Listen whose notes go into the song's engine, while one plays.
+    listen_on_song: Option<ListenOnSong>,
     meter: OutputMeter,
     plugins: PluginFollower,
     /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
     plugin_news: Vec<PluginNews>,
+}
+
+/// A Listen whose notes go into the song's engine: the key of the instrument it plays, and the revision of the set the
+/// song's engine was last made ready at for it.
+struct ListenOnSong {
+    instrument: String,
+    revision: u64,
 }
 
 impl Playback {
@@ -200,20 +207,21 @@ impl Playback {
 
     /// Start a Listen of an instrument, by its key: where only the song's engine plays the instrument whole
     /// (`is_played_on_song`), that engine is made ready as for a key on it, and what Listen plays goes into it as a
-    /// key's notes do, the plugin never moving (4056 A, 4271).
+    /// key's notes do, on the route of the instrument's track there, the plugin never moving (4056 A, 4271).
     fn listen<T>(
         &mut self,
         document: &Document,
         listened: Option<&str>,
         start: impl FnOnce(&mut PatternPreview) -> Result<T, PlaybackError>,
     ) -> Result<T, PlaybackError> {
-        let on_song = listened.is_some_and(|key| is_played_on_song(document, key));
+        let on_song = listened.filter(|key| is_played_on_song(document, key));
         self.listen_on_song = None;
-        if on_song {
-            self.ready_song_engine(document)?;
-            self.listen_on_song = Some(document.revision());
+        self.preview.relay_to_song(None);
+        if let Some(key) = on_song {
+            self.listen_on_song =
+                Some(ListenOnSong { instrument: key.to_string(), revision: document.revision() });
+            self.ready_listen_on_song(document)?;
         }
-        self.preview.relay_to_song(on_song);
         let started = start(&mut self.preview)?;
         self.send_listen_on();
         Ok(started)
@@ -222,12 +230,25 @@ impl Playback {
     /// Make the song's engine ready again once the set has changed while Listen plays a plugin, so that Listen's notes
     /// there hear the edit; what the status line says where it cannot be.
     fn follow_listen(&mut self, document: &Document) -> Option<String> {
-        let revision = self.listen_on_song.filter(|_| self.preview.is_playing())?;
-        if revision == document.revision() {
+        let listening = self.listen_on_song.as_mut().filter(|_| self.preview.is_playing())?;
+        if listening.revision == document.revision() {
             return None;
         }
-        self.listen_on_song = Some(document.revision());
-        self.ready_song_engine(document).err().map(PlaybackError::into_message)
+        listening.revision = document.revision();
+        self.ready_listen_on_song(document).err().map(PlaybackError::into_message)
+    }
+
+    /// Make the song's engine ready for the Listen whose notes go into it, and send them onto the route of its
+    /// instrument's track there, where the song's engine has one.
+    fn ready_listen_on_song(&mut self, document: &Document) -> Result<(), PlaybackError> {
+        self.ready_song_engine(document)?;
+        let Some(listening) = &self.listen_on_song else { return Ok(()) };
+        let song = document.current_song_name();
+        let owner =
+            InstrumentOwner::of_key(&listening.instrument).filter(|owner| owner.song == song);
+        let route = owner.and_then(|owner| self.transport.route_of(owner.track));
+        self.preview.relay_to_song(route.as_ref().map(RelayedRoute::from_output));
+        Ok(())
     }
 
     /// Send what Listen played on a plugin since last asked into the song's engine.

@@ -259,7 +259,7 @@ impl HostedPlugin {
         };
         // SAFETY: the component and processor are live and not yet active.
         unsafe {
-            self.activate_main_buses();
+            self.activate_main_buses(setup.role);
             if self.processor.setupProcessing(&mut process_setup) != kResultOk {
                 return Err(HostingError::NotMade);
             }
@@ -271,11 +271,12 @@ impl HostedPlugin {
         Ok(())
     }
 
-    /// Turn on the main event input and the main audio output, and turn off every audio input, as a synth plays.
+    /// Turn on the main event input and the main audio output, and of the audio inputs only an effect's main one, which
+    /// the sound to be shaped comes in on; a plugin may give silence in place of an input that is off.
     ///
     /// # Safety
     /// The component must be live and not active.
-    unsafe fn activate_main_buses(&self) {
+    unsafe fn activate_main_buses(&self, role: PluginRole) {
         let (audio, event) = (MediaTypes_::kAudio as i32, MediaTypes_::kEvent as i32);
         let (input, output) = (BusDirections_::kInput as i32, BusDirections_::kOutput as i32);
         // SAFETY: as the caller promises, the component is live and not active.
@@ -284,7 +285,11 @@ impl HostedPlugin {
                 self.component.activateBus(event, input, 0, ON);
             }
             for index in 0..self.component.getBusCount(audio, input) {
-                self.component.activateBus(audio, input, index, OFF);
+                let state = match index == 0 && role == PluginRole::Effect {
+                    true => ON,
+                    false => OFF,
+                };
+                self.component.activateBus(audio, input, index, state);
             }
             if self.component.getBusCount(audio, output) > 0 {
                 self.component.activateBus(audio, output, 0, ON);

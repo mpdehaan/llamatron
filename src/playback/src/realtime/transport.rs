@@ -987,10 +987,11 @@ impl Transport {
         self
     }
 
-    /// Set its player's events aside for the song's engine from now on, or play them here.
-    pub(crate) fn relay_events(&mut self, is_relaying: bool) {
+    /// Set its player's events aside for the song's engine from now on, on a route of that engine, or with none play
+    /// them here.
+    pub(crate) fn relay_events(&mut self, onto: Option<RelayedRoute>) {
         if let Some(relay) = self.relay.as_mut() {
-            relay.relay_events(is_relaying);
+            relay.relay_events(onto);
         }
     }
 

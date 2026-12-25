@@ -127,7 +127,7 @@ pub(super) fn wait_for_load(reader: &mut UiDescriptionReader) {
 }
 
 /// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark, up to a deadline.
-fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
+pub(super) fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
     let began = Instant::now();
     while is_field_loading(reader) {
         assert!(began.elapsed() < deadline, "the plugin was not answered");
@@ -408,9 +408,9 @@ fn a_plugin_that_cannot_be_loaded_is_refused_on_the_status_line() {
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
 }
 
-/// The VST3 folder the synth of the person's test is installed in, and how long it may take to load.
-const INSTALLED: &str = "/Library/Audio/Plug-Ins/VST3";
-const INSTALLED_LOAD_DEADLINE: Duration = Duration::from_secs(60);
+/// The VST3 folder the plugins of the person's tests are installed in, and how long one may take to load.
+pub(super) const INSTALLED: &str = "/Library/Audio/Plug-Ins/VST3";
+pub(super) const INSTALLED_LOAD_DEADLINE: Duration = Duration::from_secs(60);
 const SURGE_XT: &str = "Surge XT";
 
 /// Surge XT picked on the Plugin field loads: the field shows its name and Open can be pressed (acceptance test 5).

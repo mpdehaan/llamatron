@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The test plugins' VST3 plugin: a synth that plays a sine for each note, its sound late by the delay it reports, at a
 //! level its state stores, MIDI's channel volume moves and its window sets as it is asked for; or an effect that passes
-//! its input on at that level, late by the delay it reports; either one, given a level below silence, ends its process
+//! its input on at that level, late by the delay it reports, and silence while the host has its main input off; either
+//! one, given a level below silence, ends its process
 //! at its next span, as a plugin that crashes does. One
 //! object is the component, the processor and the controller, as VST3 allows, after the vst3 crate's gain example
 //! (MIT OR Apache-2.0, Micah Johnston).
@@ -87,6 +88,8 @@ struct TestPluginState {
 /// The test plugins' plugin, the synth or the effect.
 struct TestPlugin {
     is_effect: bool,
+    /// Whether the host has its main audio input on, which a plugin hears silence in place of while it is off.
+    is_input_on: AtomicBool,
     playing: Mutex<TestPluginState>,
 }
 
@@ -98,6 +101,7 @@ impl TestPlugin {
     fn new(is_effect: bool) -> TestPlugin {
         TestPlugin {
             is_effect,
+            is_input_on: AtomicBool::new(true),
             playing: Mutex::new(TestPluginState {
                 delay: STARTING_DELAY,
                 level: STARTING_LEVEL,
@@ -107,6 +111,14 @@ impl TestPlugin {
                 waiting: VecDeque::new(),
                 handler: None,
             }),
+        }
+    }
+
+    /// The share of its main input the plugin hears: all of it while the host has the input on, else none.
+    fn input_share(&self) -> f32 {
+        match self.is_input_on.load(Ordering::Relaxed) {
+            true => 1.0,
+            false => 0.0,
         }
     }
 
@@ -185,11 +197,16 @@ impl IComponentTrait for TestPlugin {
 
     unsafe fn activateBus(
         &self,
-        _media: MediaType,
-        _direction: BusDirection,
-        _index: int32,
-        _state: TBool,
+        media: MediaType,
+        direction: BusDirection,
+        index: int32,
+        state: TBool,
     ) -> tresult {
+        let is_audio_input = media == MediaTypes_::kAudio as MediaType
+            && direction == BusDirections_::kInput as BusDirection;
+        if is_audio_input && index == 0 {
+            self.is_input_on.store(state != 0, Ordering::Relaxed);
+        }
         kResultOk
     }
 
@@ -343,8 +360,9 @@ impl TestPlugin {
                     std::slice::from_raw_parts(channels[1], frames),
                 )
             };
+            let heard_in = self.input_share();
             for index in 0..frames {
-                playing.waiting.push_back((in_left[index], in_right[index]));
+                playing.waiting.push_back((in_left[index] * heard_in, in_right[index] * heard_in));
                 let delay = usize::try_from(playing.delay).unwrap_or(0);
                 let (heard_left, heard_right) = match playing.waiting.len() > delay {
                     true => playing.waiting.pop_front().unwrap_or_default(),

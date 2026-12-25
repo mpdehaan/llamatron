@@ -294,3 +294,31 @@ fn the_installed_surge_xt_effects_is_answered_as_an_effect_and_loads_as_one() {
     assert!(matches!(answer, PluginAnswer::Loaded { .. }), "{answer:?}");
     host.end();
 }
+
+#[test]
+#[ignore = "a person's: plays a sound through the Surge XT Effects installed on this computer; run with cargo test -- --ignored"]
+fn a_sound_played_through_the_installed_surge_xt_effects_is_heard() {
+    let bundle = Path::new(INSTALLED).join("Surge XT Effects.vst3");
+    let as_effect = (PluginRole::Effect, ProcessingMode::Offline);
+    let (mut host, answer) = TestHost::load_bundle(&test_folder(), &bundle, as_effect);
+    assert!(matches!(answer, PluginAnswer::Loaded { .. }), "{answer:?}");
+    let (spans, heard) = (200, 0.01);
+    let mut sound = Vec::new();
+    for span in 0..spans {
+        let side = sine_span(span);
+        sound.extend(host.play_sound(&[], (&side, &side)));
+    }
+    assert!(peak(&sound) > heard, "{}", peak(&sound));
+    host.end();
+}
+
+/// One side of one span of a sine at A 440 at half the loudest level, the span counted from the first.
+fn sine_span(span: usize) -> Vec<f32> {
+    let (pitch, level) = (440.0, 0.5);
+    (0..FRAMES)
+        .map(|index| {
+            let sample = (span * FRAMES + index) as f64;
+            (level * (std::f64::consts::TAU * pitch * sample / SAMPLE_RATE).sin()) as f32
+        })
+        .collect()
+}

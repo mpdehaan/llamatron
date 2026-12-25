@@ -38,6 +38,7 @@ use llamatron_test_plugins::{
 use super::effect_slots::choose_effect;
 use super::plugin_tracks::{
     find_test_plugins, loudest_bands_for, open_plugin_picker, pick, wait_for_load,
+    wait_for_load_until, INSTALLED, INSTALLED_LOAD_DEADLINE,
 };
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::constants::TEST_TRACK;
@@ -372,6 +373,43 @@ fn listen_on_a_track_through_a_plugin_effect_plays_its_notes_in_the_songs_engine
     let listened = reader.window().session.playback.preview().sent_events();
     assert!(!has_note(listened), "Listen's own engine sounds none of them");
     reader.click_button(KeyRegion::PageButtons, Command::Stop);
+}
+
+/// A track of the built-in synth with the test effect loaded in FX 2 is heard on the Output picture of its Instrument
+/// page with Listen, and as the song plays.
+#[test]
+fn a_built_in_track_through_a_loaded_plugin_effect_is_heard_on_listen_and_as_the_song_plays() {
+    find_test_plugins();
+    let mut reader = on_plugin_effect_in(EMPTY_SLOT);
+    pick(&mut reader, TestPluginKind::Effect.name());
+    wait_for_load(&mut reader);
+    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "Listen is heard");
+    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    reader.send(choose(Command::Play));
+    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the song is heard");
+}
+
+/// The installed effect of the person's test.
+const SURGE_XT_EFFECTS: &str = "Surge XT Effects";
+
+/// A track of the built-in synth with the Surge XT Effects installed on this computer loaded in FX 2 is heard on the
+/// Output picture of its Instrument page with Listen, and as the song plays.
+#[test]
+#[ignore = "a person's: loads the Surge XT Effects installed on this computer; run with cargo test -- --ignored"]
+fn a_built_in_track_through_the_installed_surge_xt_effects_is_heard_on_listen_and_as_the_song_plays(
+) {
+    find_plugins_in(vec![INSTALLED.into()]);
+    offer_installed_plugins();
+    let mut reader = on_plugin_effect_in(EMPTY_SLOT);
+    pick(&mut reader, SURGE_XT_EFFECTS);
+    wait_for_load_until(&mut reader, INSTALLED_LOAD_DEADLINE);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(SURGE_XT_EFFECTS));
+    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "Listen is heard");
+    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    reader.send(choose(Command::Play));
+    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the song is heard");
 }
 
 /// A synth picked on a plugin effect is refused on the status line once its process answers, the slot and the undo
