@@ -168,7 +168,10 @@ impl ShownInstrument {
         let mut rows = vec![(self.own_rows(), own.collect())];
         match engine {
             SoundEngine::Synth => rows.extend(self.synth_rows()?),
-            SoundEngine::Fluidsynth | SoundEngine::Plugin => rows.extend(self.effect_rows()?),
+            SoundEngine::Fluidsynth | SoundEngine::Plugin => {
+                rows.extend(self.effect_rows()?);
+                rows.push((self.sound_ref()?.shared(), vec![settings::VOLUME.id()]));
+            }
             SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {}
         }
         self.visible(rows)

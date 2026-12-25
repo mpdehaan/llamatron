@@ -5,6 +5,7 @@
 //! its submixer, its pan and the note its drum is tuned from; a song's mixers; and the seed a play's sound takes.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::realizer::COMPARISON_SEED;
@@ -17,8 +18,9 @@ use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::instrument_spec::InstrumentSpec;
-use llamatron_synthesis::song_mixers::SongMixers;
+use llamatron_synthesis::song_mixers::{OutsideSounds, SongMixers};
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::sound::settings::VOLUME;
 
 /// The seed a play's sound takes from the play's seed, the one its draws take: counted from the export comparisons'
 /// seed, which mixes nothing in, so that the sound their recorded answers hold is that seed's.
@@ -50,14 +52,6 @@ pub fn synth_spec(instrument: &Instrument, given: SetGiven) -> Result<Data, Valu
     InstrumentSpec::written(sound.synth().played(), instrument, tuned_from, given.words)
 }
 
-/// What each outside sound (a FluidSynth channel, then a plugin's slot) plays into, in the outside sounds' order: the
-/// submixer its instrument chose, counted from 1, and its instrument's effect blocks as the backend compiles them.
-#[derive(Clone, Debug, Default)]
-pub struct OutsideSounds {
-    pub submixers: Vec<i64>,
-    pub(crate) effects: Vec<Data>,
-}
-
 /// The effect blocks an outside sound plays its instrument through, as the backend compiles them; a built-in synth's
 /// go in its own spec (synth_spec).
 pub fn outside_effects(instrument: &Instrument) -> Data {
@@ -65,8 +59,13 @@ pub fn outside_effects(instrument: &Instrument) -> Data {
     Data::List(effects::playing_blocks(&blocks))
 }
 
-/// A song's mixers as the backend compiles them, with the submixer and the effect blocks of each outside sound;
-/// refused where a submixer is none of the song's.
+/// The Volume an outside sound's instrument plays at, in percent of its full level.
+pub fn outside_volume(instrument: &Instrument) -> i64 {
+    Sound::of(instrument).synth().get(&VOLUME)
+}
+
+/// A song's mixers as the backend compiles them, with the submixer, the effect blocks and the Volume of each outside
+/// sound; refused where a submixer is none of the song's.
 pub fn mixers_spec(song: &Song, outside: &OutsideSounds) -> Result<Data, ValueError> {
-    Ok(SongMixers::of_song(song, &outside.submixers, &outside.effects)?.to_data())
+    Ok(SongMixers::of_song(song, outside)?.to_data())
 }

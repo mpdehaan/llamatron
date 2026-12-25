@@ -166,6 +166,7 @@ pub const MASTER: &str = "master";
 /// each plugin's slot), a list each in that order, sent beside a song's mixers.
 pub const OUTSIDE_SUBMIXERS: &str = "outside_submixers";
 pub const OUTSIDE_EFFECTS: &str = "outside_effects";
+pub const OUTSIDE_VOLUMES: &str = "outside_volumes";
 pub const MODE: &str = "mode";
 pub const MODEL: &str = "model";
 pub(crate) const MONO: &str = "mono";

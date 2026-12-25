@@ -9,13 +9,16 @@ use std::f64::consts::TAU;
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::file::constants::file_format::InstrumentWords;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::fluidsynth_installed;
+use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::testing::loudness::integrated_loudness;
 use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
+use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
 use llamatron_tests::{set_text, with_replaced};
 
 use crate::playing::fluidsynth_wav::exported_set;
@@ -29,6 +32,8 @@ const TRACK_TYPE: &str = "track_type: normal";
 /// The piano's track, and the same muted, so that an engine plays alone where it stands in the set.
 const PIANO: &str = "name: piano,";
 const PIANO_MUTED: &str = "name: piano, mute: true,";
+/// The piano's sound, after which the test writes its Volume.
+const PIANO_SOUND: &str = "gm_sound: 0";
 /// The synth's clips, on its track 2 in the scenes 3 and 4, and the same clips playing the groove.
 const SYNTH_TUNE: &str = "[3, 2, { patterns: [tune] }]";
 const SYNTH_CHORD: &str = "[4, 2, { patterns: [chord] }]";
@@ -65,9 +70,13 @@ fn loudness_before_and_after(text: &str, scenes: usize) -> (f64, f64) {
     (integrated_loudness(&before, rate), integrated_loudness(&after, rate))
 }
 
-/// How loud the piano plays the tune and the chord, in LUFS.
+/// How loud the piano plays the tune and the chord, in LUFS, at the Volume of its full level: the engines were matched
+/// to the piano as FluidSynth makes it, before the piano had a Volume of its own, whose default plays it quieter.
 fn piano_loudness() -> f64 {
-    loudness_before_and_after(&set_text(ENGINES), PIANO_SCENES).0
+    let sound = InstrumentWords::SOUND;
+    let full = format!("{PIANO_SOUND}, {sound}: {{ {}: {FULL_VOLUME} }}", spec::VOLUME);
+    let text = with_replaced(set_text(ENGINES), &[(PIANO_SOUND, &full)]);
+    loudness_before_and_after(&text, PIANO_SCENES).0
 }
 
 /// The set's text with its piano muted and its synth an engine at its defaults, on a track that takes it: the tune

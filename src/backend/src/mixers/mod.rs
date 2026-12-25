@@ -48,10 +48,12 @@ impl OutsideSound {
 pub struct Mixers {
     submixers: [Mixer; SUBMIXERS],
     master: Mixer,
-    /// The submixer each outside sound plays into, counted from 0, and the effect blocks of the instrument it plays,
-    /// which shape its two sides before they reach the submixer, by its index.
+    /// The submixer each outside sound plays into, counted from 0, the effect blocks of the instrument it plays, which
+    /// shape its two sides before they reach the submixer, and the level its instrument's Volume turns it to after
+    /// them, by its index.
     outside_submixers: [usize; OUTSIDE_SOUNDS],
     outside_effects: Vec<EffectChain>,
+    outside_levels: Vec<SoundLevel>,
     /// The seed of the play they were put in place for.
     play: PlaySeed,
 }
@@ -108,16 +110,19 @@ impl Mixers {
         let outside_chain = |index: usize| {
             EffectChain::compiled(&mixers.outside_effects(index), ChainInput::Stereo, rate)
         };
+        let outside_level =
+            |index: usize| SoundLevel::new(mixers.outside_level(index) as f32, rate);
         Mixers {
             submixers: std::array::from_fn(|place| mixer(MixerPlace::Submixer(place))),
             master: mixer(MixerPlace::Master),
             outside_submixers: std::array::from_fn(|index| mixers.outside_submixer(index)),
             outside_effects: (0..OUTSIDE_SOUNDS).map(outside_chain).collect(),
+            outside_levels: (0..OUTSIDE_SOUNDS).map(outside_level).collect(),
             play: PlaySeed::default(),
         }
     }
 
-    /// Shape an outside sound's two sides through its instrument's effect blocks.
+    /// Shape an outside sound's two sides through its instrument's effect blocks, then turn them to its Volume.
     pub(crate) fn shape_outside(
         &mut self,
         sound: OutsideSound,
@@ -129,10 +134,13 @@ impl Mixers {
                 chain.apply_stereo(left, right, ChainInput::Stereo);
             }
         }
+        if let Some(level) = self.outside_levels.get_mut(sound.index()) {
+            level.turn(left, Some(right));
+        }
     }
 
     /// Add an outside sound's two sides into its submixer as they are, since FluidSynth and a plugin set their own
-    /// levels and pans.
+    /// pans, and shaping set its level.
     pub(crate) fn add_outside(&mut self, sound: OutsideSound, sides: (&[f32], &[f32])) {
         let place = self.outside_submixers.get(sound.index()).copied().unwrap_or_default();
         let submixer = &mut self.submixers[place.min(SUBMIXERS - 1)];
@@ -219,6 +227,11 @@ impl Mixers {
         for (chain, old) in self.outside_effects.iter_mut().zip(&mut from.outside_effects) {
             chain.carry(old);
         }
+        if is_one_play {
+            for (level, old) in self.outside_levels.iter_mut().zip(&from.outside_levels) {
+                level.carry(old);
+            }
+        }
     }
 
     fn every_mut(&mut self) -> impl Iterator<Item = &mut Mixer> {
@@ -244,9 +257,10 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 mod tests {
     use llamatron_synthesis::constants::spec;
     use llamatron_synthesis::constants::spec::{
-        MASTER, MIXERS, OUTSIDE_EFFECTS, OUTSIDE_SUBMIXERS, VOLUME,
+        MASTER, MIXERS, OUTSIDE_EFFECTS, OUTSIDE_SUBMIXERS, OUTSIDE_VOLUMES, VOLUME,
     };
     use llamatron_synthesis::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
+    use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
 
     use super::*;
 
@@ -392,5 +406,28 @@ mod tests {
         }
         let (plain, before) = shaped_by(&mut mixers, plain_sound);
         assert_eq!(plain, before, "a sound with no effects plays untouched");
+    }
+
+    /// An outside sound plays at the Volume playback sent for its instrument, as a share of its full level, and one
+    /// sent none at its full level: a FluidSynth channel and a plugin alike.
+    #[test]
+    fn an_outside_sound_plays_at_its_instruments_volume() {
+        let (half, full) = (FULL_VOLUME / 2, FULL_VOLUME);
+        let mut by_index = vec![Data::from(full); OUTSIDE_SOUNDS];
+        for turned in SENT_SOUNDS {
+            by_index[turned.index()] = Data::from(half);
+        }
+        let spec = map(vec![(OUTSIDE_VOLUMES, Data::List(by_index))]);
+        let level_of = |mut mixers: Mixers, sound: OutsideSound| {
+            let (mut left, mut right) = (tone(), tone());
+            mixers.shape_outside(sound, &mut left, &mut right);
+            (rms(&left) / rms(&tone()), rms(&right) / rms(&tone()))
+        };
+        let wanted = half as f64 / full as f64;
+        for turned in SENT_SOUNDS {
+            let (left, right) = level_of(Mixers::compiled(&spec, RATE), turned);
+            assert!((left - wanted).abs() < EXACT && (right - wanted).abs() < EXACT, "{turned:?}");
+            assert_eq!(level_of(Mixers::plain(RATE), turned), (1.0, 1.0), "{turned:?} sent none");
+        }
     }
 }

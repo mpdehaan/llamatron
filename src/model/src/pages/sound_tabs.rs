@@ -142,7 +142,7 @@ impl SoundTabs<'_> {
         tabs.extend((0..LFO_COUNT).map(|place| self.modulator_tab(place)));
         tabs.push(self.matrix_tab());
         tabs.extend(self.effect_tabs());
-        tabs.push(with_last_rows(self.output_tab(rows), self.sound_rows(&[VOLUME.id()])));
+        tabs.push(self.output_tab(rows));
         tabs
     }
 
@@ -317,7 +317,8 @@ impl SoundTabs<'_> {
         PageTab { tile: Some(tile), columns, ..PageTab::new(name) }
     }
 
-    /// The Output tab: the submixer the instrument plays into, and where it is between left and right.
+    /// The Output tab: the submixer the instrument plays into, where it is between left and right, and its sound's
+    /// Volume, on every engine whose sound plays through the mixers.
     fn output_tab(&self, rows: &SharedRows) -> PageTab {
         let title = synths::MSG_OUTPUT_TAB;
         let mut tab = instrument_tab(rows, part_tabs::OUTPUT);
@@ -325,7 +326,7 @@ impl SoundTabs<'_> {
         let detail = named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, mixer.as_str().into())]);
         let part = Some(part_tiles::OUTPUT_PART.to_string());
         tab.tile = Some(TabTile { detail, part, ..TabTile::new(part_tiles::OUTPUT, title) });
-        tab
+        with_last_rows(tab, self.sound_rows(&[VOLUME.id()]))
     }
 
     /// What the first of some rows shows, such as the name of a part's type; nothing where there is none.

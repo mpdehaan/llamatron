@@ -23,7 +23,7 @@ use crate::constants::file_format::{FilterSharingWords, GlideShapeWords, SoundWo
 use crate::constants::spec;
 use crate::declared::{gauge, milliseconds};
 use crate::synth::text::{MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES};
-use crate::Unit;
+use crate::{Unit, FULL_PERCENT};
 
 /// The loudest a sound's Volume goes, in percent.
 pub(crate) const MAX_VOLUME_PERCENT: i64 = 150;
@@ -33,6 +33,9 @@ pub const MAX_VOICES: i64 = 8;
 pub(crate) const MAX_GLIDE_MS: i64 = 2000;
 /// The Volume a sound plays at where it leaves it out, in percent.
 const STARTING_VOLUME: i64 = 90;
+/// The Volume at which a sound plays at its full level, in percent: a sound made outside the built-in synth as
+/// FluidSynth or its plugin makes it.
+pub const FULL_VOLUME: i64 = FULL_PERCENT;
 /// The fewest notes a sound plays at once, as it plays where nothing gives its Voices.
 const ONE_VOICE: i64 = 1;
 

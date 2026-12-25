@@ -144,7 +144,7 @@ high ones while it plays, and after that a pale outline of what it last played.
 | --- | --- |
 | Mixer No. | Which of the four [submixers](MIXERS.md) the instrument plays into, from 1 to 4. The default is 1. |
 | Pan | Where the sound is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
-| Volume | On a built-in synth, how loud the whole instrument is, after its effects, from 0% to 150%. The default is 90%. |
+| Volume | How loud the whole instrument is, after its effects, from 0% to 150%. The default is 90%. On a FluidSynth or plugin instrument, 100% is the level FluidSynth or the plugin plays at. |
 
 ## Presets
 

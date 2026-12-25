@@ -17,11 +17,13 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, MIXER};
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
+use llamatron_synthesis::song_mixers::OutsideSounds;
+use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
 
 use crate::realtime::timeline::{tempo_controls, ControlValue, TrackOutput, PLAY_STARTED};
 use crate::realtime::transport::{built_in_place, instrument, opened_port};
 use crate::sound_spec::{
-    mixers_spec, outside_effects, sound_seed, synth_spec, OutsideSounds, SetGiven,
+    mixers_spec, outside_effects, outside_volume, sound_seed, synth_spec, SetGiven,
 };
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
@@ -105,8 +107,9 @@ pub(crate) fn start_controls(tempo: f64) -> Vec<ControlValue> {
 }
 
 /// What each outside sound, each FluidSynth channel from 0 and then each plugin's slot, plays into: the submixer the
-/// instrument on it chose, counted from 1, and that instrument's effect blocks; the first submixer and no effects for
-/// one nothing plays. The lists reach as far as the last plugin's slot played, and no further.
+/// instrument on it chose, counted from 1, that instrument's effect blocks and its Volume; the first submixer, no
+/// effects and full level for one nothing plays. The lists reach as far as the last plugin's slot played, and no
+/// further.
 pub fn outside_sounds(played: &[RoutedInstrument<'_>]) -> OutsideSounds {
     let places: Vec<(usize, &Instrument)> = played
         .iter()
@@ -118,10 +121,12 @@ pub fn outside_sounds(played: &[RoutedInstrument<'_>]) -> OutsideSounds {
     let mut sounds = OutsideSounds {
         submixers: vec![FIRST_SUBMIXER; count],
         effects: vec![Data::List(Vec::new()); count],
+        volumes: vec![FULL_VOLUME; count],
     };
     for (index, instrument) in places {
         sounds.submixers[index] = instrument.get(&MIXER);
         sounds.effects[index] = outside_effects(instrument);
+        sounds.volumes[index] = outside_volume(instrument);
     }
     sounds
 }

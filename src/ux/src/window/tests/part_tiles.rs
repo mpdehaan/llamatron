@@ -7,16 +7,22 @@
 
 use std::collections::HashSet;
 
+use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::systems::HOSTS_PLUGINS;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::set_session::SetSession;
 use llamatron_strings::labels::{
     MSG_FLUIDSYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
+    MSG_PLUGIN_ENGINE,
 };
 use llamatron_strings::synths::{
     MSG_AMP_TAB, MSG_CHANNEL_LABEL, MSG_FILTER_TAB, MSG_GM_SOUND_LABEL, MSG_LFOS_TAB,
     MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOICE_TAB,
+    MSG_VOLUME_LABEL,
 };
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
 
@@ -25,6 +31,7 @@ use crate::testing::constants::{ENGINE_FIELD, KIT_TRACK, MATRIX_TRACK, PRESET_FI
 use crate::testing::{headed_fields, press_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::instrument_page::on_drone;
+use crate::window::UiWindow;
 
 const ENVELOPES: [&str; 3] = ["Env 1 (amp)", "Env 2 (filter)", "Env 3"];
 const EFFECTS: [&str; 4] = ["FX 1", "FX 2", "FX 3", "FX 4"];
@@ -428,6 +435,41 @@ fn a_sampled_sounds_voice_tile_shows_its_settings_and_nothing_is_under_the_tiles
         "FX 1's settings are under the tiles"
     );
     assert_eq!(tile_settings(&reader, MSG_VOICE_TAB), [MSG_GM_SOUND_LABEL, MSG_CHANNEL_LABEL]);
+}
+
+/// The engines the Engine field offers whose sound is made outside the built-in synth: FluidSynth, and a plugin where
+/// the system offers it (3988 A).
+fn outside_engines() -> Vec<&'static str> {
+    let plugin = HOSTS_PLUGINS.then_some(MSG_PLUGIN_ENGINE);
+    std::iter::once(MSG_FLUIDSYNTH_ENGINE).chain(plugin).collect()
+}
+
+/// The value the OUTPUT tile's Volume shows on the tests' track's Instrument page, OUTPUT chosen.
+fn output_volume(reader: &mut UiDescriptionReader) -> Option<String> {
+    let output = reader.tab_place(MSG_OUTPUT_TAB);
+    assert!(reader.click_place(&output, UiClickCount::Single), "the OUTPUT tile is chosen");
+    reader.value(MSG_VOLUME_LABEL).map(str::to_string)
+}
+
+/// The OUTPUT tile of a FluidSynth sound and of a plugin shows the Volume a built-in synth's shows, which `]` steps; the
+/// set saved and opened again shows the Volume as stepped (3989).
+#[test]
+fn an_outside_sounds_output_tile_shows_its_volume_which_steps_and_reads_back() {
+    for engine in outside_engines() {
+        let mut reader = on_instrument(TEST_TRACK);
+        choose_in(&mut reader, ENGINE_FIELD, engine);
+        let before = output_volume(&mut reader).expect("the OUTPUT tile shows Volume");
+        assert!(reader.click(MSG_VOLUME_LABEL, UiClickCount::Single), "the cursor goes to Volume");
+        reader.press(Key::Character(']'));
+        let stepped = reader.value(MSG_VOLUME_LABEL).map(str::to_string);
+        assert_ne!(stepped.as_deref(), Some(before.as_str()), "{engine}: `]` steps Volume");
+        let text = reader.window().session.document.file_text();
+        let setlist = Setlist::read_text(&text).expect("the saved set opens");
+        let opened = UiWindow::new(SetSession::new(Document::new(setlist, None)));
+        let mut reopened = UiDescriptionReader::of(opened);
+        assert!(reopened.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+        assert_eq!(output_volume(&mut reopened), stepped, "{engine}: Volume reads back");
+    }
 }
 
 /// Sampled sounds show their Voice, the effects and Output; every other Engine shows its settings with no tile.

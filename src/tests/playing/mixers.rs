@@ -15,10 +15,10 @@ use llamatron_model::objects::song;
 use llamatron_playback::constants::spec::SONG;
 use llamatron_playback::engine_setup::{outside_sounds, routed_instruments};
 use llamatron_playback::realtime::transport::routes;
-use llamatron_playback::sound_spec::{mixers_spec, OutsideSounds};
+use llamatron_playback::sound_spec::mixers_spec;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
-use llamatron_synthesis::song_mixers::SongMixers;
+use llamatron_synthesis::song_mixers::{OutsideSounds, SongMixers};
 use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario's set: one instrument in the second submixer, which has a Character and a reverb, under a quieter
