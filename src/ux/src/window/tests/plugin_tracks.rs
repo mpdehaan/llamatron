@@ -39,6 +39,9 @@ const UNDO_KEY: Key = Key::Control('z');
 /// How long a test plugin may take to load, and how often the window is ticked meanwhile.
 const LOAD_DEADLINE: Duration = Duration::from_secs(10);
 const TICK: Duration = Duration::from_millis(5);
+/// How long each Listen of a plugin track is heard, several of its notes, and the longest its sound may take to end
+/// at Stop.
+const LISTENED: Duration = Duration::from_millis(1500);
 
 /// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as Surge XT
 /// Effects has none, so that the picker lists it.
@@ -224,6 +227,61 @@ fn a_change_in_the_plugins_window_is_saved_with_its_instrument_as_no_undo_step()
     reader.press(UNDO_KEY);
     reader.send(choose(Command::Redo));
     assert_eq!(component_state(&reader), Some(edited), "Redo gives back the state last left");
+}
+
+/// The loudest bands of the Output picture's spectrum while the window is ticked as between inputs for a time, each
+/// once, in the order first heard; a band is counted only while the output sounds.
+fn loudest_bands_for(reader: &mut UiDescriptionReader, time: Duration) -> Vec<usize> {
+    let began = Instant::now();
+    let mut bands = Vec::new();
+    while began.elapsed() < time {
+        std::thread::sleep(TICK);
+        reader.tick();
+        let Some(output) = reader.frame().output.filter(|output| output.is_sounding) else {
+            continue;
+        };
+        // A band's place is counted down from the picture's top, so the loudest has the least.
+        let loudest = output.levels.iter().enumerate().min_by_key(|(_, place)| **place);
+        if let Some((band, _)) = loudest {
+            if !bands.contains(&band) {
+                bands.push(band);
+            }
+        }
+    }
+    bands
+}
+
+/// Listen on a plugin track plays its pattern's notes through the plugin every time, a change made in the plugin's
+/// window between one Listen and the next: the Output picture's loudest band moves as the notes change, never staying
+/// on one note (the user's report of a Listen that became one note that did not stop).
+#[test]
+fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
+    let mut reader = on_plugin_engine();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    let listens = 3;
+    for listen in 0..listens {
+        reader.click_button(KeyRegion::PageButtons, Command::OpenPlugin);
+        wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
+        reader.click_button(KeyRegion::PageButtons, Command::Listen);
+        let bands = loudest_bands_for(&mut reader, LISTENED);
+        assert!(bands.len() > 1, "Listen {listen} plays its notes, not one: {bands:?}");
+        reader.click_button(KeyRegion::PageButtons, Command::Stop);
+        assert!(falls_silent_within(&mut reader, LISTENED), "Listen {listen} ends at Stop");
+    }
+}
+
+/// Whether the Output picture shows no sound within a time, the window ticked as between inputs.
+fn falls_silent_within(reader: &mut UiDescriptionReader, time: Duration) -> bool {
+    let began = Instant::now();
+    while began.elapsed() < time {
+        std::thread::sleep(TICK);
+        reader.tick();
+        if !reader.frame().output.is_some_and(|output| output.is_sounding) {
+            return true;
+        }
+    }
+    false
 }
 
 /// The name of a plugin whose folder has no plugin in it, as a damaged one would, and its folder.

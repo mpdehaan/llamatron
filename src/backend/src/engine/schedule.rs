@@ -133,6 +133,9 @@ impl AudioEngine {
         if let Some(fluid) = self.fluid.as_mut() {
             fluid.silence();
         }
+        for plugin in self.plugins.iter_mut().flatten() {
+            plugin.silence();
+        }
         self.guard.clear();
     }
 }

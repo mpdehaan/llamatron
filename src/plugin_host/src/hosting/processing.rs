@@ -14,8 +14,8 @@
 )]
 
 use llamatron_midi::{
-    CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, DATA_TOP, KIND_MASK, NOTE_OFF, NOTE_ON,
-    PITCH_BEND,
+    CHANNEL_MASK, CHANNEL_PRESSURE, CONTROL_CHANGE, DATA_TOP, ENDING_CONTROLS, KIND_MASK, NOTE_OFF,
+    NOTE_ON, PITCH_BEND,
 };
 use llamatron_plugin_host::commands::ProcessingMode;
 use llamatron_plugin_host::shared_block::{SpanEvent, SpanInput, BLOCK_CAPACITY};
@@ -56,6 +56,9 @@ pub(crate) struct SpanPlayer {
     input_buses: Vec<AudioBusBuffers>,
     output_buses: Vec<AudioBusBuffers>,
     played: i64,
+    /// The notes turned on and not yet off, a bit for each note number of each channel, so that all notes off and all
+    /// sound off, which VST3 has no event for, end each of them.
+    notes_on: [u128; MIDI_CHANNELS as usize],
 }
 
 /// The rooms and pointers of every bus of one direction.
@@ -113,6 +116,7 @@ impl SpanPlayer {
             input_buses,
             output_buses,
             played: 0,
+            notes_on: [0; MIDI_CHANNELS as usize],
         }
     }
 
@@ -193,15 +197,23 @@ impl SpanPlayer {
         context
     }
 
-    /// Add one MIDI message of the span, as a note event or a mapped parameter's change.
-    fn add_event(&self, event: &SpanEvent) {
+    /// Add one MIDI message of the span, as a note event or a mapped parameter's change; all notes off and all sound off
+    /// as a note off for each note of the channel that is on.
+    fn add_event(&mut self, event: &SpanEvent) {
         let [status, first, second] = event.bytes;
         let channel = status & CHANNEL_MASK;
         let offset = event.offset as i32;
         let at = EventPlace { channel, offset };
         match status & KIND_MASK {
-            NOTE_ON if second > 0 => self.events.push(note_on(offset, channel, first, second)),
-            NOTE_ON | NOTE_OFF => self.events.push(note_off(offset, channel, first, second)),
+            NOTE_ON if second > 0 => {
+                self.mark_note_on(channel, first);
+                self.events.push(note_on(offset, channel, first, second));
+            }
+            NOTE_ON | NOTE_OFF => {
+                self.mark_note_off(channel, first);
+                self.events.push(note_off(offset, channel, first, second));
+            }
+            CONTROL_CHANGE if ENDING_CONTROLS.contains(&first) => self.end_every_note(at),
             CONTROL_CHANGE => self.change(at, usize::from(first), scaled(second, DATA_TOP)),
             PITCH_BEND => {
                 let bend = u16::from(second) << SEVEN_BITS | u16::from(first);
@@ -209,6 +221,29 @@ impl SpanPlayer {
             }
             CHANNEL_PRESSURE => self.change(at, kAfterTouch as usize, scaled(first, DATA_TOP)),
             _ => {}
+        }
+    }
+
+    /// Record a note of a channel as on.
+    fn mark_note_on(&mut self, channel: u8, pitch: u8) {
+        if let Some(notes) = self.notes_on.get_mut(usize::from(channel)) {
+            *notes |= note_bit(pitch);
+        }
+    }
+
+    /// Record a note of a channel as off.
+    fn mark_note_off(&mut self, channel: u8, pitch: u8) {
+        if let Some(notes) = self.notes_on.get_mut(usize::from(channel)) {
+            *notes &= !note_bit(pitch);
+        }
+    }
+
+    /// End every note of a channel that is on, each by a note off at the message's sample.
+    fn end_every_note(&mut self, at: EventPlace) {
+        let Some(notes) = self.notes_on.get_mut(usize::from(at.channel)) else { return };
+        let on = std::mem::take(notes);
+        for pitch in (0..u128::BITS as u8).filter(|pitch| on >> pitch & 1 == 1) {
+            self.events.push(note_off(at.offset, at.channel, pitch, 0));
         }
     }
 
@@ -221,6 +256,11 @@ impl SpanPlayer {
             self.changes.add(parameter, at.offset, value);
         }
     }
+}
+
+/// A note number's bit among a channel's notes that are on; none past the last note number.
+fn note_bit(pitch: u8) -> u128 {
+    1u128.checked_shl(u32::from(pitch)).unwrap_or(0)
 }
 
 /// Where a MIDI message is: its channel and its sample in the span.

@@ -19,12 +19,14 @@ pub(crate) const RELEASED_WHEN_CLOSED: bool = false;
 pub(crate) const EVENT_WAIT_SECONDS: f64 = 0.01;
 /// The name the host gives a plugin that asks.
 pub(crate) const HOST_NAME: &str = "llamatron";
-/// The most events, parameters changed and points of one parameter in a span.
-pub(crate) const MOST_SPAN_EVENTS: usize = llamatron_plugin_host::shared_block::MOST_SPAN_EVENTS;
+/// The most note events, parameters changed and points of one parameter in a span: its messages, and a note off for
+/// every note that all notes off ends.
+pub(crate) const MOST_NOTE_EVENTS: usize = llamatron_plugin_host::shared_block::MOST_SPAN_EVENTS
+    + llamatron_midi::CHANNELS * llamatron_midi::NOTE_NUMBERS;
 pub(crate) const MOST_PARAMETER_QUEUES: usize = 64;
 pub(crate) const MOST_POINTS: usize = 64;
 /// MIDI's channels, and the controllers a plugin may map: MIDI's 128, then VST3's channel pressure and pitch bend.
-pub(crate) const MIDI_CHANNELS: i16 = 16;
+pub(crate) const MIDI_CHANNELS: i16 = llamatron_midi::CHANNELS as i16;
 pub(crate) const MAPPED_CONTROLLERS: usize = 130;
 /// A pitch bend's high byte is seven bits up, and its top value.
 pub(crate) const SEVEN_BITS: u16 = 7;

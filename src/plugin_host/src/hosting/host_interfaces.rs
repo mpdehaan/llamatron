@@ -32,7 +32,7 @@ use vst3::Steinberg::{
 use vst3::{Class, ComWrapper, Interface};
 
 use super::HostNews;
-use crate::hosting::constants::{HOST_NAME, MOST_PARAMETER_QUEUES, MOST_POINTS, MOST_SPAN_EVENTS};
+use crate::hosting::constants::{HOST_NAME, MOST_NOTE_EVENTS, MOST_PARAMETER_QUEUES, MOST_POINTS};
 
 /// A lock of a host object's state; a plugin that panicked while holding it leaves the state as it was.
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -245,7 +245,7 @@ impl Class for EventList {
 
 impl EventList {
     pub(crate) fn new() -> EventList {
-        EventList { events: Mutex::new(Vec::with_capacity(MOST_SPAN_EVENTS)) }
+        EventList { events: Mutex::new(Vec::with_capacity(MOST_NOTE_EVENTS)) }
     }
 
     /// Start a new span with no events.
@@ -256,7 +256,7 @@ impl EventList {
     /// Add an event, while there is room.
     pub(crate) fn push(&self, event: Event) {
         let mut events = locked(&self.events);
-        if events.len() < MOST_SPAN_EVENTS {
+        if events.len() < MOST_NOTE_EVENTS {
             events.push(event);
         }
     }

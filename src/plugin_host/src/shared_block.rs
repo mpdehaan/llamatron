@@ -24,13 +24,20 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::Duration;
 
+use llamatron_midi::{CHANNELS, CONTROLLER_NUMBERS, ENDING_CONTROLS, NOTE_NUMBERS};
+
 use crate::constants::{DONE, MEMORY, PATH_WITH_ZERO, WAKE, WRONG_BLOCK_SIZE};
 use crate::error::PluginHostError;
 
 /// The most samples a span may have; the backend's spans are shorter.
 pub const BLOCK_CAPACITY: usize = 1024;
-/// The most MIDI events one span may carry.
-pub const MOST_SPAN_EVENTS: usize = 512;
+/// The most MIDI events one span may carry: as many as one track can send in it, so that none is left out, which
+/// MIDI's own numbers limit: every note number's note on and note off on every channel, a stop's controllers that end
+/// a channel's notes on every channel, and one change of every controller.
+pub const MOST_SPAN_EVENTS: usize =
+    CHANNELS * (NOTE_NUMBERS * MESSAGES_A_NOTE + ENDING_CONTROLS.len()) + CONTROLLER_NUMBERS;
+/// A note's messages: its note on and its note off.
+const MESSAGES_A_NOTE: usize = 2;
 /// The spans that may be asked for and not yet finished.
 const SLOTS: usize = 4;
 /// The most bytes of a MIDI message a span carries.
@@ -160,12 +167,14 @@ impl SharedBlock {
         unsafe { std::ptr::addr_of_mut!((*self.layout).slots).cast::<Slot>().add(index) }
     }
 
-    /// The backend: ask for a span (counted from 1), its events and timing written into its slot first, and wake the
-    /// process. False where the process is so far behind that every slot is still in use, and the span is dropped.
-    pub fn ask(&self, span: u64, input: &SpanInput<'_>) -> bool {
+    /// The backend: ask for the next span after the last asked for, whichever engine asked (spans counted from 1), its
+    /// events and timing written into its slot first, and wake the process; the span asked for. None where the process
+    /// is so far behind that every slot is still in use, and the span is dropped.
+    pub fn ask(&self, input: &SpanInput<'_>) -> Option<u64> {
         let layout = self.layout();
+        let span = layout.asked.load(Ordering::Acquire) + 1;
         if span > layout.finished.load(Ordering::Acquire) + SLOTS as u64 {
-            return false;
+            return None;
         }
         let SpanInput { frames, timing, events } = *input;
         let slot = self.slot(span);
@@ -180,7 +189,7 @@ impl SharedBlock {
         }
         layout.asked.store(span, Ordering::Release);
         signal(&self.wake);
-        true
+        Some(span)
     }
 
     /// The backend: a span's samples, where the process has finished it.
@@ -330,7 +339,8 @@ mod tests {
         let timing = SpanTiming { tempo, quarter_notes, sample, playing };
         let (left_level, right_level) = (0.5, -0.5);
         let deadline_seconds = 1;
-        assert!(backend.ask(1, &SpanInput { frames, timing, events: &[note] }));
+        let first = 1;
+        assert_eq!(backend.ask(&SpanInput { frames, timing, events: &[note] }), Some(first));
         let span = process.next_asked().unwrap();
         let (input, left, right) = process.play(span);
         assert_eq!((input.frames, input.timing, input.events), (frames, timing, &[note][..]));
@@ -350,9 +360,9 @@ mod tests {
         let backend = SharedBlock::create(&folder).unwrap();
         let input = SpanInput { frames: 1, timing: SpanTiming::default(), events: &[] };
         for span in 1..=SLOTS as u64 {
-            assert!(backend.ask(span, &input));
+            assert_eq!(backend.ask(&input), Some(span));
         }
-        assert!(!backend.ask(SLOTS as u64 + 1, &input));
+        assert_eq!(backend.ask(&input), None);
     }
 
     #[test]

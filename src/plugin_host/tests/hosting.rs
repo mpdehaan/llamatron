@@ -31,7 +31,6 @@ struct TestHost {
     input: BufWriter<ChildStdin>,
     output: BufReader<ChildStdout>,
     block: SharedBlock,
-    asked: u64,
 }
 
 #[cfg(test)]
@@ -55,7 +54,7 @@ impl TestHost {
             .unwrap();
         let input = BufWriter::new(process.stdin.take().unwrap());
         let output = BufReader::new(process.stdout.take().unwrap());
-        let mut host = TestHost { process, input, output, block, asked: 0 };
+        let mut host = TestHost { process, input, output, block };
         host.send(&PluginCommand::Load(load_request(bundle, &block_folder, mode)));
         let answer = host.answer();
         (host, answer)
@@ -71,11 +70,10 @@ impl TestHost {
 
     /// Play one span with some events, waiting for it as an export does; its left channel.
     fn play(&mut self, events: &[SpanEvent]) -> Vec<f32> {
-        self.asked += 1;
         let input = SpanInput { frames: FRAMES, timing: SpanTiming::default(), events };
-        assert!(self.block.ask(self.asked, &input));
-        self.block.wait_for(self.asked, DEADLINE).unwrap();
-        self.block.finished(self.asked).unwrap().0.to_vec()
+        let span = self.block.ask(&input).expect("a slot is free");
+        self.block.wait_for(span, DEADLINE).unwrap();
+        self.block.finished(span).unwrap().0.to_vec()
     }
 
     /// Play spans with no events, the left channels of each joined.

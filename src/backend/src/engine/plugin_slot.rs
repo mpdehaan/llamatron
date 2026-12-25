@@ -7,6 +7,7 @@
 
 use std::time::Duration;
 
+use llamatron_midi::{CHANNELS, CONTROL_CHANGE, ENDING_CONTROLS};
 use llamatron_plugin_host::shared_block::{
     SharedBlock, SpanEvent, SpanInput, SpanTiming, MIDI_BYTES, MOST_SPAN_EVENTS,
 };
@@ -24,11 +25,10 @@ const OFFLINE_DEADLINE: Duration = Duration::from_secs(10);
 const SECONDS_A_MINUTE: f64 = 60.0;
 const PLAYING: u32 = 1;
 
-/// One plugin as the engine plays it: the block it crosses through, the last span asked for, the MIDI gathered for the
-/// next, the sound of the span read back, and the song's place in quarter notes.
+/// One plugin as the engine plays it: the block it crosses through, whose queue says which span is next, the MIDI
+/// gathered for the next, the sound of the span read back, and the song's place in quarter notes.
 pub struct PluginSlot {
     block: SharedBlock,
-    asked: u64,
     events: Vec<SpanEvent>,
     left: Vec<f32>,
     right: Vec<f32>,
@@ -51,7 +51,6 @@ impl PluginSlot {
     pub fn new(block: SharedBlock) -> PluginSlot {
         PluginSlot {
             block,
-            asked: 0,
             events: Vec::with_capacity(MOST_SPAN_EVENTS),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
@@ -63,6 +62,17 @@ impl PluginSlot {
     pub(crate) fn take_event(&mut self, offset: usize, bytes: [u8; MIDI_BYTES]) {
         if self.events.len() < MOST_SPAN_EVENTS {
             self.events.push(SpanEvent { offset: offset as u32, bytes });
+        }
+    }
+
+    /// Silence the plugin from the next span on: the MIDI gathered for it dropped, and all notes off and all sound off
+    /// sent on every channel at the span's start, as the emergency stop silences a MIDI device.
+    pub(crate) fn silence(&mut self) {
+        self.events.clear();
+        for channel in 0..CHANNELS as u8 {
+            for number in ENDING_CONTROLS {
+                self.take_event(0, [CONTROL_CHANGE | channel, number, 0]);
+            }
         }
     }
 
@@ -78,20 +88,18 @@ impl PluginSlot {
             playing: PLAYING,
         };
         self.quarter_notes += frames as f64 / rate * tempo / SECONDS_A_MINUTE;
-        self.asked += 1;
         let input = SpanInput { frames, timing, events: &self.events };
-        let is_asked = self.block.ask(self.asked, &input);
+        let asked = self.block.ask(&input);
         self.events.clear();
         let heard = match rendering {
-            Rendering::Live => self.asked - 1,
-            Rendering::Offline if is_asked => {
-                let _ = self.block.wait_for(self.asked, OFFLINE_DEADLINE);
-                self.asked
+            Rendering::Live => asked.map(|span| span - 1),
+            Rendering::Offline => {
+                asked.filter(|span| self.block.wait_for(*span, OFFLINE_DEADLINE).is_ok())
             }
-            Rendering::Offline => 0,
         };
-        let finished = self.block.finished(heard).filter(|(left, _)| left.len() == frames);
-        match finished.filter(|_| heard > 0) {
+        let heard = heard.filter(|span| *span > 0);
+        let finished = heard.and_then(|span| self.block.finished(span));
+        match finished.filter(|(left, _)| left.len() == frames) {
             Some((left, right)) => {
                 self.left[..frames].copy_from_slice(left);
                 self.right[..frames].copy_from_slice(right);
@@ -112,7 +120,7 @@ impl PluginSlot {
 #[cfg(test)]
 #[cfg(target_os = "macos")]
 mod tests {
-    use llamatron_midi::NOTE_ON;
+    use llamatron_midi::{CHANNELS, CONTROLLER_NUMBERS, NOTE_NUMBERS, NOTE_OFF, NOTE_ON};
     use llamatron_plugin_host::commands::{PluginAnswer, PluginState, ProcessingMode};
     use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
 
@@ -125,6 +133,16 @@ mod tests {
     const SLOT: usize = 3;
     const SPANS: usize = 16;
     const NOTE_SAMPLE: i64 = 5 * SPAN as i64 + 17;
+    /// Where a note that ends within the spans played ends, the spans after it left to fall silent.
+    const NOTE_END_SAMPLE: i64 = 9 * SPAN as i64;
+    const NO_VELOCITY: u8 = 0;
+    /// Quieter than this share of what sounds on, a span's notes have ended; what is left of every note of a span at
+    /// once is the mix's own tail, the same however hard they were struck.
+    const FAR_QUIETER: f32 = 0.1;
+    /// The softest velocity, so that every note sounding at once stays under the output's safety guard.
+    const SOFT_VELOCITY: u8 = 1;
+    /// Quieter than this share of a note's level, the note has ended and only the mix's own fading tail is left.
+    const ENDED_SHARE: f32 = 0.01;
     const PITCH: u8 = 69;
     const VELOCITY: u8 = 100;
     const ANSWER_DEADLINE: Duration = Duration::from_secs(10);
@@ -134,49 +152,101 @@ mod tests {
     /// The test synth's process, loaded in a mode, and an engine of the same kind playing it in a slot, a note sent
     /// to it at a sample.
     fn engine_playing_the_test_synth(mode: ProcessingMode) -> (AudioEngine, PluginProcess) {
-        let folder = test_folder().join(format!("{mode:?}"));
+        let process = test_synth_process(mode, &format!("{mode:?}"));
+        let mut engine = engine_playing(&process, mode);
+        send_note(&mut engine);
+        (engine, process)
+    }
+
+    /// The test synth's process, loaded in a mode from its own folder, by a name.
+    fn test_synth_process(mode: ProcessingMode, name: &str) -> PluginProcess {
+        let folder = test_folder().join(name);
         let bundle = make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Absent);
         let state = PluginState::default();
         let load = PluginLoad { bundle, class: None, rate: RATE, mode, state };
         let process = PluginProcess::start(&load).unwrap();
         let answer = process.wait_for_answer(ANSWER_DEADLINE);
         assert!(matches!(answer, Some(PluginAnswer::Loaded { .. })), "{answer:?}");
+        process
+    }
+
+    /// An engine of a mode's kind given a plugin's process in a slot of its own, as an engine that starts playing a
+    /// plugin is given it.
+    fn engine_playing(process: &PluginProcess, mode: ProcessingMode) -> AudioEngine {
         let mut engine = match mode {
             ProcessingMode::Realtime => AudioEngine::new(RATE, None),
             ProcessingMode::Offline => AudioEngine::offline(RATE),
         };
         let block = SharedBlock::open(process.block()).unwrap();
         engine.set_plugin(SLOT, Some(Box::new(PluginSlot::new(block))));
-        let target = MidiTarget::Plugin(SLOT);
-        let (status, first, second) = (NOTE_ON, PITCH, VELOCITY);
-        engine.schedule_midi(MidiEvent {
-            sample: NOTE_SAMPLE,
-            order: 0,
-            target,
-            status,
-            first,
-            second,
-        });
-        (engine, process)
+        engine
+    }
+
+    /// The note sent to the plugin's slot at its sample.
+    fn send_note(engine: &mut AudioEngine) {
+        send_message(engine, NOTE_SAMPLE, (NOTE_ON, VELOCITY));
+    }
+
+    /// A message of the note's to the plugin's slot at a sample: its status and its velocity.
+    fn send_message(engine: &mut AudioEngine, sample: i64, (status, second): (u8, u8)) {
+        send_bytes(engine, sample, [status, PITCH, second]);
+    }
+
+    /// The emergency stop ends a plugin's note that no note off will end: offline, the spans after the one it is sent
+    /// in are silent.
+    #[test]
+    fn the_emergency_stop_ends_a_plugins_note_that_sounds_on() {
+        let offline = ProcessingMode::Offline;
+        let (mut engine, _process) = engine_playing_the_test_synth(offline);
+        let note_level = loudest(&left_side(&mut engine, offline, 0));
+        engine.silence();
+        let after = left_side(&mut engine, offline, SPAN * SPANS);
+        let spans_after: Vec<f32> = after[SPAN..].chunks(SPAN).map(loudest).collect();
+        let sounding = spans_after.iter().filter(|level| **level >= note_level * ENDED_SHARE);
+        assert_eq!(sounding.count(), 0, "the note has ended: {spans_after:?} after {note_level}");
+    }
+
+    /// A live plugin given from one engine to another again and again, as it moves between the song's and Listen's,
+    /// plays each engine's note at its sample: each engine's spans are the plugin's next, after those the last engine
+    /// asked for.
+    #[test]
+    fn a_plugin_moved_to_another_engine_plays_its_notes_each_time() {
+        let live = ProcessingMode::Realtime;
+        let folder = "moved";
+        let process = test_synth_process(live, folder);
+        let mut silent_engine = engine_playing(&process, live);
+        assert_eq!(first_heard(&mut silent_engine, live), None, "no note is sent to it");
+        let moves = 3;
+        let span_after_the_note = NOTE_SAMPLE + SPAN as i64..NOTE_SAMPLE + 2 * SPAN as i64;
+        for _ in 0..moves {
+            let mut engine = engine_playing(&process, live);
+            send_note(&mut engine);
+            send_message(&mut engine, NOTE_END_SAMPLE, (NOTE_OFF, NO_VELOCITY));
+            let heard = first_heard(&mut engine, live).expect("the note is heard");
+            assert!(span_after_the_note.contains(&(heard as i64)), "{heard}");
+        }
     }
 
     /// The first sample of the engine's left side that is heard, over some spans played one by one: live, each span
     /// given time to be finished before the next is asked for, as the sound card gives it.
     fn first_heard(engine: &mut AudioEngine, mode: ProcessingMode) -> Option<usize> {
+        left_side(engine, mode, 0).iter().position(|sample| *sample != 0.0)
+    }
+
+    /// The engine's left side over some spans played one by one from a sample: live, each span given time to be
+    /// finished before the next is asked for, as the sound card gives it.
+    fn left_side(engine: &mut AudioEngine, mode: ProcessingMode, from: usize) -> Vec<f32> {
         let mut left = vec![0.0; SPAN * SPANS];
         let mut right = vec![0.0; SPAN * SPANS];
         for span in 0..SPANS {
             let place = span * SPAN;
-            engine.render(
-                place as i64,
-                &mut left[place..place + SPAN],
-                &mut right[place..place + SPAN],
-            );
+            let at = (from + place) as i64;
+            engine.render(at, &mut left[place..place + SPAN], &mut right[place..place + SPAN]);
             if mode == ProcessingMode::Realtime {
                 std::thread::sleep(SPAN_WAIT);
             }
         }
-        left.iter().position(|sample| *sample != 0.0)
+        left
     }
 
     /// The test synth's note is heard through the engine's mix: offline on its own span, waited for; live one span
@@ -200,5 +270,80 @@ mod tests {
         let (mut engine, _process) = engine_playing_the_test_synth(offline);
         engine.set_plugin(SLOT, None);
         assert_eq!(first_heard(&mut engine, offline), None);
+    }
+
+    /// One span filled with as many messages as one track can send in it, every note number's note on and then its
+    /// note off on every channel among one change of every controller and a stop's controllers on every channel,
+    /// reaches the plugin whole: its notes are heard, and every note off ends its note, the last span played far
+    /// quieter than where the same notes are sent with no note off.
+    #[test]
+    fn a_span_as_full_as_a_track_can_send_reaches_the_plugin_whole() {
+        let offline = ProcessingMode::Offline;
+        let (folder, unended_folder) = ("full", "unended");
+        let process = test_synth_process(offline, folder);
+        let mut ended = engine_playing(&process, offline);
+        let sent = send_every_note_on(&mut ended) + send_every_note_off(&mut ended);
+        assert_eq!(sent, MOST_SPAN_EVENTS, "the span is full");
+        let played = left_side(&mut ended, offline, 0);
+        assert!(loudest(&played[..SPAN]) > 0.0, "the notes are heard");
+        let unended_process = test_synth_process(offline, unended_folder);
+        let mut unended = engine_playing(&unended_process, offline);
+        send_every_note_on(&mut unended);
+        let sounding_on = left_side(&mut unended, offline, 0);
+        let last_span = SPAN * (SPANS - 1)..;
+        let (left_ended, left_sounding) =
+            (loudest(&played[last_span.clone()]), loudest(&sounding_on[last_span]));
+        assert!(left_ended < left_sounding * FAR_QUIETER, "{left_ended} after {left_sounding}");
+    }
+
+    /// Send at the start of the first span every note number's note on, softly, on every channel, with as many
+    /// controller changes as a span has room for beside every note on and note off; how many messages were sent.
+    fn send_every_note_on(engine: &mut AudioEngine) -> usize {
+        let start = 0;
+        let unmapped_controller = 1;
+        let mut sent = 0;
+        for channel in 0..CHANNELS as u8 {
+            for pitch in 0..NOTE_NUMBERS as u8 {
+                send_bytes(engine, start, [NOTE_ON | channel, pitch, SOFT_VELOCITY]);
+                sent += 1;
+            }
+            for _ in ENDING_CONTROLS {
+                send_bytes(engine, start, [CONTROL_CHANGE | channel, unmapped_controller, 0]);
+                sent += 1;
+            }
+        }
+        for _ in 0..CONTROLLER_NUMBERS {
+            send_bytes(engine, start, [CONTROL_CHANGE, unmapped_controller, 0]);
+            sent += 1;
+        }
+        sent
+    }
+
+    /// Send halfway through the first span every note number's note off on every channel; how many were sent.
+    fn send_every_note_off(engine: &mut AudioEngine) -> usize {
+        let halfway = SPAN as i64 / 2;
+        let mut sent = 0;
+        for channel in 0..CHANNELS as u8 {
+            for pitch in 0..NOTE_NUMBERS as u8 {
+                send_bytes(engine, halfway, [NOTE_OFF | channel, pitch, NO_VELOCITY]);
+                sent += 1;
+            }
+        }
+        sent
+    }
+
+    /// A MIDI message to the plugin's slot at a sample.
+    fn send_bytes(
+        engine: &mut AudioEngine,
+        sample: i64,
+        [status, first, second]: [u8; MIDI_BYTES],
+    ) {
+        let target = MidiTarget::Plugin(SLOT);
+        engine.schedule_midi(MidiEvent { sample, order: 0, target, status, first, second });
+    }
+
+    /// The loudest of some samples, by their size.
+    fn loudest(samples: &[f32]) -> f32 {
+        samples.iter().fold(0.0, |most, each| most.max(each.abs()))
     }
 }

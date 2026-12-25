@@ -37,6 +37,10 @@ pub const MAX_CC_VALUE: i64 = 127;
 pub const MIN_CHANNEL: i64 = 1;
 pub const MAX_CHANNEL: i64 = 16;
 pub const MIDDLE_C: i64 = 60;
+/// How many channels, note numbers and controller numbers MIDI has.
+pub const CHANNELS: usize = (MAX_CHANNEL - MIN_CHANNEL + 1) as usize;
+pub const NOTE_NUMBERS: usize = (MAX_MIDI_NUMBER - MIN_MIDI_NUMBER + 1) as usize;
+pub const CONTROLLER_NUMBERS: usize = (MAX_CC_NUMBER - MIN_CC_NUMBER + 1) as usize;
 /// General MIDI's drums' channel, counted from 0, the melodic channels a General MIDI export gives its tracks in turn,
 /// counted from 0, and the controller that pans a channel.
 pub const DRUM_CHANNEL: u8 = 9;
