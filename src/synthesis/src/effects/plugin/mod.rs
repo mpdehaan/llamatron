@@ -60,7 +60,8 @@ pub fn shape_plugin_effects_with(maker: OutsideEffectMaker) {
     let _ = MAKER.set(maker);
 }
 
-/// The plugin effect a block's data names, its outside effect made from its block's folder; silent with none.
+/// The plugin effect a block's data names, its outside effect made from its block's folder; with none it passes the
+/// sound as it came.
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {
     let maker = MAKER.get();
     let block = PLUGIN_BLOCK.held_in(data);

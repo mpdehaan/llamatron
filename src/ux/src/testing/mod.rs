@@ -93,6 +93,11 @@ pub fn recording_window() -> UiWindow {
 #[expect(clippy::panic, reason = "the tests open only the repository's sets")]
 pub fn window_of(set: &Path) -> UiWindow {
     let document = Document::open(set).unwrap_or_else(|error| panic!("{}: {error}", set.display()));
+    window_on(document)
+}
+
+/// The window as it starts on an open set, on Arrange, what it draws at random the same in every run.
+pub fn window_on(document: Document) -> UiWindow {
     UiWindow::new(SetSession::new(with_fixed_random(document)))
 }
 

@@ -275,7 +275,7 @@ fn a_change_in_the_plugins_window_is_saved_with_its_instrument_as_no_undo_step()
 
 /// The loudest bands of the Output picture's spectrum while the window is ticked as between inputs for a time, each
 /// once, in the order first heard; a band is counted only while the output sounds.
-fn loudest_bands_for(reader: &mut UiDescriptionReader, time: Duration) -> Vec<usize> {
+pub(super) fn loudest_bands_for(reader: &mut UiDescriptionReader, time: Duration) -> Vec<usize> {
     let began = Instant::now();
     let mut bands = Vec::new();
     while began.elapsed() < time {

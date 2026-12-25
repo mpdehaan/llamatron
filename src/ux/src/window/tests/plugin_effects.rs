@@ -5,15 +5,20 @@
 //! plugins found in place of the computer's: Plugin (VST3) offered among the effects, its Plugin field listing the
 //! plugins that may be effects with Open in the slot under it, an effect picked loading as one undo step with Open then
 //! ready, a change in its own window saved as no undo step, and a synth picked refused on the status line, nothing
-//! changed.
+//! changed, and one that crashes named on the status line while the song's other tracks are heard.
+
+use std::sync::Arc;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::found::track_named;
+use llamatron_document::Document;
 use llamatron_midi::NOTE_ON;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::SavedPluginState;
 use llamatron_model::objects::plugin_effects::PluginEffectPlace;
 use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_playback::realtime::timeline::TimelineEvent;
@@ -22,30 +27,44 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::labels::{MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
-use llamatron_strings::messages::MSG_PLUGIN_IS_A_SYNTH;
+use llamatron_strings::messages::{MSG_PLUGIN_IS_A_SYNTH, MSG_PLUGIN_STOPPED};
 use llamatron_strings::{fill, named};
 use llamatron_synthesis::plugins::COMPONENT_STATE;
-use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+use llamatron_test_plugins::{
+    make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, CRASHING_LEVEL,
+    STARTING_DELAY,
+};
 
 use super::effect_slots::choose_effect;
-use super::plugin_tracks::{find_test_plugins, open_plugin_picker, pick, wait_for_load};
+use super::plugin_tracks::{
+    find_test_plugins, loudest_bands_for, open_plugin_picker, pick, wait_for_load,
+};
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::live_pages::on_first_mixer;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{window_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
 
-/// The FX slot the tests choose Plugin (VST3) in.
+/// The FX slot the tests choose Plugin (VST3) in, and the slot after it, which has no effect on the tests' track, so
+/// that Plugin (VST3) chosen there starts at its own Mix.
 const SLOT: usize = 1;
+const EMPTY_SLOT: usize = 2;
 /// How long a change in a plugin's own window may take to reach the set, and how often the window is ticked meanwhile.
 const STATE_DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
 const TICK: std::time::Duration = std::time::Duration::from_millis(5);
 
 /// The tests' track's Instrument page with Plugin (VST3) chosen in its first FX slot, among the plugins found already.
 fn on_plugin_effect_of_plugins_found() -> UiDescriptionReader {
+    on_plugin_effect_in(SLOT)
+}
+
+/// The tests' track's Instrument page with Plugin (VST3) chosen in an FX slot, by its number, among the plugins found
+/// already.
+fn on_plugin_effect_in(number: usize) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
-    choose_effect(&mut reader, SLOT, MSG_PLUGIN_ENGINE);
+    choose_effect(&mut reader, number, MSG_PLUGIN_ENGINE);
     reader
 }
 
@@ -177,15 +196,156 @@ fn a_change_in_a_plugin_effects_window_is_saved_as_no_undo_step_and_marks_the_se
     assert!(reader.window().session.document.is_dirty(), "the set has unsaved changes");
 }
 
+/// An FX slot of the tests' track, by its number, in a set's current song; none where the song has no such track.
+fn slot_place(document: &Document, number: usize) -> Option<PluginEffectPlace> {
+    let song = document.current_song_name();
+    let track = track_named(document.song(), TEST_TRACK)?;
+    let owner = SoundOwner::Instrument(InstrumentOwner { song, track }.key());
+    Some(PluginEffectPlace { owner, number })
+}
+
 /// The saved state of the tests' track's first FX slot's plugin effect, as the set stores it now.
 fn reader_state(reader: &UiDescriptionReader) -> Option<Vec<u8>> {
     let document = &reader.window().session.document;
     let song = document.current_song_name();
-    let track = track_named(document.song(), TEST_TRACK)?;
-    let owner = SoundOwner::Instrument(InstrumentOwner { song, track }.key());
-    let place = PluginEffectPlace { owner, number: SLOT };
-    let settings = place.settings(document.setlist(), song)?;
+    let settings = slot_place(document, SLOT)?.settings(document.setlist(), song)?;
     settings.own(&COMPONENT_STATE).map(|block| block.to_vec())
+}
+
+/// A window on the set of a reader's, as it is now, after the plugin effect of an FX slot of the tests' track, by its
+/// number, saved a state of its component, as its own window saves one, so that the effect loads from that state as
+/// the set opens.
+fn opened_again_with_state(
+    reader: UiDescriptionReader,
+    number: usize,
+    component: &[u8],
+) -> UiDescriptionReader {
+    let mut document = reader.into_window().session.document;
+    let place = slot_place(&document, number).expect("the tests' set has the tests' track");
+    let state = SavedPluginState {
+        plugin: TestPluginKind::Effect.name().to_string(),
+        component: component.into(),
+        controller: Arc::from([]),
+    };
+    let saved = document.change_whole_set(|scope, _| {
+        place.save_plugin_state(scope.setlist, &scope.song, &state);
+        Ok::<(), Refused>(())
+    });
+    saved.expect("the saving refuses nothing");
+    let song = document.current_song_name().to_string();
+    let mut opened = Document::new(document.setlist().clone(), None);
+    opened.select_song(&song);
+    UiDescriptionReader::of(window_on(opened))
+}
+
+/// How long the song is heard after its plugin effect has stopped.
+const HEARD_AFTER: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// A plugin effect that crashes as it plays, here the test effect at full Mix opened in its set with a level below
+/// silence, silences only what passes through it: the status line names it and its track, and as the song plays the
+/// Output picture of the effect's track's Instrument page shows no sound and that of another track's shows its sound
+/// (acceptance test 12).
+#[test]
+fn a_plugin_effect_that_crashes_silences_only_its_track_and_is_named_on_the_status_line() {
+    find_test_plugins();
+    let mut reader = on_plugin_effect_in(EMPTY_SLOT);
+    let name = TestPluginKind::Effect.name();
+    pick(&mut reader, name);
+    wait_for_load(&mut reader);
+    let crashing = synth_state(STARTING_DELAY, CRASHING_LEVEL);
+    let mut reader = opened_again_with_state(reader, EMPTY_SLOT, &crashing);
+    reader.send(choose(Command::Play));
+    let stopped =
+        named(MSG_PLUGIN_STOPPED, &[(fill::NAME, name.into()), (fill::TRACK, TEST_TRACK.into())]);
+    let began = std::time::Instant::now();
+    while reader.window().session.status().text != stopped {
+        let status = &reader.window().session.status().text;
+        assert!(began.elapsed() < STATE_DEADLINE, "the stopped plugin is not named: {status}");
+        std::thread::sleep(TICK);
+        reader.tick();
+    }
+    assert!(!is_heard(&mut reader, TEST_TRACK), "{TEST_TRACK} is silent");
+    let others: Vec<String> =
+        reader.track_names().into_iter().filter(|track| track != TEST_TRACK).collect();
+    assert!(others.iter().any(|track| is_heard(&mut reader, track)), "none of {others:?} is heard");
+}
+
+/// The delay the test effect reports in the tests of its delay, in samples, its level, and the most notes of the song's
+/// start a test reads.
+const EFFECT_DELAY: u32 = 512;
+const WHOLE_LEVEL: f32 = 1.0;
+const STARTING_NOTES: usize = 200;
+
+/// How much earlier, in seconds, the tests' track's notes are sent than another track's notes of the same moment of the
+/// song, as the song plays from its start, with the test effect in its FX slot after the first loaded from a state of a
+/// delay.
+fn sent_early_through_effect(delay: u32) -> f64 {
+    let mut reader = on_plugin_effect_in(EMPTY_SLOT);
+    pick(&mut reader, TestPluginKind::Effect.name());
+    wait_for_load(&mut reader);
+    let mut reader = opened_again_with_state(reader, EMPTY_SLOT, &synth_state(delay, WHOLE_LEVEL));
+    wait_for_effect_load(&mut reader);
+    reader.send(choose(Command::Play));
+    let began = std::time::Instant::now();
+    loop {
+        if let Some(early) = earliness_of_test_track(&reader) {
+            return early;
+        }
+        assert!(began.elapsed() < STATE_DEADLINE, "the tracks' notes are sent");
+        std::thread::sleep(TICK);
+        reader.tick();
+    }
+}
+
+/// The window ticked, as between inputs, until the plugin effect of the tests' track's slot after the first has
+/// loaded.
+fn wait_for_effect_load(reader: &mut UiDescriptionReader) {
+    let document = &reader.window().session.document;
+    let place = slot_place(document, EMPTY_SLOT).expect("the tests' set has the tests' track");
+    let key = place.key(document.current_song_name());
+    let began = std::time::Instant::now();
+    while !reader.window().session.playback.is_plugin_loaded(&key) {
+        assert!(began.elapsed() < STATE_DEADLINE, "the plugin effect loads");
+        std::thread::sleep(TICK);
+        reader.tick();
+    }
+}
+
+/// How much earlier, in seconds, the song's engine was sent a note of the tests' track than a note of another track at
+/// the same moment of the song, among the notes of the song's start; none until such a pair has been sent.
+fn earliness_of_test_track(reader: &UiDescriptionReader) -> Option<f64> {
+    let document = &reader.window().session.document;
+    let own = track_named(document.song(), TEST_TRACK)?;
+    let sent = reader.window().session.playback.transport().sent_events();
+    let note_on = i64::from(NOTE_ON);
+    let notes = sent.iter().filter(|event| event.kind == note_on && event.value > 0);
+    let notes: Vec<&TimelineEvent> = notes.take(STARTING_NOTES).collect();
+    let (own_notes, other_notes): (Vec<&TimelineEvent>, Vec<&TimelineEvent>) =
+        notes.into_iter().partition(|event| event.tag.track == own);
+    own_notes.iter().find_map(|note| {
+        let other = other_notes.iter().find(|other| other.whole == note.whole)?;
+        Some(other.seconds - note.seconds)
+    })
+}
+
+/// A track whose sound passes through a loaded plugin effect is sent its notes early, live, so that it is heard in
+/// time with the other tracks: by the one span a live plugin's sound comes later where the effect reports no delay,
+/// and by more where it reports a delay (acceptance test 9, 3933 A).
+#[test]
+fn a_tracks_notes_through_a_plugin_effect_are_sent_early_by_its_delay_and_a_span() {
+    find_test_plugins();
+    let by_span = sent_early_through_effect(STARTING_DELAY);
+    let by_delay_and_span = sent_early_through_effect(EFFECT_DELAY);
+    assert!(by_span > 0.0, "a span early: {by_span}");
+    assert!(by_delay_and_span > by_span, "{by_delay_and_span} against {by_span}");
+}
+
+/// Whether a track is heard on the Output picture of its Instrument page as the song plays, Arrange shown again after.
+fn is_heard(reader: &mut UiDescriptionReader, track: &str) -> bool {
+    assert!(reader.open_instrument(track), "{track}'s Instrument page opens");
+    let is_heard = !loudest_bands_for(reader, HEARD_AFTER).is_empty();
+    reader.press(Key::Escape);
+    is_heard
 }
 
 /// Whether some events sound a note.

@@ -21,6 +21,8 @@ pub const STARTING_DELAY: u32 = 0;
 pub const LEVEL_CONTROLLER: u8 = 7;
 /// The test synth's level before it was given a state, the peak of its sine.
 pub const STARTING_LEVEL: f32 = 0.5;
+/// A level below silence, which ends the plugin's process at the next span it plays, as a plugin that crashes does.
+pub const CRASHING_LEVEL: f32 = -1.0;
 /// The level the test synth's window sets as it is asked for, as a person turning its knob there would.
 pub const WINDOW_LEVEL: f32 = 0.25;
 

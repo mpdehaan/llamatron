@@ -242,37 +242,59 @@ pub enum PluginNews {
     Said(String),
 }
 
-/// One plugin's running process: the key of its place, its name, its role, the slot a synth plays in, its delay in
-/// samples once it has loaded, and whether it was started for a pick the set does not name yet.
+/// One plugin's process: the key of its place, its name, its role, the slot a synth plays in, how far it has come, and
+/// whether it was started for a pick the set does not name yet.
 struct FollowedPlugin {
     key: String,
     name: String,
     role: PluginRole,
     slot: usize,
     process: PluginProcess,
-    delay: Option<u32>,
+    progress: PluginProgress,
     is_picked: bool,
 }
 
-/// Whether a plugin's process runs on after its answers are read, or has ended, with what the status line says.
+/// How far a plugin's process has come: loading; loaded, with its delay in samples; or stopped by itself, with the
+/// delay it had where it had loaded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PluginProgress {
+    Loading,
+    Loaded(u32),
+    Stopped(Option<u32>),
+}
+
+impl PluginProgress {
+    /// The delay in samples of a plugin whose block is played: one loaded, or one that had loaded before its process
+    /// stopped, whose block no one finishes now, which silences what it plays (acceptance test 12).
+    fn played_delay(self) -> Option<u32> {
+        match self {
+            PluginProgress::Loaded(delay) => Some(delay),
+            PluginProgress::Stopped(delay) => delay,
+            PluginProgress::Loading => None,
+        }
+    }
+}
+
+/// Whether a plugin's process runs on after its answers are read, has ended and is let go, or has stopped by itself
+/// and is not deleted until the set changes, with what the status line says.
 enum ProcessStatus {
     Running,
     Ended(Option<String>),
+    Stopped(String),
 }
 
 /// The processes of the current song's plugins, matched to the set after every change, at the rate the sound card
-/// plays; the keys of the plugins whose process stopped by itself, started again only after the set changes.
+/// plays; a plugin whose process stopped by itself is started again only after the set changes.
 pub struct PluginFollower {
     running: Vec<FollowedPlugin>,
     rate: f64,
-    stopped: Vec<String>,
     revision: u64,
 }
 
 impl PluginFollower {
     /// The follower of no plugins, which loads plugins at a rate.
     pub fn new(rate: f64) -> PluginFollower {
-        PluginFollower { running: Vec::new(), rate, stopped: Vec::new(), revision: 0 }
+        PluginFollower { running: Vec::new(), rate, revision: 0 }
     }
 
     /// Load plugins at the rate the sound card plays from now on: where it is another rate, every plugin is ended and
@@ -304,7 +326,7 @@ impl PluginFollower {
             role,
             slot,
             process,
-            delay: None,
+            progress: PluginProgress::Loading,
             is_picked: true,
         });
         None
@@ -312,22 +334,20 @@ impl PluginFollower {
 
     /// Whether the plugin of a track's instrument, by the track's key, is loading: picked or started, not yet loaded.
     pub fn is_loading(&self, key: &str) -> bool {
-        self.running.iter().any(|running| running.key == key && running.delay.is_none())
+        self.running
+            .iter()
+            .any(|running| running.key == key && running.progress == PluginProgress::Loading)
     }
 
     /// Whether the plugin of a track's instrument, by the track's key, has loaded and plays.
     pub fn is_loaded(&self, key: &str) -> bool {
-        self.running
-            .iter()
-            .any(|running| running.key == key && !running.is_picked && running.delay.is_some())
+        self.running.iter().any(|running| running.key == key && running.is_loaded())
     }
 
     /// Open the own window of the plugin of a track's instrument, by the track's key, titled; whether one runs to open.
     pub fn open_window(&mut self, key: &str, title: &str) -> bool {
-        let found = self
-            .running
-            .iter_mut()
-            .find(|running| running.key == key && !running.is_picked && running.delay.is_some());
+        let found =
+            self.running.iter_mut().find(|running| running.key == key && running.is_loaded());
         let Some(running) = found else { return false };
         running.process.send(&PluginCommand::OpenWindow { title: title.to_string() }).is_ok()
     }
@@ -337,7 +357,7 @@ impl PluginFollower {
     pub fn follow(&mut self, document: &Document) -> Vec<PluginNews> {
         if document.revision() != self.revision {
             self.revision = document.revision();
-            self.stopped.clear();
+            self.running.retain(|running| !running.has_stopped());
         }
         let mut wanted = song_plugins(document);
         wanted.extend(song_effects(document));
@@ -360,22 +380,23 @@ impl PluginFollower {
                     news.extend(said.map(PluginNews::Said));
                     self.running.remove(index);
                 }
+                ProcessStatus::Stopped(said) => {
+                    news.push(PluginNews::Said(said));
+                    index += 1;
+                }
             }
         }
         news
     }
 
-    /// Start a plugin the song plays where none runs for it and it did not stop by itself since the set last changed;
-    /// one that runs moves to the slot the song gives it.
+    /// Start a plugin the song plays where none runs for it and none stopped by itself since the set last changed; one
+    /// that runs moves to the slot the song gives it.
     fn start_wanted(&mut self, document: &Document, plugin: SongPlugin) {
         let found = self.running.iter_mut().find(|running| {
             running.key == plugin.key && running.name == plugin.name && !running.is_picked
         });
         if let Some(running) = found {
             running.slot = plugin.slot;
-            return;
-        }
-        if self.stopped.contains(&plugin.key) {
             return;
         }
         let Some(process) =
@@ -390,12 +411,13 @@ impl PluginFollower {
             role,
             slot,
             process,
-            delay: None,
+            progress: PluginProgress::Loading,
             is_picked: false,
         });
     }
 
-    /// Read every answer a running plugin gave since last asked, and whether it has ended.
+    /// Read every answer a running plugin gave since last asked, and whether it has ended; nothing of one that stopped
+    /// before.
     fn read_answers(
         &mut self,
         index: usize,
@@ -403,19 +425,24 @@ impl PluginFollower {
         news: &mut Vec<PluginNews>,
     ) -> ProcessStatus {
         let running = &mut self.running[index];
+        if running.has_stopped() {
+            return ProcessStatus::Running;
+        }
         let name = running.name.clone();
         let said = |text: &str| named(text, &[(fill::NAME, name.as_str().into())]);
         while let Some(answer) = running.process.answer() {
             match answer {
                 PluginAnswer::Loaded { delay, class } => {
-                    running.delay = Some(delay);
+                    running.progress = PluginProgress::Loaded(delay);
                     if std::mem::take(&mut running.is_picked) {
                         let place = PluginPlace::of(running.key.clone(), running.role);
                         let (name, class) = (running.name.clone(), class_to_text(&class));
                         news.push(PluginNews::Picked { place, name, class });
                     }
                 }
-                PluginAnswer::DelayChanged { delay } => running.delay = Some(delay),
+                PluginAnswer::DelayChanged { delay } => {
+                    running.progress = PluginProgress::Loaded(delay);
+                }
                 PluginAnswer::IsEffect => {
                     return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_IS_AN_EFFECT)));
                 }
@@ -438,20 +465,21 @@ impl PluginFollower {
         if !running.process.has_ended() {
             return ProcessStatus::Running;
         }
-        self.stopped.push(running.key.clone());
+        running.progress = PluginProgress::Stopped(running.progress.played_delay());
         let track = PluginPlace::of(running.key.clone(), running.role).owner_label(document);
         let text = named(
             messages::MSG_PLUGIN_STOPPED,
             &[(fill::NAME, name.as_str().into()), (fill::TRACK, track.as_str().into())],
         );
-        ProcessStatus::Ended(Some(text))
+        ProcessStatus::Stopped(text)
     }
 
-    /// The plugins that have loaded and play now: each one's slot, the folder of its block and its delay in seconds.
+    /// The plugins that have loaded and play now, a stopped one's silent block included: each one's slot, the folder of
+    /// its block and its delay in seconds.
     pub fn playing(&self) -> Vec<PlayingPlugin> {
         let playing = self.running.iter().filter(|running| running.slot < MOST_PLUGINS);
         let playing = playing.filter_map(|running| {
-            let delay = f64::from(running.delay?) / self.rate;
+            let delay = f64::from(running.progress.played_delay()?) / self.rate;
             Some(PlayingPlugin {
                 slot: running.slot,
                 block: running.process.block().to_path_buf(),
@@ -461,8 +489,8 @@ impl PluginFollower {
         playing.collect()
     }
 
-    /// The plugin effects that have loaded and play now: each one's key, the folder of its block and its delay in
-    /// seconds.
+    /// The plugin effects that have loaded and play now, a stopped one's silent block included: each one's key, the
+    /// folder of its block and its delay in seconds.
     pub fn playing_effects(&self) -> Vec<PlayingEffect> {
         let effects = self
             .running
@@ -472,10 +500,22 @@ impl PluginFollower {
             Some(PlayingEffect {
                 key: running.key.clone(),
                 block: running.process.block().to_path_buf(),
-                delay: f64::from(running.delay?) / self.rate,
+                delay: f64::from(running.progress.played_delay()?) / self.rate,
             })
         });
         effects.collect()
+    }
+}
+
+impl FollowedPlugin {
+    /// Whether its plugin has loaded, for a place the set names, and plays.
+    fn is_loaded(&self) -> bool {
+        !self.is_picked && matches!(self.progress, PluginProgress::Loaded(_))
+    }
+
+    /// Whether its process stopped by itself.
+    fn has_stopped(&self) -> bool {
+        matches!(self.progress, PluginProgress::Stopped(_))
     }
 }
 

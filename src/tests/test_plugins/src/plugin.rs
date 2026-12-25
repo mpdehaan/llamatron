@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The test plugins' VST3 plugin: a synth that plays a sine for each note, its sound late by the delay it reports, at a
 //! level its state stores, MIDI's channel volume moves and its window sets as it is asked for; or an effect that passes
-//! its input on at that level, late by the delay it reports. One
+//! its input on at that level, late by the delay it reports; either one, given a level below silence, ends its process
+//! at its next span, as a plugin that crashes does. One
 //! object is the component, the processor and the controller, as VST3 allows, after the vst3 crate's gain example
 //! (MIT OR Apache-2.0, Micah Johnston).
 
@@ -111,6 +112,16 @@ impl TestPlugin {
 
     fn playing(&self) -> std::sync::MutexGuard<'_, TestPluginState> {
         self.playing.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// What the plugin stores, for a span to be played; its process ended where its level is below silence, as a
+    /// plugin that crashes ends.
+    fn span_state(&self) -> std::sync::MutexGuard<'_, TestPluginState> {
+        let playing = self.playing();
+        if playing.level.is_sign_negative() {
+            std::process::abort();
+        }
+        playing
     }
 }
 
@@ -299,7 +310,7 @@ impl TestPlugin {
     /// # Safety
     /// Every pointer of the data must be live, its buses as many as the plugin has, each with room for its frames.
     unsafe fn process_span(&self, data: &ProcessData) {
-        let mut playing = self.playing();
+        let mut playing = self.span_state();
         // SAFETY: as the caller promises.
         unsafe {
             if let Some(changes) = ComRef::from_raw(data.inputParameterChanges) {
