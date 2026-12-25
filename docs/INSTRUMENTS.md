@@ -70,7 +70,8 @@ set opens. The set remembers the port and uses it when it is connected again.
 ### FluidSynth Instruments
 
 A FluidSynth instrument has a tile for its voice, its four effects and its
-[Output](#output). The Voice tile chooses the sound it plays:
+[Output](#output). The Voice tile shows the settings that choose the sound it
+plays inside the tile, and nothing shows under the tiles while it is chosen:
 
 ![The Voice tile of a FluidSynth instrument](screenshots/fluidsynth_voice.png)
 
@@ -109,7 +110,9 @@ name and the track plays through it; Undo takes the pick back. A plugin that
 turns out to be an effect is refused on the status line, and nothing changes;
 so is a plugin that cannot be loaded, as "Plugin cannot be loaded (Surge XT)".
 
-Open, the first button under the page, opens the plugin's own window, outside
+Open, under the Plugin field in the Plugin tile, can be pressed once the plugin
+has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click
+presses it. It opens the plugin's own window, outside
 llamatron's window, titled with the track's name and the plugin's, such as
 "bass: Surge XT". Change the plugin's sound there. Closing the window leaves
 the plugin loaded and sounding, and Open opens it again at any time. Each
@@ -119,7 +122,8 @@ settings. Undo of the pick takes the plugin off the track, and Redo puts it
 back with its sound as you last left it.
 
 A plugin instrument has a tile for the plugin, its four effects and its
-[Output](#output). Its sound plays through the four [Effects](synths/EFFECTS.md)
+[Output](#output). The Plugin tile, at the top, shows the Plugin field and Open
+inside it, and nothing shows under the tiles while it is chosen. Its sound plays through the four [Effects](synths/EFFECTS.md)
 slots, then into its submixer, as a FluidSynth instrument's does. A plugin's
 own delay is made up for automatically, so it plays in time with the other
 tracks, live and in a WAV export. llamatron sends a plugin its notes, the
@@ -181,8 +185,8 @@ top bar, opens the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument page.
 
-The buttons beside Engine are Open on a plugin instrument, Preview pattern, or
-Preview words on Speech, Keyswitch map, Listen and Stop. A track set to Use from other track has no
+The buttons beside Engine are Preview pattern, or Preview words on Speech,
+Keyswitch map, Listen and Stop. A track set to Use from other track has no
 sound of its own, so it offers none of them.
 
 ### Preview Words

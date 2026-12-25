@@ -19,6 +19,8 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::Bar;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::{gauge_texts, shown_row, ShownValue};
@@ -32,11 +34,12 @@ use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::labels;
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NEW_SONG_ROW};
 
+use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailHeadings, UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
-    UiFieldTable, UiFieldTableRow, UiGroupStyle, UiInfoText, UiPairMeasure, UiSecondPlace,
-    UiTabBoxMeasure, UiTabLabel, UiTabRow, HEADING_ABOVE_LINES,
+    UiFieldTable, UiFieldTableRow, UiGroupStyle, UiInfoText, UiPairMeasure, UiPlacedButton,
+    UiSecondPlace, UiTabBoxMeasure, UiTabLabel, UiTabRow, UiTileSettings, HEADING_ABOVE_LINES,
 };
 use crate::description::list::{UiListDescription, UiListHeading, UiRowTint};
 use crate::looks::info_box::fit_info_box;
@@ -95,9 +98,11 @@ pub fn describe_sourced_page(
     let longest = measured.clone().map(|tab| tab_lines(tab, document)).max();
     let mut numbers = UiDetailsNumbers::default();
     let above_tabs = boxes_above_tabs(shown, document, &mut numbers);
-    let tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
+    let mut tabs = UiTabRow::new(tab_labels(page, chosen, &mut numbers));
+    page.show_tile_settings(&mut tabs, document, &mut numbers);
     let mut groups = groups_above_columns(shown, document, &mut numbers);
     let mut columns = page.column_groups(shown, document, &mut numbers);
+    let tab_buttons = placed_buttons(shown.foot_bar, &mut numbers);
     let first_label = longest_label(&shown.first_rows, document);
     align_first_boxes(&mut groups, columns.first_mut(), first_label);
     let first_of_columns = groups.len();
@@ -117,6 +122,7 @@ pub fn describe_sourced_page(
             has_remarks: shown.has_remarks() || measured.any(PageTab::has_remarks),
         },
         groups,
+        tab_buttons,
         cursor,
         bars: shown.buttons,
         table,
@@ -231,6 +237,36 @@ impl UiSourcedPage {
         }
         groups
     }
+
+    /// Each tile that shows its tab's settings given them while another tab is chosen, its places numbered on; the
+    /// chosen tab's are its columns.
+    fn show_tile_settings(
+        &self,
+        tabs: &mut UiTabRow,
+        document: &Document,
+        numbers: &mut UiDetailsNumbers,
+    ) {
+        for (label, tab) in tabs.labels.iter_mut().zip(&self.tabs) {
+            let has_settings = tab.tile.as_ref().is_some_and(|tile| tile.has_settings);
+            if has_settings && !label.is_chosen {
+                let groups = self.column_groups(tab, document, numbers);
+                let columns = groups.into_iter().flat_map(|group| group.columns).collect();
+                let buttons = placed_buttons(tab.foot_bar, numbers);
+                label.settings = Some(UiTileSettings { columns, buttons });
+            }
+        }
+    }
+}
+
+/// The buttons of a tab's own bar at the foot of its settings, each a place numbered on; none where it has no such bar.
+/// Each is enabled until the window gives it its availability where the person is.
+fn placed_buttons(bar: Option<&Bar>, numbers: &mut UiDetailsNumbers) -> Vec<UiPlacedButton> {
+    let commands = bar.into_iter().flat_map(|bar| bar.commands());
+    let placed = |command| UiPlacedButton {
+        target: numbers.target(),
+        button: UiBarButton::of(command, Availability::Enabled),
+    };
+    commands.map(placed).collect()
 }
 
 /// The column of a tab's items by their names, under its heading, each with what the list shows beside it, the one shown
@@ -488,6 +524,7 @@ fn tab_labels(
         is_group_start: place == 0 || tab.is_group_start,
         is_on: tab.switch.as_ref().map(|switch| switch.is_on),
         tile: tab.tile.clone(),
+        settings: None,
         name: Some(tab.name),
         flips: tab.switch.as_ref().map(flipped),
     };

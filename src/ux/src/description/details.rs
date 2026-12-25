@@ -10,6 +10,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::{Bar, PAGE_BUTTONS};
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
@@ -49,6 +50,8 @@ pub struct UiDetailsDescription {
     pub panel: Option<UiPartPanel>,
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
+    /// The buttons at the foot of the chosen tab's settings, where it has any.
+    pub tab_buttons: Vec<UiPlacedButton>,
     pub cursor: Option<UiTargetId>,
     /// The bars its buttons are drawn from, those of the tab shown or, on a page of no tabs, every page's.
     #[serde(skip)]
@@ -91,6 +94,7 @@ impl UiDetailsDescription {
             panel: None,
             tab_box: UiTabBoxMeasure { rows: 0, has_remarks: false },
             groups: Vec::new(),
+            tab_buttons: Vec::new(),
             cursor: None,
             bars: &PAGE_BUTTONS,
             buttons: Vec::new(),
@@ -102,9 +106,9 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it stands for, top to bottom: the fields above the tabs; the tabs; group by group,
-    /// the rows of the group's list, then its fields column by column; the table's fields; then the sections, and last
-    /// the drawing that has its own cursor.
+    /// Every target with the place it is, top to bottom: the fields above the tabs; the tabs; group by group, the rows
+    /// of the group's list, then its fields column by column; the buttons at the foot of the tab's settings; the table's
+    /// fields; then the sections, and last the drawing that has its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let field_place =
             |field: &UiFieldDescription| Some((field.target, Focus::Field(field.id()?.clone())));
@@ -125,6 +129,11 @@ impl UiDetailsDescription {
                 );
             }
         }
+        places.extend(
+            self.tab_buttons
+                .iter()
+                .map(|placed| (placed.target, Focus::Button(placed.button.action))),
+        );
         places.extend(self.table.iter().flat_map(UiFieldTable::cells).filter_map(field_place));
         places.extend(
             self.sections
@@ -202,12 +211,35 @@ impl UiDetailsDescription {
         columns.flat_map(|column| &column.fields).flat_map(UiFieldDescription::on_line)
     }
 
-    /// Mark the fields of the chosen tab's columns whose value is loading, as a plugin picked on the Plugin field is, by
-    /// whether each is.
+    /// Every field of the tiles that show their tabs' settings while another tab is chosen.
+    pub fn tile_fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        let settings = self.tabs.labels.iter().filter_map(|tab| tab.settings.as_ref());
+        settings.flat_map(|shown| &shown.columns).flat_map(|column| &column.fields)
+    }
+
+    /// Mark the fields of the chosen tab's columns and of the tiles that show their settings whose value is loading, as
+    /// a plugin picked on the Plugin field is, by whether each is.
     pub fn mark_loading(&mut self, is_loading: impl Fn(&UiFieldDescription) -> bool) {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
-        for field in columns.flat_map(|column| &mut column.fields) {
+        let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
+        let tiles = settings.flat_map(|shown| &mut shown.columns);
+        for field in columns.chain(tiles).flat_map(|column| &mut column.fields) {
             field.is_loading = is_loading(field);
+        }
+    }
+
+    /// Every button at the foot of a tab's settings, the chosen tab's and those the tiles show.
+    pub fn placed_buttons(&self) -> impl Iterator<Item = &UiPlacedButton> {
+        let settings = self.tabs.labels.iter().filter_map(|tab| tab.settings.as_ref());
+        self.tab_buttons.iter().chain(settings.flat_map(|shown| &shown.buttons))
+    }
+
+    /// Each button at the foot of a tab's settings given its availability where the person is.
+    pub fn mark_availability(&mut self, availability: impl Fn(Command) -> Availability) {
+        let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
+        let tiles = settings.flat_map(|shown| &mut shown.buttons);
+        for placed in self.tab_buttons.iter_mut().chain(tiles) {
+            placed.button.availability = availability(placed.button.action);
         }
     }
 
@@ -292,10 +324,30 @@ pub struct UiTabLabel {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tile: Option<TabTile>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub settings: Option<UiTileSettings>,
     #[serde(skip)]
     pub name: Option<TabName>,
     #[serde(skip)]
     pub flips: Option<FieldId>,
+}
+
+/// What a tile that shows its tab's settings shows while another tab is chosen: the tab's columns and the buttons at
+/// their foot, which no key reaches there, a click on the tile choosing its tab.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiTileSettings {
+    pub columns: Vec<UiColumnDescription>,
+    pub buttons: Vec<UiPlacedButton>,
+}
+
+/// A button at the foot of a tab's settings, a place of the page by its target, as a plugin's Open.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiPlacedButton {
+    pub target: UiTargetId,
+    pub button: UiBarButton,
 }
 
 /// The top line of the panel under a page's tiles: the name of the part shown, what the part is, such as a filter's type,

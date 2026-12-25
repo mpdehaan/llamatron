@@ -95,7 +95,8 @@ Arpeggio or an arpeggiator's Offsets. These pages show no marks. On Arrange the 
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. The keys play the track's own instrument, whatever its Engine,
 a plugin included, while the song is stopped and while it plays; a key on a
-muted track makes no sound. Stop ends the song's notes and leaves a key that is
+muted track makes no sound, and neither does a key on a track that is silent
+because another track is soloed. Stop ends the song's notes and leaves a key that is
 down sounding until it is let go. A change to the instrument's sound made while
 a key is held reaches that key at once, without pressing it again. On Speech, each key
 [says the words](synths/oscillators/SPEECH.md#words-from-a-midi-keyboard) of

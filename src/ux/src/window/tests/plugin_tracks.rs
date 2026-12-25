@@ -138,9 +138,17 @@ fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
     }
 }
 
-/// Open's button under the page, as it is now.
+/// Open's button at the foot of the plugin's settings, as it is now.
 fn open_button(reader: &UiDescriptionReader) -> Option<Availability> {
-    reader.button(KeyRegion::PageButtons, Command::OpenPlugin).map(|button| button.availability)
+    reader.tab_button(Command::OpenPlugin).map(|button| button.availability)
+}
+
+/// Open clicked, at the foot of the plugin's settings.
+fn click_open(reader: &mut UiDescriptionReader) {
+    assert!(
+        reader.click_tab_button(Command::OpenPlugin),
+        "Open is at the foot of the plugin's settings"
+    );
 }
 
 /// Choosing Plugin shows the Plugin field with "(none)" and Open that cannot be pressed yet (acceptance test 1).
@@ -205,12 +213,47 @@ fn open_asks_for_the_plugins_window_and_closing_it_leaves_the_plugin_loaded() {
     wait_for_load(&mut reader);
     let (first_time, second_time) = (1, 2);
     for _ in first_time..=second_time {
-        reader.click_button(KeyRegion::PageButtons, Command::OpenPlugin);
+        click_open(&mut reader);
         reader.tick();
         reader.read();
         assert_eq!(open_button(&reader), Some(Availability::Enabled), "the plugin is loaded");
         assert!(reader.window().session.status().text.is_empty(), "nothing is refused");
     }
+}
+
+/// The PLUGIN tile at the top shows the Plugin field and Open under it, nothing is under the tiles while it is chosen,
+/// and Open is not among the buttons under the page (4059 A).
+#[test]
+fn the_plugin_tile_shows_the_plugin_field_and_open_and_nothing_is_under_the_tiles() {
+    let reader = on_plugin_engine();
+    let page = reader.details().expect("the Instrument page shows");
+    let tile =
+        page.chosen_tab().and_then(|tab| tab.tile.clone()).expect("the PLUGIN tile is chosen");
+    assert_eq!(tile.title, MSG_PLUGIN_LABEL.to_uppercase());
+    assert!(tile.has_settings, "the tile shows the plugin's settings");
+    assert!(page.panel.is_none(), "nothing is under the tiles");
+    assert!(reader.field(MSG_PLUGIN_LABEL).is_some(), "the Plugin field");
+    assert!(open_button(&reader).is_some(), "Open under it");
+    assert!(!reader.page_buttons().contains(&Command::OpenPlugin), "{:?}", reader.page_buttons());
+}
+
+/// Down from the PLUGIN tile goes to the Plugin field and Down again to Open, which ENTER presses, asking for the
+/// plugin's own window, as the test synth's level set as its window is asked for shows; Up goes back.
+#[test]
+fn down_from_the_plugin_tile_reaches_the_field_and_open_which_enter_presses() {
+    let mut reader = on_plugin_engine();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    let tile = reader.tab_place(MSG_PLUGIN_LABEL);
+    assert!(reader.click_place(&tile, UiClickCount::Single), "the PLUGIN tile is chosen");
+    reader.press(Key::Down);
+    assert_eq!(reader.cursor(), Some(reader.field_place(None, MSG_PLUGIN_LABEL)));
+    reader.press(Key::Down);
+    assert_eq!(reader.cursor(), Some(Focus::Button(Command::OpenPlugin)));
+    reader.press(Key::Enter);
+    wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
+    reader.press(Key::Up);
+    assert_eq!(reader.cursor(), Some(reader.field_place(None, MSG_PLUGIN_LABEL)));
 }
 
 /// A change in the plugin's own window, here the test synth's level, set as its window is asked for, is saved with its
@@ -222,7 +265,7 @@ fn a_change_in_the_plugins_window_is_saved_with_its_instrument_as_no_undo_step()
     pick(&mut reader, TestPluginKind::Synth.name());
     wait_for_load(&mut reader);
     let steps = reader.window().session.document.undo_step_count();
-    reader.click_button(KeyRegion::PageButtons, Command::OpenPlugin);
+    click_open(&mut reader);
     let edited = synth_state(STARTING_DELAY, WINDOW_LEVEL);
     wait_for_state(&mut reader, &edited);
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
@@ -263,7 +306,7 @@ fn listen_on_a_plugin_track_plays_its_notes_every_time_its_window_changes_it() {
     wait_for_load(&mut reader);
     let listens = 3;
     for listen in 0..listens {
-        reader.click_button(KeyRegion::PageButtons, Command::OpenPlugin);
+        click_open(&mut reader);
         wait_for_state(&mut reader, &synth_state(STARTING_DELAY, WINDOW_LEVEL));
         reader.click_button(KeyRegion::PageButtons, Command::Listen);
         let bands = loudest_bands_for(&mut reader, LISTENED);
@@ -285,6 +328,34 @@ fn is_key_heard_through_plugin(reader: &mut UiDescriptionReader) -> bool {
     let is_heard = !loudest_bands_for(reader, KEY_DOWN).is_empty();
     reader.take_midi_key(released(KEY));
     is_in_song && is_heard
+}
+
+/// The key on Arrange that turns a track's Mute on and off.
+const MUTE_KEY: Key = Key::Character('m');
+
+/// The tests' track's Mute turned on or off by its key on Arrange, back on its Instrument page after.
+fn flip_mute(reader: &mut UiDescriptionReader) {
+    reader.press(Key::Escape);
+    let header = reader.track_header(TEST_TRACK).expect("Arrange shows the tests' track");
+    assert!(reader.click_place(&header, UiClickCount::Single), "the track's header is chosen");
+    reader.press(MUTE_KEY);
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens again");
+}
+
+/// A MIDI key on a plugin track whose Mute is on makes no sound, its plugin loaded, and sounds through the plugin once
+/// Mute is off again (4057).
+#[test]
+fn a_midi_key_on_a_muted_plugin_track_makes_no_sound() {
+    let mut reader = on_plugin_engine();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    flip_mute(&mut reader);
+    reader.take_midi_key(pressed(KEY));
+    let is_silent = reader.window().session.playback.keys().sounding().is_empty();
+    reader.take_midi_key(released(KEY));
+    assert!(is_silent, "a key on the muted track sounds nothing");
+    flip_mute(&mut reader);
+    assert!(is_key_heard_through_plugin(&mut reader), "heard through the plugin once unmuted");
 }
 
 /// A MIDI key on a plugin track sounds through the track's one plugin in the song's engine, while the song does not

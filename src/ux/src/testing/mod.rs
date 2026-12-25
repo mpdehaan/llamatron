@@ -488,6 +488,24 @@ impl UiDescriptionReader {
         self.buttons(region).into_iter().find(|button| button.action == command)
     }
 
+    /// The button of a command at the foot of the chosen tab's settings, as a plugin's Open; none where the tab has no
+    /// such button.
+    pub fn tab_button(&self, command: Command) -> Option<&UiBarButton> {
+        let placed = self.details().into_iter().flat_map(|page| &page.tab_buttons);
+        placed.map(|placed| &placed.button).find(|button| button.action == command)
+    }
+
+    /// Click the button of a command at the foot of the chosen tab's settings as the page sends it, its place first and
+    /// then its action; false where the tab has no such button.
+    pub fn click_tab_button(&mut self, command: Command) -> bool {
+        if !self.click_place(&Focus::Button(command), UiClickCount::Single) {
+            return false;
+        }
+        self.window.perform(UiUserInput::Action(UiChosenAction { action: command }));
+        self.read();
+        true
+    }
+
     /// Click an entry of the page's legend by its title; false where the legend shows no such entry.
     pub fn click_legend(&mut self, title: &str) -> bool {
         let legend = self.legend.iter().flat_map(|legend| &legend.keys);
@@ -1065,8 +1083,9 @@ impl UiDescriptionReader {
         self.cursor().map(|place| self.place_name(&place))
     }
 
-    /// The name a place is found by: a header's as Arrange shows it, a tab's, section's or row's name, a field's label;
-    /// none for the corner, a clip, a `+` cell, a drawing, or a group of settings, whose first field is found by its own.
+    /// The name a place is found by: a header's as Arrange shows it, a tab's, section's or row's name, a field's label, a
+    /// button's title; none for the corner, a clip, a `+` cell, a drawing, or a group of settings, whose first field is
+    /// found by its own.
     fn place_name(&self, place: &Focus) -> String {
         let arrange = match self.page() {
             Some(UiPageDescription::Arrange(arrange)) => Some(arrange),
@@ -1084,6 +1103,7 @@ impl UiDescriptionReader {
             Focus::Row(row) => Some(row.name()),
             Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
             Focus::Group(group) => return self.group_title(group),
+            Focus::Button(command) => Some(crate::actions::title(*command)),
             Focus::Field(id) => {
                 return self
                     .details()

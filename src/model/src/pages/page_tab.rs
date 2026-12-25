@@ -226,7 +226,8 @@ pub struct TilePlace {
 /// pictures it shows, where it shows a part's, and how loud the part is, in percent of its loudest, which the pictures
 /// are as high as; whether nothing uses the part, as a modulator that no route of the Mod Matrix reads; whether the part
 /// has nothing chosen, as an envelope that is off; whether what the part is, is how many of its things are used, as the
-/// Mod Matrix's; and a shorter title for a tile too narrow for its own.
+/// Mod Matrix's; a shorter title for a tile too narrow for its own; and whether the tile shows its tab's settings in
+/// place of pictures, as a sound made outside the built-in synth does, its tab then having no panel under the tiles.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct TabTile {
@@ -243,6 +244,7 @@ pub struct TabTile {
     pub is_empty: bool,
     pub is_count: bool,
     pub short_title: String,
+    pub has_settings: bool,
 }
 
 /// The level of a part as loud as it can be.
@@ -265,6 +267,7 @@ impl TabTile {
             is_empty: false,
             is_count: false,
             short_title: title.to_uppercase(),
+            has_settings: false,
         }
     }
 }
@@ -283,9 +286,10 @@ pub struct TabSwitch {
 /// sentence under them that tells a person what the tab is for, where it has one, its list of items, whose chosen item's
 /// columns are first among its columns, its columns in rows, the rows that its first column can have as the object's
 /// settings change, whose labels it has room for, where it names them, its blocks side by side under them, its table
-/// under them, its list in their place, its remarks under everything, the bars of buttons under it, its mark where it
-/// has one, whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the
-/// glass while it is shown, where there is one.
+/// under them, its list in their place, its remarks under everything, the bar of buttons of its own at the foot of its
+/// settings, where it has one, as a plugin's Open, the bars of buttons under the page, its mark where it has one,
+/// whether it starts a group of tabs, as a page's first tab always does, and the picture printed under the glass while
+/// it is shown, where there is one.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -303,6 +307,7 @@ pub struct PageTab {
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
+    pub foot_bar: Option<&'static Bar>,
     pub buttons: &'static [&'static Bar],
     pub switch: Option<TabSwitch>,
     pub is_group_start: bool,
@@ -339,6 +344,7 @@ impl PageTab {
             table: None,
             list: None,
             remarks: &[],
+            foot_bar: None,
             buttons: &PAGE_BUTTONS,
             switch: None,
             is_group_start: false,

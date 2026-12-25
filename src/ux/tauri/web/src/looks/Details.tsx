@@ -17,7 +17,6 @@
 // glass's lower right, the page's picture with its kind in words, where it has one. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { ComponentChildren } from 'preact';
-import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import { ABOVE_TABS, PAGE_BUTTONS } from '../classNames';
 import {
@@ -27,90 +26,28 @@ import {
   UiColumnFrameValues,
   type UiDetailsDescription,
   type UiDragDescription,
-  UiDragLookKinds,
   UiDrawingHeightValues,
-  type UiFieldDescription,
   UiGroupStyleValues,
   type UiTargetId,
+  type UiTileSettings,
 } from '../generated/descriptions';
 import { PageArtwork } from '../widgets/Artwork';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
-import { ColumnHeading, FieldRow } from '../widgets/FieldRow';
+import { boxMarks, cursorIn, ShownColumn, targetsOf } from '../widgets/FieldColumn';
 import { FieldTable, RowRemarks } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
-import { InfoRow } from '../widgets/InfoRow';
 import { hasTiles, type PicturesByPart, PartTiles } from '../widgets/PartTiles';
-import { PartPanel } from '../widgets/PartPanel';
+import { PANEL_ROOM, PartPanel } from '../widgets/PartPanel';
 import { OVERVIEW_PLAY_HEAD, PlayHead, STEPS_PLAY_HEAD } from '../widgets/PlayHead';
-import { dragMarks, dragOf } from '../widgets/dragMarks';
+import { dragOf } from '../widgets/dragMarks';
 import { RowsBar } from '../widgets/RowsBar';
 import { ScrollFrame } from '../widgets/ScrollFrame';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
 import { AREA_END, COLUMN_BOX, WHOLE_PAGE, TAB_FRAME } from '../widgets/scrolling';
-
-/** A column of fields, in a box of its own or in none, as beside others in one box or over a pattern's drawing; and the
- * drag under way that touches it. */
-type UiColumnShown = {
-  column: UiColumnDescription;
-  cursor: UiTargetId | null;
-  isBoxed: boolean;
-  drag: UiDragDescription | null;
-};
-
-/** The targets of the fields of columns. */
-function targetsOf(columns: UiColumnDescription[]): UiTargetId[] {
-  return columns.flatMap((column) => column.fields.map((field) => field.target));
-}
-
-/** Whether a drag moves boxes of settings whole, as an effect's, and not a row of one, as a tab's item. */
-function isOfBoxes(drag: UiDragDescription | null): boolean {
-  return drag?.look.kind === UiDragLookKinds.NamedBox;
-}
-
-/** The marks on a box of settings of the drag under way, where it moves such boxes. */
-function boxMarks(columns: UiColumnDescription[], drag: UiDragDescription | null): string[] {
-  return isOfBoxes(drag) ? targetsOf(columns).flatMap((target) => dragMarks(target, drag)) : [];
-}
-
-/** A column with the marks of the drag under way, on its box or on its rows by what the drag moves. */
-function Column({ column, cursor, isBoxed, drag }: UiColumnShown) {
-  const { label_cells: label, value_cells: value, gauge_text_cells: gaugeText, pair } = column.measure;
-  const cells = {
-    '--label-cells': label,
-    '--value-cells': value,
-    '--gauge-text-cells': gaugeText,
-    '--blank-lines': column.blank_lines_above,
-  };
-  const pairCells = pair && { '--first-cells': pair.first_cells, '--second-cells': pair.second_cells };
-  const spanned = column.info && { '--spanned-boxes': column.info.spanned_boxes };
-  const isItems = column.frame === UiColumnFrameValues.Items;
-  const rowDrag = isOfBoxes(drag) ? null : drag;
-  const field = (each: UiFieldDescription) => <FieldRow field={each} cursor={cursor} drag={rowDrag} />;
-  const { heading, detail_headings: details, heading_target: target } = column;
-  const marks = isBoxed ? boxMarks([column], drag) : [];
-  const classes = ['column', pair && 'with-pairs', isBoxed && 'box', isItems && 'items', ...marks].filter(Boolean);
-  return (
-    <div class={classes.join(' ')} style={{ ...cells, ...pairCells, ...spanned }}>
-      {heading !== null && <ColumnHeading heading={heading} details={details} target={target} />}
-      {column.fields.map(field)}
-      {column.info && <InfoRow text={column.info.text} />}
-    </div>
-  );
-}
-
-/** A column drawn again only where its description is another than the one drawn or the cursor enters, moves in or
- * leaves it. */
-const ShownColumn = memo(Column);
-
-/** The cursor as a column takes it: none where it is on none of its fields. */
-function cursorIn(column: UiColumnDescription, cursor: UiTargetId | null): UiTargetId | null {
-  const isInside = column.fields.some((field) => field.target === cursor || field.second?.field?.target === cursor);
-  return isInside ? cursor : null;
-}
 
 /** The classes of a box of one column or more. */
 const OUTLINED_BOX = `${COLUMN_BOX} box`;
@@ -283,10 +220,16 @@ function AboveTabs({ details }: { details: UiDetailsDescription }) {
   );
 }
 
+/** The settings of the chosen tab as a tile that shows them shows them: its columns and the buttons at their foot. */
+function chosenSettings(details: UiDetailsDescription): UiTileSettings {
+  return { columns: details.groups.flatMap((group) => group.columns), buttons: details.tab_buttons };
+}
+
 /** The page's tabs: its tiles, or a row of tabs with the page's marks at its right. */
 function PageTabs({ details, ...shown }: Required<Pick<DetailsShown, 'details' | 'pictures' | 'drag'>>) {
   if (hasTiles(details.tabs)) {
-    return <PartTiles tabs={details.tabs} cursor={details.cursor} {...shown} />;
+    const chosen = chosenSettings(details);
+    return <PartTiles tabs={details.tabs} cursor={details.cursor} chosen={chosen} {...shown} />;
   }
   return (
     <div class="tabs-and-marks">
@@ -340,21 +283,40 @@ export function Details({ details, depth = 0, pictures = NO_PICTURES, drag = nul
   );
   const { panel } = details;
   const remarks = !isRoomFilled && details.tab_box.has_remarks && <Remarks details={details} />;
+  // A page of tiles whose chosen tab has no panel shows its settings in its tile and nothing under the tiles.
+  const isUnderTilesEmpty = !panel && hasTiles(details.tabs);
   return (
     <div class="details">
       <PageLines details={details}>
         {details.tabs.labels.length > 0 && <PageTabs details={details} pictures={pictures} drag={drag} />}
-        {panel ? (
-          <PartPanel panel={panel} details={details} pictures={pictures} remarks={remarks}>
-            {tabBox}
-          </PartPanel>
-        ) : (
-          tabBox
-        )}
+        <UnderTabs details={details} pictures={pictures} remarks={remarks} isEmpty={isUnderTilesEmpty}>
+          {tabBox}
+        </UnderTabs>
       </PageLines>
       {details.above_tabs.length === 0 && <PageButtons details={details} />}
-      {!panel && remarks}
-      {!panel && details.artwork && <PageArtwork artwork={details.artwork} />}
+      {!panel && !isUnderTilesEmpty && remarks}
+      {!panel && !isUnderTilesEmpty && details.artwork && <PageArtwork artwork={details.artwork} />}
     </div>
   );
+}
+
+/** What is under a page's tabs: the panel of the chosen part, with the tab box in it, on a page of tiles; the room of a
+ * panel with nothing drawn in it where the chosen tile shows its own settings; else the tab box. */
+type UnderTabsShown = {
+  details: UiDetailsDescription;
+  pictures: PicturesByPart;
+  remarks: ComponentChildren;
+  isEmpty: boolean;
+  children: ComponentChildren;
+};
+
+function UnderTabs({ details, pictures, remarks, isEmpty, children }: UnderTabsShown) {
+  if (details.panel) {
+    return (
+      <PartPanel panel={details.panel} details={details} pictures={pictures} remarks={remarks}>
+        {children}
+      </PartPanel>
+    );
+  }
+  return isEmpty ? <div class={PANEL_ROOM} /> : <>{children}</>;
 }

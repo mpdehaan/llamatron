@@ -4,7 +4,9 @@
 // A page's tabs as tiles, each a part of an instrument where the page places it: its title at its left and what it is at
 // its right over its pictures; the one chosen dark, a line from it to the panel under the tiles. Several tabs may share a
 // tile, each in a cell of its own under the tile's head, by its own name, as a kit's drums do. A part with nothing chosen
-// has a "+" in place of pictures. A drag under way marks the tile it came from and the one it would land on.
+// has a "+" in place of pictures. A tile that shows its tab's settings shows them in place of pictures, with the buttons
+// at their foot: those of the chosen tab to work with, those of another tab to see only, a press there choosing the
+// tile. A drag under way marks the tile it came from and the one it would land on.
 import { memo } from 'preact/compat';
 import { useRef } from 'preact/hooks';
 import { CURSOR } from '../classNames';
@@ -16,16 +18,21 @@ import {
   type UiTabLabel,
   type UiTabRow,
   type UiTargetId,
+  type UiTileSettings,
 } from '../generated/descriptions';
 import { withUnchangedParts } from '../unchangedParts';
+import { ButtonBar } from './ButtonBar';
 import { dragMarks, dragOf } from './dragMarks';
+import { cursorIn, ShownColumn, targetsOf } from './FieldColumn';
 import { PartDrawn } from './PartDrawing';
 
-/** The class of the tiles, of one of them, of its head, and of the place in it that a tab is chosen on. */
+/** The class of the tiles, of one of them, of its head, of the place in it that a tab is chosen on, and of the settings
+ * it shows in place of pictures. */
 export const PART_TILES = 'part-tiles';
 export const PART_TILE = 'part-tile';
 export const TILE_HEAD = 'tile-head';
 export const TILE_CELL = 'tile-cell';
+export const TILE_SETTINGS = 'tile-settings';
 
 /** What an instrument's parts show, by the parts' keys. */
 export type PicturesByPart = Record<string, PartDrawing>;
@@ -77,8 +84,37 @@ function CellName({ tile, label }: { tile: TabTile; label: string }) {
   );
 }
 
+/** The settings a tile shows in place of pictures, and the buttons at their foot, the one the keys' cursor is on ringed;
+ * those of a tab not chosen seen only. */
+function TileSettings({
+  settings,
+  cursor,
+  isChosen,
+}: {
+  settings: UiTileSettings;
+  cursor: UiTargetId | null;
+  isChosen: boolean;
+}) {
+  const targets = Object.fromEntries(settings.buttons.map(({ target, button }) => [button.action, target]));
+  const ringed = settings.buttons.find(({ target }) => target === cursor)?.button.action ?? null;
+  return (
+    <div class={isChosen ? TILE_SETTINGS : `${TILE_SETTINGS} seen-only`}>
+      {settings.columns.map((column) => (
+        <ShownColumn column={column} cursor={cursorIn(column, cursor)} isBoxed={false} drag={null} />
+      ))}
+      {settings.buttons.length > 0 && (
+        <ButtonBar buttons={settings.buttons.map(({ button }) => button)} cursor={ringed} targets={targets} />
+      )}
+    </div>
+  );
+}
+
 /** What a part shows in its tile, or that nothing is chosen for it; drawn anew where the tile turns dark or light. */
-function CellPictures({ tiled: { tab, tile }, pictures, isShared, isTurned }: CellShown) {
+function CellPictures({ tiled: { tab, tile }, pictures, isShared, isTurned, chosen, cursor }: CellShown) {
+  const settings = tab.is_chosen ? chosen : tab.settings;
+  if (tile.has_settings && settings) {
+    return <TileSettings settings={settings} cursor={tab.is_chosen ? cursor : null} isChosen={tab.is_chosen} />;
+  }
   const drawing = tile.part === null ? undefined : pictures[tile.part];
   if (isEmpty(tile, drawing)) {
     return <div class="tile-pictures empty" />;
@@ -141,7 +177,9 @@ function TileHead({ tile }: { tile: TabTile }) {
 }
 
 /** Where the cursor is, the pictures of the page's parts, and the drag under way. */
-type Shown = { cursor: UiTargetId | null; pictures: PicturesByPart; drag: UiDragDescription | null };
+type Shown = { cursor: UiTargetId | null; pictures: PicturesByPart; drag: UiDragDescription | null } & ChosenShown;
+/** The chosen tab's settings, which its tile shows where it shows its settings; none for a tile of no tab chosen. */
+type ChosenShown = { chosen: UiTileSettings | null };
 /** One tab of a tile: whether others share the tile, and whether the tile is dark, one of its tabs chosen. */
 type CellShown = Shown & { tiled: TiledTab; isShared: boolean; isTurned: boolean };
 
@@ -160,6 +198,7 @@ function Tile({ sharing, rows, ...shown }: { sharing: TiledTab[]; rows: number[]
     chosen: isTurned,
     empty: isEmpty(first.tile, first.tile.part === null ? undefined : shown.pictures[first.tile.part]),
     'at-left': place.column === 0,
+    'with-settings': first.tile.has_settings,
   };
   const classes = Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []));
   const measures = { '--cells-across': across, '--rows': place.rows, '--rows-below': rows.length - row - place.rows };
@@ -187,19 +226,40 @@ function useTiles(tabs: UiTabRow): { tiles: TiledTab[][]; rows: number[] } {
   return drawn.current;
 }
 
-export function PartTiles({ tabs, cursor, pictures, drag }: { tabs: UiTabRow } & Shown) {
+/** The places of a chosen tab's settings: its fields' and its buttons'. */
+function settingsTargets(settings: UiTileSettings): UiTargetId[] {
+  return [...targetsOf(settings.columns), ...settings.buttons.map(({ target }) => target)];
+}
+
+/** The chosen tab's settings, the very ones drawn before wherever they are the same, so that a tile showing them is
+ * drawn again only where they change. */
+function useChosenSettings(chosen: UiTileSettings): UiTileSettings {
+  const drawn = useRef<UiTileSettings | null>(null);
+  drawn.current = withUnchangedParts(drawn.current, chosen);
+  return drawn.current;
+}
+
+/** The tiles, the chosen one, where it shows its settings, given the chosen tab's and every place of them that the
+ * cursor can be on. */
+type TilesShown = { tabs: UiTabRow; chosen: UiTileSettings } & Omit<Shown, 'chosen'>;
+
+export function PartTiles({ tabs, cursor, pictures, drag, chosen }: TilesShown) {
   const { tiles, rows } = useTiles(tabs);
+  const settings = useChosenSettings(chosen);
   return (
     <nav class={PART_TILES} style={{ '--tile-rows': rows.length }}>
       {tiles.map((sharing) => {
         const targets = sharing.map(({ tab }) => tab.target);
+        const isChosen = sharing.some(({ tab }) => tab.is_chosen && tab.tile?.has_settings);
+        const places = isChosen ? [...targets, ...settingsTargets(settings)] : targets;
         return (
           <ShownTile
             sharing={sharing}
             rows={rows}
-            cursor={cursor !== null && targets.includes(cursor) ? cursor : null}
+            cursor={cursor !== null && places.includes(cursor) ? cursor : null}
             pictures={pictures}
             drag={dragOf(targets, drag)}
+            chosen={isChosen ? settings : null}
           />
         );
       })}

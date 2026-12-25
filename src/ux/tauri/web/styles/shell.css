@@ -788,10 +788,10 @@ body {
   margin-block: var(--glass-line);
 }
 
-/* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in the
-   label type in a box a shade lighter than the glass, lighter still under the pointer and inverted under the keys'
-   cursor; and a pattern editor's mark, with no box. */
-:is(.page-buttons, .sidebar-foot, .subwindow, .page-marks) .bar-button {
+/* Every button on the glass, a page's, the sidebar's foot's, a dialog's and those at the foot of a tab's settings, drawn
+   exactly as a tab is: its word in the label type in a box a shade lighter than the glass, lighter still under the
+   pointer and inverted under the keys' cursor; and a pattern editor's mark, with no box. */
+:is(.page-buttons, .sidebar-foot, .subwindow, .page-marks, .tile-settings) .bar-button {
   height: var(--tab-line);
   padding: 0 var(--tab-padding);
   border: var(--box-outline);
@@ -819,19 +819,19 @@ body {
   font-size: var(--foot-button-size);
 }
 
-:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:hover:not(.greyed) {
+:is(.page-buttons, .sidebar-foot, .subwindow, .tile-settings) .bar-button:hover:not(.greyed) {
   background: var(--lit-fill);
   color: var(--glass-ink);
 }
 
 /* A button on the glass that does not apply or is idle, its word and box in a light tint of the ink. */
-:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:is(.greyed, .idle) {
+:is(.page-buttons, .sidebar-foot, .subwindow, .tile-settings) .bar-button:is(.greyed, .idle) {
   border-color: var(--off-ink);
   background: none;
   color: var(--off-ink);
 }
 
-:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor {
+:is(.page-buttons, .sidebar-foot, .subwindow, .tile-settings) .bar-button.cursor {
   color: var(--amber-light);
 }
 

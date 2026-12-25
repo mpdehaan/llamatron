@@ -284,9 +284,6 @@ impl<'a> SongRealizer<'a> {
                 clips,
             });
         }
-        // A soloed track plays alone: every other track is heard as muted, in real time and in every export.
-        let is_soloed = |id: TrackId| self.track(id).is_ok_and(|track| track.get(&track::SOLO));
-        let soloing = tracks.iter().any(|id| is_soloed(*id));
         let mut columns = Vec::new();
         for id in &tracks {
             let track = self.track(*id)?;
@@ -296,7 +293,7 @@ impl<'a> SongRealizer<'a> {
             columns.push(ExportedTrack {
                 id: *id,
                 name: self.song.track_name(*id),
-                mute: track.get(&track::MUTE) || (soloing && !is_soloed(*id)),
+                mute: self.song.is_heard_as_muted(*id),
                 drum: track.is_drum(),
                 gm_sound,
                 pan,

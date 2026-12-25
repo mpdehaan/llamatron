@@ -20,7 +20,6 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::WORDS;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::MUTE;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine, SpeechCue};
@@ -118,14 +117,13 @@ impl KeyInstrument {
         Ok(KeyInstrument { instrument, kind })
     }
 
-    /// Whether a key on a listened instrument is on a track of the current song whose Mute is on, where it makes no
-    /// sound, whatever the track's engine (4057).
+    /// Whether a key on a listened instrument is on a track of the current song that is heard as muted, its Mute on or
+    /// another track soloed, where it makes no sound, whatever the track's engine (4057, 4063 A).
     pub(crate) fn is_muted(document: &Document, listened: &ListenInstrument) -> bool {
         let song = document.current_song_name();
         let owner =
             listened.key().and_then(InstrumentOwner::of_key).filter(|owner| owner.song == song);
-        let track = owner.and_then(|owner| document.song().track(owner.track));
-        track.is_some_and(|track| track.get(&MUTE))
+        owner.is_some_and(|owner| document.song().is_heard_as_muted(owner.track))
     }
 
     /// The note a key plays on it, where it plays one.

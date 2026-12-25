@@ -38,6 +38,7 @@ use crate::addresses::sound_addresses::{
     kit_of, plays_a_kit, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
 use crate::addresses::{InstrumentRef, PresetRef};
+use crate::commands::bars::{Bar, PLUGIN_BUTTONS};
 use crate::constants::tabs::{ENGINE, PLUGIN, VOICE};
 use crate::fields::shown_rows::shown_row;
 use crate::objects::choices::sound_engine::SoundEngine;
@@ -51,6 +52,22 @@ use crate::pages::part_tiles::{self, OscillatorRoom};
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
+
+/// What makes the sound of an engine whose sound is made outside the built-in synth, as its Instrument page shows it:
+/// the tab and tile of it, the setting that names it, and the buttons at the foot of its settings, where it has any.
+struct OutsideSource {
+    tab: TabName,
+    named_by: SettingId,
+    buttons: Option<&'static Bar>,
+}
+
+/// FluidSynth's sound, named by its General MIDI sound.
+const SAMPLED_SOURCE: OutsideSource =
+    OutsideSource { tab: VOICE, named_by: GM_SOUND.id(), buttons: None };
+
+/// A plugin, named by the plugin, with Open at the foot of its settings.
+const PLUGIN_SOURCE: OutsideSource =
+    OutsideSource { tab: PLUGIN, named_by: PLUGIN_SETTING.id(), buttons: Some(&PLUGIN_BUTTONS) };
 
 /// An instrument's tabs by its key, its Engine, and a built-in synth's Type and Preset, above them all: each part of a
 /// built-in synth's sound, a kit's drums in place of its oscillators and envelopes; the voice and the effects of one that
@@ -70,8 +87,8 @@ pub(crate) fn instrument_tabs(scope: ReadScope<'_>, instrument: &str) -> Option<
             above_tabs.extend(PageRow::settings(&preset, &[TYPE.id(), PRESET.id()]));
             shown.synth_tabs(&rows)
         }
-        SoundEngine::Fluidsynth => shown.sampled_tabs(&rows, VOICE, GM_SOUND.id()),
-        SoundEngine::Plugin => shown.sampled_tabs(&rows, PLUGIN, PLUGIN_SETTING.id()),
+        SoundEngine::Fluidsynth => shown.sampled_tabs(&rows, &SAMPLED_SOURCE),
+        SoundEngine::Plugin => shown.sampled_tabs(&rows, &PLUGIN_SOURCE),
         SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {
             vec![engine_tab(&rows, engine)]
         }
@@ -129,17 +146,15 @@ impl SoundTabs<'_> {
         tabs
     }
 
-    /// The tabs of an instrument whose sound is made outside the built-in synth, by FluidSynth or a plugin: the tab of
-    /// what makes it, its tile showing the setting that names it, then its effects, and where it goes.
-    fn sampled_tabs(
-        &self,
-        rows: &SharedRows,
-        source: TabName,
-        named_by: SettingId,
-    ) -> Vec<PageTab> {
-        let mut voice = instrument_tab(rows, source);
-        let detail = self.shown_value(&PageRow::settings(rows, &[named_by]));
-        voice.tile = Some(TabTile { detail, ..TabTile::new(part_tiles::VOICE, &source.label()) });
+    /// The tabs of an instrument whose sound is made outside the built-in synth, as its source declares: the tab of what
+    /// makes it, its tile showing the setting that names it and the tab's settings with its own buttons at their foot,
+    /// then its effects, and where it goes.
+    fn sampled_tabs(&self, rows: &SharedRows, source: &OutsideSource) -> Vec<PageTab> {
+        let mut voice = instrument_tab(rows, source.tab);
+        let detail = self.shown_value(&PageRow::settings(rows, &[source.named_by]));
+        let tile = TabTile::new(part_tiles::VOICE, &source.tab.label());
+        voice.tile = Some(TabTile { detail, has_settings: true, ..tile });
+        voice.foot_bar = source.buttons;
         let mut tabs = vec![voice];
         tabs.extend(self.effect_tabs());
         tabs.push(self.output_tab(rows));

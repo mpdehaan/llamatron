@@ -233,6 +233,12 @@ fn press(
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
+        (Key::Left | Key::Right, Some(Focus::Button(command))) => {
+            button_beside(details, *command, by)
+        }
+        (Key::Enter, Some(place @ Focus::Button(command))) => {
+            UiPageMove::Act(place.clone(), *command)
+        }
         (
             Key::Enter,
             Some(place @ (Focus::Row(_) | Focus::NewItem | Focus::Field(FieldId::NewItem))),
@@ -243,11 +249,23 @@ fn press(
     }
 }
 
-/// The cursor in the row a setting is edited as under the page's fields, such as a draw's slots, where Down from the
-/// lowest field goes; nothing on a page with none.
+/// Where Down from the lowest field goes: the first button at the foot of the tab's settings, as a plugin's Open, else
+/// the row a setting is edited as under the page's fields, such as a draw's slots; nothing on a page with neither.
 fn row_under(details: &UiDetailsDescription) -> UiPageMove {
+    let first_button =
+        details.tab_buttons.first().map(|placed| Focus::Button(placed.button.action));
     let mut places = details.places().into_iter().map(|(_, place)| place);
-    places.find(|place| *place == Focus::GridCell).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+    let grid = || places.find(|place| *place == Focus::GridCell);
+    first_button.or_else(grid).map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+}
+
+/// The button beside one at the foot of the tab's settings, by how many places on; nothing at either end.
+fn button_beside(details: &UiDetailsDescription, command: Command, by: isize) -> UiPageMove {
+    let buttons: Vec<Command> =
+        details.tab_buttons.iter().map(|placed| placed.button.action).collect();
+    let at = buttons.iter().position(|each| *each == command);
+    let reached = at.and_then(|at| buttons.get(at.checked_add_signed(by)?));
+    reached.map_or(UiPageMove::Nothing, |command| UiPageMove::Cursor(Focus::Button(*command)))
 }
 
 /// The fields above the tabs, from the left.

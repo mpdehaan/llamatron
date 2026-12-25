@@ -113,7 +113,11 @@ export const UiDropdownAnchorKinds = { Target: "Target", DrawingCursor: "Drawing
 export type UiDropdownFoot = { text: string, widest_cells: number, };
 export type UiTextBox = { target: UiTargetId, text: string, area: TextArea | null, longest: number, is_on_last_line: boolean, };
 export type UiSearchLine = { text: string, placeholder: string, hidden_rows: number, };
-export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, above_tabs: Array<UiColumnDescription>, tabs: UiTabRow, panel: UiPartPanel | null, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, remarks: Array<string>, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
+export type UiDetailsDescription = { color: PageGroup, opening: UiDrawing | null, grid: UiDrawing | null, sections: Array<UiPageSection>, closing: UiDrawing | null, above_tabs: Array<UiColumnDescription>, tabs: UiTabRow, panel: UiPartPanel | null, tab_box: UiTabBoxMeasure, groups: Array<UiColumnGroupDescription>, 
+/**
+ * The buttons at the foot of the chosen tab's settings, where it has any.
+ */
+tab_buttons: Array<UiPlacedButton>, cursor: UiTargetId | null, buttons: Array<UiBarButton>, button_cursor: Command | null, remarks: Array<string>, table: UiFieldTable | null, marks: Array<UiBarButton>, artwork: PageArtwork | null, };
 export type PageArtwork = { picture: Artwork, label: string, };
 export type Artwork = "SquareOfRectangles" | "Record" | "Cabinet" | "Spade" | "Sierpinski" | "Fishbowl" | "Chip" | "SlipperyRoad" | "Rectangles" | "Paperclip" | "SpeakerWaves" | "Mountains" | "Staff" | "School" | "RecordPlayer" | "Cards" | "Tree" | "TalkingComputer" | "RobotWithAntenna" | "WindUpRobot";
 export const ArtworkValues = { SquareOfRectangles: "SquareOfRectangles", Record: "Record", Cabinet: "Cabinet", Spade: "Spade", Sierpinski: "Sierpinski", Fishbowl: "Fishbowl", Chip: "Chip", SlipperyRoad: "SlipperyRoad", Rectangles: "Rectangles", Paperclip: "Paperclip", SpeakerWaves: "SpeakerWaves", Mountains: "Mountains", Staff: "Staff", School: "School", RecordPlayer: "RecordPlayer", Cards: "Cards", Tree: "Tree", TalkingComputer: "TalkingComputer", RobotWithAntenna: "RobotWithAntenna", WindUpRobot: "WindUpRobot", } as const;
@@ -142,8 +146,10 @@ export type UiPageSection = { target: UiTargetId, title: string, mark: string, l
 export type PageGroup = "Arrange" | "Patterns" | "Generators" | "Scales" | "Grooves" | "Mixers" | "Instruments" | "Draws" | "Set";
 export const PageGroupValues = { Arrange: "Arrange", Patterns: "Patterns", Generators: "Generators", Scales: "Scales", Grooves: "Grooves", Mixers: "Mixers", Instruments: "Instruments", Draws: "Draws", Set: "Set", } as const;
 export type UiTabRow = { labels: Array<UiTabLabel>, };
-export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, tile?: TabTile, };
-export type TabTile = { place: TilePlace, title: string, detail: string, panel_detail: string | null, tabs_across: number, label: string | null, label_detail: string | null, part: string | null, level_percent: number, is_unused: boolean, is_empty: boolean, is_count: boolean, short_title: string, };
+export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, tile?: TabTile, settings?: UiTileSettings, };
+export type UiTileSettings = { columns: Array<UiColumnDescription>, buttons: Array<UiPlacedButton>, };
+export type UiPlacedButton = { target: UiTargetId, button: UiBarButton, };
+export type TabTile = { place: TilePlace, title: string, detail: string, panel_detail: string | null, tabs_across: number, label: string | null, label_detail: string | null, part: string | null, level_percent: number, is_unused: boolean, is_empty: boolean, is_count: boolean, short_title: string, has_settings: boolean, };
 export type TilePlace = { row: number, column: number, rows: number, columns: number, };
 export type UiTabBoxMeasure = { rows: number, has_remarks: boolean, };
 export type UiColumnGroupDescription = { list: UiListDescription | null, columns: Array<UiColumnDescription>, style: UiGroupStyle, };

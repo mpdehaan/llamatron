@@ -713,7 +713,7 @@ mod tests {
     use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
     use llamatron_model::objects::instrument::owner::InstrumentOwner;
     use llamatron_model::objects::instrument::SOUND_ENGINE;
-    use llamatron_model::objects::track::MUTE;
+    use llamatron_model::objects::track::{MUTE, SOLO};
 
     use super::Playback;
     use crate::offline::fluidsynth_installed;
@@ -767,6 +767,30 @@ mod tests {
                 assert_eq!(is_sounding, !is_muted && can_sound, "{engine:?}, muted {is_muted}");
             }
         }
+    }
+
+    /// Another track than the lead soloed or its Solo turned off, as a person turns it.
+    fn flip_another_tracks_solo(document: &mut Document) {
+        let lead = track_named(document.song(), LEAD).expect("the lead");
+        let other = document.song().track_ids().into_iter().find(|id| *id != lead);
+        let other = TrackRef { id: other.expect("a track besides the lead") };
+        let soloed =
+            document.change_whole_set(|scope, _| other.edit(scope, SOLO.id(), FieldEdit::Flip));
+        soloed.expect("the track takes its Solo");
+    }
+
+    /// A key on a track that is silent because another track is soloed makes no sound, and sounds again once that Solo
+    /// is off (4063 A).
+    #[test]
+    fn a_key_on_a_track_silenced_by_another_tracks_solo_makes_no_sound() {
+        let (mut document, listened) = lead_on(SoundEngine::Synth);
+        flip_another_tracks_solo(&mut document);
+        let mut playback = Playback::default();
+        playback.press_key(&document, &listened, KEY).expect("the key is taken");
+        assert!(playback.keys().sounding().is_empty(), "silent while another track is soloed");
+        flip_another_tracks_solo(&mut document);
+        playback.press_key(&document, &listened, KEY).expect("the key is taken");
+        assert!(!playback.keys().sounding().is_empty(), "heard once the Solo is off");
     }
 
     /// The plugin and its class the lead plays through, which need not be installed: a note's route names its slot.

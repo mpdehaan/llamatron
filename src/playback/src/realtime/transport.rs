@@ -765,18 +765,22 @@ impl Transport {
         self.delayed(routes)
     }
 
-    /// Routes with each through a plugin that has loaded early by the plugin's delay and the one span a live plugin's
-    /// sound comes later (3933 A, 3982).
+    /// Routes with each through a plugin that has loaded early by the plugin's delay (`early_on`).
     fn delayed(&self, mut routes: Vec<(TrackId, TrackOutput)>) -> Vec<(TrackId, TrackOutput)> {
-        let rate = self.sender.as_ref().map_or(f64::from(SAMPLE_RATE), BackendSender::rate);
-        let live = LIVE_DELAY_SAMPLES as f64 / rate;
         for (_, route) in &mut routes {
-            let plugin = self.plugins.iter().find(|plugin| plugin_port(plugin.slot) == route.port);
-            if let Some(plugin) = plugin {
-                route.early = plugin.delay + live;
+            if let Some(early) = self.early_on(&route.port) {
+                route.early = early;
             }
         }
         routes
+    }
+
+    /// How early, in seconds, the events on a port are sent where the port is a plugin's that has loaded: by the
+    /// plugin's delay and the one span a live plugin's sound comes later (3933 A, 3982); none on any other port.
+    fn early_on(&self, port: &str) -> Option<f64> {
+        let rate = self.sender.as_ref().map_or(f64::from(SAMPLE_RATE), BackendSender::rate);
+        let plugin = self.plugins.iter().find(|plugin| plugin_port(plugin.slot) == port)?;
+        Some(plugin.delay + LIVE_DELAY_SAMPLES as f64 / rate)
     }
 
     /// The sample rate of the sound card its sender plays through, while one runs.
@@ -958,24 +962,39 @@ impl Transport {
         self.relay.as_mut()?.take(now)
     }
 
-    /// Send another engine's player's requests on into this engine, each time moved onto this engine's clock;
-    /// nothing while no sender runs.
+    /// Send another engine's player's requests on into this engine, each time moved onto this engine's clock and early
+    /// by the delay of the plugin it is sent to, as the song's own events are (3933 A); nothing while no sender runs.
     pub(crate) fn send_relayed(&mut self, relayed: RelayedRequests) {
+        let Some(now) = self.sender.as_ref().map(BackendSender::now) else { return };
+        let sent = self.on_this_clock(relayed, now);
         let Some(sender) = self.sender.as_mut() else { return };
-        let shift = sender.now() - relayed.now;
-        for request in relayed.requests {
+        for request in sent {
             match request {
-                RelayedRequest::Add(mut events) => {
-                    for event in &mut events {
-                        event.seconds += shift;
-                    }
-                    sender.add(events);
-                }
-                RelayedRequest::Forget { tag, after } => sender.forget(&tag, after + shift),
+                RelayedRequest::Add(events) => sender.add(events),
+                RelayedRequest::Forget { tag, after, .. } => sender.forget(&tag, after),
                 RelayedRequest::StopTag(tag) => sender.stop_tag(&tag),
                 RelayedRequest::StopAll(tags) => sender.stop_tags(&tags),
             }
         }
+    }
+
+    /// Another engine's player's requests with their times moved onto this engine's clock, which reads now, each early
+    /// by the delay of the plugin its events go to.
+    fn on_this_clock(&self, relayed: RelayedRequests, now: f64) -> Vec<RelayedRequest> {
+        let moved = |port: &str| now - relayed.now - self.early_on(port).unwrap_or_default();
+        let on_clock = |request| match request {
+            RelayedRequest::Add(mut events) => {
+                for event in &mut events {
+                    event.seconds += moved(&event.port);
+                }
+                RelayedRequest::Add(events)
+            }
+            RelayedRequest::Forget { tag, port, after } => {
+                RelayedRequest::Forget { after: after + moved(&port), tag, port }
+            }
+            other => other,
+        };
+        relayed.requests.into_iter().map(on_clock).collect()
     }
 
     /// What the sender was given, as the offline renderer plays it, for a test of how the keys sound: what the engine
@@ -1299,6 +1318,7 @@ mod tests {
     use llamatron_model::fields::field_edits::FieldEdit;
 
     use super::*;
+    use crate::realtime::timeline::NOTE_ON;
 
     /// A FluidSynth track muted while it plays leaves every track on its channel, itself until what plays is played
     /// anew, and so does one unmuted then.
@@ -1337,6 +1357,46 @@ mod tests {
         };
         assert_ne!(owners_place, users_place);
         assert_eq!(owners_sound, users_sound);
+    }
+
+    /// A note of Listen's on a plugin track goes into the song's engine early by the plugin's delay and the one span a
+    /// live plugin's sound comes later, as the song's own notes through it are, and a forget of Listen's notes after a
+    /// time by as much, so that Listen through a plugin is heard on time (3933 A).
+    #[test]
+    fn listens_notes_into_a_plugin_are_sent_early_by_its_delay_as_the_songs_are() {
+        let (delay, slot) = (0.01, 0);
+        let plugin = PlayingPlugin { slot, block: std::path::PathBuf::new(), delay };
+        let song = Transport { plugins: vec![plugin], ..Transport::default() };
+        let early = song.early_on(&plugin_port(slot)).expect("the plugin's port is sent early");
+        assert!(early > delay, "by its delay and a live span: {early}");
+        let (listen_now, song_now, at) = (1.0, 5.0, 2.0);
+        let (middle_c, velocity) = (60, 100);
+        let tag =
+            ClipTag::from_listen(&ClipTag::from_keys(TrackId::first_free(std::iter::empty())));
+        let note = TimelineEvent {
+            whole: Rational::ZERO,
+            seconds: at,
+            port: plugin_port(slot),
+            channel: 0,
+            kind: NOTE_ON,
+            number: middle_c,
+            value: velocity,
+            tag: tag.clone(),
+            switch: false,
+            details: NoteDetails::default(),
+        };
+        let forget = RelayedRequest::Forget { tag, port: plugin_port(slot), after: at };
+        let relayed = RelayedRequests {
+            requests: vec![RelayedRequest::Add(vec![note]), forget],
+            now: listen_now,
+        };
+        let on_time = at + song_now - listen_now - early;
+        let sent = song.on_this_clock(relayed, song_now);
+        let [RelayedRequest::Add(events), RelayedRequest::Forget { after, .. }] = &sent[..] else {
+            panic!("the note and the forget are sent: {sent:?}");
+        };
+        assert!((events[0].seconds - on_time).abs() < f64::EPSILON, "{events:?}");
+        assert!((after - on_time).abs() < f64::EPSILON, "{after}");
     }
 
     /// An edit can be heard through a route only when the sender is open on its port: a preview opened on a built-in

@@ -838,6 +838,16 @@ impl Song {
         self.tracks.iter().find(|track| track.id() == id)
     }
 
+    /// Whether a track is heard as muted, in real time, in every export and on a MIDI keyboard's keys: its Mute is on,
+    /// or another track is soloed and it is not, since a soloed track plays alone; false where the song has no such
+    /// track.
+    pub fn is_heard_as_muted(&self, id: TrackId) -> bool {
+        let is_soloed = |track: &Track| track.get(&track::SOLO);
+        let Some(track) = self.track(id) else { return false };
+        let is_soloing = self.tracks.iter().any(is_soloed);
+        track.get(&track::MUTE) || (is_soloing && !is_soloed(track))
+    }
+
     /// A track's name as it is shown and chosen, by its id: its display name among the tracks' names; empty where the
     /// song holds no such track.
     pub fn track_name(&self, id: TrackId) -> String {

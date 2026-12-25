@@ -12,8 +12,10 @@ use crate::realtime::timeline::{is_plugin_port, ClipTag, TimelineEvent};
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum RelayedRequest {
     Add(Vec<TimelineEvent>),
+    /// Forget a tag's events after a time, those on the plugin's port its events went to.
     Forget {
         tag: ClipTag,
+        port: String,
         after: f64,
     },
     StopTag(ClipTag),
@@ -21,11 +23,12 @@ pub(crate) enum RelayedRequest {
     StopAll(Vec<ClipTag>),
 }
 
-/// The requests set aside for the song's engine since last taken, in order, and every tag whose events went there.
+/// The requests set aside for the song's engine since last taken, in order, and every tag whose events went there, with
+/// the plugin's port they went to.
 #[derive(Debug, Default)]
 pub(crate) struct Relay {
     requests: Vec<RelayedRequest>,
-    tags: Vec<ClipTag>,
+    tags: Vec<(ClipTag, String)>,
 }
 
 /// The requests taken from a relay, with the time on the clock of the engine they were made on as they were taken.
@@ -47,17 +50,22 @@ impl Relay {
         let mut relayed = events;
         for event in &mut relayed {
             event.tag = ClipTag::from_listen(&event.tag);
-            if !self.tags.contains(&event.tag) {
-                self.tags.push(event.tag.clone());
+            if self.relayed(&event.tag).is_none() {
+                self.tags.push((event.tag.clone(), event.port.clone()));
             }
         }
         self.requests.push(RelayedRequest::Add(relayed));
     }
 
+    /// The port a relayed tag's events went to, where any went.
+    fn relayed(&self, relayed: &ClipTag) -> Option<&String> {
+        self.tags.iter().find(|(tag, _)| tag == relayed).map(|(_, port)| port)
+    }
+
     /// The tag a tag's events went to the song's engine under, where they went there.
     fn relayed_tag(&self, tag: &ClipTag) -> Option<ClipTag> {
         let relayed = ClipTag::from_listen(tag);
-        self.tags.contains(&relayed).then_some(relayed)
+        self.relayed(&relayed).is_some().then_some(relayed)
     }
 }
 
@@ -84,8 +92,9 @@ impl Sender for RelayingSender<'_> {
     fn forget(&mut self, tag: &ClipTag, after: f64) {
         self.own.forget(tag, after);
         let Some(relay) = self.relay.as_deref_mut() else { return };
-        if let Some(tag) = relay.relayed_tag(tag) {
-            relay.requests.push(RelayedRequest::Forget { tag, after });
+        let relayed = ClipTag::from_listen(tag);
+        if let Some(port) = relay.relayed(&relayed).cloned() {
+            relay.requests.push(RelayedRequest::Forget { tag: relayed, port, after });
         }
     }
 
@@ -100,7 +109,8 @@ impl Sender for RelayingSender<'_> {
     fn stop_all(&mut self) {
         self.own.stop_all();
         let Some(relay) = self.relay.as_deref_mut() else { return };
-        let stopped = std::mem::take(&mut relay.tags);
+        let stopped: Vec<ClipTag> =
+            std::mem::take(&mut relay.tags).into_iter().map(|(tag, _)| tag).collect();
         if !stopped.is_empty() {
             relay.requests.push(RelayedRequest::StopAll(stopped));
         }

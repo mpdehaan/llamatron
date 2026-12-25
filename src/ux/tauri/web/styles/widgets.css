@@ -604,8 +604,9 @@
   fill: var(--artwork-ink);
 }
 
-/* Under the tiles the panel of the chosen part: its head, then its settings with its pictures large beside them. */
-.part-panel {
+/* The settings of a part, in the panel under the tiles or in a tile that shows its tab's settings, in the panel's type. */
+.part-panel,
+.tile-settings {
   --glass-size: calc(var(--panel-type) * var(--number-advance) / var(--glass-advance));
   --number-size: var(--panel-type);
   --setting-line: var(--panel-line);
@@ -616,16 +617,47 @@
   --gauge-pitch: round(down, calc(var(--gauge-width) / var(--gauge-segments)), 1px);
   --gauge-segment-gap: 1px;
   --chevron-margin: calc(2 * var(--tile-padding));
-  position: relative;
-  display: flex;
-  flex: var(--panel-share) 1 0;
-  flex-direction: column;
-  min-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
-  margin: var(--panel-gap) 0;
-  outline: var(--box-line) solid var(--box-line-ink);
-  box-shadow: var(--box-shadow);
   font-size: var(--glass-size);
   line-height: var(--glass-line);
+}
+
+/* A tile that shows its tab's settings in place of pictures: its settings, then the buttons at their foot; those of a
+   tab not chosen seen only, a press on them choosing the tile, which has no line to a panel, since it has none. */
+.tile-settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tile-padding);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: calc(var(--tile-padding) * 0.8) var(--tile-padding);
+}
+
+.tile-settings.seen-only {
+  pointer-events: none;
+}
+
+.part-tile.chosen.with-settings::after {
+  content: none;
+}
+
+/* The room of the panel under the tiles, with nothing drawn in it, where the chosen tile shows its own settings. */
+.panel-room,
+.part-panel {
+  flex: var(--panel-share) 1 0;
+  min-height: calc(var(--tile-head) + 9 * var(--panel-line) + 2 * var(--tile-padding));
+  margin: var(--panel-gap) 0;
+}
+
+/* Under the tiles the panel of the chosen part: its head, then its settings with its pictures large beside them. */
+.part-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  outline: var(--box-line) solid var(--box-line-ink);
+  box-shadow: var(--box-shadow);
 }
 
 .panel-head > .tile-detail {
@@ -729,9 +761,10 @@
   min-width: 0;
 }
 
-/* A panel's columns are in no box: a thin line before each after the first, headings amber, each row as wide as its
-   column, its gauges in one place down the column and its values ending at its right edge. */
-.part-panel .column {
+/* A panel's columns, and a tile's that shows its settings, are in no box: a thin line before each after the first,
+   headings amber, each row as wide as its column, its gauges in one place down the column and its values ending at its
+   right edge. */
+:is(.part-panel, .tile-settings) .column {
   --box-outlines: 0px;
   --box-paddings: 1.5ch;
 }
@@ -749,34 +782,34 @@
   content: '';
 }
 
-.part-panel .column-heading {
+:is(.part-panel, .tile-settings) .column-heading {
   border: none;
   color: var(--amber-light);
 }
 
-.part-panel .column > .field > .label {
+:is(.part-panel, .tile-settings) .column > .field > .label {
   font-size: var(--panel-type);
 }
 
-.part-panel .field .value > span:not(.gauge, .toggle, .text-area, .marks) {
+:is(.part-panel, .tile-settings) .field .value > span:not(.gauge, .toggle, .text-area, .marks) {
   margin-left: auto;
 }
 
-.part-panel .field .value > .source {
+:is(.part-panel, .tile-settings) .field .value > .source {
   margin-left: 0;
 }
 
-.part-panel .field .value > .toggle {
+:is(.part-panel, .tile-settings) .field .value > .toggle {
   margin-left: auto;
 }
 
-.part-panel .field .marks {
+:is(.part-panel, .tile-settings) .field .marks {
   gap: var(--value-gap);
   width: auto;
   margin-left: 0;
 }
 
-.part-panel .field .marks:empty {
+:is(.part-panel, .tile-settings) .field .marks:empty {
   display: none;
 }
 
@@ -789,13 +822,13 @@
   color: var(--amber-light);
 }
 
-/* A chevron in the panel is its arrow alone, light on the dark. */
-.part-panel .chevron {
+/* A chevron in the panel, or in a tile that shows its settings, is its arrow alone, light on the dark. */
+:is(.part-panel, .tile-settings) .chevron {
   --glass-ink: transparent;
   color: var(--turned-ink);
 }
 
-.part-panel :is(.field, .field-cell).cursor {
+:is(.part-panel, .tile-settings) :is(.field, .field-cell).cursor {
   --glass-ink: var(--turned-ground);
   --glass-unlit: color-mix(in srgb, var(--turned-ground) 22%, transparent);
   background: var(--amber-light);
@@ -2544,13 +2577,13 @@
 .chevron,
 .tab.chosen,
 .tab.cursor,
-.field.cursor:not(.box *, .part-panel *),
+.field.cursor:not(.box *, .part-panel *, .tile-settings *),
 .table-row.cursor:not(.sidebar-list *),
-.field-cell.cursor:not(.box *, .part-panel *),
+.field-cell.cursor:not(.box *, .part-panel *, .tile-settings *),
 .section-heading.cursor .cell,
 .track-half.cursor,
 .character-grid .role-Cursor,
-:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor,
+:is(.page-buttons, .sidebar-foot, .subwindow, .tile-settings) .bar-button.cursor,
 .page-legend-keys,
 .status.refusal {
   background: var(--glass-ink);

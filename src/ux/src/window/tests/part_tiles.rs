@@ -15,8 +15,8 @@ use llamatron_strings::labels::{
     MSG_FLUIDSYNTH_ENGINE, MSG_MIDI_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
 };
 use llamatron_strings::synths::{
-    MSG_AMP_TAB, MSG_FILTER_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB,
-    MSG_PART_TYPE_LABEL, MSG_VOICE_TAB,
+    MSG_AMP_TAB, MSG_CHANNEL_LABEL, MSG_FILTER_TAB, MSG_GM_SOUND_LABEL, MSG_LFOS_TAB,
+    MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOICE_TAB,
 };
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
 
@@ -394,6 +394,40 @@ fn a_modulator_that_no_route_reads_is_marked_unused() {
     let reader = on_instrument(MATRIX_TRACK);
     let of_modulators: Vec<bool> = modulators(&reader).map(|tile| tile.is_unused).collect();
     assert_eq!(of_modulators, [false, true, true, true], "the track's one route reads Mod 1");
+}
+
+/// The labels of the fields that the tile of a tab shows while another tab is chosen; none where it shows none.
+fn tile_settings(reader: &UiDescriptionReader, title: &str) -> Vec<String> {
+    let labels = reader.details().into_iter().flat_map(|page| &page.tabs.labels);
+    let shown =
+        labels.filter(|label| label.title == title).filter_map(|label| label.settings.as_ref());
+    let columns = shown.flat_map(|settings| &settings.columns);
+    columns.flat_map(|column| &column.fields).map(|field| field.label.clone()).collect()
+}
+
+/// A sampled sound's VOICE tile shows its GM sound and Channel inside it, and nothing is under the tiles while it is
+/// chosen; FX 1 chosen shows its settings under the tiles, the VOICE tile still showing its own.
+#[test]
+fn a_sampled_sounds_voice_tile_shows_its_settings_and_nothing_is_under_the_tiles() {
+    let mut reader = on_instrument(TEST_TRACK);
+    choose_in(&mut reader, ENGINE_FIELD, MSG_FLUIDSYNTH_ENGINE);
+    assert_eq!(reader.chosen_tab(), Some(MSG_VOICE_TAB));
+    let chosen = reader.details().and_then(|page| page.chosen_tab()?.tile.clone());
+    assert!(chosen.is_some_and(|tile| tile.has_settings), "the VOICE tile shows its settings");
+    assert!(
+        reader.details().is_some_and(|page| page.panel.is_none()),
+        "nothing is under the tiles"
+    );
+    assert!(
+        reader.field(MSG_GM_SOUND_LABEL).is_some() && reader.field(MSG_CHANNEL_LABEL).is_some()
+    );
+    let first_effect = reader.tab_place(EFFECTS[0]);
+    assert!(reader.click_place(&first_effect, UiClickCount::Single), "FX 1 is chosen");
+    assert!(
+        reader.details().is_some_and(|page| page.panel.is_some()),
+        "FX 1's settings are under the tiles"
+    );
+    assert_eq!(tile_settings(&reader, MSG_VOICE_TAB), [MSG_GM_SOUND_LABEL, MSG_CHANNEL_LABEL]);
 }
 
 /// Sampled sounds show their Voice, the effects and Output; every other Engine shows its settings with no tile.

@@ -112,7 +112,7 @@ use llamatron_document::LoadedDocument;
 use llamatron_drawing::clip_picture::ClipPicture;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::addresses::listed_item::ListedItem;
-use llamatron_model::commands::availability::CommandContext;
+use llamatron_model::commands::availability::{Availability, CommandContext};
 use llamatron_model::commands::bars::{
     Bar, ITEM_BUTTONS, ITEM_EDITS, LISTEN_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_LEAVING,
     TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
@@ -500,6 +500,7 @@ impl UiWindow {
                     .flatten(),
                 marks: self.mark_buttons(),
                 loading: self.loading_fields(details),
+                foot_buttons: self.foot_availability(details),
             },
             UiPageDescription::Arrange(_) => UiPageAdditions::Arrange {
                 song_settings: action_button(&self.dispatcher(), Command::SongSettings),
@@ -508,7 +509,8 @@ impl UiWindow {
         }
     }
 
-    /// The fields of a details page's chosen tab whose value is loading, as the session says.
+    /// The fields of a details page's chosen tab, and of its tiles that show their settings, whose value is loading, as
+    /// the session says.
     fn loading_fields(&self, details: &UiDetailsDescription) -> Vec<UiTargetId> {
         let is_loading = |field: &&UiFieldDescription| {
             let row = field.subject.as_ref().and_then(UiFieldSubject::row);
@@ -516,7 +518,21 @@ impl UiWindow {
                 self.session.is_field_loading(&rows.address(), setting)
             })
         };
-        details.column_fields().filter(is_loading).map(|field| field.target).collect()
+        let fields = details.column_fields().chain(details.tile_fields());
+        fields.filter(is_loading).map(|field| field.target).collect()
+    }
+
+    /// The availability of each button at the foot of a tab's settings where the person is, one the command's table
+    /// hides shown dim, since its place on the page does not change.
+    fn foot_availability(&self, details: &UiDetailsDescription) -> Vec<(Command, Availability)> {
+        let shown = |command: Command| match self.availability(command) {
+            Availability::Hidden => Availability::Disabled,
+            availability => availability,
+        };
+        details
+            .placed_buttons()
+            .map(|placed| (placed.button.action, shown(placed.button.action)))
+            .collect()
     }
 
     /// The sidebar's cursors and its foot's buttons as described: the region of it the keys are in, and its list's
@@ -1453,7 +1469,8 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// its marks, and its fields whose value is loading; Arrange's corner's button and its play buttons' hint.
+/// its marks, its fields whose value is loading, and the availability of each button at the foot of a tab's settings;
+/// Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details {
@@ -1461,6 +1478,7 @@ enum UiPageAdditions {
         button_cursor: Option<Command>,
         marks: Vec<UiBarButton>,
         loading: Vec<UiTargetId>,
+        foot_buttons: Vec<(Command, Availability)>,
     },
     Arrange {
         song_settings: Option<UiBarButton>,
@@ -1475,12 +1493,17 @@ impl UiPageAdditions {
         match (&mut page, self) {
             (
                 UiPageDescription::Details(details),
-                UiPageAdditions::Details { buttons, button_cursor, marks, loading },
+                UiPageAdditions::Details { buttons, button_cursor, marks, loading, foot_buttons },
             ) => {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
                 details.marks = marks.clone();
                 details.mark_loading(|field| loading.contains(&field.target));
+                let availability = |command| {
+                    let found = foot_buttons.iter().find(|(each, _)| *each == command);
+                    found.map_or(Availability::Disabled, |(_, availability)| *availability)
+                };
+                details.mark_availability(availability);
             }
             (UiPageDescription::Arrange(arrange), UiPageAdditions::Arrange { song_settings }) => {
                 arrange.song_settings = song_settings.clone();

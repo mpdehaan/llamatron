@@ -46,13 +46,14 @@ pub(super) fn panel_columns(columns: Vec<UiColumnDescription>) -> Vec<UiColumnDe
     filled.into_iter().map(UiPanelColumn::into_description).collect()
 }
 
-/// The panel of a tab with a tile, by its columns, a target for each name of a group; none for a tab with no tile.
+/// The panel of a tab with a tile, by its columns, a target for each name of a group; none for a tab with no tile, or
+/// whose tile shows its settings.
 pub(super) fn panel_of(
     tab: &PageTab,
     columns: &[&UiColumnDescription],
     next_target: impl FnMut() -> UiTargetId,
 ) -> Option<UiPartPanel> {
-    let tile = tab.tile.as_ref()?;
+    let tile = tab.tile.as_ref().filter(|tile| !tile.has_settings)?;
     Some(UiPartPanel {
         title: tab.shown_title(),
         detail: tile.panel_detail.clone().unwrap_or_else(|| tile.detail.clone()),
