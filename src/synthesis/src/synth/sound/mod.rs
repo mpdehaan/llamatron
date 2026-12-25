@@ -42,6 +42,7 @@ use self::settings::{
 };
 use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
+use crate::effects::plugin::PluginEffectSettings;
 use crate::registry::Registered;
 use crate::synth::matrix::settings::MatrixRoute;
 use crate::synth::oscillators::kit::Kit;
@@ -90,6 +91,7 @@ impl SynthSound {
         }
         sound.rename_moves();
         sound.drop_unoffered_routes();
+        sound.share_plugin_states();
         sound
     }
 
@@ -354,6 +356,27 @@ impl SynthSound {
     pub fn item(&self, list: &str, number: usize) -> Data {
         let held = number.checked_sub(1).and_then(|place| self.items(list).get(place).cloned());
         held.unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+
+    /// Whether one of its effect blocks is a plugin effect, whose saved state a set read from a file stores in shared
+    /// blocks once its sound is stored as read (3957 A).
+    pub fn has_plugin_effect(&self) -> bool {
+        let blocks = self.items(spec::EFFECTS);
+        blocks.iter().any(|block| PluginEffectSettings::of_block(block).is_some())
+    }
+
+    /// Each plugin effect's saved state, as a file's base64 text gives it, read once into one block each, which every
+    /// copy of the set then shares (3957 A); nothing where it has no plugin effect.
+    fn share_plugin_states(&mut self) {
+        if !self.has_plugin_effect() {
+            return;
+        }
+        let blocks = self.items(spec::EFFECTS);
+        let shared = |block: &Data| match PluginEffectSettings::of_block(block) {
+            Some(effect) => effect.into_shared_state().into_block(block),
+            None => block.clone(),
+        };
+        self.set_items(spec::EFFECTS, blocks.iter().map(shared).collect());
     }
 
     /// Replaces the items of one of its lists, those after the last that holds anything left out.

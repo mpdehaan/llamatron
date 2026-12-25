@@ -617,10 +617,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 105] = [
         CommandDefinition::new(
             ActionTitle::OPEN_PLUGIN,
             None,
-            InstrumentPage,
+            CommandScope::Plugin,
             &Playback(OpenPlugin),
         )
-        .when(Decided(open_plugin)),
+        .when(EnabledWhen(Fact::PluginLoaded)),
     ),
     (
         Command::ResetPart,
@@ -922,18 +922,6 @@ fn keyswitch_map(context: &CommandContext) -> Availability {
         Availability::Enabled
     } else {
         Availability::Hidden
-    }
-}
-
-/// Open's availability: shown on the Instrument page of a track that plays a plugin of its own, and pressed once the
-/// plugin has loaded.
-fn open_plugin(context: &CommandContext) -> Availability {
-    if !context.has(Fact::PlaysPlugin) {
-        Availability::Hidden
-    } else if context.has(Fact::PluginLoaded) {
-        Availability::Enabled
-    } else {
-        Availability::Disabled
     }
 }
 

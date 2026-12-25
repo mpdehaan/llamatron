@@ -9,8 +9,9 @@ use super::Effect;
 
 /// How long a fade from heard whole to silent takes, in seconds.
 const FADE_SECONDS: f64 = 0.01;
-/// How many samples of a chunk are played through a fading effect at a time.
-const FADE_PIECE: usize = 64;
+/// How many samples of a chunk are played through a fading effect at a time: as many as the backend's longest span,
+/// so that an effect that is given each span whole, as a plugin is, is given it whole while it fades too.
+const FADE_PIECE: usize = 1024;
 
 /// The smooth step's factors, `3g^2 - 2g^3`.
 const SMOOTH_SQUARE: f32 = 3.0;

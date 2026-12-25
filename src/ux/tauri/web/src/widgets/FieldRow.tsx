@@ -7,7 +7,8 @@
 // cell for each, its value and its picker's mark, the cursor's inverted, a longer second value cut with "…", and the
 // source once at the line's end. The first field of a group is drawn under the group's heading, a blank line above it.
 // Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
-// lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes.
+// lines than the box shows. Text a setting declares under its value is under it on as many lines as it takes. A button
+// among the fields, such as a plugin effect's Open, is drawn as every button of a bar is, ringed where the cursor is.
 import { CURSOR } from '../classNames';
 import {
   type UiDetailHeadings,
@@ -19,6 +20,7 @@ import {
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
+import { ButtonBar } from './ButtonBar';
 import { Gauge } from './Gauge';
 import { ScrollBox } from './ScrollBox';
 import { COLUMN_HEADING, FIELD, FIELD_REMARK } from './scrolling';
@@ -57,6 +59,8 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case UiFieldControlKinds.MultiPicker:
     case UiFieldControlKinds.Fixed:
       return <ValueText field={field} />;
+    case UiFieldControlKinds.Button:
+      return null;
   }
 }
 
@@ -174,6 +178,11 @@ type UiFieldShown = { field: UiFieldDescription; cursor: UiTargetId | null };
 /** A field's row, with the marks of the drag under way where the row is moved by itself, as an item of a tab's is. */
 export function FieldRow({ field, cursor, drag = null }: UiFieldShown & { drag?: UiDragDescription | null }) {
   const isCursor = field.target === cursor;
+  if (field.control.kind === UiFieldControlKinds.Button) {
+    const { button } = field.control;
+    const ringed = isCursor ? button.action : null;
+    return <ButtonBar buttons={[button]} cursor={ringed} targets={{ [button.action]: field.target }} />;
+  }
   const isPair = field.second !== undefined;
   const marks = [!isPair && isCursor && CURSOR, ...dragMarks(field.target, drag)].filter(Boolean);
   const beside = landingBeside(field.target, drag);

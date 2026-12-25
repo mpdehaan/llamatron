@@ -121,11 +121,10 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
-use llamatron_model::objects::instrument::plugins::list_plugins_with;
 use llamatron_model::objects::setlist::song_choice::TURN_TO_SONG;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_playback::plugins::installed_synths;
+use llamatron_playback::plugins::offer_installed_plugins;
 use llamatron_playback::realtime::backend::choose_sound_output;
 use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_session::commands::dispatcher::KeyScope;
@@ -147,7 +146,9 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
-use crate::description::details::{UiDetailsDescription, UiFieldDescription, UiFieldSubject};
+use crate::description::details::{
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject,
+};
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::{UiPageCursor, UiPageDescription};
@@ -501,6 +502,7 @@ impl UiWindow {
                 marks: self.mark_buttons(),
                 loading: self.loading_fields(details),
                 foot_buttons: self.foot_availability(details),
+                field_buttons: self.field_buttons(details),
             },
             UiPageDescription::Arrange(_) => UiPageAdditions::Arrange {
                 song_settings: action_button(&self.dispatcher(), Command::SongSettings),
@@ -520,6 +522,19 @@ impl UiWindow {
         };
         let fields = details.column_fields().chain(details.tile_fields());
         fields.filter(is_loading).map(|field| field.target).collect()
+    }
+
+    /// The availability of each button among the fields of a details page's chosen tab, and of its tiles that show
+    /// their settings, by its field: its command's where it is.
+    fn field_buttons(&self, details: &UiDetailsDescription) -> Vec<(UiTargetId, Availability)> {
+        let availability = |field: &UiFieldDescription| match (&field.control, field.id()) {
+            (UiFieldControl::Button { button }, Some(place)) => {
+                Some((field.target, self.field_button_availability(button.action, place)))
+            }
+            _ => None,
+        };
+        let fields = details.column_fields().chain(details.tile_fields());
+        fields.filter_map(availability).collect()
     }
 
     /// The availability of each button at the foot of a tab's settings where the person is, one the command's table
@@ -1435,7 +1450,7 @@ impl UiWindow {
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
         list_midi_inputs_with(input_port_names);
-        list_plugins_with(installed_synths);
+        offer_installed_plugins();
         Ok(window)
     }
 
@@ -1469,8 +1484,8 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// its marks, its fields whose value is loading, and the availability of each button at the foot of a tab's settings;
-/// Arrange's corner's button and its play buttons' hint.
+/// its marks, its fields whose value is loading, and the availability of each button at the foot of a tab's settings
+/// and of each among its fields; Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
     Details {
@@ -1479,6 +1494,7 @@ enum UiPageAdditions {
         marks: Vec<UiBarButton>,
         loading: Vec<UiTargetId>,
         foot_buttons: Vec<(Command, Availability)>,
+        field_buttons: Vec<(UiTargetId, Availability)>,
     },
     Arrange {
         song_settings: Option<UiBarButton>,
@@ -1493,7 +1509,14 @@ impl UiPageAdditions {
         match (&mut page, self) {
             (
                 UiPageDescription::Details(details),
-                UiPageAdditions::Details { buttons, button_cursor, marks, loading, foot_buttons },
+                UiPageAdditions::Details {
+                    buttons,
+                    button_cursor,
+                    marks,
+                    loading,
+                    foot_buttons,
+                    field_buttons,
+                },
             ) => {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
@@ -1504,6 +1527,10 @@ impl UiPageAdditions {
                     found.map_or(Availability::Disabled, |(_, availability)| *availability)
                 };
                 details.mark_availability(availability);
+                details.mark_field_buttons(|field| {
+                    let found = field_buttons.iter().find(|(each, _)| *each == field.target);
+                    found.map_or(Availability::Disabled, |(_, availability)| *availability)
+                });
             }
             (UiPageDescription::Arrange(arrange), UiPageAdditions::Arrange { song_settings }) => {
                 arrange.song_settings = song_settings.clone();

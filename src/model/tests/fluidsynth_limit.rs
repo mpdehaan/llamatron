@@ -13,7 +13,6 @@ use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::{InstrumentRef, TrackRef};
 use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::commands::operation::Target;
-use llamatron_model::constants::systems::HOSTS_PLUGINS;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SoundEngineWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
@@ -29,6 +28,7 @@ use llamatron_model::objects::song::clipboard::{
 use llamatron_model::objects::track::MUTE;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
+use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 
 use crate::list_operations::add_track;
 use crate::operations::{apply, first_prompt, one_song_set, GLOBAL, SONG};

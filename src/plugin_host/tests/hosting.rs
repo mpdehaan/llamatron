@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The program llamatron-plugin-host as the backend uses it: a plugin loaded in a process of its own, its spans
-//! played through the shared block, its state saved and restored, its delay reported, an effect refused.
+//! played through the shared block, its state saved and restored, its delay reported, a plugin of another role
+//! refused, and an effect's sound shaped.
 #![cfg(all(test, target_os = "macos"))]
 
 use std::io::{BufReader, BufWriter};
@@ -12,7 +13,7 @@ use std::time::Duration;
 
 use llamatron_midi::{CONTROL_CHANGE, NOTE_OFF, NOTE_ON};
 use llamatron_plugin_host::commands::{
-    LoadRequest, PluginAnswer, PluginCommand, PluginState, ProcessingMode,
+    LoadRequest, PluginAnswer, PluginCommand, PluginRole, PluginState, ProcessingMode,
 };
 use llamatron_plugin_host::shared_block::{SharedBlock, SpanEvent, SpanInput, SpanTiming};
 use llamatron_test_plugins::{
@@ -37,16 +38,29 @@ struct TestHost {
 impl TestHost {
     /// Start the program, a block made for it in a test's folder, and load one of the test plugins' plugins.
     fn load(kind: TestPluginKind, mode: ProcessingMode) -> (TestHost, PluginAnswer) {
-        let folder = test_folder();
-        let bundle = make_bundle(&folder, kind, ModuleInfo::Absent);
-        TestHost::load_bundle(&folder, &bundle, mode)
+        TestHost::load_in(kind, PluginRole::Synth, mode)
     }
 
-    /// Start the program, a block made for it in a test's folder, and load a plugin's bundle.
-    fn load_bundle(folder: &Path, bundle: &Path, mode: ProcessingMode) -> (TestHost, PluginAnswer) {
+    /// Start the program and load one of the test plugins' plugins in a role.
+    fn load_in(
+        kind: TestPluginKind,
+        role: PluginRole,
+        mode: ProcessingMode,
+    ) -> (TestHost, PluginAnswer) {
+        let folder = test_folder();
+        let bundle = make_bundle(&folder, kind, ModuleInfo::Absent);
+        TestHost::load_bundle(&folder, &bundle, (role, mode))
+    }
+
+    /// Start the program, a block made for it in a test's folder, and load a plugin's bundle in a role and a mode.
+    fn load_bundle(
+        folder: &Path,
+        bundle: &Path,
+        (role, mode): (PluginRole, ProcessingMode),
+    ) -> (TestHost, PluginAnswer) {
         let block = "block";
         let block_folder = folder.join(block);
-        let block = SharedBlock::create(&block_folder).unwrap();
+        let block = SharedBlock::create(&block_folder, mode).unwrap();
         let mut process = Command::new(env!("CARGO_BIN_EXE_llamatron-plugin-host"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -55,7 +69,7 @@ impl TestHost {
         let input = BufWriter::new(process.stdin.take().unwrap());
         let output = BufReader::new(process.stdout.take().unwrap());
         let mut host = TestHost { process, input, output, block };
-        host.send(&PluginCommand::Load(load_request(bundle, &block_folder, mode)));
+        host.send(&PluginCommand::Load(load_request(bundle, &block_folder, (role, mode))));
         let answer = host.answer();
         (host, answer)
     }
@@ -70,7 +84,12 @@ impl TestHost {
 
     /// Play one span with some events, waiting for it as an export does; its left channel.
     fn play(&mut self, events: &[SpanEvent]) -> Vec<f32> {
-        let input = SpanInput { frames: FRAMES, timing: SpanTiming::default(), events };
+        self.play_sound(events, (&[], &[]))
+    }
+
+    /// Play one span with some events and a sound going in, waiting for it as an export does; its left channel.
+    fn play_sound(&mut self, events: &[SpanEvent], sound: (&[f32], &[f32])) -> Vec<f32> {
+        let input = SpanInput { frames: FRAMES, timing: SpanTiming::default(), events, sound };
         let span = self.block.ask(&input).expect("a slot is free");
         self.block.wait_for(span, DEADLINE).unwrap();
         self.block.finished(span).unwrap().0.to_vec()
@@ -88,10 +107,15 @@ impl TestHost {
     }
 }
 
-fn load_request(bundle: &Path, block: &Path, mode: ProcessingMode) -> LoadRequest {
+fn load_request(
+    bundle: &Path,
+    block: &Path,
+    (role, mode): (PluginRole, ProcessingMode),
+) -> LoadRequest {
     LoadRequest {
         bundle: PathBuf::from(bundle),
         class: None,
+        role,
         block: PathBuf::from(block),
         sample_rate: SAMPLE_RATE,
         mode,
@@ -125,6 +149,27 @@ fn a_bundle_whose_every_class_is_an_effect_is_answered_as_an_effect() {
     let (mut host, answer) = TestHost::load(TestPluginKind::Effect, ProcessingMode::Offline);
     assert_eq!(answer, PluginAnswer::IsEffect);
     assert!(host.process.wait().unwrap().success());
+}
+
+#[test]
+fn a_bundle_whose_every_class_is_a_synth_is_answered_as_a_synth_when_an_effect_is_asked_for() {
+    let (role, mode) = (PluginRole::Effect, ProcessingMode::Offline);
+    let (mut host, answer) = TestHost::load_in(TestPluginKind::Synth, role, mode);
+    assert_eq!(answer, PluginAnswer::IsSynth);
+    assert!(host.process.wait().unwrap().success());
+}
+
+#[test]
+fn the_test_effect_loaded_as_an_effect_shapes_the_sound_going_in() {
+    let (role, mode) = (PluginRole::Effect, ProcessingMode::Offline);
+    let (mut host, answer) = TestHost::load_in(TestPluginKind::Effect, role, mode);
+    assert!(matches!(answer, PluginAnswer::Loaded { .. }), "{answer:?}");
+    let level_in = 0.5;
+    let near = 1e-6;
+    let (left, right) = (vec![level_in; FRAMES], vec![-level_in; FRAMES]);
+    let sound = host.play_sound(&[], (&left, &right));
+    assert!((peak(&sound) - level_in * STARTING_LEVEL).abs() < near, "{}", peak(&sound));
+    host.end();
 }
 
 #[test]
@@ -222,7 +267,8 @@ const INSTALLED: &str = "/Library/Audio/Plug-Ins/VST3";
 fn the_installed_surge_xt_loads_as_a_synth_and_plays_a_note() {
     let folder = test_folder();
     let bundle = Path::new(INSTALLED).join("Surge XT.vst3");
-    let (mut host, answer) = TestHost::load_bundle(&folder, &bundle, ProcessingMode::Offline);
+    let as_synth = (PluginRole::Synth, ProcessingMode::Offline);
+    let (mut host, answer) = TestHost::load_bundle(&folder, &bundle, as_synth);
     assert!(matches!(answer, PluginAnswer::Loaded { .. }), "{answer:?}");
     let pitch = 60;
     let spans = 100;
@@ -237,9 +283,14 @@ fn the_installed_surge_xt_loads_as_a_synth_and_plays_a_note() {
 
 #[test]
 #[ignore = "a person's: loads the Surge XT Effects installed on this computer; run with cargo test -- --ignored"]
-fn the_installed_surge_xt_effects_is_answered_as_an_effect() {
+fn the_installed_surge_xt_effects_is_answered_as_an_effect_and_loads_as_one() {
     let folder = test_folder();
     let bundle = Path::new(INSTALLED).join("Surge XT Effects.vst3");
-    let (_host, answer) = TestHost::load_bundle(&folder, &bundle, ProcessingMode::Offline);
+    let as_synth = (PluginRole::Synth, ProcessingMode::Offline);
+    let (_host, answer) = TestHost::load_bundle(&folder, &bundle, as_synth);
     assert_eq!(answer, PluginAnswer::IsEffect);
+    let as_effect = (PluginRole::Effect, ProcessingMode::Offline);
+    let (host, answer) = TestHost::load_bundle(&test_folder(), &bundle, as_effect);
+    assert!(matches!(answer, PluginAnswer::Loaded { .. }), "{answer:?}");
+    host.end();
 }

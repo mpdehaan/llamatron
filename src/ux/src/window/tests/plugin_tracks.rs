@@ -14,9 +14,8 @@ use llamatron_document::testing::found::track_named;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_model::objects::instrument::plugins::list_plugins_with;
 use llamatron_model::objects::instrument::COMPONENT_STATE;
-use llamatron_playback::plugins::{find_plugins_in, installed_synths};
+use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -47,7 +46,7 @@ const LISTENED: Duration = Duration::from_millis(1500);
 
 /// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as Surge XT
 /// Effects has none, so that the picker lists it.
-fn find_test_plugins() {
+pub(super) fn find_test_plugins() {
     find_test_plugins_in(test_folder());
 }
 
@@ -56,7 +55,7 @@ fn find_test_plugins_in(folder: std::path::PathBuf) {
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
     find_plugins_in(vec![folder]);
-    list_plugins_with(installed_synths);
+    offer_installed_plugins();
 }
 
 /// The Instrument page of the tests' track with Plugin chosen in its Engine field, the test plugins found.
@@ -75,13 +74,13 @@ fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
 }
 
 /// A plugin picked by its name in the Plugin field's picker.
-fn pick(reader: &mut UiDescriptionReader, name: &str) {
+pub(super) fn pick(reader: &mut UiDescriptionReader, name: &str) {
     open_plugin_picker(reader);
     pick_offered(reader, name);
 }
 
 /// The Plugin field's picker opened by a click on the field.
-fn open_plugin_picker(reader: &mut UiDescriptionReader) {
+pub(super) fn open_plugin_picker(reader: &mut UiDescriptionReader) {
     let id = reader.field(MSG_PLUGIN_LABEL).and_then(|field| field.id().cloned());
     let field = Focus::Field(id.expect("the page shows the Plugin field"));
     assert!(reader.click_place(&field, UiClickCount::Single), "the Plugin's picker opens");
@@ -113,7 +112,7 @@ fn wait_for_state(reader: &mut UiDescriptionReader, state: &[u8]) {
 }
 
 /// Whether the Plugin field shows the turning mark.
-fn is_field_loading(reader: &UiDescriptionReader) -> bool {
+pub(super) fn is_field_loading(reader: &UiDescriptionReader) -> bool {
     reader.field(MSG_PLUGIN_LABEL).is_some_and(|field| field.is_loading)
 }
 
@@ -123,7 +122,7 @@ fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
 }
 
 /// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark.
-fn wait_for_load(reader: &mut UiDescriptionReader) {
+pub(super) fn wait_for_load(reader: &mut UiDescriptionReader) {
     wait_for_load_until(reader, LOAD_DEADLINE);
 }
 
@@ -139,7 +138,7 @@ fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
 }
 
 /// Open's button at the foot of the plugin's settings, as it is now.
-fn open_button(reader: &UiDescriptionReader) -> Option<Availability> {
+pub(super) fn open_button(reader: &UiDescriptionReader) -> Option<Availability> {
     reader.tab_button(Command::OpenPlugin).map(|button| button.availability)
 }
 
@@ -419,7 +418,7 @@ const SURGE_XT: &str = "Surge XT";
 #[ignore = "a person's: loads the Surge XT synth installed on this computer; run with cargo test -- --ignored"]
 fn the_installed_surge_xt_picked_on_the_plugin_field_loads_and_open_is_ready() {
     find_plugins_in(vec![INSTALLED.into()]);
-    list_plugins_with(installed_synths);
+    offer_installed_plugins();
     let mut reader = on_plugin_engine_of_plugins_found();
     pick(&mut reader, SURGE_XT);
     assert!(is_field_loading(&reader), "the field shows the turning mark");

@@ -256,6 +256,12 @@ impl InstrumentWriter<'_> {
             PageRow::Heading(heading) => {
                 Some(Data::map_of(vec![(keys::HEADING, Data::text(heading))]))
             }
+            PageRow::Button { command, .. } => {
+                let title = command
+                    .definition()
+                    .map_or("", |definition| definition.text);
+                Some(Data::map_of(vec![(keys::BUTTON, Data::text(title))]))
+            }
         }
     }
 

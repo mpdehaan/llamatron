@@ -19,11 +19,12 @@ use llamatron_model::objects::instrument::listened_instrument::{
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_model::objects::plugin_effects::track_plugin_effects;
 use llamatron_model::objects::song::TEMPO;
 use llamatron_strings::{fill, messages, named};
 
 use crate::error::PlaybackError;
-use crate::plugins::{PluginFollower, PluginNews};
+use crate::plugins::{PluginFollower, PluginNews, PluginPlace};
 use crate::realtime::keys::{KeyDown, KeyEngine, KeyInstrument, KeyWords, Keys, SoundingKey};
 use crate::realtime::output_meter::OutputMeter;
 use crate::realtime::player::{ClipLaunch, PlayPlace};
@@ -55,10 +56,10 @@ impl Playback {
         std::mem::take(&mut self.plugin_news)
     }
 
-    /// Load a plugin for a track's instrument, by the track's key, in place of its own, the set not changed until it
-    /// loads as a synth; what the status line says where it cannot start.
-    pub fn pick_plugin(&mut self, key: &str, name: &str) -> Option<String> {
-        self.plugins.pick(key, name)
+    /// Load a plugin in a role for a place, by its key, in place of its own, the set not changed until it loads in
+    /// that role; what the status line says where it cannot start.
+    pub fn pick_plugin(&mut self, place: &PluginPlace, name: &str) -> Option<String> {
+        self.plugins.pick(place, name)
     }
 
     /// Whether the plugin of a track's instrument, by the track's key, is loading.
@@ -196,23 +197,22 @@ impl Playback {
         self.transport.ready_song_for_keys(document, tempo)
     }
 
-    /// Start a Listen of an instrument, by its key: where the instrument plays through a plugin, the song's engine is
-    /// made ready as for a key on it, and what Listen plays there goes into the song's engine as a key's notes do,
-    /// the plugin never moving (4056 A).
+    /// Start a Listen of an instrument, by its key: where only the song's engine plays the instrument whole
+    /// (`is_played_on_song`), that engine is made ready as for a key on it, and what Listen plays goes into it as a
+    /// key's notes do, the plugin never moving (4056 A, 4271).
     fn listen<T>(
         &mut self,
         document: &Document,
         listened: Option<&str>,
         start: impl FnOnce(&mut PatternPreview) -> Result<T, PlaybackError>,
     ) -> Result<T, PlaybackError> {
-        let is_plugin = |key: &str| {
-            instrument(document, key).is_some_and(|held| held.played_plugin().is_some())
-        };
+        let on_song = listened.is_some_and(|key| is_played_on_song(document, key));
         self.listen_on_song = None;
-        if listened.is_some_and(is_plugin) {
+        if on_song {
             self.ready_song_engine(document)?;
             self.listen_on_song = Some(document.revision());
         }
+        self.preview.relay_to_song(on_song);
         let started = start(&mut self.preview)?;
         self.send_listen_on();
         Ok(started)
@@ -658,6 +658,7 @@ impl Playback {
         let news = self.plugins.follow(document);
         self.plugin_news.extend(news);
         self.transport.play_plugins(&self.plugins.playing());
+        self.transport.play_effects(&self.plugins.playing_effects());
     }
 
     /// Show an instrument's output, by its key, from now on, or of none: measured only while it is
@@ -690,6 +691,21 @@ impl Playback {
         let muted = [self.transport.take_newly_muted(), self.preview.take_newly_muted()];
         muted.contains(&true)
     }
+}
+
+/// Whether only the song's engine, which alone plays every plugin, plays an instrument whole, by its key: where it plays
+/// through a plugin synth, or a plugin is chosen on a plugin effect on its track's way out, its instrument's own FX, its
+/// submixer's or the master's (4056 A, 4271).
+fn is_played_on_song(document: &Document, key: &str) -> bool {
+    if instrument(document, key).is_some_and(|held| held.played_plugin().is_some()) {
+        return true;
+    }
+    let (setlist, song) = (document.setlist(), document.current_song_name());
+    let Some(owner) = InstrumentOwner::of_key(key).filter(|owner| owner.song == song) else {
+        return false;
+    };
+    let effects = track_plugin_effects(setlist, song, owner.track);
+    effects.iter().any(|effect| effect.plugin(setlist, song).is_some())
 }
 
 /// The name a scene's clip on a track shows; empty where the cell holds none.

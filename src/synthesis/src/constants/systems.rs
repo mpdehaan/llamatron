@@ -3,5 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the program does on the system it runs on.
 
-/// Whether this system hosts plugins: macOS alone for now, so that elsewhere the Engine field does not offer Plugin.
+/// Whether this system hosts plugins: macOS alone for now, so that elsewhere neither the Engine field nor an effect
+/// block offers Plugin (VST3).
 pub const HOSTS_PLUGINS: bool = cfg!(target_os = "macos");

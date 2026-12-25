@@ -355,6 +355,7 @@ fn kind_changed(control: &UiFieldControl) -> Option<UiKindChanged> {
         UiFieldControl::MultiPicker
         | UiFieldControl::Prompted
         | UiFieldControl::OwnEditor
+        | UiFieldControl::Button { .. }
         | UiFieldControl::Fixed => None,
     }
 }

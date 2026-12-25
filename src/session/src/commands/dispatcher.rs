@@ -51,6 +51,7 @@ impl KeyScope {
             CommandScope::Everywhere => true,
             CommandScope::Arrange
             | CommandScope::InstrumentPage
+            | CommandScope::Plugin
             | CommandScope::Pattern
             | CommandScope::Steps
             | CommandScope::Tabs

@@ -39,11 +39,21 @@ const STATE: u8 = 14;
 const DELAY_CHANGED: u8 = 15;
 const WINDOW_CLOSED: u8 = 16;
 const EDITED: u8 = 17;
-/// Whether a class ID follows, and the processing mode, as bytes.
+const IS_SYNTH: u8 = 18;
+/// Whether a class ID follows, the processing mode and the role, as bytes.
 const ABSENT: u8 = 0;
 const PRESENT: u8 = 1;
 const REALTIME: u8 = 0;
 const OFFLINE: u8 = 1;
+const SYNTH: u8 = 0;
+const EFFECT: u8 = 1;
+
+/// What the plugin is loaded to be: a synth, which plays the span's MIDI, or an effect, which shapes the span's sound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PluginRole {
+    Synth,
+    Effect,
+}
 
 /// How the plugin is asked to work: a span in time for the sound card, or as fast as it can for an export.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,8 +75,9 @@ pub struct PluginState {
 pub struct LoadRequest {
     /// The plugin's `.vst3` folder.
     pub bundle: PathBuf,
-    /// The class to make, where the set names one; else the bundle's first synth.
+    /// The class to make, where the set names one; else the bundle's first class of the role.
     pub class: Option<ClassId>,
+    pub role: PluginRole,
     /// The folder of the shared block's files (`shared_block.rs`).
     pub block: PathBuf,
     pub sample_rate: f64,
@@ -88,13 +99,15 @@ pub enum PluginCommand {
 /// An answer, or news, a plugin's process sends the backend.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PluginAnswer {
-    /// The plugin loaded as a synth: its class, and its delay in samples.
+    /// The plugin loaded in the role asked for: its class, and its delay in samples.
     Loaded {
         class: ClassId,
         delay: u32,
     },
-    /// The bundle has no synth: every class it has is an effect.
+    /// Asked for a synth, the bundle has none: every class it has is an effect.
     IsEffect,
+    /// Asked for an effect, the bundle has none: every class it has is a synth.
+    IsSynth,
     Failed {
         reason: String,
     },
@@ -135,6 +148,10 @@ impl PluginCommand {
                 bytes.push(LOAD);
                 put_text(&mut bytes, &request.bundle.to_string_lossy());
                 put_class(&mut bytes, request.class);
+                bytes.push(match request.role {
+                    PluginRole::Synth => SYNTH,
+                    PluginRole::Effect => EFFECT,
+                });
                 put_text(&mut bytes, &request.block.to_string_lossy());
                 bytes.extend_from_slice(&request.sample_rate.to_le_bytes());
                 bytes.push(match request.mode {
@@ -164,6 +181,10 @@ impl PluginCommand {
             LOAD => PluginCommand::Load(LoadRequest {
                 bundle: PathBuf::from(reader.text()?),
                 class: reader.class()?,
+                role: match reader.byte()? {
+                    EFFECT => PluginRole::Effect,
+                    _ => PluginRole::Synth,
+                },
                 block: PathBuf::from(reader.text()?),
                 sample_rate: f64::from_le_bytes(reader.array()?),
                 mode: match reader.byte()? {
@@ -192,6 +213,7 @@ impl PluginAnswer {
                 bytes.extend_from_slice(&delay.to_le_bytes());
             }
             PluginAnswer::IsEffect => bytes.push(IS_EFFECT),
+            PluginAnswer::IsSynth => bytes.push(IS_SYNTH),
             PluginAnswer::Failed { reason } => {
                 bytes.push(FAILED);
                 put_text(&mut bytes, reason);
@@ -219,6 +241,7 @@ impl PluginAnswer {
                 delay: u32::from_le_bytes(reader.array()?),
             },
             IS_EFFECT => PluginAnswer::IsEffect,
+            IS_SYNTH => PluginAnswer::IsSynth,
             FAILED => PluginAnswer::Failed { reason: reader.text()? },
             STATE => PluginAnswer::State(reader.state()?),
             DELAY_CHANGED => {
@@ -322,6 +345,7 @@ mod tests {
             PluginCommand::Load(LoadRequest {
                 bundle: PathBuf::from(bundle),
                 class: Some([class_byte; CLASS_ID_BYTES]),
+                role: PluginRole::Effect,
                 block: PathBuf::from(block),
                 sample_rate,
                 mode: ProcessingMode::Offline,
@@ -352,6 +376,7 @@ mod tests {
         let answers = [
             PluginAnswer::Loaded { class, delay },
             PluginAnswer::IsEffect,
+            PluginAnswer::IsSynth,
             PluginAnswer::Failed { reason: String::from(reason) },
             PluginAnswer::State(PluginState { component: vec![], controller: controller.to_vec() }),
             PluginAnswer::DelayChanged { delay },

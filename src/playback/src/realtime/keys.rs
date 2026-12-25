@@ -260,8 +260,8 @@ impl Keys {
     pub fn sound(document: &Document, listened: &ListenInstrument) -> Option<Data> {
         let played = KeyInstrument::of(document, listened).ok()?;
         let route = built_in_route("", 0);
-        let routed = RoutedInstrument { route, instrument: &played.instrument };
-        let setup = EngineSetup::new(document, &[routed], 0).ok()?;
+        let routed = RoutedInstrument { route, instrument: &played.instrument, key: None };
+        let setup = EngineSetup::new(document, &[routed], 0, &[]).ok()?;
         setup.sounds.into_iter().next().map(|(_, sound)| sound)
     }
 

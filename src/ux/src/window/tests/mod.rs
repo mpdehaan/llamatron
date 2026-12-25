@@ -57,6 +57,7 @@ mod path;
 mod picker_search;
 mod play_buttons;
 #[cfg(target_os = "macos")]
+mod plugin_effects;
 mod plugin_tracks;
 mod presets;
 mod program_keys;

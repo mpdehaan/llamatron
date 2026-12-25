@@ -39,7 +39,7 @@ const ROOMY_BAR_SECONDS: f64 = 60.0;
 /// The spec playback sends the backend for a built-in instrument in a set whose lines are those given.
 pub fn said_spec(instrument: &Instrument, lines: &[&str]) -> Data {
     let words = lines.iter().map(|line| line.to_string()).collect();
-    synth_spec(instrument, SetGiven { drums_from: DRUMS_FROM, words })
+    synth_spec(instrument, SetGiven { drums_from: DRUMS_FROM, words, effect_blocks: None })
         .expect("a test's drums sound from a MIDI note")
 }
 

@@ -495,6 +495,19 @@ impl UiDescriptionReader {
         placed.map(|placed| &placed.button).find(|button| button.action == command)
     }
 
+    /// Click a button among the fields as the page sends it, its place first and then its action; false where the
+    /// page shows no such button.
+    pub fn click_field_button(&mut self, id: &FieldId) -> bool {
+        let FieldId::Button { command, .. } = id else { return false };
+        let command = *command;
+        if !self.click_place(&Focus::Field(id.clone()), UiClickCount::Single) {
+            return false;
+        }
+        self.window.perform(UiUserInput::Action(UiChosenAction { action: command }));
+        self.read();
+        true
+    }
+
     /// Click the button of a command at the foot of the chosen tab's settings as the page sends it, its place first and
     /// then its action; false where the tab has no such button.
     pub fn click_tab_button(&mut self, command: Command) -> bool {

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The memory one plugin's process shares with the backend, through which a span crosses (3981): the span's MIDI
-//! events and timing going in, its stereo samples coming out, and two counters, the span asked for last and the span
+//! events, its timing and, for an effect, its stereo sound going in, its stereo samples coming out, whether the
+//! process plays for the sound card or an export, and two counters, the span asked for last and the span
 //! finished last. It is a file mapped into both processes, with two pipes beside it in its folder: one that wakes the
 //! process for a span, one that tells a waiting export the span is done.
 //!
@@ -26,6 +27,7 @@ use std::time::Duration;
 
 use llamatron_midi::{CHANNELS, CONTROLLER_NUMBERS, ENDING_CONTROLS, NOTE_NUMBERS};
 
+use crate::commands::ProcessingMode;
 use crate::constants::{DONE, MEMORY, PATH_WITH_ZERO, WAKE, WRONG_BLOCK_SIZE};
 use crate::error::PluginHostError;
 
@@ -74,13 +76,15 @@ pub struct SpanTiming {
     pub playing: u32,
 }
 
-/// One span's room in the block.
+/// One span's room in the block: its sound going in, for an effect, and its sound coming out.
 #[repr(C)]
 struct Slot {
     frames: u32,
     event_count: u32,
     timing: SpanTiming,
     events: [SpanEvent; MOST_SPAN_EVENTS],
+    input_left: [f32; BLOCK_CAPACITY],
+    input_right: [f32; BLOCK_CAPACITY],
     left: [f32; BLOCK_CAPACITY],
     right: [f32; BLOCK_CAPACITY],
 }
@@ -91,15 +95,23 @@ struct BlockLayout {
     asked: AtomicU64,
     finished: AtomicU64,
     ended: AtomicU32,
+    /// Whether the process plays for an export: OFFLINE_BLOCK, else REALTIME_BLOCK.
+    mode: AtomicU32,
     slots: [Slot; SLOTS],
 }
 
-/// A span the process is to play: its length, timing and events.
+/// The block's mode, as it stores it.
+const REALTIME_BLOCK: u32 = 0;
+const OFFLINE_BLOCK: u32 = 1;
+
+/// A span the process is to play: its length, timing and events, and the sound an effect shapes, its two sides, each
+/// as long as the span; a synth's is empty and its input silent.
 #[derive(Clone, Copy)]
 pub struct SpanInput<'a> {
     pub frames: usize,
     pub timing: SpanTiming,
     pub events: &'a [SpanEvent],
+    pub sound: (&'a [f32], &'a [f32]),
 }
 
 /// The memory and pipes shared with one plugin's process, from either side.
@@ -116,8 +128,8 @@ unsafe impl Send for SharedBlock {}
 unsafe impl Sync for SharedBlock {}
 
 impl SharedBlock {
-    /// Make a new block in an empty folder of its own, for a process to open.
-    pub fn create(folder: &Path) -> Result<SharedBlock, PluginHostError> {
+    /// Make a new block in an empty folder of its own, for a process to open that plays in a mode.
+    pub fn create(folder: &Path, mode: ProcessingMode) -> Result<SharedBlock, PluginHostError> {
         fs::create_dir_all(folder)?;
         let memory =
             OpenOptions::new().read(true).write(true).create_new(true).open(folder.join(MEMORY))?;
@@ -125,7 +137,21 @@ impl SharedBlock {
         for pipe in [WAKE, DONE] {
             make_pipe(&folder.join(pipe))?;
         }
-        SharedBlock::open(folder)
+        let block = SharedBlock::open(folder)?;
+        let stored = match mode {
+            ProcessingMode::Realtime => REALTIME_BLOCK,
+            ProcessingMode::Offline => OFFLINE_BLOCK,
+        };
+        block.layout().mode.store(stored, Ordering::Release);
+        Ok(block)
+    }
+
+    /// Whether the process plays for the sound card or for an export, as the block was made.
+    pub fn mode(&self) -> ProcessingMode {
+        match self.layout().mode.load(Ordering::Acquire) {
+            OFFLINE_BLOCK => ProcessingMode::Offline,
+            _ => ProcessingMode::Realtime,
+        }
     }
 
     /// Open the block a backend made in a folder.
@@ -176,16 +202,19 @@ impl SharedBlock {
         if span > layout.finished.load(Ordering::Acquire) + SLOTS as u64 {
             return None;
         }
-        let SpanInput { frames, timing, events } = *input;
+        let SpanInput { frames, timing, events, sound } = *input;
         let slot = self.slot(span);
         let count = events.len().min(MOST_SPAN_EVENTS);
+        let frames = frames.min(BLOCK_CAPACITY);
         // SAFETY: the slot is not the process's: its last span is finished (checked above) and this span is not yet
         // asked for, so the backend alone touches it until the count below hands it over.
         unsafe {
-            (*slot).frames = frames.min(BLOCK_CAPACITY) as u32;
+            (*slot).frames = frames as u32;
             (*slot).event_count = count as u32;
             (*slot).timing = timing;
             std::ptr::copy_nonoverlapping(events.as_ptr(), (*slot).events.as_mut_ptr(), count);
+            copy_side(sound.0, &mut (&mut (*slot).input_left)[..frames]);
+            copy_side(sound.1, &mut (&mut (*slot).input_right)[..frames]);
         }
         layout.asked.store(span, Ordering::Release);
         signal(&self.wake);
@@ -240,8 +269,12 @@ impl SharedBlock {
         unsafe {
             let frames = (*slot).frames as usize;
             let count = (*slot).event_count as usize;
-            let input =
-                SpanInput { frames, timing: (*slot).timing, events: &(&(*slot).events)[..count] };
+            let input = SpanInput {
+                frames,
+                timing: (*slot).timing,
+                events: &(&(*slot).events)[..count],
+                sound: (&(&(*slot).input_left)[..frames], &(&(*slot).input_right)[..frames]),
+            };
             (input, &mut (&mut (*slot).left)[..frames], &mut (&mut (*slot).right)[..frames])
         }
     }
@@ -270,6 +303,13 @@ impl Drop for SharedBlock {
             libc::munmap(self.layout.cast(), size_of::<BlockLayout>());
         }
     }
+}
+
+/// Copy one side of the sound going in to its room, the room's samples past the side's end silent.
+fn copy_side(side: &[f32], room: &mut [f32]) {
+    let given = side.len().min(room.len());
+    room[..given].copy_from_slice(&side[..given]);
+    room[given..].fill(0.0);
 }
 
 /// Make a named pipe only its owner may open.
@@ -330,20 +370,26 @@ mod tests {
     fn a_span_asked_for_crosses_to_the_process_and_its_samples_back() {
         let name = "crosses";
         let folder = folder(name);
-        let backend = SharedBlock::create(&folder).unwrap();
+        let backend = SharedBlock::create(&folder, ProcessingMode::Offline).unwrap();
         let process = SharedBlock::open(&folder).unwrap();
+        assert_eq!(process.mode(), ProcessingMode::Offline);
         let frames = 128;
         let (offset, bytes) = (5, [0x90, 60, 100]);
         let note = SpanEvent { offset, bytes };
         let (tempo, quarter_notes, sample, playing) = (120.0, 2.0, 44_100, 1);
         let timing = SpanTiming { tempo, quarter_notes, sample, playing };
         let (left_level, right_level) = (0.5, -0.5);
+        let (left_in_level, right_in_level) = (0.25, -0.25);
+        let (left_in, right_in) = (vec![left_in_level; frames], vec![right_in_level; frames]);
         let deadline_seconds = 1;
         let first = 1;
-        assert_eq!(backend.ask(&SpanInput { frames, timing, events: &[note] }), Some(first));
+        let sound = (left_in.as_slice(), right_in.as_slice());
+        let asked = SpanInput { frames, timing, events: &[note], sound };
+        assert_eq!(backend.ask(&asked), Some(first));
         let span = process.next_asked().unwrap();
         let (input, left, right) = process.play(span);
         assert_eq!((input.frames, input.timing, input.events), (frames, timing, &[note][..]));
+        assert_eq!(input.sound, sound, "the sound going in crosses whole");
         left.fill(left_level);
         right.fill(right_level);
         assert!(backend.finished(span).is_none());
@@ -357,8 +403,9 @@ mod tests {
     fn a_span_is_dropped_while_every_slot_is_in_use() {
         let name = "full";
         let folder = folder(name);
-        let backend = SharedBlock::create(&folder).unwrap();
-        let input = SpanInput { frames: 1, timing: SpanTiming::default(), events: &[] };
+        let backend = SharedBlock::create(&folder, ProcessingMode::Realtime).unwrap();
+        let sound: (&[f32], &[f32]) = (&[], &[]);
+        let input = SpanInput { frames: 1, timing: SpanTiming::default(), events: &[], sound };
         for span in 1..=SLOTS as u64 {
             assert_eq!(backend.ask(&input), Some(span));
         }
@@ -369,7 +416,7 @@ mod tests {
     fn an_export_waiting_on_an_unfinished_span_stops_at_its_deadline() {
         let name = "late";
         let folder = folder(name);
-        let backend = SharedBlock::create(&folder).unwrap();
+        let backend = SharedBlock::create(&folder, ProcessingMode::Offline).unwrap();
         let deadline_milliseconds = 10;
         let deadline = Duration::from_millis(deadline_milliseconds);
         assert!(matches!(backend.wait_for(1, deadline), Err(PluginHostError::Late)));

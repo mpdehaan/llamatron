@@ -25,7 +25,7 @@ change as it is made. The mixer stays open.
 | Character | The circuit that everything in the mixer passes through: Clean, Transistor or OTA. The default is Clean. See [Amp](synths/AMP.md). |
 | Drive, Amount | The chosen Character's own settings: Drive for Transistor and OTA, and Amount for Clean. |
 | Plays | The tracks whose instruments play into the submixer, three by name and a count of the rest. The Master has no Plays. |
-| FX 1 to FX 4 | Four effect slots in one row, as an instrument has. A slot dragged onto another swaps places with it. See [Effects](synths/EFFECTS.md). |
+| FX 1 to FX 4 | Four effect slots in one row, as an instrument has. A slot dragged onto another swaps places with it. A slot can play a VST3 effect, with Open under its Plugin field: every track sent to the mixer is heard through it. See [Effects](synths/EFFECTS.md) and [Plugin (VST3)](synths/EFFECTS.md#plugin-vst3). |
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
 instruments play on their own devices and are not mixed. FluidSynth plays dry,

@@ -85,7 +85,7 @@ Its type check and its lint both test for strict types, unused names and switche
 - `midi`: MIDI's bytes and constants. Uses nothing.
 - `music_theory`: intervals, chord shapes and scales. Uses `math`. Never a set or a pattern.
 - `core`: the set file's data, and the types declarations are written with. Uses `math`, `strings`. Never a key, a width, a color or one object.
-- `synthesis`: every built-in sound part, its settings and layout declared. Uses `core`, `math`, `midi`, `music_theory`, `strings`. Never a page or a command.
+- `synthesis`: every built-in sound part and a plugin's place in a sound, their settings and layout declared. Uses `core`, `math`, `midi`, `music_theory`, `strings`. Never a page or a command.
 - `model`: everything that exists and every operation on it: the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. Uses `core`, `synthesis`, `music_theory`, `midi`, `math`, `strings`. Never UI state, a key, playback, a size or a position on the glass.
 - `engine`: realizes a song into timed notes, and answers what follows from a realized song. Uses `model` and the crates below it. Never UI state, a file format or sound.
 - `importers`, `exporters`: files in and files out; `exporters` contains the one table of export kinds and alone the WAV file's format. Use `engine`, `model` and the crates below them; `exporters` also `playback` and `document`, for the sound the WAV file contains. Never UI state.

@@ -146,7 +146,7 @@ impl ShownInstrument {
         });
         let placed = above.into_iter().chain(own).filter_map(|row| match row {
             PageRow::Setting { rows, setting } => Some((rows, vec![setting])),
-            PageRow::Fixed { .. } | PageRow::Heading(_) => None,
+            PageRow::Fixed { .. } | PageRow::Heading(_) | PageRow::Button { .. } => None,
         });
         self.visible(placed.collect())
     }

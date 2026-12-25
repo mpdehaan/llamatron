@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The VST3 plugins: those installed on the computer, as the Plugin field lists them, found in the computer's VST3
 //! folders, none loaded to list it, cached for the run and read again when a folder changes; and the processes that run
-//! the current song's plugins, matched to the set after every change, one a plugin instrument, each started from the
-//! state the set saves and ended once no track of the current song plays it, which frees its memory (3934, 3983).
+//! the current song's plugins, matched to the set after every change, one a plugin instrument and one a plugin
+//! effect's block, each started from the state the set saves and ended once the current song no longer plays it, which
+//! frees its memory (3934, 3983).
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -12,19 +13,27 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use llamatron_backend::audio::player;
 use llamatron_backend::engine::plugin_slot::MOST_PLUGINS;
 use llamatron_backend::plugin_process::{PluginLoad, PluginProcess};
-use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::bytes::BytesKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_document::Document;
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::{
     Instrument, COMPONENT_STATE, CONTROLLER_STATE, PLUGIN_CLASS,
+};
+use llamatron_model::objects::plugin_effects::{
+    plugin_effect_of_key, song_plugin_effects, track_plugin_effects, PluginEffectPlace,
 };
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_plugin_host::commands::{
-    class_from_text, class_to_text, PluginAnswer, PluginCommand, PluginState, ProcessingMode,
+    class_from_text, class_to_text, PluginAnswer, PluginCommand, PluginRole, PluginState,
+    ProcessingMode,
 };
 use llamatron_plugin_host::found::PluginFinder;
 use llamatron_strings::{fill, messages, named};
+use llamatron_synthesis::plugins::{list_plugins_with, PluginListers};
 
 use crate::offline::SAMPLE_RATE;
 use crate::realtime::backend::sound_output;
@@ -49,6 +58,20 @@ pub fn installed_synths() -> Vec<String> {
     synths.map(|plugin| plugin.name().to_string()).collect()
 }
 
+/// The names of the plugins that may be effects, in order by name: every one but those whose moduleinfo.json says one
+/// of their classes is a synth.
+pub fn installed_effects() -> Vec<String> {
+    let mut finder = finder();
+    let Some(finder) = finder.as_mut() else { return Vec::new() };
+    let effects = finder.plugins().iter().filter(|plugin| plugin.can_be_an_effect());
+    effects.map(|plugin| plugin.name().to_string()).collect()
+}
+
+/// Have every Plugin field offer the plugins installed from now on, as the program's start does.
+pub fn offer_installed_plugins() {
+    list_plugins_with(PluginListers { synths: installed_synths, effects: installed_effects });
+}
+
 /// The `.vst3` folder of an installed plugin, by its name; none where none of that name is installed.
 pub fn bundle_of(name: &str) -> Option<PathBuf> {
     let mut finder = finder();
@@ -62,12 +85,14 @@ pub fn find_plugins_in(folders: Vec<PathBuf>) {
     *FINDER.lock().unwrap_or_else(PoisonError::into_inner) = Some(PluginFinder::new(folders));
 }
 
-/// One plugin instrument of a song: the key of the track that owns it, its name, and the slot of the engine it plays
-/// in, given in the tracks' order.
+/// One plugin of a song: the key its process is found by (a plugin instrument's track's, or a plugin effect's place),
+/// its name, its role, and the slot of the engine a synth plays in, given in the tracks' order; an effect plays in no
+/// slot (MOST_PLUGINS), its sound crossing through its effect chain.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SongPlugin {
     pub key: String,
     pub name: String,
+    pub role: PluginRole,
     pub slot: usize,
 }
 
@@ -85,60 +110,144 @@ pub fn song_plugins(document: &Document) -> Vec<SongPlugin> {
         };
         let key = InstrumentOwner { song: document.current_song_name(), track: owner }.key();
         if plugins.len() < MOST_PLUGINS && !plugins.iter().any(|plugin| plugin.key == key) {
-            plugins.push(SongPlugin { key, name, slot: plugins.len() });
+            let slot = plugins.len();
+            plugins.push(SongPlugin { key, name, role: PluginRole::Synth, slot });
         }
     }
     plugins
 }
 
-/// The saved state the set has for an instrument's plugin.
-pub fn saved_state(instrument: &Instrument) -> PluginState {
-    PluginState {
-        component: instrument.own(&COMPONENT_STATE).map(|block| block.to_vec()).unwrap_or_default(),
-        controller: instrument
-            .own(&CONTROLLER_STATE)
-            .map(|block| block.to_vec())
-            .unwrap_or_default(),
-    }
+/// The plugin effects of a document's current song with a plugin chosen, each by its place's key, in the order
+/// `song_plugin_effects` gives.
+pub fn song_effects(document: &Document) -> Vec<SongPlugin> {
+    let (setlist, song) = (document.setlist(), document.current_song_name());
+    let chosen = song_plugin_effects(setlist, song).into_iter().filter_map(|place| {
+        let name = place.plugin(setlist, song)?;
+        Some(SongPlugin {
+            key: place.key(song),
+            name,
+            role: PluginRole::Effect,
+            slot: MOST_PLUGINS,
+        })
+    });
+    chosen.collect()
 }
 
-/// A plugin's process started for a plugin instrument, in a mode at a rate, from the state the set saves; none where
-/// the plugin is not installed or its process cannot start.
-pub fn start_plugin(
-    instrument: &Instrument,
+/// A song's plugin's process started in its role, in a mode at a rate, from the class and the state the document saves
+/// for its place: a plugin instrument's track's, or a plugin effect's block; none where the place has gone, the plugin
+/// is not installed, or its process cannot start.
+pub fn start_song_plugin(
+    document: &Document,
+    plugin: &SongPlugin,
     rate: f64,
     mode: ProcessingMode,
 ) -> Option<PluginProcess> {
-    let bundle = bundle_of(&instrument.played_plugin()?)?;
-    let class = instrument.own(&PLUGIN_CLASS).as_deref().and_then(class_from_text);
-    let state = saved_state(instrument);
-    PluginProcess::start(&PluginLoad { bundle, class, rate, mode, state }).ok()
+    let chosen = (plugin.name.as_str(), plugin.role);
+    match plugin.role {
+        PluginRole::Synth => {
+            let owner = InstrumentOwner::of_key(&plugin.key)?;
+            start_plugin(track_instrument(document.song(), owner)?, chosen, rate, mode)
+        }
+        PluginRole::Effect => {
+            let (setlist, song) = (document.setlist(), document.current_song_name());
+            let place = plugin_effect_of_key(setlist, song, &plugin.key)?;
+            start_plugin(&place.settings(setlist, song)?, chosen, rate, mode)
+        }
+    }
+}
+
+/// The saved state the set has for a plugin's place.
+pub fn saved_state(place: &impl HasSettings) -> PluginState {
+    let block = |state: &'static Setting<BytesKind>| {
+        place.own(state).map(|block| block.to_vec()).unwrap_or_default()
+    };
+    PluginState { component: block(&COMPONENT_STATE), controller: block(&CONTROLLER_STATE) }
+}
+
+/// A plugin's process started for a plugin's place in a role, by the plugin's name, in a mode at a rate, from the
+/// class and the state the set saves; none where the plugin is not installed or its process cannot start.
+pub fn start_plugin(
+    place: &impl HasSettings,
+    (name, role): (&str, PluginRole),
+    rate: f64,
+    mode: ProcessingMode,
+) -> Option<PluginProcess> {
+    let bundle = bundle_of(name)?;
+    let class = place.own(&PLUGIN_CLASS).as_deref().and_then(class_from_text);
+    let state = saved_state(place);
+    PluginProcess::start(&PluginLoad { bundle, class, role, rate, mode, state }).ok()
+}
+
+/// A plugin's place, by the key its process is found by: a plugin instrument's, by its track's key, which plays it as
+/// a synth, or a plugin effect's block, by its place's key, which plays it as an effect.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PluginPlace {
+    Instrument(String),
+    Effect(String),
+}
+
+impl PluginPlace {
+    /// The place of a key in a role.
+    fn of(key: String, role: PluginRole) -> PluginPlace {
+        match role {
+            PluginRole::Synth => PluginPlace::Instrument(key),
+            PluginRole::Effect => PluginPlace::Effect(key),
+        }
+    }
+
+    pub fn key(&self) -> &str {
+        match self {
+            PluginPlace::Instrument(key) | PluginPlace::Effect(key) => key,
+        }
+    }
+
+    /// The role its plugin plays.
+    fn role(&self) -> PluginRole {
+        match self {
+            PluginPlace::Instrument(_) => PluginRole::Synth,
+            PluginPlace::Effect(_) => PluginRole::Effect,
+        }
+    }
+
+    /// What a person sees the owner of its sound called in a document's current song: a plugin instrument's track, a
+    /// plugin effect's track or mixer; nothing where the place is gone.
+    pub fn owner_label(&self, document: &Document) -> String {
+        let setlist = document.setlist();
+        match self {
+            PluginPlace::Instrument(key) => instrument_label(setlist, key),
+            PluginPlace::Effect(key) => {
+                let effect = plugin_effect_of_key(setlist, document.current_song_name(), key);
+                effect.map(|effect| effect.owner.label(setlist)).unwrap_or_default()
+            }
+        }
+    }
 }
 
 /// What the plugins' processes have to say after a change: a plugin's new state for the set to save, or what the
 /// status line says.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PluginNews {
-    /// The plugin picked for the instrument of a track's key loaded as a synth: its name and its class's ID as text.
+    /// The plugin picked for a place loaded in its role: its name and its class's ID as text.
     Picked {
-        key: String,
+        place: PluginPlace,
         name: String,
         class: String,
     },
-    /// The state of the plugin of the instrument of a track's key, by its name, after a change in its own window.
+    /// The state of the plugin of a place, by its name, after a change in its own window.
     State {
-        key: String,
+        place: PluginPlace,
         name: String,
         state: PluginState,
     },
     Said(String),
 }
 
-/// One plugin's running process: the key of the track whose instrument it plays, its name, the slot it plays in, its
-/// delay in samples once it has loaded, and whether it was started for a pick the set does not name yet.
+/// One plugin's running process: the key of its place, its name, its role, the slot a synth plays in, its delay in
+/// samples once it has loaded, and whether it was started for a pick the set does not name yet.
 struct FollowedPlugin {
     key: String,
     name: String,
+    role: PluginRole,
     slot: usize,
     process: PluginProcess,
     delay: Option<u32>,
@@ -175,14 +284,15 @@ impl PluginFollower {
         }
     }
 
-    /// Start a plugin's process for a track's instrument, by the track's key, in place of its plugin, its answer waited
-    /// on, without changing the set: once it loads as a synth the news says so (3951 A); what the status line says
+    /// Start a plugin's process in a role for a place, by its key, in place of its plugin, its answer waited on,
+    /// without changing the set: once it loads in that role the news says so (3951 A); what the status line says
     /// where it cannot start.
-    pub fn pick(&mut self, key: &str, name: &str) -> Option<String> {
+    pub fn pick(&mut self, place: &PluginPlace, name: &str) -> Option<String> {
+        let (key, role) = (place.key(), place.role());
         let failed = || named(messages::MSG_PLUGIN_NOT_LOADED, &[(fill::NAME, name.into())]);
         let Some(bundle) = bundle_of(name) else { return Some(failed()) };
         let (rate, mode, state) = (self.rate, ProcessingMode::Realtime, PluginState::default());
-        let load = PluginLoad { bundle, class: None, rate, mode, state };
+        let load = PluginLoad { bundle, class: None, role, rate, mode, state };
         let Ok(process) = PluginProcess::start(&load) else { return Some(failed()) };
         self.running.retain(|running| !(running.key == key && running.is_picked));
         let (key, name) = (key.to_string(), name.to_string());
@@ -191,6 +301,7 @@ impl PluginFollower {
         self.running.push(FollowedPlugin {
             key,
             name,
+            role,
             slot,
             process,
             delay: None,
@@ -228,7 +339,8 @@ impl PluginFollower {
             self.revision = document.revision();
             self.stopped.clear();
         }
-        let wanted = song_plugins(document);
+        let mut wanted = song_plugins(document);
+        wanted.extend(song_effects(document));
         let is_wanted = |running: &FollowedPlugin| {
             running.is_picked
                 || wanted
@@ -266,17 +378,16 @@ impl PluginFollower {
         if self.stopped.contains(&plugin.key) {
             return;
         }
-        let instrument = InstrumentOwner::of_key(&plugin.key)
-            .and_then(|owner| track_instrument(document.song(), owner));
         let Some(process) =
-            instrument.and_then(|held| start_plugin(held, self.rate, ProcessingMode::Realtime))
+            start_song_plugin(document, &plugin, self.rate, ProcessingMode::Realtime)
         else {
             return;
         };
-        let SongPlugin { key, name, slot } = plugin;
+        let SongPlugin { key, name, role, slot } = plugin;
         self.running.push(FollowedPlugin {
             key,
             name,
+            role,
             slot,
             process,
             delay: None,
@@ -299,20 +410,24 @@ impl PluginFollower {
                 PluginAnswer::Loaded { delay, class } => {
                     running.delay = Some(delay);
                     if std::mem::take(&mut running.is_picked) {
-                        let (key, name) = (running.key.clone(), running.name.clone());
-                        news.push(PluginNews::Picked { key, name, class: class_to_text(&class) });
+                        let place = PluginPlace::of(running.key.clone(), running.role);
+                        let (name, class) = (running.name.clone(), class_to_text(&class));
+                        news.push(PluginNews::Picked { place, name, class });
                     }
                 }
                 PluginAnswer::DelayChanged { delay } => running.delay = Some(delay),
                 PluginAnswer::IsEffect => {
                     return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_IS_AN_EFFECT)));
                 }
+                PluginAnswer::IsSynth => {
+                    return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_IS_A_SYNTH)));
+                }
                 PluginAnswer::Failed { .. } => {
                     return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_NOT_LOADED)));
                 }
                 PluginAnswer::State(state) => {
-                    let (key, name) = (running.key.clone(), running.name.clone());
-                    news.push(PluginNews::State { key, name, state });
+                    let place = PluginPlace::of(running.key.clone(), running.role);
+                    news.push(PluginNews::State { place, name: running.name.clone(), state });
                 }
                 PluginAnswer::Edited => {
                     let _ = running.process.send(&PluginCommand::SaveState);
@@ -324,9 +439,7 @@ impl PluginFollower {
             return ProcessStatus::Running;
         }
         self.stopped.push(running.key.clone());
-        let track = InstrumentOwner::of_key(&running.key)
-            .map(|owner| document.song().track_name(owner.track));
-        let track = track.unwrap_or_default();
+        let track = PluginPlace::of(running.key.clone(), running.role).owner_label(document);
         let text = named(
             messages::MSG_PLUGIN_STOPPED,
             &[(fill::NAME, name.as_str().into()), (fill::TRACK, track.as_str().into())],
@@ -347,6 +460,48 @@ impl PluginFollower {
         });
         playing.collect()
     }
+
+    /// The plugin effects that have loaded and play now: each one's key, the folder of its block and its delay in
+    /// seconds.
+    pub fn playing_effects(&self) -> Vec<PlayingEffect> {
+        let effects = self
+            .running
+            .iter()
+            .filter(|running| running.role == PluginRole::Effect && !running.is_picked);
+        let effects = effects.filter_map(|running| {
+            Some(PlayingEffect {
+                key: running.key.clone(),
+                block: running.process.block().to_path_buf(),
+                delay: f64::from(running.delay?) / self.rate,
+            })
+        });
+        effects.collect()
+    }
+}
+
+/// How much later, in seconds, a track of a document's current song is heard for the plugin effects that play on its
+/// way out (`track_plugin_effects`): each one's delay, and the more a span each adds where it plays live (3933 A, 3982).
+pub(crate) fn track_effects_delay(
+    document: &Document,
+    track: TrackId,
+    (effects, each_more): (&[PlayingEffect], f64),
+) -> f64 {
+    let song = document.current_song_name();
+    let places = track_plugin_effects(document.setlist(), song, track);
+    let playing = |place: PluginEffectPlace| {
+        let key = place.key(song);
+        effects.iter().find(|effect| effect.key == key).map(|effect| effect.delay + each_more)
+    };
+    places.into_iter().filter_map(playing).sum()
+}
+
+/// A plugin effect that plays: the key of its place, the folder of the block its spans cross through, and its delay
+/// in seconds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlayingEffect {
+    pub key: String,
+    pub block: PathBuf,
+    pub delay: f64,
 }
 
 impl Default for PluginFollower {

@@ -296,6 +296,7 @@ impl UiWindow {
             | FieldId::Item(_)
             | FieldId::NewItem
             | FieldId::RollSource(_)
+            | FieldId::Button { .. }
             | FieldId::Size => return,
         };
         self.session.ask_in_box(id, dialog, area);

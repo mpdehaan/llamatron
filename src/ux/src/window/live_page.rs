@@ -138,6 +138,15 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
     };
+    if let UiFieldControl::Button { button } = &field.control {
+        let is_pressed = key == Key::Enter;
+        let place = Focus::Field(name.clone());
+        return if is_pressed {
+            UiPageMove::Act(place, button.action)
+        } else {
+            UiPageMove::Nothing
+        };
+    }
     let input = match (key, changed_as(field)) {
         // An item has nothing typed to give back: it goes from its list.
         (Key::Backspace, UiFieldControl::Fixed) => {

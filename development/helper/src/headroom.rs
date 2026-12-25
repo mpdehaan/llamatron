@@ -268,6 +268,7 @@ fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     let given = llamatron_playback::sound_spec::SetGiven {
         drums_from: DRUMS_FROM,
         words,
+        effect_blocks: None,
     };
     let spec = llamatron_playback::sound_spec::synth_spec(&instrument_of(sound)?, given)
         .map_err(ValueError::into_message)?;

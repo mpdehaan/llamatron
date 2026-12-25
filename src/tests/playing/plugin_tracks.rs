@@ -23,8 +23,9 @@ use llamatron_playback::engine_setup::{outside_sounds, routed_instruments};
 use llamatron_playback::offline::render_song;
 use llamatron_playback::plugins::find_plugins_in;
 use llamatron_playback::realtime::transport::routes;
+use llamatron_playback::sound_spec::PluginBlocks;
 use llamatron_strings::errors;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN};
 use llamatron_synthesis::effects::multitap;
 use llamatron_synthesis::instrument_spec::MIXER;
 use llamatron_test_plugins::{
@@ -56,7 +57,7 @@ fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
     let mut pairs = vec![
         (FileLayout::NAME, Data::text(test_names::TRIED)),
         (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::PLUGIN)),
-        (InstrumentWords::PLUGIN, Data::text(TestPluginKind::Synth.name())),
+        (PLUGIN, Data::text(TestPluginKind::Synth.name())),
     ];
     pairs.extend(
         effects.map(|blocks| (InstrumentWords::SOUND, settings(&[(EFFECTS, list(blocks))]))),
@@ -110,7 +111,9 @@ fn a_plugin_tracks_output_plays_into_the_submixer_it_chose() {
     let routed = |instrument: &mut Instrument| instrument.set(&MIXER, Some(chosen));
     set.change_instrument(&key, routed).expect("Mixer 3 is taken");
     let document = Document::new(set, None);
-    let submixers = outside_sounds(&routed_instruments(&document, &routes(&document))).submixers;
+    let plugins = PluginBlocks { song: document.current_song_name(), playing: &[] };
+    let routed = routed_instruments(&document, &routes(&document));
+    let submixers = outside_sounds(&routed, plugins).submixers;
     assert!(submixers.contains(&chosen), "{submixers:?}");
 }
 

@@ -228,8 +228,6 @@ impl UiWindow {
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::SaysWords, self.session.has_preview_words()),
-                (Fact::PlaysPlugin, self.session.plays_plugin()),
-                (Fact::PluginLoaded, self.session.is_page_plugin_loaded()),
                 (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
@@ -237,6 +235,7 @@ impl UiWindow {
                 (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
+            .chain(self.place_facts(self.session.navigation.trail().top().cursor.as_ref()))
             .chain(self.dialog_facts())
             .chain(self.paging_facts())
             .chain(self.item_facts(self.key_scope()))
@@ -245,6 +244,33 @@ impl UiWindow {
             .chain(self.values_facts())
             .chain(self.sidebar_facts()),
         )
+    }
+
+    /// The facts that follow from the place the page's cursor is on, read for a place: the cursor's own, or a button's
+    /// among a page's fields, which is available as its command is with the cursor on it.
+    fn place_facts(&self, cursor: Option<&Focus>) -> Vec<(Fact, bool)> {
+        vec![
+            (Fact::PlaysPlugin, self.session.plays_plugin_at(cursor)),
+            (Fact::PluginLoaded, self.session.is_plugin_loaded_at(cursor)),
+        ]
+    }
+
+    /// The availability of a button among a page's fields: its command's, with the facts of its own place in place of
+    /// the cursor's, shown dim where the command's table hides it, since its place on the page does not change.
+    pub(super) fn field_button_availability(
+        &self,
+        command: Command,
+        place: &FieldId,
+    ) -> Availability {
+        let focus = Focus::Field(place.clone());
+        let facts = self.place_facts(Some(&focus));
+        let context = facts
+            .into_iter()
+            .fold(self.context(), |context, (fact, holds)| context.with(fact, holds));
+        match command.availability(&context) {
+            Availability::Hidden => Availability::Disabled,
+            availability => availability,
+        }
     }
 
     /// The facts of what is open over the page: which kind of dialog, dropdown or picker, and what it takes.

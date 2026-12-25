@@ -20,7 +20,7 @@ use core_foundation::base::TCFType;
 use core_foundation::bundle::{CFBundle, CFBundleRef};
 use core_foundation::string::CFString;
 use core_foundation::url::CFURL;
-use llamatron_plugin_host::commands::ClassId;
+use llamatron_plugin_host::commands::{ClassId, PluginRole};
 use vst3::ComPtr;
 use vst3::Steinberg::{
     kResultOk, IPluginFactory, IPluginFactory2, IPluginFactory2Trait, IPluginFactoryTrait,
@@ -44,9 +44,10 @@ pub(crate) struct ClassFacts {
 }
 
 impl ClassFacts {
-    /// Whether the class is a synth (3984).
-    pub(crate) fn is_synth(&self) -> bool {
-        llamatron_plugin_host::found::is_synth_class(
+    /// Whether the class plays in a role: a synth (3984), or an effect.
+    pub(crate) fn is_of(&self, role: PluginRole) -> bool {
+        llamatron_plugin_host::found::is_class_of(
+            role,
             &self.category,
             self.sub_categories.split(SUB_CATEGORY_SEPARATOR),
         )

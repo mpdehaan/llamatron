@@ -57,6 +57,7 @@ plays, so two WAV exports of a song never sound exactly alike.
 | Keyswitches | Included, except in General MIDI and WAV |
 | [Tempo ramps](SCENES.md#tempo-ramps) | Included. In a Live set, they work in Arrangement View only. |
 | A track on a [plugin](INSTRUMENTS.md#plugin-instruments) | In WAV, its sound, through its effects and submixer, in time with the other tracks. In MIDI, its notes. A song with one cannot be exported as a Live set, muted or not: the export is refused with "Songs with VST plugins cannot be exported to Live Sets at this time". Change the track to another Engine to export the Live set. |
+| A [plugin effect](synths/EFFECTS.md#plugin-vst3) in an effect slot | In WAV, its sound, in its place among the effects, in time with the other tracks. A MIDI file and a Live set have the notes only, as with every effect. |
 
 In Live's Session View, each scene launches at its first tempo. To hear tempo
 ramps while launching scenes, play the song from llamatron into Live over MIDI

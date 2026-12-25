@@ -6,4 +6,5 @@
 pub(crate) mod characters;
 pub mod file_format;
 pub mod spec;
+pub mod systems;
 pub mod tabs;

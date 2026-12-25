@@ -56,6 +56,31 @@ default they are on 1/8, 1/4, 1/4d and 1/2.
 
 See [MultiTap](effects/MULTITAP.md).
 
+## Plugin (VST3)
+
+Plays the slot through a VST3 effect installed on the computer, in the slot's
+place in the chain, macOS only. It is offered in every effect slot: an
+instrument's FX tiles, whatever its Engine, and a mixer's slots.
+
+| Setting | What it does |
+| --- | --- |
+| Plugin | Which VST3 effect plays. `ENTER` opens a picker of every plugin in `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3`, by its folder's name, in order by name; typing narrows it. A plugin known to be a synth is left out. A plugin the set names that this computer does not have shows as "Surge XT Effects (not installed)". |
+| Open | Under the Plugin field, inside the slot. Opens the plugin's own window, titled with the track's or the mixer's name and the plugin's, such as "bass: Surge XT Effects". It can be pressed once the plugin has loaded. `Down` from the Plugin field goes to it, and `ENTER` or a click presses it. |
+| Mix | Starts at 100%, since most effect plugins have a mix of their own. 0% is the dry sound. |
+
+After you pick a plugin, a mark turns after the Plugin field's value while it
+loads, and the slot keeps its old effect until then. Once it has loaded, the
+slot plays through it; Undo takes the pick back. A synth picked here is refused
+on the status line, as "Effect requires an effect plugin (Surge XT is a synth)",
+and nothing changes. Changes made in the plugin's window are saved with the set,
+as for a [plugin instrument](../INSTRUMENTS.md#plugin-instruments), and Undo and
+Redo do not change them. A plugin effect's own delay is made up for
+automatically, so every track plays in time with the others, live, while
+Listen plays and in a WAV export. If the plugin stops working, what passes
+through it falls silent and the status line says so, as "Plugin stopped (Surge
+XT Effects on bass)". A WAV export has the plugin's sound; a MIDI file and a Live
+set have the notes only, as with every effect.
+
 ## Program EQ
 
 A passive program equalizer, for broad and musical tone shaping of a bass,

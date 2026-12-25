@@ -22,6 +22,7 @@ pub mod effects;
 pub mod instrument_spec;
 pub mod mixers;
 pub mod pictures;
+pub mod plugins;
 pub(crate) mod registry;
 pub mod song_mixers;
 pub mod synth;

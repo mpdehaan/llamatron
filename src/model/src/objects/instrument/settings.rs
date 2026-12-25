@@ -14,7 +14,6 @@ use llamatron_core::editing::described::{
 };
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kind::ValueKind as _;
-use llamatron_core::editing::kinds::bytes::BytesKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::object::ObjectKind;
@@ -30,11 +29,12 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
+use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
+use llamatron_synthesis::plugins::{shown_synth, synth_choices};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
-use crate::constants::systems::HOSTS_PLUGINS;
 use crate::constants::tabs;
 use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::kinds::checked::CheckedKind;
@@ -43,7 +43,6 @@ use crate::objects::fluidsynth_tracks::fluidsynth_limit;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
-use crate::objects::instrument::plugins::{plugin_choices, shown_plugin};
 use crate::objects::instrument::Instrument;
 use crate::objects::pattern::settings::{words_refusal, WORDS_AREA};
 use crate::objects::setlist::shown::named_in;
@@ -150,21 +149,9 @@ pub static PREVIEW_WORDS: Setting<TextLinesKind> =
     Setting::new(InstrumentWords::PREVIEW_WORDS, synths::MSG_PREVIEW_WORDS_LABEL, TextLinesKind)
         .defaulting_to(&[synths::MSG_PREVIEW_WORDS])
         .drawn(ControlKind::TextArea(WORDS_AREA));
-/// The VST3 synth it plays through while its engine is Plugin, by its folder's name without `.vst3`; none where it is
-/// left out.
-pub static PLUGIN: Setting<TypedTextKind> =
-    Setting::optional(InstrumentWords::PLUGIN, labels::MSG_PLUGIN_LABEL, TypedTextKind)
-        .error_text(errors::ERR_PLUGIN_NOT_TEXT);
-/// The class of its plugin it plays, as 32 hexadecimal digits; none until the plugin has loaded.
-pub static PLUGIN_CLASS: Setting<TypedTextKind> =
-    Setting::optional(InstrumentWords::PLUGIN_CLASS, labels::MSG_PLUGIN_LABEL, TypedTextKind)
-        .error_text(errors::ERR_PLUGIN_CLASS_NOT_TEXT);
-/// The two blocks of its plugin's saved state, its sound engine's and its controls', each in the plugin's own format;
-/// none where the plugin gave none.
-pub static COMPONENT_STATE: Setting<BytesKind> =
-    Setting::optional(InstrumentWords::COMPONENT_STATE, labels::MSG_PLUGIN_LABEL, BytesKind);
-pub static CONTROLLER_STATE: Setting<BytesKind> =
-    Setting::optional(InstrumentWords::CONTROLLER_STATE, labels::MSG_PLUGIN_LABEL, BytesKind);
+/// The VST3 synth it plays through while its engine is Plugin, and that plugin's class and saved state: a plugin's
+/// place, declared once for a plugin synth and a plugin effect.
+pub use llamatron_synthesis::plugins::{COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS};
 
 /// Where an instrument stands: its song, which holds the tracks it may play through and FluidSynth's channels, and its
 /// track.
@@ -275,8 +262,8 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
             .not_cleared(),
         ObjectSetting::of(&PLUGIN)
             .when(plays_a_plugin)
-            .offering(plugin_choices)
-            .shown_by(shown_plugin)
+            .offering(synth_choices)
+            .shown_by(shown_synth)
             .none_labeled(marks::MSG_NONE_SHOWN),
         ObjectSetting::of(&PLUGIN_CLASS),
         ObjectSetting::of(&COMPONENT_STATE),

@@ -37,9 +37,14 @@ use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::synth::note_details::NoteDetails;
 
 use crate::constants::environment;
-use crate::engine_setup::{routed_instruments, start_controls, EngineSetup, RoutedInstrument};
+use crate::engine_setup::{
+    instrument_key, routed_instruments, start_controls, EngineSetup, RoutedInstrument,
+};
 use crate::error::PlaybackError;
-use crate::plugins::{song_plugins, start_plugin};
+use crate::plugins::{
+    song_effects, song_plugins, start_plugin, start_song_plugin, track_effects_delay,
+    PlayingEffect, SongPlugin,
+};
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{
     gain_controls, tempo_controls, ControlValue, TrackOutput, SCENE_STARTED,
@@ -128,8 +133,12 @@ pub fn render_song(
         if let Some(timed) = timed_track(grid, track)? {
             let name = document.song().track_name(track);
             let route = built_in_route(&name, built_in.len());
-            played.push(RoutedInstrument { route, instrument });
-            built_in.push(timed);
+            played.push(RoutedInstrument {
+                route,
+                instrument,
+                key: instrument_key(document, track),
+            });
+            built_in.push((track, timed));
         }
     }
     // The FluidSynth and plugin tracks take the channels, slots, submixers and effects that playing the song gives them.
@@ -138,17 +147,18 @@ pub fn render_song(
         route.port == fluidsynth_port() || (is_plugin_route(route) && sounding.contains(track))
     });
     played.extend(routed_instruments(document, &routes));
-    let plugins = OfflinePlugins::new(document, grid, &routes)?;
+    let plugins = OfflinePlugins::new(document, grid, &routes, &sounding)?;
     let library = fluidsynth_library().filter(|_| is_installed && !on_fluidsynth.is_empty());
     let fluid = match library {
         Some(library) => {
-            Some(FluidPart { library, midi: fluid_midi(grid, &on_fluidsynth, &routes)? })
+            let midi = fluid_midi(grid, (&on_fluidsynth, &routes), &plugins)?;
+            Some(FluidPart { library, midi })
         }
         None => None,
     };
     let song_seconds = song_seconds(grid)?;
     let song = OfflineSong {
-        setup: EngineSetup::new(document, &played, seed)?,
+        setup: EngineSetup::new(document, &played, seed, &plugins.playing_effects())?,
         built_in,
         fluid,
         seconds: song_seconds + TAIL_SECONDS,
@@ -250,81 +260,146 @@ fn check_heard(
 /// notes of the built-in tracks, each by its synth's number, the FluidSynth tracks' MIDI and how long to render.
 struct OfflineSong {
     setup: EngineSetup,
-    built_in: Vec<TimedTrack>,
+    built_in: Vec<(TrackId, TimedTrack)>,
     fluid: Option<FluidPart>,
     seconds: f64,
     plugins: OfflinePlugins,
 }
 
-/// The plugin tracks of a WAV export: each plugin's process, started offline from the state the set saves, with its
-/// slot, its delay in seconds and its tracks' MIDI; and how much earlier than the rest the song starts, the largest
-/// delay, so that each plugin is sent its notes early by its own delay and every track lines up to the sample (3933 A,
-/// 3982; Ardour's playback offset, `libs/ardour/route.cc`, GPL-2.0-or-later).
+/// The plugins of a WAV export: each plugin track's plugin's process, started offline from the state the set saves,
+/// with its slot and its tracks' MIDI; each plugin effect's; each sounding track's delay in seconds, its plugin's and
+/// those of the plugin effects on its way out; and how much earlier than the rest the song starts, the largest delay,
+/// so that each track is sent its notes early by its own delay and every track lines up to the sample (3933 A, 3982;
+/// Ardour's playback offset, `libs/ardour/route.cc`, GPL-2.0-or-later).
 struct OfflinePlugins {
     plugins: Vec<OfflinePlugin>,
+    /// Each plugin effect's process, started offline and loaded, and the effect as its sound crosses through it.
+    effects: Vec<(PluginProcess, PlayingEffect)>,
+    delays: Vec<(TrackId, f64)>,
     lead: f64,
 }
 
-/// One plugin of a WAV export.
+/// One plugin of a WAV export, with each of its tracks' MIDI and its delay in seconds.
 struct OfflinePlugin {
     process: PluginProcess,
     slot: usize,
+    midi: Vec<(TrackId, Vec<TimedMidi>)>,
     delay: f64,
-    midi: Vec<TimedMidi>,
+}
+
+impl OfflinePlugin {
+    /// Whether it plays a track.
+    fn plays(&self, track: TrackId) -> bool {
+        self.midi.iter().any(|(each, _)| *each == track)
+    }
 }
 
 impl OfflinePlugins {
-    /// Each sounding plugin track's plugin started offline and waited for, with its tracks' MIDI; a plugin not
-    /// installed, or that does not load as a synth, adds no sound.
+    /// Each sounding plugin track's plugin and each plugin effect started offline and waited for, with the plugin
+    /// tracks' MIDI, and the delay of each sounding track; a plugin not installed, or that does not load in its role,
+    /// adds no sound.
     fn new(
         document: &Document,
         grid: &ExportedSong,
         routes: &[(TrackId, TrackOutput)],
+        sounding: &[TrackId],
     ) -> Result<OfflinePlugins, PlaybackError> {
-        let mut plugins = Vec::new();
-        for plugin in song_plugins(document) {
-            let port = plugin_port(plugin.slot);
-            let tracks: Vec<&(TrackId, TrackOutput)> =
-                routes.iter().filter(|(_, route)| route.port == port).collect();
-            let Some(instrument) =
-                tracks.first().and_then(|(track, _)| instrument_of(document, *track))
-            else {
-                continue;
-            };
-            let Some(process) =
-                start_plugin(instrument, f64::from(SAMPLE_RATE), ProcessingMode::Offline)
-            else {
-                continue;
-            };
-            let Some(PluginAnswer::Loaded { delay, .. }) =
-                process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
-            else {
-                continue;
-            };
-            let mut midi = Vec::new();
-            for (track, route) in tracks {
-                if let Some(timed) = timed_track(grid, *track)? {
-                    midi.extend(track_midi(route, &timed, MidiTarget::Plugin(plugin.slot)));
-                }
-            }
-            let delay = f64::from(delay) / f64::from(SAMPLE_RATE);
-            plugins.push(OfflinePlugin { process, slot: plugin.slot, delay, midi });
-        }
-        let lead = plugins.iter().map(|plugin| plugin.delay).fold(0.0, f64::max);
-        Ok(OfflinePlugins { plugins, lead })
+        let plugins = offline_synths(document, grid, routes)?;
+        let effects = offline_effects(document);
+        let playing: Vec<PlayingEffect> =
+            effects.iter().map(|(_, effect)| effect.clone()).collect();
+        let delay_of = |track: &TrackId| {
+            let own = plugins.iter().find(|plugin| plugin.plays(*track));
+            let own = own.map_or(0.0, |plugin| plugin.delay);
+            (*track, own + track_effects_delay(document, *track, (&playing, 0.0)))
+        };
+        let delays: Vec<(TrackId, f64)> = sounding.iter().map(delay_of).collect();
+        let lead = delays.iter().map(|(_, delay)| *delay).fold(0.0, f64::max);
+        Ok(OfflinePlugins { plugins, effects, delays, lead })
     }
 
-    /// The requests that put each plugin in its slot and send it its MIDI, early by its delay against the song's start.
+    /// How much later than its own time a track's notes are sent, so that it lines up with the track of the largest
+    /// delay: the lead less its own delay.
+    fn shift(&self, track: TrackId) -> f64 {
+        let own = self.delays.iter().find(|(each, _)| *each == track);
+        self.lead - own.map_or(0.0, |(_, delay)| *delay)
+    }
+
+    /// The plugin effects the export's sounds cross through.
+    fn playing_effects(&self) -> Vec<PlayingEffect> {
+        self.effects.iter().map(|(_, effect)| effect.clone()).collect()
+    }
+
+    /// The requests that put each plugin in its slot and send it its tracks' MIDI, each track's shifted by its own.
     fn requests(&self) -> Vec<RenderRequest> {
         let mut requests = Vec::new();
         for plugin in &self.plugins {
             let block = plugin.process.block().to_path_buf();
             requests.push(RenderRequest::Plugin { slot: plugin.slot, block });
-            let shift = self.lead - plugin.delay;
-            requests.push(RenderRequest::Midi(later_by(&plugin.midi, shift)));
+            for (track, midi) in &plugin.midi {
+                requests.push(RenderRequest::Midi(later_by(midi, self.shift(*track))));
+            }
         }
         requests
     }
+}
+
+/// Each sounding plugin track's plugin started offline and waited for, with its tracks' MIDI and its delay; a plugin
+/// not installed, or that does not load as a synth, adds no sound.
+fn offline_synths(
+    document: &Document,
+    grid: &ExportedSong,
+    routes: &[(TrackId, TrackOutput)],
+) -> Result<Vec<OfflinePlugin>, PlaybackError> {
+    let mut plugins = Vec::new();
+    for plugin in song_plugins(document) {
+        let port = plugin_port(plugin.slot);
+        let tracks: Vec<&(TrackId, TrackOutput)> =
+            routes.iter().filter(|(_, route)| route.port == port).collect();
+        let Some(instrument) =
+            tracks.first().and_then(|(track, _)| instrument_of(document, *track))
+        else {
+            continue;
+        };
+        let chosen = (plugin.name.as_str(), plugin.role);
+        let Some(process) =
+            start_plugin(instrument, chosen, f64::from(SAMPLE_RATE), ProcessingMode::Offline)
+        else {
+            continue;
+        };
+        let Some(PluginAnswer::Loaded { delay, .. }) =
+            process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
+        else {
+            continue;
+        };
+        let delay = f64::from(delay) / f64::from(SAMPLE_RATE);
+        let mut midi = Vec::new();
+        for (track, route) in tracks {
+            if let Some(timed) = timed_track(grid, *track)? {
+                midi.push((*track, track_midi(route, &timed, MidiTarget::Plugin(plugin.slot))));
+            }
+        }
+        plugins.push(OfflinePlugin { process, slot: plugin.slot, midi, delay });
+    }
+    Ok(plugins)
+}
+
+/// Each plugin effect of a document's current song, its process started offline from the state the set saves and
+/// waited for; one not installed, or that does not load as an effect, passes the sound as it comes.
+fn offline_effects(document: &Document) -> Vec<(PluginProcess, PlayingEffect)> {
+    let rate = f64::from(SAMPLE_RATE);
+    let start = |plugin: SongPlugin| {
+        let process = start_song_plugin(document, &plugin, rate, ProcessingMode::Offline)?;
+        let Some(PluginAnswer::Loaded { delay, .. }) =
+            process.wait_for_answer(PLUGIN_LOAD_DEADLINE)
+        else {
+            return None;
+        };
+        let block = process.block().to_path_buf();
+        let effect = PlayingEffect { key: plugin.key, block, delay: f64::from(delay) / rate };
+        Some((process, effect))
+    };
+    song_effects(document).into_iter().filter_map(start).collect()
 }
 
 /// MIDI messages each later by some seconds.
@@ -338,7 +413,7 @@ fn is_plugin_route(route: &TrackOutput) -> bool {
     matches!(opened_port(&route.port).kind, PortKind::Plugin { .. })
 }
 
-/// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it.
+/// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it, each track's shifted by its own.
 struct FluidPart {
     library: PathBuf,
     midi: Vec<TimedMidi>,
@@ -347,12 +422,12 @@ struct FluidPart {
 /// The requests that tell the backend's renderer the song and render it: the engine's setup, each built-in track's
 /// notes, FluidSynth with its SoundFont and MIDI, then the render.
 fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
-    let lead = song.plugins.lead;
     let mut requests = song.setup.clone().into_requests();
-    for (number, timed) in song.built_in.iter().enumerate() {
+    for (number, (track, timed)) in song.built_in.iter().enumerate() {
+        let shift = song.plugins.shift(*track);
         let mut notes = offline_notes(number, timed);
         for note in &mut notes {
-            note.seconds += lead;
+            note.seconds += shift;
         }
         requests.push(RenderRequest::Notes(notes));
     }
@@ -362,10 +437,10 @@ fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
             soundfont: soundfont_path().display().to_string(),
             gain: FLUIDSYNTH_GAIN,
         }));
-        requests.push(RenderRequest::Midi(later_by(&fluid.midi, lead)));
+        requests.push(RenderRequest::Midi(fluid.midi.clone()));
     }
     requests.extend(song.plugins.requests());
-    requests.push(RenderRequest::Render { seconds: song.seconds + lead });
+    requests.push(RenderRequest::Render { seconds: song.seconds + song.plugins.lead });
     requests.push(RenderRequest::Close);
     requests
 }
@@ -432,11 +507,12 @@ fn failure_of(answer: &BackendAnswer) -> Option<&BackendError> {
     }
 }
 
-/// The FluidSynth tracks' MIDI, on the channels their routes give them, which the renderer puts in the order it plays.
+/// The FluidSynth tracks' MIDI, on the channels their routes give them, each track's shifted by its own (`shift`),
+/// which the renderer puts in the order it plays.
 fn fluid_midi(
     grid: &ExportedSong,
-    tracks: &[TrackId],
-    routes: &[(TrackId, TrackOutput)],
+    (tracks, routes): (&[TrackId], &[(TrackId, TrackOutput)]),
+    plugins: &OfflinePlugins,
 ) -> Result<Vec<TimedMidi>, PlaybackError> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
@@ -445,7 +521,8 @@ fn fluid_midi(
             continue;
         }
         if let Some(timed) = timed_track(grid, *track)? {
-            midi.extend(track_midi(route, &timed, MidiTarget::FluidSynth));
+            let own = track_midi(route, &timed, MidiTarget::FluidSynth);
+            midi.extend(later_by(&own, plugins.shift(*track)));
         }
     }
     Ok(midi)

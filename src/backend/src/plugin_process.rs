@@ -14,7 +14,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use llamatron_plugin_host::commands::{
-    ClassId, LoadRequest, PluginAnswer, PluginCommand, PluginState, ProcessingMode,
+    ClassId, LoadRequest, PluginAnswer, PluginCommand, PluginRole, PluginState, ProcessingMode,
 };
 use llamatron_plugin_host::error::PluginHostError;
 use llamatron_plugin_host::shared_block::SharedBlock;
@@ -34,12 +34,13 @@ const ENDING_STEP: Duration = Duration::from_millis(10);
 /// The count of processes started by this program, which names each one's block.
 static STARTED: AtomicU64 = AtomicU64::new(0);
 
-/// What a plugin's process is started with: its bundle, the class to load where one is known, the sample rate,
-/// whether it plays live or offline, and the state it starts from.
+/// What a plugin's process is started with: its bundle, the class to load where one is known, its role, the sample
+/// rate, whether it plays live or offline, and the state it starts from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PluginLoad {
     pub bundle: PathBuf,
     pub class: Option<ClassId>,
+    pub role: PluginRole,
     pub rate: f64,
     pub mode: ProcessingMode,
     pub state: PluginState,
@@ -68,7 +69,7 @@ impl PluginProcess {
             STARTED.fetch_add(1, Ordering::Relaxed)
         ));
         let _ = std::fs::remove_dir_all(&block);
-        SharedBlock::create(&block)?;
+        SharedBlock::create(&block, load.mode)?;
         let mut child =
             Command::new(program()).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
         let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
@@ -88,6 +89,7 @@ impl PluginProcess {
         let request = LoadRequest {
             bundle: load.bundle.clone(),
             class: load.class,
+            role: load.role,
             block: process.block.clone(),
             sample_rate: load.rate,
             mode: load.mode,

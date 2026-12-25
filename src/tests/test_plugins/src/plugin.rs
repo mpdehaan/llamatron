@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The test plugins' VST3 plugin: a synth that plays a sine for each note, its sound late by the delay it reports, at a
-//! level its state stores, MIDI's channel volume moves and its window sets as it is asked for; or an effect that passes its input on at that level. One
+//! level its state stores, MIDI's channel volume moves and its window sets as it is asked for; or an effect that passes
+//! its input on at that level, late by the delay it reports. One
 //! object is the component, the processor and the controller, as VST3 allows, after the vst3 crate's gain example
 //! (MIT OR Apache-2.0, Micah Johnston).
 
@@ -11,6 +12,7 @@
     reason = "the test plugins implements VST3's C interfaces and exports its entry functions, each block saying why it is sound"
 )]
 
+use std::collections::VecDeque;
 use std::f32::consts::TAU;
 use std::ffi::{c_char, c_void};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -76,6 +78,8 @@ struct TestPluginState {
     sample_rate: f32,
     played: i64,
     voices: Vec<TestPluginNote>,
+    /// The effect's input not yet heard, left and right, as long as its delay.
+    waiting: VecDeque<(f32, f32)>,
     handler: Option<ComPtr<IComponentHandler>>,
 }
 
@@ -99,6 +103,7 @@ impl TestPlugin {
                 sample_rate: STARTING_SAMPLE_RATE,
                 played: 0,
                 voices: Vec::new(),
+                waiting: VecDeque::new(),
                 handler: None,
             }),
         }
@@ -328,8 +333,14 @@ impl TestPlugin {
                 )
             };
             for index in 0..frames {
-                left[index] = in_left[index] * playing.level;
-                right[index] = in_right[index] * playing.level;
+                playing.waiting.push_back((in_left[index], in_right[index]));
+                let delay = usize::try_from(playing.delay).unwrap_or(0);
+                let (heard_left, heard_right) = match playing.waiting.len() > delay {
+                    true => playing.waiting.pop_front().unwrap_or_default(),
+                    false => (0.0, 0.0),
+                };
+                left[index] = heard_left * playing.level;
+                right[index] = heard_right * playing.level;
             }
         } else {
             write_sines(&mut playing, left, right);

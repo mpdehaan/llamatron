@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One span played through the plugin: the span's MIDI as VST3 note events at their samples, its controllers, pitch
 //! bend and channel pressure as changes of the parameters the plugin's MIDI mapping names, its timing as the process
-//! context, and the plugin's main output written into the shared block's two channels.
+//! context, the span's sound going in given to an effect's main input, and the plugin's main output written into the
+//! shared block's two channels.
 //!
 //! Controllers reach a VST3 plugin only through its MIDI mapping, read once on the main thread, as Ardour's
 //! `VST3PI::setup_midi_mapping` and its process (`libs/ardour/vst3_plugin.cc`, GPL-2.0-or-later) do.
@@ -38,6 +39,8 @@ use crate::hosting::constants::{MAPPED_CONTROLLERS, MIDI_CHANNELS, PITCH_BEND_TO
 
 /// A note's ID where the host gives none.
 const NO_NOTE_ID: i32 = -1;
+/// What two sides are each scaled by to make their average.
+const HALF: f32 = 0.5;
 
 /// The playing of spans through one plugin, on the process's audio thread.
 pub(crate) struct SpanPlayer {
@@ -48,9 +51,12 @@ pub(crate) struct SpanPlayer {
     mapping: Vec<[Option<ParamID>; MAPPED_CONTROLLERS]>,
     events: ComWrapper<EventList>,
     changes: ComWrapper<ParameterChanges>,
-    /// Silent channels for every input bus, and room for every output channel past the main pair, with their
-    /// pointers and buses made once, so that a span allocates nothing.
-    _rooms: Vec<Vec<f32>>,
+    /// Channels for every input bus, the main input's first given the span's sound and the rest silent, and room for
+    /// every output channel past the main pair, with their pointers and buses made once, so that a span allocates
+    /// nothing; the input buses' channels come first.
+    rooms: Vec<Vec<f32>>,
+    /// How many channels the main input bus has: two for a stereo effect, none for a synth with no audio input.
+    main_input_channels: usize,
     _input_pointers: Vec<Vec<*mut f32>>,
     output_pointers: Vec<Vec<*mut f32>>,
     input_buses: Vec<AudioBusBuffers>,
@@ -110,7 +116,8 @@ impl SpanPlayer {
             mapping: midi_mapping(controller),
             events: ComWrapper::new(EventList::new()),
             changes: ComWrapper::new(ParameterChanges::new()),
-            _rooms: inputs.rooms.into_iter().chain(outputs.rooms).collect(),
+            rooms: inputs.rooms.into_iter().chain(outputs.rooms).collect(),
+            main_input_channels: buses.0.first().copied().unwrap_or(0),
             _input_pointers: input_pointers,
             output_pointers,
             input_buses,
@@ -131,6 +138,28 @@ impl SpanPlayer {
         }
     }
 
+    /// Give the main input the span's sound: each side to its channel, or both sides' average to a mono input.
+    fn fill_main_input(&mut self, (left, right): (&[f32], &[f32]), frames: usize) {
+        let sides = [left, right];
+        match self.main_input_channels {
+            0 => {}
+            1 => {
+                let room = &mut self.rooms[0][..frames];
+                for (index, sample) in room.iter_mut().enumerate() {
+                    let side = |side: &[f32]| side.get(index).copied().unwrap_or(0.0);
+                    *sample = (side(left) + side(right)) * HALF;
+                }
+            }
+            _ => {
+                for (room, side) in self.rooms.iter_mut().zip(sides) {
+                    let given = side.len().min(frames);
+                    room[..given].copy_from_slice(&side[..given]);
+                    room[given..frames].fill(0.0);
+                }
+            }
+        }
+    }
+
     /// Whether the main output has one channel only, which is then heard on both sides.
     fn is_main_output_mono(&self) -> bool {
         self.output_pointers.first().is_some_and(|main| main.len() == 1)
@@ -144,6 +173,7 @@ impl SpanPlayer {
             self.add_event(event);
         }
         let frames = input.frames.min(BLOCK_CAPACITY).min(left.len()).min(right.len());
+        self.fill_main_input(input.sound, frames);
         self.point_main_output(left, right);
         let mut context = self.context(input);
         let mut data = ProcessData {

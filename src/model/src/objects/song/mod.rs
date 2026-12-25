@@ -439,7 +439,20 @@ impl Song {
         }
         let (genre, subgenre) = (song.own(&GENRE), song.own(&SUBGENRE));
         song.put_style(genre.as_deref(), subgenre.as_deref());
+        song.share_plugin_states();
         Ok(song)
+    }
+
+    /// Store each mixer's sound that has a plugin effect as read, so that the plugin's saved state, read once from the
+    /// file's text, is one block every copy of the set shares (3957 A).
+    fn share_plugin_states(&mut self) {
+        for place in MixerPlace::every() {
+            let mixer = self.mixer(place);
+            let sound = mixer.sound();
+            if sound.has_plugin_effect() {
+                self.set_mixer(place, &mixer.with_sound(&sound));
+            }
+        }
     }
 
     /// Reads one clip of the song's list, its scene's id, its track's id and its settings, into its scene; refused

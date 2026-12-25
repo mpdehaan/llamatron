@@ -167,6 +167,16 @@ pub const MASTER: &str = "master";
 pub const OUTSIDE_SUBMIXERS: &str = "outside_submixers";
 pub const OUTSIDE_EFFECTS: &str = "outside_effects";
 pub const OUTSIDE_VOLUMES: &str = "outside_volumes";
+/// A VST3 plugin's place, a plugin synth's or a plugin effect's: the plugin by its name, its class, and the two blocks
+/// of its saved state.
+pub const PLUGIN: &str = "plugin";
+pub const PLUGIN_CLASS: &str = "plugin_class";
+pub const COMPONENT_STATE: &str = "component_state";
+pub const CONTROLLER_STATE: &str = "controller_state";
+/// The folder of the block a plugin effect's spans cross through, which only the sound sent to the backend has.
+pub const PLUGIN_BLOCK: &str = "plugin_block";
+/// The plugin effect's name as an effect block writes it.
+pub const PLUGIN_EFFECT: &str = "plugin";
 pub const MODE: &str = "mode";
 pub const MODEL: &str = "model";
 pub(crate) const MONO: &str = "mono";

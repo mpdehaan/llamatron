@@ -14,25 +14,35 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::Document;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, MIXER};
 use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use llamatron_synthesis::song_mixers::OutsideSounds;
 use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
 
+use crate::plugins::PlayingEffect;
 use crate::realtime::timeline::{tempo_controls, ControlValue, TrackOutput, PLAY_STARTED};
 use crate::realtime::transport::{built_in_place, instrument, opened_port};
 use crate::sound_spec::{
-    mixers_spec, outside_effects, outside_volume, sound_seed, synth_spec, SetGiven,
+    mixers_spec, outside_volume, played_effects, sound_seed, synth_spec, PluginBlocks, SetGiven,
 };
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
 pub(crate) type RouteSound = ((String, i64), Data);
 
-/// An instrument and the route it plays through.
+/// An instrument and the route it plays through, with its key where it is a track's own, by which its plugin effects
+/// are found; a copy played by Listen or a key has none, and its plugin effects pass the sound as it comes.
 pub struct RoutedInstrument<'a> {
     pub route: TrackOutput,
     pub instrument: &'a Instrument,
+    pub key: Option<String>,
+}
+
+/// The key of the instrument a track of a document's current song plays.
+pub(crate) fn instrument_key(document: &Document, track: TrackId) -> Option<String> {
+    let owner = document.song().instrument_owner(track)?;
+    Some(InstrumentOwner { song: document.current_song_name(), track: owner }.key())
 }
 
 /// The instrument each of a song's routes plays: a built-in route's by the name it carries, any other its track's own.
@@ -50,11 +60,11 @@ pub(crate) fn routed_instrument<'a>(
     track: TrackId,
     route: &TrackOutput,
 ) -> Option<RoutedInstrument<'a>> {
-    let instrument = match &route.sound {
-        Some(name) => instrument(document, name),
-        None => document.song().track_instrument(track),
-    }?;
-    Some(RoutedInstrument { route: route.clone(), instrument })
+    let (instrument, key) = match &route.sound {
+        Some(name) => (instrument(document, name), Some(name.clone())),
+        None => (document.song().track_instrument(track), instrument_key(document, track)),
+    };
+    Some(RoutedInstrument { route: route.clone(), instrument: instrument?, key })
 }
 
 /// A play's seed as its sound takes it, the sound of each built-in route, and the song's mixers.
@@ -66,23 +76,26 @@ pub(crate) struct EngineSetup {
 }
 
 impl EngineSetup {
-    /// The setup of a document's song playing some instruments through their routes from a play's seed; refused where a
-    /// sound or the mixers cannot be compiled.
+    /// The setup of a document's song playing some instruments through their routes from a play's seed, through the
+    /// plugin effects that have loaded; refused where a sound or the mixers cannot be compiled.
     pub(crate) fn new(
         document: &Document,
         played: &[RoutedInstrument<'_>],
         seed: i64,
+        effects: &[PlayingEffect],
     ) -> Result<EngineSetup, ValueError> {
+        let plugins = PluginBlocks { song: document.current_song_name(), playing: effects };
         let mut sounds: Vec<RouteSound> = Vec::new();
-        for RoutedInstrument { route, instrument } in played {
+        for RoutedInstrument { route, instrument, key } in played {
             let place = (route.port.clone(), route.channel);
             if route.sound.is_none() || sounds.iter().any(|(taken, _)| *taken == place) {
                 continue;
             }
-            let given = SetGiven::of(document.setlist(), instrument);
+            let mut given = SetGiven::of(document.setlist(), instrument);
+            given.effect_blocks = Some(played_effects(instrument, key.as_deref(), plugins));
             sounds.push((place, synth_spec(instrument, given)?));
         }
-        let mixers = mixers_spec(document.song(), &outside_sounds(played))?;
+        let mixers = mixers_spec(document.song(), &outside_sounds(played, plugins), plugins)?;
         Ok(EngineSetup { seed: sound_seed(seed), sounds, mixers })
     }
 
@@ -110,22 +123,18 @@ pub(crate) fn start_controls(tempo: f64) -> Vec<ControlValue> {
 /// instrument on it chose, counted from 1, that instrument's effect blocks and its Volume; the first submixer, no
 /// effects and full level for one nothing plays. The lists reach as far as the last plugin's slot played, and no
 /// further.
-pub fn outside_sounds(played: &[RoutedInstrument<'_>]) -> OutsideSounds {
-    let places: Vec<(usize, &Instrument)> = played
-        .iter()
-        .filter_map(|RoutedInstrument { route, instrument }| {
-            Some((outside_index(route)?, *instrument))
-        })
-        .collect();
+pub fn outside_sounds(played: &[RoutedInstrument<'_>], plugins: PluginBlocks<'_>) -> OutsideSounds {
+    let places: Vec<(usize, &RoutedInstrument<'_>)> =
+        played.iter().filter_map(|routed| Some((outside_index(&routed.route)?, routed))).collect();
     let count = places.iter().map(|(index, _)| index + 1).fold(FLUID_CHANNELS, usize::max);
     let mut sounds = OutsideSounds {
         submixers: vec![FIRST_SUBMIXER; count],
         effects: vec![Data::List(Vec::new()); count],
         volumes: vec![FULL_VOLUME; count],
     };
-    for (index, instrument) in places {
+    for (index, RoutedInstrument { instrument, key, .. }) in places {
         sounds.submixers[index] = instrument.get(&MIXER);
-        sounds.effects[index] = outside_effects(instrument);
+        sounds.effects[index] = Data::List(played_effects(instrument, key.as_deref(), plugins));
         sounds.volumes[index] = outside_volume(instrument);
     }
     sounds

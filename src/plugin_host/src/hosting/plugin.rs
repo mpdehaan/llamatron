@@ -18,7 +18,7 @@
 use std::ffi::c_void;
 use std::sync::mpsc::Sender;
 
-use llamatron_plugin_host::commands::{ClassId, PluginState, ProcessingMode};
+use llamatron_plugin_host::commands::{ClassId, PluginRole, PluginState, ProcessingMode};
 use llamatron_plugin_host::shared_block::BLOCK_CAPACITY;
 use vst3::Steinberg::Vst::{
     BusDirections_, BusInfo, IAudioProcessor, IAudioProcessorTrait, IComponent, IComponentHandler,
@@ -48,31 +48,37 @@ pub(crate) struct HostedPlugin {
     _handler: ComWrapper<ComponentHandler>,
 }
 
-/// How the plugin is to process: its sample rate and mode.
+/// How the plugin is to process: its sample rate, mode and role.
 #[derive(Clone, Copy)]
 pub(crate) struct ProcessingSetup {
     pub(crate) sample_rate: f64,
     pub(crate) mode: ProcessingMode,
+    pub(crate) role: PluginRole,
 }
 
 impl HostedPlugin {
-    /// Make the bundle's synth: the class asked for where it is a synth of the bundle, else its first synth.
+    /// Make the bundle's class of the role set up: the class asked for where it is one of the bundle's in that role,
+    /// else its first in that role.
     pub(crate) fn create(
         module: &PluginModule,
         wanted: Option<ClassId>,
         news: Sender<HostNews>,
         setup: ProcessingSetup,
     ) -> Result<HostedPlugin, HostingError> {
-        let synths: Vec<ClassId> = module
+        let fitting: Vec<ClassId> = module
             .classes()
             .into_iter()
-            .filter(|class| class.is_synth())
+            .filter(|class| class.is_of(setup.role))
             .map(|class| class.id)
             .collect();
+        let none_fits = match setup.role {
+            PluginRole::Synth => HostingError::IsEffect,
+            PluginRole::Effect => HostingError::IsSynth,
+        };
         let class = wanted
-            .filter(|wanted| synths.contains(wanted))
-            .or_else(|| synths.first().copied())
-            .ok_or(HostingError::IsEffect)?;
+            .filter(|wanted| fitting.contains(wanted))
+            .or_else(|| fitting.first().copied())
+            .ok_or(none_fits)?;
         let host = ComWrapper::new(HostApplication);
         let component: ComPtr<IComponent> = make(module, &class)?;
         // SAFETY: the component is live and initialized once, with the host's live application.

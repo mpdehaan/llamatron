@@ -17,6 +17,7 @@ pub(crate) mod frequency_steps;
 pub mod knobs;
 pub mod multitap;
 pub(crate) mod pictures;
+pub mod plugin;
 pub mod program_eq;
 pub mod reverb1;
 pub(crate) mod reverb2;
@@ -40,6 +41,7 @@ use self::drive::Drive;
 use self::fade::Hearing;
 use self::knobs::{Knob, KnobModulation};
 use self::multitap::MultiTap;
+use self::plugin::PluginEffect;
 use self::program_eq::ProgramEq;
 use self::reverb1::Reverb1;
 use self::reverb2::Reverb2;
@@ -51,6 +53,7 @@ use self::texture_space::TextureSpace;
 use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
+use crate::constants::systems::HOSTS_PLUGINS;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::smoother::{TwoPoleSmoother, GLIDE_SECONDS};
 use crate::pictures::PicturePlan;
@@ -65,6 +68,7 @@ pub(crate) enum CompiledEffect {
     CutFilter(Box<CutFilter>),
     Drive(Box<Drive>),
     MultiTap(Box<MultiTap>),
+    Plugin(Box<PluginEffect>),
     ProgramEq(Box<ProgramEq>),
     Reverb1(Box<Reverb1>),
     Reverb2(Box<Reverb2>),
@@ -171,6 +175,7 @@ pub static REGISTRY: &[EffectEntry] = &[
     cut_filter::ENTRY,
     drive::ENTRY,
     multitap::ENTRY,
+    plugin::ENTRY,
     program_eq::ENTRY,
     reverb1::ENTRY,
     reverb2::ENTRY,
@@ -201,10 +206,11 @@ pub fn entry(name: &str) -> Option<&'static EffectEntry> {
     registry::entry(REGISTRY, name)
 }
 
-/// The effects a block may hold, as the effect picker offers them: by its name in the set file and its name shown, the
-/// empty block first, then every registered effect by name.
+/// The effects a block may have, as the effect picker offers them: by its name in the set file and its name shown, the
+/// empty block first, then every registered effect by name, Plugin (VST3) only on a system that hosts plugins.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     let mut effects = registry::offered(REGISTRY);
+    effects.retain(|(name, _)| HOSTS_PLUGINS || *name != spec::PLUGIN_EFFECT);
     effects.sort_unstable();
     let mut offered = vec![(EMPTY, text::MSG_NO_EFFECT_SHOWN)];
     offered.extend(effects);
@@ -292,6 +298,7 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix.next_value()) as f32;
                 }
             }
+            CompiledEffect::Plugin(plugin) => return plugin.play_mono(buffer, mix),
             CompiledEffect::Reverb1(_)
             | CompiledEffect::Reverb2(_)
             | CompiledEffect::TextureSpace(_)
@@ -315,7 +322,8 @@ impl Effect {
     /// Whether its left and right differ.
     pub(crate) fn is_stereo(&self) -> bool {
         match &self.kind {
-            CompiledEffect::Reverb1(_)
+            CompiledEffect::Plugin(_)
+            | CompiledEffect::Reverb1(_)
             | CompiledEffect::Reverb2(_)
             | CompiledEffect::TextureSpace(_)
             | CompiledEffect::Rotary(_)
@@ -328,6 +336,9 @@ impl Effect {
 
     /// Shape both sides in place, for an effect that is stereo.
     pub(crate) fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
+        if let CompiledEffect::Plugin(plugin) = &mut self.kind {
+            return plugin.play(left, right, &mut self.mix);
+        }
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
             let mix = self.mix.next_value();
             let mut dry = StereoPair { left: *left as f64, right: *right as f64 };
@@ -369,6 +380,8 @@ impl Effect {
     pub(crate) fn is_holding(&self) -> bool {
         match &self.kind {
             CompiledEffect::TextureSpace(space) => space.is_holding(),
+            // A plugin's tail is its own, which the host is not told; it plays on as long as its instrument does.
+            CompiledEffect::Plugin(_) => true,
             _ => false,
         }
     }
@@ -480,6 +493,8 @@ impl Effect {
             CompiledEffect::Tape(tape) => tape.reset(),
             CompiledEffect::TextureSpace(space) => space.reset(),
             CompiledEffect::WowFlutter(tape) => tape.reset(),
+            // A plugin's state is its own process's.
+            CompiledEffect::Plugin(_) => {}
         }
     }
 
@@ -488,6 +503,7 @@ impl Effect {
         match &mut self.kind {
             CompiledEffect::MultiTap(delay) => delay.set_tempo(tempo),
             CompiledEffect::TextureSpace(space) => space.set_tempo(tempo),
+            CompiledEffect::Plugin(plugin) => plugin.set_tempo(tempo),
             _ => {}
         }
     }

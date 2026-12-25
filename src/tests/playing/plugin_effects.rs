@@ -1,0 +1,214 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The WAV export of a song whose sound passes through a plugin effect, the test effect in place of one installed: the
+//! track is heard through it in its FX slot's place among built-in effects, at its slot's Mix, through a submixer's
+//! slot for every track sent there, in time with the song whatever delay it reports, faster than real time, and as it
+//! was after its set is saved and opened again.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
+use llamatron_engine::realizer::TEST_SEED;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
+use llamatron_model::file::constants::file_format::{
+    FileLayout, InstrumentWords, SoundEngineWords,
+};
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::plugin_effects::PluginEffectPlace;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_playback::offline::render_song;
+use llamatron_playback::plugins::find_plugins_in;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX, PLUGIN_EFFECT};
+use llamatron_synthesis::effects::multitap;
+use llamatron_synthesis::effects::plugin::PluginEffectSettings;
+use llamatron_synthesis::instrument_spec::MIXER;
+use llamatron_synthesis::mixers::MixerPlace;
+use llamatron_synthesis::plugins::{COMPONENT_STATE, PLUGIN};
+use llamatron_synthesis::synth::sound::SynthSound;
+use llamatron_test_plugins::{make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind};
+use llamatron_tests::scenarios::{pattern_of, rendered, song_of_pattern};
+use llamatron_tests::sounds::{list, settings};
+use llamatron_tests::test_names;
+
+/// The tune; the delay the test effect may report, in samples, against none.
+const TUNE: [i64; 4] = [1, 3, 5, 8];
+const DELAY: u32 = 512;
+const NO_DELAY: u32 = 0;
+/// The test effect's level: what it passes is this share of what reaches it.
+const HALF: f32 = 0.5;
+const WHOLE: f32 = 1.0;
+/// Mix in percent: all wet, and all dry.
+const FULL_MIX: i64 = 100;
+const NO_MIX: i64 = 0;
+/// Louder than this, a sample is heard.
+const HEARD: f64 = 1e-3;
+/// How far a measured share of a level may be from the one meant, and from each other two samples of one sound.
+const LEVEL_TOLERANCE: f64 = 0.05;
+const SAMPLE_TOLERANCE: f64 = 1e-6;
+/// The channels of a WAV export, whose samples alternate left and right.
+const STEREO: f64 = 2.0;
+/// The submixer the tests send a track to, counted from 1, and its place among the song's mixers.
+const SUBMIXER: i64 = 2;
+const SUBMIXER_PLACE: MixerPlace = MixerPlace::Submixer(1);
+
+/// An effect block of the test effect, found as an installed plugin, from a state of a delay and a level, at a Mix
+/// where one is given.
+fn test_effect(delay: u32, level: f32, mix: Option<i64>) -> Data {
+    let folder = test_folder();
+    make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
+    find_plugins_in(vec![folder]);
+    let mut pairs = vec![(EFFECT, Data::text(PLUGIN_EFFECT))];
+    pairs.extend(mix.map(|mix| (MIX, Data::Whole(mix.into()))));
+    let block = settings(&pairs);
+    let mut effect = PluginEffectSettings::of_block(&block).expect("the block is a plugin effect");
+    effect.set(&PLUGIN, Some(TestPluginKind::Effect.name().to_string())).expect("a plugin name");
+    effect.set(&COMPONENT_STATE, Some(synth_state(delay, level).into())).expect("a state");
+    effect.into_block(&block)
+}
+
+/// An effect block of echoes at full Mix.
+fn echoes() -> Data {
+    settings(&[
+        (EFFECT, Data::text(multitap::constants::NAME)),
+        (MIX, Data::Whole(FULL_MIX.into())),
+    ])
+}
+
+/// A song whose one track plays the tune on a built-in instrument into a submixer, through these effect blocks.
+fn song_through(blocks: Vec<Data>, submixer: i64) -> Setlist {
+    let made = settings(&[
+        (FileLayout::NAME, Data::text(test_names::TRIED)),
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+        (InstrumentWords::SOUND, settings(&[(EFFECTS, list(blocks))])),
+    ]);
+    let mut instrument = Instrument::from_data(&made).expect("the instrument is valid");
+    instrument.set(&MIXER, Some(submixer)).expect("a submixer");
+    song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
+}
+
+/// A song whose one track plays the tune into the submixer whose effect blocks are these.
+fn song_through_submixer(blocks: Vec<Data>) -> Setlist {
+    let mut set = song_through(Vec::new(), SUBMIXER);
+    let name = set.song_names()[0].to_string();
+    let song = set.song_mut(&name).expect("the song");
+    let sound = SynthSound::from_data(&settings(&[(EFFECTS, list(blocks))]));
+    song.set_mixer(SUBMIXER_PLACE, &song.mixer(SUBMIXER_PLACE).with_sound(&sound));
+    set
+}
+
+/// A song's WAV export's samples.
+fn exported(set: &Setlist) -> Vec<f64> {
+    let document = Document::new(set.clone(), None);
+    let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
+    sound.samples
+}
+
+/// The loudest sample of a WAV export.
+fn peak(samples: &[f64]) -> f64 {
+    samples.iter().map(|sample| sample.abs()).fold(0.0, f64::max)
+}
+
+/// The place of the first sample heard in a WAV export.
+fn first_heard(samples: &[f64]) -> usize {
+    samples.iter().position(|sample| sample.abs() > HEARD).expect("the track is heard")
+}
+
+/// Whether two exports are the same within the rounding of a sample.
+fn is_same_sound(one: &[f64], other: &[f64]) -> bool {
+    let is_near = |(sample, other): (&f64, &f64)| (sample - other).abs() < SAMPLE_TOLERANCE;
+    one.len() == other.len() && one.iter().zip(other).all(is_near)
+}
+
+/// A track's sound through the test effect at half its level, at full Mix, is heard at half the level it has without
+/// the effect, in the WAV export, faster than real time (acceptance tests 3, 6 and 10).
+#[test]
+fn a_plugin_effect_shapes_a_tracks_sound_in_the_wav_export_faster_than_real_time() {
+    let dry = exported(&song_through(Vec::new(), SUBMIXER));
+    let set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
+    let document = Document::new(set.clone(), None);
+    let began = Instant::now();
+    let sound = render_song(&document, &rendered(&set), TEST_SEED).expect("the song plays offline");
+    let took = began.elapsed();
+    assert!(is_half_as_loud(&sound.samples, &dry));
+    let seconds = sound.samples.len() as f64 / STEREO / f64::from(sound.rate);
+    assert!(took < Duration::from_secs_f64(seconds), "{took:?} for {seconds} s of sound");
+}
+
+/// Whether a sound's loudest sample is half the loudest of another's.
+fn is_half_as_loud(sound: &[f64], other: &[f64]) -> bool {
+    let ratio = peak(sound) / peak(other);
+    (ratio - f64::from(HALF)).abs() < LEVEL_TOLERANCE
+}
+
+/// The slot's Mix at 0 % leaves the track's sound dry (acceptance test 6).
+#[test]
+fn a_plugin_effect_at_no_mix_leaves_the_sound_dry() {
+    let dry = exported(&song_through(Vec::new(), SUBMIXER));
+    let unmixed =
+        exported(&song_through(vec![test_effect(NO_DELAY, HALF, Some(NO_MIX))], SUBMIXER));
+    assert!(is_same_sound(&dry, &unmixed), "Mix 0 % is dry");
+}
+
+/// A plugin effect in FX 2 between echoes in FX 1 and FX 3 is heard in its place: at the test effect's whole level the
+/// sound is that of the echoes alone (acceptance test 7).
+#[test]
+fn a_plugin_effect_between_two_built_in_effects_is_heard_in_its_place() {
+    let echoed = exported(&song_through(vec![echoes(), Data::Null, echoes()], SUBMIXER));
+    let between = vec![echoes(), test_effect(NO_DELAY, WHOLE, None), echoes()];
+    assert!(is_same_sound(&echoed, &exported(&song_through(between, SUBMIXER))));
+    let halved = vec![echoes(), test_effect(NO_DELAY, HALF, None), echoes()];
+    assert!(is_half_as_loud(&exported(&song_through(halved, SUBMIXER)), &echoed));
+}
+
+/// A submixer's FX slot with the test effect at half its level makes the track sent to that submixer half as loud
+/// (acceptance test 8).
+#[test]
+fn a_tracks_sound_passes_through_its_submixers_plugin_effect() {
+    let dry = exported(&song_through_submixer(Vec::new()));
+    let through = exported(&song_through_submixer(vec![test_effect(NO_DELAY, HALF, None)]));
+    assert!(is_half_as_loud(&through, &dry));
+}
+
+/// A plugin effect that reports a delay of 512 samples, in a track's FX slot or a submixer's, leaves the track heard
+/// from the same sample as with none, with nothing to set (acceptance test 9).
+#[test]
+fn a_plugin_effects_delay_is_made_up_for_in_the_wav_export() {
+    let in_time = first_heard(&exported(&song_through(Vec::new(), SUBMIXER)));
+    let late_slot = song_through(vec![test_effect(DELAY, WHOLE, None)], SUBMIXER);
+    assert_eq!(first_heard(&exported(&late_slot)), in_time, "a track's FX slot");
+    let late_submixer = song_through_submixer(vec![test_effect(DELAY, WHOLE, None)]);
+    assert_eq!(first_heard(&exported(&late_submixer)), in_time, "a submixer's FX slot");
+}
+
+/// A set with a plugin effect saved and opened again plays as it did, its plugin's saved state included, read into one
+/// block that a copy of the set shares (acceptance test 11, 3957 A).
+#[test]
+fn a_plugin_effect_saved_and_opened_again_sounds_as_it_did() {
+    let set = song_through(vec![test_effect(NO_DELAY, HALF, None)], SUBMIXER);
+    let mut document = Document::new(set.clone(), None);
+    let path = test_folder().join(test_names::TRIED).with_extension(test_names::YML);
+    document.save(&path).expect("the set is saved");
+    let opened = Document::open(&path).expect("the set opens again");
+    assert!(is_same_sound(&exported(&set), &exported(opened.setlist())));
+    let copy = opened.setlist().clone();
+    let (read, copied) = (saved_state(opened.setlist()), saved_state(&copy));
+    assert!(
+        read.zip(copied).is_some_and(|(read, copied)| Arc::ptr_eq(&read, &copied)),
+        "one block"
+    );
+}
+
+/// The saved state of the plugin effect in the first FX slot of the first track's instrument of a set's song.
+fn saved_state(set: &Setlist) -> Option<Arc<[u8]>> {
+    let song = set.song_names()[0].to_string();
+    let track = set.song(&song)?.track_ids()[0];
+    let owner = SoundOwner::Instrument(InstrumentOwner { song: &song, track }.key());
+    let place = PluginEffectPlace { owner, number: 1 };
+    place.settings(set, &song)?.own(&COMPONENT_STATE)
+}

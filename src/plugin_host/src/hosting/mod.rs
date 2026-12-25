@@ -37,6 +37,8 @@ pub(crate) enum HostingError {
     NoFactory,
     #[error("every class of the bundle is an effect")]
     IsEffect,
+    #[error("every class of the bundle is a synth")]
+    IsSynth,
     #[error("the plugin could not be made or set up")]
     NotMade,
     #[error("the plugin has no window this host can show")]
@@ -66,7 +68,11 @@ impl RunningPlugin {
     /// Load the plugin a request names and start playing the spans its block asks for.
     fn start(request: &LoadRequest, news: Sender<HostNews>) -> Result<RunningPlugin, HostingError> {
         let module = PluginModule::open(&request.bundle)?;
-        let setup = ProcessingSetup { sample_rate: request.sample_rate, mode: request.mode };
+        let setup = ProcessingSetup {
+            sample_rate: request.sample_rate,
+            mode: request.mode,
+            role: request.role,
+        };
         let plugin = HostedPlugin::create(&module, request.class, news, setup)?;
         let block = Arc::new(SharedBlock::open(&request.block)?);
         let buses = (
@@ -149,7 +155,7 @@ impl Host {
         Next::Continue
     }
 
-    /// Load the plugin, answering how it went; a plugin that cannot be a synth ends the process.
+    /// Load the plugin, answering how it went; a plugin that cannot play in the role asked for ends the process.
     fn load(&mut self, request: &LoadRequest) -> Next {
         match RunningPlugin::start(request, self.news.clone()) {
             Ok(started) => {
@@ -166,6 +172,10 @@ impl Host {
             }
             Err(HostingError::IsEffect) => {
                 send(&mut self.output, &PluginAnswer::IsEffect);
+                Next::End
+            }
+            Err(HostingError::IsSynth) => {
+                send(&mut self.output, &PluginAnswer::IsSynth);
                 Next::End
             }
             Err(error) => {

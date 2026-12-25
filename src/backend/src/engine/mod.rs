@@ -16,6 +16,7 @@ mod fading;
 mod limiter;
 pub mod metering;
 mod mixing;
+mod plugin_effect;
 pub mod plugin_slot;
 pub(crate) mod safety;
 mod schedule;
@@ -30,12 +31,14 @@ use std::collections::BinaryHeap;
 use fading::FadeGain;
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::PlaySeed;
+use llamatron_synthesis::effects::plugin::shape_plugin_effects_with;
 use llamatron_synthesis::synth::oscillators::speech::dictionary::read_pronouncing_dictionary;
 use metering::OutputTap;
 use safety::OutputGuard;
 use span::{WorkedSpan, SPAN};
 
 pub use self::events::{Bin, EngineEvent, MidiEvent, MidiTarget, Trash};
+use self::plugin_effect::PluginEffectSlot;
 use self::plugin_slot::{PluginSlot, MOST_PLUGINS};
 use crate::constants::wire;
 use crate::fluid::{Fluid, FluidBlock, FLUID_CHANNELS};
@@ -132,9 +135,11 @@ const FEWEST_SHARED: usize = 2;
 
 impl AudioEngine {
     /// The engine, made where the program starts playing or exporting, away from the audio thread: the static data
-    /// the instruments read (Speech's pronouncing dictionary) is read here, never when a line is first said.
+    /// the instruments read (Speech's pronouncing dictionary) is read here, never when a line is first said, and every
+    /// plugin effect compiled from now on crosses to its process through its block.
     pub fn new(rate: f64, bin: Bin) -> AudioEngine {
         read_pronouncing_dictionary();
+        shape_plugin_effects_with(PluginEffectSlot::opened);
         AudioEngine {
             rate,
             instruments: (0..MOST_INSTRUMENTS).map(|_| None).collect(),

@@ -1,21 +1,36 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The events Listen's player sends on a plugin's port, set aside to go into the song's engine, which alone plays every
-//! plugin, as a MIDI keyboard's notes do (4056 A).
+//! The events Listen's player sends while Listen plays an instrument that only the song's engine plays whole, set aside
+//! to go into the song's engine, which alone plays every plugin, synth or effect, as a MIDI keyboard's notes do (4056 A,
+//! 4271).
 
 use crate::realtime::backend::BackendSender;
 use crate::realtime::player::Sender;
-use crate::realtime::timeline::{is_plugin_port, ClipTag, TimelineEvent};
+use crate::realtime::timeline::{ClipTag, TimelineEvent};
+
+/// The port and channel a relayed tag's events went to, which the song's engine plays through one track's route.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct RelayedRoute {
+    pub(crate) port: String,
+    pub(crate) channel: i64,
+}
+
+impl RelayedRoute {
+    /// The port and channel an event goes to.
+    pub(crate) fn of(event: &TimelineEvent) -> RelayedRoute {
+        RelayedRoute { port: event.port.clone(), channel: event.channel }
+    }
+}
 
 /// One request of a player for the song's engine, its times on the clock of the engine it was made on.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum RelayedRequest {
     Add(Vec<TimelineEvent>),
-    /// Forget a tag's events after a time, those on the plugin's port its events went to.
+    /// Forget a tag's events after a time, those on the route its events went to.
     Forget {
         tag: ClipTag,
-        port: String,
+        route: RelayedRoute,
         after: f64,
     },
     StopTag(ClipTag),
@@ -23,12 +38,13 @@ pub(crate) enum RelayedRequest {
     StopAll(Vec<ClipTag>),
 }
 
-/// The requests set aside for the song's engine since last taken, in order, and every tag whose events went there, with
-/// the plugin's port they went to.
+/// The requests set aside for the song's engine since last taken, in order, every tag whose events went there with the
+/// route they went to, and whether the events added now go there.
 #[derive(Debug, Default)]
 pub(crate) struct Relay {
     requests: Vec<RelayedRequest>,
-    tags: Vec<(ClipTag, String)>,
+    tags: Vec<(ClipTag, RelayedRoute)>,
+    is_relaying: bool,
 }
 
 /// The requests taken from a relay, with the time on the clock of the engine they were made on as they were taken.
@@ -45,21 +61,32 @@ impl Relay {
         (!requests.is_empty()).then_some(RelayedRequests { requests, now })
     }
 
+    /// Set every event added from now on aside for the song's engine, or send it into the engine's own sender; a tag
+    /// whose events went to the song's engine is stopped and forgotten there either way.
+    pub(crate) fn relay_events(&mut self, is_relaying: bool) {
+        self.is_relaying = is_relaying;
+    }
+
+    /// Whether the events added now go to the song's engine.
+    pub(crate) fn is_relaying(&self) -> bool {
+        self.is_relaying
+    }
+
     /// Set a tag's events aside, under a tag of Listen's own, so that none is taken for one of the song's clips.
     fn add(&mut self, events: Vec<TimelineEvent>) {
         let mut relayed = events;
         for event in &mut relayed {
             event.tag = ClipTag::from_listen(&event.tag);
             if self.relayed(&event.tag).is_none() {
-                self.tags.push((event.tag.clone(), event.port.clone()));
+                self.tags.push((event.tag.clone(), RelayedRoute::of(event)));
             }
         }
         self.requests.push(RelayedRequest::Add(relayed));
     }
 
-    /// The port a relayed tag's events went to, where any went.
-    fn relayed(&self, relayed: &ClipTag) -> Option<&String> {
-        self.tags.iter().find(|(tag, _)| tag == relayed).map(|(_, port)| port)
+    /// The route a relayed tag's events went to, where any went.
+    fn relayed(&self, relayed: &ClipTag) -> Option<&RelayedRoute> {
+        self.tags.iter().find(|(tag, _)| tag == relayed).map(|(_, route)| route)
     }
 
     /// The tag a tag's events went to the song's engine under, where they went there.
@@ -69,8 +96,8 @@ impl Relay {
     }
 }
 
-/// A sender that sends a player's events on a plugin's port into a relay, where it has one, and every other into the
-/// engine's own sender.
+/// A sender that sends a player's events into a relay, where it has one that relays now, and else into the engine's
+/// own sender.
 pub(crate) struct RelayingSender<'a> {
     pub(crate) own: &'a mut BackendSender,
     pub(crate) relay: Option<&'a mut Relay>,
@@ -78,23 +105,18 @@ pub(crate) struct RelayingSender<'a> {
 
 impl Sender for RelayingSender<'_> {
     fn add(&mut self, events: Vec<TimelineEvent>) {
-        let Some(relay) = self.relay.as_deref_mut() else {
-            return self.own.add(events);
-        };
-        let (relayed, own): (Vec<TimelineEvent>, Vec<TimelineEvent>) =
-            events.into_iter().partition(|event| is_plugin_port(&event.port));
-        if !relayed.is_empty() {
-            relay.add(relayed);
+        match self.relay.as_deref_mut() {
+            Some(relay) if relay.is_relaying() && !events.is_empty() => relay.add(events),
+            _ => self.own.add(events),
         }
-        self.own.add(own);
     }
 
     fn forget(&mut self, tag: &ClipTag, after: f64) {
         self.own.forget(tag, after);
         let Some(relay) = self.relay.as_deref_mut() else { return };
         let relayed = ClipTag::from_listen(tag);
-        if let Some(port) = relay.relayed(&relayed).cloned() {
-            relay.requests.push(RelayedRequest::Forget { tag: relayed, port, after });
+        if let Some(route) = relay.relayed(&relayed).cloned() {
+            relay.requests.push(RelayedRequest::Forget { tag: relayed, route, after });
         }
     }
 

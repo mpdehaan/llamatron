@@ -556,7 +556,7 @@ fn head_fields(
 fn longest_label(rows: &[PageRow], document: &Document) -> u32 {
     let label = |(row, facts): (&PageRow, Option<ResolvedRow>)| match row {
         PageRow::Setting { rows, .. } => Some(cells(&rows.labels(&facts?).shown)),
-        PageRow::Fixed { .. } | PageRow::Heading(_) => None,
+        PageRow::Fixed { .. } | PageRow::Heading(_) | PageRow::Button { .. } => None,
     };
     rows.iter().zip(all_facts(rows, document)).filter_map(label).max().unwrap_or(0)
 }
@@ -618,7 +618,8 @@ fn row_fields(
 }
 
 /// The fields of a row by its facts where it shows: a setting's under the label its column shows, or a switch under
-/// each name it offers; a row of no setting by its text.
+/// each name it offers; a row of no setting by its text; a button by its command, enabled until the window gives it its
+/// availability where it is.
 fn fields_of(
     row: &PageRow,
     facts: Option<ResolvedRow>,
@@ -640,6 +641,13 @@ fn fields_of(
             vec![UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())]
         }
         PageRow::Heading(_) => Vec::new(),
+        PageRow::Button { rows, command } => {
+            let id = FieldId::Button { rows: rows.address(), command: *command };
+            let control =
+                UiFieldControl::Button { button: UiBarButton::of(*command, Availability::Enabled) };
+            let subject = UiFieldSubject::of(id);
+            vec![UiFieldDescription::edited(numbers.target(), String::new(), control, subject)]
+        }
     }
 }
 

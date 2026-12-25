@@ -317,6 +317,17 @@ impl SoundTabs<'_> {
         PageTab { tile: Some(tile), columns, ..PageTab::new(name) }
     }
 
+    /// The buttons among an item's rows, after its chosen thing's own: a plugin effect's Open under its Plugin field,
+    /// as a plugin synth's Plugin tab has under its own; none for any other item.
+    fn item_buttons(&self, item: &BlockItem) -> Vec<PageRow> {
+        let is_plugin_effect = item.list == EFFECTS
+            && self.sound.synth().list_item::<EffectBlock>(item.number).get(&EFFECT)
+                == spec::PLUGIN_EFFECT;
+        let commands = is_plugin_effect.then(|| PLUGIN_BUTTONS.commands()).into_iter().flatten();
+        let button = |command| PageRow::Button { rows: item.rows.clone(), command };
+        commands.map(button).collect()
+    }
+
     /// The Output tab: the submixer the instrument plays into, where it is between left and right, and its sound's
     /// Volume, on every engine whose sound plays through the mixers.
     fn output_tab(&self, rows: &SharedRows) -> PageTab {
@@ -377,8 +388,10 @@ impl SoundTabs<'_> {
 
     /// The block of an item of one of the sound's lists, as the item's object declares it: its heading filled with its
     /// number over the rows at its head, and, while it contains something chosen, the chosen thing's columns, the first
-    /// after those rows, under its own heading where it has one, and the rows at its foot.
+    /// after those rows, under its own heading where it has one, its buttons under the field that names its plugin, and
+    /// the rows at its foot.
     fn item_block(&self, declared: &TabBlock, item: BlockItem) -> PageBlock {
+        let buttons = self.item_buttons(&item);
         let BlockItem { list, number, rows, is_chosen } = item;
         let heading = named(declared.heading(), &[(fill::NUMBER, number.into())]);
         let head = PageRow::settings(&rows, declared.head());
@@ -389,6 +402,9 @@ impl SoundTabs<'_> {
             let own = (!block.further.is_empty()).then(|| block.further.remove(0));
             block.first.rows.extend(part.first_heading());
             block.first.rows.extend(own.into_iter().flat_map(|column| column.rows));
+            let under = block.first.rows.iter().position(names_plugin);
+            let at = under.map_or(block.first.rows.len(), |under| under + 1);
+            block.first.rows.splice(at..at, buttons);
             block.first.rows.extend(PageRow::settings(&rows, declared.foot()));
         }
         block
@@ -474,6 +490,11 @@ impl ShownPart {
             ColumnHeading::OfPlace => None,
         }
     }
+}
+
+/// Whether a row is the field that names a plugin, under which its Open goes.
+fn names_plugin(row: &PageRow) -> bool {
+    matches!(row, PageRow::Setting { setting, .. } if *setting == PLUGIN_SETTING.id())
 }
 
 /// A tab with more rows at the foot of its first box.

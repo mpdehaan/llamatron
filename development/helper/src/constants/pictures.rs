@@ -27,6 +27,8 @@ pub(crate) const ROWS: &str = "rows";
 /// A row: its label, its value as the page shows it, whether it is a gauge, and the numbers or the choices it takes.
 pub(crate) const LABEL: &str = "label";
 pub(crate) const VALUE: &str = "value";
+/// A button among the rows, by its title.
+pub(crate) const BUTTON: &str = "button";
 /// Whether a switch is on, nothing for a row that is no switch.
 pub(crate) const IS_ON: &str = "is_on";
 pub(crate) const IS_GAUGE: &str = "is_gauge";

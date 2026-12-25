@@ -8,6 +8,7 @@
 use std::time::Duration;
 
 use llamatron_midi::{CHANNELS, CONTROL_CHANGE, ENDING_CONTROLS};
+use llamatron_plugin_host::commands::ProcessingMode;
 use llamatron_plugin_host::shared_block::{
     SharedBlock, SpanEvent, SpanInput, SpanTiming, MIDI_BYTES, MOST_SPAN_EVENTS,
 };
@@ -25,14 +26,77 @@ const OFFLINE_DEADLINE: Duration = Duration::from_secs(10);
 const SECONDS_A_MINUTE: f64 = 60.0;
 const PLAYING: u32 = 1;
 
-/// One plugin as the engine plays it: the block it crosses through, whose queue says which span is next, the MIDI
-/// gathered for the next, the sound of the span read back, and the song's place in quarter notes.
+/// One plugin synth as the engine plays it: the crossing of its spans, the MIDI gathered for the next, and the sound
+/// of the span read back.
 pub struct PluginSlot {
-    block: SharedBlock,
+    crossing: SpanCrossing,
     events: Vec<SpanEvent>,
     left: Vec<f32>,
     right: Vec<f32>,
+}
+
+/// The spans of one plugin, a synth's or an effect's, crossing through its block, whose queue says which span is next,
+/// and the song's place in quarter notes.
+pub(crate) struct SpanCrossing {
+    block: SharedBlock,
     quarter_notes: f64,
+}
+
+/// What a span gives a plugin and takes back: its MIDI, the sound going in (none for a synth), and the room for the
+/// sound read back, as long as the span.
+pub(crate) struct SpanSound<'a> {
+    pub(crate) events: &'a [SpanEvent],
+    pub(crate) input: (&'a [f32], &'a [f32]),
+    pub(crate) output: (&'a mut [f32], &'a mut [f32]),
+}
+
+impl SpanCrossing {
+    pub(crate) fn new(block: SharedBlock) -> SpanCrossing {
+        SpanCrossing { block, quarter_notes: 0.0 }
+    }
+
+    /// Whether the plugin's process plays for the sound card or an export.
+    pub(crate) fn rendering(&self) -> Rendering {
+        match self.block.mode() {
+            ProcessingMode::Realtime => Rendering::Live,
+            ProcessingMode::Offline => Rendering::Offline,
+        }
+    }
+
+    /// Ask the plugin for a span, and read its sound back: live the span before's, offline the span's own, waited for;
+    /// silence where the plugin has not finished it.
+    pub(crate) fn cross(&mut self, request: SpanRequest, sound: SpanSound<'_>) {
+        let SpanRequest { start, frames, tempo, rate, rendering } = request;
+        let tempo = if tempo > 0.0 { tempo } else { FIRST_TEMPO };
+        let timing = SpanTiming {
+            tempo,
+            quarter_notes: self.quarter_notes,
+            sample: start,
+            playing: PLAYING,
+        };
+        self.quarter_notes += frames as f64 / rate * tempo / SECONDS_A_MINUTE;
+        let input = SpanInput { frames, timing, events: sound.events, sound: sound.input };
+        let asked = self.block.ask(&input);
+        let heard = match rendering {
+            Rendering::Live => asked.map(|span| span - 1),
+            Rendering::Offline => {
+                asked.filter(|span| self.block.wait_for(*span, OFFLINE_DEADLINE).is_ok())
+            }
+        };
+        let heard = heard.filter(|span| *span > 0);
+        let finished = heard.and_then(|span| self.block.finished(span));
+        let (left, right) = sound.output;
+        match finished.filter(|(read, _)| read.len() == frames) {
+            Some((read_left, read_right)) => {
+                left[..frames].copy_from_slice(read_left);
+                right[..frames].copy_from_slice(read_right);
+            }
+            None => {
+                left[..frames].fill(0.0);
+                right[..frames].fill(0.0);
+            }
+        }
+    }
 }
 
 /// What a span asks of a plugin beside its MIDI: where it starts, how long it is, the tempo and the sample rate, and
@@ -50,11 +114,10 @@ impl PluginSlot {
     /// A slot that plays through a plugin's block, made away from the audio thread.
     pub fn new(block: SharedBlock) -> PluginSlot {
         PluginSlot {
-            block,
+            crossing: SpanCrossing::new(block),
             events: Vec::with_capacity(MOST_SPAN_EVENTS),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
-            quarter_notes: 0.0,
         }
     }
 
@@ -79,36 +142,10 @@ impl PluginSlot {
     /// Ask the plugin for a span with the MIDI gathered for it, and read its sound back: live the span before's,
     /// offline the span's own, waited for; silence where the plugin has not finished it.
     pub(crate) fn work_out(&mut self, request: SpanRequest) {
-        let SpanRequest { start, frames, tempo, rate, rendering } = request;
-        let tempo = if tempo > 0.0 { tempo } else { FIRST_TEMPO };
-        let timing = SpanTiming {
-            tempo,
-            quarter_notes: self.quarter_notes,
-            sample: start,
-            playing: PLAYING,
-        };
-        self.quarter_notes += frames as f64 / rate * tempo / SECONDS_A_MINUTE;
-        let input = SpanInput { frames, timing, events: &self.events };
-        let asked = self.block.ask(&input);
+        let output = (&mut self.left[..], &mut self.right[..]);
+        let sound = SpanSound { events: &self.events, input: (&[], &[]), output };
+        self.crossing.cross(request, sound);
         self.events.clear();
-        let heard = match rendering {
-            Rendering::Live => asked.map(|span| span - 1),
-            Rendering::Offline => {
-                asked.filter(|span| self.block.wait_for(*span, OFFLINE_DEADLINE).is_ok())
-            }
-        };
-        let heard = heard.filter(|span| *span > 0);
-        let finished = heard.and_then(|span| self.block.finished(span));
-        match finished.filter(|(left, _)| left.len() == frames) {
-            Some((left, right)) => {
-                self.left[..frames].copy_from_slice(left);
-                self.right[..frames].copy_from_slice(right);
-            }
-            None => {
-                self.left[..frames].fill(0.0);
-                self.right[..frames].fill(0.0);
-            }
-        }
     }
 
     /// The two sides of the span read back.
@@ -121,7 +158,7 @@ impl PluginSlot {
 #[cfg(target_os = "macos")]
 mod tests {
     use llamatron_midi::{CHANNELS, CONTROLLER_NUMBERS, NOTE_NUMBERS, NOTE_OFF, NOTE_ON};
-    use llamatron_plugin_host::commands::{PluginAnswer, PluginState, ProcessingMode};
+    use llamatron_plugin_host::commands::{PluginAnswer, PluginRole, PluginState, ProcessingMode};
     use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
 
     use super::*;
@@ -163,7 +200,8 @@ mod tests {
         let folder = test_folder().join(name);
         let bundle = make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Absent);
         let state = PluginState::default();
-        let load = PluginLoad { bundle, class: None, rate: RATE, mode, state };
+        let role = PluginRole::Synth;
+        let load = PluginLoad { bundle, class: None, role, rate: RATE, mode, state };
         let process = PluginProcess::start(&load).unwrap();
         let answer = process.wait_for_answer(ANSWER_DEADLINE);
         assert!(matches!(answer, Some(PluginAnswer::Loaded { .. })), "{answer:?}");

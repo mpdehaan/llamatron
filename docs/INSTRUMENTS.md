@@ -126,7 +126,9 @@ back with its sound as you last left it.
 A plugin instrument has a tile for the plugin, its four effects and its
 [Output](#output). The Plugin tile, at the top, shows the Plugin field and Open
 inside it, and nothing shows under the tiles while it is chosen. Its sound plays through the four [Effects](synths/EFFECTS.md)
-slots, then into its submixer, as a FluidSynth instrument's does. A plugin's
+slots, then into its submixer, as a FluidSynth instrument's does. An effect
+slot of any instrument can also play a VST3 effect: see
+[Plugin (VST3)](synths/EFFECTS.md#plugin-vst3). A plugin's
 own delay is made up for automatically, so it plays in time with the other
 tracks, live and in a WAV export. llamatron sends a plugin its notes, the
 controllers and pitch bend; it sends no program change and no polyphonic

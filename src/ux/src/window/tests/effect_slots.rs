@@ -77,7 +77,7 @@ fn slot(reader: &UiDescriptionReader, number: usize) -> Focus {
 }
 
 /// A slot's effect chosen in its picker, by its name as the picker shows it.
-fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) {
+pub(super) fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) {
     let slot = slot(reader, number);
     assert!(reader.click_place(&slot, UiClickCount::Single), "the slot is shown");
     if !reader.is_subwindow_open() {

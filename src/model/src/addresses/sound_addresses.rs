@@ -36,6 +36,7 @@ use crate::addresses::addressed::{FieldLabels, SettingRows, SharedRows};
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::{ResetTarget, SoundReset};
+use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::SOUND;
 use crate::objects::setlist::shown::named_in;
@@ -173,12 +174,20 @@ pub enum SoundOwner {
 
 impl SoundOwner {
     /// The owner's sound in a set, a mixer's being of the song of a name.
-    fn sound(&self, setlist: &Setlist, song: &str) -> Option<Sound> {
+    pub(crate) fn sound(&self, setlist: &Setlist, song: &str) -> Option<Sound> {
         match self {
             SoundOwner::Instrument(name) => Some(Sound::of(setlist.instrument(name)?)),
             SoundOwner::Mixer(place) => {
                 Some(Sound::of_synth(setlist.song(song)?.mixer(*place).sound()))
             }
+        }
+    }
+
+    /// What a person sees the owner called: an instrument its track's name, a mixer its tab's.
+    pub fn label(&self, setlist: &Setlist) -> String {
+        match self {
+            SoundOwner::Instrument(key) => instrument_label(setlist, key),
+            SoundOwner::Mixer(place) => place.tab().label(),
         }
     }
 
@@ -188,13 +197,23 @@ impl SoundOwner {
 
     /// Stores a sound changed through its parts' setters as the owner's, or says why the owner refused it.
     pub fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) -> Result<(), ValueError> {
+        self.store_in_set(edited.setlist, &edited.song, sound)
+    }
+
+    /// Stores a sound as the owner's in a set, a mixer's being of the song of a name, or says why the owner refused it.
+    pub(crate) fn store_in_set(
+        &self,
+        setlist: &mut Setlist,
+        song: &str,
+        sound: &Data,
+    ) -> Result<(), ValueError> {
         let sound = SynthSound::from_data(sound);
         match self {
-            SoundOwner::Instrument(name) => edited
-                .setlist
-                .change_instrument(name, |instrument| instrument.set(&SOUND, Some(sound))),
+            SoundOwner::Instrument(name) => {
+                setlist.change_instrument(name, |instrument| instrument.set(&SOUND, Some(sound)))
+            }
             SoundOwner::Mixer(place) => {
-                if let Some(song) = edited.song() {
+                if let Some(song) = setlist.song_mut(song) {
                     song.set_mixer(*place, &song.mixer(*place).with_sound(&sound));
                 }
                 Ok(())

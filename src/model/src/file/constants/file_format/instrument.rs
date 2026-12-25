@@ -21,12 +21,6 @@ impl InstrumentWords {
     pub(crate) const PREVIEW: &'static str = "preview";
     pub(crate) const PREVIEW_SCALE: &'static str = "preview_scale";
     pub const TRACK: &'static str = "track";
-    /// A plugin instrument's plugin, by its folder's name without `.vst3`; its class's ID as 32 hexadecimal digits;
-    /// and the two blocks of its saved state, its sound engine's and its controls', each base64.
-    pub const PLUGIN: &'static str = "plugin";
-    pub const PLUGIN_CLASS: &'static str = "plugin_class";
-    pub const COMPONENT_STATE: &'static str = "component_state";
-    pub const CONTROLLER_STATE: &'static str = "controller_state";
 }
 
 /// The words of what makes an instrument's sound.

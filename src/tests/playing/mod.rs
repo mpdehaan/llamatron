@@ -31,6 +31,8 @@ mod musician_touch;
 mod note_marks;
 mod outside_volumes;
 #[cfg(target_os = "macos")]
+mod plugin_effects;
+#[cfg(target_os = "macos")]
 mod plugin_tracks;
 mod ramp_lengths;
 mod repeated_notes;

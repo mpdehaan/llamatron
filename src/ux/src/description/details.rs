@@ -220,12 +220,31 @@ impl UiDetailsDescription {
     /// Mark the fields of the chosen tab's columns and of the tiles that show their settings whose value is loading, as
     /// a plugin picked on the Plugin field is, by whether each is.
     pub fn mark_loading(&mut self, is_loading: impl Fn(&UiFieldDescription) -> bool) {
+        for field in self.fields_mut() {
+            field.is_loading = is_loading(field);
+        }
+    }
+
+    /// Give each button among the fields of the chosen tab's columns and of the tiles that show their settings its
+    /// availability where it is.
+    pub fn mark_field_buttons(
+        &mut self,
+        availability: impl Fn(&UiFieldDescription) -> Availability,
+    ) {
+        for field in self.fields_mut() {
+            let shown = availability(field);
+            if let UiFieldControl::Button { button } = &mut field.control {
+                button.availability = shown;
+            }
+        }
+    }
+
+    /// Every field of the chosen tab's columns and of the tiles that show their settings, to be marked.
+    fn fields_mut(&mut self) -> impl Iterator<Item = &mut UiFieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let settings = self.tabs.labels.iter_mut().filter_map(|tab| tab.settings.as_mut());
         let tiles = settings.flat_map(|shown| &mut shown.columns);
-        for field in columns.chain(tiles).flat_map(|column| &mut column.fields) {
-            field.is_loading = is_loading(field);
-        }
+        columns.chain(tiles).flat_map(|column| &mut column.fields)
     }
 
     /// Every button at the foot of a tab's settings, the chosen tab's and those the tiles show.
@@ -625,6 +644,10 @@ pub enum UiFieldControl {
     OwnEditor,
     MultiPicker,
     Fixed,
+    /// A button among a column's fields, drawn as every button of a bar is; ENTER or a press runs its command.
+    Button {
+        button: UiBarButton,
+    },
     /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.
     TextArea(TextArea),
 }

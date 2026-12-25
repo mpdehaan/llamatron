@@ -10,7 +10,6 @@ pub mod listened_instrument;
 pub mod named_keyswitch;
 pub(crate) mod named_keyswitch_settings;
 pub mod owner;
-pub mod plugins;
 pub mod preset_choice;
 pub mod previews;
 pub mod settings;
@@ -18,7 +17,6 @@ pub mod sound;
 pub mod sound_ranges;
 
 use std::borrow::Cow;
-use std::sync::Arc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
@@ -35,6 +33,8 @@ use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
 pub use llamatron_synthesis::instrument_spec::{MIXER, PAN};
+use llamatron_synthesis::plugins;
+pub use llamatron_synthesis::plugins::SavedPluginState;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::kit::{self, Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::Polyphony;
@@ -108,6 +108,11 @@ impl Instrument {
         for state in [&COMPONENT_STATE, &CONTROLLER_STATE] {
             let block = instrument.own(state);
             instrument.put(state, block);
+        }
+        // So are its plugin effects' states, its sound stored as read.
+        let sound = instrument.own(&SOUND).filter(SynthSound::has_plugin_effect);
+        if sound.is_some() {
+            instrument.put(&SOUND, sound);
         }
         Ok(instrument)
     }
@@ -282,22 +287,14 @@ impl Instrument {
     /// own starting state; refused where either is not one the settings take.
     pub fn use_plugin(&mut self, name: &str, class: &str) -> Result<(), ValueError> {
         self.set(&SOUND_ENGINE, Some(SoundEngine::Plugin))?;
-        self.set(&PLUGIN, Some(name.to_string()))?;
-        self.set(&PLUGIN_CLASS, Some(class.to_string()))?;
-        self.put(&COMPONENT_STATE, None);
-        self.put(&CONTROLLER_STATE, None);
-        Ok(())
+        plugins::use_plugin(self, name, class)
     }
 
-    /// Save the state its plugin gave, its sound engine's block and its controls', each one block shared with every
-    /// copy that has it (3957 A), where it plays through that plugin, by its name; an empty block is left out.
-    pub fn save_plugin_state(&mut self, name: &str, component: &Arc<[u8]>, controller: &Arc<[u8]>) {
-        if self.played_plugin().as_deref() != Some(name) {
-            return;
+    /// Save the state a plugin gave, where it plays through that plugin; an empty block is left out.
+    pub fn save_plugin_state(&mut self, state: &SavedPluginState) {
+        if self.played_plugin().as_deref() == Some(state.plugin.as_str()) {
+            plugins::save_plugin_state(self, state);
         }
-        let block = |bytes: &Arc<[u8]>| (!bytes.is_empty()).then(|| Arc::clone(bytes));
-        self.put(&COMPONENT_STATE, block(component));
-        self.put(&CONTROLLER_STATE, block(controller));
     }
 }
 

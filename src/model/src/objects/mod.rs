@@ -18,6 +18,7 @@ pub mod instrument;
 pub(crate) mod named_list;
 pub mod naming;
 pub mod pattern;
+pub mod plugin_effects;
 pub(crate) mod rename;
 pub(crate) mod row_choices;
 pub mod scale;

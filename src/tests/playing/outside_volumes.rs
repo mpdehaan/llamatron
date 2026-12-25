@@ -17,7 +17,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::offline::{fluidsynth_installed, render_song};
 #[cfg(target_os = "macos")]
 use llamatron_playback::plugins::find_plugins_in;
-use llamatron_synthesis::constants::spec::VOLUME;
+use llamatron_synthesis::constants::spec::{PLUGIN, VOLUME};
 use llamatron_synthesis::synth::sound::settings::FULL_VOLUME;
 #[cfg(target_os = "macos")]
 use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
@@ -79,6 +79,6 @@ fn a_plugin_tracks_volume_sets_its_level_in_the_wav_export() {
     let folder = test_folder();
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     find_plugins_in(vec![folder]);
-    let plugin = [(InstrumentWords::PLUGIN, Data::text(TestPluginKind::Synth.name()))];
+    let plugin = [(PLUGIN, Data::text(TestPluginKind::Synth.name()))];
     assert_half_volume_is_half_as_loud(SoundEngineWords::PLUGIN, &plugin);
 }

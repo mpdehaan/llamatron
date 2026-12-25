@@ -61,7 +61,7 @@ use crate::realtime::relay::RelayedRequests;
 use crate::realtime::test_clock::TestClock;
 #[cfg(feature = "testing")]
 use crate::realtime::timeline::TimelineEvent;
-use crate::realtime::timeline::{is_plugin_port, TrackOutput};
+use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{
     built_in_route, device_of, fluidsynth_route, instrument, plugin_route, routes, PlaybackEnd,
     Transport,
@@ -150,7 +150,7 @@ impl Default for PatternPreview {
     /// A preview that plays nothing yet, whose notes on a plugin go into the song's engine (4056 A).
     fn default() -> PatternPreview {
         PatternPreview {
-            transport: Transport::default().relaying_plugins(),
+            transport: Transport::default().relaying(),
             playing: None,
             scale: None,
             instrument: None,
@@ -520,11 +520,16 @@ impl PatternPreview {
     }
 
     /// The route a key on an instrument, by its key, goes to in Listen's engine while Listen plays the instrument there;
-    /// none while it does not, or plays it through a plugin, which the song's engine plays.
+    /// none while it does not, or sends what it plays into the song's engine, which plays the instrument whole.
     pub(crate) fn key_route(&self, instrument: &str) -> Option<TrackOutput> {
         let is_heard = self.playing().is_some() && self.instrument.as_deref() == Some(instrument);
         let route = self.transport.first_route().filter(|_| is_heard)?;
-        (!is_plugin_port(&route.port)).then_some(route)
+        (!self.transport.is_relaying()).then_some(route)
+    }
+
+    /// Send what Listen plays from now on into the song's engine, or play it in Listen's own.
+    pub(crate) fn relay_to_song(&mut self, is_relaying: bool) {
+        self.transport.relay_events(is_relaying);
     }
 
     /// Make Listen's engine ready to sound a key on an instrument on no track of the song, without playing anything
@@ -540,7 +545,8 @@ impl PatternPreview {
             false => outside_route(Some(&played.instrument), played.kind.is_drum()),
         };
         let track = TrackId::first_free(std::iter::empty());
-        let routed = RoutedInstrument { route: route.clone(), instrument: &played.instrument };
+        let routed =
+            RoutedInstrument { route: route.clone(), instrument: &played.instrument, key: None };
         self.transport.ready_for_keys(document, &[(track, routed)], tempo)?;
         Ok(route)
     }

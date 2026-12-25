@@ -16,6 +16,7 @@ use std::time::SystemTime;
 
 use serde_json::Value;
 
+use crate::commands::PluginRole;
 use crate::constants::{
     AUDIO_MODULE_CLASS, BUNDLE_EXTENSION, CATEGORY, CLASSES, INSTRUMENT, LINE_END, MODULE_INFO,
     SUB_CATEGORIES,
@@ -53,6 +54,24 @@ impl FoundPlugin {
     /// Whether it may be offered as a synth: everything not known to be an effect.
     pub fn can_be_a_synth(&self) -> bool {
         self.kind != PluginKind::Effect
+    }
+
+    /// Whether it may be offered as an effect: everything not known to be a synth.
+    pub fn can_be_an_effect(&self) -> bool {
+        self.kind != PluginKind::Synth
+    }
+}
+
+/// Whether a class of a category and sub-categories plays in a role: a synth (3984), or an audio module that is not one.
+pub fn is_class_of<'a>(
+    role: PluginRole,
+    category: &str,
+    sub_categories: impl Iterator<Item = &'a str>,
+) -> bool {
+    let is_synth = is_synth_class(category, sub_categories);
+    match role {
+        PluginRole::Synth => is_synth,
+        PluginRole::Effect => category == AUDIO_MODULE_CLASS && !is_synth,
     }
 }
 
@@ -262,5 +281,13 @@ mod tests {
         assert!(is_synth_class(AUDIO_MODULE_CLASS, "Instrument|Synth".split('|')));
         assert!(!is_synth_class(AUDIO_MODULE_CLASS, "Fx|Delay".split('|')));
         assert!(!is_synth_class("Component Controller Class", "Instrument".split('|')));
+    }
+
+    #[test]
+    fn an_effect_class_is_an_audio_module_that_is_not_a_synth() {
+        let effect = PluginRole::Effect;
+        assert!(is_class_of(effect, AUDIO_MODULE_CLASS, "Fx|Delay".split('|')));
+        assert!(!is_class_of(effect, AUDIO_MODULE_CLASS, "Instrument|Synth".split('|')));
+        assert!(!is_class_of(effect, "Component Controller Class", "Fx".split('|')));
     }
 }

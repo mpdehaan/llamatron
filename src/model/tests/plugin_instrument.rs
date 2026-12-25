@@ -10,7 +10,8 @@ use std::sync::Arc;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{
-    Instrument, COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS, SOUND_ENGINE,
+    Instrument, SavedPluginState, COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS,
+    SOUND_ENGINE,
 };
 
 /// A plugin's name and its class's 32 hexadecimal digits, and another plugin's name.
@@ -27,10 +28,14 @@ const OTHER_PLUGINS: [u8; 1] = [7];
 fn on_plugin() -> Instrument {
     let mut instrument = Instrument::off();
     assert!(instrument.use_plugin(NAME, CLASS).is_ok(), "the plugin is taken");
-    let component: Arc<[u8]> = Arc::from(FIRST_COMPONENT);
-    let controller: Arc<[u8]> = Arc::from(FIRST_CONTROLLER);
-    instrument.save_plugin_state(NAME, &component, &controller);
+    instrument.save_plugin_state(&state_of(NAME, &FIRST_COMPONENT, &FIRST_CONTROLLER));
     instrument
+}
+
+/// The state a plugin, by its name, gives in two blocks.
+fn state_of(plugin: &str, component: &[u8], controller: &[u8]) -> SavedPluginState {
+    let (component, controller) = (Arc::from(component), Arc::from(controller));
+    SavedPluginState { plugin: plugin.to_string(), component, controller }
 }
 
 /// A plugin put on an instrument plays through it by its name and class, from the plugin's own starting state.
@@ -50,14 +55,13 @@ fn a_plugin_put_on_an_instrument_plays_from_its_own_starting_state() {
 #[test]
 fn a_plugins_state_is_saved_shared_only_while_it_plays_that_plugin() {
     let mut instrument = on_plugin();
-    let component: Arc<[u8]> = Arc::from(NEWER_COMPONENT);
-    instrument.save_plugin_state(NAME, &component, &Arc::from([]));
+    let newer = state_of(NAME, &NEWER_COMPONENT, &[]);
+    instrument.save_plugin_state(&newer);
     let saved = instrument.own(&COMPONENT_STATE);
-    assert!(saved.is_some_and(|saved| Arc::ptr_eq(&saved, &component)), "one block, shared");
+    assert!(saved.is_some_and(|saved| Arc::ptr_eq(&saved, &newer.component)), "one block, shared");
     assert_eq!(instrument.own(&CONTROLLER_STATE), None, "an empty block is left out");
     let before = instrument.clone();
-    let other: Arc<[u8]> = Arc::from(OTHER_PLUGINS);
-    instrument.save_plugin_state(OTHER, &other, &other);
+    instrument.save_plugin_state(&state_of(OTHER, &OTHER_PLUGINS, &OTHER_PLUGINS));
     assert_eq!(instrument, before, "another plugin's state is not saved");
 }
 

@@ -119,9 +119,11 @@ impl Focus {
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the
 /// word a row of names shows where it offers none; a line the page shows under its declared label; the name the page
 /// calls its object by; the current song; a pattern's count of steps, which Size changes; where what is behind a piano
-/// roll's notes is from; the name of an item of a tab's list of items; or the row that adds an item to such a list.
+/// roll's notes is from; the name of an item of a tab's list of items; the row that adds an item to such a list; or a
+/// button among a column's rows, by its command and the rows of the object it acts on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldId {
+    Button { rows: RowsAddress, command: Command },
     Setting { rows: RowsAddress, setting: SettingId },
     Switch { rows: RowsAddress, setting: SettingId, name: String },
     NoSwitches { rows: RowsAddress, setting: SettingId },

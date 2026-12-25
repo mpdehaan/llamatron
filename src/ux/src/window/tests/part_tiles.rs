@@ -9,7 +9,6 @@ use std::collections::HashSet;
 
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
-use llamatron_model::constants::systems::HOSTS_PLUGINS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_session::input::key::Key;
@@ -24,6 +23,7 @@ use llamatron_strings::synths::{
     MSG_MATRIX_TAB, MSG_OSCILLATORS_TAB, MSG_OUTPUT_TAB, MSG_PART_TYPE_LABEL, MSG_VOICE_TAB,
     MSG_VOLUME_LABEL,
 };
+use llamatron_synthesis::constants::systems::HOSTS_PLUGINS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_LEVEL;
 
 use crate::description::details::{UiColumnDescription, UiFieldDescription, UiPanelGroup};
