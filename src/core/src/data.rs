@@ -2,9 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A set file's data as a safe YAML loader loads it: nothing, true or false, a whole number, a float, text, a list, or a
-//! mapping that keeps its keys in the order the file gives them; and how a value writes itself in a message. The model
-//! reads the YAML into it and writes it back out (its `file::data` module).
+//! mapping that keeps its keys in the order the file gives them; and a block of bytes, such as a plugin's saved state,
+//! shared by every copy of the set that has it and written in the file as base64 text; and how a value writes itself in
+//! a message. The model reads the YAML into it and writes it back out (its `file::data` module).
 
+use std::sync::Arc;
+
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine as _;
 use llamatron_math::constants::yaml_words;
 use llamatron_math::number::shortest_float_text;
 use llamatron_math::rational::Rational;
@@ -19,6 +24,16 @@ pub enum Data {
     Text(String),
     List(Vec<Data>),
     Map(Vec<(Data, Data)>),
+    /// One copy of a block of bytes, shared by every copy of the data, so that the undo history's steps share a
+    /// plugin's state rather than each copying it (3957 A).
+    Bytes(Arc<[u8]>),
+}
+
+impl Data {
+    /// A block of bytes as the text a file writes it as: base64.
+    pub fn bytes_text(bytes: &[u8]) -> String {
+        STANDARD.encode(bytes)
+    }
 }
 
 /// The place of a mapping's text key among its pairs, or None where the mapping has no such key.
@@ -196,6 +211,9 @@ impl Data {
                     .collect::<Vec<_>>()
                     .join(reprs::REPR_ITEMS_JOIN)
             ),
+            Data::Bytes(bytes) => {
+                llamatron_strings::template::single_quoted(&Data::bytes_text(bytes))
+            }
         }
     }
 }

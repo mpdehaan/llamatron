@@ -16,6 +16,7 @@ mod operations;
 mod pattern_degrees;
 mod pattern_edits;
 mod pattern_words;
+mod plugin_instrument;
 mod scale_names;
 mod set_items;
 mod yaml_scalars;

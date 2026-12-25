@@ -238,6 +238,9 @@
   --muted-light-size: calc(14px * var(--glass-scale));
   --light-glow: 0 0 4px;
   --blink-time: 1s;
+  /* The turning mark of a plugin loading: its ring's width and the time of one smooth turn. */
+  --loading-ring: calc(2px * var(--glass-scale));
+  --turn-time: 1.2s;
   --blue-solo: #5aa8ff;
   /* Arrange's grid: each place a box with half the gap to the next round it. Its columns, a track's sharing the room
      between a least and a most width; its rows, on whole pixels; and in each box the strip its play sign is in, the line of its

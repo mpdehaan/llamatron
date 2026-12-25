@@ -73,7 +73,7 @@ impl SetSession {
     }
 
     /// The track whose Instrument page is shown; none on any other page.
-    fn instrument_page_track(&self) -> Option<TrackId> {
+    pub(crate) fn instrument_page_track(&self) -> Option<TrackId> {
         match self.navigation.trail().top().address {
             PageAddress::Track { track, half: TrackHalf::Instrument } => Some(track),
             _ => None,
@@ -87,7 +87,7 @@ impl SetSession {
 
     /// The instrument of its own the track of the Instrument page shown plays; none on any other page, or where the
     /// track plays another's.
-    fn page_instrument(&self) -> Option<&Instrument> {
+    pub(crate) fn page_instrument(&self) -> Option<&Instrument> {
         let track = self.document.song().track(self.instrument_page_track()?)?;
         Some(track.own_instrument()).filter(|instrument| instrument.other_track().is_none())
     }
@@ -121,7 +121,7 @@ impl SetSession {
                 !is_part_heard && self.playback.is_song_playing()
             }
             PlaybackRequest::Play | PlaybackRequest::Loop => self.playback.is_playing(),
-            PlaybackRequest::Stop | PlaybackRequest::Silence => false,
+            PlaybackRequest::Stop | PlaybackRequest::Silence | PlaybackRequest::OpenPlugin => false,
         }
     }
 

@@ -43,6 +43,7 @@ impl PlainValue {
                 PlainValue::Names(items.iter().map(Data::as_written).collect())
             }
             Some(Data::Map(_)) => PlainValue::Nothing,
+            Some(Data::Bytes(bytes)) => PlainValue::Text(Data::bytes_text(bytes)),
         }
     }
 

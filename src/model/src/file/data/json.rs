@@ -36,6 +36,7 @@ pub fn json(data: &Data) -> String {
                 .collect::<Vec<_>>()
                 .join(yaml_words::ITEM_SEPARATOR)
         ),
+        Data::Bytes(bytes) => json_text(&Data::bytes_text(bytes)),
     }
 }
 
@@ -108,6 +109,7 @@ pub(crate) fn json_key(key: &Data) -> String {
 /// Data as JSON, which the harness reads back as YAML.
 pub fn json_written(data: &Data, out: &mut String) {
     match data {
+        Data::Bytes(bytes) => json_written(&Data::text(&Data::bytes_text(bytes)), out),
         Data::Null => out.push_str(yaml_words::NULL),
         Data::Bool(value) => {
             out.push_str(if *value { yaml_words::TRUE } else { yaml_words::FALSE });

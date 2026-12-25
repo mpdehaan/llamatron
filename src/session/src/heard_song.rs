@@ -58,13 +58,15 @@ impl SetSession {
         }
     }
 
-    /// Plan what plays ahead between inputs, hearing the edits made meanwhile; what to say, if anything. A part of a song
-    /// being made stops once the page it is made on is no longer shown.
+    /// Plan what plays ahead between inputs, hearing the edits made meanwhile, and act on what the plugins said; what to
+    /// say, if anything. A part of a song being made stops once the page it is made on is no longer shown.
     pub fn tick_playback(&mut self) -> Option<String> {
         if self.heard_song.is_some() && !self.has_part_to_hear() {
             self.stop_heard_song();
         }
         let playing = self.heard_song.as_deref().unwrap_or(&self.document);
-        self.playback.tick(playing)
+        let said = self.playback.tick(playing);
+        self.follow_plugin_news();
+        said
     }
 }

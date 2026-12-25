@@ -202,6 +202,15 @@ impl UiDetailsDescription {
         columns.flat_map(|column| &column.fields).flat_map(UiFieldDescription::on_line)
     }
 
+    /// Mark the fields of the chosen tab's columns whose value is loading, as a plugin picked on the Plugin field is, by
+    /// whether each is.
+    pub fn mark_loading(&mut self, is_loading: impl Fn(&UiFieldDescription) -> bool) {
+        let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
+        for field in columns.flat_map(|column| &mut column.fields) {
+            field.is_loading = is_loading(field);
+        }
+    }
+
     /// The tab's list, standing first in its column group, such as a clip's patterns; none on a tab of no list.
     pub fn list(&self) -> Option<&UiListDescription> {
         self.groups.iter().find_map(|group| group.list.as_ref())
@@ -453,6 +462,11 @@ pub struct UiFieldDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub second: Option<UiSecondPlace>,
+    /// Whether its value is loading, the turning mark drawn after it, as a plugin picked is until it has loaded; left
+    /// out of the description while it is not.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub is_loading: bool,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
@@ -513,6 +527,7 @@ impl UiFieldDescription {
             remark: None,
             heading_above: None,
             second: None,
+            is_loading: false,
             subject: Some(subject),
         }
     }

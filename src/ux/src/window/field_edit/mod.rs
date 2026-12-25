@@ -11,6 +11,7 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
+use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
 use llamatron_model::fields::field_edits::FieldEdit;
@@ -177,7 +178,11 @@ impl UiWindow {
     pub(in crate::window) fn change_field(&mut self, edit: &UiFieldSubject, change: FieldEdit<'_>) {
         let done = match (&edit.id, edit.row(), change) {
             (FieldId::Setting { .. }, Some((rows, setting)), _) => {
-                self.session.edit(|edited, _| rows.edit(edited, setting, change))
+                let edited = |scope: &mut EditScope<'_>| rows.edit(scope, setting, change);
+                match self.session.plugin_field_key(&rows.address(), setting) {
+                    Some(key) => self.session.edit_plugin_field(&key, edited),
+                    None => self.session.edit(|scope, _| edited(scope)),
+                }
             }
             (FieldId::Switch { name, .. }, Some((rows, setting)), FieldEdit::Flip) => {
                 let switch = FieldEdit::Switch(name);

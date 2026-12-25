@@ -121,6 +121,11 @@ pub fn class_from_text(text: &str) -> Option<ClassId> {
     Some(class)
 }
 
+/// A class's ID as its 32 hexadecimal digits, in capitals, as `class_from_text` reads them.
+pub fn class_to_text(class: &ClassId) -> String {
+    class.iter().map(|byte| format!("{byte:02X}")).collect()
+}
+
 impl PluginCommand {
     /// Write the command to the process's input.
     pub fn write_to(&self, output: &mut impl Write) -> Result<(), PluginHostError> {
@@ -358,6 +363,15 @@ mod tests {
             answer.write_to(&mut bytes).unwrap();
             assert_eq!(PluginAnswer::read_from(&mut bytes.as_slice()).unwrap(), answer);
         }
+    }
+
+    #[test]
+    fn a_class_written_as_text_reads_back_as_the_same_class() {
+        let step = 17;
+        let class: ClassId = std::array::from_fn(|place| u8::try_from(place * step).unwrap());
+        let text = class_to_text(&class);
+        assert_eq!(text.len(), CLASS_ID_BYTES * HEX_DIGITS_A_BYTE);
+        assert_eq!(class_from_text(&text), Some(class));
     }
 
     #[test]

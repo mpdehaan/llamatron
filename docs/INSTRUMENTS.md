@@ -32,6 +32,7 @@ others, so it can be changed back.
 | MIDI | A hardware synthesizer, a software synthesizer or a DAW |
 | Sampled (FluidSynth) | General MIDI sounds, through [FluidSynth](FLUIDSYNTH.md) |
 | Synth | One of the [built-in synths](SYNTHS.md), with a tile for each part of its sound |
+| Plugin | A VST3 synth installed on the computer, macOS only (see [Plugin Instruments](#plugin-instruments)) |
 | Use from other track | Another track's instrument settings |
 
 By default, a new melodic track uses Synth with the Basic oscillators. A new
@@ -88,9 +89,50 @@ that uses it opens the dialog FluidSynth Limit Reached, and nothing changes.
 Muting another melodic track on FluidSynth, or changing its Engine, makes room
 for one more. There is no limit on drum tracks.
 
+### Plugin Instruments
+
+Plugin plays the track through a VST3 synth installed on the computer, in its
+own window, with llamatron's effects and mixers after it.
+
+> [!NOTE]
+> Plugin is offered on macOS only: on Windows and Linux the Engine field does
+> not offer it. MIDI, FluidSynth and the built-in synths work on every system.
+
+| Setting | What it does |
+| --- | --- |
+| Plugin | Which VST3 synth plays. `ENTER` opens a picker of every plugin in `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3`, by its folder's name (`Surge XT.vst3` is Surge XT), in order by name; typing narrows it. A plugin known to be an effect is left out. A plugin the set names that this computer does not have shows as "Surge XT (not installed)", and the track is silent. |
+
+After you pick a plugin, a mark turns after the Plugin field's value, and in
+place of the track's light on Arrange, while the plugin loads. The track keeps
+its old instrument until then. Once it has loaded, the Plugin field shows its
+name and the track plays through it; Undo takes the pick back. A plugin that
+turns out to be an effect is refused on the status line, and nothing changes.
+
+Open, the first button under the page, opens the plugin's own window, outside
+llamatron's window, titled with the track's name and the plugin's, such as
+"bass: Surge XT". Change the plugin's sound there. Closing the window leaves
+the plugin loaded and sounding, and Open opens it again at any time. Each
+change you make in the window is saved with the set: it makes the set unsaved,
+so quitting asks whether to save. Undo and Redo do not change the plugin's own
+settings. Undo of the pick takes the plugin off the track, and Redo puts it
+back with its sound as you last left it.
+
+A plugin instrument has a tile for the plugin, its four effects and its
+[Output](#output). Its sound plays through the four [Effects](synths/EFFECTS.md)
+slots, then into its submixer, as a FluidSynth instrument's does. A plugin's
+own delay is made up for automatically, so it plays in time with the other
+tracks, live and in a WAV export. llamatron sends a plugin its notes, the
+controllers and pitch bend; it sends no program change and no polyphonic
+pressure. For what each export does with a plugin track, see
+[Export Contents](EXPORTING.md#export-contents).
+
+> [!WARNING]
+> A key of a MIDI keyboard does not yet play a track whose Engine is Plugin.
+
 ## Output
 
-Output is the last tile of a built-in synth and of a FluidSynth instrument. On a
+Output is the last tile of a built-in synth, of a FluidSynth instrument and of a
+plugin instrument. On a
 built-in synth, its picture shows how loud the instrument is from low sounds to
 high ones while it plays, and after that a pale outline of what it last played.
 
@@ -141,8 +183,8 @@ top bar, opens the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument page.
 
-The buttons beside Engine are Preview pattern, or Preview words on Speech,
-Keyswitch map, Listen and Stop. A track set to Use from other track has no
+The buttons beside Engine are Open on a plugin instrument, Preview pattern, or
+Preview words on Speech, Keyswitch map, Listen and Stop. A track set to Use from other track has no
 sound of its own, so it offers none of them.
 
 ### Preview Words

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One field on the glass, a row of its box: its label at the left, then the value as its control draws it, every value of
 // a box starting at one left edge, with where a value from above comes from; and at the right, in one place down the box,
-// the marks beside it: a value from above, a locked row, a choice whose picker opens on it. A line of two fields has a
+// the marks beside it: a value from above, a locked row, a value loading, a choice whose picker opens on it. A line of two fields has a
 // cell for each, its value and its picker's mark, the cursor's inverted, a longer second value cut with "…", and the
 // source once at the line's end. The first field of a group is drawn under the group's heading, a blank line above it.
 // Text of several lines is in a box of the glass's characters of its own size, scrolling inside it where it has more
@@ -26,6 +26,8 @@ import { Toggle } from './Toggle';
 
 /** The class of a text area's lines, inside the box that scrolls them. */
 export const TEXT_LINES = 'text-lines';
+/** The class of the mark that turns after a value while it loads. */
+const LOADING_MARK = 'loading-mark';
 
 export function Value({ field }: { field: UiFieldDescription }) {
   const control: UiFieldControl = field.control;
@@ -74,12 +76,13 @@ function Source({ field }: { field: UiFieldDescription }) {
   );
 }
 
-/** The mark of a value from above, and a locked field's. */
+/** The mark of a value from above, a locked field's, and the turning mark of a value loading. */
 function SourceMarks({ field }: { field: UiFieldDescription }) {
   return (
     <>
       {field.source_text !== null && <Icon icon={ICONS.fromAbove} />}
       {field.is_locked && <Icon icon={ICONS.locked} />}
+      {field.is_loading === true && <span class={LOADING_MARK} />}
     </>
   );
 }

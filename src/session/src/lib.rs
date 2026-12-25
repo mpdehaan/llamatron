@@ -29,6 +29,7 @@ pub mod page_closing;
 pub mod pattern_page;
 pub mod picker_search;
 pub mod playing;
+pub mod plugin_load;
 pub mod program_start;
 pub mod prompts;
 pub mod set_session;

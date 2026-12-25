@@ -250,6 +250,22 @@ impl Document {
         self.revision = next_revision();
     }
 
+    /// Change the set and every step of its undo history alike, making no undo step, so that Undo and Redo never take
+    /// the change back, as a plugin's own settings changed in its window (3989 B); a change that leaves the set as it
+    /// was leaves its unsaved changes as they were, and one that changes it marks it unsaved (3955 A).
+    pub fn change_in_every_step(&mut self, change: impl Fn(&mut Setlist)) {
+        let before = self.setlist.clone();
+        change(&mut self.setlist);
+        if self.setlist == before {
+            return;
+        }
+        for step in self.history.copies_mut() {
+            change(&mut step.set);
+        }
+        self.dirty = true;
+        self.revision = next_revision();
+    }
+
     /// The set as an address reads it, on the current song.
     #[expect(
         clippy::expect_used,
@@ -435,8 +451,11 @@ fn conversion_note(conversion: &Conversion) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
+    use llamatron_core::editing::described::HasSettings as _;
     use llamatron_model::addresses::addressed::AddressedObject as _;
     use llamatron_model::addresses::TrackRef;
+    use llamatron_model::objects::instrument::owner::InstrumentOwner;
+    use llamatron_model::objects::instrument::{Instrument, PLUGIN};
     use llamatron_model::objects::track::MUTE;
 
     use super::Document;
@@ -460,5 +479,44 @@ mod tests {
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), Some(Data::Bool(true)));
         assert!(document.undo().is_some());
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), None);
+    }
+
+    /// What a change in every step saves on the first track's instrument.
+    const SAVED: &str = "saved in its window";
+
+    /// A new set whose first track was muted as one undo step, then its instrument changed in every step; the set, the
+    /// track, its instrument's key and the undo steps there were before the change.
+    fn muted_then_changed_in_every_step() -> (Document, TrackRef, String, u64) {
+        let mut document = Document::new_set().expect("a new set");
+        let id = document.song().track_ids()[0];
+        let track = TrackRef { id };
+        let key = InstrumentOwner { song: document.current_song_name(), track: id }.key();
+        let muted = Some(Data::Bool(true));
+        assert!(document
+            .change_whole_set(|edited, _| track.write(edited, MUTE.id(), muted))
+            .is_ok());
+        assert!(document.record_edit());
+        let steps = document.undo_step_count();
+        document.change_in_every_step(|setlist| {
+            let save =
+                |instrument: &mut Instrument| instrument.set(&PLUGIN, Some(SAVED.to_string()));
+            assert!(setlist.change_instrument(&key, save).is_ok());
+        });
+        (document, track, key, steps)
+    }
+
+    /// A change made in every step, as a plugin's own settings are saved, makes no undo step, marks the set unsaved,
+    /// and stays through Undo and Redo, which take back only the edit before it (3989 B, 3955 A).
+    #[test]
+    fn a_change_in_every_step_stays_through_undo_and_redo_and_is_unsaved() {
+        let (mut document, track, key, steps) = muted_then_changed_in_every_step();
+        assert_eq!(document.undo_step_count(), steps, "no undo step");
+        assert!(document.is_dirty(), "the set has unsaved changes");
+        let plugin = |document: &Document| document.setlist().instrument(&key)?.own(&PLUGIN);
+        assert!(document.undo().is_some());
+        assert_eq!(track.stored_value(document.scope(), MUTE.id()), None, "the edit is taken back");
+        assert_eq!(plugin(&document).as_deref(), Some(SAVED), "the change stays after Undo");
+        assert!(document.redo().is_some());
+        assert_eq!(plugin(&document).as_deref(), Some(SAVED), "and after Redo");
     }
 }

@@ -88,6 +88,7 @@ impl ActionTitle {
     pub const SCENE_VIEW: &'static str = "Scene view";
     pub const SONG_SETTINGS: &'static str = "Song settings";
     pub const KEYSWITCH_MAP: &'static str = "Keyswitch map";
+    pub const OPEN_PLUGIN: &'static str = "Open";
     pub const RESET_PART: &'static str = "Reset part";
     pub const NEXT_TAB: &'static str = "Next tab";
     pub const SCROLL: &'static str = "Scroll";

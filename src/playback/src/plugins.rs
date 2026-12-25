@@ -22,7 +22,7 @@ use llamatron_model::objects::instrument::{
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_plugin_host::commands::{
-    class_from_text, PluginAnswer, PluginCommand, PluginState, ProcessingMode,
+    class_from_text, class_to_text, PluginAnswer, PluginCommand, PluginState, ProcessingMode,
 };
 use llamatron_plugin_host::found::PluginFinder;
 use llamatron_strings::{fill, messages, named};
@@ -95,8 +95,11 @@ pub fn song_plugins(document: &Document) -> Vec<SongPlugin> {
 /// The saved state the set has for an instrument's plugin.
 pub fn saved_state(instrument: &Instrument) -> PluginState {
     PluginState {
-        component: instrument.own(&COMPONENT_STATE).unwrap_or_default(),
-        controller: instrument.own(&CONTROLLER_STATE).unwrap_or_default(),
+        component: instrument.own(&COMPONENT_STATE).map(|block| block.to_vec()).unwrap_or_default(),
+        controller: instrument
+            .own(&CONTROLLER_STATE)
+            .map(|block| block.to_vec())
+            .unwrap_or_default(),
     }
 }
 
@@ -117,22 +120,30 @@ pub fn start_plugin(
 /// status line says.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PluginNews {
-    /// The state of the plugin of the instrument of a track's key, after a change in its own window.
+    /// The plugin picked for the instrument of a track's key loaded as a synth: its name and its class's ID as text.
+    Picked {
+        key: String,
+        name: String,
+        class: String,
+    },
+    /// The state of the plugin of the instrument of a track's key, by its name, after a change in its own window.
     State {
         key: String,
+        name: String,
         state: PluginState,
     },
     Said(String),
 }
 
-/// One plugin's running process: the key of the track whose instrument it plays, its name, the slot it plays in, and
-/// its delay in samples once it has loaded.
+/// One plugin's running process: the key of the track whose instrument it plays, its name, the slot it plays in, its
+/// delay in samples once it has loaded, and whether it was started for a pick the set does not name yet.
 struct FollowedPlugin {
     key: String,
     name: String,
     slot: usize,
     process: PluginProcess,
     delay: Option<u32>,
+    is_picked: bool,
 }
 
 /// Whether a plugin's process runs on after its answers are read, or has ended, with what the status line says.
@@ -161,8 +172,54 @@ impl PluginFollower {
     pub fn use_rate(&mut self, rate: f64) {
         if rate != self.rate {
             self.rate = rate;
-            self.running.clear();
+            self.running.retain(|running| running.is_picked);
         }
+    }
+
+    /// Start a plugin's process for a track's instrument, by the track's key, in place of its plugin, its answer waited
+    /// on, without changing the set: once it loads as a synth the news says so (3951 A); what the status line says
+    /// where it cannot start.
+    pub fn pick(&mut self, key: &str, name: &str) -> Option<String> {
+        let failed = || named(messages::MSG_PLUGIN_NOT_LOADED, &[(fill::NAME, name.into())]);
+        let Some(bundle) = bundle_of(name) else { return Some(failed()) };
+        let (rate, mode, state) = (self.rate, ProcessingMode::Realtime, PluginState::default());
+        let load = PluginLoad { bundle, class: None, rate, mode, state };
+        let Ok(process) = PluginProcess::start(&load) else { return Some(failed()) };
+        self.running.retain(|running| !(running.key == key && running.is_picked));
+        let (key, name) = (key.to_string(), name.to_string());
+        // A picked plugin plays in no slot until the song gives it one.
+        let slot = MOST_PLUGINS;
+        self.running.push(FollowedPlugin {
+            key,
+            name,
+            slot,
+            process,
+            delay: None,
+            is_picked: true,
+        });
+        None
+    }
+
+    /// Whether the plugin of a track's instrument, by the track's key, is loading: picked or started, not yet loaded.
+    pub fn is_loading(&self, key: &str) -> bool {
+        self.running.iter().any(|running| running.key == key && running.delay.is_none())
+    }
+
+    /// Whether the plugin of a track's instrument, by the track's key, has loaded and plays.
+    pub fn is_loaded(&self, key: &str) -> bool {
+        self.running
+            .iter()
+            .any(|running| running.key == key && !running.is_picked && running.delay.is_some())
+    }
+
+    /// Open the own window of the plugin of a track's instrument, by the track's key, titled; whether one runs to open.
+    pub fn open_window(&mut self, key: &str, title: &str) -> bool {
+        let found = self
+            .running
+            .iter_mut()
+            .find(|running| running.key == key && !running.is_picked && running.delay.is_some());
+        let Some(running) = found else { return false };
+        running.process.send(&PluginCommand::OpenWindow { title: title.to_string() }).is_ok()
     }
 
     /// Match the processes to a document's current song: each answer read, a plugin no longer played ended, one played
@@ -174,7 +231,10 @@ impl PluginFollower {
         }
         let wanted = song_plugins(document);
         let is_wanted = |running: &FollowedPlugin| {
-            wanted.iter().any(|plugin| plugin.key == running.key && plugin.name == running.name)
+            running.is_picked
+                || wanted
+                    .iter()
+                    .any(|plugin| plugin.key == running.key && plugin.name == running.name)
         };
         self.running.retain(is_wanted);
         for plugin in wanted {
@@ -197,7 +257,10 @@ impl PluginFollower {
     /// Start a plugin the song plays where none runs for it and it did not stop by itself since the set last changed;
     /// one that runs moves to the slot the song gives it.
     fn start_wanted(&mut self, document: &Document, plugin: SongPlugin) {
-        if let Some(running) = self.running.iter_mut().find(|running| running.key == plugin.key) {
+        let found = self.running.iter_mut().find(|running| {
+            running.key == plugin.key && running.name == plugin.name && !running.is_picked
+        });
+        if let Some(running) = found {
             running.slot = plugin.slot;
             return;
         }
@@ -212,7 +275,14 @@ impl PluginFollower {
             return;
         };
         let SongPlugin { key, name, slot } = plugin;
-        self.running.push(FollowedPlugin { key, name, slot, process, delay: None });
+        self.running.push(FollowedPlugin {
+            key,
+            name,
+            slot,
+            process,
+            delay: None,
+            is_picked: false,
+        });
     }
 
     /// Read every answer a running plugin gave since last asked, and whether it has ended.
@@ -227,9 +297,14 @@ impl PluginFollower {
         let said = |text: &str| named(text, &[(fill::NAME, name.as_str().into())]);
         while let Some(answer) = running.process.answer() {
             match answer {
-                PluginAnswer::Loaded { delay, .. } | PluginAnswer::DelayChanged { delay } => {
+                PluginAnswer::Loaded { delay, class } => {
                     running.delay = Some(delay);
+                    if std::mem::take(&mut running.is_picked) {
+                        let (key, name) = (running.key.clone(), running.name.clone());
+                        news.push(PluginNews::Picked { key, name, class: class_to_text(&class) });
+                    }
                 }
+                PluginAnswer::DelayChanged { delay } => running.delay = Some(delay),
                 PluginAnswer::IsEffect => {
                     return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_IS_AN_EFFECT)));
                 }
@@ -237,7 +312,8 @@ impl PluginFollower {
                     return ProcessStatus::Ended(Some(said(messages::MSG_PLUGIN_NOT_LOADED)));
                 }
                 PluginAnswer::State(state) => {
-                    news.push(PluginNews::State { key: running.key.clone(), state });
+                    let (key, name) = (running.key.clone(), running.name.clone());
+                    news.push(PluginNews::State { key, name, state });
                 }
                 PluginAnswer::Edited => {
                     let _ = running.process.send(&PluginCommand::SaveState);
@@ -261,7 +337,8 @@ impl PluginFollower {
 
     /// The plugins that have loaded and play now: each one's slot, the folder of its block and its delay in seconds.
     pub fn playing(&self) -> Vec<PlayingPlugin> {
-        let playing = self.running.iter().filter_map(|running| {
+        let playing = self.running.iter().filter(|running| running.slot < MOST_PLUGINS);
+        let playing = playing.filter_map(|running| {
             let delay = f64::from(running.delay?) / self.rate;
             Some(PlayingPlugin {
                 slot: running.slot,

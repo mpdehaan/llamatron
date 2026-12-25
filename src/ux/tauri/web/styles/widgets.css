@@ -2044,6 +2044,28 @@
   }
 }
 
+/* The turning mark of a plugin loading, in a track's light and after the Plugin field's value: a ring with a quarter
+   open, turning smoothly and without end, an animated effect like the play head, never stepping between pictures, so
+   that it never flashes (3990 A). */
+.light[data-state='Loading'],
+.loading-mark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--light-size);
+  height: var(--light-size);
+  border: var(--loading-ring) solid var(--green-lit);
+  border-top-color: transparent;
+  border-radius: 50%;
+  background: none;
+  animation: mark-turns var(--turn-time) linear infinite;
+}
+
+@keyframes mark-turns {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 /* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
    its left; a move's bar is on its lines. A box's fill and ink are stated for the whole grid, and again only by a
    box that has others. */

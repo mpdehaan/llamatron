@@ -45,6 +45,8 @@ llamatron-music-theory = { path = "../music_theory" }
 flate2 = "1"
 # Finds every demo, which the test of Save on a demo walks.
 llamatron-tests = { path = "../tests" }
+# The test synth and the test effect, which the tests of the Plugin field pick in place of the computer's plugins.
+llamatron-test-plugins = { path = "../tests/test_plugins" }
 
 [lints]
 workspace = true

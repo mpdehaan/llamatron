@@ -82,7 +82,7 @@ pub enum Move {
 }
 
 /// A request of what plays: the song played by where the person is, what the page shows listened to, everything
-/// stopped, or everything silenced.
+/// stopped, everything silenced, or the own window opened of the plugin the Instrument page shown plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlaybackRequest {
     Play,
@@ -90,6 +90,7 @@ pub enum PlaybackRequest {
     Loop,
     Stop,
     Silence,
+    OpenPlugin,
 }
 
 /// A dialog opened over the page: Help on a tab, the picker of the set's songs, or the Keyswitch Map of the

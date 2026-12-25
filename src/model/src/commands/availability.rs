@@ -70,6 +70,8 @@ pub enum Fact {
     OnInstrumentPage,
     HasOwnSound,
     SaysWords,
+    PlaysPlugin,
+    PluginLoaded,
     OnReset,
     OnPattern,
     OnGrid,

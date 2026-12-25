@@ -26,7 +26,7 @@ use crate::commands::action::Move::{
     Back, CarriedRow, FirstStep, Home, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Scroll,
     Section, SetPage, SongPage, Tab, ToArrange,
 };
-use crate::commands::action::PlaybackRequest::{Listen, Loop, Play, Silence, Stop};
+use crate::commands::action::PlaybackRequest::{Listen, Loop, OpenPlugin, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
     NewScene, NewTrack, PartUnderCursor, Pending, SetFile, ShownInstrument, Song,
@@ -102,6 +102,7 @@ pub enum Command {
     SceneView,
     SongSettings,
     KeyswitchMap,
+    OpenPlugin,
     ResetPart,
     SwitchTab,
     Scroll,
@@ -264,7 +265,7 @@ const fn on_values(text: &'static str, takes: Fact) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 104] = [
+static DEFINITIONS: [(Command, CommandDefinition); 105] = [
     (
         Command::About,
         everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT))).in_dialog_when(Fact::HelpOpen),
@@ -612,6 +613,16 @@ static DEFINITIONS: [(Command, CommandDefinition); 104] = [
         .when(Decided(keyswitch_map)),
     ),
     (
+        Command::OpenPlugin,
+        CommandDefinition::new(
+            ActionTitle::OPEN_PLUGIN,
+            None,
+            InstrumentPage,
+            &Playback(OpenPlugin),
+        )
+        .when(Decided(open_plugin)),
+    ),
+    (
         Command::ResetPart,
         CommandDefinition::new(
             ActionTitle::RESET_PART,
@@ -911,6 +922,18 @@ fn keyswitch_map(context: &CommandContext) -> Availability {
         Availability::Enabled
     } else {
         Availability::Hidden
+    }
+}
+
+/// Open's availability: shown on the Instrument page of a track that plays a plugin of its own, and pressed once the
+/// plugin has loaded.
+fn open_plugin(context: &CommandContext) -> Availability {
+    if !context.has(Fact::PlaysPlugin) {
+        Availability::Hidden
+    } else if context.has(Fact::PluginLoaded) {
+        Availability::Enabled
+    } else {
+        Availability::Disabled
     }
 }
 

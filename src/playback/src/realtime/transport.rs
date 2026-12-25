@@ -69,6 +69,9 @@ pub struct Transport {
     /// The plugins this transport's sender plays, as last given, and as last sent to the sender.
     plugins: Vec<PlayingPlugin>,
     sent_plugins: Vec<PlayingPlugin>,
+    /// Whether a plugin that plays reported a new delay since what plays last followed the set, so that the notes not yet
+    /// sent move to it at once (3.6 of the design).
+    is_delay_changed: bool,
     /// How many scores this transport has made, for a test of whether an edit rendered the song again.
     #[cfg(feature = "testing")]
     scores_made: usize,
@@ -305,6 +308,10 @@ impl Transport {
     /// rendered again; an edit of the music once it has settled, the song rendered again.
     fn hear_edit(&mut self, document: &Document) -> Option<String> {
         let revision = document.revision();
+        if std::mem::take(&mut self.is_delay_changed) && self.player.is_some() {
+            let new_routes = self.routes_now(document);
+            return self.follow(document, revision, new_routes);
+        }
         if self.following.as_ref().is_some_and(|following| following.revision == revision) {
             return None;
         }
@@ -764,6 +771,11 @@ impl Transport {
     /// Play these plugins from now on, each in its slot, sending the sender each change; given none, this transport's
     /// sender plays no plugin.
     pub(crate) fn play_plugins(&mut self, plugins: &[PlayingPlugin]) {
+        let is_delay_changed = |plugin: &PlayingPlugin| {
+            let old = self.plugins.iter().find(|old| old.slot == plugin.slot);
+            old.is_some_and(|old| old.block == plugin.block && old.delay != plugin.delay)
+        };
+        self.is_delay_changed |= plugins.iter().any(is_delay_changed);
         self.plugins = plugins.to_vec();
         let Some(sender) = self.sender.as_mut() else {
             self.sent_plugins.clear();

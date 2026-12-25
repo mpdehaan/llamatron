@@ -41,9 +41,36 @@ pub struct Playback {
     keys: HeldKeys,
     meter: OutputMeter,
     plugins: PluginFollower,
+    /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
+    plugin_news: Vec<PluginNews>,
 }
 
 impl Playback {
+    /// What the plugins said since last asked that the session acts on: a pick loaded, a plugin's new state.
+    pub fn take_plugin_news(&mut self) -> Vec<PluginNews> {
+        std::mem::take(&mut self.plugin_news)
+    }
+
+    /// Load a plugin for a track's instrument, by the track's key, in place of its own, the set not changed until it
+    /// loads as a synth; what the status line says where it cannot start.
+    pub fn pick_plugin(&mut self, key: &str, name: &str) -> Option<String> {
+        self.plugins.pick(key, name)
+    }
+
+    /// Whether the plugin of a track's instrument, by the track's key, is loading.
+    pub fn is_plugin_loading(&self, key: &str) -> bool {
+        self.plugins.is_loading(key)
+    }
+
+    /// Whether the plugin of a track's instrument, by the track's key, has loaded and plays.
+    pub fn is_plugin_loaded(&self, key: &str) -> bool {
+        self.plugins.is_loaded(key)
+    }
+
+    /// Open the own window of the plugin of a track's instrument, by the track's key, titled; whether one runs to open.
+    pub fn open_plugin_window(&mut self, key: &str, title: &str) -> bool {
+        self.plugins.open_window(key, title)
+    }
     /// The keys of a MIDI keyboard sounding, for a test of what they sound now.
     #[cfg(feature = "testing")]
     pub fn held_keys(&self) -> &HeldKeys {
@@ -478,8 +505,9 @@ impl Playback {
         }
         let mut said = None;
         for news in self.plugins.follow(document) {
-            if let PluginNews::Said(text) = news {
-                said = Some(text);
+            match news {
+                PluginNews::Said(text) => said = Some(text),
+                news => self.plugin_news.push(news),
             }
         }
         let playing = self.plugins.playing();

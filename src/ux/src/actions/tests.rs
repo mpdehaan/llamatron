@@ -144,7 +144,6 @@ fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
 fn a_bar_never_shows_the_actions_of_two_pages() {
     for bar in all_bars() {
         let mut scopes: Vec<CommandScope> = bar.commands().filter_map(Command::scope).collect();
-        scopes.dedup();
         let is_page = |scope: &CommandScope| {
             !matches!(
                 scope,
@@ -156,7 +155,7 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
             )
         };
         scopes.retain(is_page);
-        assert!(scopes.len() <= 1, "{scopes:?}");
+        assert!(scopes.iter().all(|scope| Some(scope) == scopes.first()), "{scopes:?}");
     }
 }
 

@@ -57,6 +57,7 @@ fn truthy(value: Option<&Data>) -> bool {
         Some(Data::Text(text)) => !text.is_empty(),
         Some(Data::List(items)) => !items.is_empty(),
         Some(Data::Map(pairs)) => !pairs.is_empty(),
+        Some(Data::Bytes(bytes)) => !bytes.is_empty(),
         Some(Data::Bool(true)) => true,
     }
 }
@@ -89,6 +90,7 @@ pub(crate) fn text(value: &Data) -> String {
             format!("[{}]", items.iter().map(text).collect::<Vec<_>>().join(FLOW_JOIN))
         }
         Data::Map(_) => braces(value),
+        Data::Bytes(bytes) => text(&Data::text(&Data::bytes_text(bytes))),
     }
 }
 

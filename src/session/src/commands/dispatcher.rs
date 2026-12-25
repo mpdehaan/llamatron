@@ -243,6 +243,9 @@ impl CommandDispatcher {
             }
             CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),
             CommandAction::Playback(PlaybackRequest::Silence) => host.session().silence(),
+            CommandAction::Playback(PlaybackRequest::OpenPlugin) => {
+                host.session().open_plugin_window();
+            }
             CommandAction::Playback(PlaybackRequest::Play) => {
                 let started = host.session().play();
                 host.session().say_started(started);

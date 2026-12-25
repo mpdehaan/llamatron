@@ -228,6 +228,8 @@ impl UiWindow {
                 (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::SaysWords, self.session.has_preview_words()),
+                (Fact::PlaysPlugin, self.session.plays_plugin()),
+                (Fact::PluginLoaded, self.session.is_page_plugin_loaded()),
                 (Fact::OnPending, self.has_pending()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),

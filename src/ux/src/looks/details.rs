@@ -696,6 +696,7 @@ pub(crate) fn field_of(row: &ResolvedRow, label: String, target: UiTargetId) -> 
         remark: row.remark.clone(),
         heading_above: None,
         second: None,
+        is_loading: false,
         subject: None,
     }
 }

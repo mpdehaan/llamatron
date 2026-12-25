@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The exports of a song with a track that plays through a plugin, the test synth in place of one installed: the WAV
-//! export contains its sound, in time with the song whatever delay the plugin reports, and the Live set export is
-//! refused.
+//! The sound and exports of a song with a track that plays through a plugin, the test synth in place of one installed:
+//! the WAV export contains its sound, in time with the song whatever delay the plugin reports, through the effects of
+//! FX 1 to FX 4 and into the submixer its Output chose; and the Live set export is refused.
 
 use std::path::Path;
 
@@ -15,17 +15,23 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::{Instrument, COMPONENT_STATE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_playback::engine_setup::{outside_sounds, routed_instruments};
 use llamatron_playback::offline::render_song;
 use llamatron_playback::plugins::find_plugins_in;
+use llamatron_playback::realtime::transport::routes;
 use llamatron_strings::errors;
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, MIX};
+use llamatron_synthesis::effects::multitap;
+use llamatron_synthesis::instrument_spec::MIXER;
 use llamatron_test_plugins::{
     make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_LEVEL,
 };
 use llamatron_tests::scenarios::{pattern_of, rendered, song_of_pattern};
-use llamatron_tests::sounds::settings;
+use llamatron_tests::sounds::{list, settings};
 use llamatron_tests::test_names;
 
 /// The tune, and a delay a plugin may report, in samples, against none.
@@ -38,27 +44,74 @@ const HEARD: f64 = 1e-3;
 /// A song whose one track plays the tune through the test synth, found as an installed plugin, which starts from a
 /// state with a delay.
 fn plugin_song(delay: u32) -> Setlist {
+    song_through_plugin(delay, None)
+}
+
+/// A song whose one track plays the tune through the test synth from a state with a delay, its instrument's sound
+/// with these effects where it is given some.
+fn song_through_plugin(delay: u32, effects: Option<Vec<Data>>) -> Setlist {
     let folder = test_folder();
     make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
     find_plugins_in(vec![folder]);
-    let made = settings(&[
+    let mut pairs = vec![
         (FileLayout::NAME, Data::text(test_names::TRIED)),
         (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::PLUGIN)),
         (InstrumentWords::PLUGIN, Data::text(TestPluginKind::Synth.name())),
-    ]);
+    ];
+    pairs.extend(
+        effects.map(|blocks| (InstrumentWords::SOUND, settings(&[(EFFECTS, list(blocks))]))),
+    );
+    let made = settings(&pairs);
     let mut instrument = Instrument::from_data(&made).expect("the plugin instrument is valid");
     instrument
-        .set(&COMPONENT_STATE, Some(synth_state(delay, STARTING_LEVEL)))
+        .set(&COMPONENT_STATE, Some(synth_state(delay, STARTING_LEVEL).into()))
         .expect("a state is bytes");
     song_of_pattern(pattern_of(&TUNE.map(Some), &[]), TrackType::Normal, instrument)
 }
 
-/// The place of the first sample heard in a song's WAV export.
-fn first_heard(set: &Setlist) -> usize {
+/// A song's WAV export's samples.
+fn exported(set: &Setlist) -> Vec<f64> {
     let document = Document::new(set.clone(), None);
     let sound = render_song(&document, &rendered(set), TEST_SEED).expect("the song plays offline");
-    let heard = sound.samples.iter().position(|sample| sample.abs() > HEARD);
+    sound.samples
+}
+
+/// The place of the first sample heard in a song's WAV export.
+fn first_heard(set: &Setlist) -> usize {
+    let heard = exported(set).iter().position(|sample| sample.abs() > HEARD);
     heard.expect("the plugin track is heard")
+}
+
+/// An effect slot holding echoes at full Mix.
+fn echoes_at_full_mix() -> Data {
+    let full_mix = 100;
+    settings(&[(EFFECT, Data::text(multitap::constants::NAME)), (MIX, Data::Whole(full_mix))])
+}
+
+/// FX 1 follows a plugin as it follows every sound: echoes at full Mix there are heard in the WAV export (the user's
+/// acceptance of effects after a plugin).
+#[test]
+fn an_effect_in_fx_1_after_a_plugin_is_heard_in_the_wav_export() {
+    let plain = exported(&plugin_song(NO_DELAY));
+    let echoed = exported(&song_through_plugin(NO_DELAY, Some(vec![echoes_at_full_mix()])));
+    assert_ne!(plain, echoed, "the echoes change what is heard");
+}
+
+/// A plugin track's Output chooses its submixer, 1 to 4, as every instrument's does (4002 A).
+#[test]
+fn a_plugin_tracks_output_plays_into_the_submixer_it_chose() {
+    let chosen = 3;
+    let mut set = plugin_song(NO_DELAY);
+    let key = {
+        let song = set.song_names()[0].to_string();
+        let track = set.song(&song).expect("the song").track_ids()[0];
+        InstrumentOwner { song: &song, track }.key()
+    };
+    let routed = |instrument: &mut Instrument| instrument.set(&MIXER, Some(chosen));
+    set.change_instrument(&key, routed).expect("Mixer 3 is taken");
+    let document = Document::new(set, None);
+    let submixers = outside_sounds(&routed_instruments(&document, &routes(&document))).submixers;
+    assert!(submixers.contains(&chosen), "{submixers:?}");
 }
 
 /// A WAV export of a song whose track plays through a plugin contains that track's sound, and a plugin that reports a

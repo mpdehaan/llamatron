@@ -140,10 +140,11 @@ pub static SET_PAGE_BUTTONS: Bar =
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
 /// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
-/// instrument's: on a track's Instrument page first Preview pattern, or Preview words in its place, and Keyswitch map;
-/// then Listen, which stands on no other bar, and the top bar's Stop, repeated on the glass so that a person
-/// finds it there (the user, 2026-12-13).
+/// instrument's: on a track's Instrument page first Open where it plays a plugin, then Preview pattern, or Preview words
+/// in its place, and Keyswitch map; then Listen, which stands on no other bar, and the top bar's Stop, repeated on the
+/// glass so that a person finds it there (the user, 2026-12-13).
 pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[
+    Command::OpenPlugin,
     Command::PreviewPattern,
     Command::PreviewWords,
     Command::KeyswitchMap,

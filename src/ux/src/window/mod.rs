@@ -147,7 +147,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
-use crate::description::details::UiDetailsDescription;
+use crate::description::details::{UiDetailsDescription, UiFieldDescription, UiFieldSubject};
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::{UiPageCursor, UiPageDescription};
@@ -252,6 +252,8 @@ struct UiDescribedRegions {
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
+    /// The set's revision the regions were described at.
+    set_revision: u64,
 }
 
 impl UiWindow {
@@ -389,6 +391,7 @@ impl UiWindow {
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
+        described.set_revision = self.session.document.revision();
         let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
         let (sidebar, sidebar_cursor) =
             changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
@@ -414,6 +417,14 @@ impl UiWindow {
         #[cfg(test)]
         crate::testing::record::record_description(&description, &self.lights());
         description
+    }
+
+    /// Whether the set or the status changed between inputs since the window was last described, as where a plugin
+    /// picked loaded or was refused, so that the page asks for its description again.
+    pub(crate) fn is_changed_since_described(&self) -> bool {
+        let told = self.described.status.as_ref().map(|status| status.text.as_str());
+        self.described.set_revision != self.session.document.revision()
+            || told != Some(self.session.status().text.as_str())
     }
 
     /// The pictures of the patterns Arrange's clips show that are other than when last described, on Arrange; none
@@ -482,18 +493,30 @@ impl UiWindow {
     /// on, and its marks; Arrange's corner's button.
     fn page_additions(&self) -> UiPageAdditions {
         match self.describe_page().as_ref() {
-            UiPageDescription::Details(_) => UiPageAdditions::Details {
+            UiPageDescription::Details(details) => UiPageAdditions::Details {
                 buttons: self.page_buttons(),
                 button_cursor: (self.session.navigation.region() == KeyRegion::PageButtons)
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten(),
                 marks: self.mark_buttons(),
+                loading: self.loading_fields(details),
             },
             UiPageDescription::Arrange(_) => UiPageAdditions::Arrange {
                 song_settings: action_button(&self.dispatcher(), Command::SongSettings),
             },
             UiPageDescription::List(_) => UiPageAdditions::List,
         }
+    }
+
+    /// The fields of a details page's chosen tab whose value is loading, as the session says.
+    fn loading_fields(&self, details: &UiDetailsDescription) -> Vec<UiTargetId> {
+        let is_loading = |field: &&UiFieldDescription| {
+            let row = field.subject.as_ref().and_then(UiFieldSubject::row);
+            row.is_some_and(|(rows, setting)| {
+                self.session.is_field_loading(&rows.address(), setting)
+            })
+        };
+        details.column_fields().filter(is_loading).map(|field| field.target).collect()
     }
 
     /// The sidebar's cursors and its foot's buttons as described: the region of it the keys are in, and its list's
@@ -1430,11 +1453,18 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
-/// and its marks; Arrange's corner's button and its play buttons' hint.
+/// its marks, and its fields whose value is loading; Arrange's corner's button and its play buttons' hint.
 #[derive(Clone, PartialEq)]
 enum UiPageAdditions {
-    Details { buttons: Vec<UiBarButton>, button_cursor: Option<Command>, marks: Vec<UiBarButton> },
-    Arrange { song_settings: Option<UiBarButton> },
+    Details {
+        buttons: Vec<UiBarButton>,
+        button_cursor: Option<Command>,
+        marks: Vec<UiBarButton>,
+        loading: Vec<UiTargetId>,
+    },
+    Arrange {
+        song_settings: Option<UiBarButton>,
+    },
     List,
 }
 
@@ -1445,11 +1475,12 @@ impl UiPageAdditions {
         match (&mut page, self) {
             (
                 UiPageDescription::Details(details),
-                UiPageAdditions::Details { buttons, button_cursor, marks },
+                UiPageAdditions::Details { buttons, button_cursor, marks, loading },
             ) => {
                 details.buttons = buttons.clone();
                 details.button_cursor = *button_cursor;
                 details.marks = marks.clone();
+                details.mark_loading(|field| loading.contains(&field.target));
             }
             (UiPageDescription::Arrange(arrange), UiPageAdditions::Arrange { song_settings }) => {
                 arrange.song_settings = song_settings.clone();

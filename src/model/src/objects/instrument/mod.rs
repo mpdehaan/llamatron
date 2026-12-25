@@ -17,6 +17,8 @@ pub mod settings;
 pub mod sound;
 pub mod sound_ranges;
 
+use std::sync::Arc;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::SavedObject;
@@ -100,7 +102,13 @@ impl Instrument {
             None => None,
         };
         let settings = instrument_layout().settings_of(data);
-        Ok(Instrument { settings, preview, preview_scale })
+        let mut instrument = Instrument { settings, preview, preview_scale };
+        // The file's base64 text read once into one block each, which every copy of the set then shares (3957 A).
+        for state in [&COMPONENT_STATE, &CONTROLLER_STATE] {
+            let block = instrument.own(state);
+            instrument.put(state, block);
+        }
+        Ok(instrument)
     }
 
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
@@ -250,6 +258,31 @@ impl Instrument {
             pairs.push((InstrumentWords::PREVIEW_SCALE, scale.to_data()));
         }
         Data::map_of(pairs)
+    }
+}
+
+/// The VST3 synth it plays through, as a pick and the plugin's own window change it.
+impl Instrument {
+    /// Play through a VST3 synth that has loaded, by its name and its class's 32 hexadecimal digits, from the plugin's
+    /// own starting state; refused where either is not one the settings take.
+    pub fn use_plugin(&mut self, name: &str, class: &str) -> Result<(), ValueError> {
+        self.set(&SOUND_ENGINE, Some(SoundEngine::Plugin))?;
+        self.set(&PLUGIN, Some(name.to_string()))?;
+        self.set(&PLUGIN_CLASS, Some(class.to_string()))?;
+        self.put(&COMPONENT_STATE, None);
+        self.put(&CONTROLLER_STATE, None);
+        Ok(())
+    }
+
+    /// Save the state its plugin gave, its sound engine's block and its controls', each one block shared with every
+    /// copy that has it (3957 A), where it plays through that plugin, by its name; an empty block is left out.
+    pub fn save_plugin_state(&mut self, name: &str, component: &Arc<[u8]>, controller: &Arc<[u8]>) {
+        if self.played_plugin().as_deref() != Some(name) {
+            return;
+        }
+        let block = |bytes: &Arc<[u8]>| (!bytes.is_empty()).then(|| Arc::clone(bytes));
+        self.put(&COMPONENT_STATE, block(component));
+        self.put(&CONTROLLER_STATE, block(controller));
     }
 }
 

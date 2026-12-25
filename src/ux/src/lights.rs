@@ -28,7 +28,8 @@ use crate::looks::arrange::UiArrangement;
 pub struct UiLightId(pub u32);
 
 /// What a light means, the same everywhere: green steady playing, green blinking queued to start, amber blinking
-/// queued to stop, dark stopped, red muted, blue soloed. The page paints each.
+/// queued to stop, dark stopped, red muted, blue soloed, and a mark turning smoothly while a track's plugin loads
+/// (3990 A). The page paints each.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiLightState {
     Playing,
@@ -38,13 +39,19 @@ pub enum UiLightState {
     Stopped,
     Muted,
     Soloed,
+    Loading,
 }
 
 impl UiLightState {
-    /// Whether a light in this state goes on changing: one that plays, and one that blinks until it starts or stops.
+    /// Whether a light in this state goes on changing: one that plays, one that blinks until it starts or stops, and
+    /// one that turns until its plugin has loaded.
     fn is_moving(self) -> bool {
         match self {
-            Self::Playing | Self::Looping | Self::QueuedToStart | Self::QueuedToStop => true,
+            Self::Playing
+            | Self::Looping
+            | Self::QueuedToStart
+            | Self::QueuedToStop
+            | Self::Loading => true,
             Self::Stopped | Self::Muted | Self::Soloed => false,
         }
     }
@@ -260,7 +267,9 @@ impl<'s> UiPlayingNow<'s> {
     /// A track's light: muted or soloed by the track, else playing while a note of it sounds.
     fn track_state(&self, id: TrackId) -> UiLightState {
         let track = self.session.document.song().track(id);
-        if track.is_some_and(|track| track.get(&MUTE)) {
+        if self.session.is_track_plugin_loading(id) {
+            UiLightState::Loading
+        } else if track.is_some_and(|track| track.get(&MUTE)) {
             UiLightState::Muted
         } else if track.is_some_and(|track| track.get(&SOLO)) {
             UiLightState::Soloed

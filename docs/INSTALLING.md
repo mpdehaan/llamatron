@@ -5,6 +5,13 @@ started from a terminal. Most demos play through FluidSynth, a free
 synthesizer that is installed separately. The synth demos and the built-in
 synths need nothing else.
 
+## What Each System Supports
+
+| Feature | Mac | Linux |
+| --- | --- | --- |
+| Built-in synths, FluidSynth, MIDI devices, every export | Yes | Yes |
+| [VST3 synths](INSTRUMENTS.md#plugin-instruments) on a track, the Plugin Engine | Yes | No: the Engine field does not offer Plugin |
+
 ## Requirements
 
 - git

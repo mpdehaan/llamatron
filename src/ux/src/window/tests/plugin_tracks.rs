@@ -1,0 +1,159 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A track's Instrument page with Plugin chosen, as a person meets it, the test plugins found in place of the
+//! computer's: a synth picked shows the turning mark on the field and the track until it loads, then its name, as one
+//! undo step, Open pressed once it has loaded; an effect picked refused on the status line, nothing changed; the
+//! plugin's own window closed leaving it loaded; and FX 1 to FX 4 and the Output after it, as after every sound.
+
+use std::time::{Duration, Instant};
+
+use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::plugins::list_plugins_with;
+use llamatron_playback::plugins::{find_plugins_in, installed_synths};
+use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::KeyRegion;
+use llamatron_strings::labels::{MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL};
+use llamatron_strings::marks::MSG_NONE_SHOWN;
+use llamatron_strings::messages::MSG_PLUGIN_IS_AN_EFFECT;
+use llamatron_strings::{fill, named};
+use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKind};
+
+use crate::lights::UiLightState;
+use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
+use crate::testing::UiDescriptionReader;
+use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
+
+/// The key of Undo.
+const UNDO_KEY: Key = Key::Control('z');
+/// How long a test plugin may take to load, and how often the window is ticked meanwhile.
+const LOAD_DEADLINE: Duration = Duration::from_secs(10);
+const TICK: Duration = Duration::from_millis(5);
+
+/// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as Surge XT
+/// Effects has none, so that the picker lists it.
+fn find_test_plugins() {
+    let folder = test_folder();
+    make_bundle(&folder, TestPluginKind::Synth, ModuleInfo::Written);
+    make_bundle(&folder, TestPluginKind::Effect, ModuleInfo::Absent);
+    find_plugins_in(vec![folder]);
+    list_plugins_with(installed_synths);
+}
+
+/// The Instrument page of the tests' track with Plugin chosen in its Engine field.
+fn on_plugin_engine() -> UiDescriptionReader {
+    find_test_plugins();
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+    assert!(reader.click_subwindow_row(MSG_PLUGIN_ENGINE), "Plugin is offered");
+    reader
+}
+
+/// A plugin picked by its name in the Plugin field's picker.
+fn pick(reader: &mut UiDescriptionReader, name: &str) {
+    let id = reader.field(MSG_PLUGIN_LABEL).and_then(|field| field.id().cloned());
+    let field = Focus::Field(id.expect("the page shows the Plugin field"));
+    assert!(reader.click_place(&field, UiClickCount::Single), "the Plugin's picker opens");
+    let offered = reader.subwindow_rows();
+    assert!(reader.click_subwindow_row(name), "{name} is offered: {offered:?}");
+}
+
+/// Whether the Plugin field shows the turning mark.
+fn is_field_loading(reader: &UiDescriptionReader) -> bool {
+    reader.field(MSG_PLUGIN_LABEL).is_some_and(|field| field.is_loading)
+}
+
+/// Whether a light of Arrange's shows the turning mark.
+fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
+    reader.frame().lights.iter().any(|light| light.state == UiLightState::Loading)
+}
+
+/// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark.
+fn wait_for_load(reader: &mut UiDescriptionReader) {
+    let began = Instant::now();
+    while is_field_loading(reader) {
+        assert!(began.elapsed() < LOAD_DEADLINE, "the plugin was not answered");
+        std::thread::sleep(TICK);
+        reader.tick();
+        reader.read();
+    }
+}
+
+/// Open's button under the page, as it is now.
+fn open_button(reader: &UiDescriptionReader) -> Option<Availability> {
+    reader.button(KeyRegion::PageButtons, Command::OpenPlugin).map(|button| button.availability)
+}
+
+/// Choosing Plugin shows the Plugin field with "(none)" and Open that cannot be pressed yet (acceptance test 1).
+#[test]
+fn plugin_chosen_shows_the_plugin_field_with_none_and_open_dim() {
+    let reader = on_plugin_engine();
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(open_button(&reader), Some(Availability::Disabled), "{:?}", reader.page_buttons());
+}
+
+/// A synth picked shows the turning mark on the field and the track while it loads, then its name, Open pressed, as
+/// one undo step that Undo takes back (acceptance tests 5 and 9).
+#[test]
+fn a_synth_picked_turns_its_mark_until_loaded_then_shows_its_name_as_one_undo_step() {
+    let mut reader = on_plugin_engine();
+    let steps = reader.window().session.document.undo_step_count();
+    let name = TestPluginKind::Synth.name();
+    pick(&mut reader, name);
+    assert!(is_field_loading(&reader), "the field shows the turning mark");
+    assert!(is_a_light_loading(&mut reader), "the track's light shows the turning mark");
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "the set waits for the load");
+    wait_for_load(&mut reader);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
+    assert!(!is_a_light_loading(&mut reader), "the track's light stops turning");
+    assert_eq!(open_button(&reader), Some(Availability::Enabled));
+    assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
+    reader.press(UNDO_KEY);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN), "Undo takes the pick back");
+    reader.tick();
+    reader.read();
+    assert_eq!(open_button(&reader), Some(Availability::Disabled), "the plugin's process ended");
+    reader.send(choose(Command::Redo));
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name), "Redo gives it back");
+    reader.tick();
+    reader.read();
+    assert!(is_field_loading(&reader), "loading again from its state");
+    wait_for_load(&mut reader);
+    assert_eq!(open_button(&reader), Some(Availability::Enabled));
+}
+
+/// An effect picked is refused on the status line once it has loaded, the track's instrument and the undo history as
+/// they were (acceptance test 6).
+#[test]
+fn an_effect_picked_is_refused_on_the_status_line_and_changes_nothing() {
+    let mut reader = on_plugin_engine();
+    let steps = reader.window().session.document.undo_step_count();
+    let name = TestPluginKind::Effect.name();
+    pick(&mut reader, name);
+    wait_for_load(&mut reader);
+    let refused = named(MSG_PLUGIN_IS_AN_EFFECT, &[(fill::NAME, name.into())]);
+    assert_eq!(reader.window().session.status().text, refused);
+    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
+    assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
+}
+
+/// Open on a synth that has loaded sends its process the request for its window; the window closed, here at once
+/// since the test synth has none, the plugin stays loaded and Open can open it again (the user's acceptance).
+#[test]
+fn open_asks_for_the_plugins_window_and_closing_it_leaves_the_plugin_loaded() {
+    let mut reader = on_plugin_engine();
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    let (first_time, second_time) = (1, 2);
+    for _ in first_time..=second_time {
+        reader.click_button(KeyRegion::PageButtons, Command::OpenPlugin);
+        reader.tick();
+        reader.read();
+        assert_eq!(open_button(&reader), Some(Availability::Enabled), "the plugin is loaded");
+        assert!(reader.window().session.status().text.is_empty(), "nothing is refused");
+    }
+}

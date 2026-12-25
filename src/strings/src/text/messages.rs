@@ -157,6 +157,8 @@ pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playin
 pub const MSG_PLUGIN_IS_AN_EFFECT: &str = "Instrument requires a synth plugin ({name} is an effect)";
 pub const MSG_PLUGIN_NOT_LOADED: &str = "Plugin cannot be loaded ({name})";
 pub const MSG_PLUGIN_STOPPED: &str = "Plugin stopped ({name} on {track})";
+/// The title of a plugin's own window: its track's name and the plugin's.
+pub const MSG_PLUGIN_WINDOW_TITLE: &str = "{track}: {name}";
 pub const MSG_LIVE_EDIT_NEEDS_A_DEVICE: &str = "the edit plays through a MIDI device not open yet, so it is heard from the next launch";
 pub const MSG_SILENCED: &str = "silenced {channels} channels on {devices} devices";
 pub const MSG_OUTPUT_SILENCED: &str = "the output was silenced because the mix was far too loud: Ctrl+T brings it back";
