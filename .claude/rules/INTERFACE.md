@@ -30,7 +30,7 @@ The conventions every page, dialog and message follows. What one page does is in
 - Everything on the glass MUST be drawn in the glass's own ink and tints, with the LCD's fine horizontal lines showing through all of it, buttons and boxes included; with square corners, one outline and one small shadow to a box, labels and headings in the label font, and values and lists in the number font; and no gradient, raised button or dimming, except a visual effect such as the play head or one the user suggests. A pattern's drawing MUST stand on the dot grid.
 - Outside the pattern editors, a setting that says how much, within a range, MUST be drawn as a gauge with its value beside it; one that counts something or names a place, such as a repeat or an octave, stays a number.
 - Every box of settings MUST have a heading, except the box at the top of a page or tab that names the thing or chooses its type.
-- A dropdown, dialog or picker MUST be a box drawn on the glass, touching what opened it.
+- A dropdown, dialog or picker MUST be a box drawn on the glass, touching what opened it, except the Onscreen Keyboard, which is centered on the window.
 - Every bar of a kind MUST be drawn one way; a difference is a named style of the kind.
 
 **MUST NOT**
@@ -66,8 +66,10 @@ The conventions every page, dialog and message follows. What one page does is in
 ## Dialogs
 
 **MUST**
-- An action's dialog MUST be one of the prompt kinds: a YES or NO question, a choice among rows, a text to type, or a field.
-- A dialog MUST ask one thing, titled as its question, its answers buttons, ENTER answering and ESC refusing, and change nothing until answered; no dialog opens over another.
+- A dialog MUST be one of these kinds: a YES or NO question, a choice among rows, a text to type, a field, or the Onscreen Keyboard.
+- A dialog of the first four kinds MUST ask one thing, titled as its question, its answers buttons, ENTER answering and ESC refusing, and change nothing until answered.
+- The Onscreen Keyboard MUST be titled "Onscreen Keyboard", ask nothing, play notes on the page's track while it is open, and close by ESC or its ✕.
+- No dialog opens over another.
 - The window MUST save or export only when asked, ask before saving and before quitting with unsaved changes, and never change a file by opening it.
 
 ## Wording

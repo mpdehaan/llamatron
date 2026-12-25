@@ -17,7 +17,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST do only what the conversation needs: answer the user, read what an answer needs, write the queue, the ideas files and the designs, start runs and take in their hand-backs, and commit the rule changes the user agreed to.
 - The coordinator MUST make a lane's worktree the first time with `git worktree add -b {lane} scratch/worktrees/{lane} main`.
 - The coordinator MUST have at most three lanes open for work on code, open each with `llamatron-helper open-lane` before its run starts, and close it with `llamatron-helper close-lane` once its run has handed back. A lane that is paused MUST leave its commits and changed files in its worktree and write what remains in `scratch/reviews/{lane}_left.md`.
-- The coordinator MUST go to a lane's worktree, in a call of its own, before starting or resuming its run, since a run works in the folder the coordinator is in then.
+- The coordinator MUST change its shell's folder only to start or resume a run: it goes to that lane's worktree, in a call of its own, because a new run starts in the folder the coordinator's shell is in at that moment. At every other time while any run is active, the coordinator MUST NOT change its shell's folder, and MUST write every path outside that folder as a full path from `/`.
 - The coordinator MUST give each run its cores (15 for one lane, 7 each for two, 5 each for three) and send every running lane its new number when a lane starts or stops.
 - The coordinator MUST see that a lane's last run has handed back and its task finished, stop (TaskStop) an older run still waiting on background work, and never message an older run once a newer exists, since a message starts it again.
 - The coordinator MUST give each run a whole job, a list of like changes being one job; where a run's context runs out, the lane's next run goes on from `scratch/reviews/{lane}_left.md`.
@@ -25,23 +25,24 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 - The coordinator MUST start a run with the Agent tool, in the background, with the brief below, every item, decision and gap written out in full.
 - On a hand-back, the coordinator MUST confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` exiting 0.
 - The coordinator MUST record each run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next.
-- The coordinator MUST report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, and the user's questions.
-- The coordinator MUST start the next run while work remains that no question of the user's blocks, also while the user is away, bringing the user's questions together afterwards.
+- The coordinator MUST report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, the answer to each question the user asked, and the open questions for the user.
+- When the user asks a question, the coordinator MUST answer it before starting or continuing any other work. The coordinator MUST start the next run while work remains that no open question for the user blocks, also while the user is away, and afterwards give the user all its open questions in one reply.
 - While lanes run, the coordinator MUST send a bug to a worktree at once: a new lane's, or any lane's that reaches a stopping point.
 
 **MUST NOT**
 - The coordinator MUST NOT run two runs in one worktree.
-- The coordinator MUST NOT build, run the check, land, or edit a file under `src/`, `development/` or `examples/`.
+- The coordinator MUST NOT run `sh build.sh`, cargo, the check or a landing, and MUST NOT edit a file under `src/`, `development/` or `examples/`.
 - The coordinator MUST NOT commit to `main` while a landing holds the landing lock.
-
 ## A run
 
 **MUST**
-- A run MUST work only in its worktree, rebase it onto `main` first, and reread the rule files.
+- A run MUST work only in its worktree, and reread the rule files.
+- At its start, before any other work, a run MUST bring its branch up to date with `main`: it runs `git rebase main` on its branch, which moves the branch to `main`'s newest commit and puts the branch's own commits back after it. Where the last run left uncommitted changes in the worktree, the run MUST first finish and commit them, as `scratch/reviews/{lane}_left.md` says, and bring the branch up to date right after that commit.
 - A run MUST take its work from the brief, the queue, the designs and its messages with the coordinator, and work its items in order.
 - A run MUST build and test on the cores the coordinator gave it (`CARGO_BUILD_JOBS`, `NEXTEST_TEST_THREADS`).
 - A run MUST prove each step changed nothing a person sees but what it requires, by every export comparison byte for byte and by its record of the window (`llamatron-helper record-window`) compared with a fresh one of `main` (`compare-records`), stored only as `scratch/records/{lane}/main` and `scratch/records/{lane}/branch`, written over on every run.
 - A run MUST check with `pwd` that it is in its worktree, then commit with a call that starts with `development/scripts/commit.sh` and has the path of each file typed out, with no `$(...)`, variable or `*` and nothing joined to it; if it is elsewhere, it MUST hand back without committing.
+- A feature's commits stay on its lane's branch until the whole feature is built and a test of what a person sees or hears passes. Then the run lands them onto `main` with `make -f Makefile.dev land`, which rebases the branch onto `main` and tests it there with the integration tests, so that the feature is tested on `main` with everything that reached it since.
 - A run MUST wait for another lane's landing lock.
 - A run MUST set aside an item a question for the user blocks, and go on with the next.
 - A run that stops before its item is done MUST commit what passed, leave unfinished work in the worktree as it is, and write in `scratch/reviews/{lane}_left.md` what is done, what is written but unchecked, which records still apply (their paths and commit), and the next command to run.
@@ -52,6 +53,7 @@ A *lane* is one agent at a time working in its own git worktree, `scratch/worktr
 
 **MUST NOT**
 - A run MUST NOT start agents of its own.
+- Part of a feature MUST NOT land onto `main`: a feature lands whole, with its documents.
 - A run MUST NOT have a topic of its own: every new fix and request joins the queue.
 
 ## The brief
