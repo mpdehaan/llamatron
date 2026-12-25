@@ -119,7 +119,7 @@ Some forms of Rust are never written. `llamatron-helper check-code-forms`
 fails where the code defines a macro of its own, names a function `get_`, or
 writes `unsafe` outside the files that call the operating system, the
 sampler or a hosted plugin. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
-reaches 3,000 words.
+reaches 4,000 words.
 
 Each crate uses only the crates its line in `.claude/core/CODE.md` names.
 `llamatron-helper check-crate-lines` holds each crate's manifest to a table of
