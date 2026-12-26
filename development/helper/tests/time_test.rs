@@ -16,7 +16,8 @@ fn time_test(script: &str, option: &str) -> Command {
     helper.args(["time-test", "/bin/sh", "-c", script, "a-test-program"]);
     helper.args([option, "tests::a_click"]);
     helper.env(STARTED, format!("1970-01-01-{} 09:00:00", process::id()));
-    helper.env("LLAMATRON_CHECK_CORES", "8");
+    let cores: u32 = 8;
+    helper.env("LLAMATRON_CHECK_CORES", cores.to_string());
     helper
 }
 
