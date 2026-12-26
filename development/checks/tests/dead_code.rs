@@ -26,7 +26,8 @@ const OCCURRENCE_SYMBOL: u64 = 2;
 const OCCURRENCE_ROLES: u64 = 3;
 const DEFINITION: u64 = 1;
 const USE: u64 = 0;
-/// The sample's lines: its items' definitions, and the calls that use two of them.
+/// The sample's lines: the root of its program, its items' definitions, and the calls that use two of them.
+const ROOT_LINE: u64 = 1;
 const UNUSED_LINE: u64 = 5;
 const TESTS_ONLY_LINE: u64 = 6;
 const USED_LINE: u64 = 7;
@@ -73,10 +74,11 @@ fn occurrence(name: &str, line: u64, roles: u64) -> Vec<u8> {
     bytes
 }
 
-/// The occurrences of the sample's items that pass the list: the trait's and an error's variant that `?` converts to,
-/// listed apart, and one only tests reach.
+/// The occurrences of the sample's items that pass the list: the root of the program it is in, the trait's and an
+/// error's variant that `?` converts to, listed apart, and one only tests reach.
 fn passing_occurrences() -> Vec<Vec<u8>> {
     vec![
+        occurrence("bin/sample/", ROOT_LINE, DEFINITION),
         occurrence("used_by_tests().", TESTS_ONLY_LINE, DEFINITION),
         occurrence("Shape#", TRAIT_LINE, DEFINITION),
         occurrence("Shape#area().", TRAIT_ITEM_LINE, DEFINITION),
@@ -164,6 +166,7 @@ fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() 
     assert!(listed(CALLER_LINE).unwrap().ends_with("nothing uses it"));
     assert!(listed(TRAIT_ITEM_LINE).unwrap().contains("a trait's item"));
     assert!(listed(CONVERTED_LINE).unwrap().contains("a conversion"));
+    assert!(listed(ROOT_LINE).unwrap().contains("an entry point"));
 }
 
 /// An item only tests reach, and a trait's item listed apart, are listed and pass.
