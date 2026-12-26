@@ -10,12 +10,13 @@ use llamatron_core::editing::described::{
 };
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::marks;
 
 use super::{MIX, PLUGIN_BLOCK};
 use crate::constants::{spec, tabs};
 use crate::plugins::{
-    effect_choices, shown_effect, COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS,
+    self, effect_choices, shown_effect, COMPONENT_STATE, CONTROLLER_STATE, PLUGIN, PLUGIN_CLASS,
 };
 use crate::registry::part_heading;
 use crate::synth::sound::block::{EffectBlock, EFFECT};
@@ -46,6 +47,14 @@ impl PluginEffectSettings {
     /// An effect block's data with these settings in place of its effect's, its Effect and Bypass as they were.
     pub fn into_block(self, block: &Data) -> Data {
         EffectBlock::of_item(block).with_effect_settings(&self.to_data()).item_data()
+    }
+
+    /// Play through a plugin that has loaded as an effect, by its name and its class, from the plugin's own starting
+    /// state, the block's Mix back at its default of 100%, since the plugin has its own dry and wet; refused where
+    /// either is not one the settings take.
+    pub fn use_plugin(&mut self, name: &str, class: &str) -> Result<(), ValueError> {
+        plugins::use_plugin(self, name, class)?;
+        self.set(&MIX, None)
     }
 
     /// The block as the backend plays it: its Effect, Bypass and Mix, and the folder of the block its loaded plugin's

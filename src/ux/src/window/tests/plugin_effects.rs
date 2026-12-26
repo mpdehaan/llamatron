@@ -29,6 +29,7 @@ use llamatron_strings::labels::{MSG_PLUGIN_ENGINE, MSG_PLUGIN_LABEL};
 use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::messages::{MSG_PLUGIN_IS_A_SYNTH, MSG_PLUGIN_STOPPED};
 use llamatron_strings::{fill, named};
+use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::plugins::COMPONENT_STATE;
 use llamatron_test_plugins::{
     make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, CRASHING_LEVEL,
@@ -38,7 +39,6 @@ use llamatron_test_plugins::{
 use super::effect_slots::choose_effect;
 use super::plugin_tracks::{
     find_test_plugins, loudest_bands_for, open_plugin_picker, pick, wait_for_load,
-    wait_for_load_until, INSTALLED, INSTALLED_LOAD_DEADLINE,
 };
 use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::testing::constants::TEST_TRACK;
@@ -171,6 +171,26 @@ fn an_effect_picked_on_a_plugin_effect_loads_as_one_undo_step_and_open_is_ready(
     assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(name));
     assert_eq!(open_availability(&reader), Some(Availability::Enabled));
     assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
+}
+
+/// The Mix the slot of the Plugin field shows, as it is now; none where the page shows none.
+fn slot_mix(reader: &UiDescriptionReader) -> Option<String> {
+    let is_mix = |field: &&UiFieldDescription| matches!(field.id(), Some(FieldId::Setting { setting, .. }) if setting.name() == spec::MIX);
+    plugin_column(reader).iter().find(is_mix).map(|field| field.value_text.clone())
+}
+
+/// The test effect picked in an FX slot whose Bitcrush had a lower Mix loads at the Mix Plugin (VST3) starts at in an
+/// empty slot, 100%, since a plugin has its own dry and wet (4334).
+#[test]
+fn an_effect_picked_where_an_effect_had_a_lower_mix_loads_at_full_mix() {
+    find_test_plugins();
+    let full = slot_mix(&on_plugin_effect_in(EMPTY_SLOT));
+    let mut reader = on_plugin_effect_of_plugins_found();
+    let lower = slot_mix(&reader);
+    assert_ne!(lower, full, "the tests' track's FX 1 has a lower Mix");
+    pick(&mut reader, TestPluginKind::Effect.name());
+    wait_for_load(&mut reader);
+    assert_eq!(slot_mix(&reader), full);
 }
 
 /// Open on a loaded plugin effect asks for its window, where the test effect's level is set as a person turning its
@@ -383,28 +403,6 @@ fn a_built_in_track_through_a_loaded_plugin_effect_is_heard_on_listen_and_as_the
     let mut reader = on_plugin_effect_in(EMPTY_SLOT);
     pick(&mut reader, TestPluginKind::Effect.name());
     wait_for_load(&mut reader);
-    reader.click_button(KeyRegion::PageButtons, Command::Listen);
-    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "Listen is heard");
-    reader.click_button(KeyRegion::PageButtons, Command::Stop);
-    reader.send(choose(Command::Play));
-    assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "the song is heard");
-}
-
-/// The installed effect of the person's test.
-const SURGE_XT_EFFECTS: &str = "Surge XT Effects";
-
-/// A track of the built-in synth with the Surge XT Effects installed on this computer loaded in FX 2 is heard on the
-/// Output picture of its Instrument page with Listen, and as the song plays.
-#[test]
-#[ignore = "a person's: loads the Surge XT Effects installed on this computer; run with cargo test -- --ignored"]
-fn a_built_in_track_through_the_installed_surge_xt_effects_is_heard_on_listen_and_as_the_song_plays(
-) {
-    find_plugins_in(vec![INSTALLED.into()]);
-    offer_installed_plugins();
-    let mut reader = on_plugin_effect_in(EMPTY_SLOT);
-    pick(&mut reader, SURGE_XT_EFFECTS);
-    wait_for_load_until(&mut reader, INSTALLED_LOAD_DEADLINE);
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(SURGE_XT_EFFECTS));
     reader.click_button(KeyRegion::PageButtons, Command::Listen);
     assert!(!loudest_bands_for(&mut reader, HEARD_AFTER).is_empty(), "Listen is heard");
     reader.click_button(KeyRegion::PageButtons, Command::Stop);

@@ -68,15 +68,15 @@ impl PluginEffectPlace {
         self.settings(setlist, song)?.own(&PLUGIN)
     }
 
-    /// Play through a plugin that has loaded as an effect, by its name and its class, from its own starting state;
-    /// refused where either is not one the settings take; nothing where the block is no plugin effect.
+    /// Play through a plugin that has loaded as an effect, by its name and its class, from its own starting state at
+    /// a Mix of 100%; refused where either is not one the settings take; nothing where the block is no plugin effect.
     pub fn use_plugin(
         &self,
         setlist: &mut Setlist,
         song: &str,
         (name, class): (&str, &str),
     ) -> Result<(), ValueError> {
-        self.change(setlist, song, |settings| plugins::use_plugin(settings, name, class))
+        self.change(setlist, song, |settings| settings.use_plugin(name, class))
     }
 
     /// Save the state a plugin gave, where it plays through that plugin (3957 A).

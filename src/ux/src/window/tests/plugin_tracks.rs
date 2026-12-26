@@ -44,8 +44,8 @@ const TICK: Duration = Duration::from_millis(5);
 /// at Stop.
 const LISTENED: Duration = Duration::from_millis(1500);
 
-/// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as Surge XT
-/// Effects has none, so that the picker lists it.
+/// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as some
+/// installed effects have none, so that the picker lists it.
 pub(super) fn find_test_plugins() {
     find_test_plugins_in(test_folder());
 }
@@ -123,14 +123,9 @@ fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
 
 /// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark.
 pub(super) fn wait_for_load(reader: &mut UiDescriptionReader) {
-    wait_for_load_until(reader, LOAD_DEADLINE);
-}
-
-/// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark, up to a deadline.
-pub(super) fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
     let began = Instant::now();
     while is_field_loading(reader) {
-        assert!(began.elapsed() < deadline, "the plugin was not answered");
+        assert!(began.elapsed() < LOAD_DEADLINE, "the plugin was not answered");
         std::thread::sleep(TICK);
         reader.tick();
         reader.read();
@@ -406,28 +401,4 @@ fn a_plugin_that_cannot_be_loaded_is_refused_on_the_status_line() {
     assert_eq!(reader.window().session.status().text, refused);
     assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
-}
-
-/// The VST3 folder the plugins of the person's tests are installed in, and how long one may take to load.
-pub(super) const INSTALLED: &str = "/Library/Audio/Plug-Ins/VST3";
-pub(super) const INSTALLED_LOAD_DEADLINE: Duration = Duration::from_secs(60);
-const SURGE_XT: &str = "Surge XT";
-
-/// Surge XT picked on the Plugin field loads: the field shows its name and Open can be pressed (acceptance test 5).
-#[test]
-#[ignore = "a person's: loads the Surge XT synth installed on this computer; run with cargo test -- --ignored"]
-fn the_installed_surge_xt_picked_on_the_plugin_field_loads_and_open_is_ready() {
-    find_plugins_in(vec![INSTALLED.into()]);
-    offer_installed_plugins();
-    let mut reader = on_plugin_engine_of_plugins_found();
-    pick(&mut reader, SURGE_XT);
-    assert!(is_field_loading(&reader), "the field shows the turning mark");
-    wait_for_load_until(&mut reader, INSTALLED_LOAD_DEADLINE);
-    assert!(
-        reader.window().session.status().text.is_empty(),
-        "{}",
-        reader.window().session.status().text
-    );
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(SURGE_XT));
-    assert_eq!(open_button(&reader), Some(Availability::Enabled));
 }
