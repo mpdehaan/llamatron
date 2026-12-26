@@ -22,8 +22,8 @@ pub(crate) use self::sound::*;
 use super::chip::{SweepDirection, DUTY, NOISE};
 use super::pictures::{note, sweep};
 use super::{
-    built, text as shared, tuned, Aliasing, ChipChannel, GlideSupport, OscillatorCount,
-    OscillatorEntry, Polyphony, Suitability, Tracking,
+    built, no_techniques, text as shared, tuned, Aliasing, ChipChannel, GlideSupport,
+    OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -95,5 +95,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         sweep(MovedBy::EveryBut(const { &[DUTY.id(), WAVE_SHAPE.id(), NOISE.id()] }), sweep_drawn),
     ]),
     gain_decibels: 0.2,
-    techniques: &[],
+    techniques: no_techniques,
 };

@@ -19,8 +19,8 @@ use llamatron_core::editing::setting::Setting;
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    built, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    built, no_techniques, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -116,5 +116,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         pictures::SWELL,
     ]),
     gain_decibels: -1.2,
-    techniques: &[],
+    techniques: no_techniques,
 };

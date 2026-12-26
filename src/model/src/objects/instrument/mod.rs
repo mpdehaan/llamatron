@@ -350,13 +350,16 @@ impl Instrument {
         self.own(&KEYSWITCHES).unwrap_or_else(|| self.declared_keyswitches())
     }
 
-    /// The keyswitch map its engine declares: a built-in synth's techniques, each named, on the MIDI note of its
+    /// The keyswitch map its engine declares: a built-in synth's techniques for its sound, such as a Guitar's in its
+    /// mode, each named, on the MIDI note of its
     /// slot's number, the slots after them empty; every slot empty for any other.
     fn declared_keyswitches(&self) -> Vec<Option<NamedKeyswitch>> {
         let techniques = if self.is_built_in() {
-            oscillators::techniques(&Sound::of(self).part_type(spec::OSCILLATORS))
+            let sound = Sound::of(self);
+            let part = sound.part(spec::OSCILLATORS);
+            oscillators::techniques(&sound.part_type(spec::OSCILLATORS), &part)
         } else {
-            &[]
+            Vec::new()
         };
         let declared = |slot: usize| {
             let name = techniques.get(slot)?;

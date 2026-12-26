@@ -12,6 +12,7 @@ pub const HARDNESS: &str = "guitar_hardness";
 pub(crate) const STRINGS: &str = "guitar_strings";
 pub const PALM_MUTE_DEPTH: &str = "guitar_palm_mute_depth";
 pub(crate) const LET_RING: &str = "guitar_let_ring";
+pub const ALWAYS_PALM_MUTE: &str = "guitar_always_palm_mute";
 pub const BEND_AMOUNT: &str = "guitar_bend_amount";
 pub const BEND_TIME: &str = "guitar_bend_time";
 pub(crate) const PICKUPS: &str = "guitar_pickups";

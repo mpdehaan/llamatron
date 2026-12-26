@@ -16,10 +16,12 @@ use llamatron_core::editing::word::ClosedSet;
 use super::electric::{PickupCircuit, PickupPlaces};
 use super::fingering::{FrettingHand, OpenTuning};
 use super::strings::StringPhysics;
+use super::touches::GuitarTechnique;
 use super::{
-    bass, constants as words, electric, text, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING,
-    BEND_AMOUNT, BEND_TIME, BODY, FRETLESS, HARDNESS, LET_RING, MODE, MWAH, PALM_MUTE_DEPTH,
-    PICKUPS, PICKUP_TYPE, PICK_POSITION, PLAYED_WITH, POSITION, STRINGS, TONE, TUNING,
+    bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_STRINGS,
+    BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FRETLESS, HARDNESS, LET_RING, MODE, MWAH,
+    PALM_MUTE_DEPTH, PICKUPS, PICKUP_TYPE, PICK_POSITION, PLAYED_WITH, POSITION, STRINGS, TONE,
+    TUNING,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
@@ -49,10 +51,13 @@ impl GuitarMode {
     }
 }
 
-/// One mode of the Guitar: the settings that choose how it is played and its tuning; how far a pluck pulls its
-/// strings, as a multiple of a guitar's; whether Fretless takes its frets away; its strings, each string's pickups and
-/// the pickups' circuit as its settings build them; and the settings of its own, shown only in this mode.
+/// One mode of the Guitar: the heading of its first column; its techniques in the order of the keyswitch slots that
+/// choose them; the settings that choose how it is played and its tuning; how far a pluck pulls its strings, as a
+/// multiple of a guitar's; whether Fretless takes its frets away; its strings, each string's pickups and the pickups'
+/// circuit as its settings build them; and the settings of its own, shown only in this mode.
 pub(crate) struct ModeTable {
+    pub(crate) heading: &'static str,
+    pub(crate) techniques: &'static [GuitarTechnique],
     pub(crate) played_with: &'static Setting<ChoiceKind<PlayedWith, NamedWords>>,
     pub(crate) tuning: &'static Setting<ChoiceKind<OpenTuning, NamedWords>>,
     pub(crate) pull: f64,
@@ -172,8 +177,8 @@ impl HasLayout for GuitarOscillators {
         GuitarOscillators { settings }
     }
 
-    /// Three columns: the instrument and how it is played, its pickups and tone, and the fretting hand; each setting a
-    /// mode has of its own shown only in that mode.
+    /// Three columns: the instrument and how it is played, under its mode's heading, its pickups and tone, and the
+    /// fretting hand; each setting a mode has of its own shown only in that mode.
     fn layout() -> ObjectLayout<GuitarOscillators> {
         let guitar: Vec<ObjectSetting<GuitarOscillators>> = vec![
             ObjectSetting::of(&MODE),
@@ -186,6 +191,7 @@ impl HasLayout for GuitarOscillators {
             ObjectSetting::of(&FRETLESS).when(|bass| bass.shows(FRETLESS.id())),
             ObjectSetting::of(&MWAH).when(GuitarOscillators::shows_mwah),
             ObjectSetting::of(&PALM_MUTE_DEPTH),
+            ObjectSetting::of(&ALWAYS_PALM_MUTE),
             ObjectSetting::of(&LET_RING),
             ObjectSetting::of(&BEND_AMOUNT),
             ObjectSetting::of(&BEND_TIME),
@@ -209,6 +215,7 @@ impl HasLayout for GuitarOscillators {
                 (text::MSG_FINGERING_HEADING, fingering),
             ],
         )
+        .with_heading_by(text::MSG_GUITAR_HEADING, |guitar, _| guitar.table().heading)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

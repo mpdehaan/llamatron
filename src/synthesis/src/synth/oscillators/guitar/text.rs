@@ -7,6 +7,8 @@ use super::constants as words;
 
 pub(crate) const MSG_GUITAR_NAME: &str = "Guitar";
 pub(crate) const MSG_GUITAR_HEADING: &str = "GUITAR";
+pub(crate) const MSG_BASS_HEADING: &str = "BASS";
+pub(crate) const MSG_ALWAYS_PALM_MUTE: &str = "Always palm mute";
 pub(crate) const MSG_ELECTRIC_HEADING: &str = "ELECTRIC";
 pub(crate) const MSG_FINGERING_HEADING: &str = "FINGERING";
 pub(crate) const MSG_PLAYED_WITH: &str = "Played with";
@@ -37,13 +39,15 @@ pub(crate) const MSG_SQUEAL: &str = "Squeal";
 pub(crate) const MSG_TAP: &str = "Tap";
 pub(crate) const MSG_BAR_VIBRATO: &str = "Bar vibrato";
 pub(crate) const MSG_BAR_DIP: &str = "Bar dip";
+pub(crate) const MSG_SLAP_TECHNIQUE: &str = "Slap";
+pub(crate) const MSG_POP: &str = "Pop";
 
 pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] =
     &[(words::BASS, "Bass"), (words::ELECTRIC, "Electric")];
 pub(crate) static MSG_PLAYED_WITH_NAMES: &[(&str, &str)] =
-    &[(words::PLECTRUM, "Plectrum"), (words::FINGERS, "Fingers"), (words::TAPPING, "Tapping")];
+    &[(words::PLECTRUM, "Plectrum"), (words::FINGERS, "Fingerstyle"), (words::TAPPING, "Tapping")];
 pub(crate) static MSG_BASS_PLAYED_WITH_NAMES: &[(&str, &str)] = &[
-    (words::FINGERS, "Fingers"),
+    (words::FINGERS, "Fingerstyle"),
     (words::PLECTRUM, "Plectrum"),
     (words::SLAP, "Slap"),
     (words::MUTED_THUMB, "Muted thumb"),
@@ -92,24 +96,26 @@ pub static MSG_TUNING_NAMES: &[(&str, &str)] = &[
     (words::DADGAD, "DADGAD"),
 ];
 
-/// The presets' names, each its setup.
-pub(crate) const MSG_NECK_SINGLE_COIL_PRESET: &str = "Neck single coil";
-pub(crate) const MSG_NECK_MIDDLE_PRESET: &str = "Neck + middle single coils";
-pub(crate) const MSG_BRIDGE_HARD_PICK_PRESET: &str = "Bridge single coil, hard pick";
-pub(crate) const MSG_NECK_TWO_COILS_PRESET: &str = "Neck two coils, tone 70%";
-pub(crate) const MSG_HOLLOW_FLAT_WOUND_PRESET: &str = "Hollow body, flat-wound";
-pub(crate) const MSG_MIDDLE_FINGERS_PRESET: &str = "Middle single coil, fingers";
-pub(crate) const MSG_BRIDGE_TAPPED_PRESET: &str = "Bridge two coils, tapped";
-pub(crate) const MSG_MIDDLE_BRIDGE_PRESET: &str = "Middle + bridge single coils";
-pub(crate) const MSG_NECK_TONE_DOWN_PRESET: &str = "Neck two coils, tone 20%";
-pub(crate) const MSG_BRIDGE_DEEP_MUTE_PRESET: &str = "Bridge two coils, deep mute";
-pub(crate) const MSG_BRIDGE_LIGHT_STRINGS_PRESET: &str = "Bridge, light strings";
-pub(crate) const MSG_WIDE_COIL_HEAVY_STRINGS_PRESET: &str = "Wide coil, heavy strings";
-pub(crate) const MSG_NECK_FINGERS_PRESET: &str = "Neck single coil, fingers";
-pub(crate) const MSG_ROUND_WOUND_FINGERS_PRESET: &str = "Round wound fingers";
-pub(crate) const MSG_ROUND_WOUND_SLOW_PRESET: &str = "Round wound slow";
-pub(crate) const MSG_PLECTRUM_PALM_MUTED_PRESET: &str = "Plectrum palm muted";
-pub(crate) const MSG_FLAT_WOUND_FINGERS_PRESET: &str = "Flat wound fingers";
-pub(crate) const MSG_FRETLESS_PRESET: &str = "Fretless";
-pub(crate) const MSG_SLAP_PRESET: &str = "Slap";
-pub(crate) const MSG_FIVE_STRING_FINGERS_PRESET: &str = "5-string fingers";
+/// The presets' names, each its setup, an electric guitar's starting "Electric: " and a bass's "Bass: ".
+pub(crate) const MSG_NECK_SINGLE_COIL_PRESET: &str = "Electric: Neck single coil";
+pub(crate) const MSG_NECK_MIDDLE_PRESET: &str = "Electric: Neck + middle single coils";
+pub(crate) const MSG_BRIDGE_HARD_PICK_PRESET: &str = "Electric: Bridge single coil, hard pick";
+pub(crate) const MSG_NECK_TWO_COILS_PRESET: &str = "Electric: Neck two coils, tone 70%";
+pub(crate) const MSG_HOLLOW_FLAT_WOUND_PRESET: &str = "Electric: Hollow body, flat-wound";
+pub(crate) const MSG_MIDDLE_FINGERSTYLE_PRESET: &str = "Electric: Middle single coil, fingerstyle";
+pub(crate) const MSG_BRIDGE_TAPPED_PRESET: &str = "Electric: Bridge two coils, tapped";
+pub(crate) const MSG_MIDDLE_BRIDGE_PRESET: &str = "Electric: Middle + bridge single coils";
+pub(crate) const MSG_NECK_TONE_DOWN_PRESET: &str = "Electric: Neck two coils, tone 20%";
+pub(crate) const MSG_BRIDGE_DEEP_MUTE_PRESET: &str = "Electric: Bridge two coils, deep mute";
+pub(crate) const MSG_BRIDGE_LIGHT_STRINGS_PRESET: &str = "Electric: Bridge, light strings";
+pub(crate) const MSG_WIDE_COIL_HEAVY_STRINGS_PRESET: &str = "Electric: Wide coil, heavy strings";
+pub(crate) const MSG_NECK_FINGERSTYLE_PRESET: &str = "Electric: Neck single coil, fingerstyle";
+pub(crate) const MSG_ROUND_WOUND_FINGERSTYLE_PRESET: &str = "Bass: Round wound fingerstyle";
+pub(crate) const MSG_FLAT_WOUND_FINGERSTYLE_PRESET: &str = "Bass: Flat wound fingerstyle";
+pub(crate) const MSG_PLECTRUM_PRESET: &str = "Bass: Plectrum";
+pub(crate) const MSG_PLECTRUM_PALM_MUTED_PRESET: &str = "Bass: Plectrum palm muted";
+pub(crate) const MSG_SLAP_PRESET: &str = "Bass: Slap";
+pub(crate) const MSG_MUTED_THUMB_PRESET: &str = "Bass: Muted thumb";
+pub(crate) const MSG_FRETLESS_PRESET: &str = "Bass: Fretless";
+pub(crate) const MSG_FRETLESS_SINGING_PRESET: &str = "Bass: Fretless, singing";
+pub(crate) const MSG_FIVE_STRING_FINGERSTYLE_PRESET: &str = "Bass: 5-string fingerstyle";

@@ -19,8 +19,8 @@ use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
-    OscillatorEntry, Polyphony, Suitability, Tracking,
+    built, no_techniques, offers, text as shared, tuned, type_move, Aliasing, GlideSupport,
+    OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -106,5 +106,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(const { &[CHORUS.id()] }))]),
     gain_decibels: -1.7,
-    techniques: &[],
+    techniques: no_techniques,
 };

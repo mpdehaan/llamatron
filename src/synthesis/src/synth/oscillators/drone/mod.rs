@@ -31,8 +31,8 @@ pub(crate) use self::gauges::MATRIX_GAUGES;
 use self::settings::{DroneAccent, DroneBand, DroneDirt, DroneTuning, SubOctaves};
 use super::pictures::long_note;
 use super::{
-    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    built, no_techniques, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -273,5 +273,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         pictures::MOTION,
     ]),
     gain_decibels: 3.7,
-    techniques: &[],
+    techniques: no_techniques,
 };

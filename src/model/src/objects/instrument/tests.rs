@@ -106,6 +106,49 @@ fn a_guitars_keyswitch_map_answered_unchanged_saves_nothing_and_once_edited_is_s
     );
 }
 
+/// The slots of Squeal and Bar dip, and their names on a bass.
+const SQUEAL_SLOT: usize = 6;
+const BAR_DIP_SLOT: usize = 9;
+const SLAP_TECHNIQUE: &str = "Slap";
+const POP_TECHNIQUE: &str = "Pop";
+const SQUEAL_TECHNIQUE: &str = "Squeal";
+
+/// The names of a map's slots, an empty slot none.
+fn slot_names(instrument: &Instrument) -> Vec<Option<String>> {
+    let named =
+        |slot: &Option<NamedKeyswitch>| slot.as_ref().and_then(|keyswitch| keyswitch.own(&NAME));
+    instrument.keyswitch_map().iter().map(named).collect()
+}
+
+#[test]
+fn a_bass_keyswitch_map_names_slap_and_pop_where_the_guitar_has_squeal_and_bar_dip() {
+    let sound = Data::map_of(vec![(
+        spec::OSCILLATORS,
+        Data::map_of(vec![
+            (spec::TYPE, Data::text(GUITAR)),
+            (spec::MODE, Data::text(guitar::constants::BASS)),
+        ]),
+    )]);
+    let pairs = vec![
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+        (InstrumentWords::SOUND, sound),
+    ];
+    let bass = Instrument::from_data(&Data::map_of(pairs)).expect("a bass");
+    let (bass_names, guitar_names) = (slot_names(&bass), slot_names(&built_in(GUITAR)));
+    assert_eq!(bass_names[SQUEAL_SLOT].as_deref(), Some(SLAP_TECHNIQUE));
+    assert_eq!(bass_names[BAR_DIP_SLOT].as_deref(), Some(POP_TECHNIQUE));
+    assert_eq!(guitar_names[SQUEAL_SLOT].as_deref(), Some(SQUEAL_TECHNIQUE));
+    assert_eq!(guitar_names[BAR_DIP_SLOT].as_deref(), Some(LAST_TECHNIQUE));
+    let others = |names: &[Option<String>]| {
+        let kept = |(slot, name): (usize, &Option<String>)| {
+            (slot != SQUEAL_SLOT && slot != BAR_DIP_SLOT).then(|| name.clone())
+        };
+        names.iter().enumerate().filter_map(kept).collect::<Vec<_>>()
+    };
+    assert_eq!(others(&bass_names), others(&guitar_names), "every other slot is the guitar's");
+    assert_eq!(bass.to_data().get(KEYSWITCHES.name()), None);
+}
+
 #[test]
 fn a_synth_whose_engine_declares_no_techniques_has_an_empty_keyswitch_map() {
     let basic = built_in(BASIC);

@@ -22,12 +22,17 @@ use llamatron_math::constants::units::PAIR;
 
 use super::settings::{GuitarOscillators, ModeTable};
 use super::strings::{strung, StringPhysics};
-use super::{constants as words, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, STRINGS, TONE, TUNING};
+use super::touches::ELECTRIC_TECHNIQUES;
+use super::{
+    constants as words, text, BODY, PICKUPS, PICKUP_TYPE, PLAYED_WITH, STRINGS, TONE, TUNING,
+};
 use crate::dsp::flushed;
 
 /// The Electric mode: a six-string guitar of its Strings on its Body, heard through the pickups Pickups and Pickup
-/// type choose.
+/// type choose, under the heading Guitar, with the electric guitar's techniques.
 pub(crate) static ELECTRIC_GUITAR: ModeTable = ModeTable {
+    heading: text::MSG_GUITAR_HEADING,
+    techniques: ELECTRIC_TECHNIQUES,
     played_with: &PLAYED_WITH,
     can_be_fretless: false,
     tuning: &TUNING,

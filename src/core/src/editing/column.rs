@@ -24,14 +24,26 @@ impl ColumnHeading {
     }
 }
 
-/// A column: its heading, none over the settings a tab shows above its columns, and its groups of settings, top to
-/// bottom.
+/// The heading a column shows worked out from its object, such as an instrument's mode.
+pub(crate) type HeadingBy<O, C> = fn(&O, &C) -> &'static str;
+
+/// A column: its heading, none over the settings a tab shows above its columns, the heading worked out from the object
+/// in its place where it has one, and its groups of settings, top to bottom.
 pub(crate) struct Column<O, C> {
     pub(crate) heading: Option<ColumnHeading>,
+    pub(crate) heading_by: Option<HeadingBy<O, C>>,
     pub(crate) groups: Vec<Vec<ObjectSetting<O, C>>>,
 }
 
 impl<O, C> Column<O, C> {
+    /// The heading it shows over an object where it stands: the one worked out from the object, else its own.
+    pub(crate) fn heading_of(&self, object: &O, context: &C) -> Option<ColumnHeading> {
+        match self.heading_by {
+            Some(heading) => Some(ColumnHeading::Own(heading(object, context).to_string())),
+            None => self.heading.clone(),
+        }
+    }
+
     /// Every setting of the column, its groups in order.
     pub(crate) fn settings(&self) -> impl Iterator<Item = &ObjectSetting<O, C>> {
         self.groups.iter().flatten()

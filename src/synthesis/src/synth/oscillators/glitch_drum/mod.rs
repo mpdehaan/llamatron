@@ -19,8 +19,8 @@ use llamatron_core::editing::setting::Setting;
 use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    built, no_techniques, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -163,5 +163,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: pictures::PLAN,
     gain_decibels: -0.9,
-    techniques: &[],
+    techniques: no_techniques,
 };

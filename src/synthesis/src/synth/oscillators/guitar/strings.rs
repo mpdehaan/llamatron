@@ -36,6 +36,9 @@ pub(crate) const SCALE: f64 = 0.648;
 const BASS_DENSITY: f64 = 6550.0;
 const WINDING_STIFFNESS: f64 = 1.5;
 const BASS_ELASTIC_FACTOR: f64 = 10.0;
+/// The share of a wound bass string's core stretch stiffness that raises its pitch as it swings: the tension law with
+/// a bass's pull sharpens a hard note 11 to 24 cents, so the rise is scaled down to a few cents (4405 A).
+const BASS_STRETCH_SHARE: f64 = 0.15;
 /// How much heavier and stiffer a flat winding makes a bass string.
 const FLAT_MASS_FACTOR: f64 = 1.12;
 const FLAT_STIFFNESS_FACTOR: f64 = 1.3;
@@ -189,7 +192,8 @@ fn gauges(set: StringSet) -> &'static [StringGauge; GAUGED] {
 }
 
 /// One string's fixed physics: its scale length, its open note, its tension in newtons, its mass a meter, its outer
-/// diameter, its bending stiffness `E I`, its core's area, and what its losses are made of.
+/// diameter, its bending stiffness `E I`, its core's area, the share of the core's stretch stiffness that raises its
+/// pitch as it swings, and what its losses are made of.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct StringPhysics {
     pub(crate) scale: f64,
@@ -199,6 +203,7 @@ pub(crate) struct StringPhysics {
     outer_diameter: f64,
     pub(crate) bending_stiffness: f64,
     pub(crate) core_area: f64,
+    stretch_share: f64,
     wound_loss: f64,
     elastic_factor: f64,
     body_loss: f64,
@@ -230,6 +235,7 @@ pub(crate) fn strung(set: StringSet, body: GuitarBody, tuning: OpenTuning) -> Ve
                 bending_stiffness: STEEL_YOUNG * PI * core.powi(DIAMETER_POWER)
                     / SECOND_MOMENT_DIVISOR,
                 core_area: PI * core * core / AREA_DIVISOR,
+                stretch_share: 1.0,
                 wound_loss,
                 elastic_factor: if is_flat { FLAT_ELASTIC_FACTOR } else { 1.0 },
                 body_loss: body.loss(),
@@ -270,6 +276,7 @@ pub(crate) fn wound_strung(
                 outer_diameter: gauge.outer,
                 bending_stiffness: WINDING_STIFFNESS * core_stiffness * stiffness_factor,
                 core_area: PI * gauge.core * gauge.core / AREA_DIVISOR,
+                stretch_share: BASS_STRETCH_SHARE,
                 wound_loss,
                 elastic_factor: BASS_ELASTIC_FACTOR * flat_factor,
                 body_loss: SOLID_LOSS,
@@ -289,9 +296,9 @@ impl StringPhysics {
         PI * PI * self.bending_stiffness / (self.tension * length * length)
     }
 
-    /// Its stiffness to stretching, `E A` of its core, in newtons.
+    /// Its stiffness to stretching that raises its pitch as it swings, `E A` of its core in newtons, times its share.
     pub(crate) fn stretch_stiffness(&self) -> f64 {
-        STEEL_YOUNG * self.core_area
+        STEEL_YOUNG * self.core_area * self.stretch_share
     }
 
     /// The decay rate of a partial at a frequency, in nepers a second (its amplitude falls as `e^(-rate t)`): `pi f /

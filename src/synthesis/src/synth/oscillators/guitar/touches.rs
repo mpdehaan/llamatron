@@ -11,7 +11,8 @@
 //! pluck pulls the string as far again as its mode's table says. A slap is the thumb striking the lower half of the
 //! strings near the end of the neck, a pop a finger pulling one of the higher strings away and letting it snap back,
 //! both onto the frets, which a slapped string touches; a muted thumb is a wide, soft pluck with the palm resting on the
-//! strings. A fretless's fingertip and fingerboard touch every stopped string.
+//! strings. A note marked Slap or Pop on a bass is slapped or popped whatever Played with says. A fretless's fingertip
+//! and fingerboard touch every stopped string.
 
 use super::board::{BoardFeel, StopContacts};
 use super::modal::{HandContact, ModalString, StringPluck};
@@ -20,20 +21,71 @@ use super::text;
 use crate::synth::note_details::Techniques;
 use crate::synth::oscillators::PlacedNote;
 
-/// The Guitar's techniques by name, in the order of the keyswitch slots that choose them, most common first.
-pub(crate) static TECHNIQUES: &[&str] = &[
-    text::MSG_PALM_MUTE,
-    text::MSG_LEGATO,
-    text::MSG_BEND,
-    text::MSG_VIBRATO,
-    text::MSG_DEAD_NOTE,
-    text::MSG_HARMONIC,
-    text::MSG_SQUEAL,
-    text::MSG_TAP,
-    text::MSG_BAR_VIBRATO,
-    text::MSG_BAR_DIP,
+/// A way of playing a note that a step's keyswitch slot chooses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum GuitarTechnique {
+    PalmMute,
+    Legato,
+    Bend,
+    Vibrato,
+    DeadNote,
+    Harmonic,
+    Squeal,
+    Tap,
+    BarVibrato,
+    BarDip,
+    Slap,
+    Pop,
+}
+
+impl GuitarTechnique {
+    /// Its name, as its keyswitch slot shows it.
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            GuitarTechnique::PalmMute => text::MSG_PALM_MUTE,
+            GuitarTechnique::Legato => text::MSG_LEGATO,
+            GuitarTechnique::Bend => text::MSG_BEND,
+            GuitarTechnique::Vibrato => text::MSG_VIBRATO,
+            GuitarTechnique::DeadNote => text::MSG_DEAD_NOTE,
+            GuitarTechnique::Harmonic => text::MSG_HARMONIC,
+            GuitarTechnique::Squeal => text::MSG_SQUEAL,
+            GuitarTechnique::Tap => text::MSG_TAP,
+            GuitarTechnique::BarVibrato => text::MSG_BAR_VIBRATO,
+            GuitarTechnique::BarDip => text::MSG_BAR_DIP,
+            GuitarTechnique::Slap => text::MSG_SLAP_TECHNIQUE,
+            GuitarTechnique::Pop => text::MSG_POP,
+        }
+    }
+}
+
+/// The electric guitar's techniques, in the order of the keyswitch slots that choose them, most common first.
+pub(crate) static ELECTRIC_TECHNIQUES: &[GuitarTechnique] = &[
+    GuitarTechnique::PalmMute,
+    GuitarTechnique::Legato,
+    GuitarTechnique::Bend,
+    GuitarTechnique::Vibrato,
+    GuitarTechnique::DeadNote,
+    GuitarTechnique::Harmonic,
+    GuitarTechnique::Squeal,
+    GuitarTechnique::Tap,
+    GuitarTechnique::BarVibrato,
+    GuitarTechnique::BarDip,
 ];
-/// The places in that list of the techniques the Guitar plays: Palm mute the first, Bend the third.
+/// The bass's techniques in the same slots, Slap and Pop in the slots of Squeal and Bar dip, which a bass has no use
+/// for (4406 A).
+pub(crate) static BASS_TECHNIQUES: &[GuitarTechnique] = &[
+    GuitarTechnique::PalmMute,
+    GuitarTechnique::Legato,
+    GuitarTechnique::Bend,
+    GuitarTechnique::Vibrato,
+    GuitarTechnique::DeadNote,
+    GuitarTechnique::Harmonic,
+    GuitarTechnique::Slap,
+    GuitarTechnique::Tap,
+    GuitarTechnique::BarVibrato,
+    GuitarTechnique::Pop,
+];
+/// The places in those lists of the techniques every mode plays: Palm mute the first, Bend the third.
 pub const PALM_MUTE: usize = 0;
 pub const BEND: usize = 2;
 
@@ -114,8 +166,9 @@ const POP_CUTOFF: f64 = 5_000.0;
 const POP_HARDNESS_CUTOFF: f64 = 3_000.0;
 
 /// How the hands play: what plays the string, where and how hard, as the Guitar's settings set them, in meters and
-/// shares; how far a pluck pulls, as a multiple of a guitar's; how many strings there are; and what touches a stopped
-/// string in front of the fingertip on a fretless, none where it is fretted.
+/// shares; how far a pluck pulls, as a multiple of a guitar's; how many strings there are; what touches a stopped
+/// string in front of the fingertip on a fretless, none where it is fretted; its mode's techniques in slot order; and
+/// whether every note is palm-muted.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GuitarHands {
     pub(crate) played_with: PlayedWith,
@@ -126,27 +179,52 @@ pub(crate) struct GuitarHands {
     pub(crate) pull: f64,
     pub(crate) strings: usize,
     pub(crate) fretless: Option<Option<BoardFeel>>,
+    pub(crate) techniques: &'static [GuitarTechnique],
+    pub(crate) always_palm_mute: bool,
 }
 
 impl GuitarHands {
     /// Start a note on a string at its place's fret and its velocity, with its techniques: palm-muted, the picking
-    /// hand's edge resting on the string by the bridge for the whole note, where it has Palm mute or is played with a
-    /// muted thumb.
+    /// hand's edge resting on the string by the bridge for the whole note, where it has Palm mute, every note is
+    /// palm-muted or it is played with a muted thumb.
     pub(crate) fn strike(&self, string: &mut ModalString, note: &PlacedNote) {
         let (fret, velocity) = (note.place.position(), note.velocity);
-        string.set_board(self.board_at(fret));
-        match self.played_with {
+        let played_with = self.played_with_on(note);
+        string.set_board(self.board_at(fret, played_with));
+        match played_with {
             PlayedWith::Tapping => self.tap(string, fret, velocity),
-            PlayedWith::Slap if self.is_popped(note.place.lane()) => {
-                self.pick(string, fret, &self.pop_at(velocity));
+            PlayedWith::Slap if self.is_popped(note) => {
+                self.pop(string, fret, velocity);
             }
             PlayedWith::Slap => self.slap(string, fret, velocity),
             PlayedWith::Plectrum | PlayedWith::Fingers | PlayedWith::MutedThumb => {
                 self.pick(string, fret, &self.pluck_at(velocity));
             }
         }
-        if note.techniques.has(PALM_MUTE) || self.played_with == PlayedWith::MutedThumb {
+        if self.is_palm_muted(note) {
             string.touch(HandContact::PalmMute(self.palm_mute_depth), None);
+        }
+    }
+
+    /// Whether a note is palm-muted: marked Palm mute, every note palm-muted, or played with a muted thumb.
+    fn is_palm_muted(&self, note: &PlacedNote) -> bool {
+        note.techniques.has(PALM_MUTE)
+            || self.always_palm_mute
+            || self.played_with == PlayedWith::MutedThumb
+    }
+
+    /// Whether a note is marked with a technique of its mode.
+    fn has(&self, note: &PlacedNote, technique: GuitarTechnique) -> bool {
+        let slot = self.techniques.iter().position(|own| *own == technique);
+        slot.is_some_and(|slot| note.techniques.has(slot))
+    }
+
+    /// What plays a note: a slapping hand where the note is marked Slap or Pop, else Played with.
+    fn played_with_on(&self, note: &PlacedNote) -> PlayedWith {
+        if self.has(note, GuitarTechnique::Slap) || self.has(note, GuitarTechnique::Pop) {
+            PlayedWith::Slap
+        } else {
+            self.played_with
         }
     }
 
@@ -158,31 +236,40 @@ impl GuitarHands {
 
     /// What touches a string stopped at a fret in front of its stop: a fretless's fingertip and fingerboard where it is
     /// stopped, the frets under a slapped fretted string, else nothing.
-    fn board_at(&self, fret: i64) -> StopContacts {
+    fn board_at(&self, fret: i64, played_with: PlayedWith) -> StopContacts {
         match self.fretless {
             Some(feel) if fret > 0 => StopContacts::fingerboard(feel),
             Some(_) => StopContacts::default(),
-            None if self.played_with == PlayedWith::Slap => StopContacts::frets(),
+            None if played_with == PlayedWith::Slap => StopContacts::frets(),
             None => StopContacts::default(),
         }
     }
 
-    /// Whether a slapping hand pops a string rather than slapping it: the higher half of the strings, where the octave
-    /// above a slapped note lies.
-    fn is_popped(&self, string: usize) -> bool {
-        string >= self.strings / 2
+    /// Whether a slapping hand pops a note's string rather than slapping it: where the note is marked Pop; where it is
+    /// marked Slap, never; else on the higher half of the strings, where the octave above a slapped note lies.
+    fn is_popped(&self, note: &PlacedNote) -> bool {
+        if self.has(note, GuitarTechnique::Pop) {
+            return true;
+        }
+        !self.has(note, GuitarTechnique::Slap) && note.place.lane() >= self.strings / 2
     }
 
     /// Pick a string: the pick or finger rests on it for a moment where it sounds, the string is stopped at the fret,
     /// and the pluck pulls it and lets go.
     fn pick(&self, string: &mut ModalString, fret: i64, pluck: &StringPluck) {
-        self.prepare(string, fret);
+        self.prepare(string, fret, self.played_with);
         string.pluck(pluck);
+    }
+
+    /// Pop a string: a slapping hand's finger pulls it away from the frets and lets it snap back.
+    fn pop(&self, string: &mut ModalString, fret: i64, velocity: f64) {
+        self.prepare(string, fret, PlayedWith::Slap);
+        string.pluck(&self.pop_at(velocity));
     }
 
     /// Slap a string: the thumb strikes it toward the frets near the end of the neck.
     fn slap(&self, string: &mut ModalString, fret: i64, velocity: f64) {
-        self.prepare(string, fret);
+        self.prepare(string, fret, PlayedWith::Slap);
         string.strike(&StringPluck {
             place: SLAP_PLACE,
             height: -(SLAP_SPEED + SLAP_VELOCITY_SPEED * velocity),
@@ -193,10 +280,10 @@ impl GuitarHands {
 
     /// Ready a string for a note: every contact taken away, the hand resting on it for a moment where it sounds, and
     /// the string stopped at the fret.
-    fn prepare(&self, string: &mut ModalString, fret: i64) {
+    fn prepare(&self, string: &mut ModalString, fret: i64, played_with: PlayedWith) {
         string.untouch(|_| true);
         if string.is_sounding() {
-            let (width, seconds) = match self.played_with {
+            let (width, seconds) = match played_with {
                 PlayedWith::Plectrum | PlayedWith::Tapping => (PICK_REST_WIDTH, PICK_REST_SECONDS),
                 PlayedWith::Fingers | PlayedWith::Slap | PlayedWith::MutedThumb => {
                     (FINGER_WIDTH, FINGER_REST_SECONDS)

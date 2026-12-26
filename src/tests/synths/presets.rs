@@ -106,17 +106,9 @@ impl TypePreset {
         PlayedPreset { level, out_of_tune: self.tuning_problems(), failures }
     }
 
-    /// The preset loaded on the synth's track of the loudness match, exported: its rate, and the scenes the synth
-    /// plays, left and right in turn.
+    /// The preset loaded on the synth's track of the loudness match, exported.
     fn exported(&self) -> (f64, Vec<f64>) {
-        let mut set = Setlist::read_text(&engine_set_text(self.entry)).expect("the set is valid");
-        let track = track_id(set.song(SONG).expect("the set's song"), SYNTH);
-        let loaded = set.change_instrument(&InstrumentOwner { song: SONG, track }.key(), |held| {
-            held.load_preset(self.preset);
-            Ok(())
-        });
-        loaded.expect("the preset loads");
-        exported_synth(&set)
+        exported_preset(self.entry, self.preset)
     }
 
     /// Every word of the preset's data that is no setting, or whose setting does not take its value.
@@ -314,6 +306,19 @@ fn list_problems(entry: &OscillatorEntry) -> Vec<String> {
         problems.push(format!("{}: {} presets", entry.name, entry.presets.len()));
     }
     problems
+}
+
+/// A preset of a type loaded on the synth's track of the loudness match, exported: its rate, and the scenes the synth
+/// plays, left and right in turn.
+pub(crate) fn exported_preset(entry: &OscillatorEntry, preset: &SoundPreset) -> (f64, Vec<f64>) {
+    let mut set = Setlist::read_text(&engine_set_text(entry)).expect("the set is valid");
+    let track = track_id(set.song(SONG).expect("the set's song"), SYNTH);
+    let loaded = set.change_instrument(&InstrumentOwner { song: SONG, track }.key(), |held| {
+        held.load_preset(preset);
+        Ok(())
+    });
+    loaded.expect("the preset loads");
+    exported_synth(&set)
 }
 
 /// How far a preset's level stands from the first's: by its loudness or, as a sound that dies away before its notes end

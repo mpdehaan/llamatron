@@ -10,7 +10,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use super::electric::{PickupCircuit, PickupParts, PickupPlaces, PickupType};
 use super::settings::{GuitarOscillators, ModeTable};
 use super::strings::{wound_strung, StringPhysics, WoundGauge};
-use super::{BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, FRETLESS, MWAH, TONE};
+use super::touches::BASS_TECHNIQUES;
+use super::{text, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, FRETLESS, MWAH, TONE};
 
 /// The scale length, from the nut to the bridge, in meters: 34 inches.
 const BASS_SCALE: f64 = 0.864;
@@ -33,9 +34,11 @@ const HIGH_HALF: f64 = 0.136;
 const SPLIT_COIL: PickupParts =
     PickupParts { inductance: 6.0, resistance: 11_000.0, pot: 250e3, capacitor: 47e-9 };
 
-/// The Bass mode: its own Played with, String set, Fretless, Mwah and Tuning, a bass's strings, and its split coil
-/// with Tone.
+/// The Bass mode: under the heading Bass, its own techniques, Played with, String set, Fretless, Mwah and Tuning, a
+/// bass's strings, and its split coil with Tone.
 pub(crate) static BASS: ModeTable = ModeTable {
+    heading: text::MSG_BASS_HEADING,
+    techniques: BASS_TECHNIQUES,
     played_with: &BASS_PLAYED_WITH,
     tuning: &BASS_TUNING,
     pull: BASS_PULL,

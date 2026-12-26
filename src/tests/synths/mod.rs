@@ -21,6 +21,7 @@ mod growl_oscillator;
 mod guitar;
 mod guitar_bass;
 mod guitar_keyswitches;
+mod guitar_presets;
 mod held_keys;
 mod kits;
 mod live_edits;

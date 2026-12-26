@@ -25,8 +25,8 @@ pub(crate) use self::sound::*;
 use self::wave::GrowlWave;
 use super::pictures::note;
 use super::{
-    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
-    OscillatorEntry, Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
+    built, no_techniques, offers, text as shared, tuned, type_move, Aliasing, GlideSupport,
+    OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -123,5 +123,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(const { &[DUO.id()] }))]),
     gain_decibels: -0.7,
-    techniques: &[],
+    techniques: no_techniques,
 };

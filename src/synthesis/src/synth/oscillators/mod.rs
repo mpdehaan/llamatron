@@ -61,7 +61,7 @@ use crate::dsp::smoother::GlidingValue;
 use crate::dsp::steps::{StepKernel, SteppedLevel};
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
-    blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
+    blep, FIRST_TEMPO, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::pictures::PicturePlan;
@@ -182,7 +182,8 @@ pub struct OscillatorState {
 }
 
 /// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1, its
-/// pitch, and whether it is reached by sliding from the note before in its lane.
+/// pitch, whether it is reached by sliding from the note before in its lane, and the song's tempo as it starts, in
+/// quarter notes a minute.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlacedNote {
     pub place: LanePlace,
@@ -190,6 +191,14 @@ pub struct PlacedNote {
     pub velocity: f64,
     pub pitch: f64,
     pub slid: bool,
+    pub tempo: f64,
+}
+
+impl PlacedNote {
+    /// The note played at the song's tempo, in quarter notes a minute.
+    pub fn with_tempo(self, tempo: f64) -> PlacedNote {
+        PlacedNote { tempo, ..self }
+    }
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -468,9 +477,15 @@ pub struct OscillatorEntry {
     /// How its Oscillators part is drawn.
     pub pictures: PicturePlan,
     pub(crate) gain_decibels: f64,
-    /// The names of the ways of playing a note it declares, in the order of a step's keyswitch slots, which choose
-    /// them; each slot's keyswitch is the MIDI note of its slot's number. None for a type that declares none.
-    pub techniques: &'static [&'static str],
+    /// The names of the ways of playing a note it declares for a spec, such as a Guitar's in its mode, in the order of
+    /// a step's keyswitch slots, which choose them; each slot's keyswitch is the MIDI note of its slot's number. None
+    /// for a type that declares none.
+    pub techniques: fn(&Data) -> Vec<&'static str>,
+}
+
+/// The techniques of a type that declares none.
+pub(crate) fn no_techniques(_spec: &Data) -> Vec<&'static str> {
+    Vec::new()
 }
 
 /// Whether a type's aliasing is avoided, as every wave's is band-limited, or is the instrument's own sound, kept on
@@ -556,9 +571,10 @@ pub fn plays(name: &str) -> Polyphony {
     registry::entry(REGISTRY, name).map_or(Polyphony::Voices(MAX_VOICES), |entry| entry.plays)
 }
 
-/// The names of the techniques a type declares, by its name, in slot order; none for a name the registry does not list.
-pub fn techniques(name: &str) -> &'static [&'static str] {
-    registry::entry(REGISTRY, name).map_or(&[], |entry| entry.techniques)
+/// The names of the techniques a type declares for a spec of it, by its name, in slot order; none for a name the
+/// registry does not list.
+pub fn techniques(name: &str, spec: &Data) -> Vec<&'static str> {
+    registry::entry(REGISTRY, name).map_or_else(Vec::new, |entry| (entry.techniques)(spec))
 }
 
 /// Where a type sounds best, by its name.
@@ -898,12 +914,13 @@ impl CompiledOscillators {
         matches!(self, CompiledOscillators::Guitar(_))
     }
 
-    /// How a type that plays in lanes plays a note of a pitch and a velocity from 0 to 1: at the place it was given
-    /// before it was played, with its techniques; none on any other type, and for a note with no place, which none of
-    /// its lanes reaches.
+    /// How a type that plays in lanes plays a note of a pitch and a velocity from 0 to 1, at a new song's tempo until
+    /// it is given the song's: at the place it was given before it was played, with its techniques; none on any other
+    /// type, and for a note with no place, which none of its lanes reaches.
     pub fn placed(&self, pitch: f64, style: NoteStyle, velocity: f64) -> Option<PlacedNote> {
         let place = style.place.filter(|_| matches!(self, CompiledOscillators::Guitar(_)))?;
-        Some(PlacedNote { place, techniques: style.techniques, velocity, pitch, slid: style.slid })
+        let (techniques, slid) = (style.techniques, style.slid);
+        Some(PlacedNote { place, techniques, velocity, pitch, slid, tempo: FIRST_TEMPO })
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.

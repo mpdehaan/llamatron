@@ -22,8 +22,8 @@ use llamatron_strings::{labels, marks};
 
 pub use self::settings::{Kit, KitVoiceSettings};
 use super::{
-    untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    no_techniques, untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
@@ -164,7 +164,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: pictures::PLAN,
     gain_decibels: 6.1,
-    techniques: &[],
+    techniques: no_techniques,
 };
 
 #[cfg(test)]

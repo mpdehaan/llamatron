@@ -12,8 +12,8 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 
 pub use self::settings::DrumOscillators;
 use super::{
-    untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    no_techniques, untuned, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::{drums, MatrixOffers, Part};
@@ -42,5 +42,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: drums::pictures::PLAN,
     gain_decibels: -0.6,
-    techniques: &[],
+    techniques: no_techniques,
 };

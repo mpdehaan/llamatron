@@ -126,6 +126,10 @@ pub(crate) static PALM_MUTE_DEPTH: Setting<WholeKind> = declared::percent(
 /// Whether a note's string rings on past the note's end, until the string is played again.
 pub(crate) static LET_RING: Setting<FlagKind> =
     Setting::new(constants::LET_RING, text::MSG_LET_RING, FlagKind).defaulting_to(false);
+/// Whether every note is palm-muted, at Palm mute depth, with no keyswitch.
+pub(crate) static ALWAYS_PALM_MUTE: Setting<FlagKind> =
+    Setting::new(constants::ALWAYS_PALM_MUTE, text::MSG_ALWAYS_PALM_MUTE, FlagKind)
+        .defaulting_to(false);
 pub(crate) static BEND_AMOUNT: Setting<ChoiceKind<BendAmount>> = Setting::new(
     constants::BEND_AMOUNT,
     text::MSG_BEND_AMOUNT,
@@ -194,8 +198,14 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         const { &[LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
     ))]),
     gain_decibels: PIANO_LEVEL_DECIBELS,
-    techniques: touches::TECHNIQUES,
+    techniques: techniques_of,
 };
+
+/// The names of the techniques a Guitar's mode plays, in slot order, by its spec.
+fn techniques_of(spec: &Data) -> Vec<&'static str> {
+    let techniques = settings::GuitarOscillators::from_data(spec).table().techniques;
+    techniques.iter().map(|technique| technique.label()).collect()
+}
 
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.
 const PIANO_LEVEL_DECIBELS: f64 = -3.1;

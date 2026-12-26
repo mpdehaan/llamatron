@@ -8,25 +8,31 @@
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
+use llamatron_model::objects::instrument::named_keyswitch::{
+    NamedKeyswitch, NAME as KEYSWITCH_NAME,
+};
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::{
-    CENTS_A_SEMITONE, DECIBELS_A_DECADE, MAX_VELOCITY, SEMITONES_AN_OCTAVE,
+    CENTS_A_SEMITONE, DECIBELS_A_DECADE, MAX_VELOCITY, SECONDS_A_MINUTE, SEMITONES_AN_OCTAVE,
 };
 use llamatron_synthesis::synth::note_details::{
     LanePlace, NoteMarks, NoteStyle, NoteToPlace, Techniques,
 };
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    BASS, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, FINGERS, FIVE_STRING, FLAT_WOUND,
-    FOUR_STRING_DROP_D, FRETLESS, MUTED_THUMB, MWAH, NAME, PICK_POSITION, PLECTRUM, ROUND_WOUND,
-    SLAP,
+    ALWAYS_PALM_MUTE, BASS, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, ELECTRIC, FINGERS,
+    FIVE_STRING, FLAT_WOUND, FOUR_STRING, FOUR_STRING_DROP_D, FRETLESS, MUTED_THUMB, MWAH, NAME,
+    PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP,
 };
 use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
 use llamatron_synthesis::synth::oscillators::{frequency_of, NotePlacer};
+use llamatron_synthesis::synth::sound::editor;
 
+use crate::synths::edited_effects::tempo_at;
 use crate::synths::testing::{
     energy_of, engine_of, instrument, largest_difference, placed_marks, rendered, sound, struck,
     text, whole, LEAST_CHANGE, RATE,
@@ -38,7 +44,8 @@ const LOW_B: f64 = 23.0;
 /// How long a single note is held and how long it is played, in seconds.
 const HELD_SECONDS: f64 = 1.2;
 const PLAYED_SECONDS: f64 = 1.5;
-/// A sixteenth at 100 beats a minute, in seconds.
+/// The tempo the lines are played at, in quarter notes a minute, and a sixteenth at it, in seconds.
+const LINE_TEMPO: i64 = 100;
 const SIXTEENTH: f64 = 0.15;
 /// Sixteenths in a whole note.
 const SIXTEENTHS: i128 = 16;
@@ -62,9 +69,12 @@ const PLUCK_TO: f64 = 0.010;
 /// The fretless's slide, in sixteenths of its line: a note on the G string's fifth fret gliding into the seventh.
 const SLID_FROM: f64 = 48.0;
 const SLID_TO: f64 = 50.0;
-/// When the slide is read: during it and after it, in seconds after the second note starts.
-const SLIDING_AT: f64 = 0.075;
-const SLID_AT: f64 = 0.25;
+/// When the slide is read after the second note starts: during it and after it, in sixteenths at the song's tempo;
+/// the tempos it is read at, in quarter notes a minute; and sixteenths a quarter note.
+const SLIDING_AT: f64 = 0.5;
+const SLID_AT: f64 = 1.6;
+const SLIDE_TEMPOS: [i64; 2] = [60, 160];
+const SIXTEENTHS_A_QUARTER: f64 = 4.0;
 /// A fretless note stopped high on the G string, long enough for its vibrato, and the windows its pitch is read in:
 /// before the vibrato, and at its crest and trough once it is in, in seconds.
 const VIBRATO_NOTE: f64 = 55.0;
@@ -117,6 +127,18 @@ const SEARCHED_SHARE: f64 = 0.03;
 const PLAYED_VELOCITY: f64 = 0.6;
 /// Where the bass's presets pluck, in millimeters from the bridge.
 const BASS_PICK_POSITION: i128 = 140;
+/// A hard and a soft pluck, from 0 to 1; the windows a held note's pitch is read in, just after the pluck and late,
+/// in seconds; and how far a hard pluck may raise a note over a soft one, in cents (4405 A).
+const HARD_VELOCITY: f64 = 0.9;
+const SOFT_VELOCITY: f64 = 0.1;
+const RISE_READ_IN: [(f64, f64); 2] = [(0.05, 0.35), (0.8, 1.1)];
+const FEW_CENTS: f64 = 4.0;
+/// The names of the bass's slap and pop techniques, as its Keyswitch Map shows them.
+const SLAP_NAME: &str = "Slap";
+const POP_NAME: &str = "Pop";
+/// The first column's heading in Bass mode and in Electric mode.
+const BASS_HEADING: &str = "BASS";
+const GUITAR_HEADING: &str = "GUITAR";
 
 /// A Guitar sound in Bass mode with some of its own settings.
 fn bass(settings: &[(&str, Data)]) -> Instrument {
@@ -168,15 +190,39 @@ fn sample_at(sixteenths: i128) -> i64 {
     (sixteenths as f64 * SIXTEENTH * RATE) as i64
 }
 
+/// How a line is played: how hard each note is, from 0 to 1, and the song's tempo, in quarter notes a minute.
+#[derive(Clone, Copy)]
+struct LineTouch {
+    velocity: f64,
+    tempo: i64,
+}
+
+/// A medium touch at the line's own tempo.
+const PLAIN_TOUCH: LineTouch = LineTouch { velocity: PLAYED_VELOCITY, tempo: LINE_TEMPO };
+
 /// What a line of notes plays, each started and let go at its times, for some seconds.
 fn played_line(played: &Instrument, line: &[LineNote], seconds: f64) -> Vec<f32> {
+    played_line_with(played, line, seconds, PLAIN_TOUCH)
+}
+
+/// What a line of notes plays with a touch, each started and let go at its times, for some seconds, the song's tempo
+/// sent before the first.
+fn played_line_with(
+    played: &Instrument,
+    line: &[LineNote],
+    seconds: f64,
+    touch: LineTouch,
+) -> Vec<f32> {
     let mut engine = engine_of(played);
+    for event in tempo_at(0, touch.tempo) {
+        engine.schedule(event);
+    }
     for (note, marks) in line.iter().zip(placed_line(played, line)) {
         let event = |sample: i64, kind: i64| EngineEvent {
             sample,
             kind,
             details: marks.into(),
-            velocity: PLAYED_VELOCITY * MAX_VELOCITY,
+            velocity: touch.velocity * MAX_VELOCITY,
             ..struck(note.pitch)
         };
         engine.schedule(event(sample_at(note.start), NOTE_ON));
@@ -384,23 +430,29 @@ fn a_fretless_at_its_starting_mwah_adds_only_a_light_rub_and_more_mwah_buzzes_mo
 }
 
 #[test]
-fn a_fretless_slides_into_a_note_a_glide_runs_into_within_a_sixteenth() {
+fn a_fretless_slides_into_a_note_a_glide_runs_into_over_a_sixteenth_at_the_songs_tempo() {
     let fretless = bass(&[(FRETLESS, Data::Bool(true))]);
     let first = LineNote { glide: true, ..line_note(SLID_FROM, 0, QUARTER) };
     let line = [first, line_note(SLID_TO, QUARTER, HALF)];
     let marks = placed_line(&fretless, &line);
     assert!(marks[1].style.slid, "the second note is reached by sliding");
     assert_eq!(marks[1].style.place.map(LanePlace::lane), Some(G_STRING));
-    let playing = played_line(&fretless, &line, (HALF + 1) as f64 * SIXTEENTH);
     let second = QUARTER as f64 * SIXTEENTH;
     let target = frequency_of(SLID_TO);
-    let sliding = pitch_at(&playing, second + SLIDING_AT, target);
-    let arrived = pitch_at(&playing, second + SLID_AT, target);
-    assert!(cents(arrived, target).abs() < ARRIVED_CENTS, "after the slide it is at {arrived} Hz");
-    assert!(
-        sliding < arrived && sliding > frequency_of(SLID_FROM),
-        "while sliding it is at {sliding} Hz"
-    );
+    for tempo in SLIDE_TEMPOS {
+        let touch = LineTouch { tempo, ..PLAIN_TOUCH };
+        let playing = played_line_with(&fretless, &line, (HALF + 1) as f64 * SIXTEENTH, touch);
+        let sixteenth = SECONDS_A_MINUTE / tempo as f64 / SIXTEENTHS_A_QUARTER;
+        let sliding = pitch_at(&playing, second + SLIDING_AT * sixteenth, target);
+        let arrived = pitch_at(&playing, second + SLID_AT * sixteenth, target);
+        let after = cents(arrived, target);
+        assert!(after.abs() < ARRIVED_CENTS, "at {tempo}, after the slide it is {after} cents off");
+        let during = cents(sliding, target);
+        assert!(
+            during < -ARRIVED_CENTS && sliding > frequency_of(SLID_FROM),
+            "at {tempo}, while sliding it is {during} cents off"
+        );
+    }
 }
 
 #[test]
@@ -474,4 +526,92 @@ fn the_palm_mute_keyswitch_darkens_a_bass_note_as_on_the_electric_guitar() {
         highs_of(window)
     };
     assert!(note(muted) < note(Techniques::default()), "a palm-muted note is darker");
+}
+
+/// The slot of a technique the bass's Keyswitch Map names.
+fn slot_named(played: &Instrument, name: &str) -> usize {
+    let is_named = |slot: &Option<NamedKeyswitch>| {
+        slot.as_ref().and_then(|keyswitch| keyswitch.own(&KEYSWITCH_NAME)).as_deref() == Some(name)
+    };
+    played.keyswitch_map().iter().position(is_named).unwrap_or_else(|| panic!("{name} has a slot"))
+}
+
+/// A note held for a half, marked with techniques, as a bass plays it.
+fn marked_note(played: &Instrument, pitch: f64, techniques: Techniques) -> Vec<f32> {
+    let line = [LineNote { techniques, ..line_note(pitch, 0, HALF) }];
+    played_line(played, &line, PLAYED_SECONDS)
+}
+
+#[test]
+fn a_note_marked_slap_or_pop_is_slapped_or_popped_whatever_played_with_says() {
+    let fingerstyle = bass(&[(BASS_PLAYED_WITH, text(FINGERS))]);
+    let slapping = bass(&[(BASS_PLAYED_WITH, text(SLAP))]);
+    let (slap, pop) = (slot_named(&fingerstyle, SLAP_NAME), slot_named(&fingerstyle, POP_NAME));
+    for (pitch, slot) in [(LOW_G, slap), (LOW_G, pop), (SLID_FROM, slap), (SLID_FROM, pop)] {
+        let marked = Techniques::default().with(slot);
+        let on_fingers = marked_note(&fingerstyle, pitch, marked);
+        assert_eq!(on_fingers, marked_note(&slapping, pitch, marked), "{pitch}, slot {slot}");
+        let plain = marked_note(&fingerstyle, pitch, Techniques::default());
+        let differs = largest_difference(&on_fingers, &plain) > LEAST_CHANGE as f32;
+        assert!(differs, "{pitch}, slot {slot}");
+    }
+    let low = |slot: usize| marked_note(&slapping, LOW_G, Techniques::default().with(slot));
+    let differs = largest_difference(&low(slap), &low(pop)) > LEAST_CHANGE as f32;
+    assert!(differs, "a pop is not a slap");
+}
+
+#[test]
+fn always_palm_mute_mutes_every_note_as_the_palm_mute_keyswitch_does() {
+    let muted = Techniques::default().with(PALM_MUTE);
+    for mode in [BASS, ELECTRIC] {
+        let guitar = |settings: &[(&str, Data)]| {
+            let mut pairs = vec![(spec::TYPE, text(NAME)), (spec::MODE, text(mode))];
+            pairs.extend(settings.iter().cloned());
+            instrument(sound(&[(OSCILLATORS, sound(&pairs))]))
+        };
+        let (switched, plain_guitar) =
+            (guitar(&[(ALWAYS_PALM_MUTE, Data::Bool(true))]), guitar(&[]));
+        let always = marked_note(&switched, SLID_FROM, Techniques::default());
+        assert_eq!(always, marked_note(&plain_guitar, SLID_FROM, muted), "{mode}");
+        let plain = marked_note(&plain_guitar, SLID_FROM, Techniques::default());
+        assert!(largest_difference(&always, &plain) > LEAST_CHANGE as f32, "{mode}");
+    }
+}
+
+#[test]
+fn a_hard_pluck_raises_a_bass_note_only_a_few_cents_over_a_soft_one() {
+    let mut risen = Vec::new();
+    for (pitch, tuning) in [(LOW_E, FOUR_STRING), (LOW_B, FIVE_STRING)] {
+        let played = bass(&[(BASS_TUNING, text(tuning))]);
+        let hertz = frequency_of(pitch);
+        let pitch_in = |velocity: f64, (from, to): (f64, f64)| {
+            let touch = LineTouch { velocity, ..PLAIN_TOUCH };
+            let held = (HELD_SECONDS / SIXTEENTH) as i128;
+            let line = [line_note(pitch, 0, held)];
+            let playing = played_line_with(&played, &line, PLAYED_SECONDS, touch);
+            pitch_near(between(&playing, from, to), hertz)
+        };
+        for velocity in [PLAYED_VELOCITY, HARD_VELOCITY] {
+            for window in RISE_READ_IN {
+                let rise = cents(pitch_in(velocity, window), pitch_in(SOFT_VELOCITY, window));
+                risen.push((pitch, velocity, window.0, rise));
+            }
+        }
+    }
+    let far = risen.iter().any(|(_, _, _, rise)| rise.abs() >= FEW_CENTS);
+    assert!(!far, "pitch, velocity, from, cents over a soft pluck: {risen:?}");
+}
+
+/// The heading of the first column a Guitar's tab shows in a mode.
+fn first_heading(mode: &str) -> Option<String> {
+    let spec = sound(&[(spec::TYPE, text(NAME)), (spec::MODE, text(mode))]);
+    let editor = editor(OSCILLATORS, NAME)?;
+    let columns = (editor.columns)(&spec, &Data::Null);
+    columns.into_iter().find_map(|column| column.heading).map(|heading| heading.text(""))
+}
+
+#[test]
+fn the_first_column_is_headed_bass_in_bass_mode_and_guitar_in_electric_mode() {
+    assert_eq!(first_heading(BASS).as_deref(), Some(BASS_HEADING));
+    assert_eq!(first_heading(ELECTRIC).as_deref(), Some(GUITAR_HEADING));
 }

@@ -18,9 +18,10 @@ use super::settings::GuitarOscillators;
 use super::strings::StringPhysics;
 use super::touches::{Bend, GuitarHands, BEND};
 use super::{
-    BEND_AMOUNT, BEND_TIME, FRETLESS, HARDNESS, LET_RING, MWAH, PALM_MUTE_DEPTH, PICK_POSITION,
+    ALWAYS_PALM_MUTE, BEND_AMOUNT, BEND_TIME, FRETLESS, HARDNESS, LET_RING, MWAH, PALM_MUTE_DEPTH,
+    PICK_POSITION,
 };
-use crate::dsp::CENTS_A_SEMITONE;
+use crate::dsp::{CENTS_A_SEMITONE, SECONDS_A_MINUTE};
 use crate::synth::oscillators::{OscillatorSample, OscillatorState, SampledNote};
 use crate::FULL_PERCENT;
 
@@ -31,8 +32,8 @@ const MILLISECONDS: f64 = 1_000.0;
 const SPAN: u32 = 64;
 /// The level the pickups' sum of the partials' velocities, in meters a second, plays at.
 const OUTPUT_SCALE: f64 = 0.25;
-/// How long a fretless slide takes, in seconds: a sixteenth at 100 beats a minute.
-const SLIDE_SECONDS: f64 = 0.15;
+/// The sixteenths in a quarter note, a fretless slide taking one at the song's tempo (4307 A).
+const SIXTEENTHS_A_QUARTER: f64 = 4.0;
 /// A fretless's vibrato on a long stopped note: how far it swings each way, in cents, how many times a second, when
 /// it starts after the note does and how long it takes to come in, in seconds.
 const VIBRATO_CENTS: f64 = 10.0;
@@ -43,9 +44,14 @@ const VIBRATO_RISE: f64 = 0.3;
 const RAISED_MIDDLE: f64 = 0.5;
 const RAISED_SWING: f64 = 0.5;
 
+/// The seconds a sixteenth lasts at a tempo in quarter notes a minute, a tempo below one taken as one.
+fn sixteenth_seconds(tempo: f64) -> f64 {
+    SECONDS_A_MINUTE / tempo.max(1.0) / SIXTEENTHS_A_QUARTER
+}
+
 /// One voice's string: the string it plays, as it vibrates, the pickups' circuit's state, whether its note is bent,
-/// the semitones a slide into it starts from, whether it has been let go, and the samples until its pitch and contacts
-/// are worked out again.
+/// the semitones a slide into it starts from and the seconds it takes, whether it has been let go, and the samples
+/// until its pitch and contacts are worked out again.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GuitarVoice {
     string: ModalString,
@@ -53,6 +59,7 @@ pub(crate) struct GuitarVoice {
     circuit: CircuitState,
     is_bent: bool,
     slid_from: f64,
+    slide_seconds: f64,
     is_released: bool,
     is_silent: bool,
     span_left: u32,
@@ -88,6 +95,8 @@ impl GuitarSound {
                 pull: table.pull,
                 strings: count,
                 fretless: is_fretless.then(|| BoardFeel::from_mwah(mwah)),
+                techniques: table.techniques,
+                always_palm_mute: settings.get(&ALWAYS_PALM_MUTE),
             },
             bend: Bend {
                 semitones: settings.get(&BEND_AMOUNT).semitones(),
@@ -126,6 +135,7 @@ impl GuitarSound {
         let fret = voice.string.fret();
         let is_slide = self.is_fretless && note.slid && voice.string.is_sounding();
         voice.slid_from = if is_slide { voice.string.sounded_pitch() - note.pitch } else { 0.0 };
+        voice.slide_seconds = sixteenth_seconds(note.tempo);
         if is_slide {
             voice.string.untouch(|_| true);
             voice.string.lower_fingertip();
@@ -158,7 +168,7 @@ impl GuitarSound {
         if !self.is_fretless {
             return 0.0;
         }
-        let along = (seconds / SLIDE_SECONDS).clamp(0.0, 1.0);
+        let along = (seconds / voice.slide_seconds).clamp(0.0, 1.0);
         let slide = voice.slid_from * (RAISED_MIDDLE + RAISED_SWING * (PI * along).cos());
         let since = seconds - VIBRATO_FROM;
         if since <= 0.0 || voice.string.fret() == 0 {
