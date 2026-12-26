@@ -23,6 +23,7 @@ The check counts what can be counted and says so when it fails: nesting, paramet
 - A comment MUST describe only the file, type or function it is in, never the others of its kind: a kind's list is its registry.
 - Every text the program shows MUST be a named constant, in its registered component's own folder or else in `src/strings/src/text/`, and a list of several components' texts MUST be built by walking their registry.
 - Lengths and times MUST be rationals.
+- A value MUST be stored, passed and compared as its number (a percentage as a whole number from 0 to 100), never as the text it is shown as ("30%"); only the program's one formatter for its kind turns it into text, and the check refuses a string literal that is a number, with or without a unit.
 - A tool or analysis that reads Rust's structure MUST parse it with syn or the cross-reference index (`development/checks/src/scip.rs`); grep, sed and wc MAY do plain searches.
 - A tool that enforces Rust style MUST be Rust under `development/`.
 - A timing path (synthesis, the audio callback, the sender, the player's tick, the per-note export loop) MAY break a code rule for measured time.
