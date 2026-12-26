@@ -405,7 +405,7 @@ impl StyleSongs {
 
 /// A count as a share of a whole; none of nothing.
 pub(super) fn share_of(count: usize, whole: usize) -> Option<f64> {
-    (whole > 0).then(|| count as f64 / whole as f64)
+    (whole > 0).then_some(count as f64 / whole as f64)
 }
 
 /// The share of things a question is true of; none where there are none.

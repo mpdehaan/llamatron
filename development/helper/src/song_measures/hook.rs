@@ -176,7 +176,7 @@ pub(super) fn even_number(counts: impl IntoIterator<Item = usize>) -> Option<f64
         .iter()
         .map(|count| count * count / (whole * whole))
         .sum();
-    (whole > 0.0).then(|| 1.0 / squares)
+    (whole > 0.0).then_some(1.0 / squares)
 }
 
 fn main_lines(song: &HeardSong) -> Vec<Vec<TuneNote>> {

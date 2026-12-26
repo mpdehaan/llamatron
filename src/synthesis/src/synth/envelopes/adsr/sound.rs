@@ -59,7 +59,7 @@ pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelop
     let curve = stages.curve;
     let target = (curve > STRAIGHT)
         .then(|| 1.0 + TIMER_TARGET_SHARE * (TIMER_CURVE / curve).powf(CURVE_POWER));
-    let bend = (curve < -STRAIGHT).then(|| SWELL_BEND * -curve / PERCENT);
+    let bend = (curve < -STRAIGHT).then_some(SWELL_BEND * -curve / PERCENT);
     CompiledEnvelope::Adsr {
         attack: stages.attack.max(SHORTEST_ATTACK),
         hold: stages.hold,
