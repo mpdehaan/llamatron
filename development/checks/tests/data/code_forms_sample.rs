@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A sample for the check of the forms the code never writes: each line the check must report carries the mark
 //! `flagged`; the numbers written as text that the check reads as text, a person's typed text, a list's words, an
-//! ordinal, a class's hexadecimal identifier, a radix prefix and a chord's suffix, carry none.
+//! ordinal, a license's name, a class's hexadecimal identifier, a radix prefix and a chord's suffix, have none.
 
 macro_rules! doubled { // flagged
     ($value:expr) => {
@@ -63,6 +63,7 @@ const LENGTHS_IN_WORDS: [&str; 2] = ["1/2", "2 bars"]; // flagged
 const NAMES: [&str; 2] = ["a; b", "12"];
 const NUMBERS: [&str; 1] = ["4"]; // flagged
 const HARMONIC: &str = "2nd";
+const LICENSE: &str = "0BSD";
 const CLASS: &str = "00112233445566778899AABBCCDDEEFF";
 const HEXADECIMAL: &str = "0x";
 pub const MSG_DOMINANT7_CHORD_SUFFIX: &str = "7";

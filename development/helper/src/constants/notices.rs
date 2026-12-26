@@ -41,9 +41,9 @@ pub(crate) const LICENSE_FILE_STARTS: [&str; 7] = [
 pub(crate) const COPYRIGHT_SIGNS: [&str; 3] = ["copyright", "(c)", "©"];
 /// The word every license's title has.
 pub(crate) const TITLE_WORD: &str = "license";
-/// Two spellings of an address that change nothing in a license.
-pub(crate) const SECURE_ADDRESS: &str = "https";
-pub(crate) const ADDRESS: &str = "http";
+/// The two ways an address in a license starts, which change nothing in the license.
+pub(crate) const HTTPS: &str = "https";
+pub(crate) const HTTP: &str = "http";
 
 /// The names cargo's and npm's descriptions give what is read from them.
 pub(crate) mod keys {

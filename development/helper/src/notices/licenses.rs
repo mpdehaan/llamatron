@@ -2,12 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The licenses that libraries built into llamatron are under: how each is recognized in a library's license file, which
-//! one llamatron uses a library under where it offers a choice, and a license file parted into its copyright lines and
+//! one llamatron uses a library under where it offers a choice, and a license file split into its copyright lines and
 //! the license's own text.
 
 use std::ops::Range;
 
-use crate::constants::notices::{ADDRESS, COPYRIGHT_SIGNS, SECURE_ADDRESS, TITLE_WORD};
+use crate::constants::notices::{COPYRIGHT_SIGNS, HTTP, HTTPS, TITLE_WORD};
 
 /// The words of a license expression: a choice, a demand for both, and brackets around a part.
 const EITHER: &str = "OR";
@@ -15,7 +15,7 @@ const BOTH: &str = "AND";
 const OPEN: &str = "(";
 const CLOSE: &str = ")";
 /// How an older expression writes a choice.
-const OLD_EITHER: char = '/';
+const CHOICE_SLASH: char = '/';
 /// The most words a license's own title has, such as "The MIT License (MIT)".
 const TITLE_WORDS: usize = 6;
 
@@ -70,7 +70,7 @@ fn rank(license: &License) -> usize {
 /// of a choice the one whose worst license is listed first; None where no choice of it is a license in the list.
 pub(super) fn chosen_licenses(expression: &str) -> Option<Vec<&'static License>> {
     let spaced = expression
-        .replace(OLD_EITHER, &format!(" {EITHER} "))
+        .replace(CHOICE_SLASH, &format!(" {EITHER} "))
         .replace(OPEN, &format!(" {OPEN} "))
         .replace(CLOSE, &format!(" {CLOSE} "));
     let words: Vec<&str> = spaced.split_whitespace().collect();
@@ -125,8 +125,8 @@ fn words_of(text: &str) -> Vec<(String, Range<usize>)> {
             (None, true) => start = Some(place),
             (Some(from), false) => {
                 let word = text[from..place].to_lowercase();
-                let plain = if word == SECURE_ADDRESS {
-                    ADDRESS.to_string()
+                let plain = if word == HTTPS {
+                    HTTP.to_string()
                 } else {
                     word
                 };
@@ -167,15 +167,15 @@ pub(super) fn licenses_in(text: &str) -> Vec<&'static License> {
         .collect()
 }
 
-/// A license file parted: the lines that name whose work it is, and the license's own text.
-pub(super) struct PartedFile {
+/// A license file split: the lines that name whose work it is, and the license's own text.
+pub(super) struct SplitLicenseFile {
     pub(super) notice: Vec<String>,
     pub(super) terms: String,
 }
 
 impl License {
-    /// A file of this license parted at the words its text opens with; a file without them is all notice.
-    pub(super) fn part(&self, text: &str) -> PartedFile {
+    /// A file of this license split at the words its text opens with; a file without them is all notice.
+    pub(super) fn split_file(&self, text: &str) -> SplitLicenseFile {
         let start = place_of(text, self.opening).map_or(text.len(), |place| place.start);
         let (before, rest) = text.split_at(start);
         let end = self.closing.and_then(|closing| place_of(rest, closing));
@@ -184,7 +184,7 @@ impl License {
             .filter(|line| !is_title(line))
             .collect();
         notice.extend(lines_with_words(after).filter(|line| is_copyright(line)));
-        PartedFile {
+        SplitLicenseFile {
             notice,
             terms: terms.trim_end().to_string(),
         }
@@ -246,7 +246,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_is_parted_into_whose_work_it_is_and_its_terms() {
+    fn a_file_is_split_into_whose_work_it_is_and_its_terms() {
         let terms = "Permission is hereby granted, free of charge, to any person obtaining a copy\n\
                      of this software and associated documentation files (the \"Software\"), to deal in it";
         let file = format!(
@@ -256,9 +256,9 @@ mod tests {
             unreachable!("one license is in the file")
         };
         assert_eq!(license.id, "MIT");
-        let parted = license.part(&file);
-        assert_eq!(parted.notice, ["Copyright (c) 2014 A Person", "and others"]);
-        assert_eq!(parted.terms, terms);
+        let split = license.split_file(&file);
+        assert_eq!(split.notice, ["Copyright (c) 2014 A Person", "and others"]);
+        assert_eq!(split.terms, terms);
     }
 
     #[test]
@@ -268,9 +268,9 @@ mod tests {
         let [license] = licenses_in(&file)[..] else {
             unreachable!("one license is in the file")
         };
-        let parted = license.part(&file);
-        assert_eq!(parted.notice, ["Copyright 2020 A Person"]);
-        assert_eq!(parted.terms, terms);
+        let split = license.split_file(&file);
+        assert_eq!(split.notice, ["Copyright 2020 A Person"]);
+        assert_eq!(split.terms, terms);
     }
 
     #[test]

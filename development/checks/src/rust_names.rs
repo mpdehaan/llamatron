@@ -42,6 +42,8 @@ pub(crate) const PRESS: &str = "press";
 pub(crate) const TYPE: &str = "type";
 /// The endings of an ordinal, such as the `nd` of `2nd`.
 pub(crate) const ORDINAL_ENDINGS: [&str; 4] = ["st", "nd", "rd", "th"];
+/// The family of licenses that `0BSD` names a member of.
+pub(crate) const LICENSE_FAMILY: &str = "BSD";
 pub(crate) const IGNORE: &str = "ignore";
 pub(crate) const TEST_NAMES: &str = "test_names";
 /// The tests that walk the window's main paths, the walk each runs, in the tests' order, and the walks' steps, which

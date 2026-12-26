@@ -24,9 +24,9 @@ use crate::MISUSED;
 
 /// The page, and the lines the section is written between.
 const CREDITS: &str = "docs/CREDITS.md";
-const START: &str =
+const SECTION_START: &str =
     "<!-- What follows is written by make -f Makefile.dev notices, never edited by hand. -->\n\n";
-const END: &str = "<!-- The end of what make -f Makefile.dev notices writes. -->";
+const SECTION_END: &str = "<!-- The end of what make -f Makefile.dev notices writes. -->";
 /// The option that only compares.
 const CHECK_OPTION: &str = "--check";
 
@@ -118,9 +118,9 @@ fn read_page() -> Result<String, NoticesError> {
 
 /// The page with a section between its two marks.
 fn page_with(page: &str, section: &str) -> Result<String, NoticesError> {
-    let (before, rest) = page.split_once(START).ok_or(NoticesError::Marks)?;
-    let (_, after) = rest.split_once(END).ok_or(NoticesError::Marks)?;
-    Ok([before, START, section, END, after].concat())
+    let (before, rest) = page.split_once(SECTION_START).ok_or(NoticesError::Marks)?;
+    let (_, after) = rest.split_once(SECTION_END).ok_or(NoticesError::Marks)?;
+    Ok([before, SECTION_START, section, SECTION_END, after].concat())
 }
 
 #[cfg(test)]
@@ -129,17 +129,17 @@ mod tests {
 
     #[test]
     fn the_section_replaces_only_what_is_between_the_marks() {
-        let page = ["Before\n", START, "old\n", END, "\nAfter\n"].concat();
+        let page = ["Before\n", SECTION_START, "old\n", SECTION_END, "\nAfter\n"].concat();
         let renewed = page_with(&page, "new\n").expect("the page has its marks");
         assert_eq!(
             renewed,
-            ["Before\n", START, "new\n", END, "\nAfter\n"].concat()
+            ["Before\n", SECTION_START, "new\n", SECTION_END, "\nAfter\n"].concat()
         );
     }
 
     #[test]
     fn a_page_without_its_marks_is_refused() {
-        for page in ["", START, END] {
+        for page in ["", SECTION_START, SECTION_END] {
             assert!(
                 matches!(page_with(page, ""), Err(NoticesError::Marks)),
                 "{page}"

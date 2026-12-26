@@ -11,7 +11,7 @@ use super::packages::BuiltInPackage;
 use super::NoticesError;
 
 /// The marks around a part of the page that is shown as it is written.
-const AS_WRITTEN: &str = "```";
+const CODE_FENCE: &str = "```";
 const HEADING: &str = "### ";
 /// The heading of a license's further wordings, of which each is in full, and of a library's own notice.
 const OTHER_WORDING: &str = ", as worded by ";
@@ -89,9 +89,9 @@ impl NoticeTexts {
         for file in &package.files {
             match licenses_in(file)[..] {
                 [license] if chosen.contains(&license) => {
-                    let parted = license.part(file);
+                    let split = license.split_file(file);
                     let wordings = self.licenses.entry(license.id).or_default();
-                    add_user(wordings, &parted.terms, place, parted.notice);
+                    add_user(wordings, &split.terms, place, split.notice);
                     found.insert(license.id);
                 }
                 [license] if package.license.contains(license.id) => {}
@@ -169,15 +169,15 @@ impl SharedText {
         let mut lines = vec![
             format!("{HEADING}{heading}"),
             String::new(),
-            AS_WRITTEN.to_string(),
+            CODE_FENCE.to_string(),
         ];
         for (place, notice) in &self.users {
             lines.push(packages[*place].facts());
             lines.extend(notice.iter().map(|line| format!("{NOTICE_INDENT}{line}")));
         }
-        lines.extend([AS_WRITTEN, "", AS_WRITTEN].map(String::from));
+        lines.extend([CODE_FENCE, "", CODE_FENCE].map(String::from));
         lines.extend(self.terms.lines().map(|line| line.trim_end().to_string()));
-        lines.extend([AS_WRITTEN, "", ""].map(String::from));
+        lines.extend([CODE_FENCE, "", ""].map(String::from));
         written.push_str(&lines.join("\n"));
     }
 }
