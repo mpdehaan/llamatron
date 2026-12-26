@@ -725,6 +725,9 @@ pub struct PressedKeySpan {
     pub highest: f64,
 }
 
+/// How many octaves a type's time moves at a Mod Matrix route's full amount.
+pub(crate) const TIME_OCTAVES: f64 = 4.0;
+
 /// The index in `OscillatorModulation::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the
 /// types share the indexes.
 pub(crate) mod type_move {

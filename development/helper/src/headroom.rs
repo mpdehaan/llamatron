@@ -569,7 +569,7 @@ fn report_effect_costs(rate: f64) {
         let block = settings(&[(EFFECT, Data::text(entry.name))]);
         pairs.push((spec::EFFECTS, Data::List(vec![block])));
         match steady_difference(&base_sound, &settings(&pairs), rate) {
-            Ok(cost) => costs.push((entry.name, cost)),
+            Ok(cost) => costs.push((entry.name.to_string(), cost)),
             Err(problem) => println!("  {}: {problem}", entry.name),
         }
     }
@@ -582,7 +582,7 @@ fn report_effect_costs(rate: f64) {
 
 /// Print a table of costs, costliest first, each also as a multiple of a reference's, which holds far better from run
 /// to run than the times themselves, since the processor's speed moves them all together.
-fn print_costs(mut costs: Vec<(&str, f64)>, reference: &str, rate: f64) {
+fn print_costs(mut costs: Vec<(String, f64)>, reference: &str, rate: f64) {
     costs.sort_by(|one, other| other.1.total_cmp(&one.1));
     let measure = costs
         .iter()
@@ -597,8 +597,20 @@ fn print_costs(mut costs: Vec<(&str, f64)>, reference: &str, rate: f64) {
     }
 }
 
+/// A sound at one voice with no filter and no effect.
+fn one_plain_voice(mut sound: Data) -> Data {
+    sound.set(SoundWords::VOICES, Data::Whole(1));
+    sound.set(
+        SoundWords::FILTER,
+        settings(&[(spec::TYPE, Data::text(spec::NONE))]),
+    );
+    sound.set(spec::EFFECTS, Data::List(Vec::new()));
+    sound
+}
+
 /// Print every type of oscillators' cost at one voice, with no filter and no effect, costliest first: a voice's whole
-/// cost, its envelopes and Amp included, which is mostly its oscillators.
+/// cost, its envelopes and Amp included, which is mostly its oscillators; each type at its defaults, and at each of
+/// its presets after its plain sound, as a mode or a setting a preset chooses may cost more.
 fn report_oscillator_costs(rate: f64) {
     let warming = settings(&[]);
     if let Err(problem) = warm_up(&warming, rate) {
@@ -611,17 +623,14 @@ fn report_oscillator_costs(rate: f64) {
         .filter(|entry| entry.plays.has_voices())
         .map(|entry| entry.name);
     for kind in kinds {
-        let pairs = [
-            (OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))])),
-            (SoundWords::VOICES, Data::Whole(1)),
-            (
-                SoundWords::FILTER,
-                settings(&[(spec::TYPE, Data::text(spec::NONE))]),
-            ),
-        ];
-        match steady_mean(&settings(&pairs), rate) {
-            Ok(mean) => costs.push((kind, mean)),
-            Err(problem) => println!("  {kind}: {problem}"),
+        let defaults = settings(&[(OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))]))]);
+        let presets = oscillators::presets(kind).iter().skip(1);
+        let named = presets.map(|preset| (format!("{kind}: {}", preset.name()), preset.to_data()));
+        for (name, sound) in std::iter::once((kind.to_string(), defaults)).chain(named) {
+            match steady_mean(&one_plain_voice(sound), rate) {
+                Ok(mean) => costs.push((name, mean)),
+                Err(problem) => println!("  {name}: {problem}"),
+            }
         }
     }
     print_costs(costs, spec::BASIC, rate);

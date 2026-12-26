@@ -16,7 +16,7 @@ use llamatron_core::editing::word::ClosedSet;
 use super::electric::{PickupCircuit, PickupPlaces};
 use super::fingering::{FrettingHand, OpenTuning};
 use super::strings::StringPhysics;
-use super::touches::GuitarTechnique;
+use super::touches::{GuitarTechnique, TechniqueSlots};
 use super::{
     bass, constants as words, electric, text, ALWAYS_PALM_MUTE, BASS_PLAYED_WITH, BASS_STRINGS,
     BASS_TUNING, BEND_AMOUNT, BEND_TIME, BODY, FRETLESS, HARDNESS, LET_RING, MODE, MWAH,
@@ -92,38 +92,6 @@ impl ClosedSet for PlayedWith {
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
-/// How far the Bend technique raises a note.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum BendAmount {
-    HalfStep,
-    WholeStep,
-    StepAndAHalf,
-}
-
-impl ClosedSet for BendAmount {
-    const ALL: &'static [BendAmount] =
-        &[BendAmount::HalfStep, BendAmount::WholeStep, BendAmount::StepAndAHalf];
-    const WORDS: &'static [&'static str] =
-        &[words::HALF_STEP, words::WHOLE_STEP, words::STEP_AND_A_HALF];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
-}
-
-/// The semitones a half step, a whole step and a step and a half are.
-const HALF_STEP_SEMITONES: f64 = 1.0;
-const WHOLE_STEP_SEMITONES: f64 = 2.0;
-const STEP_AND_A_HALF_SEMITONES: f64 = 3.0;
-
-impl BendAmount {
-    /// The semitones it raises a note by.
-    pub(crate) fn semitones(self) -> f64 {
-        match self {
-            BendAmount::HalfStep => HALF_STEP_SEMITONES,
-            BendAmount::WholeStep => WHOLE_STEP_SEMITONES,
-            BendAmount::StepAndAHalf => STEP_AND_A_HALF_SEMITONES,
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GuitarOscillators {
     settings: Settings,
@@ -158,7 +126,12 @@ impl GuitarOscillators {
 
     /// The fretting hand its Fingering column sets, which places hand-written notes.
     pub(crate) fn fretting_hand(&self) -> FrettingHand {
-        FrettingHand { tuning: self.tuning(), capo: 0, position: self.get(&POSITION) }
+        FrettingHand {
+            tuning: self.tuning(),
+            capo: 0,
+            position: self.get(&POSITION),
+            techniques: TechniqueSlots::new(self.table().techniques),
+        }
     }
 }
 

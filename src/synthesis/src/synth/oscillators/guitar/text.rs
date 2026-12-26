@@ -19,6 +19,9 @@ pub(crate) const MSG_PALM_MUTE_DEPTH: &str = "Palm mute depth";
 pub(crate) const MSG_LET_RING: &str = "Let ring";
 pub(crate) const MSG_BEND_AMOUNT: &str = "Bend amount";
 pub(crate) const MSG_BEND_TIME: &str = "Bend time";
+/// The Mod Matrix destinations of Bend amount and Bend time.
+pub(crate) const MSG_BEND_AMOUNT_OFFER: &str = "Osc / Bend amount";
+pub(crate) const MSG_BEND_TIME_OFFER: &str = "Osc / Bend time";
 pub(crate) const MSG_PICKUPS: &str = "Pickups";
 pub(crate) const MSG_PICKUP_TYPE: &str = "Pickup type";
 pub(crate) const MSG_TONE: &str = "Tone";
@@ -64,11 +67,6 @@ pub(crate) static MSG_STRINGS_NAMES: &[(&str, &str)] = &[
     (words::REGULAR, "Regular"),
     (words::HEAVY, "Heavy"),
     (words::FLAT_WOUND, "Flat-wound"),
-];
-pub(crate) static MSG_BEND_AMOUNT_NAMES: &[(&str, &str)] = &[
-    (words::HALF_STEP, "Half step"),
-    (words::WHOLE_STEP, "Whole step"),
-    (words::STEP_AND_A_HALF, "Step and a half"),
 ];
 pub(crate) static MSG_PICKUPS_NAMES: &[(&str, &str)] = &[
     (words::NECK, "Neck"),

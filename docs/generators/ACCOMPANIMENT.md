@@ -171,7 +171,7 @@ Each edit is one undo step.
 | bass | `B` | The lowest string |
 | muted bass | `b` | The lowest string, short and softer |
 | alt bass | `A` | The chord's fifth, or the second lowest string |
-| squeal | `^` | A short, loud note two octaves above the lowest |
+| squeal | `^` | A short, loud note two octaves above the lowest; on the [Guitar](../synths/oscillators/GUITAR.md#techniques), a pinched harmonic at the lowest note's fret |
 | string 1 to string 4 | `1` to `4` | One string, counted from the highest |
 
 The ready-made bars are the bars of the [presets](#presets), by name. Choosing

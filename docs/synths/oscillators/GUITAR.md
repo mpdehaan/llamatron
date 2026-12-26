@@ -39,8 +39,8 @@ writes it.
 | Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
 | Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
 | Let ring | When on, each string goes on sounding after its note ends, until that string is played again. |
-| Bend amount | How far a bent note rises: a half step, a whole step or a step and a half. |
-| Bend time | How long a bent note takes to reach the top of its bend. |
+| Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
+| Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
 | Pickups | Which pickups are heard: Neck, Neck + Middle, Middle, Middle + Bridge, Bridge or Neck + Bridge. The neck pickup is warm, the bridge pickup bright and thin. |
 | Pickup type | Single coil, Wide single coil, Two coils or Split. Two coils are thicker and darker; Split hears only one of the two coils. |
 | Tone | The guitar's tone control. Turning it down darkens the sound. |
@@ -58,15 +58,15 @@ Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.
 | Slot | What the note does |
 | --- | --- |
 | Palm mute | Starts as loud as an open note and turns dark at once, shorter and darker as Palm mute depth rises. |
+| Legato | Not picked: played on the string of the note before while that string still sounds. Up the neck it is a hammer-on, the string going on at its new pitch; down it is a pull-off, the finger plucking the string lightly as it leaves its fret. After a rest, the note is picked. |
 | Bend | Rises by Bend amount over Bend time and stays there. A bent note is never played on an open string. |
 | Vibrato | From about 0.15 s into the note, a fretting finger's vibrato: up to 30 cents above the note and back, five and a half times a second, never below it. |
 | Dead note | The fretting hand lies on the string: the pick's click and thump, and no pitch, gone within a tenth of a second. |
+| Harmonic | A natural harmonic at the written pitch: the open string that sounds it, a finger touching the string lightly over the twelfth, seventh, fifth or fourth fret as it is picked, for a pure, bell-like note. A pitch no open string sounds this way is played as a plain note. |
+| Squeal | A pinched harmonic at the written pitch: the note is fretted two octaves lower and the picking hand's thumb brushes the string as it picks, so that it squeals two octaves above its fret. Where no string reaches two octaves lower, it is a plain note. |
+| Tap | Tapped by the picking hand: the finger drives the string onto its fret, with no pick, a softer start than a picked note. A tapped note is never on an open string; a Legato note after it pulls off from it. |
 | Bar vibrato | From about 0.15 s into the note, the vibrato bar's vibrato: 25 cents below and above the note, six times a second. |
 | Bar dip | The vibrato bar dips the note a half step and brings it back, over a quarter of a second from just after the pick. |
-
-> [!NOTE]
-> Legato, Harmonic, Squeal and Tap have their slots but do not change the sound
-> yet.
 
 ## Where each note is played
 
@@ -79,7 +79,9 @@ strings higher up, and sound round; at 9 to 12 they sound like a high lead.
 Notes that start together, as a chord, each get a string of their own, the
 lowest and the highest note first. Where a chord has more notes than there are
 free strings, a middle note plays again on the nearest string. A note that a
-glide runs into stays on the string the glide comes from.
+glide runs into stays on the string the glide comes from, and while that string
+still sounds the finger slides there, unpicked, fret by fret, over a sixteenth
+at the song's tempo. A Legato note also stays on the string of the note before.
 
 Every pass of a clip plays its notes on the same strings, from any bar the
 song is played from and in the WAV export.

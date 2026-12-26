@@ -18,6 +18,7 @@ use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND, PERCENT};
 use crate::synth::oscillators::grain::{self, moved_choice, GrainState, GRAIN};
 use crate::synth::oscillators::{
     frequency_of, type_move, CompiledOscillators, OscillatorModulation, OscillatorState, MOST_STEP,
+    TIME_OCTAVES,
 };
 
 /// A low G, about 49 Hz.
@@ -59,8 +60,6 @@ const LONGEST_GAP: f64 = 0.03;
 const DECAY_STEEPNESS: f64 = 6.9;
 /// The share of a bend's time in which it falls to a third.
 const BEND_SHARE: f64 = 0.5;
-/// How many octaves a time moves at a Mod Matrix route's full amount.
-const TIME_OCTAVES: f64 = 4.0;
 
 pub struct GlitchDrum {
     mode: GlitchDrumMode,

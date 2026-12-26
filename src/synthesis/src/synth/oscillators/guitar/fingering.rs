@@ -4,7 +4,8 @@
 //! Where a guitar plays a note: the tunings of its open strings, and the fretting hand that places notes before they
 //! are played, its first finger staying at its position. A note goes on the string that reaches it from there, the
 //! lower fret winning where two do; a note out of reach on the string whose fret is nearest the hand; notes that
-//! sound together on strings of their own; and a note the note before glides into on that note's string.
+//! sound together on strings of their own; a note the note before glides into, or a note slurred from it, on that
+//! note's string; a harmonic on the open string that sounds it; and a squeal two octaves below its pitch.
 
 use std::ops::RangeInclusive;
 
@@ -13,7 +14,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 
 use super::constants as words;
-use super::touches::needs_a_fret;
+use super::touches::{harmonic_partial, squeal_semitones, GuitarTechnique, TechniqueSlots};
 use crate::synth::note_details::{LanePlace, NoteMarks, NoteToPlace};
 
 /// The most strings a tuning has: a guitar's six.
@@ -102,27 +103,32 @@ impl OpenTuning {
 
 /// The fretting hand: the tuning it plays in, the fret a capo stops every string at (0 for none), and the fret its
 /// first finger stays at, counted from the capo, from which it reaches REACH frets higher (at 0, the open strings to the
-/// fourth fret). A place's fret is counted from the nut, the capo's frets in it.
+/// fourth fret), and its instrument's techniques in slot order, by which it reads a note's. A place's fret is counted
+/// from the nut, the capo's frets in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct FrettingHand {
     pub tuning: OpenTuning,
     pub capo: i64,
     pub position: i64,
+    pub techniques: TechniqueSlots,
 }
 
-/// What a note's string is chosen beside: the strings the notes sounding as it starts use, and the place of the note
-/// that glides into it.
+/// What a note's string is chosen beside: the strings the notes sounding as it starts use, the place of the note
+/// before, and that place again where the note before glides into it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct StringsInUse {
     taken: [bool; MOST_STRINGS],
+    before: Option<LanePlace>,
     slid: Option<LanePlace>,
 }
 
 impl StringsInUse {
-    /// The strings the placed notes still sounding as a chord starts use, and the place the note before glides from.
+    /// The strings the placed notes still sounding as a chord starts use, the place of the note before, and the place
+    /// it glides from.
     fn at(notes: &[NoteToPlace], start: Rational, before: Option<NoteToPlace>) -> StringsInUse {
         let slid = before.filter(|before| before.marks.glide).and_then(|before| before.place());
-        let mut in_use = StringsInUse { slid, ..StringsInUse::default() };
+        let before = before.and_then(|before| before.place());
+        let mut in_use = StringsInUse { before, slid, ..StringsInUse::default() };
         let sounding = notes.iter().filter(|note| note.is_sounding_at(start));
         for place in sounding.filter_map(NoteToPlace::place) {
             in_use.take(place);
@@ -181,15 +187,41 @@ impl FrettingHand {
         }
     }
 
-    /// Where a note is played: on the string of a place it glides from, where that string reaches it; else on the free
-    /// string nearest the hand, else, where every string that reaches it is taken, the string it would have with all
-    /// free, which it plays again; never open where a technique needs a fret; none for a note no string reaches.
+    /// Where a note is played: a harmonic where a free string's open length sounds it; a squeal two octaves below its
+    /// pitch, where the pinched harmonic sounds it, where a string reaches that; else at its pitch.
     fn place_of(&self, note: &NoteToPlace, in_use: &StringsInUse) -> Option<LanePlace> {
-        let lowest = if needs_a_fret(note.marks.style.techniques) { FIRST_FRET } else { 0 };
-        let on_slid = in_use.slid.and_then(|slid| self.on_string(slid.lane(), note.pitch, lowest));
-        on_slid
-            .or_else(|| self.nearest(note.pitch, in_use, lowest))
-            .or_else(|| self.nearest(note.pitch, &in_use.freed(), lowest))
+        let marked = note.marks.style.techniques;
+        let natural = self.techniques.has(marked, GuitarTechnique::Harmonic);
+        let natural = natural.then(|| self.natural_harmonic(note.pitch, in_use)).flatten();
+        let squeal = self.techniques.has(marked, GuitarTechnique::Squeal);
+        let pinched = squeal.then(|| self.fretted(note, note.pitch - squeal_semitones(), in_use));
+        natural.or(pinched.flatten()).or_else(|| self.fretted(note, note.pitch, in_use))
+    }
+
+    /// Where a note is fretted to sound a pitch: on the string of the note before where the note is slurred from it,
+    /// or of a place it glides from, where that string reaches it; else on the free string nearest the hand, else,
+    /// where every string that reaches it is taken, the string it would have with all free, which it plays again;
+    /// never open where a technique needs a fret; none where no string reaches it.
+    fn fretted(&self, note: &NoteToPlace, pitch: i64, in_use: &StringsInUse) -> Option<LanePlace> {
+        let marked = note.marks.style.techniques;
+        let lowest = if self.techniques.needs_a_fret(marked) { FIRST_FRET } else { 0 };
+        let is_slurred = self.techniques.has(marked, GuitarTechnique::Legato);
+        let follows = if is_slurred { in_use.before } else { in_use.slid };
+        let on_followed = follows.and_then(|place| self.on_string(place.lane(), pitch, lowest));
+        on_followed
+            .or_else(|| self.nearest(pitch, in_use, lowest))
+            .or_else(|| self.nearest(pitch, &in_use.freed(), lowest))
+    }
+
+    /// The open place of a free string whose open length sounds a pitch as a natural harmonic, the lowest partial
+    /// winning, as the clearest; none where no free string does.
+    fn natural_harmonic(&self, pitch: i64, in_use: &StringsInUse) -> Option<LanePlace> {
+        let open = self.open_strings();
+        let free = (0..self.tuning.strings()).filter(|string| !in_use.taken[*string]);
+        let partials =
+            free.filter_map(|string| Some((harmonic_partial(pitch - open[string])?, string)));
+        let (_, string) = partials.min()?;
+        Some(LanePlace::new(string, self.capo))
     }
 
     /// The place of a pitch at a lowest fret or above on a free string nearest the hand, the lower fret winning between
@@ -248,6 +280,7 @@ fn outside_in(sorted: &[usize]) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::touches::{BASS_TECHNIQUES, BEND, ELECTRIC_TECHNIQUES};
     use super::*;
     use crate::synth::note_details::Techniques;
 
@@ -260,7 +293,12 @@ mod tests {
     const HIGH_E: usize = 5;
 
     fn hand(position: i64) -> FrettingHand {
-        FrettingHand { tuning: OpenTuning::Standard, capo: 0, position }
+        FrettingHand {
+            tuning: OpenTuning::Standard,
+            capo: 0,
+            position,
+            techniques: TechniqueSlots::ELECTRIC,
+        }
     }
 
     /// A note of a pitch from one step to another, counted in whole notes.
@@ -306,7 +344,7 @@ mod tests {
     #[test]
     fn a_bent_note_is_never_played_on_an_open_string() {
         let (open_g, fifth_fret) = (55, 5);
-        let bent = Techniques::default().with(super::super::touches::BEND);
+        let bent = Techniques::default().with(BEND);
         assert_eq!(alone(0, open_g, bent), Some(LanePlace::new(D_STRING, fifth_fret)));
     }
 
@@ -351,7 +389,12 @@ mod tests {
 
     /// The hand of a bass tuning at Position 0.
     fn bass_hand(tuning: OpenTuning) -> FrettingHand {
-        FrettingHand { tuning, capo: 0, position: 0 }
+        FrettingHand {
+            tuning,
+            capo: 0,
+            position: 0,
+            techniques: TechniqueSlots::new(BASS_TECHNIQUES),
+        }
     }
 
     #[test]
@@ -446,6 +489,55 @@ mod tests {
             Some(LanePlace::new(B_STRING, second_fret)),
         ];
         assert_eq!(places, expected);
+    }
+
+    /// The techniques of a note marked with one of the electric guitar's.
+    fn marked(technique: GuitarTechnique) -> Techniques {
+        let slot = ELECTRIC_TECHNIQUES.iter().position(|own| *own == technique);
+        Techniques::default().with(slot.expect("the electric guitar plays it"))
+    }
+
+    #[test]
+    fn a_harmonic_is_played_on_the_open_string_whose_lowest_partial_sounds_it() {
+        let (low_a, e_above_middle_c, middle_c) = (57, 64, 60);
+        let harmonic = marked(GuitarTechnique::Harmonic);
+        assert_eq!(alone(0, low_a, harmonic), Some(LanePlace::new(A_STRING, 0)));
+        assert_eq!(alone(0, e_above_middle_c, harmonic), Some(LanePlace::new(A_STRING, 0)));
+        let fretted = alone(0, middle_c, Techniques::default());
+        assert_eq!(alone(0, middle_c, harmonic), fretted, "no open string sounds middle C");
+    }
+
+    #[test]
+    fn a_squeal_is_fretted_two_octaves_below_its_pitch_where_a_string_reaches_it() {
+        let (high_g, high_c, third_fret) = (79, 72, 3);
+        let squeal = marked(GuitarTechnique::Squeal);
+        assert_eq!(alone(0, high_g, squeal), Some(LanePlace::new(G_STRING, 0)));
+        assert_eq!(alone(0, high_c, squeal), Some(LanePlace::new(A_STRING, third_fret)));
+        let below_every_string = OpenTuning::Standard.open_strings()[0] + squeal_semitones() - 1;
+        let plain = alone(0, below_every_string, Techniques::default());
+        assert_eq!(alone(0, below_every_string, squeal), plain);
+    }
+
+    #[test]
+    fn a_legato_note_stays_on_the_string_of_the_note_before() {
+        let (low_a, high_e) = (57, 64);
+        let (second_fret, ninth_fret) = (2, 9);
+        let (second_step, third_step) = (1, 2);
+        let mut slurred = note(second_step, third_step, high_e);
+        slurred.marks.style.techniques = marked(GuitarTechnique::Legato);
+        let places = placed(0, vec![note(0, second_step, low_a), slurred]);
+        let expected = [
+            Some(LanePlace::new(G_STRING, second_fret)),
+            Some(LanePlace::new(G_STRING, ninth_fret)),
+        ];
+        assert_eq!(places, expected);
+    }
+
+    #[test]
+    fn a_tapped_note_is_never_played_on_an_open_string() {
+        let (open_g, fifth_fret) = (55, 5);
+        let tapped = marked(GuitarTechnique::Tap);
+        assert_eq!(alone(0, open_g, tapped), Some(LanePlace::new(D_STRING, fifth_fret)));
     }
 
     #[test]

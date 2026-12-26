@@ -7,31 +7,29 @@
 
 use std::ops::RangeInclusive;
 
-use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
-use llamatron_math::Rational;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, SECONDS_A_MINUTE};
-use llamatron_synthesis::synth::note_details::{
-    LanePlace, NoteMarks, NoteStyle, NoteToPlace, Techniques,
-};
+use llamatron_synthesis::dsp::SECONDS_A_MINUTE;
+use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, Techniques};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
     ALWAYS_PALM_MUTE, BASS, BASS_PLAYED_WITH, BASS_STRINGS, BASS_TUNING, DROP_D, ELECTRIC, FINGERS,
     FIVE_STRING, FLAT_WOUND, FOUR_STRING, FOUR_STRING_DROP_D, FRETLESS, MUTED_THUMB, MWAH, NAME,
     PICK_POSITION, PLECTRUM, ROUND_WOUND, SLAP, STANDARD, TUNING,
 };
 use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
-use llamatron_synthesis::synth::oscillators::{frequency_of, NotePlacer, REGISTRY};
+use llamatron_synthesis::synth::oscillators::{frequency_of, REGISTRY};
 use llamatron_synthesis::synth::sound::editor;
 
-use crate::synths::edited_effects::tempo_at;
+use crate::synths::guitar_lines::{
+    between, decibels, highs_of, line_note, pitch_at, placed_line, played_line, played_line_with,
+    LineNote, LineTouch, PLAIN_TOUCH, PLAYED_VELOCITY, SIXTEENTH,
+};
 use crate::synths::testing::{
-    cents, energy_of, engine_of, instrument, largest_difference, pitch_near, placed_marks,
-    rendered, slot_named, sound, struck, text, whole, LEAST_CHANGE, RATE,
+    cents, energy_of, instrument, largest_difference, pitch_near, placed_marks, slot_named, sound,
+    text, whole, LEAST_CHANGE,
 };
 
 /// E1, the open low E string of a four-string bass, and B0, the open low B of a five-string.
@@ -40,11 +38,6 @@ const LOW_B: f64 = 23.0;
 /// How long a single note is held and how long it is played, in seconds.
 const HELD_SECONDS: f64 = 1.2;
 const PLAYED_SECONDS: f64 = 1.5;
-/// The tempo the lines are played at, in quarter notes a minute, and a sixteenth at it, in seconds.
-const LINE_TEMPO: i64 = 100;
-const SIXTEENTH: f64 = 0.15;
-/// Sixteenths in a whole note.
-const SIXTEENTHS: i128 = 16;
 /// How long after a note's end its level is read, and over how long, in seconds; how far it must have fallen.
 const STOPPED_AFTER: f64 = 0.030;
 const LEVEL_WINDOW: f64 = 0.010;
@@ -77,7 +70,6 @@ const VIBRATO_NOTE: f64 = 55.0;
 const STEADY_AT: [f64; 2] = [0.12, 0.22];
 const CREST_AT: f64 = 0.75;
 const TROUGH_AT: f64 = 0.65;
-const PITCH_WINDOW: f64 = 0.050;
 /// How steady a note before its vibrato must be, and how far its vibrato swings crest to trough, in cents: the string's
 /// stretch after the pluck still dying down a little before the vibrato.
 const STEADY_CENTS: f64 = 6.0;
@@ -113,9 +105,6 @@ const QUARTER: i128 = 4;
 const HALF: i128 = 8;
 const REST_START: i128 = 4;
 const REST_END: i128 = 6;
-/// How hard each note is played, from 0 to 1: a medium touch, so that a hard pluck's stretch of the string does not
-/// raise its pitch.
-const PLAYED_VELOCITY: f64 = 0.6;
 /// Where the bass's presets pluck, in millimeters from the bridge.
 const BASS_PICK_POSITION: i128 = 140;
 /// A hard and a soft pluck, from 0 to 1; the windows a held note's pitch is read in, just after the pluck and late,
@@ -142,113 +131,10 @@ fn bass(settings: &[(&str, Data)]) -> Instrument {
     instrument(sound(&[(OSCILLATORS, sound(&pairs))]))
 }
 
-/// One note of a line: its pitch, its start and end in sixteenths, whether it glides into the next, and its
-/// techniques.
-#[derive(Clone, Copy)]
-struct LineNote {
-    pitch: f64,
-    start: i128,
-    end: i128,
-    glide: bool,
-    techniques: Techniques,
-}
-
-/// A plain note of a line.
-fn line_note(pitch: f64, start: i128, end: i128) -> LineNote {
-    LineNote { pitch, start, end, glide: false, techniques: Techniques::default() }
-}
-
-/// The marks each note of a line is sent with, placed by the instrument's own placing as a clip's notes are.
-fn placed_line(played: &Instrument, line: &[LineNote]) -> Vec<NoteMarks> {
-    let to_place = |note: &LineNote| NoteToPlace {
-        start: Rational::new(note.start, SIXTEENTHS),
-        end: Rational::new(note.end, SIXTEENTHS),
-        pitch: note.pitch as i64,
-        marks: NoteMarks {
-            glide: note.glide,
-            style: NoteStyle { techniques: note.techniques, ..NoteStyle::NONE },
-            ..NoteMarks::default()
-        },
-    };
-    let mut notes: Vec<NoteToPlace> = line.iter().map(to_place).collect();
-    let spec = Sound::of(played).part(OSCILLATORS);
-    NotePlacer::from_spec(&spec).expect("a Guitar plays in lanes").place(&mut notes);
-    notes.iter().map(|note| note.marks).collect()
-}
-
-/// The sample a time in sixteenths of the line is at.
-fn sample_at(sixteenths: i128) -> i64 {
-    (sixteenths as f64 * SIXTEENTH * RATE) as i64
-}
-
-/// How a line is played: how hard each note is, from 0 to 1, and the song's tempo, in quarter notes a minute.
-#[derive(Clone, Copy)]
-struct LineTouch {
-    velocity: f64,
-    tempo: i64,
-}
-
-/// A medium touch at the line's own tempo.
-const PLAIN_TOUCH: LineTouch = LineTouch { velocity: PLAYED_VELOCITY, tempo: LINE_TEMPO };
-
-/// What a line of notes plays, each started and let go at its times, for some seconds.
-fn played_line(played: &Instrument, line: &[LineNote], seconds: f64) -> Vec<f32> {
-    played_line_with(played, line, seconds, PLAIN_TOUCH)
-}
-
-/// What a line of notes plays with a touch, each started and let go at its times, for some seconds, the song's tempo
-/// sent before the first.
-fn played_line_with(
-    played: &Instrument,
-    line: &[LineNote],
-    seconds: f64,
-    touch: LineTouch,
-) -> Vec<f32> {
-    let mut engine = engine_of(played);
-    for event in tempo_at(0, touch.tempo) {
-        engine.schedule(event);
-    }
-    for (note, marks) in line.iter().zip(placed_line(played, line)) {
-        let event = |sample: i64, kind: i64| EngineEvent {
-            sample,
-            kind,
-            details: marks.into(),
-            velocity: touch.velocity * MAX_VELOCITY,
-            ..struck(note.pitch)
-        };
-        engine.schedule(event(sample_at(note.start), NOTE_ON));
-        engine.schedule(event(sample_at(note.end), NOTE_OFF));
-    }
-    rendered(&mut engine, (seconds * RATE) as i64).0
-}
-
 /// What one note plays, held for HELD_SECONDS.
 fn played_note(played: &Instrument, pitch: f64) -> Vec<f32> {
     let held = (HELD_SECONDS / SIXTEENTH) as i128;
     played_line(played, &[line_note(pitch, 0, held)], PLAYED_SECONDS)
-}
-
-/// The samples of a playing between two times, in seconds.
-fn between(playing: &[f32], from: f64, to: f64) -> &[f32] {
-    let at = |seconds: f64| ((seconds * RATE) as usize).min(playing.len());
-    &playing[at(from)..at(to)]
-}
-
-/// The energy of the samples' highs: of their differences from one sample to the next, which rise with frequency.
-fn highs_of(samples: &[f32]) -> f64 {
-    let differences: Vec<f32> = samples.windows(PAIR).map(|pair| pair[1] - pair[0]).collect();
-    energy_of(&differences)
-}
-
-/// How much louder one energy is than another, in decibels.
-fn decibels(louder: f64, quieter: f64) -> f64 {
-    DECIBELS_A_DECADE / 2.0 * (louder / quieter).log10()
-}
-
-/// The pitch of a playing in a window around a time, near a frequency.
-fn pitch_at(playing: &[f32], seconds: f64, hertz: f64) -> f64 {
-    let half = PITCH_WINDOW / 2.0;
-    pitch_near(between(playing, seconds - half, seconds + half), hertz)
 }
 
 #[test]

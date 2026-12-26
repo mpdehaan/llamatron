@@ -6,19 +6,18 @@
 
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
-use llamatron_math::constants::units::PAIR;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
 use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle, Techniques};
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::guitar::constants::{
-    BEND_AMOUNT, BEND_TIME, HALF_STEP, NAME, PALM_MUTE_DEPTH,
+    BEND_AMOUNT, BEND_TIME, NAME, PALM_MUTE_DEPTH,
 };
 use llamatron_synthesis::synth::oscillators::guitar::{BEND, PALM_MUTE};
 
+use crate::synths::guitar_lines::{between, decibels, highs_of};
 use crate::synths::testing::{
-    cents, energy_of, energy_of_bin, engine_of, instrument, pitch_near, placed_marks, rendered,
-    slot_named, sound, struck, text, whole, RATE,
+    cents, energy_of, energy_of_bin, engine_of, instrument, largest_difference, pitch_near,
+    placed_marks, rendered, route, slot_named, sound, struck, text, whole, RATE, VELOCITY,
 };
 
 /// The note played: A below middle C, fretted on the G string at Position 0, so that it can be bent.
@@ -67,9 +66,20 @@ const DIP_DONE: f64 = 0.35;
 /// How near the plain note's pitch a dipped note comes back, in cents: the string's partials, moved and back, read a
 /// few cents apart from window to window.
 const BACK_CENTS: f64 = 12.0;
-/// A whole step and a half step, in semitones.
+/// A whole step, a half step and a step and a half, in semitones; a half step and a step and a half, and Bend
+/// amount's most, in cents.
 const WHOLE_STEP: f64 = 2.0;
 const HALF_STEP_UP: f64 = 1.0;
+const STEP_AND_A_HALF: f64 = 3.0;
+const HALF_STEP_CENTS: i128 = 100;
+const STEP_AND_A_HALF_CENTS: i128 = 300;
+const MOST_BEND_CENTS: i128 = 300;
+/// A Mod Matrix route's full amount, in percent, and how near two playings of the same bend are.
+const FULL_ROUTE: i128 = 100;
+/// The words a route to Osc / Bend amount and to Osc / Bend time saves.
+const TO_BEND_AMOUNT: &str = spec::BEND_AMOUNT;
+const TO_BEND_TIME: &str = spec::BEND_TIME;
+const ROUTED_NEAR: f32 = 1e-3;
 
 /// A Guitar sound with some of its own settings.
 fn guitar(settings: &[(&str, Data)]) -> Data {
@@ -86,22 +96,6 @@ fn played_with(sound: &Data, techniques: Techniques) -> Vec<f32> {
     let marks = placed_marks(&guitar, PITCH, NoteMarks { style, ..NoteMarks::default() });
     engine.schedule(EngineEvent { details: marks.into(), ..struck(PITCH) });
     rendered(&mut engine, (PLAYED_SECONDS * RATE) as i64).0
-}
-
-/// The samples of a playing between two times, in seconds.
-fn between(playing: &[f32], from: f64, to: f64) -> &[f32] {
-    &playing[(from * RATE) as usize..(to * RATE) as usize]
-}
-
-/// The energy of the samples' highs: of their differences from one sample to the next, which rise with frequency.
-fn highs_of(samples: &[f32]) -> f64 {
-    let differences: Vec<f32> = samples.windows(PAIR).map(|pair| pair[1] - pair[0]).collect();
-    energy_of(&differences)
-}
-
-/// How much louder one energy is than another, in decibels.
-fn decibels(louder: f64, quieter: f64) -> f64 {
-    DECIBELS_A_DECADE / 2.0 * (louder / quieter).log10()
 }
 
 /// The energy of samples at a pitch some semitones above the note's.
@@ -143,12 +137,50 @@ fn a_bent_note_rises_a_whole_step_and_stays_there() {
 }
 
 #[test]
-fn bend_amount_half_step_bends_a_half_step() {
-    let sound = guitar(&[(BEND_AMOUNT, text(HALF_STEP))]);
-    let bent = played_with(&sound, Techniques::default().with(BEND));
-    let held = between(&bent, BENT_FROM, BENT_TO);
-    assert!(energy_above(held, HALF_STEP_UP) > energy_above(held, WHOLE_STEP));
-    assert!(energy_above(held, HALF_STEP_UP) > energy_above(held, 0.0));
+fn bend_amount_in_cents_bends_a_half_step_at_100_and_a_step_and_a_half_at_300() {
+    for (cents, risen) in
+        [(HALF_STEP_CENTS, HALF_STEP_UP), (STEP_AND_A_HALF_CENTS, STEP_AND_A_HALF)]
+    {
+        let sound = guitar(&[(BEND_AMOUNT, whole(cents))]);
+        let bent = played_with(&sound, Techniques::default().with(BEND));
+        let held = between(&bent, BENT_FROM, BENT_TO);
+        assert!(energy_above(held, risen) > energy_above(held, WHOLE_STEP), "{cents} cents");
+        assert!(energy_above(held, risen) > energy_above(held, 0.0), "{cents} cents");
+    }
+}
+
+/// A Guitar sound with some of its own settings and one Mod Matrix route from the velocity to a destination, all the
+/// way.
+fn routed_from_velocity(settings: &[(&str, Data)], destination: &str) -> Data {
+    let mut routed = guitar(settings);
+    routed.set(spec::MATRIX, Data::List(vec![route(spec::VELOCITY, destination, FULL_ROUTE)]));
+    routed
+}
+
+#[test]
+fn a_mod_matrix_route_to_bend_amount_bends_as_far_as_the_cents_it_moves_to() {
+    let bend = Techniques::default().with(BEND);
+    let routed =
+        played_with(&routed_from_velocity(&[(BEND_AMOUNT, whole(0))], TO_BEND_AMOUNT), bend);
+    let moved_to = (VELOCITY * MOST_BEND_CENTS as f64).round() as i128;
+    let set = played_with(&guitar(&[(BEND_AMOUNT, whole(moved_to))]), bend);
+    let difference = largest_difference(&routed, &set);
+    assert!(difference < ROUTED_NEAR, "the routed bend is {difference} from the set one");
+    let still = played_with(&guitar(&[(BEND_AMOUNT, whole(0))]), bend);
+    assert!(largest_difference(&routed, &still) > ROUTED_NEAR, "the route moves the bend");
+}
+
+#[test]
+fn a_mod_matrix_route_to_bend_time_slows_the_bend() {
+    let bend = Techniques::default().with(BEND);
+    let rising = |playing: &[f32]| {
+        let early = between(playing, RISING_FROM, RISING_TO);
+        energy_above(early, WHOLE_STEP) / energy_above(early, 0.0)
+    };
+    let quick = [(BEND_TIME, whole(QUICK_BEND))];
+    let routed = played_with(&routed_from_velocity(&quick, TO_BEND_TIME), bend);
+    let plain = played_with(&guitar(&quick), bend);
+    assert!(rising(&plain) > rising(&routed), "the route lengthens the bend");
 }
 
 #[test]

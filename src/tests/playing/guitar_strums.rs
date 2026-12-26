@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An Accompaniment in guitar mode on a Guitar track: each string it strums is played at the string and fret its
 //! fretting hand chose, in its own Tuning, Position and Capo whatever the Guitar's Fingering column says, two notes of
-//! one strum never on one string, and its Mute stroke reaches the Guitar palm-muted, dark soon after the attack.
+//! one strum never on one string, its Mute stroke reaches the Guitar palm-muted, dark soon after the attack, and its
+//! Squeal stroke reaches it marked Squeal, two octaves above the place it is played at.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -23,7 +24,9 @@ use llamatron_synthesis::constants::spec::{OSCILLATORS, TYPE};
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteStyle};
 use llamatron_synthesis::synth::oscillators::guitar::constants::{NAME, PALM_MUTE_DEPTH, POSITION};
 use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
-use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
+use llamatron_synthesis::synth::oscillators::guitar::{
+    squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
+};
 use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{exported_track_id, test_names, track_id};
@@ -176,6 +179,21 @@ fn a_mute_stroke_reaches_the_guitar_palm_muted_and_a_down_stroke_does_not() {
     assert!(muted.iter().all(|note| note.style.techniques.has(PALM_MUTE)));
     let open = sent_notes(&strummed_song(&strumming(GuitarStroke::Down), &[]));
     assert!(open.iter().all(|note| !note.style.techniques.has(PALM_MUTE)));
+}
+
+/// A squeal stroke writes the note two octaves above the chord's lowest, as before, marked Squeal and played at the
+/// lowest note's place, where the Guitar pinches it into that pitch (4481 B).
+#[test]
+fn a_squeal_stroke_writes_two_octaves_above_the_chord_marked_squeal_at_the_lowest_notes_place() {
+    let squealed = sent_notes(&strummed_song(&strumming(GuitarStroke::Squeal), &[]));
+    assert!(!squealed.is_empty(), "the Accompaniment squeals");
+    let squeal = TechniqueSlots::ELECTRIC.marking(GuitarTechnique::Squeal);
+    let open = OpenTuning::Standard.open_strings();
+    for note in &squealed {
+        assert_eq!(note.style.techniques, squeal);
+        let fretted = open[note.place().lane()] + note.place().position();
+        assert_eq!(note.pitch, fretted + squeal_semitones(), "the place is two octaves below");
+    }
 }
 
 /// The energy of one channel's changes from one sample to the next, which rise with frequency, between two times.

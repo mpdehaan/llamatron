@@ -215,7 +215,8 @@ llamatron-helper show-headroom effects [RATE]    # each effect's own cost alone 
                                                  #   filter, less that instrument, costliest first, each also as a multiple of Reverb 1's;
                                                  #   the multiples hold from run to run far better than the times
 llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' cost at one voice with no filter and no effect, costliest
-                                                 #   first, each also as a multiple of Basic's; both words may be given together
+                                                 #   first, at its defaults and at each of its presets after the first, each
+                                                 #   also as a multiple of Basic's; both words may be given together
 llamatron-helper show-pictures TYPE PRESET       # a preset of a type of the built-in synth as JSON: each part with its rows as the
                                                  #   Instrument page shows them, and the points of its pictures
 llamatron-helper show-pictures SET TRACK         # the same of a track of a set's first song, by the track's name

@@ -19,7 +19,7 @@ use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, MAX_VELOCITY, SEMITONES_AN_OCTAVE};
-use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, NoteStyle, Techniques};
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings, SAID_LINE_PLACE};
@@ -179,9 +179,20 @@ pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
     played_notes(instrument, &[PITCH])
 }
 
+/// One note of an instrument marked with techniques, held and released, sample by sample.
+pub(crate) fn played_marked(instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
+    let style = NoteStyle { techniques, ..NoteStyle::NONE };
+    played_notes_marked(instrument, &[PITCH], NoteMarks { style, ..NoteMarks::default() })
+}
+
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
 /// sample, so that what one note leaves the next can be heard.
 pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
+    played_notes_marked(instrument, pitches, NoteMarks::default())
+}
+
+/// Notes of an instrument with marks, one after another, as `played_notes` plays them.
+fn played_notes_marked(instrument: &Instrument, pitches: &[f64], marks: NoteMarks) -> Vec<f32> {
     let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
@@ -193,7 +204,7 @@ pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32>
             id: number as u64 + 1,
             pitch: *pitch,
             start: begins,
-            marks: placed_marks(instrument, *pitch, NoteMarks::default()),
+            marks: placed_marks(instrument, *pitch, marks),
             ..first_note()
         });
         patch.begin(&mut voice);

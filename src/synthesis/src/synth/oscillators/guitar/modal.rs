@@ -219,6 +219,11 @@ impl ModalString {
         self.fret
     }
 
+    /// The length that vibrates, from the bridge to its stop, in meters.
+    pub(crate) fn length(&self) -> f64 {
+        self.length
+    }
+
     /// Whether any partial still moves fast enough to be heard: its velocity's size, which the pickups hear, above
     /// silence, so that a high partial, fast for its small swing, still counts.
     pub(crate) fn is_sounding(&self) -> bool {

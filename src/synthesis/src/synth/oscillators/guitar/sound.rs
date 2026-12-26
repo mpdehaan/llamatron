@@ -4,8 +4,9 @@
 //! The sound of the Guitar: each note a voice on the string its place names, the string vibrating by modal synthesis
 //! (`modal.rs`), its hands striking and letting go (`touches.rs`), heard through its mode's pickups and circuit
 //! (`electric.rs`, `bass.rs`). A note on a string another voice sounds takes that voice over, so that the string goes
-//! on vibrating under the new note, as one string does. On a fretless, a note a glide runs into on the same string is
-//! reached by the fingertip sliding there, unplucked, and a long stopped note gains a vibrato.
+//! on vibrating under the new note, as one string does. A note a glide runs into on the same string is reached by the
+//! finger sliding there, unplucked: on frets fret by fret, on a fretless smoothly, where a long stopped note also gains
+//! a vibrato. A harmonic sounds above its stopped string by its partial's semitones.
 
 use std::f64::consts::PI;
 
@@ -16,7 +17,9 @@ use super::electric::{CircuitState, PickupCircuit, PickupPlaces};
 use super::modal::ModalString;
 use super::settings::GuitarOscillators;
 use super::strings::StringPhysics;
-use super::touches::{Bend, GuitarHands, PitchTechniques, BEND};
+use super::touches::{
+    harmonic_semitones, Bend, GuitarHands, PitchTechniques, TechniqueSlots, BEND,
+};
 use super::{
     ALWAYS_PALM_MUTE, BEND_AMOUNT, BEND_TIME, FRETLESS, HARDNESS, LET_RING, MWAH, PALM_MUTE_DEPTH,
     PICK_POSITION,
@@ -50,8 +53,9 @@ fn sixteenth_seconds(tempo: f64) -> f64 {
 }
 
 /// One voice's string: the string it plays, as it vibrates, the pickups' circuit's state, whether its note is bent,
-/// the techniques that move its pitch as it sounds, the semitones a slide into it starts from and the seconds it
-/// takes, whether it has been let go, and the samples until its pitch and contacts are worked out again.
+/// the techniques that move its pitch as it sounds, the semitones its note sounds above its stopped string as a
+/// harmonic, the fret its note's place names, the semitones a slide into it starts from and the seconds it takes,
+/// whether it has been let go, and the samples until its pitch and contacts are worked out again.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GuitarVoice {
     string: ModalString,
@@ -59,6 +63,8 @@ pub(crate) struct GuitarVoice {
     circuit: CircuitState,
     is_bent: bool,
     pitch_techniques: PitchTechniques,
+    above: f64,
+    fret: i64,
     slid_from: f64,
     slide_seconds: f64,
     is_released: bool,
@@ -96,11 +102,11 @@ impl GuitarSound {
                 pull: table.pull,
                 strings: count,
                 fretless: is_fretless.then(|| BoardFeel::from_mwah(mwah)),
-                techniques: table.techniques,
+                techniques: TechniqueSlots::new(table.techniques),
                 always_palm_mute: settings.get(&ALWAYS_PALM_MUTE),
             },
             bend: Bend {
-                semitones: settings.get(&BEND_AMOUNT).semitones(),
+                semitones: settings.get(&BEND_AMOUNT) as f64 / CENTS_A_SEMITONE,
                 seconds: settings.get(&BEND_TIME) as f64 / MILLISECONDS,
             },
             let_ring: settings.get(&LET_RING),
@@ -117,8 +123,9 @@ impl GuitarSound {
         pitch - (self.strings[string].open_pitch + fret as f64)
     }
 
-    /// Strike a voice's note on its string: the string set up first where the voice has none yet; on a fretless, a
-    /// note slid into on a sounding string reached by the fingertip sliding from the note before, unplucked.
+    /// Strike a voice's note on its string: the string set up first where the voice has none yet; a note slid into on
+    /// a sounding string reached by the finger sliding from the note before, unplucked; a harmonic's string stopped
+    /// below its pitch by its partial's semitones.
     pub(crate) fn strike(&self, state: &mut OscillatorState) {
         let Some(note) = state.placed else {
             return;
@@ -134,16 +141,23 @@ impl GuitarSound {
             voice.circuit = CircuitState::default();
         }
         let fret = voice.string.fret();
-        let is_slide = self.is_fretless && note.slid && voice.string.is_sounding();
+        let is_slide = note.slid && voice.string.is_sounding();
         voice.slid_from = if is_slide { voice.string.sounded_pitch() - note.pitch } else { 0.0 };
         voice.slide_seconds = sixteenth_seconds(note.tempo);
+        voice.fret = note.place.position();
+        let stopped_pitch = self.strings[index].open_pitch as i64 + note.place.position();
+        let harmonic = (!is_slide).then(|| self.hands.harmonic(&note, stopped_pitch)).flatten();
+        voice.above = harmonic.map_or(0.0, |partial| harmonic_semitones(partial) as f64);
         if is_slide {
             voice.string.untouch(|_| true);
-            voice.string.lower_fingertip();
+            if self.is_fretless {
+                voice.string.lower_fingertip();
+            }
             voice.string.move_pitch(self.moved(index, fret, note.pitch + voice.slid_from));
         } else {
-            voice.string.move_pitch(self.moved(index, note.place.position(), note.pitch));
-            self.hands.strike(&mut voice.string, &note);
+            let stopped = note.pitch - voice.above;
+            voice.string.move_pitch(self.moved(index, note.place.position(), stopped));
+            self.hands.strike(&mut voice.string, &note, harmonic);
         }
         voice.is_bent = note.techniques.has(BEND);
         voice.pitch_techniques = self.hands.pitch_techniques(&note);
@@ -164,20 +178,28 @@ impl GuitarSound {
         }
     }
 
-    /// The semitones a voice's note is moved by its fretless's slide and vibrato a time after it starts: the slide
-    /// gone by a raised cosine; the vibrato on a stopped string from its start, coming in.
-    fn fretless_move(&self, voice: &GuitarVoice, seconds: f64) -> f64 {
-        if !self.is_fretless {
+    /// The semitones a voice's slide has still to go a time after its note starts, gone by a raised cosine: on a
+    /// fretless all of them, the fingertip gliding; on frets the whole frets the finger has still to pass, so that the
+    /// note steps into its pitch fret by fret.
+    fn slide_left(&self, voice: &GuitarVoice, seconds: f64) -> f64 {
+        let along = (seconds / voice.slide_seconds).clamp(0.0, 1.0);
+        let left = voice.slid_from * (RAISED_MIDDLE + RAISED_SWING * (PI * along).cos());
+        if self.is_fretless {
+            left
+        } else {
+            left.round()
+        }
+    }
+
+    /// The semitones a fretless's vibrato moves a voice's note by a time after it starts: on a stopped string from its
+    /// start, coming in; none on frets.
+    fn fretless_vibrato(&self, voice: &GuitarVoice, seconds: f64) -> f64 {
+        let since = seconds - VIBRATO_FROM;
+        if !self.is_fretless || since <= 0.0 || voice.string.fret() == 0 {
             return 0.0;
         }
-        let along = (seconds / voice.slide_seconds).clamp(0.0, 1.0);
-        let slide = voice.slid_from * (RAISED_MIDDLE + RAISED_SWING * (PI * along).cos());
-        let since = seconds - VIBRATO_FROM;
-        if since <= 0.0 || voice.string.fret() == 0 {
-            return slide;
-        }
         let depth = VIBRATO_CENTS / CENTS_A_SEMITONE * (since / VIBRATO_RISE).min(1.0);
-        slide + depth * (2.0 * PI * VIBRATO_RATE * since).sin()
+        depth * (2.0 * PI * VIBRATO_RATE * since).sin()
     }
 
     /// A voice's next sample: its string let go once its note is, unless strings ring, and turned by a sample, through
@@ -197,14 +219,21 @@ impl GuitarSound {
             self.hands.release(&mut state.guitar.string);
         }
         if state.guitar.span_left == 0 {
-            let fretless = self.fretless_move(&state.guitar, note.seconds);
+            let slide = self.slide_left(&state.guitar, note.seconds);
+            let fretless = self.fretless_vibrato(&state.guitar, note.seconds);
+            let bend = self.bend.moved_by(&note.moves.of_type);
             let voice = &mut state.guitar;
             voice.span_left = SPAN;
             voice.string.follow(SPAN);
+            let passed = voice.fret + slide as i64;
+            if !self.is_fretless && voice.string.fret() != passed {
+                voice.string.change_length(passed);
+            }
             let fret = voice.string.fret();
-            let bent = if voice.is_bent { self.bend.raised_at(note.seconds) } else { 0.0 };
+            let bent = if voice.is_bent { bend.raised_at(note.seconds) } else { 0.0 };
             let vibrato = voice.pitch_techniques.moved_at(note.seconds);
-            let pitch = note.pitch + note.moves.pitch + bent + fretless + vibrato;
+            let moves = note.moves.pitch + bent + slide + fretless + vibrato;
+            let pitch = note.pitch - voice.above + moves;
             voice.string.move_pitch(self.moved(index, fret, pitch));
             voice.is_silent = !voice.string.is_sounding();
         }

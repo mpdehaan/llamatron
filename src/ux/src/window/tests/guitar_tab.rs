@@ -1,0 +1,156 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The Guitar on a track's Instrument page, by keys and clicks: Guitar chosen as the Type shows its settings at their
+//! starting values under their headings; `]` and `[` step Pick position within its range and ENTER on Pickups opens its
+//! picker on the current choice; the Preset list offers the Guitar's presets, its plain sound first; and the Keyswitch
+//! Map shows the Guitar's ten techniques on MIDI notes 0 to 9 with nothing saved, and none once another type is chosen.
+
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::objects::pattern::keyswitches::note_text;
+use llamatron_session::input::key::Key;
+use llamatron_session::open_dialog::OpenDialog;
+use llamatron_strings::synths::{MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL, MSG_PRESET_LABEL};
+use llamatron_synthesis::synth::oscillators::guitar::MSG_TUNING_NAMES;
+
+use crate::testing::constants::TEST_TRACK;
+use crate::testing::UiDescriptionReader;
+use crate::window::input::UiClickCount;
+use crate::window::tests::presets::choose_in;
+
+/// The Guitar and another type, as Type's picker names them.
+const GUITAR: &str = "Guitar";
+const BASIC: &str = "Basic";
+/// The Guitar's settings with their starting values, as the tab shows them, column by column.
+const STARTING_VALUES: [(&str, &str); 13] = [
+    ("Mode", "Electric"),
+    ("Played with", "Plectrum"),
+    ("Pick position", "90 mm"),
+    ("Hardness", "70%"),
+    ("Strings", "Regular"),
+    ("Palm mute depth", "60%"),
+    ("Bend amount", "200 ct"),
+    ("Bend time", "150 ms"),
+    ("Pickups", "Neck"),
+    ("Pickup type", "Single coil"),
+    ("Tone", "100%"),
+    ("Body", "Solid"),
+    ("Position", "0"),
+];
+/// Tuning's label; it starts on the first tuning its picker names, standard tuning.
+const TUNING: &str = "Tuning";
+/// Pick position's label, the step `]` takes it to from its start, and its least, as the tab shows them.
+const PICK_POSITION: &str = "Pick position";
+const STEPPED_PICK: &str = "91 mm";
+const NEAREST_PICK: &str = "20 mm";
+/// Pickups' label, its six choices in order, and the one it starts on.
+const PICKUPS: &str = "Pickups";
+const PICKUP_CHOICES: [&str; 6] =
+    ["Neck", "Neck + Middle", "Middle", "Middle + Bridge", "Bridge", "Neck + Bridge"];
+const STARTING_PICKUPS: &str = "Neck";
+/// The Guitar's plain sound, the first of its presets.
+const PLAIN_PRESET: &str = "Electric: Neck single coil";
+/// The Guitar's techniques, in slot order, as its Keyswitch Map names them.
+const TECHNIQUES: [&str; 10] = [
+    "Palm mute",
+    "Legato",
+    "Bend",
+    "Vibrato",
+    "Dead note",
+    "Harmonic",
+    "Squeal",
+    "Tap",
+    "Bar vibrato",
+    "Bar dip",
+];
+/// The keys these tests press.
+const STEP_UP: Key = Key::Character(']');
+const STEP_DOWN: Key = Key::Character('[');
+const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
+
+/// The tests' track's Instrument page with Guitar chosen as its Type, on the Oscillators tab.
+fn on_guitar() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
+    choose_in(&mut reader, MSG_PART_TYPE_LABEL, GUITAR);
+    assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single), "the Oscillators tab");
+    reader
+}
+
+/// The slots the Keyswitch Map shows, opened by K and closed by ESC: each slot's name and note.
+fn shown_map(reader: &mut UiDescriptionReader) -> Vec<(Option<String>, Option<String>)> {
+    reader.press(KEYSWITCH_MAP_KEY);
+    let slots = match reader.window().session.dialog() {
+        Some(OpenDialog::KeyswitchMap(map)) => map.slots(),
+        _ => panic!("K opens the Keyswitch Map"),
+    };
+    reader.press(Key::Escape);
+    let slot = |index: usize| {
+        (slots.name(index).map(str::to_string), slots.note(index).map(str::to_string))
+    };
+    (0..slots.count()).map(slot).collect()
+}
+
+/// Whether the set saves a keyswitch map for the instrument the page shows.
+fn saves_a_map(reader: &UiDescriptionReader) -> bool {
+    let session = &reader.window().session;
+    let instrument = session.sounding_instrument().expect("the Instrument page is shown");
+    let setlist = session.document.setlist();
+    setlist.instrument(&instrument).and_then(|played| played.own(&KEYSWITCHES)).is_some()
+}
+
+#[test]
+fn guitar_chosen_as_the_type_shows_its_settings_at_their_starting_values() {
+    let reader = on_guitar();
+    for (label, value) in STARTING_VALUES {
+        assert_eq!(reader.value(label), Some(value), "{label}");
+    }
+    let (_, standard) = MSG_TUNING_NAMES[0];
+    assert_eq!(reader.value(TUNING), Some(standard));
+}
+
+#[test]
+fn step_keys_move_pick_position_within_its_range_and_enter_opens_the_pickups_picker_on_its_choice()
+{
+    let mut reader = on_guitar();
+    assert!(reader.move_to(PICK_POSITION), "the cursor reaches Pick position");
+    reader.press(STEP_UP);
+    assert_eq!(reader.value(PICK_POSITION), Some(STEPPED_PICK));
+    while reader.value(PICK_POSITION) != Some(NEAREST_PICK) {
+        reader.press(STEP_DOWN);
+    }
+    reader.press(STEP_DOWN);
+    assert_eq!(reader.value(PICK_POSITION), Some(NEAREST_PICK), "[ stops at its least");
+    assert!(reader.move_to(PICKUPS), "the cursor reaches Pickups");
+    reader.press(Key::Enter);
+    assert_eq!(reader.subwindow_rows(), PICKUP_CHOICES);
+    assert_eq!(reader.list_cursor().as_deref(), Some(STARTING_PICKUPS));
+}
+
+#[test]
+fn the_preset_list_offers_the_guitars_presets_its_plain_sound_first() {
+    let mut reader = on_guitar();
+    assert_eq!(reader.value(MSG_PRESET_LABEL), Some(PLAIN_PRESET));
+    let place = reader.field_place(None, MSG_PRESET_LABEL);
+    assert!(reader.click_place(&place, UiClickCount::Single), "Preset's list opens");
+    let offered = reader.subwindow_rows();
+    assert_eq!(offered.first().map(String::as_str), Some(PLAIN_PRESET), "{offered:?}");
+    assert!(offered.iter().any(|name| name.starts_with("Bass: ")), "{offered:?}");
+}
+
+#[test]
+fn the_keyswitch_map_shows_the_guitars_ten_techniques_saves_nothing_and_empties_for_another_type() {
+    let mut reader = on_guitar();
+    let shown = shown_map(&mut reader);
+    let expected: Vec<(Option<String>, Option<String>)> = TECHNIQUES
+        .iter()
+        .enumerate()
+        .map(|(note, name)| (Some(name.to_string()), Some(note_text(note as i64))))
+        .collect();
+    assert_eq!(shown[..TECHNIQUES.len()], expected[..]);
+    assert!(!saves_a_map(&reader), "the set saves no keyswitch map until one is edited");
+    choose_in(&mut reader, MSG_PART_TYPE_LABEL, BASIC);
+    let emptied = shown_map(&mut reader);
+    assert!(emptied.iter().all(|slot| *slot == (None, None)), "{emptied:?}");
+}

@@ -33,19 +33,21 @@ use llamatron_strings::synths;
 
 use self::electric::{PickupSelection, PickupType};
 use self::fingering::OpenTuning;
-use self::settings::{BendAmount, GuitarMode, PlayedWith};
+use self::settings::{GuitarMode, PlayedWith};
 pub(crate) use self::sound::{GuitarSound, GuitarVoice};
 use self::strings::{GuitarBody, StringSet};
 pub use self::text::MSG_TUNING_NAMES;
-pub use self::touches::{BEND, PALM_MUTE};
+pub use self::touches::{squeal_semitones, GuitarTechnique, TechniqueSlots, BEND, PALM_MUTE};
 use super::pictures::note;
 use super::{
-    built, tuned, Aliasing, GlideSupport, LaneLayout, OscillatorCount, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, tuned, type_move, Aliasing, GlideSupport, LaneLayout, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::synth::note_details::NoteToPlace;
 use crate::synth::sound::settings::DISCONNECT_AMP;
 use crate::synth::text as synth_text;
@@ -59,6 +61,9 @@ const STARTING_PICK: i64 = 90;
 const STARTING_HARDNESS: i64 = 70;
 const STARTING_PALM_MUTE_DEPTH: i64 = 60;
 const STARTING_TONE: i64 = 100;
+/// The Bend technique's most rise and where it starts, in cents: a step and a half, and a whole step (4483 A).
+const MOST_BEND_CENTS: i64 = 300;
+const STARTING_BEND_CENTS: i64 = 200;
 /// The Bend technique's shortest and longest rise, and where it starts, in milliseconds.
 const SHORTEST_BEND: i64 = 50;
 const LONGEST_BEND: i64 = 500;
@@ -126,12 +131,14 @@ pub(crate) static LET_RING: Setting<FlagKind> =
 pub(crate) static ALWAYS_PALM_MUTE: Setting<FlagKind> =
     Setting::new(constants::ALWAYS_PALM_MUTE, text::MSG_ALWAYS_PALM_MUTE, FlagKind)
         .defaulting_to(false);
-pub(crate) static BEND_AMOUNT: Setting<ChoiceKind<BendAmount>> = Setting::new(
+/// How far the Bend technique raises a note, in cents: a half step is 100, a whole step 200, a step and a half 300.
+pub(crate) static BEND_AMOUNT: Setting<WholeKind> = declared::bounded(
     constants::BEND_AMOUNT,
     text::MSG_BEND_AMOUNT,
-    ChoiceKind::named(text::MSG_BEND_AMOUNT_NAMES),
+    (0, MOST_BEND_CENTS),
+    synths::MSG_CENTS_SHOWN,
 )
-.defaulting_to(BendAmount::WholeStep);
+.defaulting_to(STARTING_BEND_CENTS);
 pub(crate) static BEND_TIME: Setting<WholeKind> = declared::milliseconds(
     constants::BEND_TIME,
     text::MSG_BEND_TIME,
@@ -168,7 +175,21 @@ static PART_CONFIG: PartConfig = PartConfig::Map(&[(
 pub(crate) static GUITAR: Part = Part {
     name: constants::NAME,
     shown_name: text::MSG_GUITAR_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: MatrixOffers {
+        sources: &[],
+        destinations: &[
+            DestinationOffer::new(
+                spec::BEND_AMOUNT,
+                text::MSG_BEND_AMOUNT_OFFER,
+                Destination::OfType(type_move::BEND),
+            ),
+            DestinationOffer::new(
+                spec::BEND_TIME,
+                text::MSG_BEND_TIME_OFFER,
+                Destination::OfType(type_move::BEND_TIME),
+            ),
+        ],
+    },
     unhooks: &[DISCONNECT_AMP.id()],
 };
 

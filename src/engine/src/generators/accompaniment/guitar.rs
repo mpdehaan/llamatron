@@ -30,7 +30,9 @@ use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
 use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle, Techniques};
 use llamatron_synthesis::synth::oscillators::guitar::fingering::FrettingHand;
-use llamatron_synthesis::synth::oscillators::guitar::PALM_MUTE;
+use llamatron_synthesis::synth::oscillators::guitar::{
+    squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
+};
 
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
@@ -41,7 +43,6 @@ use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
 
 const POWER_CHORD: &[i64] = &[0, 7, 12];
-const SQUEAL_ABOVE: i64 = 24;
 /// The strokes of one string, each with the string it strikes, counted from the top of the chord.
 const ONE_STRING_STROKES: [(GuitarStroke, usize); 4] = [
     (GuitarStroke::String1, 1),
@@ -81,10 +82,13 @@ struct StruckCell {
     strings: Vec<NoteSound>,
 }
 
-/// What a stroke marks its notes with for a synth that reads techniques: a palm mute for Mute and Muted bass.
+/// What a stroke marks its notes with for a synth that reads techniques: a palm mute for Mute and Muted bass, and a
+/// pinched harmonic for Squeal, whose note is played at the place of the chord's lowest note, two octaves below it
+/// (4481 B).
 fn stroke_style(stroke: GuitarStroke) -> NoteStyle {
     let techniques = match stroke {
         GuitarStroke::Mute | GuitarStroke::MutedBass => Techniques::default().with(PALM_MUTE),
+        GuitarStroke::Squeal => TechniqueSlots::ELECTRIC.marking(GuitarTechnique::Squeal),
         _ => Techniques::default(),
     };
     NoteStyle { techniques, ..NoteStyle::NONE }
@@ -163,6 +167,7 @@ impl Guitar {
             tuning: settings.get(&TUNING),
             capo: settings.get(&CAPO),
             position: settings.get(&POSITION),
+            techniques: TechniqueSlots::ELECTRIC,
         };
         let gap = milliseconds_as_whole_notes(settings.get(&SPREAD), tempo.to_rational());
         let upstroke = settings.get(&UPSTROKE);
@@ -519,11 +524,11 @@ impl Guitar {
             }
             GuitarStroke::Bass | GuitarStroke::MutedBass => strings[..1].to_vec(),
             GuitarStroke::Squeal => {
-                let high = strings[0].midi + SQUEAL_ABOVE;
+                let high = strings[0].midi + squeal_semitones();
                 if high > MAX_MIDI_NUMBER {
                     strings[strings.len() - 1..].to_vec()
                 } else {
-                    vec![self.refingered(&strings[0], high)?]
+                    vec![at_place(moved(&strings[0], high)?, strings[0].marks.style.place)]
                 }
             }
             GuitarStroke::AltBass => {

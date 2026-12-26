@@ -54,9 +54,6 @@ pub(crate) const SPLIT: &str = "split";
 pub(crate) const SOLID: &str = "solid";
 pub(crate) const SEMI_HOLLOW: &str = "semi_hollow";
 pub(crate) const HOLLOW: &str = "hollow";
-pub const HALF_STEP: &str = "half_step";
-pub(crate) const WHOLE_STEP: &str = "whole_step";
-pub(crate) const STEP_AND_A_HALF: &str = "step_and_a_half";
 /// The tunings' words, as the Accompaniment's Tuning writes them too.
 pub const STANDARD: &str = "standard";
 pub const DROP_D: &str = "drop_d";

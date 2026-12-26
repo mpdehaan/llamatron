@@ -152,6 +152,7 @@ fn missing_cost(missing: i64, root: i64) -> i64 {
 mod tests {
     use super::*;
     use crate::synth::oscillators::guitar::fingering::{OpenTuning, MOST_STRINGS};
+    use crate::synth::oscillators::guitar::TechniqueSlots;
 
     /// The pitch classes and roots of C major and D major.
     const C_MAJOR: [i64; 3] = [0, 4, 7];
@@ -167,7 +168,7 @@ mod tests {
     const FOUR_STRINGS: usize = 4;
 
     fn hand(tuning: OpenTuning, capo: i64, position: i64) -> FrettingHand {
-        FrettingHand { tuning, capo, position }
+        FrettingHand { tuning, capo, position, techniques: TechniqueSlots::ELECTRIC }
     }
 
     #[test]
