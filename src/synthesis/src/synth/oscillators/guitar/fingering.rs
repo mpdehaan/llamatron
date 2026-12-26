@@ -14,7 +14,7 @@ use llamatron_math::Rational;
 
 use super::constants as words;
 use super::touches::needs_a_fret;
-use crate::synth::note_details::{LanePlace, NoteToPlace};
+use crate::synth::note_details::{LanePlace, NoteMarks, NoteToPlace};
 
 /// How many strings a guitar has.
 pub const GUITAR_STRINGS: usize = 6;
@@ -33,7 +33,7 @@ const OPEN_D_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 54, 57, 62];
 const DADGAD_STRINGS: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 57, 62];
 
 /// The tuning of a guitar's open strings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OpenTuning {
     Standard,
     DropD,
@@ -75,11 +75,13 @@ impl OpenTuning {
     }
 }
 
-/// The fretting hand: the tuning it plays in, and the fret its first finger stays at, from which it reaches REACH frets
-/// higher (at 0, the open strings to the fourth fret).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The fretting hand: the tuning it plays in, the fret a capo stops every string at (0 for none), and the fret its
+/// first finger stays at, counted from the capo, from which it reaches REACH frets higher (at 0, the open strings to the
+/// fourth fret). A place's fret is counted from the nut, the capo's frets in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct FrettingHand {
     pub tuning: OpenTuning,
+    pub capo: i64,
     pub position: i64,
 }
 
@@ -167,16 +169,34 @@ impl FrettingHand {
         places.min_by_key(|place| (self.distance(place.position()), place.position()))
     }
 
-    /// The place of a pitch on a string, where the string reaches it at a lowest fret or above.
+    /// The place of a pitch on a string, where the string reaches it at a lowest fret above the capo or higher.
     fn on_string(&self, string: usize, pitch: i64, lowest: i64) -> Option<LanePlace> {
-        let open = self.tuning.open_strings().get(string).copied()?;
+        let open = self.open_strings().get(string).copied()?;
         let fret = pitch - open;
-        (lowest..=HIGHEST_FRET).contains(&fret).then_some(LanePlace::new(string, fret))
+        let reached = (lowest..=HIGHEST_FRET - self.capo).contains(&fret);
+        reached.then_some(LanePlace::new(string, fret + self.capo))
     }
 
-    /// How many frets a fret is outside the hand's reach.
+    /// How many frets a place's fret is outside the hand's reach.
     fn distance(&self, fret: i64) -> i64 {
-        (self.position - fret).max(fret - (self.position + REACH)).max(0)
+        let above_capo = fret - self.capo;
+        (self.position - above_capo).max(above_capo - (self.position + REACH)).max(0)
+    }
+
+    /// The notes the strings sound with nothing fretted: the tuning's open strings raised by the capo, lowest first.
+    pub fn open_strings(&self) -> [i64; GUITAR_STRINGS] {
+        self.tuning.open_strings().map(|open| open + self.capo)
+    }
+
+    /// The places of notes that sound together, alone, in the order given, each on a string of its own where the strings
+    /// allow: none for a note no string reaches.
+    pub fn places_of(&self, pitches: &[i64]) -> Vec<Option<LanePlace>> {
+        let (start, end) = (Rational::ZERO, Rational::whole(1));
+        let to_place =
+            |pitch: &i64| NoteToPlace { start, end, pitch: *pitch, marks: NoteMarks::default() };
+        let mut notes: Vec<NoteToPlace> = pitches.iter().map(to_place).collect();
+        self.place_notes(&mut notes);
+        notes.iter().map(NoteToPlace::place).collect()
     }
 }
 
@@ -198,7 +218,7 @@ fn outside_in(sorted: &[usize]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::synth::note_details::{NoteMarks, Techniques};
+    use crate::synth::note_details::Techniques;
 
     const MIDDLE_C: i64 = 60;
     const LOW_E: usize = 0;
@@ -209,7 +229,7 @@ mod tests {
     const HIGH_E: usize = 5;
 
     fn hand(position: i64) -> FrettingHand {
-        FrettingHand { tuning: OpenTuning::Standard, position }
+        FrettingHand { tuning: OpenTuning::Standard, capo: 0, position }
     }
 
     /// A note of a pitch from one step to another, counted in whole notes.

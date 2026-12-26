@@ -95,7 +95,7 @@ impl GuitarOscillators {
 
     /// The fretting hand its Fingering column sets, which places hand-written notes.
     pub(crate) fn fretting_hand(&self) -> FrettingHand {
-        FrettingHand { tuning: self.get(&TUNING), position: self.get(&POSITION) }
+        FrettingHand { tuning: self.get(&TUNING), capo: 0, position: self.get(&POSITION) }
     }
 }
 

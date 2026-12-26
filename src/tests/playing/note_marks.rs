@@ -178,7 +178,10 @@ fn a_guitars_accented_strokes_are_marked_and_its_others_are_not() {
     guitar.set(&accompaniment::BAR, Some(Data::List(vec![down.clone(), down]))).expect("a bar");
     guitar.set(&accompaniment::ACCENTS, Some(Data::List(accents))).expect("its accents");
     let marks = marks_of(&unmarked_through(ACCOMPANIMENT, guitar));
-    assert!(marks.contains(&ACCENTED) && marks.contains(&PLAIN), "{marks:?}");
+    // A guitar's notes also carry the strings and frets it plays them at, which this test does not read.
+    let unplaced: Vec<NoteMarks> =
+        marks.iter().map(|marks| NoteMarks { style: NoteStyle::NONE, ..*marks }).collect();
+    assert!(unplaced.contains(&ACCENTED) && unplaced.contains(&PLAIN), "{marks:?}");
 }
 
 #[test]

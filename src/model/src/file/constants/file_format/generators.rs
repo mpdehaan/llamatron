@@ -69,16 +69,6 @@ impl StrumDirectionWords {
     pub(crate) const DOWN_UP: &'static str = "down_up";
 }
 
-pub(crate) struct TuningWords;
-
-impl TuningWords {
-    pub(crate) const STANDARD: &'static str = "standard";
-    pub(crate) const DROP_D: &'static str = "drop_d";
-    pub(crate) const OPEN_G: &'static str = "open_g";
-    pub(crate) const OPEN_D: &'static str = "open_d";
-    pub(crate) const DADGAD: &'static str = "dadgad";
-}
-
 pub(crate) struct SingleNotesWords;
 
 impl SingleNotesWords {

@@ -13,13 +13,14 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::labels;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::ChipDirection;
+use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format;
-use crate::objects::choices::guitar::{GuitarTuning, SingleNotes};
+use crate::objects::choices::guitar::SingleNotes;
 use crate::objects::generators::accompaniment::{played_ready_bar, ACCENTS, BAR, CELL};
 use crate::objects::generators::guitar_presets::GuitarSetup;
 use crate::objects::generators::GeneratorSettings;
@@ -159,17 +160,17 @@ pub static READY_BARS: &[ReadyBar] = &[
     DEFAULT_READY_BAR,
     ReadyBar {
         shown: labels::MSG_OPEN_G_STRUM,
-        setup: Some(GuitarSetup { tuning: Some(GuitarTuning::OpenG), ..OPEN_STRUM }),
+        setup: Some(GuitarSetup { tuning: Some(OpenTuning::OpenG), ..OPEN_STRUM }),
         ..DEFAULT_READY_BAR
     },
     ReadyBar {
         shown: labels::MSG_OPEN_D_STRUM,
-        setup: Some(GuitarSetup { tuning: Some(GuitarTuning::OpenD), ..OPEN_STRUM }),
+        setup: Some(GuitarSetup { tuning: Some(OpenTuning::OpenD), ..OPEN_STRUM }),
         ..DEFAULT_READY_BAR
     },
     ReadyBar {
         shown: labels::MSG_DADGAD_STRUM,
-        setup: Some(GuitarSetup { tuning: Some(GuitarTuning::Dadgad), ..OPEN_STRUM }),
+        setup: Some(GuitarSetup { tuning: Some(OpenTuning::Dadgad), ..OPEN_STRUM }),
         ..DEFAULT_READY_BAR
     },
     ReadyBar {
@@ -551,11 +552,7 @@ pub static READY_BARS: &[ReadyBar] = &[
     },
     ReadyBar {
         shown: labels::MSG_WHOLE_NOTES_BAR,
-        setup: Some(GuitarSetup {
-            tuning: Some(GuitarTuning::DropD),
-            let_ring: Some(true),
-            ..HEAVY
-        }),
+        setup: Some(GuitarSetup { tuning: Some(OpenTuning::DropD), let_ring: Some(true), ..HEAVY }),
         cell: "1/4",
         strokes: &[
             ChipDirection::DOWN,

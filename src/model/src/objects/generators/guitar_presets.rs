@@ -13,9 +13,10 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::synths::MSG_PRESET_LABEL;
+use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
 
 use crate::file::constants::file_format::AccompanimentWords;
-use crate::objects::choices::guitar::{GuitarTuning, SingleNotes};
+use crate::objects::choices::guitar::SingleNotes;
 use crate::objects::generators::accompaniment::{
     ready_bar, FADE, LET_RING, POSITION, SINGLE_NOTES, SPREAD, STRINGS, TUNING,
 };
@@ -30,7 +31,7 @@ pub static PRESET: Setting<TypedTextKind> =
 /// The settings that a preset sets besides its bar, each left out where the preset plays it at its default.
 #[derive(Clone, Copy, Debug)]
 pub struct GuitarSetup {
-    pub tuning: Option<GuitarTuning>,
+    pub tuning: Option<OpenTuning>,
     pub position: Option<i64>,
     pub strings: Option<i64>,
     pub single_notes: Option<SingleNotes>,

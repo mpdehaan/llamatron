@@ -6,6 +6,7 @@
 //! placed at before it is played: the place a style brings, else where the Guitar's fretting hand places it. A new
 //! instrument made with it starts with no filter and its Amp unhooked, since its strings decay by themselves.
 
+pub mod chord_shapes;
 pub mod constants;
 mod electric;
 pub mod fingering;
@@ -32,6 +33,7 @@ use self::fingering::OpenTuning;
 use self::settings::{BendAmount, GuitarMode, PlayedWith};
 pub(crate) use self::sound::{GuitarSound, GuitarVoice};
 use self::strings::{GuitarBody, StringSet};
+pub use self::text::MSG_TUNING_NAMES;
 pub use self::touches::{BEND, PALM_MUTE};
 use super::pictures::note;
 use super::{
@@ -121,7 +123,7 @@ pub(crate) static BODY: Setting<ChoiceKind<GuitarBody>> =
     Setting::new(constants::BODY, text::MSG_BODY, ChoiceKind::named(text::MSG_BODY_NAMES))
         .defaulting_to(GuitarBody::Solid);
 pub(crate) static TUNING: Setting<ChoiceKind<OpenTuning>> =
-    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::named(text::MSG_TUNING_NAMES))
+    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::named(MSG_TUNING_NAMES))
         .defaulting_to(OpenTuning::Standard);
 pub(crate) static POSITION: Setting<WholeKind> =
     Setting::new(constants::POSITION, text::MSG_POSITION, WholeKind::between(0, HIGHEST_POSITION))

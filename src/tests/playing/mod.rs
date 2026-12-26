@@ -19,6 +19,7 @@ mod fluidsynth_tracks;
 pub(crate) mod fluidsynth_wav;
 mod glides;
 mod guitar_places;
+mod guitar_strums;
 mod imported_names;
 mod keyswitches;
 mod kits;

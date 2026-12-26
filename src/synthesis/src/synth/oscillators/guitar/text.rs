@@ -56,7 +56,7 @@ pub(crate) static MSG_BODY_NAMES: &[(&str, &str)] =
     &[(words::SOLID, "Solid"), (words::SEMI_HOLLOW, "Semi-hollow"), (words::HOLLOW, "Hollow")];
 /// The tunings a guitar's open strings may be in, each by the name a page shows it by, for the Guitar's Tuning and the
 /// Accompaniment's.
-pub(crate) static MSG_TUNING_NAMES: &[(&str, &str)] = &[
+pub static MSG_TUNING_NAMES: &[(&str, &str)] = &[
     (words::STANDARD, "standard"),
     (words::DROP_D, "drop D"),
     (words::OPEN_G, "open G"),

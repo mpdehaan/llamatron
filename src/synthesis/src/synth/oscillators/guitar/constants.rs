@@ -19,7 +19,7 @@ pub(crate) const PICKUP_TYPE: &str = "guitar_pickup_type";
 pub const TONE: &str = "guitar_tone";
 pub(crate) const BODY: &str = "guitar_body";
 pub(crate) const TUNING: &str = "guitar_tuning";
-pub(crate) const POSITION: &str = "guitar_position";
+pub const POSITION: &str = "guitar_position";
 
 /// The words of each choice.
 pub(crate) const ELECTRIC: &str = "electric";

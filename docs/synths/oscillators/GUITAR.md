@@ -61,9 +61,11 @@ glide runs into stays on the string the glide comes from.
 Every pass of a clip plays its notes on the same strings, from any bar the
 song is played from and in the WAV export.
 
-The Accompaniment in guitar mode chooses its chords' notes with its own
-Tuning, Position and Capo, and the Guitar then plays each of them by the rules
-above.
+The Accompaniment in guitar mode chooses the string and fret of every note it
+plays with its own Tuning, Position and Capo, and the Guitar plays each note
+there, whatever its own Fingering column says. Its Mute and Muted bass strokes
+are palm-muted on the Guitar: dark from just after the attack, and shorter and
+darker as Palm mute depth rises.
 
 A new Guitar instrument starts with no filter and with To Amp under Env 1 off,
 since its strings die away by themselves.

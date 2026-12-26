@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How an Accompaniment's guitar plays its chords: the order a strum runs across the strings, the tuning of its open
-//! strings, what it plays for a single note written alone, the color it gives each chord and how it approaches one.
+//! How an Accompaniment's guitar plays its chords: the order a strum runs across the strings, what it plays for a
+//! single note written alone, the color it gives each chord and how it approaches one.
 
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::{
-    ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords, TuningWords,
+    ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,
 };
 
 /// The order a strum runs across the strings.
@@ -36,34 +36,6 @@ impl ClosedSet for StrumDirection {
         StrumDirectionWords::DOWN,
         StrumDirectionWords::UP,
         StrumDirectionWords::DOWN_UP,
-    ];
-    const ORDER: PickerOrder = PickerOrder::ByName;
-}
-
-/// The tuning of a guitar's open strings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GuitarTuning {
-    Standard,
-    DropD,
-    OpenG,
-    OpenD,
-    Dadgad,
-}
-
-impl ClosedSet for GuitarTuning {
-    const ALL: &'static [GuitarTuning] = &[
-        GuitarTuning::Standard,
-        GuitarTuning::DropD,
-        GuitarTuning::OpenG,
-        GuitarTuning::OpenD,
-        GuitarTuning::Dadgad,
-    ];
-    const WORDS: &'static [&'static str] = &[
-        TuningWords::STANDARD,
-        TuningWords::DROP_D,
-        TuningWords::OPEN_G,
-        TuningWords::OPEN_D,
-        TuningWords::DADGAD,
     ];
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
