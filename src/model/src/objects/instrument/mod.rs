@@ -41,7 +41,7 @@ use llamatron_synthesis::synth::oscillators::{NotePlacer, Polyphony};
 use llamatron_synthesis::synth::presets::SoundPreset;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
-use crate::file::constants::file_format::InstrumentWords;
+use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::gm_sound_name;
@@ -341,18 +341,38 @@ impl Instrument {
 
     /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
     pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
-        let slots = self.get(&KEYSWITCHES);
+        let slots = self.keyswitch_map();
         slots.iter().map(|slot| slot.as_ref().and_then(|keyswitch| keyswitch.own(&NOTE))).collect()
     }
 
+    /// Its keyswitch map, a keyswitch or none a slot: as written, else the one its engine declares.
+    pub fn keyswitch_map(&self) -> Vec<Option<NamedKeyswitch>> {
+        self.own(&KEYSWITCHES).unwrap_or_else(|| self.declared_keyswitches())
+    }
+
+    /// The keyswitch map its engine declares: a built-in synth's techniques, each named, on the MIDI note of its
+    /// slot's number, the slots after them empty; every slot empty for any other.
+    fn declared_keyswitches(&self) -> Vec<Option<NamedKeyswitch>> {
+        let techniques = if self.is_built_in() {
+            oscillators::techniques(&Sound::of(self).part_type(spec::OSCILLATORS))
+        } else {
+            &[]
+        };
+        let declared = |slot: usize| {
+            let name = techniques.get(slot)?;
+            NamedKeyswitch::new(name, slot as i64).ok()
+        };
+        (0..KEYSWITCH_SLOT_COUNT as usize).map(declared).collect()
+    }
+
     /// Its keyswitch map written whole from its slots, as the Keyswitch Map dialog answers it: an empty slot blank, and
-    /// no map where every slot is empty.
+    /// no map where the slots are those its engine declares, so that a map is saved only once edited.
     pub fn set_keyswitch_map(&mut self, slots: Vec<NamedKeyswitch>) -> Result<(), ValueError> {
         let slots: Vec<Option<NamedKeyswitch>> = slots
             .into_iter()
             .map(|keyswitch| (!keyswitch.is_empty()).then_some(keyswitch))
             .collect();
-        let map = slots.iter().any(Option::is_some).then_some(slots);
+        let map = (slots != self.declared_keyswitches()).then_some(slots);
         self.set(&KEYSWITCHES, map)
     }
 

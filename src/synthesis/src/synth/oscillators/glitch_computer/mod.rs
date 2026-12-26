@@ -77,4 +77,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[long_note(MovedBy::Every)]),
     gain_decibels: -2.5,
+    techniques: &[],
 };

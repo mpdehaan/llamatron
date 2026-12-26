@@ -4,9 +4,10 @@
 //! Tests what an instrument's settings come to: its pan's CC and its keyswitch map.
 
 use llamatron_synthesis::instrument_spec::CENTER_PAN;
+use llamatron_synthesis::synth::oscillators::guitar;
 
 use super::*;
-use crate::file::constants::file_format::{FileLayout, KEYSWITCH_SLOT_COUNT};
+use crate::file::constants::file_format::{FileLayout, SoundEngineWords, KEYSWITCH_SLOT_COUNT};
 use crate::objects::instrument::named_keyswitch::NAME;
 
 /// A piano on an outside device, its Pan set or left alone, built as the file's data.
@@ -51,6 +52,65 @@ fn a_keyswitch_map_comes_back_slot_by_slot_and_gives_each_slots_note() {
     let short = Data::map_of(vec![(KEYSWITCHES.name(), Data::List(slots))]);
     let read = Instrument::from_data(&short).expect("an instrument whose map is left out");
     assert_eq!(read.own(&KEYSWITCHES), None);
+}
+
+/// The Guitar's oscillators type and a type that declares no techniques, and the names of the Guitar's first technique
+/// and its last.
+const GUITAR: &str = guitar::constants::NAME;
+const BASIC: &str = spec::BASIC;
+const FIRST_TECHNIQUE: &str = "Palm mute";
+const LAST_TECHNIQUE: &str = "Bar dip";
+/// A slot's own name, as a person types one in the Keyswitch Map.
+const MSG_RENAMED: &str = "Chug";
+
+/// A built-in synth whose oscillators are of a type, built as the file's data, as a set file writes it.
+fn built_in(oscillators: &str) -> Instrument {
+    let sound = Data::map_of(vec![(
+        spec::OSCILLATORS,
+        Data::map_of(vec![(spec::TYPE, Data::text(oscillators))]),
+    )]);
+    let pairs = vec![
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+        (InstrumentWords::SOUND, sound),
+    ];
+    Instrument::from_data(&Data::map_of(pairs)).expect("a built-in synth")
+}
+
+#[test]
+fn a_guitars_keyswitch_map_shows_its_ten_techniques_on_the_lowest_notes_and_saves_nothing() {
+    let guitar = built_in(GUITAR);
+    let map = guitar.keyswitch_map();
+    assert_eq!(map.len(), KEYSWITCH_SLOT_COUNT as usize);
+    let names: Vec<Option<String>> =
+        map.iter().map(|slot| slot.as_ref().and_then(|keyswitch| keyswitch.own(&NAME))).collect();
+    assert_eq!(names.first(), Some(&Some(FIRST_TECHNIQUE.to_string())));
+    assert_eq!(names.last(), Some(&Some(LAST_TECHNIQUE.to_string())));
+    let lowest: Vec<Option<i64>> = (0..KEYSWITCH_SLOT_COUNT).map(Some).collect();
+    assert_eq!(guitar.keyswitch_notes(), lowest);
+    assert_eq!(guitar.to_data().get(KEYSWITCHES.name()), None);
+}
+
+#[test]
+fn a_guitars_keyswitch_map_answered_unchanged_saves_nothing_and_once_edited_is_saved() {
+    let mut guitar = built_in(GUITAR);
+    let mut slots: Vec<NamedKeyswitch> =
+        guitar.keyswitch_map().into_iter().map(Option::unwrap_or_default).collect();
+    guitar.set_keyswitch_map(slots.clone()).expect("the map as it was");
+    assert_eq!(guitar.own(&KEYSWITCHES), None);
+    slots[0].set(&NAME, Some(MSG_RENAMED.to_string())).expect("a name");
+    guitar.set_keyswitch_map(slots).expect("an edited map");
+    let saved = guitar.own(&KEYSWITCHES).expect("the edited map is saved");
+    assert_eq!(
+        saved[0].as_ref().and_then(|keyswitch| keyswitch.own(&NAME)).as_deref(),
+        Some(MSG_RENAMED)
+    );
+}
+
+#[test]
+fn a_synth_whose_engine_declares_no_techniques_has_an_empty_keyswitch_map() {
+    let basic = built_in(BASIC);
+    assert!(basic.keyswitch_map().iter().all(Option::is_none));
+    assert!(basic.keyswitch_notes().iter().all(Option::is_none));
 }
 
 /// The piano a MIDI input is tried on where FluidSynth is installed is FluidSynth's General MIDI piano (3640 A).

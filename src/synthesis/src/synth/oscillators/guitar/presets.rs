@@ -43,7 +43,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_MIDDLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(87)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -73,7 +73,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_HARD_PICK_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(95)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -103,7 +103,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_TWO_COILS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(84)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -133,7 +133,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_HOLLOW_FLAT_WOUND_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(150)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -163,7 +163,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_MIDDLE_FINGERS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(115)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -193,7 +193,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_TAPPED_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(48)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -223,7 +223,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_MIDDLE_BRIDGE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(98)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -253,7 +253,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_TONE_DOWN_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(100)),
+            (spec::VOLUME, Whole(150)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -283,7 +283,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_DEEP_MUTE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(69)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -313,7 +313,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_LIGHT_STRINGS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(72)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -343,7 +343,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_WIDE_COIL_HEAVY_STRINGS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(74)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -373,7 +373,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_FINGERS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(150)),
             (
                 spec::OSCILLATORS,
                 Map(&[

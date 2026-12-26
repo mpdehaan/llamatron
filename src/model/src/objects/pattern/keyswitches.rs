@@ -18,7 +18,7 @@ use crate::objects::ids::TrackId;
 use crate::objects::instrument::listened_instrument::instrument_key;
 use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use crate::objects::instrument::owner::instrument_label;
-use crate::objects::instrument::KEYSWITCHES;
+use crate::objects::instrument::Instrument;
 use crate::objects::setlist::shown::{shown_note_name, shown_octave};
 use crate::objects::setlist::uses::clip_slots_naming;
 use crate::values::note::Spelling;
@@ -48,7 +48,7 @@ pub fn instrument_keyswitches(
     instrument: Option<&str>,
 ) -> Vec<NamedKeyswitch> {
     let found = instrument.and_then(|name| scope.setlist().instrument(name));
-    let slots = found.map_or_else(Vec::new, |found| found.get(&KEYSWITCHES));
+    let slots = found.map_or_else(Vec::new, Instrument::keyswitch_map);
     let mut keyswitches: Vec<NamedKeyswitch> =
         slots.into_iter().map(Option::unwrap_or_default).collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, NamedKeyswitch::default());

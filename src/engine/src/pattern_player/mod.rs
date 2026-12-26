@@ -42,7 +42,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, named};
-use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_synthesis::synth::note_details::{NoteMarks, NoteStyle, Techniques};
 
 use crate::clip::ControlChange;
 use crate::error::{refused, Rendered};
@@ -521,7 +521,9 @@ impl<'a> PatternPlayer<'a> {
                 sound = self.voiced(sound, values, place)?;
             }
             let glide = slice.glide == NoteGlide::IntoNext;
-            let marks = NoteMarks { accent: values.accent, glide, ..NoteMarks::default() };
+            let techniques = Techniques::from_slots(&values.keyswitch);
+            let style = NoteStyle { techniques, ..NoteStyle::NONE };
+            let marks = NoteMarks { accent: values.accent, glide, style };
             slices.push(sound.marked(marks));
         }
         // A step whose statement mutes it isn't heard, so a ratchet sounds all its slices or none; counting plays every slice.

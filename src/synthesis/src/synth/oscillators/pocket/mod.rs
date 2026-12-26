@@ -95,4 +95,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         sweep(MovedBy::EveryBut(const { &[DUTY.id(), WAVE_SHAPE.id(), NOISE.id()] }), sweep_drawn),
     ]),
     gain_decibels: 0.2,
+    techniques: &[],
 };

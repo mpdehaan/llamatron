@@ -164,6 +164,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         const { &[MODE.id(), PALM_MUTE_DEPTH.id(), LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
     ))]),
     gain_decibels: PIANO_LEVEL_DECIBELS,
+    techniques: touches::TECHNIQUES,
 };
 
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.

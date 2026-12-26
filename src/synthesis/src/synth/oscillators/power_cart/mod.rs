@@ -97,6 +97,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         ),
     ]),
     gain_decibels: 0.3,
+    techniques: &[],
 };
 
 #[cfg(test)]

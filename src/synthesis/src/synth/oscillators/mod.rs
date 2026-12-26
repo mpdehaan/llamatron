@@ -467,6 +467,9 @@ pub struct OscillatorEntry {
     /// How its Oscillators part is drawn.
     pub pictures: PicturePlan,
     pub(crate) gain_decibels: f64,
+    /// The names of the ways of playing a note it declares, in the order of a step's keyswitch slots, which choose
+    /// them; each slot's keyswitch is the MIDI note of its slot's number. None for a type that declares none.
+    pub techniques: &'static [&'static str],
 }
 
 /// Whether a type's aliasing is avoided, as every wave's is band-limited, or is the instrument's own sound, kept on
@@ -550,6 +553,11 @@ pub fn picture_count(name: &str) -> usize {
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
 pub fn plays(name: &str) -> Polyphony {
     registry::entry(REGISTRY, name).map_or(Polyphony::Voices(MAX_VOICES), |entry| entry.plays)
+}
+
+/// The names of the techniques a type declares, by its name, in slot order; none for a name the registry does not list.
+pub fn techniques(name: &str) -> &'static [&'static str] {
+    registry::entry(REGISTRY, name).map_or(&[], |entry| entry.techniques)
 }
 
 /// Where a type sounds best, by its name.

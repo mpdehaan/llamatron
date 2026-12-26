@@ -273,4 +273,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         pictures::MOTION,
     ]),
     gain_decibels: 3.7,
+    techniques: &[],
 };

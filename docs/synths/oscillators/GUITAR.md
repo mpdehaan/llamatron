@@ -45,6 +45,22 @@ writes it.
 | Tuning | The tuning of the open strings: standard, drop D, open G, open D or DADGAD. |
 | Position | The fret the fretting hand stays at, from 0 to 12. |
 
+## Techniques
+
+A step's Keyswitch row chooses how the Guitar plays its note. The Guitar's
+[Keyswitch Map](../../INSTRUMENTS.md#keyswitch-map) names its ten slots, on
+MIDI notes 0 to 9: Palm mute, Legato, Bend, Vibrato, Dead note, Harmonic,
+Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.
+
+| Slot | What the note does |
+| --- | --- |
+| Palm mute | Starts as loud as an open note and turns dark at once, shorter and darker as Palm mute depth rises. |
+| Bend | Rises by Bend amount over Bend time and stays there. A bent note is never played on an open string. |
+
+> [!NOTE]
+> Legato, Vibrato, Dead note, Harmonic, Squeal, Tap, Bar vibrato and Bar dip
+> have their slots but do not change the sound yet.
+
 ## Where each note is played
 
 The hand at Position reaches four frets past it. Each hand-written note goes on

@@ -88,6 +88,14 @@ pub struct Techniques {
 }
 
 impl Techniques {
+    /// The set of the techniques at the places a step's keyswitch slots name, one a slot; a slot past the set's room
+    /// names none.
+    pub fn from_slots(slots: &[i64]) -> Techniques {
+        let fits = |slot: &&i64| (0..i64::from(u16::BITS)).contains(*slot);
+        let places = slots.iter().filter(fits).map(|slot| *slot as usize);
+        places.fold(Techniques::default(), Techniques::with)
+    }
+
     /// The set with the technique at a place in the synth's list added.
     pub fn with(self, place: usize) -> Techniques {
         Techniques { bits: self.bits | (1 << place) }

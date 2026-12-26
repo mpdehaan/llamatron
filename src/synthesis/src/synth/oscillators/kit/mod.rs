@@ -164,6 +164,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: pictures::PLAN,
     gain_decibels: 6.1,
+    techniques: &[],
 };
 
 #[cfg(test)]

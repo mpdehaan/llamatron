@@ -163,4 +163,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: pictures::PLAN,
     gain_decibels: -0.9,
+    techniques: &[],
 };

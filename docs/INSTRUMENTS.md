@@ -216,6 +216,12 @@ its MIDI number. A slot with no note sends nothing, and shows `(none)`.
 Press `K` on the Instrument page, or the Keyswitch map button at its top, to
 open the map of the instrument the track plays through.
 
+A built-in synth whose oscillators have ways of playing a note of their own,
+as the [Guitar](synths/oscillators/GUITAR.md#techniques) does, starts with its
+map filled in: one of them a slot, in order, on MIDI notes 0 to 9. The set
+saves the map only once you change it, and another oscillator type shows its
+own map, or an empty one.
+
 | Key | What it does |
 | --- | --- |
 | Up, Down | Move over the ten slots, and down to OK and Cancel |

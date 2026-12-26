@@ -23,6 +23,17 @@ pub(crate) const MSG_TONE: &str = "Tone";
 pub(crate) const MSG_BODY: &str = "Body";
 pub(crate) const MSG_TUNING: &str = "Tuning";
 pub(crate) const MSG_POSITION: &str = "Position";
+/// The names of the Guitar's techniques, as its keyswitch slots show them.
+pub(crate) const MSG_PALM_MUTE: &str = "Palm mute";
+pub(crate) const MSG_LEGATO: &str = "Legato";
+pub(crate) const MSG_BEND: &str = "Bend";
+pub(crate) const MSG_VIBRATO: &str = "Vibrato";
+pub(crate) const MSG_DEAD_NOTE: &str = "Dead note";
+pub(crate) const MSG_HARMONIC: &str = "Harmonic";
+pub(crate) const MSG_SQUEAL: &str = "Squeal";
+pub(crate) const MSG_TAP: &str = "Tap";
+pub(crate) const MSG_BAR_VIBRATO: &str = "Bar vibrato";
+pub(crate) const MSG_BAR_DIP: &str = "Bar dip";
 
 pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] = &[(words::ELECTRIC, "Electric")];
 pub(crate) static MSG_PLAYED_WITH_NAMES: &[(&str, &str)] =

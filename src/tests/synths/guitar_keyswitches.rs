@@ -1,0 +1,145 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A step's keyswitch slots on a Guitar track mark its note with the Guitar's techniques: Palm mute in the first slot,
+//! Bend in the third, so that Palm mute depth, Bend amount and Bend time are heard in the WAV export.
+
+use llamatron_core::data::Data;
+use llamatron_math::constants::units::PAIR;
+use llamatron_midi::NOTE_ON;
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_playback::realtime::timeline::{song_timeline, TimelineEvent};
+use llamatron_synthesis::constants::spec::{OSCILLATORS, TYPE};
+use llamatron_synthesis::synth::note_details::Techniques;
+use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_synthesis::synth::oscillators::guitar::constants::{
+    BEND_AMOUNT, BEND_TIME, HALF_STEP, NAME, PALM_MUTE_DEPTH,
+};
+use llamatron_synthesis::synth::oscillators::guitar::{BEND, PALM_MUTE};
+use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
+use llamatron_tests::sounds::{built_in, settings};
+use llamatron_tests::{exported_track_id, test_names};
+
+use crate::playing::fluidsynth_wav::exported_set;
+use crate::synths::testing::{energy_of_bin, RATE};
+
+/// The one step's note, the scale's first degree, middle C.
+const DEGREE: i64 = 1;
+const MIDDLE_C: f64 = 60.0;
+/// The steps of the bar: the marked note, then rests that let it ring.
+const STEPS: usize = 4;
+/// When a muted note's highs are read after it starts, in seconds, and the shallow and deep palm mutes, in percent.
+const DARK_FROM: f64 = 0.05;
+const DARK_TO: f64 = 0.15;
+const SHALLOW: i64 = 0;
+const DEEP: i64 = 100;
+/// When a bent note's pitch is read after it starts, in seconds, once the bend is done; a half step and a whole step
+/// in semitones; and a short and a long Bend time, in milliseconds, with when the slow one is read while it rises.
+const BENT_FROM: f64 = 0.3;
+const BENT_TO: f64 = 0.45;
+const HALF_STEP_UP: f64 = 1.0;
+const WHOLE_STEP_UP: f64 = 2.0;
+const QUICK_BEND: i64 = 50;
+const SLOW_BEND: i64 = 500;
+const RISING_FROM: f64 = 0.06;
+const RISING_TO: f64 = 0.12;
+
+/// A song whose one track, a Guitar with some of its own settings, plays middle C on its first step with keyswitch
+/// slots, the rest of the bar silent.
+fn marked_song(slots: &[i64], own: &[(&str, Data)]) -> Setlist {
+    let mut degrees = vec![None; STEPS];
+    degrees[0] = Some(DEGREE);
+    let mut bar = pattern_of(&degrees, &[]);
+    let switched = Data::List(slots.iter().map(|slot| Data::whole(*slot)).collect());
+    bar.set_value(PatternRowWords::KEYSWITCH, 0, Some(switched)).expect("the step's keyswitches");
+    let mut pairs = vec![(TYPE, Data::text(NAME))];
+    pairs.extend(own.iter().cloned());
+    song_of_pattern(bar, TrackType::Normal, built_in(settings(&[(OSCILLATORS, settings(&pairs))])))
+}
+
+/// The techniques of every note the song sends the Guitar, its keyswitch notes left out, with when each starts, in
+/// seconds.
+fn sent_techniques(set: &Setlist) -> Vec<(f64, Techniques)> {
+    let grid = rendered(set);
+    let track = exported_track_id(&grid, test_names::LEAD);
+    let timeline = song_timeline(&grid, &[(track, midi_device())]).expect("the timeline");
+    let is_note = |event: &&TimelineEvent| event.kind == i64::from(NOTE_ON) && !event.switch;
+    let started = timeline.iter().filter(is_note);
+    started.map(|event| (event.seconds, event.details.marks.style.techniques)).collect()
+}
+
+/// A stretch of one channel of a WAV export: its rate and its samples.
+struct Exported {
+    rate: f64,
+    samples: Vec<f64>,
+}
+
+impl Exported {
+    /// The energy of its changes from one sample to the next, which rise with frequency.
+    fn highs(&self) -> f64 {
+        let change = |pair: &[f64]| (pair[1] - pair[0]) * (pair[1] - pair[0]);
+        self.samples.windows(PAIR).map(change).sum()
+    }
+
+    /// Its energy at middle C raised some semitones: the frequency given to the bin, which reads samples at the tests'
+    /// rate, scaled to the export's.
+    fn energy_above(&self, semitones: f64) -> f64 {
+        energy_of_bin(&self.samples, frequency_of(MIDDLE_C + semitones) * RATE / self.rate)
+    }
+}
+
+/// One channel of the song's WAV export between two times after its first note starts, in seconds.
+fn exported_after_start(set: &Setlist, (from, to): (f64, f64)) -> Exported {
+    let start = sent_techniques(set)[0].0;
+    let (rate, samples) = exported_set(set);
+    let rate = f64::from(rate);
+    let frame = |seconds: f64| ((start + seconds) * rate) as usize * PAIR;
+    let samples = samples[frame(from)..frame(to)].iter().step_by(PAIR).copied().collect();
+    Exported { rate, samples }
+}
+
+#[test]
+fn a_steps_first_and_third_keyswitch_slots_mark_its_note_palm_muted_and_bent() {
+    let (first, third) = (PALM_MUTE as i64, BEND as i64);
+    let sent = sent_techniques(&marked_song(&[first, third], &[]));
+    assert!(!sent.is_empty(), "the step's note is sent");
+    for (_, techniques) in sent {
+        assert!(techniques.has(PALM_MUTE) && techniques.has(BEND), "{techniques:?}");
+    }
+    let plain = sent_techniques(&marked_song(&[], &[]));
+    assert!(plain.iter().all(|(_, techniques)| *techniques == Techniques::default()));
+}
+
+#[test]
+fn a_step_marked_palm_mute_is_darker_the_deeper_the_guitars_palm_mute_depth() {
+    let highs = |depth: i64| {
+        let set = marked_song(&[PALM_MUTE as i64], &[(PALM_MUTE_DEPTH, Data::whole(depth))]);
+        exported_after_start(&set, (DARK_FROM, DARK_TO)).highs()
+    };
+    let (shallow, deep) = (highs(SHALLOW), highs(DEEP));
+    assert!(deep < shallow, "deep {deep} against shallow {shallow}");
+}
+
+#[test]
+fn a_step_marked_bend_rises_by_the_guitars_bend_amount() {
+    let bent = |own: &[(&str, Data)]| {
+        exported_after_start(&marked_song(&[BEND as i64], own), (BENT_FROM, BENT_TO))
+    };
+    let whole = bent(&[]);
+    assert!(whole.energy_above(WHOLE_STEP_UP) > whole.energy_above(HALF_STEP_UP));
+    let half = bent(&[(BEND_AMOUNT, Data::text(HALF_STEP))]);
+    assert!(half.energy_above(HALF_STEP_UP) > half.energy_above(WHOLE_STEP_UP));
+}
+
+#[test]
+fn a_step_marked_bend_rises_within_the_guitars_bend_time() {
+    let rising = |milliseconds: i64| {
+        let set = marked_song(&[BEND as i64], &[(BEND_TIME, Data::whole(milliseconds))]);
+        let rising = exported_after_start(&set, (RISING_FROM, RISING_TO));
+        rising.energy_above(WHOLE_STEP_UP) / rising.energy_above(0.0)
+    };
+    let (quick, slow) = (rising(QUICK_BEND), rising(SLOW_BEND));
+    assert!(quick > slow, "quick {quick} against slow {slow}");
+}

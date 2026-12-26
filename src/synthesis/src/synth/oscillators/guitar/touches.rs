@@ -11,11 +11,24 @@
 
 use super::modal::{HandContact, ModalString, StringPluck};
 use super::settings::PlayedWith;
+use super::text;
 use crate::synth::note_details::Techniques;
 use crate::synth::oscillators::PlacedNote;
 
-/// The places of the Guitar's techniques in its list, which a step's keyswitch slots choose, most common first: Palm
-/// mute the first, Bend the third.
+/// The Guitar's techniques by name, in the order of the keyswitch slots that choose them, most common first.
+pub(crate) static TECHNIQUES: &[&str] = &[
+    text::MSG_PALM_MUTE,
+    text::MSG_LEGATO,
+    text::MSG_BEND,
+    text::MSG_VIBRATO,
+    text::MSG_DEAD_NOTE,
+    text::MSG_HARMONIC,
+    text::MSG_SQUEAL,
+    text::MSG_TAP,
+    text::MSG_BAR_VIBRATO,
+    text::MSG_BAR_DIP,
+];
+/// The places in that list of the techniques the Guitar plays: Palm mute the first, Bend the third.
 pub const PALM_MUTE: usize = 0;
 pub const BEND: usize = 2;
 
