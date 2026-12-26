@@ -84,8 +84,9 @@ impl<N: ListedValue> ValueKind for ListedNumberKind<N> {
         value.to_data()
     }
 
+    /// The number as its saved data reads, so that an exact number that is whole is the whole number a file gives back.
     fn to_plain(&self, value: &N) -> PlainValue {
-        value.to_plain()
+        PlainValue::of(Some(&value.to_data()))
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<N> {
@@ -96,7 +97,7 @@ impl<N: ListedValue> ValueKind for ListedNumberKind<N> {
         let offered = self
             .values
             .iter()
-            .map(|number| LabeledChoice::of(number.to_plain(), (self.shown)(*number)));
+            .map(|number| LabeledChoice::of(self.to_plain(number), (self.shown)(*number)));
         KindValues::Listed(offered.collect())
     }
 
@@ -138,8 +139,8 @@ mod tests {
         assert_eq!(listed.kind_default(), RATES[0]);
     }
 
-    /// An exact number is saved as its number, a decimal where it is no whole number, and read back from it; a number
-    /// the list does not offer is refused.
+    /// An exact number is saved as its number, a decimal where it is no whole number, and read back from it, its choice
+    /// the plain value its saved number reads as; a number the list does not offer is refused.
     #[test]
     fn a_listed_exact_number_is_saved_as_its_number_and_read_back() {
         let listed = ListedNumberKind::shown_by(&SPEEDS, |speed| speed.to_string());
@@ -148,6 +149,11 @@ mod tests {
             let saved = listed.written(&speed);
             assert_eq!(saved, Data::exact(speed));
             assert_eq!(listed.taken(&wording, &saved).ok(), Some(speed));
+            assert_eq!(
+                listed.to_plain(&speed),
+                PlainValue::of(Some(&saved)),
+                "its choice is its saved number"
+            );
         }
         let half = Rational::new(HALF_A_SPEED.0, HALF_A_SPEED.1);
         assert!(listed.taken(&wording, &Data::exact(half)).is_err());

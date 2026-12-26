@@ -62,11 +62,12 @@ impl PlainValue {
         }
     }
 
-    /// The key a choice of the value is told apart by among its picker's choices, never shown: its word or digits, or
-    /// a key of its own for yes and for no; None for any other value.
+    /// The key a choice of the value is told apart by among its picker's choices, never shown: its word or digits, an
+    /// exact number's fraction, or a key of its own for yes and for no; None for any other value.
     pub fn choice_key(&self) -> Option<String> {
         match self {
             PlainValue::Flag(flag) => Some(FLAG_KEYS[usize::from(*flag)].to_string()),
+            PlainValue::Exact(exact) => Some(exact.to_string()),
             _ => self.choice_text(),
         }
     }
