@@ -10,8 +10,9 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::pages::page_tab::TabTile;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::synths::{MSG_BYPASS_LABEL, MSG_FX_TAB};
+use llamatron_synthesis::constants::spec;
 
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiFieldControl, UiFieldDescription,
@@ -26,6 +27,10 @@ use crate::window::tests::choose;
 const CHORUS: &str = "Chorus";
 const ECHOES: &str = "MultiTap";
 const EMPTY: &str = "(empty)";
+const DRIVE: &str = "Drive";
+const REVERB: &str = "Reverb 1";
+/// The Mix Reverb 1 starts at, as its field shows it.
+const REVERB_MIX: &str = "30%";
 /// The slots the tests use, by their numbers from 1.
 const FIRST_SLOT: usize = 1;
 const SECOND_SLOT: usize = 2;
@@ -187,6 +192,30 @@ fn a_slot_dropped_on_one_with_an_effect_swaps_places_with_it() {
     assert!(!is_bypassed(&reader), "the MultiTap is not");
     reader.send(choose(Command::Undo));
     assert_eq!(every_effect(&reader), before, "one undo step");
+}
+
+/// The Mix the page shows for the slot whose tile is chosen.
+fn shown_mix(reader: &UiDescriptionReader) -> Option<String> {
+    let fields = reader.details().map(|page| page.fields().cloned().collect::<Vec<_>>());
+    fields.unwrap_or_default().into_iter().find(is_mix).map(|field| field.value_text)
+}
+
+/// Whether a field is an effect's Mix.
+pub(super) fn is_mix(field: &UiFieldDescription) -> bool {
+    matches!(field.id(), Some(FieldId::Setting { setting, .. }) if setting.name() == spec::MIX)
+}
+
+/// Drive chosen in FX 1 after Reverb 1, at its 30%, shows the Mix Drive starts at in an empty slot (4342 A).
+#[test]
+fn an_effect_chosen_after_another_shows_its_own_mix() {
+    let mut reader = on_instrument();
+    choose_effect(&mut reader, EFFECT_BLOCKS, DRIVE);
+    let drive_mix = shown_mix(&reader).expect("Drive shows its Mix");
+    choose_effect(&mut reader, FIRST_SLOT, REVERB);
+    assert_eq!(shown_mix(&reader).as_deref(), Some(REVERB_MIX), "Reverb 1 starts at 30%");
+    choose_effect(&mut reader, FIRST_SLOT, DRIVE);
+    assert_eq!(effect_of(&reader, FIRST_SLOT), DRIVE);
+    assert_eq!(shown_mix(&reader), Some(drive_mix));
 }
 
 /// Whether the Bypass of the slot whose tile is chosen is on.

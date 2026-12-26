@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 
-use super::block::EffectBlock;
+use super::block::{EffectBlock, BYPASS};
 use super::settings::{GLIDE, GLIDES, GLIDE_SHAPE, VOLUME};
 use super::*;
 use crate::synth::matrix::offered::OfferPlace;
@@ -154,6 +154,35 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
         assert_eq!(keys(&block.item_data()), keys(&data), "{}", entry.name);
         assert_eq!(effect.value().store(&mut block, &PlainValue::Nothing), Ok(()));
         assert_eq!(block.get(&EFFECT), effects::EMPTY, "{}", entry.name);
+    }
+}
+
+/// Every effect with a Mix, chosen in a block where another effect had a Mix other than the one this effect starts at,
+/// starts at its own Mix, the block's other settings staying; chosen again, it plays on at the Mix it was set to
+/// (4342 A).
+#[test]
+fn every_effect_chosen_in_a_block_starts_at_its_own_mix() {
+    let effect = EffectBlock::row(EFFECT.id()).expect("the Effect's row");
+    for entry in effects::REGISTRY {
+        let Some(mix) = entry.mix else {
+            continue;
+        };
+        let other = effects::REGISTRY.iter().find(|other| other.name != entry.name);
+        let other = other.expect("a second effect").name;
+        let set_mix = mix.default_value() / 2;
+        let data = Data::map_of(vec![
+            (spec::BYPASS, Data::Bool(true)),
+            (spec::EFFECT, Data::text(other)),
+            (spec::MIX, Data::whole(set_mix)),
+        ]);
+        let mut block = EffectBlock::of_item(&data);
+        let chosen = PlainValue::Text(entry.name.to_string());
+        assert_eq!(effect.value().store(&mut block, &chosen), Ok(()), "{}", entry.name);
+        assert_eq!(block.get(mix), mix.default_value(), "{} after {other}", entry.name);
+        assert!(block.get(&BYPASS), "{}: Bypass stays", entry.name);
+        assert_eq!(block.set(mix, Some(set_mix)), Ok(()));
+        assert_eq!(effect.value().store(&mut block, &chosen), Ok(()), "{}", entry.name);
+        assert_eq!(block.get(mix), set_mix, "{} chosen again", entry.name);
     }
 }
 
