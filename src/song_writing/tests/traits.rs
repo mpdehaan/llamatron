@@ -184,7 +184,7 @@ fn marks_in_eighths(bar: &ReadyBar) -> String {
     if bar.cell == EIGHTH_CELL {
         return marks.collect();
     }
-    marks.flat_map(|mark| [mark, nothing]).collect()
+    marks.flat_map(|mark| [mark, nothing.clone()]).collect()
 }
 
 /// Whether some of a ready-made bar's strokes are accented and others are not, which a catalog's bar never is.

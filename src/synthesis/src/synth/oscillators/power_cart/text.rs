@@ -15,7 +15,6 @@ pub(crate) static MSG_VOICE_NAMES: &[(&str, &str)] =
 pub(crate) const MSG_DIRECTION: &str = "Direction";
 pub(crate) const MSG_STEP: &str = "Step";
 pub(crate) const MSG_CHANNEL: &str = "Channel";
-pub(crate) static MSG_CHANNEL_NAMES: &[(&str, &str)] = &[(spec::FIRST, "1"), (spec::SECOND, "2")];
 pub(crate) const MSG_CHIP_TUNING: &str = "Chip tuning";
 pub(crate) const MSG_CONSOLE_TONE: &str = "Console tone";
 

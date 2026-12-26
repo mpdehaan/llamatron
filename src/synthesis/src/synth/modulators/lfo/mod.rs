@@ -42,10 +42,7 @@ pub(crate) static SPEED: Setting<ChoiceKind<speed::LfoSpeed>> =
 pub(crate) static DIVISION: Setting<ListedRationalKind> = Setting::new(
     spec::DIVISION,
     text::MSG_DIVISION,
-    ListedRationalKind::read_by(
-        ListedWordKind::named(shared::MSG_DIVISION_NAMES),
-        speed::division_of,
-    ),
+    ListedRationalKind::read_by(ListedWordKind::built(super::division_names), speed::division_of),
 )
 .defaulting_to(speed::DEFAULT_DIVISION)
 .short(synth_text::MSG_SHORT_RATE);

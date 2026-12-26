@@ -23,16 +23,16 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
 use llamatron_strings::labels::MSG_OWN_BAR;
 use llamatron_strings::text::fill;
+use llamatron_synthesis::synth::oscillators::guitar::fingering::OpenTuning;
+use llamatron_synthesis::synth::oscillators::guitar::MSG_TUNING_NAMES;
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
     AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
-    ChordColorWords, SingleNotesWords, StrumDirectionWords, TuningWords,
+    ChordColorWords, SingleNotesWords, StrumDirectionWords,
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
-use crate::objects::choices::guitar::{
-    Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
-};
+use crate::objects::choices::guitar::{Approach, ChordColor, SingleNotes, StrumDirection};
 use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::guitar_presets::{preset_entry, PRESET};
@@ -42,8 +42,9 @@ use crate::objects::generators::{
     GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
 use crate::schema::validation::{
-    as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
+    as_value_of, check_time_length, refused_unless, time_length, KnownNames,
 };
+use crate::values::time_length::BarsOrLength;
 use crate::values::written_length::WrittenLength;
 
 /// The highest fret a capo or a hand position sits at.
@@ -113,10 +114,6 @@ pub const MSG_BAR_LABEL: &str = "Bar";
 pub const MSG_LET_RING_LABEL: &str = "Let ring";
 pub const MSG_APPROACH_LABEL: &str = "Approach";
 pub const MSG_DOWN_UP_NAME: &str = "down up";
-pub const MSG_DROP_D_NAME: &str = "drop D";
-pub const MSG_OPEN_G_NAME: &str = "open G";
-pub const MSG_OPEN_D_NAME: &str = "open D";
-pub const MSG_DADGAD_NAME: &str = "DADGAD";
 pub const MSG_ADD_9_NAME: &str = "add 9";
 pub const MSG_SUS_2_NAME: &str = "sus 2";
 pub const MSG_SUS_4_NAME: &str = "sus 4";
@@ -136,8 +133,6 @@ pub const MSG_GUITAR_BAR_NOTE: &str =
 pub const MSG_GUITAR_CELL_NOTE: &str = "cell {number}: {stroke}";
 pub const MSG_GUITAR_CELL_ACCENTED_NOTE: &str = "cell {number}: {stroke}, accented";
 
-/// A guitar's strings, and how many the Accompaniment plays where it names none.
-pub const GUITAR_STRINGS: usize = 6;
 /// The most cells a guitar's bar holds.
 pub const MOST_BAR_CELLS: usize = 32;
 /// How long each stroke of the bar lasts where the Accompaniment names none.
@@ -194,15 +189,6 @@ static DIRECTION_NAMES: &[(&str, &str)] = &[
     (StrumDirectionWords::DOWN, StrumDirectionWords::DOWN),
     (StrumDirectionWords::UP, StrumDirectionWords::UP),
     (StrumDirectionWords::DOWN_UP, MSG_DOWN_UP_NAME),
-];
-
-/// The tunings a guitar's open strings may be in, each by the name a page shows it by.
-static TUNING_NAMES: &[(&str, &str)] = &[
-    (TuningWords::STANDARD, TuningWords::STANDARD),
-    (TuningWords::DROP_D, MSG_DROP_D_NAME),
-    (TuningWords::OPEN_G, MSG_OPEN_G_NAME),
-    (TuningWords::OPEN_D, MSG_OPEN_D_NAME),
-    (TuningWords::DADGAD, MSG_DADGAD_NAME),
 ];
 
 /// What a guitar may play for a single note written alone, each by the name a page shows it by.
@@ -294,8 +280,11 @@ pub static CELL: Setting<CheckedKind<WrittenLength>> =
     Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(check_time_length))
         .defaulting_to(eighth);
 /// The tuning its guitar's open strings are in; standard where left out.
-pub static TUNING: Setting<ChoiceKind<GuitarTuning>> =
-    Setting::new(AccompanimentWords::TUNING, MSG_TUNING_LABEL, ChoiceKind::named(TUNING_NAMES));
+pub static TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> = Setting::new(
+    AccompanimentWords::TUNING,
+    MSG_TUNING_LABEL,
+    ChoiceKind::only_named(MSG_TUNING_NAMES),
+);
 /// Whether its guitar lets its strokes ring; not where left out.
 pub static LET_RING: Setting<FlagKind> =
     Setting::new(AccompanimentWords::LET_RING, MSG_LET_RING_LABEL, FlagKind)
@@ -319,7 +308,7 @@ pub static STRINGS: Setting<WholeKind> = whole(
     AccompanimentWords::STRINGS,
     MSG_STRINGS_LABEL,
     (MIN_GUITAR_STRINGS, MAX_GUITAR_STRINGS),
-    GUITAR_STRINGS as i64,
+    MAX_GUITAR_STRINGS,
 );
 /// Whether its guitar holds the chord's shape; yes where left out.
 pub static SHAPE: Setting<FlagKind> =

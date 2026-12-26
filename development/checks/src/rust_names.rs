@@ -30,11 +30,18 @@ pub(crate) const FORMAT: &str = "format";
 /// thiserror's attribute on a field that makes its variant by a conversion from the field's type.
 pub(crate) const FROM: &str = "from";
 pub(crate) const CFG: &str = "cfg";
+/// The attribute a doc comment is written as.
+pub(crate) const DOC: &str = "doc";
 /// The word that gives an imported item another name.
 pub(crate) const AS: &str = "as";
 pub(crate) const FROZEN_TREE: &str = "py_legacy";
 pub(crate) const RETIRED_LANGUAGE_WORD: &str = "python";
 pub(crate) const TEST: &str = "test";
+/// The words a function's name starts with where it presses keys or types, as the window's tests name them.
+pub(crate) const PRESS: &str = "press";
+pub(crate) const TYPE: &str = "type";
+/// The endings of an ordinal, such as the `nd` of `2nd`.
+pub(crate) const ORDINAL_ENDINGS: [&str; 4] = ["st", "nd", "rd", "th"];
 pub(crate) const IGNORE: &str = "ignore";
 pub(crate) const TEST_NAMES: &str = "test_names";
 /// The tests that walk the window's main paths, the walk each runs, in the tests' order, and the walks' steps, which

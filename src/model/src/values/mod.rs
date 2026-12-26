@@ -7,5 +7,6 @@ pub mod grouping;
 pub mod note;
 pub mod scale;
 pub mod tables;
+pub mod time_length;
 pub mod time_signature;
 pub mod written_length;

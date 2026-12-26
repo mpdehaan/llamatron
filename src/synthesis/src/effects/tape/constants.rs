@@ -16,6 +16,3 @@ pub(crate) const HISS: &str = "reel_hiss";
 pub(crate) const WEAR: &str = "reel_wear";
 pub(crate) const DROPOUTS: &str = "reel_dropouts";
 pub(crate) const STEREO: &str = "reel_stereo";
-pub(crate) const IPS_7: &str = "7.5";
-pub(crate) const IPS_15: &str = "15";
-pub(crate) const IPS_30: &str = "30";

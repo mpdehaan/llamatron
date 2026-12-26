@@ -23,8 +23,35 @@ use crate::editing::word::ClosedSet;
 /// word of its set unless its type says otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChoiceKind<W: ClosedSet, S: OfferedSubset = EveryWord> {
-    names: &'static [(&'static str, &'static str)],
+    names: ChoiceNames,
     set: PhantomData<(W, S)>,
+}
+
+/// The names a choice's words are shown by: a table written out, or one its owner builds once, such as from its kind's
+/// formatter.
+#[derive(Clone, Copy, Debug)]
+enum ChoiceNames {
+    Written(&'static [(&'static str, &'static str)]),
+    Built(fn() -> &'static [(&'static str, &'static str)]),
+}
+
+/// Two tables of names are the same where they name the same words the same.
+impl PartialEq for ChoiceNames {
+    fn eq(&self, other: &ChoiceNames) -> bool {
+        self.table() == other.table()
+    }
+}
+
+impl Eq for ChoiceNames {}
+
+impl ChoiceNames {
+    /// Each word with the name it is shown by.
+    fn table(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            ChoiceNames::Written(table) => table,
+            ChoiceNames::Built(table) => table(),
+        }
+    }
 }
 
 /// Which of its set's words a choice offers and takes.
@@ -56,7 +83,13 @@ impl OfferedSubset for NamedWords {
 impl<W: ClosedSet> ChoiceKind<W> {
     /// A choice of every word of its set, each shown by its table's name.
     pub const fn named(names: &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
-        ChoiceKind { names, set: PhantomData }
+        ChoiceKind { names: ChoiceNames::Written(names), set: PhantomData }
+    }
+
+    /// A choice of every word of its set, each shown by the name of a table its owner builds once, such as one whose
+    /// names its kind's formatter makes.
+    pub const fn built(names: fn() -> &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
+        ChoiceKind { names: ChoiceNames::Built(names), set: PhantomData }
     }
 
     /// A choice of every word of its set, each shown as written: a set whose words are the names a person sees.
@@ -70,19 +103,19 @@ impl<W: ClosedSet> ChoiceKind<W, NamedWords> {
     pub const fn only_named(
         names: &'static [(&'static str, &'static str)],
     ) -> ChoiceKind<W, NamedWords> {
-        ChoiceKind { names, set: PhantomData }
+        ChoiceKind { names: ChoiceNames::Written(names), set: PhantomData }
     }
 }
 
 impl<W: ClosedSet, S: OfferedSubset> ChoiceKind<W, S> {
     /// The words it offers and takes, in order.
     fn words(&self) -> Vec<&'static str> {
-        S::words(W::WORDS, self.names)
+        S::words(W::WORDS, self.names.table())
     }
 
     /// The name a person sees for a word; the word itself where the table names it not.
     fn shown(&self, word: &'static str) -> &'static str {
-        lookup(self.names, &word).copied().unwrap_or(word)
+        lookup(self.names.table(), &word).copied().unwrap_or(word)
     }
 }
 

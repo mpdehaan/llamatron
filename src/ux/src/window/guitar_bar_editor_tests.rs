@@ -128,7 +128,7 @@ fn enter_on_bar_opens_its_editor_on_the_folk_strum_naming_its_cell_and_the_first
     let (first, _) = folk_strum()[0];
     assert!(line(&reader, REMARK_LINE).contains(FOLK_STRUM_CELL), "{}", line(&reader, REMARK_LINE));
     assert!(line(&reader, NOTE_LINE).contains(first.shown_name()), "{}", line(&reader, NOTE_LINE));
-    assert!(line(&reader, STROKES_LINE).contains(first.mark()), "{}", line(&reader, STROKES_LINE));
+    assert!(line(&reader, STROKES_LINE).contains(&first.mark()), "{}", line(&reader, STROKES_LINE));
     assert_eq!(played(&reader), folk_strum(), "opening it writes nothing");
 }
 

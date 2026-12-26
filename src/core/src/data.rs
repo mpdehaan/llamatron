@@ -141,6 +141,14 @@ impl Data {
         }
     }
 
+    /// An exact length as the file saves it: a whole number when it is whole, else its fraction, such as 3/16.
+    pub fn fraction(value: Rational) -> Data {
+        if value.is_whole() {
+            return Data::Whole(value.numerator());
+        }
+        Data::Text(value.to_string())
+    }
+
     /// A mapping of text keys to values, in the order given.
     pub fn map_of(pairs: Vec<(&str, Data)>) -> Data {
         Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())

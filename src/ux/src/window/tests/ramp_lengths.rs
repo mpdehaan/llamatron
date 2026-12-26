@@ -4,11 +4,14 @@
 //! A ramp's Over on a scene's page as a person steps and types it: a gauge that `[` and `]` move through none and the
 //! lengths in order, stopping at none and the longest, and a typed length standing among them in its place.
 
+use llamatron_math::Rational;
+use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_OVER_RAMP_PART, MSG_RAMP_IN_HEADING, MSG_TEMPO_RAMPS_TAB, MSG_VELOCITY_RAMPS_TAB,
 };
 use llamatron_strings::marks::MSG_NONE_SHOWN;
+use llamatron_strings::shown;
 
 use crate::description::details::UiFieldControl;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
@@ -21,19 +24,18 @@ const STEP_UP: Key = Key::Character(']');
 /// The shortest and the longest lengths the Over steps through as it shows them, the longest as typed, and the length
 /// beside it.
 const SHORTEST: &str = "1/64 bar";
-const LONGEST_TYPED: &str = "64";
-const LONGEST: &str = "64 bars";
-const BELOW_LONGEST: &str = "63 bars";
 /// The longest length under a bar, as typed and as shown, and the bar after it.
 const HALF_TYPED: &str = "1/2";
 const HALF: &str = "1/2 bar";
-const ONE_BAR: &str = "1 bar";
 /// A length typed that none of the steps is, as typed and as shown, and the step before it.
 const THREE_EIGHTHS_TYPED: &str = "3/8";
 const THREE_EIGHTHS: &str = "3/8 bar";
 const QUARTER: &str = "1/4 bar";
-/// A length typed in words, which the Over refuses: it takes a number of bars.
-const IN_WORDS: &str = "8 bars";
+
+/// A count of bars as the Over shows it.
+fn bars(count: i64) -> String {
+    shown::bars(Rational::whole(count.into()))
+}
 
 /// The reader on the test scene's Tempo tab with the cursor on its Ramp In's Over.
 fn on_tempo_ramp_in_over() -> UiDescriptionReader {
@@ -78,12 +80,12 @@ fn a_ramps_over_steps_through_the_lengths_in_order_and_stops_at_either_end() {
     assert_eq!(over(&reader).0, MSG_NONE_SHOWN);
     typed(&mut reader, HALF_TYPED);
     reader.press(STEP_UP);
-    assert_eq!(over(&reader).0, ONE_BAR);
-    typed(&mut reader, LONGEST_TYPED);
+    assert_eq!(over(&reader).0, bars(1));
+    typed(&mut reader, &LONGEST_BARS.to_string());
     reader.press(STEP_UP);
-    assert_eq!(over(&reader).0, LONGEST, "the longest length stops a step up");
+    assert_eq!(over(&reader).0, bars(LONGEST_BARS), "the longest length stops a step up");
     reader.press(STEP_DOWN);
-    assert_eq!(over(&reader).0, BELOW_LONGEST);
+    assert_eq!(over(&reader).0, bars(LONGEST_BARS - 1));
 }
 
 /// A fraction of a bar typed into the Over shows with its unit, and steps from its place among the lengths: `]` to the
@@ -105,7 +107,7 @@ fn a_typed_fraction_stands_among_the_lengths_in_its_place() {
 fn a_length_typed_in_words_is_refused() {
     let mut reader = on_tempo_ramp_in_over();
     typed(&mut reader, HALF_TYPED);
-    typed(&mut reader, IN_WORDS);
+    typed(&mut reader, "8 bars");
     assert_eq!(over(&reader).0, HALF);
 }
 
@@ -123,13 +125,13 @@ fn segments(reader: &UiDescriptionReader) -> (u32, u32) {
 /// A clip's own Over is drawn as long as it says, whether or not its scene has an Over too.
 #[test]
 fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
-    let own_over = |scene_over: Option<&str>| {
+    let own_over = |scene_over: Option<String>| {
         let mut reader = UiDescriptionReader::new();
         if let Some(length) = scene_over {
             assert!(reader.click(TEST_SCENE, UiClickCount::Double));
             assert!(reader.click(MSG_VELOCITY_RAMPS_TAB, UiClickCount::Single));
             assert!(reader.move_to(MSG_OVER_RAMP_PART));
-            typed(&mut reader, length);
+            typed(&mut reader, &length);
             reader.press(Key::Escape);
         }
         assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
@@ -140,5 +142,5 @@ fn a_clips_own_over_is_drawn_at_its_own_length_over_its_scenes() {
     };
     let alone = own_over(None);
     assert_eq!(alone.0, HALF);
-    assert_eq!(own_over(Some(LONGEST_TYPED)), alone, "its scene's is the longest");
+    assert_eq!(own_over(Some(LONGEST_BARS.to_string())), alone, "its scene's is the longest");
 }

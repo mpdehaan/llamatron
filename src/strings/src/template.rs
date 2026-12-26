@@ -8,6 +8,8 @@
 
 use std::fmt::Write;
 
+use llamatron_math::Rational;
+
 use crate::characters;
 use crate::characters::FIRST_PRINTABLE;
 use crate::utils::pairs::lookup;
@@ -89,6 +91,16 @@ impl From<i32> for TemplateValue {
 impl From<f64> for TemplateValue {
     fn from(float: f64) -> TemplateValue {
         TemplateValue::Float(float)
+    }
+}
+
+/// An exact number as a whole number where it is one, else as its decimal: 15, 7.5.
+impl From<Rational> for TemplateValue {
+    fn from(exact: Rational) -> TemplateValue {
+        match i64::try_from(exact.numerator()) {
+            Ok(whole) if exact.is_whole() => TemplateValue::Whole(whole),
+            _ => TemplateValue::Float(exact.to_float()),
+        }
     }
 }
 

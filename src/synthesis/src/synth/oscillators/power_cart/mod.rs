@@ -12,18 +12,19 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::text::fill;
-use llamatron_strings::{marks, synths};
+use llamatron_strings::{marks, shown, synths};
 
-use self::settings::{CartChannel, Channel};
+use self::settings::CartChannel;
 pub(crate) use self::sound::*;
 use super::chip::{SweepDirection, DUTY, NOISE};
 use super::pictures::{note, sweep};
 use super::{
-    built, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking,
+    built, no_techniques, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -59,9 +60,13 @@ pub(crate) static STEP: Setting<WholeKind> = declared::bounded(
     synths::MSG_NUMBER_SHOWN,
 )
 .defaulting_to(STARTING_STEP);
-pub(crate) static CHANNEL: Setting<ChoiceKind<Channel>> =
-    Setting::new(spec::CHANNEL, text::MSG_CHANNEL, ChoiceKind::named(text::MSG_CHANNEL_NAMES))
-        .defaulting_to(Channel::First);
+/// Which of the chip's two pulse channels the sweep is, by its number: the first sweeps up a period further than the
+/// second.
+pub(crate) const FIRST_CHANNEL: i64 = 1;
+const CHANNELS: [i64; 2] = [FIRST_CHANNEL, 2];
+pub(crate) static CHANNEL: Setting<ListedNumberKind> =
+    declared::steps(spec::CHANNEL, text::MSG_CHANNEL, &CHANNELS, shown::count)
+        .defaulting_to(FIRST_CHANNEL);
 pub(crate) static CHIP_TUNING: Setting<FlagKind> =
     Setting::new(spec::CHIP_TUNING, text::MSG_CHIP_TUNING, FlagKind).defaulting_to(true);
 pub(crate) static CONSOLE_TONE: Setting<FlagKind> =
@@ -83,7 +88,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Voices(MAX_VOICES),
     count: OscillatorCount::One,
     range: Suitability::Any,
-    suggested_range: Some(0..=118),
+    suggested_range: |_| Some(0..=118),
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
@@ -97,6 +102,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
         ),
     ]),
     gain_decibels: 0.3,
+    techniques: no_techniques,
 };
 
 #[cfg(test)]

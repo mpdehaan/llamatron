@@ -67,7 +67,8 @@ const RENAMED: &str = "walked scale";
 /// The keys that step a value up and clear it, and digits that type a number past any number field's end.
 const STEP_UP: &str = "]";
 const CLEAR: &str = "Backspace";
-const PAST_THE_END: [&str; 4] = ["9", "9", "9", "9"];
+/// The digit typed four times, past the end of the number field's range, and how many times it is typed.
+const PAST_THE_END: (i64, usize) = (9, 4);
 /// The edits the number field's path makes, which it undoes so that the set is left as it was.
 const EDITS_MADE: usize = 3;
 /// The edits Arrange's path makes, a scene inserted and deleted and a clip pasted and deleted, which it undoes.
@@ -103,7 +104,7 @@ const CUT_RULE: &str = "16:";
 /// The keys that choose the second and third of the sidebar's modes, and a digit typed into a number field.
 const SECOND_MODE: &str = "Control+l";
 const THIRD_MODE: &str = "Control+m";
-const TYPED_DIGIT: &str = "3";
+const TYPED_DIGIT: i64 = 3;
 /// The top bar's buttons these walks never press: those that sound (no test plays through the speakers); Open and Import
 /// MIDI, which show the system's chooser of files, a window of its own; and Power, which switches the box off and has a
 /// walk of its own (boot.rs).
@@ -444,7 +445,7 @@ fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mu
         after == third_heading && still == caption,
         format!("Ctrl+M on {label} shows the mode {after:?} and the page {still:?}"),
     );
-    walk.tour.press(&[TYPED_DIGIT]);
+    walk.tour.press(&[&TYPED_DIGIT.to_string()]);
     let (after_digit, still) = (sidebar_heading(walk), walk.caption());
     walk.tour.expect(
         after_digit == third_heading && still == caption,
@@ -484,7 +485,9 @@ fn a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(walk: &mut UiMain
     walk.tour.expect(stepped.value != before.value, format!("] on {label} shows {stepped:?}"));
     let cleared = shown(walk, &[CLEAR]);
     walk.tour.expect(cleared.value != stepped.value, format!("Bksp on {label} shows {cleared:?}"));
-    let typed = shown(walk, &PAST_THE_END);
+    let (digit, times) = PAST_THE_END;
+    let digit = digit.to_string();
+    let typed = shown(walk, &vec![digit.as_str(); times]);
     walk.tour.expect(typed.value != cleared.value, format!("digits on {label} show {typed:?}"));
     let kept = shown(walk, &[STEP_UP]);
     let is_kept = !kept.is_refused && kept.value == typed.value;

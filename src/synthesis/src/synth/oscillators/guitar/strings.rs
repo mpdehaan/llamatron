@@ -12,6 +12,12 @@
 //! Soc. Am. 135(5), 2014, eqs. (9) to (12): air friction, visco- and thermo-elastic loss, and a constant dislocation
 //! loss (Q = 5500, fitted on a plain G string). The wound string's term, the end's loss at a fret and the body's
 //! coupling loss are starting values tuned by ear (4152).
+//!
+//! A bass's wound strings (the notes' FRETLESS_BASS.md, section 1): the mass of a round-wound string from its outer
+//! diameter at 6,550 kg/m^3, measured on a bass's highest string by C. Issanchou, V. Acary, F. Pérignon, C. Touzé and
+//! J.-L. Le Carrou, J. Acoust. Soc. Am. 143(5), 2018, which also gives its elastic loss, ten times a plain guitar
+//! string's; the winding adding half as much again to the core's bending stiffness; a flat winding 12% heavier and 30%
+//! stiffer (approximate); the tension following from the mass, the scale and the open note.
 
 use std::f64::consts::PI;
 
@@ -19,12 +25,23 @@ use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::constants as words;
-use super::fingering::{OpenTuning, GUITAR_STRINGS, STANDARD_STRINGS};
+use super::fingering::{OpenTuning, STANDARD_STRINGS};
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::frequency_of;
 
-/// The scale length, from the nut to the bridge, in meters: 25.5 inches.
+/// The guitar's scale length, from the nut to the bridge, in meters: 25.5 inches.
 pub(crate) const SCALE: f64 = 0.648;
+/// A wound bass string's density over its whole cross-section, in kilograms a cubic meter, the share its winding adds
+/// to its core's bending stiffness, and its elastic loss as a multiple of a plain string's.
+const BASS_DENSITY: f64 = 6550.0;
+const WINDING_STIFFNESS: f64 = 1.5;
+const BASS_ELASTIC_FACTOR: f64 = 10.0;
+/// The share of a wound bass string's core stretch stiffness that raises its pitch as it swings: the tension law with
+/// a bass's pull sharpens a hard note 11 to 24 cents, so the rise is scaled down to a few cents (4405 A).
+const BASS_STRETCH_SHARE: f64 = 0.15;
+/// How much heavier and stiffer a flat winding makes a bass string.
+const FLAT_MASS_FACTOR: f64 = 1.12;
+const FLAT_STIFFNESS_FACTOR: f64 = 1.3;
 /// Steel's Young's modulus, in pascals.
 const STEEL_YOUNG: f64 = 2.0e11;
 /// Air's viscosity, in pascal seconds, and its density, in kilograms a cubic meter.
@@ -43,7 +60,9 @@ const FRETTED_END_LOSS: f64 = 3.0e-4;
 const POUND_FORCE: f64 = 4.448;
 const INCH: f64 = 0.0254;
 /// The open strings' notes the gauges' tensions are given at: standard tuning.
-const GAUGED_AT: [i64; GUITAR_STRINGS] = STANDARD_STRINGS;
+const GAUGED_AT: &[i64] = STANDARD_STRINGS;
+/// How many strings a guitar's set has gauges for.
+const GAUGED: usize = STANDARD_STRINGS.len();
 /// A round string's second moment of area is `pi d^4 / 64`, and its area `pi d^2 / 4`.
 const DIAMETER_POWER: i32 = 4;
 const SECOND_MOMENT_DIVISOR: f64 = 64.0;
@@ -55,21 +74,33 @@ const HOLLOW_LOSS: f64 = 1.0e-3;
 /// The elastic loss is `4 pi^2 E I delta f^2 / (T c^2)` (Valette).
 const ELASTIC_FACTOR: f64 = 4.0;
 
-/// The set of strings on the guitar.
+/// The set of strings on the instrument: a guitar's four, or a bass's round or flat winding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StringSet {
     Light,
     Regular,
     Heavy,
     FlatWound,
+    RoundWound,
 }
 
 impl ClosedSet for StringSet {
-    const ALL: &'static [StringSet] =
-        &[StringSet::Light, StringSet::Regular, StringSet::Heavy, StringSet::FlatWound];
+    const ALL: &'static [StringSet] = &[
+        StringSet::Light,
+        StringSet::Regular,
+        StringSet::Heavy,
+        StringSet::FlatWound,
+        StringSet::RoundWound,
+    ];
     const WORDS: &'static [&'static str] =
-        &[words::LIGHT, words::REGULAR, words::HEAVY, words::FLAT_WOUND];
+        &[words::LIGHT, words::REGULAR, words::HEAVY, words::FLAT_WOUND, words::ROUND_WOUND];
     const ORDER: PickerOrder = PickerOrder::AsOffered;
+}
+
+/// A bass string's gauge: its outer and its core diameter, in meters.
+pub(crate) struct WoundGauge {
+    pub(crate) outer: f64,
+    pub(crate) core: f64,
 }
 
 /// The guitar's body, which takes energy from the strings the more it is hollow.
@@ -116,7 +147,7 @@ const fn wound(outer: f64, core: f64, pounds: f64) -> StringGauge {
 }
 
 /// The usual gauges of each set, the low E first; their tensions and cores approximate.
-const LIGHT_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+const LIGHT_GAUGES: [StringGauge; GAUGED] = [
     wound(0.042, 0.017, 15.2),
     wound(0.032, 0.015, 15.8),
     wound(0.024, 0.012, 15.8),
@@ -124,7 +155,7 @@ const LIGHT_GAUGES: [StringGauge; GUITAR_STRINGS] = [
     plain(0.011, 11.0),
     plain(0.009, 13.1),
 ];
-const REGULAR_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+const REGULAR_GAUGES: [StringGauge; GAUGED] = [
     wound(0.046, 0.0175, 17.5),
     wound(0.036, 0.0155, 19.5),
     wound(0.026, 0.013, 18.4),
@@ -132,7 +163,7 @@ const REGULAR_GAUGES: [StringGauge; GUITAR_STRINGS] = [
     plain(0.013, 15.4),
     plain(0.010, 16.2),
 ];
-const HEAVY_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+const HEAVY_GAUGES: [StringGauge; GAUGED] = [
     wound(0.049, 0.018, 19.5),
     wound(0.038, 0.016, 21.2),
     wound(0.028, 0.0135, 21.6),
@@ -140,7 +171,7 @@ const HEAVY_GAUGES: [StringGauge; GUITAR_STRINGS] = [
     plain(0.014, 17.8),
     plain(0.011, 19.6),
 ];
-const FLAT_WOUND_GAUGES: [StringGauge; GUITAR_STRINGS] = [
+const FLAT_WOUND_GAUGES: [StringGauge; GAUGED] = [
     wound(0.050, 0.018, 21.0),
     wound(0.039, 0.016, 21.0),
     wound(0.030, 0.0135, 21.0),
@@ -150,73 +181,124 @@ const FLAT_WOUND_GAUGES: [StringGauge; GUITAR_STRINGS] = [
 ];
 
 /// The gauges of a set, the low E first.
-fn gauges(set: StringSet) -> &'static [StringGauge; GUITAR_STRINGS] {
+fn gauges(set: StringSet) -> &'static [StringGauge; GAUGED] {
     match set {
         StringSet::Light => &LIGHT_GAUGES,
         StringSet::Regular => &REGULAR_GAUGES,
         StringSet::Heavy => &HEAVY_GAUGES,
         StringSet::FlatWound => &FLAT_WOUND_GAUGES,
+        StringSet::RoundWound => &REGULAR_GAUGES,
     }
 }
 
-/// One string's fixed physics: its open note, its tension in newtons, its mass a meter, its outer diameter, its
-/// bending stiffness `E I`, its core's area, and what its losses are made of.
+/// One string's fixed physics: its scale length, its open note, its tension in newtons, its mass a meter, its outer
+/// diameter, its bending stiffness `E I`, its core's area, the share of the core's stretch stiffness that raises its
+/// pitch as it swings, and what its losses are made of.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct StringPhysics {
+    pub(crate) scale: f64,
     pub(crate) open_pitch: f64,
     pub(crate) tension: f64,
     pub(crate) mass: f64,
     outer_diameter: f64,
     pub(crate) bending_stiffness: f64,
     pub(crate) core_area: f64,
+    stretch_share: f64,
     wound_loss: f64,
     elastic_factor: f64,
     body_loss: f64,
 }
 
-/// The six strings of a set on a body, tuned to a tuning, each tensioned to its open note.
-pub(crate) fn strung(
-    set: StringSet,
-    body: GuitarBody,
-    tuning: OpenTuning,
-) -> [StringPhysics; GUITAR_STRINGS] {
+/// The six strings of a guitar's set on a body, tuned to a tuning, each tensioned to its open note.
+pub(crate) fn strung(set: StringSet, body: GuitarBody, tuning: OpenTuning) -> Vec<StringPhysics> {
     let all = gauges(set);
     let open = tuning.open_strings();
-    std::array::from_fn(|index| {
-        let gauge = &all[index];
-        let retuned = (open[index] - GAUGED_AT[index]) as f64 / SEMITONES_AN_OCTAVE;
-        let tension = gauge.pounds * POUND_FORCE * OCTAVE.powf(2.0 * retuned);
-        let wave_speed = 2.0 * SCALE * frequency_of(open[index] as f64);
-        let core = gauge.core * INCH;
-        let is_flat = set == StringSet::FlatWound && gauge.is_wound;
-        let wound_loss = match (gauge.is_wound, is_flat) {
-            (true, true) => FLAT_WOUND_LOSS,
-            (true, false) => ROUND_WOUND_LOSS,
-            (false, _) => 0.0,
-        };
-        StringPhysics {
-            open_pitch: open[index] as f64,
-            tension,
-            mass: tension / (wave_speed * wave_speed),
-            outer_diameter: gauge.outer * INCH,
-            bending_stiffness: STEEL_YOUNG * PI * core.powi(DIAMETER_POWER) / SECOND_MOMENT_DIVISOR,
-            core_area: PI * core * core / AREA_DIVISOR,
-            wound_loss,
-            elastic_factor: if is_flat { FLAT_ELASTIC_FACTOR } else { 1.0 },
-            body_loss: body.loss(),
-        }
-    })
+    (0..open.len().min(GAUGED))
+        .map(|index| {
+            let gauge = &all[index];
+            let retuned = (open[index] - GAUGED_AT[index]) as f64 / SEMITONES_AN_OCTAVE;
+            let tension = gauge.pounds * POUND_FORCE * OCTAVE.powf(2.0 * retuned);
+            let wave_speed = 2.0 * SCALE * frequency_of(open[index] as f64);
+            let core = gauge.core * INCH;
+            let is_flat = set == StringSet::FlatWound && gauge.is_wound;
+            let wound_loss = match (gauge.is_wound, is_flat) {
+                (true, true) => FLAT_WOUND_LOSS,
+                (true, false) => ROUND_WOUND_LOSS,
+                (false, _) => 0.0,
+            };
+            StringPhysics {
+                scale: SCALE,
+                open_pitch: open[index] as f64,
+                tension,
+                mass: tension / (wave_speed * wave_speed),
+                outer_diameter: gauge.outer * INCH,
+                bending_stiffness: STEEL_YOUNG * PI * core.powi(DIAMETER_POWER)
+                    / SECOND_MOMENT_DIVISOR,
+                core_area: PI * core * core / AREA_DIVISOR,
+                stretch_share: 1.0,
+                wound_loss,
+                elastic_factor: if is_flat { FLAT_ELASTIC_FACTOR } else { 1.0 },
+                body_loss: body.loss(),
+            }
+        })
+        .collect()
+}
+
+/// A bass's wound strings of a set, of a scale, tuned to a tuning, its gauges given from the highest string down so
+/// that a tuning of more strings adds the thicker ones: each string's mass from its outer diameter, its tension from
+/// its mass, the scale and its open note.
+pub(crate) fn wound_strung(
+    set: StringSet,
+    tuning: OpenTuning,
+    gauges: &[WoundGauge],
+    scale: f64,
+) -> Vec<StringPhysics> {
+    let open = tuning.open_strings();
+    let is_flat = set == StringSet::FlatWound;
+    let (mass_factor, stiffness_factor, wound_loss, flat_factor) = if is_flat {
+        (FLAT_MASS_FACTOR, FLAT_STIFFNESS_FACTOR, FLAT_WOUND_LOSS, FLAT_ELASTIC_FACTOR)
+    } else {
+        (1.0, 1.0, ROUND_WOUND_LOSS, 1.0)
+    };
+    let from_highest = open.len().min(gauges.len());
+    (0..from_highest)
+        .map(|index| {
+            let gauge = &gauges[from_highest - 1 - index];
+            let wave_speed = 2.0 * scale * frequency_of(open[index] as f64);
+            let mass = BASS_DENSITY * PI * gauge.outer * gauge.outer / AREA_DIVISOR * mass_factor;
+            let core_stiffness =
+                STEEL_YOUNG * PI * gauge.core.powi(DIAMETER_POWER) / SECOND_MOMENT_DIVISOR;
+            StringPhysics {
+                scale,
+                open_pitch: open[index] as f64,
+                tension: mass * wave_speed * wave_speed,
+                mass,
+                outer_diameter: gauge.outer,
+                bending_stiffness: WINDING_STIFFNESS * core_stiffness * stiffness_factor,
+                core_area: PI * gauge.core * gauge.core / AREA_DIVISOR,
+                stretch_share: BASS_STRETCH_SHARE,
+                wound_loss,
+                elastic_factor: BASS_ELASTIC_FACTOR * flat_factor,
+                body_loss: SOLID_LOSS,
+            }
+        })
+        .collect()
 }
 
 impl StringPhysics {
+    /// The length of the string stopped at a fret, its open length at fret 0.
+    pub(crate) fn length_at(&self, fret: i64) -> f64 {
+        self.scale * OCTAVE.powf(-fret as f64 / SEMITONES_AN_OCTAVE)
+    }
+
     /// The inharmonicity `B` of a vibrating length (Fletcher and Rossing).
     pub(crate) fn inharmonicity(&self, length: f64) -> f64 {
         PI * PI * self.bending_stiffness / (self.tension * length * length)
     }
 
-    /// Its stiffness to stretching, `E A` of its core, in newtons.
+    /// Its stiffness to stretching that raises its pitch as it swings, `E A` of its core in newtons, times its share.
     pub(crate) fn stretch_stiffness(&self) -> f64 {
-        STEEL_YOUNG * self.core_area
+        STEEL_YOUNG * self.core_area * self.stretch_share
     }
 
     /// The decay rate of a partial at a frequency, in nepers a second (its amplitude falls as `e^(-rate t)`): `pi f /

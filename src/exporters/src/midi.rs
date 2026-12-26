@@ -207,11 +207,11 @@ fn file_name_part(kind: &str, number: usize, named: &str) -> String {
     format!("{numbered}-{}", safe_file_name(named))
 }
 
-/// One clip as a file of its own: its time signature, its row's tempos while it lasts, then its notes, keyswitch
-/// notes and CC values.
+/// One clip of a track as a file of its own: its time signature, its row's tempos while it lasts, then its notes, the
+/// keyswitch notes the track's export writes, and its CC values.
 fn clip_file(
     grid: &ExportedSong,
-    row: &ExportedScene,
+    (row, column): (&ExportedScene, &ExportedTrack),
     clip: &FinishedClip,
     filename: String,
 ) -> Rendered<MidiExport> {
@@ -223,7 +223,7 @@ fn clip_file(
             events.push(tempo_event(ticks(time), tempo));
         }
     }
-    events.extend(clip_events(clip, 0, Keyswitches::Written)?);
+    events.extend(clip_events(clip, 0, column.keyswitches)?);
     let track = MidiFileTrack::of(
         filename.trim_end_matches(".mid"),
         events,
@@ -258,7 +258,7 @@ pub fn clip_tree(grid: &ExportedSong, name: &str) -> Rendered<Vec<MidiExport>> {
                     ),
                 ],
             );
-            files.push(clip_file(grid, row, clip, filename)?);
+            files.push(clip_file(grid, (row, column), clip, filename)?);
         }
     }
     Ok(files)
@@ -292,10 +292,6 @@ pub(crate) fn song_file_of(
     kept: &dyn Fn(&ExportedTrack) -> bool,
 ) -> Rendered<MidiExport> {
     let general_midi = kind == SongFileKind::GeneralMidi;
-    let keyswitches = match kind {
-        SongFileKind::Plain => Keyswitches::Written,
-        SongFileKind::GeneralMidi => Keyswitches::Unset,
-    };
     let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
     let mut tracks = vec![MidiFileTrack::of(
@@ -321,6 +317,7 @@ pub(crate) fn song_file_of(
             (channel, column.gm_sound.map(|sound| (sound - 1) as u8))
         };
         let opening = TrackPreamble { channel, program, pan };
+        let keyswitches = if general_midi { Keyswitches::Unset } else { column.keyswitches };
         let events = track_events(grid, column, &starts, keyswitches)?;
         tracks.push(MidiFileTrack::of(&column.name, events, end, opening));
     }
@@ -359,7 +356,7 @@ pub fn stems(grid: &ExportedSong, name: &str) -> Rendered<Vec<MidiExport>> {
             )
         };
         let mut events = conductor_events(grid, &starts);
-        events.extend(track_events(grid, column, &starts, Keyswitches::Written)?);
+        events.extend(track_events(grid, column, &starts, column.keyswitches)?);
         files.push((
             filename,
             midi_file(

@@ -135,8 +135,8 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
 /// The settings tried apart from the rest: a list of steps and how fast it goes, what one note leaves the next,
 /// Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`),
 /// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), the Guitar's Palm mute
-/// depth, Bend amount and Bend time, which act only on a note with Palm mute or Bend (`synths/guitar.rs`), and the
-/// drum's knobs,
+/// depth, Bend amount and Bend time, which act only on a note with Palm mute or Bend (`synths/guitar.rs`), the bass's
+/// Tuning, which acts only on a note its strings place apart (`synths/guitar_bass.rs`), and the drum's knobs,
 /// which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
@@ -146,6 +146,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (growl::NAME, growl::DUO)
             | (spec::SPEECH, spec::NOTE_TRIGGER)
             | (guitar::NAME, guitar::PALM_MUTE_DEPTH | guitar::BEND_AMOUNT | guitar::BEND_TIME)
+            | (guitar::NAME, guitar::BASS_TUNING)
             | (spec::DRUM, _)
     )
 }
@@ -162,7 +163,8 @@ fn every_synth_control_changes_the_sound() {
 }
 
 /// A control of one type of part, named by its part, type and setting, when moving its row across its range changes
-/// nothing, or when its row is not shown in the company it sounds in; None when it changes the sound, or is tried apart.
+/// nothing, or when its row is not shown with the settings it needs to be heard; None when it changes the sound, or is
+/// tried apart.
 fn unwired_control(part: &'static str, part_type: &str, setting: &str) -> Option<String> {
     if tried_apart(part_type, setting) {
         return None;

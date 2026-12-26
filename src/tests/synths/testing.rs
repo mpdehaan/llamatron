@@ -11,12 +11,15 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::instrument::named_keyswitch::{
+    NamedKeyswitch, NAME as KEYSWITCH_NAME,
+};
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::dsp::MAX_VELOCITY;
-use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks};
+use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, MAX_VELOCITY, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::synth::note_details::{NoteDetails, NoteMarks, NoteStyle, Techniques};
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings, SAID_LINE_PLACE};
@@ -99,6 +102,60 @@ pub(crate) fn with_sound(instrument: &Instrument, sound: &Data) -> Instrument {
     changed
 }
 
+/// The band-pass's sharpness, and how many cycles of its frequency it is left to settle before it is read.
+const BAND_Q: f64 = 2.0;
+const SETTLING_CYCLES: usize = 2;
+/// How far from a frequency's period its pitch is searched for, as a share of it.
+const SEARCHED_SHARE: f64 = 0.03;
+
+/// The samples through a band-pass at a frequency (R. Bristow-Johnson's band-pass of constant peak), so that only the
+/// partial there is left.
+fn band_passed(samples: &[f32], hertz: f64) -> Vec<f32> {
+    let omega = std::f64::consts::TAU * hertz / RATE;
+    let alpha = omega.sin() / (2.0 * BAND_Q);
+    let scale = 1.0 + alpha;
+    let (b0, a1, a2) = (alpha / scale, -2.0 * omega.cos() / scale, (1.0 - alpha) / scale);
+    let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
+    let mut out = Vec::with_capacity(samples.len());
+    for sample in samples {
+        let x = f64::from(*sample);
+        let y = b0 * x - b0 * x2 - a1 * y1 - a2 * y2;
+        (x2, x1, y2, y1) = (x1, x, y1, y);
+        out.push(y as f32);
+    }
+    out
+}
+
+/// The pitch of samples near a frequency, in hertz: the partial there alone, the lag within 3% of its period at
+/// which it best matches itself, between samples by the parabola through its neighbors.
+pub(crate) fn pitch_near(samples: &[f32], hertz: f64) -> f64 {
+    let samples = &band_passed(samples, hertz)[(RATE / hertz) as usize * SETTLING_CYCLES..];
+    let period = RATE / hertz;
+    let span = (period * SEARCHED_SHARE).ceil() as usize + 1;
+    let likeness = |lag: usize| -> f64 {
+        let pairs = samples.iter().zip(&samples[lag..]);
+        pairs.map(|(one, other)| f64::from(*one) * f64::from(*other)).sum()
+    };
+    let lags = (period as usize - span)..=(period as usize + span);
+    let best = lags.max_by(|one, other| likeness(*one).total_cmp(&likeness(*other))).unwrap_or(1);
+    let (before, at, after) = (likeness(best - 1), likeness(best), likeness(best + 1));
+    let shift = 0.5 * (before - after) / (before - 2.0 * at + after);
+    RATE / (best as f64 + shift)
+}
+
+/// How far one frequency is above another, in cents.
+pub(crate) fn cents(higher: f64, lower: f64) -> f64 {
+    CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE * (higher / lower).log2()
+}
+
+/// The slot of a technique an instrument's Keyswitch Map names.
+pub(crate) fn slot_named(played: &Instrument, name: &str) -> usize {
+    let is_named = |slot: &Option<NamedKeyswitch>| {
+        slot.as_ref().and_then(|keyswitch| keyswitch.own(&KEYSWITCH_NAME)).as_deref() == Some(name)
+    };
+    played.keyswitch_map().iter().position(is_named).unwrap_or_else(|| panic!("{name} has a slot"))
+}
+
 /// The marks a note of a pitch is sent to an instrument with: placed by the instrument's own placing, alone, as the
 /// realizer places a clip's note, where it plays in lanes; else as given.
 pub(crate) fn placed_marks(instrument: &Instrument, pitch: f64, marks: NoteMarks) -> NoteMarks {
@@ -122,9 +179,20 @@ pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
     played_notes(instrument, &[PITCH])
 }
 
+/// One note of an instrument marked with techniques, held and released, sample by sample.
+pub(crate) fn played_marked(instrument: &Instrument, techniques: Techniques) -> Vec<f32> {
+    let style = NoteStyle { techniques, ..NoteStyle::NONE };
+    played_notes_marked(instrument, &[PITCH], NoteMarks { style, ..NoteMarks::default() })
+}
+
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
 /// sample, so that what one note leaves the next can be heard.
 pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
+    played_notes_marked(instrument, pitches, NoteMarks::default())
+}
+
+/// Notes of an instrument with marks, one after another, as `played_notes` plays them.
+fn played_notes_marked(instrument: &Instrument, pitches: &[f64], marks: NoteMarks) -> Vec<f32> {
     let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
@@ -136,7 +204,7 @@ pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32>
             id: number as u64 + 1,
             pitch: *pitch,
             start: begins,
-            marks: placed_marks(instrument, *pitch, NoteMarks::default()),
+            marks: placed_marks(instrument, *pitch, marks),
             ..first_note()
         });
         patch.begin(&mut voice);

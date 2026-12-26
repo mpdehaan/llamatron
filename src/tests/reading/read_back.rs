@@ -24,10 +24,10 @@ use llamatron_tests::small_set::{samples, set_with};
 /// half a bar.
 const IN_START: i64 = 0;
 const IN_END: i64 = 100;
-const IN_OVER: &str = "1";
+const IN_OVER: (i128, i128) = (1, 1);
 const OUT_START: i64 = 80;
 const OUT_END: i64 = 25;
-const OUT_OVER: &str = "1/2";
+const OUT_OVER: (i128, i128) = (1, 2);
 
 /// The set Save writes from a document, opened again.
 fn saved_and_opened(document: &Document) -> Setlist {
@@ -39,8 +39,9 @@ fn first_pattern(setlist: &Setlist) -> String {
     setlist.patterns_in(None).into_iter().next().expect("the new set has a pattern")
 }
 
-fn length(text: &str) -> Rational {
-    Rational::parse(text).expect("a length")
+/// A length in bars from its numerator and denominator.
+fn length((numerator, denominator): (i128, i128)) -> Rational {
+    Rational::new(numerator, denominator)
 }
 
 /// A set's data but the program version Save writes into it.

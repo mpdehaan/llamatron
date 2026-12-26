@@ -216,6 +216,12 @@ its MIDI number. A slot with no note sends nothing, and shows `(none)`.
 Press `K` on the Instrument page, or the Keyswitch map button at its top, to
 open the map of the instrument the track plays through.
 
+A built-in synth whose oscillators have ways of playing a note of their own,
+as the [Guitar](synths/oscillators/GUITAR.md#techniques) does, starts with its
+map filled in: one of them a slot, in order, on MIDI notes 0 to 9. The set
+saves the map only once you change it, and another oscillator type shows its
+own map, or an empty one.
+
 | Key | What it does |
 | --- | --- |
 | Up, Down | Move over the ten slots, and down to OK and Cancel |
@@ -234,5 +240,11 @@ A keyswitch starts with its step's note, or earlier by the Keyswitch lead, and
 lasts as long as the note is written. Transpose, scales and generators do not
 change it, and its velocity is always 100.
 
-Keyswitches are sent to MIDI ports, and to the MIDI and Ableton Live exports.
-They are not sent to FluidSynth, or included in General MIDI and WAV exports.
+Keyswitches go to tracks on a MIDI device, on the instrument's port and
+channel, and to tracks on a VST3 plugin, as the song plays and as Listen
+plays. The MIDI and Ableton Live exports include those of tracks on a MIDI
+device or a VST3 plugin, and the WAV export plays a plugin track's through its
+plugin. They are not sent to FluidSynth, or included in General MIDI exports.
+A built-in synth's keyswitch slots choose its techniques, such as the Guitar's
+Palm mute, and its keyswitch notes are neither sent anywhere nor exported,
+since another instrument would read them differently.

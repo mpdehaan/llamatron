@@ -15,7 +15,7 @@ use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, TemplateValue};
 
-use crate::schema::validation::{fraction_data, number};
+use crate::schema::validation::number;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExactKind {
@@ -59,7 +59,7 @@ impl ValueKind for ExactKind {
         let refusal = ValueError::new(named(wording.text_or(errors::ERR_BAD_NUMBER), &words));
         Err(NearestValueError {
             error: refusal,
-            nearest: Some(fraction_data(found.clamp(lowest, highest))),
+            nearest: Some(Data::fraction(found.clamp(lowest, highest))),
         })
     }
 

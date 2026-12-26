@@ -7,20 +7,19 @@
 //! double stop. Strokes is the other hand: a bar of strokes, one a cell, following the song's bars. A strum's strings start
 //! a few milliseconds apart, fading, each gap a little loose, all on an exact grid; with Let ring a string sounds until it
 //! is struck again or its chord ends. A struck string is a held note, so that the strings of a strum overlap as on a guitar.
-
-use std::cell::RefCell;
-use std::collections::HashMap;
+//! Each note is given the string and fret the Guitar's fretting hand plays it at, in this guitar's own tuning, position
+//! and capo, and a muted stroke marks its notes palm-muted, for a synth that plays notes at their places.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::objects::choices::guitar::{
-    Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
+    Approach, ChordColor, SingleNotes, StrumDirection,
 };
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
-    accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, GUITAR_STRINGS, LET_RING,
-    LOOSE_TIMING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
+    accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, LET_RING, LOOSE_TIMING, POSITION,
+    SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
@@ -29,7 +28,11 @@ use llamatron_music_theory::constants::units::{
 };
 use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
-use llamatron_synthesis::synth::note_details::NoteMarks;
+use llamatron_synthesis::synth::note_details::{LanePlace, NoteMarks, NoteStyle, Techniques};
+use llamatron_synthesis::synth::oscillators::guitar::fingering::FrettingHand;
+use llamatron_synthesis::synth::oscillators::guitar::{
+    squeal_semitones, GuitarTechnique, TechniqueSlots, PALM_MUTE,
+};
 
 use crate::chord_source::{nearest, pitch_classes, ChordSource, HeardChord};
 use crate::clip::Clip;
@@ -39,15 +42,7 @@ use crate::generators::parts::{lasting, parts_of, ClipEvent};
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
 
-const REACH: i64 = 4;
 const POWER_CHORD: &[i64] = &[0, 7, 12];
-const MISSING_NOTE_COST: i64 = 1000;
-const MISSING_ROOT_COST: i64 = 1500;
-const MISSING_FIFTH_COST: i64 = 600;
-const WRONG_BASS_COST: i64 = 400;
-const INSIDE_MUTE_COST: i64 = 300;
-const MUTED_STRING_COST: i64 = 40;
-const SQUEAL_ABOVE: i64 = 24;
 /// The strokes of one string, each with the string it strikes, counted from the top of the chord.
 const ONE_STRING_STROKES: [(GuitarStroke, usize); 4] = [
     (GuitarStroke::String1, 1),
@@ -57,12 +52,6 @@ const ONE_STRING_STROKES: [(GuitarStroke, usize); 4] = [
 ];
 const FOURTH_BELOW: i64 = 5;
 const NINTH_ABOVE: i64 = 14;
-/// The strings a guitar has, and their open notes in each tuning, lowest first.
-const STANDARD_TUNING: [i64; GUITAR_STRINGS] = [40, 45, 50, 55, 59, 64];
-const DROP_D_TUNING: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 59, 64];
-const OPEN_G_TUNING: [i64; GUITAR_STRINGS] = [38, 43, 50, 55, 59, 62];
-const OPEN_D_TUNING: [i64; GUITAR_STRINGS] = [38, 45, 50, 54, 57, 62];
-const DADGAD_TUNING: [i64; GUITAR_STRINGS] = [38, 45, 50, 55, 57, 62];
 /// What a guitar takes where its settings name none: its strum's spread between strings in milliseconds, its upstroke, its
 /// fade across the strings in percent and its loose timing in percent.
 /// The share of a cell a mute rings and a stab rings; how long an approach's fret away lasts at most, a sixteenth, or
@@ -75,12 +64,6 @@ const FEWEST_SPREAD: usize = 2;
 const MUTE_SHARE_DIVISOR: i128 = 2;
 const UNACCENTED_SHARE: (i128, i128) = (4, 5);
 const STRUM_TICKS: i128 = 19_200;
-
-/// A chord as a hand is asked to hold it: the open strings, the hand's position, the chord's pitch classes and its root.
-type ChordToHold = (Vec<i64>, i64, Vec<i64>, i64);
-
-/// A way of holding a chord, a fret or none for each string, with how poor it is.
-type ScoredHold = ((i64, Vec<i64>), Vec<Option<i64>>);
 
 /// One note or chord as it sounds: what is played, from when to when.
 #[derive(Clone, Copy)]
@@ -99,21 +82,16 @@ struct StruckCell {
     strings: Vec<NoteSound>,
 }
 
-thread_local! {
-    /// The best way to hold each chord, by the strings, the position, the chord's pitch classes and its root, since every
-    /// clip of a song holds the same few chords.
-    static VOICINGS: RefCell<HashMap<ChordToHold, Vec<i64>>> = RefCell::new(HashMap::new());
-}
-
-/// The open strings' notes of a tuning, lowest first.
-fn open_strings(tuning: GuitarTuning) -> [i64; GUITAR_STRINGS] {
-    match tuning {
-        GuitarTuning::Standard => STANDARD_TUNING,
-        GuitarTuning::DropD => DROP_D_TUNING,
-        GuitarTuning::OpenG => OPEN_G_TUNING,
-        GuitarTuning::OpenD => OPEN_D_TUNING,
-        GuitarTuning::Dadgad => DADGAD_TUNING,
-    }
+/// What a stroke marks its notes with for a synth that reads techniques: a palm mute for Mute and Muted bass, and a
+/// pinched harmonic for Squeal, whose note is played at the place of the chord's lowest note, two octaves below it
+/// (4481 B).
+fn stroke_style(stroke: GuitarStroke) -> NoteStyle {
+    let techniques = match stroke {
+        GuitarStroke::Mute | GuitarStroke::MutedBass => Techniques::default().with(PALM_MUTE),
+        GuitarStroke::Squeal => TechniqueSlots::ELECTRIC.marking(GuitarTechnique::Squeal),
+        _ => Techniques::default(),
+    };
+    NoteStyle { techniques, ..NoteStyle::NONE }
 }
 
 /// How long a short stroke rings, as a share of a cell.
@@ -139,8 +117,8 @@ type Timed = (Rational, GuitarEvent, Rational);
 /// An Accompaniment in guitar mode, fretted and struck: its fretting hand, its strokes and its strum.
 pub(crate) struct Guitar {
     shape: bool,
-    open: Vec<i64>,
-    position: i64,
+    hand: FrettingHand,
+    strings: usize,
     single_notes: SingleNotes,
     color: ChordColor,
     approach: Approach,
@@ -185,19 +163,18 @@ impl Guitar {
         let cell = cell(settings)
             .map_err(|problem| RenderError::Refused(problem.error.into_message()))?
             .to_whole_notes(bar_length);
-        let strings = settings.get(&STRINGS) as usize;
-        let capo = settings.get(&CAPO);
-        let tuned = open_strings(settings.get(&TUNING));
-        let open: Vec<i64> = tuned[GUITAR_STRINGS - strings.min(GUITAR_STRINGS)..]
-            .iter()
-            .map(|pitch| pitch + capo)
-            .collect();
+        let hand = FrettingHand {
+            tuning: settings.get(&TUNING),
+            capo: settings.get(&CAPO),
+            position: settings.get(&POSITION),
+            techniques: TechniqueSlots::ELECTRIC,
+        };
         let gap = milliseconds_as_whole_notes(settings.get(&SPREAD), tempo.to_rational());
         let upstroke = settings.get(&UPSTROKE);
         Ok(Guitar {
             shape: settings.get(&SHAPE),
-            open,
-            position: settings.get(&POSITION),
+            hand,
+            strings: (settings.get(&STRINGS) as usize).min(hand.tuning.strings()),
             single_notes: settings.get(&SINGLE_NOTES),
             color: settings.get(&COLOR),
             approach: settings.get(&APPROACH),
@@ -227,14 +204,54 @@ impl Guitar {
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 
+    /// A position as the fretting hand shapes it, each of its notes at the string and fret the hand plays it at.
     fn shaped_position(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
         Ok(match sound {
-            Playable::Held { length, sound } => {
-                Playable::Held { length: *length, sound: Box::new(self.shaped(sound, scale)?) }
-            }
-            Playable::Note(_) | Playable::Chord { .. } => self.shaped(sound, scale)?,
+            Playable::Held { length, sound } => Playable::Held {
+                length: *length,
+                sound: Box::new(self.fingered(self.shaped(sound, scale)?)),
+            },
+            Playable::Note(_) | Playable::Chord { .. } => self.fingered(self.shaped(sound, scale)?),
             other => other.clone(),
         })
+    }
+
+    /// A note or chord with its notes given the places the hand plays them at, where none of them has one yet.
+    fn fingered(&self, sound: Playable) -> Playable {
+        match sound {
+            Playable::Note(note) => Playable::Note(self.fingered_notes(vec![note])[0]),
+            Playable::Chord { length, notes } => {
+                Playable::Chord { length, notes: self.fingered_notes(notes) }
+            }
+            other => other,
+        }
+    }
+
+    /// Notes that sound together given the places the hand plays them at, where none of them has one yet.
+    fn fingered_notes(&self, notes: Vec<NoteSound>) -> Vec<NoteSound> {
+        if notes.iter().any(|note| note.marks.style.place.is_some()) {
+            return notes;
+        }
+        let pitches: Vec<i64> = notes.iter().map(|note| note.midi).collect();
+        let places = self.hand.places_of(&pitches);
+        notes.into_iter().zip(places).map(|(note, place)| at_place(note, place)).collect()
+    }
+
+    /// A note moved to another pitch, at the place the hand plays that pitch alone.
+    fn refingered(&self, note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
+        Ok(at_place(moved(note, midi)?, self.hand.places_of(&[midi])[0]))
+    }
+
+    /// A note a number of frets away from it on its own string, or where the hand plays it where that fret is below
+    /// the capo or the note has no place.
+    fn fretted_away(&self, note: &NoteSound, frets: i64) -> Rendered<NoteSound> {
+        let place = note.marks.style.place;
+        match place.map(|place| (place.lane(), place.position() + frets)) {
+            Some((string, fret)) if fret >= self.hand.capo => {
+                Ok(at_place(moved(note, note.midi + frets)?, Some(LanePlace::new(string, fret))))
+            }
+            _ => self.refingered(note, note.midi + frets),
+        }
     }
 
     fn shaped(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
@@ -310,7 +327,8 @@ impl Guitar {
     /// A single note as a power chord on the low strings: its root on the lowest string that can play it, the fifth and the
     /// octave above.
     fn power_chord(&self, note: &NoteSound) -> Rendered<Playable> {
-        let lowest = self.open[0] + self.position;
+        let open = self.hand.open_strings();
+        let lowest = open[open.len() - self.strings.min(open.len())] + self.hand.position;
         let root = lowest + (note.midi - lowest).rem_euclid(HALF_STEPS_PER_OCTAVE);
         let mut notes = Vec::new();
         for above in POWER_CHORD {
@@ -321,7 +339,8 @@ impl Guitar {
         Ok(Playable::chord(notes))
     }
 
-    /// A chord as a hand holds it on the strings, from the lowest string up, each note the chord's own nearest of its class.
+    /// A chord as the hand shapes it on the strings, from the lowest string up, each note the chord's own nearest of its
+    /// class, at the string and fret the shape plays it at.
     fn voiced(&self, chord: &Playable) -> Rendered<Playable> {
         let Playable::Chord { notes, .. } = chord else {
             return Ok(chord.clone());
@@ -330,19 +349,19 @@ impl Guitar {
         sorted.sort_by_key(|note| note.midi);
         let notes = self.colored(sorted)?;
         let root = notes[0].midi.rem_euclid(HALF_STEPS_PER_OCTAVE);
-        let pitches = best_voicing(&self.open, self.position, &pitch_classes(&notes), root);
-        if pitches.is_empty() {
+        let shape = self.hand.shape_chord(self.strings, &pitch_classes(&notes), root);
+        if shape.is_empty() {
             return Ok(chord.clone());
         }
         let mut voiced = Vec::new();
-        for pitch in pitches {
+        for shaped in shape {
             let Some(note) = notes.iter().find(|note| {
                 note.midi.rem_euclid(HALF_STEPS_PER_OCTAVE)
-                    == pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)
+                    == shaped.pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)
             }) else {
                 return refused(errors::ERR_VOICING_NOTE_NOT_IN_CHORD);
             };
-            voiced.push(moved(note, pitch)?);
+            voiced.push(at_place(moved(note, shaped.pitch)?, Some(shaped.place)));
         }
         Ok(Playable::chord(voiced))
     }
@@ -400,7 +419,7 @@ impl Guitar {
                 start,
                 GuitarEvent::Struck(NoteSound {
                     length: Some(moment),
-                    ..moved(note, note.midi + from_fret)?
+                    ..self.fretted_away(note, from_fret)?
                 }),
                 lands,
             ));
@@ -462,7 +481,8 @@ impl Guitar {
                     * fade_share(self.fade, string as i64, chosen.len() as i64);
                 // In a bar with accents the strokes say which notes are accented; in one without, the chord does.
                 let accent = accented.unwrap_or(note.marks.accent);
-                let marks = NoteMarks { accent, ..note.marks };
+                let style = note.marks.style.with(stroke_style(*stroke));
+                let marks = NoteMarks { accent, style, ..note.marks };
                 let struck = NoteSound { length: Some(stops - begins), marks, ..*note };
                 events.push((begins, GuitarEvent::Struck(softened(struck, share)), stops));
             }
@@ -504,11 +524,11 @@ impl Guitar {
             }
             GuitarStroke::Bass | GuitarStroke::MutedBass => strings[..1].to_vec(),
             GuitarStroke::Squeal => {
-                let high = strings[0].midi + SQUEAL_ABOVE;
+                let high = strings[0].midi + squeal_semitones();
                 if high > MAX_MIDI_NUMBER {
                     strings[strings.len() - 1..].to_vec()
                 } else {
-                    vec![moved(&strings[0], high)?]
+                    vec![at_place(moved(&strings[0], high)?, strings[0].marks.style.place)]
                 }
             }
             GuitarStroke::AltBass => {
@@ -633,90 +653,10 @@ fn fade_share(fade: i64, string: i64, count: i64) -> Rational {
     Rational::whole(1) - Rational::new((fade * string) as i128, PERCENT * (count as i128 - 1))
 }
 
-/// The pitches of the best way to hold a chord, the lowest string first, or none where no string can play any of it.
-fn best_voicing(strings: &[i64], position: i64, classes: &[i64], root: i64) -> Vec<i64> {
-    let key = (strings.to_vec(), position, classes.to_vec(), root);
-    if let Some(found) = VOICINGS.with(|voicings| voicings.borrow().get(&key).cloned()) {
-        return found;
-    }
-    let frets: Vec<i64> =
-        if position == 0 { (0..REACH).collect() } else { (position..position + REACH).collect() };
-    let choices: Vec<Vec<Option<i64>>> = strings
-        .iter()
-        .map(|open| {
-            let mut options = vec![None];
-            options.extend(
-                frets
-                    .iter()
-                    .filter(|fret| {
-                        classes.contains(&(open + *fret).rem_euclid(HALF_STEPS_PER_OCTAVE))
-                            && open + *fret <= MAX_MIDI_NUMBER
-                    })
-                    .map(|fret| Some(*fret)),
-            );
-            options
-        })
-        .collect();
-    let mut ways: Vec<Vec<Option<i64>>> = vec![Vec::new()];
-    for options in &choices {
-        ways = ways
-            .iter()
-            .flat_map(|way| options.iter().map(move |option| [way.clone(), vec![*option]].concat()))
-            .collect();
-    }
-    let mut best: Option<ScoredHold> = None;
-    for held in ways {
-        if held.iter().all(Option::is_none) {
-            continue;
-        }
-        let score = cost(strings, &held, classes, root);
-        if best.as_ref().is_none_or(|(found, _)| score < *found) {
-            best = Some((score, held));
-        }
-    }
-    let pitches: Vec<i64> = match best {
-        None => Vec::new(),
-        Some((_, held)) => strings
-            .iter()
-            .zip(held)
-            .filter_map(|(open, fret)| fret.map(|fret| open + fret))
-            .collect(),
-    };
-    VOICINGS.with(|voicings| voicings.borrow_mut().insert(key, pitches.clone()));
-    pitches
-}
-
-/// How poor a way of holding a chord is, lower being better, with the way itself last so that two equal ways always choose
-/// the same.
-fn cost(strings: &[i64], held: &[Option<i64>], classes: &[i64], root: i64) -> (i64, Vec<i64>) {
-    let sounding: Vec<usize> = (0..held.len()).filter(|place| held[*place].is_some()).collect();
-    let pitches: Vec<i64> =
-        sounding.iter().map(|place| strings[*place] + held[*place].unwrap_or(0)).collect();
-    let played: Vec<i64> =
-        pitches.iter().map(|pitch| pitch.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
-    let mut total: i64 = classes
-        .iter()
-        .filter(|class| !played.contains(class))
-        .map(|missing| missing_cost(*missing, root))
-        .sum();
-    if pitches[0].rem_euclid(HALF_STEPS_PER_OCTAVE) != root {
-        total += WRONG_BASS_COST;
-    }
-    total += INSIDE_MUTE_COST
-        * (sounding[sounding.len() - 1] as i64 - sounding[0] as i64 + 1 - sounding.len() as i64);
-    total += MUTED_STRING_COST * (held.len() - sounding.len()) as i64;
-    total += sounding.iter().map(|place| held[*place].unwrap_or(0)).sum::<i64>();
-    (total, held.iter().map(|fret| fret.unwrap_or(-1)).collect())
-}
-
-fn missing_cost(missing: i64, root: i64) -> i64 {
-    if missing == root {
-        return MISSING_ROOT_COST;
-    }
-    if missing == (root + PERFECT_FIFTH).rem_euclid(HALF_STEPS_PER_OCTAVE) {
-        return MISSING_FIFTH_COST;
-    }
-    MISSING_NOTE_COST
+/// A note at a place, or with none.
+fn at_place(note: NoteSound, place: Option<LanePlace>) -> NoteSound {
+    let style = NoteStyle { place, ..note.marks.style };
+    NoteSound { marks: NoteMarks { style, ..note.marks }, ..note }
 }
 
 /// A clip's positions from timed events: notes struck at one moment are one chord, each place lasting until the next

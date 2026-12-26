@@ -92,14 +92,6 @@ fn text(value: &str) -> Data {
     Data::text(value)
 }
 
-/// An exact length as a file holds it: a whole number, or text like 3/16.
-pub(crate) fn fraction_text(value: Rational) -> Data {
-    if value.is_whole() {
-        return Data::Whole(value.numerator());
-    }
-    Data::text(&format!("{}/{}", value.numerator(), value.denominator()))
-}
-
 fn optional(value: Option<&str>) -> Data {
     value.map(text).unwrap_or(Data::Null)
 }
@@ -127,7 +119,7 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
         (file_format::PatternRowWords::DOUBLE, optional(step.doubling)),
         (file_format::PatternRowWords::OMIT, optional(step.omission)),
         (file_format::PatternRowWords::BASS, optional(step.bass)),
-        (file_format::PatternRowWords::GATE, step.gate.map(fraction_text).unwrap_or(Data::Null)),
+        (file_format::PatternRowWords::GATE, step.gate.map(Data::fraction).unwrap_or(Data::Null)),
         (file_format::TrackWords::VELOCITY, Data::whole(step.velocity)),
         (file_format::PatternRowWords::GLIDE, Data::Bool(step.glide)),
         (file_format::PatternRowWords::BASS_OCTAVE, Data::Bool(step.bass_octave)),
@@ -140,7 +132,7 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
     let rows = step_rows(steps);
     let mut data = vec![(text(file_format::PatternWords::STEPS), Data::Whole(steps.len() as i128))];
     if *step_size != set_step_size {
-        data.push((text(file_format::SetlistWords::STEP_SIZE), fraction_text(*step_size)));
+        data.push((text(file_format::SetlistWords::STEP_SIZE), Data::fraction(*step_size)));
     }
     if *drum {
         data.push((text(file_format::TrackWords::TRACK_TYPE), text(TrackTypeWords::DRUM)));
@@ -215,7 +207,7 @@ fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {
 
 fn tempo_percent_of(microseconds: i64, song_microseconds: i64) -> Data {
     let percent = Rational::new(song_microseconds as i128 * PERCENT, microseconds as i128);
-    fraction_text(
+    Data::fraction(
         percent
             .max(Rational::whole(i128::from(MIN_TEMPO_PERCENT)))
             .min(Rational::whole(i128::from(MAX_TEMPO_PERCENT))),
@@ -244,7 +236,7 @@ pub(crate) fn tempo_of(microseconds: i64) -> Data {
     if whole != 0 && microseconds_a_quarter(whole as f64) == microseconds {
         return Data::Whole(whole);
     }
-    fraction_text(exact)
+    Data::fraction(exact)
 }
 
 /// A word a name is made from, as the program makes one: lowercase, underscores for spaces.

@@ -131,7 +131,7 @@ This section comes before every rule but the section above.
 ## The check, commits and pushes
 
 **MUST**
-- Claude MUST do each job with the project's own tool for it: change files with the editing tool, or a change across three or more files with a script in `scratch/scripts/` that prints its plan first; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed, except a commit of rule files alone, which Claude makes with `git commit`, naming each file; build with `sh build.sh`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`.
+- Claude MUST do each job with the project's own tool for it: change files with the editing tool; check with `make -f Makefile.dev check`; commit with `development/scripts/commit.sh`, naming each file Claude changed, except a commit of rule files alone, which Claude makes with `git commit`, naming each file; build with `sh build.sh`; remove replaced builds with `sh development/scripts/prune_builds.sh`; push with `make -f Makefile.dev push`, only when asked; land a lane with `make -f Makefile.dev land`.
 - A commit message MUST say only what the code does, with lines added and removed.
 - Before a commit, Claude MUST look up each number and name in its message.
 - Before the user tests, the program MUST be built from the newest commit of `main`. A landing builds it. Where the change did not come from a landing, Claude MUST run `sh build.sh`. While using lanes, the coordinator gives this build to a lane.

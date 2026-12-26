@@ -1,11 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Guitar: a clean electric guitar by modal synthesis, six strings each a voice of its own, played by a plectrum,
-//! fingers or tapping, heard through its pickups and their circuit. A note is played at the string and fret it is
-//! placed at before it is played: the place a style brings, else where the Guitar's fretting hand places it. A new
-//! instrument made with it starts with no filter and its Amp unhooked, since its strings decay by themselves.
+//! The Guitar: a clean electric guitar or an electric bass by modal synthesis, each string a voice of its own, played
+//! by a plectrum, fingers, tapping, a slapping thumb or a muted thumb, heard through its pickups and their circuit, a
+//! bass fretted or fretless. A note is played at the string and fret it is placed at before it is played: the place a
+//! style brings, else where the Guitar's fretting hand places it. A new instrument made with it starts with no filter
+//! and its Amp unhooked, since its strings decay by themselves.
 
+mod bass;
+mod board;
+pub mod chord_shapes;
 pub mod constants;
 mod electric;
 pub mod fingering;
@@ -21,7 +25,7 @@ use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject as _, SavedObjectAccess};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -29,18 +33,21 @@ use llamatron_strings::synths;
 
 use self::electric::{PickupSelection, PickupType};
 use self::fingering::OpenTuning;
-use self::settings::{BendAmount, GuitarMode, PlayedWith};
+use self::settings::{GuitarMode, PlayedWith};
 pub(crate) use self::sound::{GuitarSound, GuitarVoice};
 use self::strings::{GuitarBody, StringSet};
-pub use self::touches::{BEND, PALM_MUTE};
+pub use self::text::MSG_TUNING_NAMES;
+pub use self::touches::{squeal_semitones, GuitarTechnique, TechniqueSlots, BEND, PALM_MUTE};
 use super::pictures::note;
 use super::{
-    built, tuned, Aliasing, GlideSupport, LaneLayout, OscillatorCount, OscillatorEntry, Polyphony,
-    Suitability, Tracking,
+    built, tuned, type_move, Aliasing, GlideSupport, LaneLayout, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::synth::note_details::NoteToPlace;
 use crate::synth::sound::settings::DISCONNECT_AMP;
 use crate::synth::text as synth_text;
@@ -54,26 +61,49 @@ const STARTING_PICK: i64 = 90;
 const STARTING_HARDNESS: i64 = 70;
 const STARTING_PALM_MUTE_DEPTH: i64 = 60;
 const STARTING_TONE: i64 = 100;
+/// The Bend technique's most rise and where it starts, in cents: a step and a half, and a whole step (4483 A).
+const MOST_BEND_CENTS: i64 = 300;
+const STARTING_BEND_CENTS: i64 = 200;
 /// The Bend technique's shortest and longest rise, and where it starts, in milliseconds.
 const SHORTEST_BEND: i64 = 50;
 const LONGEST_BEND: i64 = 500;
 const STARTING_BEND: i64 = 150;
 /// The highest fret the fretting hand's first finger is at.
 const HIGHEST_POSITION: i64 = 12;
-/// The guitar's lowest and highest notes in standard tuning, which a new Guitar starts with.
-const STANDARD_RANGE: RangeInclusive<i64> = OpenTuning::Standard.range();
-const LOWEST_NOTE: u8 = *STANDARD_RANGE.start() as u8;
-const HIGHEST_NOTE: u8 = *STANDARD_RANGE.end() as u8;
 
 pub(crate) static MODE: Setting<ChoiceKind<GuitarMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
         .defaulting_to(GuitarMode::Electric);
-pub(crate) static PLAYED_WITH: Setting<ChoiceKind<PlayedWith>> = Setting::new(
+pub(crate) static PLAYED_WITH: Setting<ChoiceKind<PlayedWith, NamedWords>> = Setting::new(
     constants::PLAYED_WITH,
     text::MSG_PLAYED_WITH,
-    ChoiceKind::named(text::MSG_PLAYED_WITH_NAMES),
+    ChoiceKind::only_named(text::MSG_PLAYED_WITH_NAMES),
 )
 .defaulting_to(PlayedWith::Plectrum);
+pub(crate) static BASS_PLAYED_WITH: Setting<ChoiceKind<PlayedWith, NamedWords>> = Setting::new(
+    constants::BASS_PLAYED_WITH,
+    text::MSG_PLAYED_WITH,
+    ChoiceKind::only_named(text::MSG_BASS_PLAYED_WITH_NAMES),
+)
+.defaulting_to(PlayedWith::Fingers);
+pub(crate) static BASS_STRINGS: Setting<ChoiceKind<StringSet, NamedWords>> = Setting::new(
+    constants::BASS_STRINGS,
+    text::MSG_STRING_SET,
+    ChoiceKind::only_named(text::MSG_BASS_STRINGS_NAMES),
+)
+.defaulting_to(StringSet::RoundWound);
+pub(crate) static BASS_TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> = Setting::new(
+    constants::BASS_TUNING,
+    text::MSG_TUNING,
+    ChoiceKind::only_named(text::MSG_BASS_TUNING_NAMES),
+)
+.defaulting_to(OpenTuning::FourString);
+/// Whether the bass has no frets, its fingertips stopping the strings on the fingerboard.
+pub(crate) static FRETLESS: Setting<FlagKind> =
+    Setting::new(constants::FRETLESS, text::MSG_FRETLESS, FlagKind).defaulting_to(false);
+/// How much a fretless string touches the fingerboard in front of the fingertip: none is the fingertip alone.
+pub(crate) static MWAH: Setting<WholeKind> =
+    declared::percent(constants::MWAH, text::MSG_MWAH, board::GENTLE_MWAH);
 pub(crate) static PICK_POSITION: Setting<WholeKind> = declared::bounded(
     constants::PICK_POSITION,
     text::MSG_PICK_POSITION,
@@ -83,9 +113,12 @@ pub(crate) static PICK_POSITION: Setting<WholeKind> = declared::bounded(
 .defaulting_to(STARTING_PICK);
 pub(crate) static HARDNESS: Setting<WholeKind> =
     declared::percent(constants::HARDNESS, text::MSG_HARDNESS, STARTING_HARDNESS);
-pub(crate) static STRINGS: Setting<ChoiceKind<StringSet>> =
-    Setting::new(constants::STRINGS, text::MSG_STRINGS, ChoiceKind::named(text::MSG_STRINGS_NAMES))
-        .defaulting_to(StringSet::Regular);
+pub(crate) static STRINGS: Setting<ChoiceKind<StringSet, NamedWords>> = Setting::new(
+    constants::STRINGS,
+    text::MSG_STRINGS,
+    ChoiceKind::only_named(text::MSG_STRINGS_NAMES),
+)
+.defaulting_to(StringSet::Regular);
 pub(crate) static PALM_MUTE_DEPTH: Setting<WholeKind> = declared::percent(
     constants::PALM_MUTE_DEPTH,
     text::MSG_PALM_MUTE_DEPTH,
@@ -94,12 +127,18 @@ pub(crate) static PALM_MUTE_DEPTH: Setting<WholeKind> = declared::percent(
 /// Whether a note's string rings on past the note's end, until the string is played again.
 pub(crate) static LET_RING: Setting<FlagKind> =
     Setting::new(constants::LET_RING, text::MSG_LET_RING, FlagKind).defaulting_to(false);
-pub(crate) static BEND_AMOUNT: Setting<ChoiceKind<BendAmount>> = Setting::new(
+/// Whether every note is palm-muted, at Palm mute depth, with no keyswitch.
+pub(crate) static ALWAYS_PALM_MUTE: Setting<FlagKind> =
+    Setting::new(constants::ALWAYS_PALM_MUTE, text::MSG_ALWAYS_PALM_MUTE, FlagKind)
+        .defaulting_to(false);
+/// How far the Bend technique raises a note, in cents: a half step is 100, a whole step 200, a step and a half 300.
+pub(crate) static BEND_AMOUNT: Setting<WholeKind> = declared::bounded(
     constants::BEND_AMOUNT,
     text::MSG_BEND_AMOUNT,
-    ChoiceKind::named(text::MSG_BEND_AMOUNT_NAMES),
+    (0, MOST_BEND_CENTS),
+    synths::MSG_CENTS_SHOWN,
 )
-.defaulting_to(BendAmount::WholeStep);
+.defaulting_to(STARTING_BEND_CENTS);
 pub(crate) static BEND_TIME: Setting<WholeKind> = declared::milliseconds(
     constants::BEND_TIME,
     text::MSG_BEND_TIME,
@@ -120,8 +159,8 @@ pub(crate) static TONE: Setting<WholeKind> =
 pub(crate) static BODY: Setting<ChoiceKind<GuitarBody>> =
     Setting::new(constants::BODY, text::MSG_BODY, ChoiceKind::named(text::MSG_BODY_NAMES))
         .defaulting_to(GuitarBody::Solid);
-pub(crate) static TUNING: Setting<ChoiceKind<OpenTuning>> =
-    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::named(text::MSG_TUNING_NAMES))
+pub(crate) static TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> =
+    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::only_named(MSG_TUNING_NAMES))
         .defaulting_to(OpenTuning::Standard);
 pub(crate) static POSITION: Setting<WholeKind> =
     Setting::new(constants::POSITION, text::MSG_POSITION, WholeKind::between(0, HIGHEST_POSITION))
@@ -136,7 +175,21 @@ static PART_CONFIG: PartConfig = PartConfig::Map(&[(
 pub(crate) static GUITAR: Part = Part {
     name: constants::NAME,
     shown_name: text::MSG_GUITAR_NAME,
-    offers: MatrixOffers::NOTHING,
+    offers: MatrixOffers {
+        sources: &[],
+        destinations: &[
+            DestinationOffer::new(
+                spec::BEND_AMOUNT,
+                text::MSG_BEND_AMOUNT_OFFER,
+                Destination::OfType(type_move::BEND),
+            ),
+            DestinationOffer::new(
+                spec::BEND_TIME,
+                text::MSG_BEND_TIME_OFFER,
+                Destination::OfType(type_move::BEND_TIME),
+            ),
+        ],
+    },
     unhooks: &[DISCONNECT_AMP.id()],
 };
 
@@ -147,22 +200,35 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     tuning: tuned::<settings::GuitarOscillators>,
     editor: SavedObjectAccess::of::<settings::GuitarOscillators>(),
     plays: Polyphony::Lanes(LaneLayout {
-        count: fingering::GUITAR_STRINGS as i64,
+        count: fingering::MOST_STRINGS as i64,
         place: place_notes,
     }),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
-    suggested_range: Some(LOWEST_NOTE..=HIGHEST_NOTE),
+    suggested_range: suggested_range_of,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(
-        const { &[MODE.id(), PALM_MUTE_DEPTH.id(), LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
+        const { &[LET_RING.id(), BEND_AMOUNT.id(), BEND_TIME.id()] },
     ))]),
     gain_decibels: PIANO_LEVEL_DECIBELS,
+    techniques: techniques_of,
 };
+
+/// The names of the techniques a Guitar's mode plays, in slot order, by its spec.
+fn techniques_of(spec: &Data) -> Vec<&'static str> {
+    let techniques = settings::GuitarOscillators::from_data(spec).table().techniques;
+    techniques.iter().map(|technique| technique.label()).collect()
+}
+
+/// The notes a Guitar's spec is made for: those its mode's tuning reaches.
+fn suggested_range_of(spec: &Data) -> Option<RangeInclusive<u8>> {
+    let range = settings::GuitarOscillators::from_data(spec).tuning().range();
+    Some(*range.start() as u8..=*range.end() as u8)
+}
 
 /// How far the Guitar's sound is turned, in decibels, to play as loud as the General MIDI piano.
 const PIANO_LEVEL_DECIBELS: f64 = -3.1;

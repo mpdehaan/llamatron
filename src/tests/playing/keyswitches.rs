@@ -2,19 +2,28 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keyswitches as a person hears them: a pattern's Keyswitch row sends each slot's note from its instrument's Keyswitch
-//! Map for as long as the step's note is written, held on by a tie, early by the instrument's Keyswitch lead but never
-//! before the clip; none from a slot with no note or an instrument through FluidSynth; carried by the MIDI file and real
-//! time to a MIDI port, and left out of the General MIDI file.
+//! Map for as long as the step's note is written, continued by a tie, early by the instrument's Keyswitch lead but never
+//! before the clip; none from a slot with no note or an instrument through FluidSynth; sent live to a MIDI port and to
+//! a plugin track, written in the MIDI file of either, and left out of the General MIDI file.
 
+use llamatron_core::data::Data;
+use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::timing::keyswitch_events;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
+use llamatron_model::file::constants::file_format::{PatternRowWords, KEYSWITCH_SLOT_COUNT};
+use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_playback::constants::spec;
-use llamatron_playback::realtime::timeline::{song_timeline, TrackOutput};
-use llamatron_tests::scenarios::{midi_device, rendered};
+use llamatron_playback::realtime::timeline::song_timeline;
+use llamatron_playback::realtime::transport::routes;
+use llamatron_test_plugins::TestPluginKind;
+use llamatron_tests::scenarios::{midi_device, pattern_of, rendered, song_of_pattern};
 use llamatron_tests::{exported_track_id, read_set, test_names};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
@@ -59,44 +68,82 @@ fn each_slot_sends_its_note_as_long_as_the_note_is_written() {
     assert!(switches(&grid, test_names::SAMPLED).is_empty());
 }
 
+/// The pitches of the lead's notes in a MIDI file of the song, read back.
+fn lead_pitches(grid: &ExportedSong, kind: SongFileKind) -> Vec<i64> {
+    let (_, bytes) = song_file(grid, spec::SONG, kind).expect("the file writes");
+    let contents = read_midi(&bytes).expect("the file reads back");
+    let lead =
+        contents.parts.iter().find(|part| part.name == test_names::LEAD).expect("the lead's part");
+    lead.notes.iter().map(|note| note.pitch).collect()
+}
+
 /// The MIDI file carries the keyswitch notes beside the tune's, and the General MIDI file, which a player would sound
 /// them in, leaves them out.
 #[test]
 fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out() {
     let grid = keyswitched();
-    let pitches = |kind: SongFileKind| -> Vec<i64> {
-        let (_, bytes) = song_file(&grid, spec::SONG, kind).expect("the file writes");
-        let contents = read_midi(&bytes).expect("the file reads back");
-        let lead = contents
-            .parts
-            .iter()
-            .find(|part| part.name == test_names::LEAD)
-            .expect("the lead's part");
-        lead.notes.iter().map(|note| note.pitch).collect()
-    };
-    let midi = pitches(SongFileKind::Plain);
+    let midi = lead_pitches(&grid, SongFileKind::Plain);
     assert!(midi.contains(&SUSTAIN_NOTE) && midi.contains(&STACCATO_NOTE), "{midi:?}");
-    let general = pitches(SongFileKind::GeneralMidi);
+    let general = lead_pitches(&grid, SongFileKind::GeneralMidi);
     assert!(!general.contains(&SUSTAIN_NOTE) && !general.contains(&STACCATO_NOTE), "{general:?}");
 }
 
-/// Real time sends a MIDI port the keyswitch, marked as one, before the note it changes at the same instant, and a route
-/// that takes none is sent none.
+/// The class the plugin track's instrument names, which an export never loads.
+const PLUGIN_CLASS: &str = "00112233445566778899AABBCCDDEEFF";
+
+/// A song whose one track plays the test synth, its first slot sustain, and whose first step asks for that slot.
+fn plugin_song() -> Setlist {
+    let mut bar = pattern_of(&[Some(1), None, None, None], &[]);
+    let first_slot = Data::List(vec![Data::whole(0)]);
+    bar.set_value(PatternRowWords::KEYSWITCH, 0, Some(first_slot)).expect("the step's keyswitch");
+    let mut synth = Instrument::piano();
+    synth.use_plugin(TestPluginKind::Synth.name(), PLUGIN_CLASS).expect("the test synth");
+    let name = "sustain";
+    let sustain = NamedKeyswitch::new(name, SUSTAIN_NOTE).expect("a keyswitch");
+    let mut slots = vec![NamedKeyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
+    slots[0] = sustain;
+    synth.set_keyswitch_map(slots).expect("the keyswitch map");
+    song_of_pattern(bar, TrackType::Normal, synth)
+}
+
+/// A step with a keyswitch slot on a track that plays the test synth writes the slot's note in the MIDI file (4359).
 #[test]
-fn real_time_sends_a_port_the_keyswitch_before_its_note() {
-    let grid = keyswitched();
-    let taking_keyswitches = midi_device();
-    let taking_none = TrackOutput { keyswitches: false, ..taking_keyswitches.clone() };
+fn a_plugin_tracks_keyswitch_is_in_the_midi_file() {
+    let midi = lead_pitches(&rendered(&plugin_song()), SongFileKind::Plain);
+    assert!(midi.contains(&SUSTAIN_NOTE), "{midi:?}");
+}
+
+/// The device and channel the scenario's lead plays through: its MIDI port, on channel 1, counted from 0.
+const LEAD_PORT: &str = "a port";
+const LEAD_CHANNEL: i64 = 0;
+
+/// Real time sends an external MIDI instrument's keyswitch, marked as one, on its port and channel, through the route the
+/// program gives its track, before the note it changes at the same instant; and FluidSynth's track is sent none.
+#[test]
+fn real_time_sends_an_external_midi_instrument_its_keyswitch_before_its_note() {
+    let document = Document::new(read_set("playing/keyswitched.yml"), None);
+    let grid = rendered(document.setlist());
     let (lead, sampled) =
         (exported_track_id(&grid, test_names::LEAD), exported_track_id(&grid, test_names::SAMPLED));
-    let events = song_timeline(&grid, &[(lead, taking_keyswitches), (sampled, taking_none)])
-        .expect("a timeline");
+    let events = song_timeline(&grid, &routes(&document)).expect("a timeline");
     let lead: Vec<_> = events.iter().filter(|event| event.tag.track == lead).collect();
     let first_on = lead.iter().find(|event| event.value > 0).expect("a note on");
-    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE);
+    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE, "{first_on:?}");
+    assert_eq!((first_on.port.as_str(), first_on.channel), (LEAD_PORT, LEAD_CHANNEL));
     let sampled_switches =
         events.iter().filter(|event| event.tag.track == sampled && event.switch).count();
     assert_eq!(sampled_switches, 0);
+}
+
+/// A plugin track's keyswitch note is sent live before the note it changes at the same instant, its instrument deciding
+/// whatever route the track takes (4373 A).
+#[test]
+fn real_time_sends_a_plugin_track_its_keyswitch_before_its_note() {
+    let grid = rendered(&plugin_song());
+    let track = exported_track_id(&grid, test_names::LEAD);
+    let events = song_timeline(&grid, &[(track, midi_device())]).expect("a timeline");
+    let first_on = events.iter().find(|event| event.value > 0).expect("a note on");
+    assert!(first_on.switch && first_on.number == SUSTAIN_NOTE, "{first_on:?}");
 }
 
 /// The Ableton Live set holds each keyswitch note in its clip, beside the notes it changes.

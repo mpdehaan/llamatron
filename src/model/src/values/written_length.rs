@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A length as a file writes it, such as an Accompaniment's Bar: a count of bars, or a length in whole notes, always as
-//! written text.
+//! A length as a file writes it, such as an Accompaniment's Bar: a length in whole notes, as its written fraction.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
@@ -36,7 +35,7 @@ impl AsPlain for WrittenLength {
         Some(WrittenLength { written })
     }
 
-    /// The length a typed text stands for, such as 3/8 or 8 bars; refused where it is no length.
+    /// The length a typed text stands for, such as 3/8; refused where it is no length.
     fn typed(text: &str) -> Result<WrittenLength, ValueError> {
         let written = text.trim().to_string();
         time_length(&Data::text(&written)).map_err(|refusal| refusal.error)?;

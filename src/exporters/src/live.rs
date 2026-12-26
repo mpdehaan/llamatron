@@ -11,8 +11,8 @@ use std::io::Read;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
-use llamatron_engine::song_events::{control_points, file_row_starts};
-use llamatron_engine::timing::{keyswitch_events, timed_events};
+use llamatron_engine::song_events::{control_points, file_row_starts, Keyswitches};
+use llamatron_engine::timing::timed_events;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::yaml_words;
@@ -434,8 +434,13 @@ fn build_tracks(
         let speaker_on = live_boolean(!column.mute);
         set_value(&mut track, live_xml::DEVICE_CHAIN_MIXER_SPEAKER_MANUAL, speaker_on)?;
         let controllers = controllers_of(&track);
-        let template =
-            ClipTemplate { grid, prototype: &clip_prototype, color, controllers: &controllers };
+        let template = ClipTemplate {
+            grid,
+            prototype: &clip_prototype,
+            color,
+            controllers: &controllers,
+            keyswitches: column.keyswitches,
+        };
         fill_clips(&mut track, &template, &clips_of(grid, column.id), starts)?;
         built.push(track);
     }
@@ -480,13 +485,14 @@ fn clips_of(grid: &ExportedSong, track: TrackId) -> Vec<Option<&FinishedClip>> {
     grid.rows.iter().map(|row| row.clip_of(track)).collect()
 }
 
-/// What every clip of one track is made from: the song's grid, the template's clip, the track's color and its CC
-/// lanes.
+/// What every clip of one track is made from: the song's grid, the template's clip, the track's color, its CC lanes
+/// and the keyswitch notes its export writes.
 struct ClipTemplate<'t> {
     grid: &'t ExportedSong,
     prototype: &'t Element,
     color: &'t str,
     controllers: &'t [Controller],
+    keyswitches: Keyswitches,
 }
 
 /// A clip of a track, for the scene at a place: in its slot where no start is given, otherwise in Arrangement View at
@@ -516,8 +522,8 @@ fn build_clip(
     let Some(notes_element) = element.find_mut(live_xml::NOTES) else {
         return refused(errors::ERR_LIVE_TEMPLATE_CLIP_NO_NOTES);
     };
-    // A plugin in Live needs the keyswitch notes in the clip, beside the notes they change.
-    let switches = keyswitch_events(clip, length);
+    // An instrument in Live that reads keyswitches needs their notes in the clip, beside the notes they change.
+    let switches = template.keyswitches.events(clip, length);
     let key_notes = switches.iter().chain(&notes).map(|note| LiveNote {
         start: note.start,
         end: note.end,

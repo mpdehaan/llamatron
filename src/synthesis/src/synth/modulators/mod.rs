@@ -27,6 +27,8 @@ use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting}
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_math::Rational;
+use llamatron_strings::shown;
 
 use self::controls::ControlBank;
 use self::lfo::LfoModulator;
@@ -42,7 +44,7 @@ use crate::synth::matrix::{
     WeightRoute, MATRIX_SLOTS,
 };
 use crate::synth::sound::PartType;
-use crate::synth::text as synth_text;
+use crate::synth::{speeds, text as synth_text};
 use crate::Part;
 
 /// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
@@ -114,6 +116,20 @@ pub static SHAPES: &[RegisteredChoice<LfoShape>] = &[
 pub(crate) fn shape_names() -> &'static [(&'static str, &'static str)] {
     static NAMES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
     NAMES.get_or_init(|| registry::offered(SHAPES))
+}
+
+/// Every division of the beat a Tempo LFO's cycle may last, longest first, with its name: the whole bars by their
+/// count of bars, then the parts of a bar by the names their table gives, worked out once.
+pub(crate) fn division_names() -> &'static [(&'static str, &'static str)] {
+    static NAMES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let bars = constants::BAR_DIVISIONS.iter().map(|word| {
+            let bars = speeds::division_of(word).unwrap_or(Rational::ZERO);
+            let name: &'static str = Box::leak(shown::bars(bars).into_boxed_str());
+            (*word, name)
+        });
+        bars.chain(text::MSG_DIVISION_NAMES.iter().copied()).collect()
+    })
 }
 
 /// An instrument's four LFOs, None for one that is off, and what each gave the chunk now playing.

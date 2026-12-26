@@ -27,6 +27,10 @@ pub enum GuitarStroke {
     String4,
 }
 
+/// The strokes that pluck one string alone, the first string's to the fourth's.
+const STRING_STROKES: [GuitarStroke; 4] =
+    [GuitarStroke::String1, GuitarStroke::String2, GuitarStroke::String3, GuitarStroke::String4];
+
 impl ClosedSet for GuitarStroke {
     const ALL: &'static [GuitarStroke] = &[
         GuitarStroke::Nothing,
@@ -81,9 +85,9 @@ impl GuitarStroke {
         }
     }
 
-    /// The mark a bar's cell shows the stroke by.
-    pub fn mark(self) -> &'static str {
-        match self {
+    /// The mark a bar's cell shows the stroke by: a stroke of one string by the string's number.
+    pub fn mark(self) -> String {
+        let mark = match self {
             GuitarStroke::Nothing => marks::MSG_NOTHING_STROKE_MARK,
             GuitarStroke::Down => marks::MSG_DOWN_STROKE_MARK,
             GuitarStroke::Up => marks::MSG_UP_STROKE_MARK,
@@ -93,10 +97,16 @@ impl GuitarStroke {
             GuitarStroke::MutedBass => marks::MSG_MUTED_BASS_STROKE_MARK,
             GuitarStroke::AltBass => marks::MSG_ALT_BASS_STROKE_MARK,
             GuitarStroke::Squeal => marks::MSG_SQUEAL_STROKE_MARK,
-            GuitarStroke::String1 => marks::MSG_STRING_1_STROKE_MARK,
-            GuitarStroke::String2 => marks::MSG_STRING_2_STROKE_MARK,
-            GuitarStroke::String3 => marks::MSG_STRING_3_STROKE_MARK,
-            GuitarStroke::String4 => marks::MSG_STRING_4_STROKE_MARK,
-        }
+            GuitarStroke::String1
+            | GuitarStroke::String2
+            | GuitarStroke::String3
+            | GuitarStroke::String4 => return self.string_number().to_string(),
+        };
+        mark.to_string()
+    }
+
+    /// The string a stroke plucks alone, counted from the first; none for a stroke of no one string.
+    fn string_number(self) -> usize {
+        STRING_STROKES.iter().position(|stroke| *stroke == self).map_or(0, |place| place + 1)
     }
 }

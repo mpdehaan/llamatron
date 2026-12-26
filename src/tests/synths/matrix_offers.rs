@@ -17,6 +17,7 @@ use llamatron_synthesis::dsp::threads::map_on_threads;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::{Destination, Source, DESTINATION, SOURCE, VIA};
+use llamatron_synthesis::synth::note_details::Techniques;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorCount, Suitability};
@@ -25,9 +26,11 @@ use llamatron_synthesis::synth::sound::{editor, offered_types, ENVELOPE_PARTS};
 use llamatron_synthesis::{effects, synth::modulators};
 use llamatron_tests::sounds::{destination_word, list, moved, shown_rows, source_word};
 
-use crate::synths::testing::{differs, instrument, played, route, sound, text, typed, whole};
+use crate::synths::testing::{
+    differs, instrument, played, played_marked, route, sound, text, typed, whole,
+};
 use crate::synths::tried::{
-    companies, effect_rows, every_tried_setting, stored, tried_in, TriedRow, FULL_MIX,
+    effect_rows, effect_variants, every_tried_setting, stored, tried_in, TriedRow, FULL_MIX,
 };
 
 /// The routes' Amount, in percent, and the Rate of the LFO that moves each destination, fast enough to swing both ways
@@ -95,7 +98,7 @@ impl OfferingPlace {
     }
 
     /// The sounds a type is tried in here: the one its settings are tried in, then each with one of them moved, since
-    /// what a route moves may sound only in the company of another setting.
+    /// what a route moves may be heard only with another setting moved.
     fn sounds(self, kind: &'static str) -> Vec<Data> {
         match self {
             OfferingPlace::Part(part) => sounds_of_part(part, kind),
@@ -166,9 +169,10 @@ fn modulator_slots(kind: &'static str) -> Vec<Data> {
     slots
 }
 
-/// An effect's block at full Mix in each company it is tried in, then with each of its settings moved.
+/// An effect's block at full Mix in each combination of its choices it is tried in, then with each of its settings
+/// moved.
 fn effect_blocks(effect: &'static str) -> Vec<Data> {
-    let mut blocks = companies(effect, FULL_MIX);
+    let mut blocks = effect_variants(effect, FULL_MIX);
     for tried in effect_rows(effect) {
         blocks.extend(with_row_moved(&tried.editor, &tried.block, &tried.row));
     }
@@ -182,6 +186,16 @@ fn with_row_moved(editor: &SavedObjectAccess, data: &Data, row: &VisibleRow) -> 
 }
 
 /// An instrument playing a sound with routes in its first lanes, as a set holding both opens.
+/// The ways a sound's oscillators play a note: plainly, and marked with each technique its type declares, one at a
+/// time, so that a route moving how a technique plays, such as the Guitar's Bend amount, is heard on its notes.
+fn ways_played(sound: &Data) -> Vec<Techniques> {
+    let spec = Sound::of(&instrument(sound.clone())).part(OSCILLATORS);
+    let kind = spec.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default().to_string();
+    let declared = oscillators::techniques(&kind, &spec).len();
+    let marked = (0..declared).map(|slot| Techniques::default().with(slot));
+    [Techniques::default()].into_iter().chain(marked).collect()
+}
+
 fn with_routes(sound: &Data, routes: Vec<Data>) -> Instrument {
     let mut routed = sound.clone();
     if routed.get(LFOS).is_none() {
@@ -217,8 +231,11 @@ impl RouteTrial {
         }
         let is_heard = |sound: &Data| {
             let routed = listening.iter().chain([route]).cloned().collect();
-            let without = played(&with_routes(sound, listening.clone()));
-            differs(&without, &played(&with_routes(sound, routed)))
+            let (without, with) =
+                (with_routes(sound, listening.clone()), with_routes(sound, routed));
+            ways_played(sound).into_iter().any(|techniques| {
+                differs(&played_marked(&without, techniques), &played_marked(&with, techniques))
+            })
         };
         let is_unheard = !sounds.iter().any(is_heard);
         is_unheard.then(|| format!("{place:?} {kind}: {route:?}"))
@@ -256,8 +273,8 @@ fn every_route() -> Vec<RouteTrial> {
     from_sources.chain(to_destinations).flat_map(on_types).collect()
 }
 
-/// Every route a part's type offers, as its source, its Via or what it moves, changes the sound that type plays: no
-/// picker lists what does nothing. The routes are shared among threads.
+/// Every route a part's type offers, as its source, its Via or what it moves, changes the sound that type plays,
+/// plainly or with one of its techniques: no picker lists what does nothing. The routes are shared among threads.
 #[test]
 fn every_route_a_part_offers_is_heard() {
     let unheard = map_on_threads(&every_route(), RouteTrial::unheard);

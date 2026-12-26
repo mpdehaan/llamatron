@@ -42,7 +42,7 @@ pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
-pub(crate) mod ultrasawrus;
+pub mod ultrasawrus;
 pub(crate) mod wave_tables;
 
 use std::ops::RangeInclusive;
@@ -61,7 +61,7 @@ use crate::dsp::smoother::GlidingValue;
 use crate::dsp::steps::{StepKernel, SteppedLevel};
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
-    blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
+    blep, FIRST_TEMPO, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::pictures::PicturePlan;
@@ -181,14 +181,24 @@ pub struct OscillatorState {
     pub(crate) guitar: guitar::GuitarVoice,
 }
 
-/// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1 and its
-/// pitch.
+/// A note as a type that plays in lanes plays it: at its place, with its techniques, its velocity from 0 to 1, its
+/// pitch, whether it is reached by sliding from the note before in its lane, and the song's tempo as it starts, in
+/// quarter notes a minute.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlacedNote {
     pub place: LanePlace,
     pub techniques: Techniques,
     pub velocity: f64,
     pub pitch: f64,
+    pub slid: bool,
+    pub tempo: f64,
+}
+
+impl PlacedNote {
+    /// The note played at the song's tempo, in quarter notes a minute.
+    pub fn with_tempo(self, tempo: f64) -> PlacedNote {
+        PlacedNote { tempo, ..self }
+    }
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -454,10 +464,10 @@ pub struct OscillatorEntry {
     pub plays: Polyphony,
     pub count: OscillatorCount,
     pub range: Suitability,
-    /// The notes the type is made for, by MIDI number, which its guide page gives as its suggested range; notes
-    /// outside it play as well. None for a drum's or a kit's, which play hits, and for Speech's, whose notes sound only
-    /// the words of a pattern.
-    pub suggested_range: Option<RangeInclusive<u8>>,
+    /// The notes a spec of the type is made for, by MIDI number, which its guide page gives as its suggested range,
+    /// such as the notes a Guitar's tuning reaches; notes outside it play as well. None for a drum's or a kit's, which
+    /// play hits, and for Speech's, whose notes sound only the words of a pattern.
+    pub suggested_range: fn(&Data) -> Option<RangeInclusive<u8>>,
     pub aliasing: Aliasing,
     pub tracking: Tracking,
     pub(crate) glide: GlideSupport,
@@ -467,6 +477,15 @@ pub struct OscillatorEntry {
     /// How its Oscillators part is drawn.
     pub pictures: PicturePlan,
     pub(crate) gain_decibels: f64,
+    /// The names of the ways of playing a note it declares for a spec, such as a Guitar's in its mode, in the order of
+    /// a step's keyswitch slots, which choose them; each slot's keyswitch is the MIDI note of its slot's number. None
+    /// for a type that declares none.
+    pub techniques: fn(&Data) -> Vec<&'static str>,
+}
+
+/// The techniques of a type that declares none.
+pub(crate) fn no_techniques(_spec: &Data) -> Vec<&'static str> {
+    Vec::new()
 }
 
 /// Whether a type's aliasing is avoided, as every wave's is band-limited, or is the instrument's own sound, kept on
@@ -550,6 +569,12 @@ pub fn picture_count(name: &str) -> usize {
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
 pub fn plays(name: &str) -> Polyphony {
     registry::entry(REGISTRY, name).map_or(Polyphony::Voices(MAX_VOICES), |entry| entry.plays)
+}
+
+/// The names of the techniques a type declares for a spec of it, by its name, in slot order; none for a name the
+/// registry does not list.
+pub fn techniques(name: &str, spec: &Data) -> Vec<&'static str> {
+    registry::entry(REGISTRY, name).map_or_else(Vec::new, |entry| (entry.techniques)(spec))
 }
 
 /// Where a type sounds best, by its name.
@@ -699,6 +724,9 @@ pub struct PressedKeySpan {
     pub lowest: f64,
     pub highest: f64,
 }
+
+/// How many octaves a type's time moves at a Mod Matrix route's full amount.
+pub(crate) const TIME_OCTAVES: f64 = 4.0;
 
 /// The index in `OscillatorModulation::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the
 /// types share the indexes.
@@ -889,12 +917,13 @@ impl CompiledOscillators {
         matches!(self, CompiledOscillators::Guitar(_))
     }
 
-    /// How a type that plays in lanes plays a note of a pitch and a velocity from 0 to 1: at the place it was given
-    /// before it was played, with its techniques; none on any other type, and for a note with no place, which none of
-    /// its lanes reaches.
+    /// How a type that plays in lanes plays a note of a pitch and a velocity from 0 to 1, at a new song's tempo until
+    /// it is given the song's: at the place it was given before it was played, with its techniques; none on any other
+    /// type, and for a note with no place, which none of its lanes reaches.
     pub fn placed(&self, pitch: f64, style: NoteStyle, velocity: f64) -> Option<PlacedNote> {
         let place = style.place.filter(|_| matches!(self, CompiledOscillators::Guitar(_)))?;
-        Some(PlacedNote { place, techniques: style.techniques, velocity, pitch })
+        let (techniques, slid) = (style.techniques, style.slid);
+        Some(PlacedNote { place, techniques, velocity, pitch, slid, tempo: FIRST_TEMPO })
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.

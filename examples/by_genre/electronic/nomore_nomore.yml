@@ -164,7 +164,7 @@ songs:
       - { id: 6, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
       - { id: 7, name: riff, instrument: { sound_engine: built_in, sound: { volume: 30, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: saw }, { waveform: pulse, detune: 5, level: 60 }] }, envelopes: [{ type: adsr, attack: 2, decay: 180, sustain: 50, release: 120 }], filter: { type: multimode, mode: band, cutoff: 1500, resonance: 20 } } } }
       - { id: 8, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 2 } }
-      - { id: 9, name: pad, instrument: { sound_engine: built_in, sound: { volume: 26, oscillators: { type: ultrasawrus, saws: sixteen, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 } } } }
+      - { id: 9, name: pad, instrument: { sound_engine: built_in, sound: { volume: 26, oscillators: { type: ultrasawrus, saws: 16, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 } } } }
       - { id: 10, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
 
     scenes:

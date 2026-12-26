@@ -43,15 +43,6 @@ impl MatrixDestination {
     pub(crate) const AMP: &'static str = "amp";
 }
 
-pub(crate) struct DutyWords;
-
-impl DutyWords {
-    pub(crate) const EIGHTH: &'static str = "eighth";
-    pub(crate) const QUARTER: &'static str = "quarter";
-    pub(crate) const HALF: &'static str = "half";
-    pub(crate) const THREE_QUARTERS: &'static str = "three_quarters";
-}
-
 pub struct ChipDirection;
 
 impl ChipDirection {

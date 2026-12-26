@@ -44,8 +44,8 @@ use crate::window::tests::song_wizard::{
 const REDO_KEY_ON_MAC: Key = Key::ShiftCommand('z');
 /// A tempo typed a digit at a time, another typed in the box, and a drag along a gauge, up and back down short of
 /// where it began, as shares of its width.
-const TYPED_TEMPO: &str = "93";
-const BOXED_TEMPO: &str = "141";
+const TYPED_TEMPO: i64 = 93;
+const BOXED_TEMPO: i64 = 141;
 const DRAG: [f64; 4] = [0.2, 0.8, 0.6, 0.6];
 /// The same drag brought back to where it began, then on again.
 const DRAG_THERE_BACK_AND_ON: [f64; 5] = [0.2, 0.8, 0.2, 0.7, 0.7];
@@ -218,17 +218,17 @@ const CHOOSINGS: [UiChoosing; 11] = [
     }),
     ("digits on Tempo", |reader| {
         assert!(reader.move_to(labels::MSG_TEMPO_LABEL));
-        for digit in TYPED_TEMPO.chars() {
+        for digit in TYPED_TEMPO.to_string().chars() {
             reader.press(Key::Character(digit));
         }
-        assert_eq!(value(reader, labels::MSG_TEMPO_LABEL), TYPED_TEMPO);
+        assert_eq!(value(reader, labels::MSG_TEMPO_LABEL), TYPED_TEMPO.to_string());
     }),
     ("Tempo typed in its box", |reader| {
         assert!(reader.move_to(labels::MSG_TEMPO_LABEL));
         reader.press(Key::Enter);
-        assert!(reader.type_in_box(BOXED_TEMPO));
+        assert!(reader.type_in_box(&BOXED_TEMPO.to_string()));
         reader.press(Key::Enter);
-        assert_eq!(value(reader, labels::MSG_TEMPO_LABEL), BOXED_TEMPO);
+        assert_eq!(value(reader, labels::MSG_TEMPO_LABEL), BOXED_TEMPO.to_string());
     }),
     ("Contrast dragged", |reader| drag_contrast(reader, &DRAG)),
     ("Contrast dragged back to where it was, and on", |reader| {
@@ -349,10 +349,11 @@ fn digits_typed_after_an_undo_start_a_number_of_their_own() {
         reader.press(UNDONE_DIGIT);
         reader.press(UNDO_KEY);
         assert_eq!(value(&reader, tempo), raised);
-        for digit in TYPED_TEMPO.chars() {
+        let typed = TYPED_TEMPO.to_string();
+        for digit in typed.chars() {
             reader.press(Key::Character(digit));
         }
-        assert!(value(&reader, tempo).starts_with(TYPED_TEMPO), "{}", value(&reader, tempo));
+        assert!(value(&reader, tempo).starts_with(&typed), "{}", value(&reader, tempo));
         reader.press(UNDO_KEY);
         assert_eq!(value(&reader, tempo), raised, "one undo takes the new number back");
     }

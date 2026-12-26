@@ -12,15 +12,17 @@ pub(crate) mod text;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_strings::shown;
 
-use self::settings::{ChorusAmount, Saws, Width};
+use self::settings::{ChorusAmount, Width};
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
-    OscillatorEntry, Polyphony, Suitability, Tracking,
+    built, no_techniques, offers, text as shared, tuned, type_move, Aliasing, GlideSupport,
+    OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -33,9 +35,13 @@ use crate::{declared, MatrixOffers, Part, PartConfig};
 /// How far the saws are detuned from one another where they start, in percent.
 const STARTING_SPREAD: i64 = 50;
 
-pub(crate) static SAWS: Setting<ChoiceKind<Saws>> =
-    Setting::new(spec::SAWS, text::MSG_SAWS, ChoiceKind::named(text::MSG_SAWS_NAMES))
-        .defaulting_to(Saws::SixtyFour);
+/// How many saws the main stack may have, the fewest first, and how many it starts with.
+pub const SAW_COUNTS: [i64; 5] = [7, 9, 16, 32, 64];
+const STARTING_SAWS: i64 = 64;
+
+pub(crate) static SAWS: Setting<ListedNumberKind> =
+    declared::steps(spec::SAWS, text::MSG_SAWS, &SAW_COUNTS, shown::count)
+        .defaulting_to(STARTING_SAWS);
 pub(crate) static SPREAD: Setting<WholeKind> =
     declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, STARTING_SPREAD);
 pub(crate) static WIDTH: Setting<ChoiceKind<Width>> =
@@ -98,7 +104,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Voices(MAX_VOICES),
     count: OscillatorCount::Several,
     range: Suitability::Chords,
-    suggested_range: Some(31..=126),
+    suggested_range: |_| Some(31..=126),
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
@@ -106,4 +112,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(const { &[CHORUS.id()] }))]),
     gain_decibels: -1.7,
+    techniques: no_techniques,
 };

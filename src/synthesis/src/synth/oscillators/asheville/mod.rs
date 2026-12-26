@@ -21,8 +21,8 @@ use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
-    Polyphony, Suitability, Tracking, FOOTAGES,
+    built, no_techniques, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorCount,
+    OscillatorEntry, Polyphony, Suitability, Tracking, FOOTAGES,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -180,7 +180,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::Several,
     range: Suitability::Any,
-    suggested_range: Some(0..=127),
+    suggested_range: |_| Some(0..=127),
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
@@ -188,4 +188,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::Every)]),
     gain_decibels: 4.9,
+    techniques: no_techniques,
 };

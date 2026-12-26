@@ -15,6 +15,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::synths;
 
 use super::list_item::SoundListItem;
@@ -65,6 +66,18 @@ impl EffectBlock {
         let effects = Settings::read(effect, EffectBlock::words().iter().copied());
         EffectBlock { settings: block.settings.followed_by(effects) }
     }
+
+    /// Choose the block's effect: a newly chosen one starts at the Mix it declares (4342 A), and the effect chosen
+    /// again plays on at the Mix it had; every other setting of the block stays.
+    fn set_effect(&mut self, effect: Option<String>) -> Result<(), ValueError> {
+        let is_new = effect.as_deref().unwrap_or(EMPTY) != self.get(&EFFECT);
+        self.set(&EFFECT, effect)?;
+        let mix = effects::entry(&self.get(&EFFECT)).and_then(|entry| entry.mix);
+        if let Some(mix) = mix.filter(|_| is_new) {
+            self.unset(mix);
+        }
+        Ok(())
+    }
 }
 
 impl SoundListItem for EffectBlock {
@@ -106,7 +119,7 @@ impl HasLayout for EffectBlock {
 
     fn layout() -> ObjectLayout<EffectBlock> {
         ObjectLayout::filed(vec![
-            ObjectSetting::of(&EFFECT).offering(effects_offered),
+            ObjectSetting::through(&EFFECT, EffectBlock::set_effect).offering(effects_offered),
             ObjectSetting::of(&BYPASS),
         ])
     }

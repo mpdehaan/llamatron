@@ -148,16 +148,16 @@ impl Tape {
 mod tests {
     use llamatron_core::data::Data;
     use llamatron_core::editing::edited::SavedObject;
+    use llamatron_math::Rational;
 
     use super::super::bump::Bump;
-    use super::super::constants;
     use super::super::side::{FAST, MIDDLE, SLOW};
+    use super::super::{constants, SPEEDS};
     use super::*;
     use crate::dsp::spectrum::harmonic_decibels;
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
     use crate::effects::settings_given_else_zero;
 
-    const SPEEDS: [&str; 3] = [constants::IPS_7, constants::IPS_15, constants::IPS_30];
     const LEVELS: [f64; 3] = [0.05, 0.3, 0.8];
     const HEARD_SECONDS: usize = 5;
 
@@ -178,11 +178,11 @@ mod tests {
         Tape::compiled(&TapeEffect::from_data(&settings_given_else_zero(&AMOUNTS, pairs)), RATE)
     }
 
-    fn tape(drive: i64, bump: i64, speed: &str) -> Tape {
+    fn tape(drive: i64, bump: i64, speed: Rational) -> Tape {
         tape_of(&[
             (constants::DRIVE, Data::whole(drive)),
             (constants::BUMP, Data::whole(bump)),
-            (constants::SPEED, Data::text(speed)),
+            (constants::SPEED, Data::exact(speed)),
         ])
     }
 
@@ -216,7 +216,7 @@ mod tests {
         let (none, half, full) = (0, 50, 100);
         for drive in [none, half, full] {
             for level in LEVELS {
-                let moved = change(&mut tape(drive, none, constants::IPS_15), hertz, level);
+                let moved = change(&mut tape(drive, none, SPEEDS[1]), hertz, level);
                 assert!(moved.abs() < near, "{drive} at {level}: {moved:.2} dB");
             }
         }
@@ -228,7 +228,7 @@ mod tests {
         let (none, half) = (0, 50);
         let third = 3;
         let heard = |drive: i64| {
-            let out = played(&mut tape(drive, none, constants::IPS_15), hertz, level);
+            let out = played(&mut tape(drive, none, SPEEDS[1]), hertz, level);
             harmonic_decibels(&out, SECOND, hertz as usize, third)
         };
         let (clean, least, most) = (-34.0, -28.0, -14.0);
@@ -287,7 +287,7 @@ mod tests {
     #[test]
     fn a_slower_tape_is_darker() {
         let (hertz, twelfth, quiet) = (1_000.0, 12, 0.01);
-        let top_of = |speed: &str| {
+        let top_of = |speed: Rational| {
             let mut tape = tape(0, 0, speed);
             let out: Vec<f32> = (0..HEARD_SECONDS * SECOND)
                 .map(|place| {
@@ -305,12 +305,12 @@ mod tests {
     #[test]
     fn silence_stays_silent_and_a_loud_sound_stays_bounded() {
         let full = 100;
-        let mut quiet = tape(full, full, constants::IPS_7);
+        let mut quiet = tape(full, full, SPEEDS[0]);
         let silent = 1e-6;
         let silence: Vec<f32> = (0..SECOND).map(|_| quiet.process(0.0).wet as f32).collect();
         assert!(rms(&silence[TENTH_SECOND..]) < silent);
         let (hertz, most) = (60.0, 4.0);
-        let loud = played(&mut tape(full, full, constants::IPS_15), hertz, 1.0);
+        let loud = played(&mut tape(full, full, SPEEDS[1]), hertz, 1.0);
         assert!(loud.iter().all(|sample| sample.abs() < most));
     }
 }

@@ -16,3 +16,5 @@ pub(crate) const SLOWEST_Y: &str = "_slowest_y";
 pub(crate) const SLOWEST_Z: &str = "_slowest_z";
 pub(crate) const SLOW: &str = "_slow";
 pub(crate) const SLOWER: &str = "_slower";
+/// The divisions of the beat a Tempo LFO's cycle lasts that are whole bars, as the file writes them, longest first.
+pub(crate) const BAR_DIVISIONS: [&str; 5] = ["16/1", "8/1", "4/1", "2/1", "1/1"];

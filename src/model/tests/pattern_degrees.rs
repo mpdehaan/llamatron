@@ -5,26 +5,20 @@
 //! write it: the cells show a degree of the scale and the octave it is heard in, and every edit starts from what they
 //! show.
 
-use std::collections::BTreeSet;
-
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refused::Refused;
-use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
-use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
+use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
-use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
-use llamatron_model::pages::pattern_rows::PatternRows;
+use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell};
 
+use crate::grid_steps::{act, from_rows, write, STEP};
 use crate::list_operations::add_pattern;
-use crate::operations::{apply, one_song_set, GLOBAL, RIFF, SONG};
-
-const STEP: usize = 0;
+use crate::operations::{apply, one_song_set, RIFF, SONG};
 /// What each part of a test does, where it does not.
 const NOTE_PUT: &str = "a note past the scale's top";
 const ROWS: &str = "the pattern's rows";
@@ -51,19 +45,6 @@ fn note_past_the_top() -> Option<Setlist> {
     Some(set)
 }
 
-/// The step's rows written as a key on the Grid writes them.
-fn write(set: &mut Setlist, rows: StepRows) -> Result<(), Refused> {
-    let target = Target::Step(StepWrite { name: RIFF.to_string(), step: STEP, rows });
-    apply(set, &WRITE_STEP, target, Vec::new()).map(drop)
-}
-
-/// Something read from the pattern's rows, no section open; none where the set has no such pattern.
-fn from_rows<T>(set: &Setlist, read: impl FnOnce(&PatternRows<'_>) -> T) -> Option<T> {
-    let open = BTreeSet::new();
-    let scope = ReadScope::new(set, &GLOBAL, SONG)?;
-    PatternRows::new(scope, (RIFF, None), &open).as_ref().map(read)
-}
-
 /// The texts of the step's Degree and Octave cells.
 fn cells(set: &Setlist) -> Option<(String, String)> {
     from_rows(set, |rows| {
@@ -75,12 +56,6 @@ fn cells(set: &Setlist) -> Option<(String, String)> {
 /// A degree and an octave as the two cells show them.
 fn shown(degree: i64, octave: i64) -> Option<(String, String)> {
     Some((degree.to_string(), octave.to_string()))
-}
-
-/// What an act on a row's cell does, with the character of its key.
-fn act(set: &Setlist, row: &str, act: RowAct, character: Option<char>) -> Option<RowEdit> {
-    let press = RowInput { act, character, typed: "" };
-    from_rows(set, |rows| rows.edit(RowCell { row, step: STEP }, &press))
 }
 
 /// A number typed in the box ENTER opens on a row's cell, and the number the box held first.

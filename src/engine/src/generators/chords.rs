@@ -189,8 +189,10 @@ fn quality_place(half_steps: i64) -> Option<(i64, i64)> {
 fn tension_place(name: &str) -> Option<(i64, i64)> {
     let steps = lookup(TENSIONS, &name)?;
     let place = match name {
-        file_format::Tension::FLAT_NINTH | "9" | "#9" => NINTH_PLACE,
-        "11" | "#11" => ELEVENTH_PLACE,
+        file_format::Tension::FLAT_NINTH
+        | file_format::Tension::NINTH
+        | file_format::Tension::SHARP_NINTH => NINTH_PLACE,
+        file_format::Tension::ELEVENTH | file_format::Tension::SHARP_ELEVENTH => ELEVENTH_PLACE,
         _ => THIRTEENTH_PLACE,
     };
     Some((place, steps.rem_euclid(HALF_STEPS_PER_OCTAVE)))

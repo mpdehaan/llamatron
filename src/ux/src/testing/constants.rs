@@ -21,6 +21,8 @@ use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 /// The set the window's tests open: an example of four tracks with clips, patterns, draws, mixers and generators.
 pub const TEST_SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/by_genre/video_game/duck_blur.yml");
+/// The name a test gives a slot of a Keyswitch Map.
+pub const KEYSWITCH_NAME: &str = "sustain";
 /// A track's and a scene's names on the tests' set's Arrange, which the tests put the cursor on.
 pub const TEST_TRACK: &str = "chords";
 pub const TEST_SCENE: &str = "intro";

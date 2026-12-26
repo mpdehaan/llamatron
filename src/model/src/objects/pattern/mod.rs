@@ -77,7 +77,6 @@ use crate::objects::pattern::whole_pattern::{
 use crate::objects::setlist::uses::counted;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::validation::fraction_data;
 
 /// The fewest steps a pattern has.
 pub const MIN_STEPS: i64 = 1;
@@ -820,7 +819,7 @@ impl Pattern {
         step_size: Rational,
     ) -> Result<Pattern, NearestValueError> {
         let mut data = blank_data(steps, group, kind);
-        data.set(PatternWords::STEP_SIZE, fraction_data(step_size));
+        data.set(PatternWords::STEP_SIZE, Data::fraction(step_size));
         Pattern::from_data(&data)
     }
 

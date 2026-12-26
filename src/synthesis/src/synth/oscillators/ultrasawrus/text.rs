@@ -9,13 +9,6 @@ pub(crate) const MSG_ULTRASAWRUS_NAME: &str = "Ultrasawrus";
 pub(crate) const MSG_SAWS_HEADING: &str = "SAWS";
 pub(crate) const MSG_LAYERS_HEADING: &str = "LAYERS";
 pub(crate) const MSG_SAWS: &str = "Saws";
-pub(crate) static MSG_SAWS_NAMES: &[(&str, &str)] = &[
-    (spec::SEVEN, "7"),
-    (spec::NINE, "9"),
-    (spec::SIXTEEN, "16"),
-    (spec::THIRTY_TWO, "32"),
-    (spec::SIXTY_FOUR, "64"),
-];
 pub(crate) const MSG_WIDTH: &str = "Width";
 pub(crate) static MSG_WIDTH_NAMES: &[(&str, &str)] =
     &[(spec::MONO, "Mono"), (spec::HALF, "Half"), (spec::WIDE, "Wide")];

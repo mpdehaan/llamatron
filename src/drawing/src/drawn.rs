@@ -418,7 +418,7 @@ mod tests {
 
     #[test]
     fn each_style_plays_its_role() {
-        let text = "64";
+        let text = LABEL;
         let cases = [
             (Styles::REVERSE, Role::Cursor),
             (Styles::INHERITED, Role::Inherited),
@@ -436,14 +436,15 @@ mod tests {
 
     #[test]
     fn a_value_appended_as_a_cell_names_the_cells_span_for_the_front_end_to_center_it_across() {
-        let (value, width) = ("96", 5);
+        let (value, width) = (96, 5);
+        let value = value.to_string();
         let mut line = Text::plain(LABEL);
-        line.append_cell(value, width, Styles::PLAIN);
+        line.append_cell(&value, width, Styles::PLAIN);
         let drawing = Drawing::from_lines(&[Text::plain(LABEL), line]);
         let span = CellSpan { line: 1, column: LABEL.len() as u32, width: width as u32 };
         assert_eq!(drawing.centered, [span]);
-        assert!(drawing.lines[1].contains(value));
-        assert!(drawn_line(value, Styles::PLAIN).centered.is_empty(), "text alone names no cell");
+        assert!(drawing.lines[1].contains(&value));
+        assert!(drawn_line(&value, Styles::PLAIN).centered.is_empty(), "text alone names no cell");
     }
 
     #[test]

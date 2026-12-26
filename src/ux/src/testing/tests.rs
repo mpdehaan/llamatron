@@ -17,8 +17,8 @@ fn on_track_page() -> UiDescriptionReader {
 #[test]
 fn the_reader_finds_a_field_by_its_label_and_reads_its_value() {
     let reader = on_track_page();
-    let transpose = "0";
-    assert_eq!(reader.value("Transpose"), Some(transpose));
+    let transpose = 0.to_string();
+    assert_eq!(reader.value("Transpose"), Some(transpose.as_str()));
     assert_eq!(
         reader.field("Groove").and_then(|field| field.source_text.as_deref()),
         Some("(from song)")

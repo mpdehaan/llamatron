@@ -57,11 +57,11 @@ pub struct SoundingNote {
 fn short_symbol(symbol: &str) -> &str {
     match symbol {
         ChordSymbol::MAJOR => "",
-        ChordSymbol::DOMINANT7 => "7",
-        ChordSymbol::DOMINANT9 => "9",
-        ChordSymbol::DOMINANT11 => "11",
-        ChordSymbol::DOMINANT13 => "13",
-        ChordSymbol::POWER => "5",
+        ChordSymbol::DOMINANT7 => marks::MSG_DOMINANT7_CHORD_SUFFIX,
+        ChordSymbol::DOMINANT9 => marks::MSG_DOMINANT9_CHORD_SUFFIX,
+        ChordSymbol::DOMINANT11 => marks::MSG_DOMINANT11_CHORD_SUFFIX,
+        ChordSymbol::DOMINANT13 => marks::MSG_DOMINANT13_CHORD_SUFFIX,
+        ChordSymbol::POWER => marks::MSG_POWER_CHORD_SUFFIX,
         other => other,
     }
 }

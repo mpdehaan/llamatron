@@ -123,11 +123,10 @@ fn brackets_step_the_number_and_its_digits_type_it_as_one_undo_step() {
     reader.press(Key::Character(']'));
     reader.press(Key::Character('['));
     assert_eq!(offsets(&reader), Some(vec![Some(1)]));
-    let twelve = "12";
-    for digit in twelve.chars() {
+    let typed = 12;
+    for digit in typed.to_string().chars() {
         reader.press(Key::Character(digit));
     }
-    let typed = twelve.parse().expect("a number");
     assert_eq!(offsets(&reader), Some(vec![Some(typed)]));
     reader.press(UNDO_KEY);
     assert_eq!(offsets(&reader), Some(vec![Some(1)]), "the number's digits are one undo step");

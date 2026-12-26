@@ -17,6 +17,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::note::semitones_above_c;
+use llamatron_model::values::time_length::BarsOrLength;
 use llamatron_song_writing::band::{Intensity, MemberStyle, RhythmPlayer, STATES};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::{Chart, Section};
@@ -151,7 +152,9 @@ fn lean_of(track: &Track) -> Rational {
     let timing = track.built_in(TIMING);
     let amount = |part: TimingPart| {
         let (timing, settings) = (timing.as_ref()?, part.settings());
-        let step = Rational::parse(&timing.own(settings.step)?).ok()?;
+        let BarsOrLength::Length(step) = timing.own(settings.step)? else {
+            return None;
+        };
         let percent = timing.own(settings.percent?)?;
         Some(step.percent_of(Rational::whole(percent.into())))
     };

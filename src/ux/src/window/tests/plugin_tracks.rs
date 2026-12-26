@@ -7,14 +7,22 @@
 //! line, nothing changed; the plugin's own window closed leaving it loaded, and a change made there saved with its
 //! instrument as no undo step.
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::found::track_named;
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::file::constants::file_format::{
+    PatternRowWords, SetSectionWords, KEYSWITCH_SLOT_COUNT,
+};
+use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::COMPONENT_STATE;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_playback::plugins::{find_plugins_in, offer_installed_plugins};
 use llamatron_playback::realtime::keys::KeyEngine;
 use llamatron_session::input::key::Key;
@@ -25,15 +33,18 @@ use llamatron_strings::marks::MSG_NONE_SHOWN;
 use llamatron_strings::messages::{MSG_PLUGIN_IS_AN_EFFECT, MSG_PLUGIN_NOT_LOADED};
 use llamatron_strings::{fill, named};
 use llamatron_test_plugins::{
-    make_bundle, synth_state, test_folder, ModuleInfo, TestPluginKind, STARTING_DELAY, WINDOW_LEVEL,
+    make_bundle, received_notes, synth_state, test_folder, ModuleInfo, TestPluginKind,
+    STARTING_DELAY, WINDOW_LEVEL,
 };
 
 use crate::lights::UiLightState;
-use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
-use crate::testing::UiDescriptionReader;
+use crate::testing::constants::{ENGINE_FIELD, KEYSWITCH_NAME, TEST_SCENE, TEST_TRACK};
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::keyboard_keys_tests::{pressed, released};
 use crate::window::tests::choose;
+use crate::window::tests::exporting::{empty_folder, export_into};
+use crate::window::UiWindow;
 
 /// The key of Undo.
 const UNDO_KEY: Key = Key::Control('z');
@@ -44,8 +55,8 @@ const TICK: Duration = Duration::from_millis(5);
 /// at Stop.
 const LISTENED: Duration = Duration::from_millis(1500);
 
-/// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as Surge XT
-/// Effects has none, so that the picker lists it.
+/// The test synth and the test effect found as the computer's plugins, the effect with no moduleinfo.json, as some
+/// installed effects have none, so that the picker lists it.
 pub(super) fn find_test_plugins() {
     find_test_plugins_in(test_folder());
 }
@@ -66,7 +77,12 @@ fn on_plugin_engine() -> UiDescriptionReader {
 
 /// The Instrument page of the tests' track with Plugin chosen in its Engine field, among the plugins found already.
 fn on_plugin_engine_of_plugins_found() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
+    on_plugin_engine_in(UiDescriptionReader::new())
+}
+
+/// The Instrument page of the tests' track in a window with Plugin chosen in its Engine field, among the plugins found
+/// already.
+fn on_plugin_engine_in(mut reader: UiDescriptionReader) -> UiDescriptionReader {
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_PLUGIN_ENGINE), "Plugin is offered");
@@ -123,14 +139,9 @@ fn is_a_light_loading(reader: &mut UiDescriptionReader) -> bool {
 
 /// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark.
 pub(super) fn wait_for_load(reader: &mut UiDescriptionReader) {
-    wait_for_load_until(reader, LOAD_DEADLINE);
-}
-
-/// The window ticked, as between inputs, until the Plugin field no longer shows the turning mark, up to a deadline.
-pub(super) fn wait_for_load_until(reader: &mut UiDescriptionReader, deadline: Duration) {
     let began = Instant::now();
     while is_field_loading(reader) {
-        assert!(began.elapsed() < deadline, "the plugin was not answered");
+        assert!(began.elapsed() < LOAD_DEADLINE, "the plugin was not answered");
         std::thread::sleep(TICK);
         reader.tick();
         reader.read();
@@ -373,6 +384,86 @@ fn a_midi_key_on_a_plugin_track_is_heard_through_its_one_plugin() {
     assert!(is_key_heard_through_plugin(&mut reader), "while the song plays");
 }
 
+/// The note of the first slot of the tests' track's Keyswitch Map, C0.
+const KEYSWITCH_NOTE: i64 = 24;
+
+/// The tests' set with its first slot named in the tests' track's Keyswitch Map, and asked for on every step of every
+/// pattern of the track's kind.
+fn keyswitched_window() -> UiWindow {
+    let mut window = test_window();
+    let document = &mut window.session.document;
+    let track = track_named(document.song(), TEST_TRACK).expect("the tests' track");
+    let kind = document.song().track_type(track);
+    let key = InstrumentOwner { song: document.current_song_name(), track }.key();
+    let mut slots = vec![NamedKeyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
+    slots[0] = NamedKeyswitch::new(KEYSWITCH_NAME, KEYSWITCH_NOTE).expect("a keyswitch");
+    let first_slot = Data::List(vec![Data::whole(0)]);
+    document.change_set(|set| {
+        set.change_instrument(&key, |held| held.set_keyswitch_map(slots)).expect("the map");
+        for name in set.names_of(SetSectionWords::PATTERNS) {
+            let Some(pattern) = set.pattern_mut(&name).filter(|held| held.get(&TRACK_TYPE) == kind)
+            else {
+                continue;
+            };
+            for step in 0..pattern.step_count() as usize {
+                let asked =
+                    pattern.set_value(PatternRowWords::KEYSWITCH, step, Some(first_slot.clone()));
+                asked.expect("the step asks for the slot");
+            }
+        }
+    });
+    window
+}
+
+/// The notes the test synth received after some it had received already, the window ticked as between inputs until it
+/// receives a note that is not the keyswitch.
+fn received_after(reader: &mut UiDescriptionReader, folder: &Path, before: usize) -> Vec<i64> {
+    let began = Instant::now();
+    let pitches =
+        || received_notes(folder).iter().skip(before).map(|note| i64::from(note.pitch)).collect();
+    let mut received: Vec<i64> = pitches();
+    while !received.iter().any(|pitch| *pitch != KEYSWITCH_NOTE) && began.elapsed() < LISTENED {
+        std::thread::sleep(TICK);
+        reader.tick();
+        received = pitches();
+    }
+    received
+}
+
+/// A plugin track's keyswitch note reaches its plugin before the notes it changes, as the song plays, as Listen plays the
+/// track's clip and in the WAV export, which plays the plugin offline (4373 A).
+#[test]
+fn a_plugin_track_sends_its_plugin_its_keyswitch_before_its_notes() {
+    let folder = test_folder();
+    find_test_plugins_in(folder.clone());
+    let mut reader = on_plugin_engine_in(UiDescriptionReader::of(keyswitched_window()));
+    pick(&mut reader, TestPluginKind::Synth.name());
+    wait_for_load(&mut reader);
+    reader.send(choose(Command::Play));
+    let played = received_after(&mut reader, &folder, 0);
+    reader.send(choose(Command::Stop));
+    assert_eq!(played.first(), Some(&KEYSWITCH_NOTE), "the song plays it first: {played:?}");
+    assert!(played.iter().any(|pitch| *pitch != KEYSWITCH_NOTE), "and its notes: {played:?}");
+    let before = received_notes(&folder).len();
+    reader.press(Key::Escape);
+    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    reader.click_button(KeyRegion::PageButtons, Command::Listen);
+    let listened = received_after(&mut reader, &folder, before);
+    reader.click_button(KeyRegion::PageButtons, Command::Stop);
+    assert_eq!(listened.first(), Some(&KEYSWITCH_NOTE), "Listen plays it first: {listened:?}");
+    let before = received_notes(&folder).len();
+    export_into(&mut reader, ExportKind::Wav, &empty_folder(KEYSWITCH_FOLDER, ExportKind::Wav));
+    let exported = received_after(&mut reader, &folder, before);
+    assert_eq!(
+        exported.first(),
+        Some(&KEYSWITCH_NOTE),
+        "the WAV export plays it first: {exported:?}"
+    );
+}
+
+/// The folder under the exports' that the WAV export of a plugin track's keyswitch goes to.
+const KEYSWITCH_FOLDER: &str = "plugin keyswitch";
+
 /// Whether the Output picture shows no sound within a time, the window ticked as between inputs.
 fn falls_silent_within(reader: &mut UiDescriptionReader, time: Duration) -> bool {
     let began = Instant::now();
@@ -406,28 +497,4 @@ fn a_plugin_that_cannot_be_loaded_is_refused_on_the_status_line() {
     assert_eq!(reader.window().session.status().text, refused);
     assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(MSG_NONE_SHOWN));
     assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
-}
-
-/// The VST3 folder the plugins of the person's tests are installed in, and how long one may take to load.
-pub(super) const INSTALLED: &str = "/Library/Audio/Plug-Ins/VST3";
-pub(super) const INSTALLED_LOAD_DEADLINE: Duration = Duration::from_secs(60);
-const SURGE_XT: &str = "Surge XT";
-
-/// Surge XT picked on the Plugin field loads: the field shows its name and Open can be pressed (acceptance test 5).
-#[test]
-#[ignore = "a person's: loads the Surge XT synth installed on this computer; run with cargo test -- --ignored"]
-fn the_installed_surge_xt_picked_on_the_plugin_field_loads_and_open_is_ready() {
-    find_plugins_in(vec![INSTALLED.into()]);
-    offer_installed_plugins();
-    let mut reader = on_plugin_engine_of_plugins_found();
-    pick(&mut reader, SURGE_XT);
-    assert!(is_field_loading(&reader), "the field shows the turning mark");
-    wait_for_load_until(&mut reader, INSTALLED_LOAD_DEADLINE);
-    assert!(
-        reader.window().session.status().text.is_empty(),
-        "{}",
-        reader.window().session.status().text
-    );
-    assert_eq!(reader.value(MSG_PLUGIN_LABEL), Some(SURGE_XT));
-    assert_eq!(open_button(&reader), Some(Availability::Enabled));
 }

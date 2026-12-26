@@ -2,7 +2,9 @@
 
 Guitar is a clean electric guitar: six strings, each one vibrating on its own,
 picked, plucked with the fingers or tapped, and heard through the guitar's
-pickups and tone control. Every note is played on a string and a fret, as a
+pickups and tone control. In its Bass mode it is an electric bass of four or
+five strings, fretted or fretless (see [Bass mode](#bass-mode)). Every note is
+played on a string and a fret, as a
 guitarist would play it, so a note rings on, darkens and dies away as a real
 string does, and a new note on a string that still sounds stops the old one.
 
@@ -29,21 +31,42 @@ writes it.
 
 | Setting | What it does |
 | --- | --- |
-| Mode | What kind of guitar it is. Electric is the only mode. |
-| Played with | Plectrum, Fingers or Tapping. A plectrum gives a bright, sharp start; fingers a round, soft one; tapping drives the string onto its fret with no pick at all. |
+| Mode | What kind of instrument it is: Electric, the guitar this table describes, or Bass, described under [Bass mode](#bass-mode). |
+| Played with | Plectrum, Fingerstyle or Tapping. A plectrum gives a bright, sharp start; fingerstyle a round, soft one; tapping drives the string onto its fret with no pick at all. |
 | Pick position | How far from the bridge the string is struck, from 20 to 200 mm. Near the bridge is thin and bright, near the neck full and round. |
 | Hardness | How hard the plectrum or the fingertip is. Harder is brighter. |
 | Strings | Light, Regular, Heavy or Flat-wound. Heavier strings ring longer and fuller; flat-wound strings are dark and short, for jazz. |
 | Palm mute depth | How far the picking hand's edge rests on the strings in a palm-muted note. Deeper is shorter and darker. |
+| Always palm mute | When on, every note is palm-muted, at Palm mute depth, with no keyswitch. |
 | Let ring | When on, each string goes on sounding after its note ends, until that string is played again. |
-| Bend amount | How far a bent note rises: a half step, a whole step or a step and a half. |
-| Bend time | How long a bent note takes to reach the top of its bend. |
+| Bend amount | How far a bent note rises, from 0 to 300 cents: 100 is a half step, 200 a whole step (where it starts) and 300 a step and a half. A Mod Matrix route to Osc / Bend amount moves it. |
+| Bend time | How long a bent note takes to reach the top of its bend. A Mod Matrix route to Osc / Bend time moves it. |
 | Pickups | Which pickups are heard: Neck, Neck + Middle, Middle, Middle + Bridge, Bridge or Neck + Bridge. The neck pickup is warm, the bridge pickup bright and thin. |
 | Pickup type | Single coil, Wide single coil, Two coils or Split. Two coils are thicker and darker; Split hears only one of the two coils. |
 | Tone | The guitar's tone control. Turning it down darkens the sound. |
 | Body | Solid, Semi-hollow or Hollow. A hollower body takes more of the strings' energy, so notes are shorter and softer. |
 | Tuning | The tuning of the open strings: standard, drop D, open G, open D or DADGAD. |
 | Position | The fret the fretting hand stays at, from 0 to 12. |
+
+## Techniques
+
+A step's Keyswitch row chooses how the Guitar plays its note. The Guitar's
+[Keyswitch Map](../../INSTRUMENTS.md#keyswitch-map) names its ten slots, on
+MIDI notes 0 to 9: Palm mute, Legato, Bend, Vibrato, Dead note, Harmonic,
+Squeal, Tap, Bar vibrato and Bar dip. A step can choose several at once.
+
+| Slot | What the note does |
+| --- | --- |
+| Palm mute | Starts as loud as an open note and turns dark at once, shorter and darker as Palm mute depth rises. |
+| Legato | Not picked: played on the string of the note before while that string still sounds. Up the neck it is a hammer-on, the string going on at its new pitch; down it is a pull-off, the finger plucking the string lightly as it leaves its fret. After a rest, the note is picked. |
+| Bend | Rises by Bend amount over Bend time and stays there. A bent note is never played on an open string. |
+| Vibrato | From about 0.15 s into the note, a fretting finger's vibrato: up to 30 cents above the note and back, five and a half times a second, never below it. |
+| Dead note | The fretting hand lies on the string: the pick's click and thump, and no pitch, gone within a tenth of a second. |
+| Harmonic | A natural harmonic at the written pitch: the open string that sounds it, a finger touching the string lightly over the twelfth, seventh, fifth or fourth fret as it is picked, for a pure, bell-like note. A pitch no open string sounds this way is played as a plain note. |
+| Squeal | A pinched harmonic at the written pitch: the note is fretted two octaves lower and the picking hand's thumb brushes the string as it picks, so that it squeals two octaves above its fret. Where no string reaches two octaves lower, it is a plain note. |
+| Tap | Tapped by the picking hand: the finger drives the string onto its fret, with no pick, a softer start than a picked note. A tapped note is never on an open string; a Legato note after it pulls off from it. |
+| Bar vibrato | From about 0.15 s into the note, the vibrato bar's vibrato: 25 cents below and above the note, six times a second. |
+| Bar dip | The vibrato bar dips the note a half step and brings it back, over a quarter of a second from just after the pick. |
 
 ## Where each note is played
 
@@ -56,23 +79,61 @@ strings higher up, and sound round; at 9 to 12 they sound like a high lead.
 Notes that start together, as a chord, each get a string of their own, the
 lowest and the highest note first. Where a chord has more notes than there are
 free strings, a middle note plays again on the nearest string. A note that a
-glide runs into stays on the string the glide comes from.
+glide runs into stays on the string the glide comes from, and while that string
+still sounds the finger slides there, unpicked, fret by fret, over a sixteenth
+at the song's tempo. A Legato note also stays on the string of the note before.
 
 Every pass of a clip plays its notes on the same strings, from any bar the
 song is played from and in the WAV export.
 
-The Accompaniment in guitar mode chooses its chords' notes with its own
-Tuning, Position and Capo, and the Guitar then plays each of them by the rules
-above.
+The Accompaniment in guitar mode chooses the string and fret of every note it
+plays with its own Tuning, Position and Capo, and the Guitar plays each note
+there, whatever its own Fingering column says. Its Mute and Muted bass strokes
+are palm-muted on the Guitar: dark from just after the attack, and shorter and
+darker as Palm mute depth rises.
 
 A new Guitar instrument starts with no filter and with To Amp under Env 1 off,
 since its strings die away by themselves.
 
 ## Presets
 
-[Preset](../../INSTRUMENTS.md#presets) offers Neck single coil, Neck + middle
-single coils, Bridge single coil, hard pick, Neck two coils, tone 70%, Hollow
-body, flat-wound, Middle single coil, fingers, Bridge two coils, tapped,
-Middle + bridge single coils, Neck two coils, tone 20%, Bridge two coils, deep
-mute, Bridge, light strings, Wide coil, heavy strings, and Neck single coil,
-fingers.
+[Preset](../../INSTRUMENTS.md#presets) offers the electric guitar's presets,
+each named starting "Electric: ": Neck single coil, Neck + middle single
+coils, Bridge single coil, hard pick, Neck two coils, tone 70%, Hollow body,
+flat-wound, Middle single coil, fingerstyle, Bridge two coils, tapped, Middle +
+bridge single coils, Neck two coils, tone 20%, Bridge two coils, deep mute,
+Bridge, light strings, Wide coil, heavy strings, and Neck single coil,
+fingerstyle. The bass's presets, each named starting "Bass: ", are Round wound
+fingerstyle, Flat wound fingerstyle, Plectrum, Plectrum palm muted, Slap,
+Muted thumb, Fretless, Fretless, singing, and 5-string fingerstyle.
+
+## Bass mode
+
+Choose Mode Bass for an electric bass: wound strings on a long neck, heard
+through a split pickup, its low half under the lower strings. The first
+column's heading reads Bass. Every note
+stops at its written end, so a line of short notes grooves with rests that
+are silent. The settings it shares with the guitar (Pick position, Hardness,
+Palm mute depth, Always palm mute, Let ring, Bend amount, Bend time, Tone and
+Position) work as above; these are its own:
+
+| Setting | What it does |
+| --- | --- |
+| Played with | Fingerstyle, Plectrum, Slap or Muted thumb. Fingerstyle is round; a plectrum has a sharper start; Slap strikes the lower strings with the thumb and pops the higher strings with a finger, both near the end of the neck, so that the strings buzz on the frets; Muted thumb is short and dark, the palm resting on the strings by the bridge, as deep as Palm mute depth. |
+| String set | Round wound or Flat wound. Flat wound strings are darker and their highs die sooner. |
+| Fretless | When on, the bass has no frets: the fingertip stops each string, a note slides into the note a glide runs into on the same string, unplucked, over a sixteenth at the song's tempo, and a note held past three tenths of a second gains a vibrato of about ten cents each way, five times a second. An open string sounds as on a fretted bass. |
+| Mwah | Shown with Fretless: how much each stopped string touches the fingerboard in front of the fingertip. At 0 the fingertip alone; at its start, 35%, a light rub after each pluck; higher, more of the fingerboard's buzz. |
+| Tuning | 4-string (E A D G), 4-string drop D (D A D G) or 5-string (B E A D G). The number of strings follows the tuning: a five-string bass plays its low B on its fifth string. |
+
+The bass plays from its lowest open string, E0 on a four-string bass, D0 with
+drop D and B-1 on a five-string bass, to the twenty-second fret of its G
+string, F3. The ten keyswitches on MIDI notes 0 to 9 are the guitar's, except
+that the slots of Squeal and Bar dip are Slap and Pop on a bass: a note marked
+Slap is slapped with the thumb and a note marked Pop is popped with a finger,
+whatever Played with says. The Keyswitch Map names them so on a bass's
+track.
+
+> [!TIP]
+> Write bass lines by hand, or turn on the track's
+> [Accompaniment](../../generators/ACCOMPANIMENT.md) in keys/band mode with a
+> bass style: the bass places every note on its own strings either way.

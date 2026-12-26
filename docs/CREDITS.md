@@ -61,7 +61,15 @@ loss law's form and constants; T. Jungmann, "Theoretical and practical studies
 on the behaviour of electric guitar pickups", thesis, Helsinki University of
 Technology, 1994, and R. Paiva, J. Pakarinen and V. Välimäki, "Acoustics and
 modeling of pickups", *Journal of the Audio Engineering Society* 60(10), 2012,
-for the pickups' circuit and how a pickup hears a string.
+for the pickups' circuit and how a pickup hears a string. Its Bass mode also
+follows M. van Walstijn, J. Bridges and S. Mehes, "A real-time synthesis
+oriented tanpura model", *Proceedings of the International Conference on
+Digital Audio Effects (DAFx-16)*, 2016, for the fretless's fingertip and
+fingerboard and the frets under a slapped string, as patches acting on the
+string's partials; and C. Issanchou, V. Acary, F. Pérignon, C. Touzé and
+J.-L. Le Carrou, "Nonsmooth contact dynamics for the numerical simulation of
+collisions in musical string instruments", *JASA* 143(5), 2018, for a bass
+string's measured mass, tension and loss.
 
 The CMU Pronouncing Dictionary is built into the program under this notice:
 

@@ -324,7 +324,7 @@ impl Patch {
     /// Start a note on a voice made for it.
     pub fn begin(&mut self, voice: &mut Voice) {
         self.strike(voice);
-        let rate = self.rate;
+        let (rate, tempo) = (self.rate, self.tempo());
         let modular = self.sound.modular_mut();
         modular.last_pitch = Some(voice.pitch);
         voice.filter.seed(voice.random);
@@ -332,6 +332,7 @@ impl Patch {
         let words_line = voice.oscillator.words_line;
         voice.oscillator.placed =
             modular.oscillator.placed(voice.pitch, voice.marks.style, voice.level);
+        voice.oscillator.placed = voice.oscillator.placed.map(|placed| placed.with_tempo(tempo));
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);

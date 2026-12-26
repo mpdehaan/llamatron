@@ -9,7 +9,7 @@ use std::ops::RangeInclusive;
 
 use crate::data::Data;
 use crate::editing::allowed::{AllowedValues, KindValues, LabeledChoice};
-use crate::editing::column::{Column, ColumnHeading};
+use crate::editing::column::{Column, ColumnHeading, HeadingBy};
 use crate::editing::column_group::ColumnGroup;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
@@ -652,10 +652,12 @@ impl SettingsTab {
     }
 }
 
-/// An object's entries in its file's order, and the tabs its page places them on.
+/// An object's entries in its file's order, the tabs its page places them on, and the headings of its columns worked
+/// out from the object, each by the column's own heading, such as the Guitar's first column named by its mode.
 pub struct ObjectLayout<O, C = ()> {
     entries: Vec<ObjectSetting<O, C>>,
     tabs: Vec<SettingsTab>,
+    headings_by: Vec<(&'static str, HeadingBy<O, C>)>,
 }
 
 impl<O: HasSettings, C> ObjectLayout<O, C> {
@@ -667,7 +669,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 
     /// One tab of columns side by side, each under its heading, the file writing them column after column.
     pub fn columns(name: TabName, columns: Vec<ObjectSettingColumn<O, C>>) -> ObjectLayout<O, C> {
-        let mut layout = ObjectLayout { entries: Vec::new(), tabs: Vec::new() };
+        let mut layout = ObjectLayout::filed(Vec::new());
         let mut tab_placements = Vec::new();
         for (heading, entries) in columns {
             tab_placements.push((heading, entries.iter().map(|entry| entry.id).collect()));
@@ -678,7 +680,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 
     /// The entries in the file's order, placed on no tab yet, for an object whose page shows them in another order.
     pub fn filed(entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
-        ObjectLayout { entries, tabs: Vec::new() }
+        ObjectLayout { entries, tabs: Vec::new(), headings_by: Vec::new() }
     }
 
     /// The layout with a tab more, its columns of settings each under its heading.
@@ -688,6 +690,17 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         columns: Vec<(&'static str, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
         self.with_tab(SettingsTab::new(name, columns))
+    }
+
+    /// The layout with the column under a heading of its own showing, in its place, the heading worked out from the
+    /// object.
+    pub fn with_heading_by(
+        mut self,
+        heading: &'static str,
+        by: HeadingBy<O, C>,
+    ) -> ObjectLayout<O, C> {
+        self.headings_by.push((heading, by));
+        self
     }
 
     /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
@@ -767,12 +780,13 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             let has_top = !place.top.is_empty();
             if has_top {
                 let groups = vec![take_placed(&mut entries, &place.top)];
-                let columns = vec![Column { heading: None, groups }];
+                let columns = vec![Column { heading: None, heading_by: None, groups }];
                 column_groups.push(ColumnGroup { columns, is_row_start: false });
             }
             for (at, placed) in place.column_groups.iter().enumerate() {
                 let columns = placed.iter().map(|(heading, ids)| Column {
                     heading: Some(heading.clone()),
+                    heading_by: heading_by(&self.headings_by, heading),
                     groups: vec![take_placed(&mut entries, ids)],
                 });
                 column_groups.push(ColumnGroup {
@@ -784,6 +798,18 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         }
         tabs
     }
+}
+
+/// The heading worked out from the object that a column under a heading of its own shows in its place, where the
+/// layout gives one.
+fn heading_by<O, C>(
+    headings_by: &[(&'static str, HeadingBy<O, C>)],
+    heading: &ColumnHeading,
+) -> Option<HeadingBy<O, C>> {
+    let is_its = |(own, _): &&(&'static str, HeadingBy<O, C>)| {
+        *heading == ColumnHeading::Own((*own).to_string())
+    };
+    headings_by.iter().find(is_its).map(|(_, by)| *by)
 }
 
 /// The entries a column places, taken from those not yet placed, in the column's order.
@@ -827,6 +853,8 @@ mod tests {
     const LEVEL_START: i64 = 5;
     /// The heading of a made-up panel's column.
     const PANEL_HEADING: &str = "Panel heading";
+    /// The heading the made-up panel's column shows while it is on.
+    const ON_HEADING: &str = "Panel on";
     const LEVEL_HIGHEST: i64 = 10;
     const PANEL_LABEL: &str = "Panel";
     const PANEL_TAB: TabName = TabName::new(PANEL_NAME, PANEL_LABEL);
@@ -886,6 +914,18 @@ mod tests {
             let depth = ObjectSetting::of(&DEPTH).when(LevelAndDepthPanel::is_on);
             ObjectLayout::filed(vec![depth, ObjectSetting::of(&LEVEL), ObjectSetting::of(&ON)])
                 .tab(PANEL_TAB, vec![(PANEL_HEADING, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
+                .with_heading_by(PANEL_HEADING, LevelAndDepthPanel::heading_shown)
+        }
+    }
+
+    impl LevelAndDepthPanel {
+        /// The heading its column shows: its own while on.
+        fn heading_shown(&self, _: &()) -> &'static str {
+            if self.is_on() {
+                ON_HEADING
+            } else {
+                PANEL_HEADING
+            }
         }
     }
 
@@ -937,6 +977,19 @@ mod tests {
     fn labels_shown(data: &Data) -> Vec<&'static str> {
         let columns = (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(data, &Data::Null);
         columns.into_iter().flat_map(|column| column.rows).map(|row| row.facts.label).collect()
+    }
+
+    #[test]
+    fn a_column_shows_the_heading_its_object_works_out_where_it_is() {
+        let heading = |pairs: Vec<(&str, Data)>| {
+            let data = Data::map_of(pairs);
+            let columns =
+                (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(&data, &Data::Null);
+            columns.into_iter().next().and_then(|column| column.heading)
+        };
+        let own = |text: &str| Some(ColumnHeading::Own(text.to_string()));
+        assert_eq!(heading(Vec::new()), own(PANEL_HEADING));
+        assert_eq!(heading(vec![(ON_NAME, Data::Bool(true))]), own(ON_HEADING));
     }
 
     #[test]

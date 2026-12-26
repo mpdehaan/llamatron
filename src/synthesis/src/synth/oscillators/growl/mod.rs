@@ -25,8 +25,8 @@ pub(crate) use self::sound::*;
 use self::wave::GrowlWave;
 use super::pictures::note;
 use super::{
-    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorCount,
-    OscillatorEntry, Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
+    built, no_techniques, offers, text as shared, tuned, type_move, Aliasing, GlideSupport,
+    OscillatorCount, OscillatorEntry, Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -61,7 +61,8 @@ pub(crate) static OSC2_WAVE: Setting<ChoiceKind<GrowlWave>> = Setting::new(
 pub(crate) static OSC2_OCTAVE: Setting<ListedNumberKind> =
     declared::steps(constants::OSC2_OCTAVE, text::MSG_OSC2_OCTAVE, &FOOTAGES, shown::footage)
         .defaulting_to(NOTE_FOOTAGE);
-pub(crate) static DETUNE: Setting<WholeKind> =
+/// Its Detune, in hundredths of a semitone, reachable with its format by the window's tests, which show it.
+pub static DETUNE: Setting<WholeKind> =
     declared::hundredths(constants::DETUNE, text::MSG_DETUNE, MOST_DETUNE, text::MSG_DETUNE_SHOWN)
         .defaulting_to(STARTING_DETUNE);
 pub(crate) static FM: Setting<WholeKind> = declared::percent(constants::FM, text::MSG_FM, 0);
@@ -114,7 +115,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::Several,
     range: Suitability::Any,
-    suggested_range: Some(0..=119),
+    suggested_range: |_| Some(0..=119),
     aliasing: Aliasing::Avoided,
     // Its tracking, sharp at the bottom and flat at the top, is the instrument's own sound (3648 A, 8008).
     tracking: Tracking::OwnSound,
@@ -123,4 +124,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::EveryBut(const { &[DUO.id()] }))]),
     gain_decibels: -0.7,
+    techniques: no_techniques,
 };

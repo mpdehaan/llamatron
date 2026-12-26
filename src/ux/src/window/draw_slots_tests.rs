@@ -142,7 +142,8 @@ fn digits_and_a_minus_type_a_number_as_one_undo_step() {
     let (twelve, seven, five) = (12, 7, 5);
     press_all(&mut reader, "-12");
     assert_eq!(slots(&reader)[0], Some(-twelve));
-    assert!(drawn_lines(&reader)[VALUES_LINE as usize].contains("-12"), "the page shows it");
+    let shown = (-twelve).to_string();
+    assert!(drawn_lines(&reader)[VALUES_LINE as usize].contains(&shown), "the page shows it");
     reader.press(MINUS_KEY);
     assert_eq!(slots(&reader)[0], Some(twelve), "a minus after the digits turns the sign");
     reader.press(UNDO_KEY);

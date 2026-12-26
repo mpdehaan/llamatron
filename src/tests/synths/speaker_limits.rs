@@ -87,7 +87,7 @@ fn part_trials() -> Vec<ExtremeTrial> {
 }
 
 /// Every effect's trials, walked from its registry at full Mix: each setting its page shows, at each value it is
-/// moved to, in the first company it shows in.
+/// moved to, with the first choices of the other settings it is shown with.
 fn effect_trials() -> Vec<ExtremeTrial> {
     effects::REGISTRY
         .iter()

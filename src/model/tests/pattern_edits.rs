@@ -360,7 +360,7 @@ fn lengthenings(set: &Setlist) -> Option<Vec<Vec<StepValue>>> {
     let ties =
         (FIRST_STEP + 1..LONG_NOTE).map(|step| (step, PatternRowWords::TIE, Data::Bool(true)));
     let gate = set.pattern_step_size(set.pattern(PATTERN)?) * Rational::whole(LONG_NOTE as i128);
-    let by_gate = (FIRST_STEP, PatternRowWords::GATE, Data::text(&gate.to_string()));
+    let by_gate = (FIRST_STEP, PatternRowWords::GATE, Data::fraction(gate));
     Some(vec![ties.collect(), vec![by_gate]])
 }
 

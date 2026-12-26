@@ -13,8 +13,8 @@ use llamatron_test_plugins::{make_bundle, test_folder, ModuleInfo, TestPluginKin
 #[test]
 fn every_vst3_folder_is_listed_by_its_name_in_order() {
     let folder = test_folder();
-    let names = ["surge", "Zebra Pad", "Arp One"];
-    let in_order = ["Arp One", "surge", "Zebra Pad"];
+    let names = ["bass", "Zither Pad", "Arp One"];
+    let in_order = ["Arp One", "bass", "Zither Pad"];
     let not_a_plugin = "not a plugin";
     for name in names {
         fs::create_dir_all(folder.join(format!("{name}.vst3"))).unwrap();

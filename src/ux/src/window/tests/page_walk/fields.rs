@@ -359,7 +359,7 @@ fn take_back_shown(
 /// choice's key (what the object holds, else what it plays), else what the object holds.
 fn stored_value(row: &ResolvedRow, sample: &PlainValue) -> PlainValue {
     let one_of_list = |value: &PlainValue| match value {
-        PlainValue::Names(names) if names.len() == 1 => names[0].parse().ok(),
+        PlainValue::List(places) if places.len() == 1 => whole_part(&places[0]),
         other => whole_part(other),
     };
     match sample {

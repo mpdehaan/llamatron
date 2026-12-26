@@ -99,8 +99,13 @@ impl Rational {
     }
 
     /// A whole number as a fraction, over one.
-    pub fn whole(value: i128) -> Rational {
+    pub const fn whole(value: i128) -> Rational {
         Rational { numerator: value, denominator: 1 }
+    }
+
+    /// A fraction written in lowest terms with a positive denominator, such as 15/2, as a constant is built.
+    pub const fn from_lowest_terms(numerator: i128, denominator: i128) -> Rational {
+        Rational { numerator, denominator }
     }
 
     /// The numerator in lowest terms, carrying the sign.

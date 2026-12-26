@@ -4,10 +4,10 @@
 //! The presets of Pocket, its plain sound first.
 
 use super::text;
-use crate::constants::file_format::DutyWords;
 use crate::constants::spec;
+use crate::synth::oscillators::chip::DUTIES;
 use crate::synth::presets::{SoundPreset, CLEAN_AMP, NO_FILTER, NO_PART};
-use crate::PartConfig::{List, Map, Text, Whole};
+use crate::PartConfig::{Exact, List, Map, Text, Whole};
 
 pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
@@ -31,7 +31,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
-                Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::DUTY, Text(spec::HALF))]),
+                Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::DUTY, Exact(DUTIES[2]))]),
             ),
             (
                 spec::ENVELOPES,
@@ -48,7 +48,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
             (spec::VOICES, Whole(1)),
             (
                 spec::OSCILLATORS,
-                Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::DUTY, Text(DutyWords::EIGHTH))]),
+                Map(&[(spec::TYPE, Text(spec::POCKET)), (spec::DUTY, Exact(DUTIES[0]))]),
             ),
             (
                 spec::ENVELOPES,

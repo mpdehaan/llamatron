@@ -4,6 +4,8 @@
 //! Values as the program shows them, where one template is filled the same way in several places: each is filled
 //! here once, by a function that takes the value by its type.
 
+use llamatron_math::Rational;
+
 use crate::spoken::as_words;
 use crate::template::{named, TemplateValue};
 use crate::text::{fill, labels, marks, messages, synths};
@@ -13,9 +15,17 @@ const HERTZ_A_KILOHERTZ: i64 = 1000;
 /// The frequency below which a measured frequency is shown to a tenth of a hertz.
 const HERTZ_SHOWN_IN_TENTHS_BELOW: f64 = 10.0;
 
-/// A percentage, such as a velocity's or a share's: "80%".
-pub fn percent(percent: i64) -> String {
+/// A percentage, such as a velocity's or a share's, a whole number or an exact one: "80%", "12.5%".
+pub fn percent(percent: impl Into<TemplateValue>) -> String {
     named(marks::MSG_PERCENT_SHOWN, &[(fill::PERCENT, percent.into())])
+}
+
+/// A length in bars, its unit after it: "bar" for one bar or less, "bars" for more, such as "1/4 bar", "1 bar" and "2
+/// bars" (3326, the user); a file saves only the number.
+pub fn bars(length: Rational) -> String {
+    let unit =
+        if length <= Rational::whole(1) { marks::MSG_BAR_SHOWN } else { marks::MSG_BARS_SHOWN };
+    named(unit, &[(fill::BARS, length.to_string().into())])
 }
 
 /// Items as text for a message, separated by commas.
@@ -60,6 +70,15 @@ pub fn measured_hertz(hertz_measured: f64) -> String {
     }
 }
 
+/// A mark along the foot of a picture over frequency: hertz as its number under a kilohertz, else in kilohertz, such
+/// as "100" and "10k".
+pub fn frequency_mark(hertz: i64) -> String {
+    if hertz < HERTZ_A_KILOHERTZ {
+        return hertz.to_string();
+    }
+    named(synths::MSG_KILOHERTZ_MARK, &[(fill::NUMBER, (hertz / HERTZ_A_KILOHERTZ).into())])
+}
+
 /// A frequency step as its picker shows it: Off for 0, hertz under a kilohertz, else kilohertz, such as "6.5 kHz".
 pub fn frequency(step: i64) -> String {
     if step == 0 {
@@ -96,6 +115,11 @@ pub fn sub_octaves(octaves: i64) -> String {
         1 => named(synths::MSG_SUB_OCTAVE_SHOWN, &[(fill::NUMBER, octaves.into())]),
         _ => named(synths::MSG_SUB_OCTAVES_SHOWN, &[(fill::NUMBER, octaves.into())]),
     }
+}
+
+/// A shift by whole octaves, its sign shown, such as a shimmer's or a sub's: "+1 oct", "-2 oct".
+pub fn octaves(octaves: i64) -> String {
+    named(synths::MSG_OCTAVES_SHOWN, &[(fill::NUMBER, octaves.into())])
 }
 
 /// A plain count as its picker shows it, or Off for 0.

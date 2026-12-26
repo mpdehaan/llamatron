@@ -24,8 +24,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(70)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -43,7 +44,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_MIDDLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(87)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -54,8 +55,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(70)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK_MIDDLE)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -73,7 +75,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_HARD_PICK_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(95)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -84,8 +86,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(85)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -103,7 +106,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_TWO_COILS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(84)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -114,8 +117,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(70)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
                     (words::PICKUP_TYPE, Text(words::TWO_COILS)),
@@ -133,7 +137,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_HOLLOW_FLAT_WOUND_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(150)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -144,8 +148,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(40)),
                     (words::STRINGS, Text(words::FLAT_WOUND)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
                     (words::PICKUP_TYPE, Text(words::TWO_COILS)),
@@ -161,9 +166,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
         ]),
     ),
     SoundPreset::new(
-        text::MSG_MIDDLE_FINGERS_PRESET,
+        text::MSG_MIDDLE_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(115)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -174,8 +179,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(50)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::MIDDLE)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -193,7 +199,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_TAPPED_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(48)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -204,8 +210,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(70)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
                     (words::PICKUP_TYPE, Text(words::TWO_COILS)),
@@ -223,7 +230,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_MIDDLE_BRIDGE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(98)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -234,8 +241,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(80)),
                     (words::STRINGS, Text(words::LIGHT)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::MIDDLE_BRIDGE)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -253,7 +261,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_NECK_TONE_DOWN_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(100)),
+            (spec::VOLUME, Whole(150)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -264,8 +272,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(30)),
                     (words::STRINGS, Text(words::FLAT_WOUND)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
                     (words::PICKUP_TYPE, Text(words::TWO_COILS)),
@@ -283,7 +292,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_DEEP_MUTE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(69)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -294,8 +303,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(80)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(85)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
                     (words::PICKUP_TYPE, Text(words::TWO_COILS)),
@@ -313,7 +323,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_BRIDGE_LIGHT_STRINGS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(72)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -324,8 +334,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(95)),
                     (words::STRINGS, Text(words::LIGHT)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -343,7 +354,7 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
     SoundPreset::new(
         text::MSG_WIDE_COIL_HEAVY_STRINGS_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(74)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -354,8 +365,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(90)),
                     (words::STRINGS, Text(words::HEAVY)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(false)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::BRIDGE)),
                     (words::PICKUP_TYPE, Text(words::WIDE_SINGLE_COIL)),
@@ -371,9 +383,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
         ]),
     ),
     SoundPreset::new(
-        text::MSG_NECK_FINGERS_PRESET,
+        text::MSG_NECK_FINGERSTYLE_PRESET,
         Map(&[
-            (spec::VOLUME, Whole(80)),
+            (spec::VOLUME, Whole(150)),
             (
                 spec::OSCILLATORS,
                 Map(&[
@@ -384,8 +396,9 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::HARDNESS, Whole(25)),
                     (words::STRINGS, Text(words::REGULAR)),
                     (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
                     (words::LET_RING, Flag(true)),
-                    (words::BEND_AMOUNT, Text(words::WHOLE_STEP)),
+                    (words::BEND_AMOUNT, Whole(200)),
                     (words::BEND_TIME, Whole(150)),
                     (words::PICKUPS, Text(words::NECK)),
                     (words::PICKUP_TYPE, Text(words::SINGLE_COIL)),
@@ -393,6 +406,269 @@ pub(crate) static PRESETS: &[SoundPreset] = &[
                     (words::BODY, Text(words::SOLID)),
                     (words::TUNING, Text(words::STANDARD)),
                     (words::POSITION, Whole(0)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_ROUND_WOUND_FINGERSTYLE_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(34)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(140)),
+                    (words::HARDNESS, Whole(70)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::FINGERS)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_FLAT_WOUND_FINGERSTYLE_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(61)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(140)),
+                    (words::HARDNESS, Whole(50)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(80)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::FINGERS)),
+                    (words::BASS_STRINGS, Text(words::FLAT_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_PLECTRUM_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(47)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(90)),
+                    (words::HARDNESS, Whole(80)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::PLECTRUM)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_PLECTRUM_PALM_MUTED_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(116)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(100)),
+                    (words::HARDNESS, Whole(70)),
+                    (words::PALM_MUTE_DEPTH, Whole(50)),
+                    (words::ALWAYS_PALM_MUTE, Flag(true)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::PLECTRUM)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_SLAP_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(39)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(140)),
+                    (words::HARDNESS, Whole(80)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::SLAP)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_MUTED_THUMB_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(149)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(150)),
+                    (words::HARDNESS, Whole(50)),
+                    (words::PALM_MUTE_DEPTH, Whole(25)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(80)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::MUTED_THUMB)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_FRETLESS_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(69)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(140)),
+                    (words::HARDNESS, Whole(50)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::FINGERS)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(true)),
+                    (words::MWAH, Whole(35)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_FRETLESS_SINGING_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(119)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(140)),
+                    (words::HARDNESS, Whole(70)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::FINGERS)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(true)),
+                    (words::MWAH, Whole(80)),
+                    (words::BASS_TUNING, Text(words::FOUR_STRING)),
+                ]),
+            ),
+            NO_ENVELOPES,
+            NO_FILTER,
+            CLEAN_AMP,
+        ]),
+    ),
+    SoundPreset::new(
+        text::MSG_FIVE_STRING_FINGERSTYLE_PRESET,
+        Map(&[
+            (spec::VOLUME, Whole(34)),
+            (
+                spec::OSCILLATORS,
+                Map(&[
+                    (spec::TYPE, Text(words::NAME)),
+                    (spec::MODE, Text(words::BASS)),
+                    (words::PICK_POSITION, Whole(140)),
+                    (words::HARDNESS, Whole(70)),
+                    (words::PALM_MUTE_DEPTH, Whole(60)),
+                    (words::ALWAYS_PALM_MUTE, Flag(false)),
+                    (words::LET_RING, Flag(false)),
+                    (words::BEND_AMOUNT, Whole(200)),
+                    (words::BEND_TIME, Whole(150)),
+                    (words::TONE, Whole(100)),
+                    (words::POSITION, Whole(0)),
+                    (words::BASS_PLAYED_WITH, Text(words::FINGERS)),
+                    (words::BASS_STRINGS, Text(words::ROUND_WOUND)),
+                    (words::FRETLESS, Flag(false)),
+                    (words::BASS_TUNING, Text(words::FIVE_STRING)),
                 ]),
             ),
             NO_ENVELOPES,

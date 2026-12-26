@@ -24,6 +24,7 @@ use crate::objects::pattern::rows::{plain_data, row_label, Plain, RowKind, MAX_G
 use crate::objects::pattern::step_rows::StepRows;
 use crate::objects::setlist::shown::shown_octave;
 use crate::pages::chord_lists::ChordList;
+use crate::schema::validation::number;
 use crate::values::note::MAX_OCTAVE;
 
 /// The note a grab puts on a drum's step that has none.
@@ -129,7 +130,7 @@ impl RowQuestion {
             }
             RowQuestion::Length { row, most, .. } => {
                 let length = typed_length(text, *most)?;
-                Ok(RowEdit::write(row, Some(Data::text(&length.to_string()))))
+                Ok(RowEdit::write(row, Some(Data::fraction(length))))
             }
             RowQuestion::Statement(statement) => statement.typed(text),
             RowQuestion::Choice(_) | RowQuestion::Chord { .. } => Ok(RowEdit::default()),
@@ -400,10 +401,7 @@ impl PatternRows<'_> {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| Rational::whole(most as i128));
-        let shown = value(self.pattern(), place.row, place.step)
-            .and_then(Data::as_str)
-            .unwrap_or_default()
-            .to_string();
+        let shown = value(self.pattern(), place.row, place.step).map(data_text).unwrap_or_default();
         RowEdit::question(RowQuestion::Length {
             row: place.row.to_string(),
             title: messages::MSG_GATE_PROMPT.to_string(),
@@ -495,7 +493,9 @@ impl PatternRows<'_> {
                 let moved = (self.played_octave(step) + offset).clamp(lowest, highest);
                 self.put_octave(step, Some(Data::whole(moved)))
             }
-            RowKind::Gate => RowEdit::write(row, Some(Data::text(&self.next_gate(held, offset)))),
+            RowKind::Gate => {
+                RowEdit::write(row, Some(Data::fraction(self.next_gate(held, offset))))
+            }
             RowKind::Statement => self.nudge_statement(row, step, offset),
             RowKind::Chord(list) => nudge_chord(row, list, held, offset),
             RowKind::Cycle | RowKind::NumberedCycle => {
@@ -522,12 +522,10 @@ impl PatternRows<'_> {
         edit
     }
 
-    fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
+    fn next_gate(&self, gate: Option<&Data>, offset: i64) -> Rational {
         let step = self.setlist().pattern_step_size(self.pattern());
-        let now =
-            held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
-        let lengths: Vec<Rational> =
-            GATE_LENGTH_CHOICES.iter().filter_map(|length| Rational::parse(length).ok()).collect();
+        let now = gate.and_then(|gate| number(gate).ok()).unwrap_or(step);
+        let lengths = GATE_LENGTH_CHOICES;
         let chosen = if offset > 0 {
             lengths
                 .iter()
@@ -537,7 +535,7 @@ impl PatternRows<'_> {
         } else {
             lengths.iter().rev().find(|length| **length < now).copied().unwrap_or(lengths[0])
         };
-        chosen.to_string()
+        chosen
     }
 }
 

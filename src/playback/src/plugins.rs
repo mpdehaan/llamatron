@@ -79,9 +79,25 @@ pub fn bundle_of(name: &str) -> Option<PathBuf> {
     found.map(|plugin| plugin.bundle().to_path_buf())
 }
 
-/// Find the plugins in these folders alone from now on, in place of the computer's, as a test finds its test plugins.
+/// The finder's use by a test that finds plugins in folders of its own: one such test at a time, since tests run as
+/// threads of one program share the finder.
+#[cfg(feature = "testing")]
+static FINDER_USE: Mutex<()> = Mutex::new(());
+
+#[cfg(feature = "testing")]
+std::thread_local! {
+    /// The calling thread's use of the finder, from its first finding of plugins until the thread ends, as a test's
+    /// thread ends with the test.
+    static THREAD_FINDER_USE: std::cell::OnceCell<MutexGuard<'static, ()>> = const { std::cell::OnceCell::new() };
+}
+
+/// Find the plugins in these folders alone from now on, in place of the computer's, as a test finds its test plugins;
+/// the calling thread uses the finder alone until it ends, another thread that finds plugins waiting until then.
 #[cfg(feature = "testing")]
 pub fn find_plugins_in(folders: Vec<PathBuf>) {
+    THREAD_FINDER_USE.with(|finder_use| {
+        finder_use.get_or_init(|| FINDER_USE.lock().unwrap_or_else(PoisonError::into_inner));
+    });
     *FINDER.lock().unwrap_or_else(PoisonError::into_inner) = Some(PluginFinder::new(folders));
 }
 

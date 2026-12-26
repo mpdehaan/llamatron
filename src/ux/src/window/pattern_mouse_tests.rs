@@ -70,7 +70,7 @@ const QUARTER: &str = "1/4";
 const HALF: &str = "1/2";
 const QUARTER_STEPS: usize = 4;
 /// The chord a note that borrows a scale holds, and how many half steps it is dragged down by at most.
-const TRIAD: &str = "3";
+const TRIAD: &str = ChordSymbol::SCALE_TRIAD;
 const HALF_STEPS_DRAGGED: i64 = 5;
 
 /// The target of the page's drawing.
@@ -926,7 +926,7 @@ fn a_note_lengthened_past_a_later_one_stops_at_the_longest_gate() {
         let spans: Vec<(usize, usize)> = drawn(&window).into_keys().collect();
         assert_eq!(spans, [(0, longest), (1, 1)], "drawn over four whole notes");
         let gate = held(&window, &roll_name(&window), PatternRowWords::GATE, 0);
-        assert_eq!(gate, Some(Data::text(&MAX_GATE.to_string())));
+        assert_eq!(gate, Some(Data::whole(MAX_GATE)));
     }
 }
 
@@ -1445,10 +1445,9 @@ fn a_gate_answered_longer_than_the_longest_takes_the_longest() {
     };
     ask(&mut window, &(MAX_GATE + 1).to_string());
     assert!(!window.session.status().is_refusal, "a gate too long shows no refusal");
-    let longest = Data::text(&MAX_GATE.to_string());
+    let longest = Data::whole(MAX_GATE);
     assert_eq!(held(&window, &name, gate, step), Some(longest.clone()));
-    let none = "0";
-    ask(&mut window, none);
+    ask(&mut window, &0.to_string());
     assert!(window.session.status().is_refusal, "a gate of none is refused");
     assert_eq!(held(&window, &name, gate, step), Some(longest), "the gate stays");
 }

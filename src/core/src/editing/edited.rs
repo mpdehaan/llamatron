@@ -109,7 +109,8 @@ fn visible_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<VisibleCol
             let rows = visible_rows(&column, &object, first);
             first += column.settings().count();
             let is_row_start = band.is_row_start && at == 0;
-            columns.push(VisibleColumn { heading: column.heading, rows, is_row_start });
+            let heading = column.heading_of(&object, &());
+            columns.push(VisibleColumn { heading, rows, is_row_start });
         }
     }
     columns

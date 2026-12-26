@@ -4,6 +4,10 @@
 //! The pictures of a reverb's tail, from when it begins after a sound and when each frequency of it has fallen 60 dB:
 //! three bands of it over time, and all of its frequencies at each of many moments.
 
+use std::sync::OnceLock;
+
+use llamatron_strings::shown;
+
 use super::text;
 use crate::pictures::text::MSG_ONLY_CURVE;
 use crate::pictures::{
@@ -22,18 +26,32 @@ const TAIL_LEVEL: PictureAxis = PictureAxis::decibels(-FALLEN, 0.0);
 const SURFACE_CURVES: usize = 34;
 const SURFACE_POINTS: usize = 64;
 
-/// A band of a tail: its name, the frequency whose fall it shows, in hertz, and how high it is drawn as it begins, a
-/// higher one less, so that all three are seen.
+/// A band of a tail: the frequency whose fall it shows, in hertz, which names it, and how high it is drawn as it
+/// begins, a higher one less, so that all three are seen.
 struct TailBand {
-    label: &'static str,
-    hertz: f64,
+    hertz: i64,
     height: f64,
 }
 
+impl TailBand {
+    /// The band's name, its frequency as a picker shows one, worked out once for each band.
+    fn label(&self) -> &'static str {
+        static LABELS: OnceLock<Vec<&'static str>> = OnceLock::new();
+        let labels = LABELS.get_or_init(|| {
+            let label = |band: &TailBand| -> &'static str {
+                Box::leak(shown::frequency(band.hertz).into_boxed_str())
+            };
+            TAIL_BANDS.iter().map(label).collect()
+        });
+        let place = TAIL_BANDS.iter().position(|band| band.hertz == self.hertz);
+        place.and_then(|place| labels.get(place)).copied().unwrap_or_default()
+    }
+}
+
 const TAIL_BANDS: [TailBand; 3] = [
-    TailBand { label: text::MSG_LOW_BAND, hertz: 100.0, height: 1.0 },
-    TailBand { label: text::MSG_MIDDLE_BAND, hertz: 1_000.0, height: 0.8 },
-    TailBand { label: text::MSG_HIGH_BAND, hertz: 6_000.0, height: 0.55 },
+    TailBand { hertz: 100, height: 1.0 },
+    TailBand { hertz: 1_000, height: 0.8 },
+    TailBand { hertz: 6_000, height: 0.55 },
 ];
 /// How much of the longest band's fall the bands are drawn over: past it they are too low to see.
 const BANDS_SHARE: f64 = 0.62;
@@ -97,16 +115,20 @@ impl TailTimes {
 
     /// Three bands of the tail over time, each as loud as it is, the lowest behind the others.
     pub(crate) fn bands(&self) -> Picture {
-        let shown = TAIL_BANDS.iter().filter_map(|band| Some((band, self.end_at(band.hertz)?)));
+        let shown =
+            TAIL_BANDS.iter().filter_map(|band| Some((band, self.end_at(band.hertz as f64)?)));
         let shown: Vec<(&TailBand, f64)> = shown.collect();
         let longest = shown.iter().map(|(_, end)| *end).fold(LEAST_DRAWN_SECONDS, f64::max);
         let across = PictureAxis::time(longest * BANDS_SHARE);
         let band_curve = |(band, _): &(&TailBand, f64)| {
             let level = |seconds: f64| match seconds < self.begins {
                 true => 0.0,
-                false => band.height * crate::dsp::decibel_gain(self.level_at(band.hertz, seconds)),
+                false => {
+                    band.height
+                        * crate::dsp::decibel_gain(self.level_at(band.hertz as f64, seconds))
+                }
             };
-            PictureCurve::along(band.label, &across, CURVE_POINTS, level)
+            PictureCurve::along(band.label(), &across, CURVE_POINTS, level)
         };
         let curves = shown.iter().map(band_curve).collect();
         Picture::new(across, PictureAxis::level(0.0, 1.0), curves)

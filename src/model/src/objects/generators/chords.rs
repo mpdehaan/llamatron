@@ -8,6 +8,7 @@
 //! and a voicing whose octaves cross left out as it is read.
 
 use std::ops::RangeInclusive;
+use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -23,7 +24,7 @@ use llamatron_core::editing::word::{ClosedSet, DescribedSet};
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, TemplateValue};
+use llamatron_strings::{errors, labels, shown, TemplateValue};
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
@@ -393,6 +394,12 @@ pub fn every(chords: &GeneratorSettings, bar: Rational) -> Rational {
     chords.own(&EVERY).map_or(bar, |every| EVERY.kind().to_whole_notes(every, bar))
 }
 
+/// An Every left out shows by: one bar, worked out once.
+fn one_bar_shown() -> &'static str {
+    static SHOWN: OnceLock<String> = OnceLock::new();
+    SHOWN.get_or_init(|| shown::bars(Rational::whole(1)))
+}
+
 /// The lengths in bars an Every is chosen from, with the length held among them, but the bar it takes where left out.
 fn every_lengths(held: Option<&str>) -> Vec<LabeledChoice> {
     let one_bar = Rational::whole(1).to_string();
@@ -473,7 +480,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&TENSIONS),
         ObjectSetting::of(&EVERY)
             .offering_around(every_lengths)
-            .none_labeled(marks::MSG_ONE_BAR_SHOWN)
+            .none_labeled(one_bar_shown())
             .when(plays_a_progression),
         followed_track_entry(&CHORDS_FROM).when(follows_a_progression),
         ObjectSetting::of(&AUTO_CHORD).when(builds_auto_chords),

@@ -11,7 +11,7 @@ use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::kind_error;
-use crate::editing::plain::PlainValue;
+use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::setting::Wording;
 use crate::editing::value_error::{NearestValueError, ValueError};
 
@@ -67,7 +67,7 @@ impl ValueKind for TextLinesKind {
     fn value_of(&self, plain: &PlainValue) -> Option<Vec<String>> {
         match plain {
             PlainValue::Text(text) => Some(Self::lines_of(text)),
-            PlainValue::Names(lines) => Some(lines.clone()),
+            PlainValue::List(_) => Vec::<String>::from_plain(plain),
             _ => None,
         }
     }

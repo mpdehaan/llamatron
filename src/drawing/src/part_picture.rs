@@ -7,11 +7,8 @@
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::fields::shown_numbers::shown_number;
-use llamatron_strings::synths::{
-    MSG_HUNDRED_HERTZ_MARK, MSG_MILLISECONDS_SHOWN, MSG_SECONDS_SHOWN, MSG_TEN_KILOHERTZ_MARK,
-    MSG_THOUSAND_HERTZ_MARK,
-};
-use llamatron_strings::{fill, named};
+use llamatron_strings::synths::{MSG_MILLISECONDS_SHOWN, MSG_SECONDS_SHOWN};
+use llamatron_strings::{fill, named, shown};
 use llamatron_synthesis::pictures::movement::PictureMoment;
 use llamatron_synthesis::pictures::{
     AxisUnit, CurveMarks, HeadedPicture, Picture, PictureAxis, PictureCurve, PictureKind,
@@ -23,16 +20,16 @@ use ts_rs::TS;
 /// The parts a picture's width and its height are counted in.
 pub const PART_PICTURE_SIDE: u16 = 2000;
 
-/// The frequencies marked, in hertz, those between the tens with no text.
-const FREQUENCY_MARKS: [(f64, &str); 8] = [
-    (50.0, ""),
-    (100.0, MSG_HUNDRED_HERTZ_MARK),
-    (200.0, ""),
-    (500.0, ""),
-    (1_000.0, MSG_THOUSAND_HERTZ_MARK),
-    (2_000.0, ""),
-    (5_000.0, ""),
-    (10_000.0, MSG_TEN_KILOHERTZ_MARK),
+/// The frequencies marked, in hertz, and whether each is written: the tens are, those between them have no text.
+const FREQUENCY_MARKS: [(i64, bool); 8] = [
+    (50, false),
+    (100, true),
+    (200, false),
+    (500, false),
+    (1_000, true),
+    (2_000, false),
+    (5_000, false),
+    (10_000, true),
 ];
 /// The marks with no text along an axis that is neither of frequency nor of time: its quarters.
 const QUARTERS: [f64; 3] = [0.25, 0.5, 0.75];
@@ -334,11 +331,12 @@ fn role_of(at: usize, count: usize) -> PartCurveRole {
 pub(crate) fn marks_of(axis: &PictureAxis) -> Vec<PartPictureMark> {
     match axis.unit {
         AxisUnit::Hertz => {
-            let mark = |(hertz, text): &(f64, &str)| PartPictureMark {
-                across: place_across(axis, *hertz),
-                text: (*text).to_string(),
+            let mark = |(hertz, is_written): &(i64, bool)| PartPictureMark {
+                across: place_across(axis, *hertz as f64),
+                text: if *is_written { shown::frequency_mark(*hertz) } else { String::new() },
             };
-            FREQUENCY_MARKS.iter().filter(|(hertz, _)| axis.contains(*hertz)).map(mark).collect()
+            let marked = FREQUENCY_MARKS.iter().filter(|(hertz, _)| axis.contains(*hertz as f64));
+            marked.map(mark).collect()
         }
         AxisUnit::Seconds => time_marks(axis),
         AxisUnit::Decibels

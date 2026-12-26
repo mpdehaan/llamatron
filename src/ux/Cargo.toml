@@ -35,12 +35,14 @@ llamatron-document = { path = "../document", features = ["testing"] }
 llamatron-playback = { path = "../playback", features = ["testing"] }
 # The writer whose song the song wizard's tests compare the song applied in the window with.
 llamatron-song-writing = { path = "../song_writing", features = ["testing"] }
-# How many threads the walk of every page shares its tabs among.
+# How many threads the walk of every page shares its tabs among, and the names of the Guitar's tunings.
 llamatron-synthesis = { path = "../synthesis" }
 # The bytes of the messages a MIDI keyboard sends, which the tests of its keys feed the window.
 llamatron-midi = { path = "../midi" }
 # The scales' names, one of which a test of the Roll's octaves gives the set.
 llamatron-music-theory = { path = "../music_theory" }
+# The lengths in bars whose text the tests of the Over compare a field with, shown by the formatter of bars.
+llamatron-math = { path = "../math" }
 # Unzips a Live set the tests export, which they read back.
 flate2 = "1"
 # Finds every demo, which the test of Save on a demo walks.

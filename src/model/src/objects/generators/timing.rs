@@ -23,9 +23,9 @@ use crate::objects::generators::{
     enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
 use crate::schema::validation::{
-    as_value_of, check_number, check_time_length, number, refused_unless, time_length,
-    BarsOrLength, KnownNames,
+    as_value_of, check_number, check_time_length, number, refused_unless, KnownNames,
 };
+use crate::values::time_length::BarsOrLength;
 
 /// The first step a timing generator's step rows name.
 pub const MIN_STEP_ROW: i64 = 1;
@@ -95,7 +95,7 @@ pub enum TimingPart {
 /// None for the Glide, whose amount is a length.
 pub struct TimingPartSettings {
     pub steps: &'static Setting<CheckedDataKind>,
-    pub step: &'static Setting<CheckedKind<String>>,
+    pub step: &'static Setting<CheckedKind<BarsOrLength>>,
     pub percent: Option<&'static Setting<WholeKind>>,
 }
 
@@ -132,8 +132,8 @@ fn check_step_row(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), N
     refused_unless(fits, errors::ERR_BAD_STEP_ROW, || as_value_of(value))
 }
 
-/// The length each step of a row lasts, as the file writes a length, such as 1/8; left out, the pattern's step.
-const fn step_of(name: &'static str, label: &'static str) -> Setting<CheckedKind<String>> {
+/// The length each step of a row lasts, such as 1/8, or a count of bars; left out, the pattern's step.
+const fn step_of(name: &'static str, label: &'static str) -> Setting<CheckedKind<BarsOrLength>> {
     Setting::optional(name, label, CheckedKind::by(check_time_length))
 }
 
@@ -151,7 +151,7 @@ const fn amount_of(
 
 pub static RUSH_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::RUSH_STEPS, MSG_RUSH_STEPS_LABEL);
-pub static RUSH_STEP: Setting<CheckedKind<String>> =
+pub static RUSH_STEP: Setting<CheckedKind<BarsOrLength>> =
     step_of(generators::RUSH_STEP, MSG_RUSH_STEP_LABEL);
 pub(crate) static RUSH_AMOUNT: Setting<WholeKind> = amount_of(
     generators::RUSH_AMOUNT,
@@ -161,7 +161,7 @@ pub(crate) static RUSH_AMOUNT: Setting<WholeKind> = amount_of(
 );
 pub static DRAG_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::DRAG_STEPS, MSG_DRAG_STEPS_LABEL);
-pub static DRAG_STEP: Setting<CheckedKind<String>> =
+pub static DRAG_STEP: Setting<CheckedKind<BarsOrLength>> =
     step_of(generators::DRAG_STEP, MSG_DRAG_STEP_LABEL);
 pub(crate) static DRAG_AMOUNT: Setting<WholeKind> = amount_of(
     generators::DRAG_AMOUNT,
@@ -171,7 +171,7 @@ pub(crate) static DRAG_AMOUNT: Setting<WholeKind> = amount_of(
 );
 pub static SHORTEN_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::SHORTEN_STEPS, MSG_SHORTEN_STEPS_LABEL);
-pub static SHORTEN_STEP: Setting<CheckedKind<String>> =
+pub static SHORTEN_STEP: Setting<CheckedKind<BarsOrLength>> =
     step_of(generators::SHORTEN_STEP, MSG_SHORTEN_STEP_LABEL);
 pub(crate) static SHORTEN_AMOUNT: Setting<WholeKind> = amount_of(
     generators::SHORTEN_AMOUNT,
@@ -181,7 +181,7 @@ pub(crate) static SHORTEN_AMOUNT: Setting<WholeKind> = amount_of(
 );
 pub static GLIDE_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::GLIDE_STEPS, MSG_GLIDE_STEPS_LABEL);
-pub static GLIDE_STEP: Setting<CheckedKind<String>> =
+pub static GLIDE_STEP: Setting<CheckedKind<BarsOrLength>> =
     step_of(generators::GLIDE_STEP, MSG_GLIDE_STEP_LABEL);
 /// How far a lit Glide step glides, a length of a whole note, such as 1/32; a hundred and twenty-eighth where left out.
 pub(crate) static GLIDE_AMOUNT: Setting<CheckedKind<String>> =
@@ -210,7 +210,7 @@ pub fn set_part_steps(
 
 /// How long each step of a part's row is; None where the row plays its clip's pattern's step.
 pub fn part_step(timing: &GeneratorSettings, part: TimingPart) -> Option<BarsOrLength> {
-    time_length(&Data::text(&timing.own(part.settings().step)?)).ok()
+    timing.own(part.settings().step)
 }
 
 /// How far a lit Glide step glides, a share of a whole note.
@@ -227,7 +227,7 @@ pub fn part_share(timing: &GeneratorSettings, part: TimingPart) -> Rational {
 
 /// The lengths a part's step is chosen from, the one its row holds among them.
 fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<LabeledChoice> {
-    time_choices(timing.own(part.settings().step).as_deref())
+    time_choices(timing.own(part.settings().step))
 }
 
 /// The lengths a Glide is chosen from.

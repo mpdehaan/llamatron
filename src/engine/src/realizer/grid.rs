@@ -9,6 +9,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::clip::FinishedClip;
 use crate::error::Rendered;
+use crate::song_events::Keyswitches;
 
 /// A song rendered: its tracks, and each written-out scene's name and clips by track.
 pub struct ExportedSong {
@@ -21,7 +22,7 @@ pub struct ExportedSong {
 }
 
 /// A track as the exports write it: its name, whether it is muted or plays drums, its instrument's General MIDI sound, and
-/// the pan CC's value its instrument's Pan gives, where set.
+/// the pan CC's value its instrument's Pan gives, where set, and whether an export writes its keyswitch notes.
 pub struct ExportedTrack {
     pub id: TrackId,
     pub name: String,
@@ -29,6 +30,7 @@ pub struct ExportedTrack {
     pub drum: bool,
     pub gm_sound: Option<i64>,
     pub pan: Option<i64>,
+    pub keyswitches: Keyswitches,
 }
 
 pub struct ExportedScene {

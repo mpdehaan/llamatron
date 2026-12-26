@@ -18,8 +18,8 @@ use self::settings::AcidWave;
 pub(crate) use self::sound::*;
 use super::pictures::note;
 use super::{
-    built, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry, Polyphony, Suitability,
-    Tracking,
+    built, no_techniques, tuned, Aliasing, GlideSupport, OscillatorCount, OscillatorEntry,
+    Polyphony, Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::pictures::{MovedBy, PicturePlan};
@@ -57,7 +57,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::One,
     range: Suitability::Bass,
-    suggested_range: Some(0..=127),
+    suggested_range: |_| Some(0..=127),
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
@@ -65,4 +65,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: PicturePlan::Pictures(&[note(MovedBy::Every)]),
     gain_decibels: 0.6,
+    techniques: no_techniques,
 };

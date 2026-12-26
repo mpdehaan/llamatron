@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts several oscillators share, and those the oscillators' own code shows; each type's own are in its folder.
 
-use crate::constants::file_format::{ChipDirection, DutyWords};
+use crate::constants::file_format::ChipDirection;
 use crate::constants::spec;
 
 pub(crate) const MSG_DETUNE: &str = "Detune";
@@ -13,13 +13,7 @@ pub(crate) const MSG_MODEL: &str = "Model";
 pub(crate) const MSG_SHORT_WAVE: &str = "Wave";
 pub(crate) const MSG_SHORT_FINE: &str = "Fine";
 pub(crate) const MSG_DUTY: &str = "Duty";
-/// The chips' duties, noises and sweep directions, beside the words the file writes.
-pub(crate) static MSG_DUTY_NAMES: &[(&str, &str)] = &[
-    (DutyWords::EIGHTH, "12.5%"),
-    (DutyWords::QUARTER, "25%"),
-    (DutyWords::HALF, "50%"),
-    (DutyWords::THREE_QUARTERS, "75%"),
-];
+/// The chips' noises and sweep directions, beside the words the file writes.
 pub(crate) static MSG_NOISE_NAMES: &[(&str, &str)] =
     &[(spec::LONG, "Long"), (spec::SHORT, "Short")];
 pub(crate) static MSG_SWEEP_DIRECTION_NAMES: &[(&str, &str)] =

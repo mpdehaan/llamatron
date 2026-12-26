@@ -681,20 +681,20 @@ fn second_place(
 }
 
 /// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
-/// holds the name, as the draws a scene starts again; where it offers none, the row's word for that, as "No draws
+/// stores the name, as the draws a scene starts again; where it offers none, the row's word for that, as "No draws
 /// configured", standing alone.
 fn switches_of(
     row: &ResolvedRow,
     (rows, setting): (&SharedRows, SettingId),
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiFieldDescription> {
-    let held = match &row.own {
-        PlainValue::Names(names) => names.clone(),
-        _ => Vec::new(),
+    let on: &[PlainValue] = match &row.own {
+        PlainValue::List(names) => names,
+        _ => &[],
     };
     let switch = |choice: &LabeledChoice| {
         let name = choice.value.choice_text().unwrap_or_default();
-        let control = UiFieldControl::Toggle { is_on: held.contains(&name) };
+        let control = UiFieldControl::Toggle { is_on: on.contains(&choice.value) };
         let id = FieldId::Switch { rows: rows.address(), setting, name };
         let subject = UiFieldSubject { id, rows: Some(rows.clone()) };
         UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, subject)

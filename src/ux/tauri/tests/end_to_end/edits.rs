@@ -46,7 +46,7 @@ const CLICKS_TO_OPEN_AGAIN: usize = 2;
 /// The key that shows the sidebar's grooves, by the web engine's name.
 const GROOVES_KEY: &str = "Control+r";
 /// A digit typed on a number's cell.
-const DIGIT: &str = "5";
+const DIGIT: i64 = 5;
 /// The cells a row has at least before it is pressed: a row of none is given these by Insert step.
 const FEWEST_CELLS: usize = 3;
 /// The cell the pointer changes, by its place in the row from 0.
@@ -64,7 +64,7 @@ const DRAGGED_TO: [f64; 2] = [0.8, 0.3];
 const DRAG_MOVES: u32 = 3;
 /// A text and two numbers typed into a box, one of which a number does not have yet.
 const TYPED_TEXT: &str = "Typed text";
-const TYPED_NUMBERS: [&str; 2] = ["7", "9"];
+const TYPED_NUMBERS: [i64; 2] = [7, 9];
 
 /// The glass's drawing: its text, a line each, and the line and column its cursor is on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
@@ -295,7 +295,7 @@ fn a_cell_takes_a_value_by_the_pointer(
             tour.expect(set != pressed, format!("a click on {name}'s gauge changes nothing"));
         }
         EditedRow::Amounts(_) | EditedRow::Slots | EditedRow::Progression => {
-            tour.press(&[DIGIT]);
+            tour.press(&[&DIGIT.to_string()]);
             let typed = drawn(tour).lines;
             tour.expect(
                 typed != pressed,
@@ -560,11 +560,11 @@ fn close_what_is_open(tour: &mut UiTour) {
 /// A text a box is typed that is not what the field shows.
 fn text_for(field: &UiFieldDescription, before: &UiValueShown) -> String {
     let shown = before.value.clone().unwrap_or_default();
-    let texts: &[&str] = match field.control {
-        UiFieldControl::Stepped => &TYPED_NUMBERS,
-        _ => &[TYPED_TEXT],
+    let texts: Vec<String> = match field.control {
+        UiFieldControl::Stepped => TYPED_NUMBERS.map(|number| number.to_string()).to_vec(),
+        _ => vec![TYPED_TEXT.to_string()],
     };
-    texts.iter().find(|text| **text != shown).copied().unwrap_or_default().to_string()
+    texts.into_iter().find(|text| *text != shown).unwrap_or_default()
 }
 
 fn type_in_box(tour: &mut UiTour, field: &UiFieldDescription, before: &UiValueShown) {

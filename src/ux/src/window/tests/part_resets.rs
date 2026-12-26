@@ -7,6 +7,7 @@
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
+use llamatron_strings::shown::percent;
 use llamatron_strings::synths::{
     MSG_AMP_TAB, MSG_FILTER_SHARING_LABEL, MSG_FILTER_TAB, MSG_OUTPUT_TAB, MSG_PAN_LABEL,
     MSG_PART_TYPE_LABEL, MSG_VOLUME_LABEL,
@@ -23,7 +24,8 @@ use crate::window::tests::presets::{choose_in, own_sound};
 const RESPONSE: &str = "Response";
 /// A synth whose notes can share a filter.
 const PLAYS_CHORDS: &str = "Ultrasawrus";
-const STARTING_VOLUME: &str = "90%";
+/// The Volume a sound starts at, in percent.
+const STARTING_VOLUME: i64 = 90;
 
 /// What a tab's box shows of a setting.
 fn shown(reader: &mut UiDescriptionReader, tab: &str, label: &str) -> String {
@@ -80,7 +82,7 @@ fn reset_part_on_volume_puts_it_back_alone() {
     let pan = shown(&mut reader, MSG_OUTPUT_TAB, MSG_PAN_LABEL);
     let response = shown(&mut reader, MSG_AMP_TAB, RESPONSE);
     reset(&mut reader, (MSG_OUTPUT_TAB, MSG_VOLUME_LABEL), MSG_VOLUME_LABEL);
-    assert_eq!(shown(&mut reader, MSG_OUTPUT_TAB, MSG_VOLUME_LABEL), STARTING_VOLUME);
+    assert_eq!(shown(&mut reader, MSG_OUTPUT_TAB, MSG_VOLUME_LABEL), percent(STARTING_VOLUME));
     assert_eq!(shown(&mut reader, MSG_OUTPUT_TAB, MSG_PAN_LABEL), pan, "the instrument's own");
     assert_eq!(shown(&mut reader, MSG_AMP_TAB, RESPONSE), response);
     reader.press(UNDO_KEY);

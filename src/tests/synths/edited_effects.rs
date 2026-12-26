@@ -23,7 +23,7 @@ use crate::synths::testing::{
     edit_turns, energy_of, instrument, sound, struck, text, whole, EditPlayings, CHUNK, EDITED_AT,
     PITCH,
 };
-use crate::synths::tried::{companies, FULL_MIX};
+use crate::synths::tried::{effect_variants, FULL_MIX};
 
 /// A Mix an edit moves an effect to from its fullest: about four fifths of its sound's energy.
 const NEARLY_FULL_MIX: i128 = 90;
@@ -54,8 +54,8 @@ struct RingingEdit {
     after: [Data; PAIR],
 }
 
-/// Every effect, walked from its registry in every company it is tried in, edited while it rings: what each side has
-/// left of its ring, where that is too little.
+/// Every effect, walked from its registry in each combination of its choices it is tried in, edited while it rings:
+/// what each side has left of its ring, where that is too little.
 fn cut_rings(edit_of: impl Fn(&'static str) -> Vec<RingingEdit>) -> Vec<String> {
     let edits = effects::REGISTRY.iter().flat_map(|entry| edit_of(entry.name));
     let cut = edits.filter_map(|RingingEdit { before, after }| {
@@ -71,7 +71,9 @@ fn cut_rings(edit_of: impl Fn(&'static str) -> Vec<RingingEdit>) -> Vec<String> 
 fn every_effect_of_a_stereo_sound_edited_while_it_rings_rings_on_on_both_sides() {
     let stereo = plain_slot(chorus::constants::NAME);
     let cut = cut_rings(|effect| {
-        let mixes = companies(effect, FULL_MIX).into_iter().zip(companies(effect, NEARLY_FULL_MIX));
+        let mixes = effect_variants(effect, FULL_MIX)
+            .into_iter()
+            .zip(effect_variants(effect, NEARLY_FULL_MIX));
         let edit = |(all, less)| RingingEdit {
             before: [stereo.clone(), all],
             after: [stereo.clone(), less],
@@ -91,7 +93,7 @@ fn every_effect_whose_sound_an_edit_makes_stereo_rings_on_on_both_sides() {
             before: [empty.clone(), slot.clone()],
             after: [stereo.clone(), slot],
         };
-        companies(effect, FULL_MIX).into_iter().map(edit).collect()
+        effect_variants(effect, FULL_MIX).into_iter().map(edit).collect()
     });
     assert!(cut.is_empty(), "{cut:#?}");
 }

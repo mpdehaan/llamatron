@@ -7,12 +7,13 @@
 use std::f64::consts::TAU;
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_math::Rational;
 
 use super::bump::Bump;
 use super::magnetic::Magnetization;
-use super::settings::{TapeEffect, TapeSpeed};
+use super::settings::TapeEffect;
 use super::wear::Wear;
-use super::{ASPERITY, BUMP, DRIVE, DROPOUTS, HISS, MIX, SPEED, WEAR};
+use super::{ASPERITY, BUMP, DRIVE, DROPOUTS, HISS, MIX, SPEED, SPEEDS, WEAR};
 use crate::dsp::ear::LoudnessMatch;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::hiss::Hiss;
@@ -44,8 +45,9 @@ const TOP_SPREAD: f64 = 0.03;
 const SENSITIVITY_SPREAD_DECIBELS: f64 = 0.3;
 const AZIMUTH_SECONDS: f64 = 3e-6;
 
-/// What a tape's speed decides.
+/// What a tape's speed decides: the speed, in inches a second, and what it sets.
 pub(super) struct TapeSpeedValues {
+    speed: Rational,
     /// The treble's lift before the tape, undone after it.
     treble: ShelfCorners,
     /// Where the play head's losses have taken half the power.
@@ -57,18 +59,21 @@ pub(super) struct TapeSpeedValues {
 // The bump scales with the speed, as a wavelength at the head does. The equalization's corners are near the standards'
 // time constants of 70, 35 and 17.5 microseconds.
 pub(super) const SLOW: TapeSpeedValues = TapeSpeedValues {
+    speed: SPEEDS[0],
     treble: ShelfCorners { zero_hertz: 2_300.0, pole_hertz: 11_000.0 },
     top_hertz: 13_000.0,
     bump_hertz: 34.0,
     asperity: 0.03,
 };
 pub(super) const MIDDLE: TapeSpeedValues = TapeSpeedValues {
+    speed: SPEEDS[1],
     treble: ShelfCorners { zero_hertz: 3_600.0, pole_hertz: 13_000.0 },
     top_hertz: 24_000.0,
     bump_hertz: 56.0,
     asperity: 0.02,
 };
 pub(super) const FAST: TapeSpeedValues = TapeSpeedValues {
+    speed: SPEEDS[2],
     treble: ShelfCorners { zero_hertz: 7_000.0, pole_hertz: 18_000.0 },
     top_hertz: 60_000.0,
     bump_hertz: 98.0,
@@ -128,11 +133,9 @@ struct Asperity {
 
 impl TapeSide {
     pub(super) fn compiled(effect: &TapeEffect, rate: f64) -> TapeSide {
-        let machine = match effect.get(&SPEED) {
-            TapeSpeed::Slow => &SLOW,
-            TapeSpeed::Middle => &MIDDLE,
-            TapeSpeed::Fast => &FAST,
-        };
+        let speed = effect.get(&SPEED);
+        let machine = [&SLOW, &MIDDLE, &FAST].into_iter().find(|machine| machine.speed == speed);
+        let machine = machine.unwrap_or(&MIDDLE);
         let share = |percent: i64| percent as f64 / PERCENT;
         let drive = share(effect.get(&DRIVE)).clamp(0.0, 1.0);
         let bump = share(effect.get(&BUMP)).clamp(0.0, 1.0);

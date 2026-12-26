@@ -38,7 +38,7 @@ fn side(inputs: &PictureInputs<'_>) -> TapeSide {
 mod tests {
     use llamatron_core::data::Data;
 
-    use super::super::constants;
+    use super::super::{constants, SPEEDS};
     use super::*;
     use crate::dsp::response::decibels_of;
     use crate::pictures::measures::ClickResponse;
@@ -49,10 +49,10 @@ mod tests {
     fn every_speed_passes_a_quiet_click_as_it_is_drawn() {
         let (heard, nearest, quietest) = (32_768, 0.5, -20.0);
         let (bumps, middle_hertz) = ([0, 100], 1_000.0);
-        for speed in [constants::IPS_7, constants::IPS_15, constants::IPS_30] {
+        for speed in SPEEDS {
             for bump in bumps {
                 let data = Data::map_of(vec![
-                    (constants::SPEED, Data::text(speed)),
+                    (constants::SPEED, Data::exact(speed)),
                     (constants::BUMP, Data::whole(bump)),
                     (constants::DRIVE, Data::whole(0)),
                 ]);

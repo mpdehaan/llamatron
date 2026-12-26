@@ -39,7 +39,7 @@ use self::settings::{
     PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, SpeechVoice, VoiceSource,
 };
 use super::{
-    tuned, type_move, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount,
+    no_techniques, tuned, type_move, Aliasing, CompiledOscillators, GlideSupport, OscillatorCount,
     OscillatorEntry, Polyphony, Suitability, Tracking, OSCILLATORS_TYPE,
 };
 use crate::constants::spec;
@@ -249,7 +249,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     count: OscillatorCount::One,
     range: Suitability::Speech,
-    suggested_range: None,
+    suggested_range: |_| None,
     aliasing: Aliasing::Avoided,
     tracking: Tracking::Exact,
     glide: GlideSupport::PitchGlide,
@@ -257,6 +257,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     presets: presets::PRESETS,
     pictures: pictures::PLAN,
     gain_decibels: 16.91,
+    techniques: no_techniques,
 };
 
 #[cfg(test)]

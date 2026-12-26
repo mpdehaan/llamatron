@@ -33,19 +33,6 @@ impl ClosedSet for CartChannel {
     const ORDER: PickerOrder = PickerOrder::ByName;
 }
 
-/// Which of the chip's two pulse channels the sweep is: the first sweeps up a period further than the second.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Channel {
-    First,
-    Second,
-}
-
-impl ClosedSet for Channel {
-    const ALL: &'static [Channel] = &[Channel::First, Channel::Second];
-    const WORDS: &'static [&'static str] = &[spec::FIRST, spec::SECOND];
-    const ORDER: PickerOrder = PickerOrder::AsOffered;
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PowerCartOscillators {
     settings: Settings,
