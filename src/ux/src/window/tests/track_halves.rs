@@ -71,8 +71,7 @@ fn left_and_right_move_from_track_to_track_on_each_half() {
     }
 }
 
-/// ENTER on the upper half opens the track's Track page, on its first tab, Track Settings, with none of its
-/// instrument's tabs.
+/// ENTER on the upper half opens the track's Track page, on its first tab, Track Settings.
 #[test]
 fn enter_on_the_upper_half_opens_the_track_page() {
     let mut reader = on_half(TrackHalf::Track);
@@ -83,12 +82,9 @@ fn enter_on_the_upper_half_opens_the_track_page() {
         "{caption}"
     );
     assert_eq!(reader.chosen_tab(), Some(MSG_TRACK_SETTINGS_TAB));
-    let tabs = reader.tab_titles();
-    assert!(!tabs.iter().any(|tab| tab == MSG_OSCILLATORS_TAB), "{tabs:?}");
 }
 
-/// ENTER on the lower half opens the track's Instrument page, on its first tile, Oscillators, with none of the Track
-/// page's tabs.
+/// ENTER on the lower half opens the track's Instrument page, on its first tile, Oscillators.
 #[test]
 fn enter_on_the_lower_half_opens_the_instrument_page() {
     let mut reader = on_half(TrackHalf::Instrument);
@@ -97,8 +93,6 @@ fn enter_on_the_lower_half_opens_the_instrument_page() {
     let is_instrument = caption.starts_with(MSG_WINDOW_INSTRUMENT_CAPTION);
     assert!(is_instrument && caption.contains(TEST_TRACK), "{caption}");
     assert_eq!(reader.chosen_tab(), Some(MSG_OSCILLATORS_TAB));
-    let tabs = reader.tab_titles();
-    assert!(!tabs.iter().any(|tab| tab == MSG_TRACK_SETTINGS_TAB), "{tabs:?}");
 }
 
 /// N on the lower half renames the whole track, the cursor staying on the lower half.

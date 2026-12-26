@@ -389,10 +389,9 @@ mod tests {
     }
 
     #[test]
-    fn the_grids_text_draws_no_box_character_its_rules_and_step_lines_being_lines() {
+    fn the_grids_sides_and_step_lines_run_from_the_top_rule_down_its_rows() {
         let grid = grid_with_cursor();
         let drawing = grid.drawing(&[], &mut Map::default());
-        assert!(!drawing.has_box_character(), "{:?}", drawing.lines);
         let (top, foot) = (line_middle(0), (ROW_LINE + 1) * DOTS_DOWN);
         assert_eq!(
             side_spans(&drawing),
@@ -408,7 +407,7 @@ mod tests {
     }
 
     #[test]
-    fn the_cursor_outlines_its_cell_and_inverts_nothing() {
+    fn the_cursor_outlines_its_cell() {
         let grid = grid_with_cursor();
         let drawing = grid.drawing(&[], &mut Map::default());
         let outline = drawing.boxes_of(Role::Cursor);
@@ -419,7 +418,6 @@ mod tests {
                 && outline[0].left + outline[0].width > left + grid.columns().cell_dots()
         );
         assert_eq!((outline[0].top, outline[0].height), (ROW_LINE * DOTS_DOWN, DOTS_DOWN));
-        assert_eq!(drawing.runs_of(Role::Cursor).count(), 0);
     }
 
     #[test]

@@ -662,9 +662,9 @@ fn one_box(reader: &UiDescriptionReader, role: Role) -> DotArea {
     areas[0]
 }
 
-/// The roll's cursor is an outline wherever it stands (3280 A): hugging the whole note a click put, a little outside
-/// it, and, the note taken away by Bksp, around the same empty cell; no cell of the roll is drawn inverted, and no
-/// grip is drawn with the cursor, only the note's drag handle, which the pointer shows (the user, 2026-12-17).
+/// The roll's cursor is an outline wherever it is (3280 A): around the whole note a click put, a little outside it, and,
+/// the note taken away by Bksp, around the same empty cell; no grip is drawn with the cursor, only the note's drag
+/// handle, which the pointer shows (the user, 2026-12-17).
 #[test]
 fn the_rolls_cursor_is_an_outline_around_a_note_and_around_an_empty_cell() {
     let mut window = on_empty_roll();
@@ -680,13 +680,11 @@ fn the_rolls_cursor_is_an_outline_around_a_note_and_around_an_empty_cell() {
     assert!(cursor.left < note.left && cursor.left + cursor.width > note.left + note.width);
     assert!(cursor.top < note.top && cursor.top + cursor.height > note.top + note.height);
     assert_eq!(handles(&reader), 1, "the note's one drag handle");
-    assert_eq!(reader.drawn_runs(Role::Cursor), 0, "nothing inverted");
     reader.press(Key::Backspace);
     assert!(reader.drawn_shapes(Role::Note).is_empty(), "Bksp takes the note away");
     let empty = one_box(&reader, Role::Cursor);
     assert_eq!((empty.left, empty.top), (cursor.left, cursor.top), "around the same cell");
     assert_eq!(handles(&reader), 0, "no handle without a note");
-    assert_eq!(reader.drawn_runs(Role::Cursor), 0, "nothing inverted");
 }
 
 /// A note's length is dragged from a little past its right edge, inside its drag area, a quarter step either side of

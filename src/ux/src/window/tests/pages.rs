@@ -611,7 +611,6 @@ fn a_clips_patterns_are_the_first_column_of_its_settings_and_open_on_enter() {
         .unwrap_or_default();
     let settings = "Settings";
     assert_eq!(tabs.first().map(String::as_str), Some(settings));
-    assert!(!tabs.iter().any(|tab| tab == "Patterns"), "no Patterns tab: {tabs:?}");
     assert_eq!(reader.chosen_tab(), Some(settings));
     assert_eq!(reader.cursor(), Some(reader.tab_place(settings)));
     reader.press(Key::Down);

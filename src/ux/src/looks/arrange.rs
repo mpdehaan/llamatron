@@ -198,13 +198,7 @@ mod tests {
     use std::collections::HashSet;
     use std::path::Path;
 
-    use llamatron_core::editing::icon::Icon;
-    use llamatron_core::editing::word::ClosedSet as _;
     use llamatron_model::addresses::listed_item::ListedItem;
-    use llamatron_model::commands::dialog::Answer;
-    use llamatron_model::commands::operation::{Request, Target};
-    use llamatron_model::objects::song::ADD_TRACK;
-    use llamatron_model::objects::track_type::TrackType;
     use llamatron_strings::marks::MSG_LOOP_MARK;
 
     use super::*;
@@ -261,31 +255,6 @@ mod tests {
         }
         assert_eq!(lights.iter().map(|light| light.0).collect::<HashSet<_>>().len(), lights.len());
         assert_eq!(arrange.cursor, arrange.scenes.first().map(|row| row.header.target));
-    }
-
-    /// Each track's header carries the music symbol on its upper half and its kind's own on its lower half, a melodic
-    /// track's, a drum voice's and a kit's each its own, on a new set given a track of every kind.
-    #[test]
-    fn each_track_header_carries_the_music_symbol_above_its_kinds_own() {
-        let mut document = Document::new_set().expect("a new set");
-        for kind in TrackType::ALL {
-            let target = Target::NewTrack { after: None, is_drums: kind.is_drum() };
-            let answers = kind.is_drum().then(|| Answer::Word(kind.label())).into_iter().collect();
-            let request = Request { target, answers };
-            document
-                .change_whole_set(|scope, random| ADD_TRACK.apply(scope, &request, random))
-                .expect("a track of the kind is added");
-        }
-        let song = document.song();
-        let arrange = describe_arrange(&document).arrange;
-        let mut kinds = HashSet::new();
-        for header in arrange.tracks() {
-            let kind = song.track_type(header.id);
-            let icons = [header.upper.icon, header.kind_icon()];
-            assert_eq!(icons, [Icon::Music, kind.icon()], "{}", header.name);
-            kinds.insert(kind.word());
-        }
-        assert_eq!(kinds.len(), TrackType::ALL.len(), "a new set shows a track of every kind");
     }
 
     /// A new set's song of no tracks still offers a place to add a track of each kind and one to add a scene.

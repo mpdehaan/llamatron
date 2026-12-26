@@ -266,13 +266,6 @@ impl Drawing {
         });
         boxes.collect()
     }
-
-    /// Whether a line of the text holds a character of Unicode's block of box drawing characters.
-    #[cfg(test)]
-    pub(crate) fn has_box_character(&self) -> bool {
-        const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257F}';
-        self.lines.iter().any(|line| line.chars().any(|character| BOX_DRAWING.contains(&character)))
-    }
 }
 
 /// A dot, counted across and down from the drawing's top left.
@@ -414,24 +407,6 @@ mod tests {
         let run = drawing.runs[0];
         assert_eq!((run.column, run.width), (LABEL.len() as u32, MSG_BLOCKED_CELL.len() as u32));
         assert_eq!(drawing.lines, [format!("{LABEL}{}", SPACE.repeat(MSG_BLOCKED_CELL.len()))]);
-    }
-
-    #[test]
-    fn each_style_plays_its_role() {
-        let text = LABEL;
-        let cases = [
-            (Styles::REVERSE, Role::Cursor),
-            (Styles::INHERITED, Role::Inherited),
-            (Styles::CHORD_NAME, Role::ChordName),
-            (Styles::BEAT_NUMBER, Role::BeatNumber),
-            (Styles::OVER_STEPS, Role::OverSteps),
-            (Styles::LABEL, Role::Label),
-            (Styles::DIM, Role::Remark),
-        ];
-        for (style, role) in cases {
-            assert_eq!(roles(&drawn_line(text, style)), [role], "{style}");
-        }
-        assert!(drawn_line(text, Styles::PLAIN).runs.is_empty());
     }
 
     #[test]

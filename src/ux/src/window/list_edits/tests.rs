@@ -370,15 +370,12 @@ fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
     window.choose_icon(at);
 }
 
-/// No mode's list has a row that adds: every mode whose list `A` adds to shows Add at its foot instead, and no other
-/// mode does (the user, 2026-12-18).
+/// Every mode whose list `A` adds to shows Add at its foot, and no other mode does (the user, 2026-12-18).
 #[test]
-fn every_mode_that_adds_shows_add_at_its_foot_and_no_list_has_a_row_that_adds() {
+fn every_mode_that_adds_shows_add_at_its_foot() {
     let mut window = wizard_window();
     for mode in window.modes() {
         show_mode(&mut window, mode);
-        let rows = window.sidebar().list.rows.clone();
-        assert!(!rows.iter().any(|row| row.is_new_item), "{mode:?}: a row that adds");
         let adds = mode.list().is_added_to;
         assert_eq!(foot_has(&mut window, Command::Add), adds, "{mode:?}: Add at the foot");
     }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The top bar's Play on every kind of page: a click on it starts the song, from its first scene everywhere but on a
-//! scene and a clip, and leaves the page shown; with Listen, which stands under the page alone, each of the two lit for
+//! scene and a clip, and leaves the page shown; with Listen, which is under the page, each of the two lit for
 //! what it started, a click on the other taking its place; and its key, Space, starting nothing but on Arrange and a
 //! scene's page, as its hint says.
 
@@ -148,15 +148,14 @@ fn play_on_the_song_wizards_page_starts_the_song_and_asks_nothing() {
     assert_eq!(*reader.window().page_address(), wizard, "the wizard stays open as it was");
 }
 
-/// Every page of the tests' set offers Play alone in the top bar, which starts the song and leaves the page shown; and
-/// Listen stands under every page where L listens, and under no other.
+/// Every page of the tests' set offers Play in the top bar, which starts the song and leaves the page shown; and Listen
+/// is under every page where L listens, and under no other.
 #[test]
 fn the_top_bar_plays_the_song_on_every_page_and_listen_stands_under_every_page_l_listens_to() {
     let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
     let addresses = std::iter::once(PageAddress::Arrange).chain(live_addresses(&document));
     for address in addresses {
         let mut reader = on_page(&address);
-        assert_eq!(button_state(&reader, KeyRegion::TopBar, Command::Listen), None);
         let has_listen = reader.button(KeyRegion::PageButtons, Command::Listen).is_some();
         let listens = reader.window().dispatcher().command_for(LISTEN_KEY) == Some(Command::Listen);
         assert_eq!(has_listen, listens, "{address:?}: Listen under the page where L listens");

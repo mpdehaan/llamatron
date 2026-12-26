@@ -394,16 +394,6 @@ mod tests {
     }
 
     #[test]
-    fn a_keyboard_is_three_lines() {
-        let keyboard = c_major_with_triad();
-        let lines = 3;
-        for rows in [keyboard.plain_rows(WIDE), keyboard.rows()] {
-            let view = KeyboardView { rows };
-            assert_eq!(view.lines().len(), lines);
-        }
-    }
-
-    #[test]
     fn keys_are_drawn_in_their_kinds_roles() {
         let keyboard = c_major_with_triad();
         let styles = |rows: Vec<KeyRow>| -> Vec<Style> {

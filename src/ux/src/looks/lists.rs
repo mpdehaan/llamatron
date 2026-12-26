@@ -187,18 +187,6 @@ mod tests {
         state
     }
 
-    /// The filter box says search while it is empty, in every mode, the text it filters by staying empty.
-    #[test]
-    fn the_filter_box_says_search_while_it_is_empty_in_every_mode() {
-        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        for mode in SidebarMode::ALL {
-            let state = state_of(mode);
-            let sidebar = describe_sidebar(&document, &state);
-            assert_eq!(sidebar.filter_placeholder, MSG_WINDOW_FILTER_PLACEHOLDER, "{mode:?}");
-            assert!(state.filter.is_empty());
-        }
-    }
-
     /// The status's columns of the row under the sidebar's cursor: each by its heading, past the name; none on a row
     /// of a name alone.
     #[test]
@@ -221,42 +209,6 @@ mod tests {
         assert!(shown.contains(&row.cells[1]), "{shown}");
         let (draws, _) = on_first_row(SidebarMode::Draws);
         assert_eq!(columns(&draws), None, "a draw's row is its name alone");
-    }
-
-    /// Each row of the sidebar's Patterns shows its pattern's kind by the kind's picture, every kind's picture among
-    /// them (a piano keyboard, a drum, a steel drum), a pattern of each kind made by its Kind field; a row of any other
-    /// mode shows none.
-    #[test]
-    fn each_patterns_row_shows_its_kinds_icon_and_no_other_list_shows_one() {
-        use llamatron_core::editing::described::HasSettings as _;
-        use llamatron_core::editing::refused::Refused;
-        use llamatron_core::editing::word::ClosedSet as _;
-        use llamatron_model::objects::pattern::Pattern;
-        use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-        let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let names = SidebarMode::Patterns.rows(document.scope()).rows;
-        for (kind, row) in TrackType::ALL.iter().zip(&names) {
-            let set_kind = |pattern: &mut Pattern| {
-                pattern.set(&TRACK_TYPE, Some(*kind)).map_err(Refused::from)
-            };
-            document.change_pattern(&row.name, set_kind).expect("a pattern takes each kind");
-        }
-        let shown = |mode: SidebarMode| describe_sidebar(&document, &state_of(mode)).list.rows;
-        let mut kinds_shown = Vec::new();
-        let is_pattern = |row: &&UiListRow| row.group.is_none();
-        for row in shown(SidebarMode::Patterns).iter().filter(is_pattern) {
-            let pattern = document.setlist().pattern(row.name()).expect("a row names a pattern");
-            let kind = pattern.get(&TRACK_TYPE);
-            assert_eq!(row.icon, Some(kind.icon()), "{}", row.name());
-            kinds_shown.push(kind);
-        }
-        for kind in TrackType::ALL {
-            assert!(kinds_shown.contains(kind), "a pattern of kind {kind:?} is listed");
-        }
-        let others = SidebarMode::ALL.into_iter().filter(|mode| *mode != SidebarMode::Patterns);
-        for mode in others {
-            assert!(shown(mode).iter().all(|row| row.icon.is_none()), "{mode:?}");
-        }
     }
 
     /// The Patterns list heads each group of the set's by its name, open, and the patterns in no

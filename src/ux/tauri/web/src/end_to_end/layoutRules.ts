@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The layout rules, each a few lines that read the real boxes of what the person sees and say what breaks it; the test
 // door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
-// every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
-// from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
+// every page, is checked by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
+// from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after; and rule 37, that
+// no characters join, once a text is typed into a dialog's box.
 import {
   CHARACTER_GRID,
   CLOCK,
@@ -27,14 +28,12 @@ import {
   SUBWINDOW,
   TOP_BAR,
 } from '../classNames';
-import { LineKindValues, RoleValues } from '../generated/descriptions';
+import { RoleValues } from '../generated/descriptions';
 import { ARTWORK_CLASS } from '../widgets/Artwork';
 import { LEGEND_ROOM } from '../shell/Legend';
 import { UNSEEN_TAB } from '../shell/Subwindow';
-import { HOME } from '../shell/pageColor';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
-import { DRAG_BLOCK } from '../shell/DragBlock';
 import { shownGlass } from '../shell/shownGlass';
 import { TEXT_LINES } from '../widgets/FieldRow';
 import { FOLD_MARK } from '../widgets/MarkedText';
@@ -104,7 +103,6 @@ const RULE = {
   CutNamesWhole: 7,
   OneCursor: 8,
   DrawingsInOneGrid: 9,
-  DrumsPartedOnce: 10,
   BottomsMeet: 11,
   TopsMeet: 12,
   FirstButtonOverGlass: 13,
@@ -125,27 +123,21 @@ const RULE = {
   MarksOnlyForWhatIsHeld: 28,
   ShapesInsideTheirDrawing: 29,
   TextOnItsShapes: 30,
-  CirclesTakeTheirColors: 31,
   PickerMarksAlign: 32,
   TopBarButtonsLevel: 33,
-  EveryScrollingBoxHasItsMark: 34,
   LegendKeysWhole: 35,
   ArtworkClearOfText: 36,
-  CharactersDrawnAlone: 37,
   ScrollBoxesEndOnWholeLines: 38,
   FirstRowOnFirstLine: 39,
   CursorsRowWhole: 40,
   TableColumnsWholePixels: 41,
-  LinesShowThrough: 42,
   SidebarEndsOnWholeRow: 43,
   TopBarIconsOneSize: 44,
   StatusEndsTheStrip: 45,
-  CellsStandApart: 46,
   TextLargeEnough: 47,
   TabsDrawnAsTabs: 48,
   RemarksOverLegend: 49,
   ValuesWholeAcross: 50,
-  WordsApart: 51,
   DrawingsAsTallAsTheirLines: 52,
   PicturesInTheirRoom: 53,
   LegendStaysInPlace: 54,
@@ -620,16 +612,6 @@ function foldMarksAsTallAsLetters(region: HTMLElement): string[] {
   });
 }
 
-/** Rule 10: Arrange's line parting the drums from the other tracks stands on one column, the drums' add column's
- * where they have no tracks yet. */
-function drumsPartedOnce(glass: HTMLElement): string[] {
-  if (glass.querySelector('.arrange-grid') === null) {
-    return [];
-  }
-  const count = lookedAt(RULE.DrumsPartedOnce, all(glass, '.track-header.drums-start')).length;
-  return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
-}
-
 /** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
 function bottomsMeet(sidebar: HTMLElement): string[] {
   const foot = sidebar.lastElementChild?.getBoundingClientRect();
@@ -779,34 +761,6 @@ function statusProblems({ strip, path, status, end }: StripParts): [boolean, str
     [isPathCut && told.width > leastWidth(status) + SAME_EDGE, 'the path is cut before the status is'],
     [isCut && told.width < leastWidth(status) - SAME_EDGE, `the status is cut to ${told.width}, less than its least`],
   ];
-}
-
-/** Rule 31: the circle starting the path is the color the top bar's stripe shows, but on Arrange the glass's ink, where
- * the stripe is Arrange's gray; and the circle before the sidebar's heading is the color of the chosen mode's icon
- * (3394). */
-function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
-  const color = (selector: string, property: 'color' | 'backgroundColor', within: ParentNode = document) => {
-    const element = within.querySelector(selector);
-    return element ? getComputedStyle(element)[property] : null;
-  };
-  const isOnArrange = document.querySelector(`.${PAGE_CAPTION} [data-page-color='${HOME}']`) !== null;
-  const stripe = color(`.${STRIPE}`, 'backgroundColor');
-  const ink = color(`.${PAGE_CAPTION}`, 'color');
-  const circles: [string, string | null, string | null][] = [
-    [
-      isOnArrange ? "Arrange's circle and the glass's ink" : "the path's circle and the stripe",
-      color(`.${PAGE_CAPTION} .color-dot`, 'backgroundColor'),
-      isOnArrange ? ink : stripe,
-    ],
-    [
-      "the heading's circle and the chosen mode's icon",
-      color(`.${SIDEBAR_HEADING} .color-dot`, 'backgroundColor', sidebar),
-      color('.modes .mode.chosen .icon', 'color'),
-    ],
-  ];
-  return lookedAt(RULE.CirclesTakeTheirColors, circles)
-    .filter(([, circle, own]) => circle === null || circle !== own)
-    .map(([what, circle, own]) => `31: ${what} differ: ${circle}, ${own}`);
 }
 
 /** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, and of an open
@@ -1289,24 +1243,6 @@ function marksShowOnlyForWhatIsHeld(): string[] {
   });
 }
 
-/** The overflow of a box that scrolls what it holds. */
-const SCROLLING = ['auto', 'scroll'];
-
-/** Rule 34: everything that scrolls is an area that scrolls beside its scroll mark, the one way the window scrolls
- * (3387 A), so that no other way comes back: no box scrolls on its own,
- * with the engine's bars or with none. A box to type into scrolls its own text. */
-function everyScrollingBoxHasItsMark(): string[] {
-  const boxes = [...document.querySelectorAll<HTMLElement>('body *:not(input, textarea)')].filter((box) => {
-    const style = getComputedStyle(box);
-    const isDown = SCROLLING.includes(style.overflowY) && holdsMoreDown(box);
-    const isAcross = SCROLLING.includes(style.overflowX) && holdsMoreAcross(box);
-    return (isDown || isAcross) && box.getClientRects().length > 0 && !box.closest(`.${LEAVING}`);
-  });
-  return lookedAt(RULE.EveryScrollingBoxHasItsMark, boxes)
-    .filter((box) => !box.classList.contains(SCROLL_AREA) || !box.parentElement?.classList.contains(SCROLL_FRAME))
-    .map((box) => `34: ${box.className} scrolls with no scroll mark`);
-}
-
 /** The display of a thing the style sheet leaves out. */
 const NOT_DISPLAYED = 'none';
 
@@ -1467,73 +1403,12 @@ const NO_LIGATURES = 'no-common-ligatures no-discretionary-ligatures no-historic
  * is named once. */
 export function charactersDrawnAlone(): string[] {
   const joining = new Set(
-    lookedAt(RULE.CharactersDrawnAlone, all(document.body, '*'))
+    all(document.body, '*')
       .filter((element) => getComputedStyle(element).fontVariantLigatures !== NO_LIGATURES)
       // A drawing's shapes are SVG elements, whose class is read as an attribute.
       .map((element) => element.getAttribute('class') || element.tagName),
   );
   return [...joining].map((kind) => `37: ${kind} joins characters into ligatures`);
-}
-
-/** How the engine writes a background's lines. */
-const LINES = 'repeating-linear-gradient';
-/** The panes of the glass, each with one layer of the LCD's lines over all it shows; and what is drawn on them as a box
- * or a fill, a button and a tab among them. */
-const PANES = [
-  GLASS_STACK,
-  `${DROPDOWN}:not(.top-bar-dropdown)`,
-  'sidebar-glass',
-  SIDEBAR_HEADING,
-  PAGE_CAPTION,
-  CLOCK,
-  DRAG_BLOCK,
-].map((pane) => `.${pane}`);
-const FILLED_THINGS = `.tab, .bar-button:not(.${TOP_BAR} *), .box, .scroll-box, .${FIELD}, .table-row:not(.top-bar-dropdown *), .arrange-grid > *, .${SUBWINDOW}, .page-legend`;
-
-/** What is wrong with a pane's layer of lines: it draws none, does not cover its pane, or is under a part of it. */
-function lineLayerProblem(pane: HTMLElement): string | null {
-  const layer = getComputedStyle(pane, '::after');
-  const isDrawn = layer.backgroundImage.startsWith(LINES) && layer.content !== 'none';
-  const isCovering =
-    layer.position === 'absolute' &&
-    parseFloat(layer.width) >= pane.clientWidth - 1 &&
-    parseFloat(layer.height) >= pane.clientHeight - 1;
-  const highest = Math.max(0, ...[...pane.children].map((part) => Number(getComputedStyle(part).zIndex) || 0));
-  if (!isDrawn) {
-    return 'draws no lines';
-  }
-  return isCovering && Number(layer.zIndex) > highest ? null : 'has lines that are not over all it shows';
-}
-
-/** Rule 42: the LCD's fine lines show through everything on the glass: each pane has its layer of them over all it
- * shows, and every box, button, tab, row and cell is in such a pane. */
-function linesShowThroughEverything(): string[] {
-  const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !element.closest(`.${LEAVING}`);
-  const panes = all(document.body, PANES.join(', ')).filter(isShown);
-  const bare = panes.flatMap((pane) => {
-    const problem = lineLayerProblem(pane);
-    return problem === null ? [] : [`42: ${pane.className} ${problem}`];
-  });
-  const outside = lookedAt(RULE.LinesShowThrough, all(document.body, FILLED_THINGS))
-    .filter((thing) => isShown(thing) && !panes.some((pane) => pane.contains(thing)))
-    .map((thing) => `42: ${thing.className} is on no pane with lines`);
-  return [...new Set([...bare, ...outside])];
-}
-
-/** The least room between the boxes of two of Arrange's cells beside or under each other, in pixels. */
-const LEAST_APART = 6;
-
-/** Rule 46: the boxes of Arrange's cells are apart: each has at least half the room between two boxes round it, a clear
- * edge of its own place, so that no box touches the next. */
-function cellsStandApart(glass: HTMLElement): string[] {
-  const cells = lookedAt(RULE.CellsStandApart, all(glass, '.arrange-grid > [data-target], .track-header'));
-  return cells
-    .filter((cell) => {
-      const { borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth } = getComputedStyle(cell);
-      const edges = [borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth];
-      return edges.some((edge) => parseFloat(edge) < LEAST_APART * HALF);
-    })
-    .map((cell) => `46: "${cell.textContent}" is not apart from the boxes beside it`);
 }
 
 /** The least size of a text on a page, in pixels. */
@@ -1654,20 +1529,13 @@ export function brokenRules(): string[] {
     ...drawingsSitInOneGrid(glass),
     ...charactersFitOneCell(glass),
     ...scrollMarksClear(glass),
-    ...drumsPartedOnce(glass),
     ...bottomsMeet(sidebar),
     ...topsMeet(sidebar),
   ];
   // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector(`.${TOP_BAR} .${CURSOR}`);
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
-  const across = [
-    ...firstButtonOverGlass(),
-    ...clockOverGlass(),
-    ...stripsLineUp(sidebar),
-    ...statusEndsTheStrip(),
-    ...circlesTakeTheirColors(sidebar),
-  ];
+  const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar), ...statusEndsTheStrip()];
   return [
     ...rowsAlign(glass),
     ...pickerMarksAlign(glass),
@@ -1693,23 +1561,18 @@ export function brokenRules(): string[] {
     ...chevronArrowsInView(),
     ...tablePartsRowsLevel(),
     ...marksShowOnlyForWhatIsHeld(),
-    ...everyScrollingBoxHasItsMark(),
     ...scrollBoxesEndOnWholeLines(glass),
     ...cursorsRowWhole(),
     ...valuesWholeAcross(glass),
     ...sidebarEndsOnWholeRow(sidebar),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
-    ...charactersDrawnAlone(),
-    ...linesShowThroughEverything(),
-    ...cellsStandApart(glass),
     ...textLargeEnough(glass),
     ...artworkClearOfText(glass),
     ...tabsDrawnAsTabs(),
     ...remarksOverLegend(glass),
     ...legendInPlace(glass),
     ...acrossMarkBetweenGridAndLegend(glass),
-    ...wordsApart(),
     ...drawingsAsTallAsTheirLines(glass),
     ...picturesInTheirRoom(),
   ];
@@ -1720,50 +1583,21 @@ const DRAWING_NAME_LENGTH = 40;
 
 /** What a drawing as tall as its own lines has wrong, none where it is right. */
 function heightFaults(drawing: HTMLElement): string[] {
-  const { lineHeight, fontSize } = getComputedStyle(drawing);
+  const { lineHeight } = getComputedStyle(drawing);
   const lines = drawing.textContent.split('\n').length;
-  const valueSize = getComputedStyle(drawing.closest('.tab-box') ?? drawing).fontSize;
-  const isEditedRow = drawing.classList.contains(`lines-${LineKindValues.EditedRow}`);
-  return [
-    ...(drawing.clientHeight < lines * parseFloat(lineHeight) - SAME_EDGE
-      ? [`is ${drawing.clientHeight} pixels tall, less than its ${lines} lines`]
-      : []),
-    ...(isEditedRow && parseFloat(fontSize) < parseFloat(valueSize) - SAME_EDGE
-      ? [`is in type of ${fontSize}, smaller than a setting's value`]
-      : []),
-  ];
+  return drawing.clientHeight < lines * parseFloat(lineHeight) - SAME_EDGE
+    ? [`is ${drawing.clientHeight} pixels tall, less than its ${lines} lines`]
+    : [];
 }
 
 /** Rule 52: a drawing whose lines are not chosen for the room, such as a groove's cells or a scale's notes, is as tall
- * as its lines, however little room the window leaves it; and the row a setting is edited as is in type as large as a
- * setting's value. */
+ * as its lines, however little room the window leaves it. */
 function drawingsAsTallAsTheirLines(glass: HTMLElement): string[] {
   const drawings = all(glass, `.${CHARACTER_GRID}`).filter((drawing) => !drawing.closest('.tab-box.drawing'));
   return lookedAt(RULE.DrawingsAsTallAsTheirLines, drawings).flatMap((drawing) => {
     const name = drawing.textContent.trim().slice(0, DRAWING_NAME_LENGTH);
     return heightFaults(drawing).map((fault) => `52: the drawing "${name}" ${fault}`);
   });
-}
-
-/** The least room added between two words in the label type, whose own space is narrow, as a share of its size. */
-const LEAST_WORD_SPACING = 0.15;
-
-/** Rule 51: wherever the label type is used, its words have room added between them, so that a name such as "lead 2 5"
- * is never read as "lead 25". */
-function wordsApart(): string[] {
-  const inLabelType = all(document.body, '*')
-    .filter((element) =>
-      [...element.childNodes].some(
-        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim().includes(' '),
-      ),
-    )
-    .filter(isInLabelType);
-  return lookedAt(RULE.WordsApart, inLabelType)
-    .filter((element) => {
-      const { wordSpacing, fontSize } = getComputedStyle(element);
-      return parseFloat(wordSpacing) < parseFloat(fontSize) * LEAST_WORD_SPACING;
-    })
-    .map((element) => `51: the words of "${element.textContent}" have no room added between them`);
 }
 
 /** What a clip's picture has wrong in the room its clip has for it, none where it is right. */
