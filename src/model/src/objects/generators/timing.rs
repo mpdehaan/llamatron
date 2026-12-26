@@ -6,9 +6,10 @@
 //! step changes a note; and its layout, in its file's order, its page showing each part under its heading.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
+use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
@@ -16,16 +17,12 @@ use llamatron_math::Rational;
 use llamatron_strings::{errors, marks};
 
 use crate::constants::tabs;
-use crate::kinds::checked::{CheckedDataKind, CheckedKind};
-use crate::objects::choices::time_lengths::time_choices;
+use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, restart_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
-use crate::schema::validation::{
-    as_value_of, check_number, check_time_length, number, refused_unless, KnownNames,
-};
-use crate::values::time_length::BarsOrLength;
+use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 /// The first step a timing generator's step rows name.
 pub const MIN_STEP_ROW: i64 = 1;
@@ -78,8 +75,14 @@ const DEFAULT_DRAG_PERCENT: i64 = 20;
 /// A share's whole, in percent.
 const PERCENT: i128 = 100;
 /// How far a lit Glide step glides where the Timing names none, and the lengths a page offers it from.
-const DEFAULT_GLIDE_AMOUNT: &str = "1/128";
-const GLIDE_AMOUNTS: [&str; 5] = ["1/256", DEFAULT_GLIDE_AMOUNT, "1/64", "1/32", "1/16"];
+const DEFAULT_GLIDE_AMOUNT: Rational = Rational::from_lowest_terms(1, 128);
+const GLIDE_AMOUNTS: [Rational; 5] = [
+    Rational::from_lowest_terms(1, 256),
+    DEFAULT_GLIDE_AMOUNT,
+    Rational::from_lowest_terms(1, 64),
+    Rational::from_lowest_terms(1, 32),
+    Rational::from_lowest_terms(1, 16),
+];
 
 /// One of a Timing's four parts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,7 +98,7 @@ pub enum TimingPart {
 /// None for the Glide, whose amount is a length.
 pub struct TimingPartSettings {
     pub steps: &'static Setting<CheckedDataKind>,
-    pub step: &'static Setting<CheckedKind<BarsOrLength>>,
+    pub step: &'static Setting<TimeKind>,
     pub percent: Option<&'static Setting<WholeKind>>,
 }
 
@@ -133,8 +136,8 @@ fn check_step_row(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), N
 }
 
 /// The length each step of a row lasts, such as 1/8, or a count of bars; left out, the pattern's step.
-const fn step_of(name: &'static str, label: &'static str) -> Setting<CheckedKind<BarsOrLength>> {
-    Setting::optional(name, label, CheckedKind::by(check_time_length))
+const fn step_of(name: &'static str, label: &'static str) -> Setting<TimeKind> {
+    Setting::optional(name, label, TimeKind)
 }
 
 /// How many percent of its step a lit step changes a note by, between its limits, drawn as a gauge.
@@ -151,8 +154,7 @@ const fn amount_of(
 
 pub static RUSH_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::RUSH_STEPS, MSG_RUSH_STEPS_LABEL);
-pub static RUSH_STEP: Setting<CheckedKind<BarsOrLength>> =
-    step_of(generators::RUSH_STEP, MSG_RUSH_STEP_LABEL);
+pub static RUSH_STEP: Setting<TimeKind> = step_of(generators::RUSH_STEP, MSG_RUSH_STEP_LABEL);
 pub(crate) static RUSH_AMOUNT: Setting<WholeKind> = amount_of(
     generators::RUSH_AMOUNT,
     MSG_RUSH_AMOUNT_LABEL,
@@ -161,8 +163,7 @@ pub(crate) static RUSH_AMOUNT: Setting<WholeKind> = amount_of(
 );
 pub static DRAG_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::DRAG_STEPS, MSG_DRAG_STEPS_LABEL);
-pub static DRAG_STEP: Setting<CheckedKind<BarsOrLength>> =
-    step_of(generators::DRAG_STEP, MSG_DRAG_STEP_LABEL);
+pub static DRAG_STEP: Setting<TimeKind> = step_of(generators::DRAG_STEP, MSG_DRAG_STEP_LABEL);
 pub(crate) static DRAG_AMOUNT: Setting<WholeKind> = amount_of(
     generators::DRAG_AMOUNT,
     MSG_DRAG_AMOUNT_LABEL,
@@ -171,7 +172,7 @@ pub(crate) static DRAG_AMOUNT: Setting<WholeKind> = amount_of(
 );
 pub static SHORTEN_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::SHORTEN_STEPS, MSG_SHORTEN_STEPS_LABEL);
-pub static SHORTEN_STEP: Setting<CheckedKind<BarsOrLength>> =
+pub static SHORTEN_STEP: Setting<TimeKind> =
     step_of(generators::SHORTEN_STEP, MSG_SHORTEN_STEP_LABEL);
 pub(crate) static SHORTEN_AMOUNT: Setting<WholeKind> = amount_of(
     generators::SHORTEN_AMOUNT,
@@ -181,15 +182,18 @@ pub(crate) static SHORTEN_AMOUNT: Setting<WholeKind> = amount_of(
 );
 pub static GLIDE_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::GLIDE_STEPS, MSG_GLIDE_STEPS_LABEL);
-pub static GLIDE_STEP: Setting<CheckedKind<BarsOrLength>> =
-    step_of(generators::GLIDE_STEP, MSG_GLIDE_STEP_LABEL);
+pub static GLIDE_STEP: Setting<TimeKind> = step_of(generators::GLIDE_STEP, MSG_GLIDE_STEP_LABEL);
 /// How far a lit Glide step glides, a length of a whole note, such as 1/32; a hundred and twenty-eighth where left out.
-pub(crate) static GLIDE_AMOUNT: Setting<CheckedKind<String>> =
-    Setting::new(generators::GLIDE_AMOUNT, MSG_GLIDE_AMOUNT_LABEL, CheckedKind::by(check_number))
-        .defaulting_to(default_glide_amount);
+pub(crate) static GLIDE_AMOUNT: Setting<ListedRationalKind> = Setting::new(
+    generators::GLIDE_AMOUNT,
+    MSG_GLIDE_AMOUNT_LABEL,
+    ListedRationalKind::shown_by(glide_amounts, |length| length.to_string()),
+)
+.defaulting_to(DEFAULT_GLIDE_AMOUNT);
 
-fn default_glide_amount() -> String {
-    DEFAULT_GLIDE_AMOUNT.to_string()
+/// The lengths a Glide is chosen from.
+fn glide_amounts() -> &'static [Rational] {
+    &GLIDE_AMOUNTS
 }
 
 /// A part's row of steps, each lit or not; None where the Timing writes none.
@@ -209,31 +213,19 @@ pub fn set_part_steps(
 }
 
 /// How long each step of a part's row is; None where the row plays its clip's pattern's step.
-pub fn part_step(timing: &GeneratorSettings, part: TimingPart) -> Option<BarsOrLength> {
+pub fn part_step(timing: &GeneratorSettings, part: TimingPart) -> Option<Time> {
     timing.own(part.settings().step)
 }
 
 /// How far a lit Glide step glides, a share of a whole note.
 pub fn glide_amount(timing: &GeneratorSettings) -> Rational {
-    let glided = |length: &str| number(&Data::text(length)).ok();
-    glided(&timing.get(&GLIDE_AMOUNT)).or_else(|| glided(DEFAULT_GLIDE_AMOUNT)).unwrap_or_default()
+    timing.get(&GLIDE_AMOUNT)
 }
 
 /// How much of its step a lit Shorten, Rush or Drag step changes a note by, as a share; none for the Glide.
 pub fn part_share(timing: &GeneratorSettings, part: TimingPart) -> Rational {
     let percent = part.settings().percent.map_or(0, |percent| timing.get(percent));
     Rational::new(i128::from(percent), PERCENT)
-}
-
-/// The lengths a part's step is chosen from, the one its row holds among them.
-fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<LabeledChoice> {
-    time_choices(timing.own(part.settings().step))
-}
-
-/// The lengths a Glide is chosen from.
-fn glide_choices(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {
-    let choice = |length: &&str| LabeledChoice::word(length, length.to_string());
-    GLIDE_AMOUNTS.iter().map(choice).collect()
 }
 
 /// A Timing's settings in its file's order, each part's row, step and amount; its page showing its Restart over the
@@ -243,34 +235,26 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         (
             MSG_RUSH_HEADING,
             ObjectSetting::of(&RUSH_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&RUSH_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Rush))
-                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
+            ObjectSetting::of(&RUSH_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&RUSH_AMOUNT),
         ),
         (
             MSG_DRAG_HEADING,
             ObjectSetting::of(&DRAG_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&DRAG_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Drag))
-                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
+            ObjectSetting::of(&DRAG_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&DRAG_AMOUNT),
         ),
         (
             MSG_SHORTEN_HEADING,
             ObjectSetting::of(&SHORTEN_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&SHORTEN_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Shorten))
-                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
+            ObjectSetting::of(&SHORTEN_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&SHORTEN_AMOUNT),
         ),
         (
             MSG_GLIDE_HEADING,
             ObjectSetting::of(&GLIDE_STEPS).shown_by(steps_shown),
-            ObjectSetting::of(&GLIDE_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Glide))
-                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
-            ObjectSetting::of(&GLIDE_AMOUNT).offering(glide_choices),
+            ObjectSetting::of(&GLIDE_STEP).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
+            ObjectSetting::of(&GLIDE_AMOUNT),
         ),
     ];
     let mut entries = vec![enabled_entry()];

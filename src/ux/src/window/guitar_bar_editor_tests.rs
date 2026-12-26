@@ -10,6 +10,7 @@
 use std::path::Path;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::time::Time;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
@@ -44,7 +45,7 @@ const STROKES_LINE: usize = 5;
 /// The first cell's number as the line of the cells' numbers shows it, between spaces.
 const FIRST_CELL_NUMBER: &str = " 1 ";
 /// The length each cell of the folk strum lasts, as its remark names it.
-const FOLK_STRUM_CELL: &str = "1/8";
+const FOLK_STRUM_CELL: Time = Time::whole_notes(1, 8);
 /// The keys of Undo, `]` and Insert step.
 const UNDO_KEY: Key = Key::Control('z');
 const STEP_UP_KEY: Key = Key::Character(']');
@@ -93,9 +94,9 @@ fn played(reader: &UiDescriptionReader) -> Vec<(GuitarStroke, bool)> {
     accompaniment::bar(&settings).into_iter().zip(accompaniment::accents(&settings)).collect()
 }
 
-/// How long each cell of the Accompaniment's bar lasts, as written.
-fn cell(reader: &UiDescriptionReader) -> String {
-    settings(reader).get(&CELL).as_written().to_string()
+/// How long each cell of the Accompaniment's bar lasts.
+fn cell(reader: &UiDescriptionReader) -> Time {
+    settings(reader).get(&CELL)
 }
 
 /// The folk strum's strokes and accents, which the bar plays where it writes none.
@@ -126,7 +127,8 @@ fn click_first_cell(reader: &mut UiDescriptionReader) {
 fn enter_on_bar_opens_its_editor_on_the_folk_strum_naming_its_cell_and_the_first_cells_stroke() {
     let reader = on_bar();
     let (first, _) = folk_strum()[0];
-    assert!(line(&reader, REMARK_LINE).contains(FOLK_STRUM_CELL), "{}", line(&reader, REMARK_LINE));
+    let shown = FOLK_STRUM_CELL.shown();
+    assert!(line(&reader, REMARK_LINE).contains(&shown), "{}", line(&reader, REMARK_LINE));
     assert!(line(&reader, NOTE_LINE).contains(first.shown_name()), "{}", line(&reader, NOTE_LINE));
     assert!(line(&reader, STROKES_LINE).contains(&first.mark()), "{}", line(&reader, STROKES_LINE));
     assert_eq!(played(&reader), folk_strum(), "opening it writes nothing");
@@ -173,7 +175,8 @@ fn cell_length_makes_the_bars_cells_the_next_length_after_the_last_the_first() {
         reader.press(CELL_LENGTH_KEY);
         let expected = CELL_LENGTHS[(at + step) % CELL_LENGTHS.len()];
         assert_eq!(cell(&reader), expected);
-        assert!(line(&reader, REMARK_LINE).contains(expected), "{}", line(&reader, REMARK_LINE));
+        let shown = expected.shown();
+        assert!(line(&reader, REMARK_LINE).contains(&shown), "{}", line(&reader, REMARK_LINE));
     }
     assert_eq!(played(&reader), folk_strum(), "the strokes stay as they are");
 }

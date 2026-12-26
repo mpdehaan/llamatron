@@ -553,9 +553,7 @@ impl Setlist {
 
     /// The set's data as the objects write it: its settings, then each section the file had.
     pub fn to_data(&self) -> Data {
-        let named = |(name, value): (&str, Data)| (Data::text(name), value);
-        let mut pairs: Vec<(Data, Data)> =
-            Setlist::layout().written(&self.settings).into_iter().map(named).collect();
+        let mut pairs = Setlist::layout().written(&self.settings);
         for section in &self.sections {
             if let Some(items) = section.items.as_ref().filter(|items| !items.is_empty()) {
                 pairs.push((

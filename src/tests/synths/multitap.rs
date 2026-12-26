@@ -6,6 +6,7 @@
 use llamatron_backend::constants::wire::event::NOTE_OFF;
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
+use llamatron_math::Rational;
 use llamatron_synthesis::constants::spec::{self, ANALOG, DIGITAL, EFFECT, MODE};
 use llamatron_synthesis::dsp::testing::SECOND;
 use llamatron_synthesis::effects::multitap::constants as multitap;
@@ -18,12 +19,13 @@ use crate::synths::tried::FULL_MIX;
 
 /// One echo a half note after the sound, in a mode, with no feedback and no noise to ring on under it.
 fn one_long_echo(mode: &str) -> Data {
-    let (half_note, none) = ("1/2", 0);
+    const HALF_NOTE: Rational = Rational::from_lowest_terms(1, 2);
+    let (half_note, none) = (HALF_NOTE, 0);
     let off = || Data::Bool(false);
     sound(&[
         (EFFECT, text(multitap::NAME)),
         (MODE, text(mode)),
-        (multitap::TAP1_DIVISION, text(half_note)),
+        (multitap::TAP1_DIVISION, Data::fraction(half_note)),
         (multitap::TAP2_ON, off()),
         (multitap::TAP3_ON, off()),
         (multitap::TAP4_ON, off()),

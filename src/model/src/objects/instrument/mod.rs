@@ -272,12 +272,12 @@ impl Instrument {
     pub fn to_data(&self) -> Data {
         let mut pairs = instrument_layout().written(&self.settings);
         if let Some(preview) = &self.preview {
-            pairs.push((InstrumentWords::PREVIEW, preview.to_data()));
+            pairs.push((Data::text(InstrumentWords::PREVIEW), preview.to_data()));
         }
         if let Some(scale) = &self.preview_scale {
-            pairs.push((InstrumentWords::PREVIEW_SCALE, scale.to_data()));
+            pairs.push((Data::text(InstrumentWords::PREVIEW_SCALE), scale.to_data()));
         }
-        Data::map_of(pairs)
+        Data::Map(pairs)
     }
 }
 

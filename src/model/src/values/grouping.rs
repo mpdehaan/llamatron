@@ -32,7 +32,7 @@ impl Grouping {
     pub fn from_text(text: &str) -> Result<Grouping, ValueError> {
         let groups: Option<Vec<i64>> = text
             .split(PLUS_SIGN)
-            .map(|group| group.trim().parse().ok().filter(|beats| GROUP_SIZES.contains(beats)))
+            .map(|group| i64::typed(group).ok().filter(|beats| GROUP_SIZES.contains(beats)))
             .collect();
         groups.map(|groups| Grouping { groups }).ok_or_else(|| {
             ValueError::new(named(errors::ERR_BAD_GROUPING, &[(fill::VALUE, text.into())]))

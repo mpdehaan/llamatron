@@ -30,37 +30,5 @@ impl LiveResponsivenessWords {
 pub const BAR_WRITTEN: &str = "{count} bar";
 pub const BARS_WRITTEN: &str = "{count} bars";
 
-/// The triplet and dotted lengths a time setting offers, as a file writes them.
-pub struct TimeLengthWords;
-
-impl TimeLengthWords {
-    pub(crate) const SIXTEENTH_TRIPLET: &'static str = "1/24";
-    pub(crate) const DOTTED_SIXTEENTH: &'static str = "3/32";
-    pub(crate) const EIGHTH_TRIPLET: &'static str = "1/12";
-    pub(crate) const DOTTED_EIGHTH: &'static str = "3/16";
-    pub(crate) const QUARTER_TRIPLET: &'static str = "1/6";
-}
-
-/// The times a time setting offers, as a file saves them: lengths in whole notes as fractions, then counts of bars as
-/// whole numbers.
-pub static TIME_CHOICES: &[&str] = &[
-    "1/64",
-    "1/32",
-    "1/16",
-    TimeLengthWords::SIXTEENTH_TRIPLET,
-    TimeLengthWords::DOTTED_SIXTEENTH,
-    "1/8",
-    TimeLengthWords::EIGHTH_TRIPLET,
-    TimeLengthWords::DOTTED_EIGHTH,
-    "1/4",
-    TimeLengthWords::QUARTER_TRIPLET,
-    "1/2",
-    "1",
-    "2",
-    "4",
-    "8",
-    "16",
-];
-
 pub static TIME_SIGNATURE_CHOICES: &[&str] =
     &["2/4", "3/4", "4/4", "5/4", "6/8", "7/8", "9/8", "12/8"];

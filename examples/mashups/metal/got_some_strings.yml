@@ -617,7 +617,7 @@ patterns:
 songs:
   - name: got_some_strings
     tempo: 172
-    time_signature: 9/8
+    time_signature: "9/8"
     scale: B Minor
     genre: Mashup
     subgenre: Metal

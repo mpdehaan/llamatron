@@ -378,11 +378,12 @@ mod tests {
     /// Each kind of row takes what it may hold and refuses the rest, a drum pattern refusing what needs a chord or scale.
     #[test]
     fn each_row_takes_its_values_and_refuses_the_rest() {
+        const EIGHTH: Rational = Rational::from_lowest_terms(1, 8);
         let (third, velocity, too_loud, seventh_chord, second_keyswitch) = (3, 90, 500, 7, 2);
         let taken = [
             (PatternRowWords::DEGREE, Data::Whole(third), false),
             (PatternRowWords::DEGREE, Data::text("C"), true),
-            (PatternRowWords::GATE, Data::text("1/8"), false),
+            (PatternRowWords::GATE, Data::fraction(EIGHTH), false),
             (PatternRowWords::VELOCITY, Data::Whole(velocity), false),
             (PatternRowWords::CHORD, Data::Whole(seventh_chord), false),
             (

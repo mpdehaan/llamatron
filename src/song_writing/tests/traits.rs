@@ -9,6 +9,7 @@ use std::io;
 use std::path::Path;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::time::Time;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{BAR, CELL};
@@ -39,7 +40,7 @@ const NO_GROUPS: [&str; 7] = [
 ];
 
 /// The length of an eighth, in which the catalog writes a guitar's bar.
-const EIGHTH_CELL: &str = "1/8";
+const EIGHTH_CELL: Time = Time::whole_notes(1, 8);
 /// The seed of the songs a stroke's length is read from.
 const SEED: i64 = 1;
 /// The ready-made bars whose names a guitar's rhythms show and that those rhythms play otherwise: two without their
@@ -196,7 +197,7 @@ fn has_uneven_accents(bar: &ReadyBar) -> bool {
 }
 
 /// The lengths of a stroke in the guitars' bars of a style's song.
-fn stroke_lengths(style: &'static Subgenre) -> BTreeSet<String> {
+fn stroke_lengths(style: &'static Subgenre) -> Vec<Time> {
     let made = MadeSong::of(style, SEED);
     let (song, scenes) = (made.song(), made.scenes());
     let clips = scenes.iter().flat_map(|scene| {
@@ -205,7 +206,7 @@ fn stroke_lengths(style: &'static Subgenre) -> BTreeSet<String> {
             .filter_map(|track| scene.clip_slot(track.id())?.built_in(ACCOMPANIMENT))
     });
     let with_a_bar = clips.filter(|played| played.own(&BAR).is_some());
-    with_a_bar.map(|played| played.get(&CELL).as_written().to_string()).collect()
+    with_a_bar.map(|played| played.get(&CELL)).collect()
 }
 
 /// Whether a rhythm's stabs last as long as a ready-made bar's in no style that marks it: a stab lasts one stroke.
@@ -214,7 +215,7 @@ fn has_shorter_stabs(rhythm: &Rhythm, bar: &ReadyBar) -> bool {
         let given = given_rhythms(style.players, &style.drums);
         given.iter().any(|given| given.rhythm == rhythm)
     };
-    let is_as_long = |style: &&'static Subgenre| stroke_lengths(style).contains(bar.cell);
+    let is_as_long = |style: &&'static Subgenre| stroke_lengths(style).contains(&bar.cell);
     bar.strokes.contains(&GuitarStroke::Stab.word())
         && !SUBGENRES.iter().filter(marks).any(is_as_long)
 }

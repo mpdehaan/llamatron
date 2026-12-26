@@ -38,29 +38,37 @@ const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
 pub(crate) const MOST_PERCENT: f64 = 100.0;
 /// A new Rate, in percent across its Speed's span.
 pub(crate) const DEFAULT_RATE_PERCENT: i64 = 74;
-/// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
-pub(crate) const RATIOS: &[&str] =
-    &["1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1"];
-pub(crate) const DEFAULT_RATIO: &str = "1:1";
-/// The division of the beat a synced LFO starts on.
-pub(crate) const DEFAULT_DIVISION: &str = "1/4";
-/// A dotted note half as long again, and a triplet two thirds as long, as numerator and denominator.
-const DOTTED: (i128, i128) = (3, 2);
-const TRIPLET: (i128, i128) = (2, 3);
+/// The ratios to the note a Key LFO offers, each the note's frequency times it, and the one a new one has.
+const RATIOS: [Rational; 11] = [
+    Rational::from_lowest_terms(1, 4),
+    Rational::from_lowest_terms(1, 2),
+    Rational::whole(1),
+    Rational::from_lowest_terms(3, 2),
+    Rational::whole(2),
+    Rational::whole(3),
+    Rational::whole(4),
+    Rational::whole(5),
+    Rational::whole(6),
+    Rational::whole(7),
+    Rational::whole(8),
+];
+pub(crate) const DEFAULT_RATIO: Rational = Rational::whole(1);
+/// The division of the beat a synced LFO starts on, a quarter note.
+pub(crate) const DEFAULT_DIVISION: Rational = Rational::from_lowest_terms(1, 4);
 
-/// How long a division of the beat written as the file writes it lasts, in whole notes, such as 3/16 for a dotted
-/// eighth (1/8d); None for text that is not one.
-pub(crate) fn division_of(division: &str) -> Option<Rational> {
-    let (note, (longer, shorter)) = match division.strip_suffix(DOTTED_MARK) {
-        Some(note) => (note, DOTTED),
-        None => match division.strip_suffix(TRIPLET_MARK) {
-            Some(note) => (note, TRIPLET),
-            None => (division, (1, 1)),
-        },
-    };
-    let (above, below) = note.split_once(characters::FRACTION_SLASH)?;
-    let (above, below) = (above.parse::<i128>().ok()?, below.parse::<i128>().ok()?);
-    (below > 0).then(|| Rational::new(above * longer, below * shorter))
+/// The ratios to the note a Key LFO offers.
+pub(crate) fn ratios() -> &'static [Rational] {
+    &RATIOS
+}
+
+/// A ratio to the note as its picker shows it, its two numbers either side of a colon, such as 3:2.
+pub(crate) fn ratio_shown(ratio: Rational) -> String {
+    let part = |whole: i128| i64::try_from(whole).unwrap_or_default().into();
+    let parts = [
+        (fill::NUMERATOR, part(ratio.numerator())),
+        (fill::DENOMINATOR, part(ratio.denominator())),
+    ];
+    named(synth_text::MSG_RATIO_SHOWN, &parts)
 }
 
 /// How many quarter notes a division of the beat lasts, such as 0.75 for a dotted eighth.
@@ -97,43 +105,37 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_math::constants::characters;
 use llamatron_math::Rational;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
 
-use crate::constants::characters::RATIO_SEPARATOR;
 use crate::constants::spec;
 use crate::dsp::QUARTERS_A_WHOLE_NOTE;
 use crate::synth::constants::part_values;
-
-/// The d after a dotted length, such as 1/8d.
-const DOTTED_MARK: char = 'd';
-/// The t after a triplet length, such as 1/8t.
-const TRIPLET_MARK: char = 't';
-
-/// A ratio to the note written as the file writes it, such as 3/2 for 3:2; None for text that is not one.
-pub(crate) fn ratio_of(ratio: &str) -> Option<Rational> {
-    let (above, below) = ratio.split_once(RATIO_SEPARATOR)?;
-    let (above, below) = (above.trim().parse::<i128>().ok()?, below.trim().parse::<i128>().ok()?);
-    (below > 0).then(|| Rational::new(above, below))
-}
+use crate::synth::text as synth_text;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// A division's cycle in quarter notes: a quarter one, a dotted eighth three quarters of one, an eighth triplet a third.
+    /// A division's cycle in quarter notes: a quarter one, a dotted eighth three quarters of one, an eighth triplet a
+    /// third, four bars sixteen; the divisions offered include the one a synced LFO starts on; a ratio shows as 3:2.
     #[test]
     fn a_division_lasts_its_quarter_notes() {
         const EIGHTH_TRIPLET: f64 = 1.0 / 3.0;
-        let quarters = |word: &str| quarters_in(division_of(word).expect("a division"));
-        assert_eq!(quarters("1/4"), 1.0);
+        const QUARTER: (i128, i128) = (1, 4);
+        const DOTTED_EIGHTH: (i128, i128) = (3, 16);
+        const EIGHTH_TRIPLET_LENGTH: (i128, i128) = (1, 12);
+        const FOUR_BARS: (i128, i128) = (4, 1);
+        const THREE_HALVES: Rational = Rational::from_lowest_terms(3, 2);
+        let quarters = |(above, below): (i128, i128)| quarters_in(Rational::new(above, below));
+        assert_eq!(quarters(QUARTER), 1.0);
         let (dotted_eighth, four_bars, exact) = (0.75, 16.0, 1e-12);
-        assert_eq!(quarters("1/8d"), dotted_eighth);
-        assert!((quarters("1/8t") - EIGHTH_TRIPLET).abs() < exact);
-        assert_eq!(quarters("4/1"), four_bars);
-        assert_eq!(division_of("a quarter"), None);
-        assert_eq!(ratio_of("3:2"), Some(Rational::new(DOTTED.0, DOTTED.1)));
-        let divisions = crate::synth::modulators::division_names();
-        assert!(divisions.iter().any(|(division, _)| *division == DEFAULT_DIVISION));
+        assert_eq!(quarters(DOTTED_EIGHTH), dotted_eighth);
+        assert!((quarters(EIGHTH_TRIPLET_LENGTH) - EIGHTH_TRIPLET).abs() < exact);
+        assert_eq!(quarters(FOUR_BARS), four_bars);
+        let divisions = crate::synth::modulators::divisions();
+        assert!(divisions.contains(&DEFAULT_DIVISION));
+        assert_eq!(ratio_shown(THREE_HALVES), "3:2");
     }
 }

@@ -315,17 +315,17 @@ impl Pattern {
 
     /// Its steps, its settings and its rows, leaving out rows with nothing in them.
     pub fn to_data(&self) -> Data {
-        let mut pairs = vec![(PatternWords::STEPS, Data::Whole(self.steps))];
+        let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::Whole(self.steps))];
         pairs.extend(pattern_layout().written(&self.settings));
         for (row, values) in PATTERN_ROWS.iter().zip(&self.rows) {
             if let Some(values) = values.as_ref().filter(|values| holds_something(row, values)) {
-                pairs.push((row, Data::List(written_row(row, values))));
+                pairs.push((Data::text(row), Data::List(written_row(row, values))));
             }
         }
         if let Some(voices) = self.hits.to_data() {
-            pairs.push((PatternWords::VOICES, voices));
+            pairs.push((Data::text(PatternWords::VOICES), voices));
         }
-        Data::map_of(pairs)
+        Data::Map(pairs)
     }
 }
 

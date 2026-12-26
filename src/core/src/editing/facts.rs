@@ -273,7 +273,7 @@ pub(crate) fn row_choices<O: Clone + 'static, C>(
 ) -> Option<Vec<LabeledChoice>> {
     let allowed = row.allowed();
     match row.offering_around {
-        Some(around) => Some(around(row.value().own(object).choice_key().as_deref())),
+        Some(around) => Some(around(&row.value().own(object))),
         None => allowed.is_one_of().then(|| allowed.choices(object, context)),
     }
 }

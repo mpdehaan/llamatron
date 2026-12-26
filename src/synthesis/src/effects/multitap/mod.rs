@@ -12,22 +12,23 @@ mod settings;
 mod sound;
 pub mod text;
 
+use std::sync::OnceLock;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
-use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_math::Rational;
 use llamatron_strings::{fill, named};
 
 pub(crate) use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
-use crate::synth::speeds;
 use crate::{declared, MatrixOffers, Unit};
 
 /// How much of the echoes a new MultiTap mixes in.
@@ -61,6 +62,20 @@ const ANALOG_FEEDBACK_FROM: i64 = 3;
 /// The Analog starting point's tap divisions, first to fourth, each a numerator and a denominator of a whole note.
 const ANALOG_DIVISIONS: [(i128, i128); 4] = [(3, 16), (1, 4), (3, 8), (1, 2)];
 
+/// The divisions of the beat a synced tap may take, worked out once from their table.
+fn divisions() -> &'static [Rational] {
+    static DIVISIONS: OnceLock<Vec<Rational>> = OnceLock::new();
+    DIVISIONS.get_or_init(|| {
+        text::MSG_DELAY_DIVISION_NAMES.iter().map(|(division, _)| *division).collect()
+    })
+}
+
+/// A division of the beat as a tap's picker shows it, by the name its table gives.
+fn division_shown(division: Rational) -> String {
+    let named = text::MSG_DELAY_DIVISION_NAMES.iter().find(|(each, _)| *each == division);
+    named.map(|(_, name)| (*name).to_string()).unwrap_or_default()
+}
+
 /// A tap as Feedback from shows it, by its number.
 fn tap_shown(tap: i64) -> String {
     named(text::MSG_TAP_SHOWN, &[(fill::NUMBER, tap.into())])
@@ -88,17 +103,14 @@ pub(crate) static TIME_CHANGE: Setting<ChoiceKind<TimeChange>> = Setting::new(
 /// percent, on.
 const fn tap(
     (division, ms, level, on): (&'static str, &'static str, &'static str, &'static str),
-    starts: (&'static str, i64, i64),
+    starts: (Rational, i64, i64),
 ) -> TapSettings {
     let (division_start, ms_start, level_start) = starts;
     TapSettings {
         division: Setting::new(
             division,
             text::MSG_EFFECT_TAP_TIME_LABEL,
-            ListedRationalKind::read_by(
-                ListedWordKind::named(text::MSG_DELAY_DIVISION_NAMES),
-                speeds::division_of,
-            ),
+            ListedRationalKind::shown_by(divisions, division_shown),
         )
         .defaulting_to(division_start)
         .short(text::MSG_TAP_TIME_SHOWN),
@@ -120,19 +132,19 @@ const fn tap(
 pub(crate) static TAPS: [TapSettings; TAP_COUNT] = [
     tap(
         (constants::TAP1_DIVISION, constants::TAP1_MS, constants::TAP1_LEVEL, constants::TAP1_ON),
-        ("1/8", 250, 70),
+        (Rational::from_lowest_terms(1, 8), 250, 70),
     ),
     tap(
         (constants::TAP2_DIVISION, constants::TAP2_MS, constants::TAP2_LEVEL, constants::TAP2_ON),
-        ("1/4", 500, 50),
+        (Rational::from_lowest_terms(1, 4), 500, 50),
     ),
     tap(
         (constants::TAP3_DIVISION, constants::TAP3_MS, constants::TAP3_LEVEL, constants::TAP3_ON),
-        ("1/4d", 750, 35),
+        (Rational::from_lowest_terms(3, 8), 750, 35),
     ),
     tap(
         (constants::TAP4_DIVISION, constants::TAP4_MS, constants::TAP4_LEVEL, constants::TAP4_ON),
-        ("1/2", 1000, 25),
+        (Rational::from_lowest_terms(1, 2), 1000, 25),
     ),
 ];
 

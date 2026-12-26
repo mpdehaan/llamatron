@@ -20,7 +20,7 @@ generators:
 songs:
   - name: song
     scale: c_major
-    time_signature: 3/4
+    time_signature: "3/4"
 
     tracks:
       - { id: 1, name: lead }

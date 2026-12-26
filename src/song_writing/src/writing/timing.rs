@@ -5,12 +5,12 @@
 //! by a share of a step, as the player's type says, or for each drum track as its drummer's feel says.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::time::{Time, TimeUnit};
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::values::time_length::BarsOrLength;
 
 use crate::band::MemberType;
 use crate::drums::{DrumFeel, DrumTrack};
@@ -77,7 +77,7 @@ pub(crate) fn timing_for(lean: Lean) -> Result<GeneratorSettings, ValueError> {
     };
     let every_eighth = vec![true];
     set_part_steps(&mut timing, part, Some(every_eighth))?;
-    let eighth = BarsOrLength::Length(Rational::new(EIGHTH.0, EIGHTH.1));
+    let eighth = Time::new(Rational::new(EIGHTH.0, EIGHTH.1), TimeUnit::WholeNotes);
     timing.set(part.settings().step, Some(eighth))?;
     let percent = part.settings().percent.ok_or_else(ValueError::wrong_kind)?;
     timing.set(percent, Some(share))?;

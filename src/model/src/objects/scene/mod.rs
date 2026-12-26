@@ -82,8 +82,7 @@ impl Scene {
 
     /// The settings the file writes, in the file's order.
     fn settings_data(&self) -> Vec<(Data, Data)> {
-        let written = layout().written(&self.settings);
-        written.into_iter().map(|(name, value)| (Data::text(name), value)).collect()
+        layout().written(&self.settings)
     }
 
     /// The scene's clips as a file writes them, each its scene's id, its track's id and its settings.

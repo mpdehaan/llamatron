@@ -42,7 +42,7 @@ pub(crate) static SPEED: Setting<ChoiceKind<speed::LfoSpeed>> =
 pub(crate) static DIVISION: Setting<ListedRationalKind> = Setting::new(
     spec::DIVISION,
     text::MSG_DIVISION,
-    ListedRationalKind::read_by(ListedWordKind::built(super::division_names), speed::division_of),
+    ListedRationalKind::shown_by(super::divisions, super::division_shown),
 )
 .defaulting_to(speed::DEFAULT_DIVISION)
 .short(synth_text::MSG_SHORT_RATE);
@@ -53,7 +53,7 @@ pub(crate) static RATE: Setting<WholeKind> =
 pub(crate) static RATIO: Setting<ListedRationalKind> = Setting::new(
     spec::RATIO,
     shared::MSG_RATIO,
-    ListedRationalKind::read_by(ListedWordKind::as_written(speed::RATIOS), speed::ratio_of),
+    ListedRationalKind::shown_by(speed::ratios, speed::ratio_shown),
 )
 .defaulting_to(speed::DEFAULT_RATIO)
 .short(synth_text::MSG_SHORT_RATE);

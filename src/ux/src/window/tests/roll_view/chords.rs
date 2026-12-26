@@ -155,7 +155,7 @@ fn a_chord_that_sounds_past_a_bar_line_is_named_there_and_the_next_where_it_is_s
     for (is_tied, words) in [(true, HEARD_OVER_THE_LINE), (false, SILENT_AT_THE_LINE)] {
         let mut window = window_with_triads(&LATE_AND_TIED);
         let tied = window.session.document.change_pattern(CHORDS_PATTERN, |pattern| {
-            let gate = is_tied.then(|| Data::text(HALF_A_BAR));
+            let gate = is_tied.then(|| Data::fraction(HALF_A_BAR));
             pattern.set_value(PatternRowWords::GATE, SECOND_HALF, gate)?;
             pattern.set_value(PatternRowWords::TIE, FIRST_HALF, Some(Data::Bool(is_tied)))?;
             Ok::<_, Refused>(())

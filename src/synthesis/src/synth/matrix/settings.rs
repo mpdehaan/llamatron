@@ -161,7 +161,7 @@ impl SoundListItem for MatrixRoute {
 
     /// The route as its lane writes it: its settings in their order, each held at its default left out.
     fn item_data(&self) -> Data {
-        Data::map_of(MatrixRoute::layout().written(&self.settings))
+        Data::Map(MatrixRoute::layout().written(&self.settings))
     }
 }
 

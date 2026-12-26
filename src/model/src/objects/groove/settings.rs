@@ -5,9 +5,10 @@
 //! is.
 
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
-use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 use llamatron_strings::{errors, labels, legends, messages};
@@ -25,10 +26,25 @@ pub const MIN_GROOVE_CELLS: i64 = 1;
 pub const MAX_GROOVE_CELLS: i64 = 32;
 
 /// How long a groove's cell is where the groove leaves it out.
-const DEFAULT_CELL_LENGTH: &str = "1/16";
+const DEFAULT_CELL_LENGTH: Rational = Rational::from_lowest_terms(1, 16);
 
-/// The lengths a groove's cell may be, as the file writes them, shortest first.
-pub const CELL_LENGTHS: &[&str] = &["1/32", DEFAULT_CELL_LENGTH, "1/8", "1/4"];
+/// The lengths a groove's cell may be, in whole notes, shortest first.
+const CELL_LENGTHS: [Rational; 4] = [
+    Rational::from_lowest_terms(1, 32),
+    DEFAULT_CELL_LENGTH,
+    Rational::from_lowest_terms(1, 8),
+    Rational::from_lowest_terms(1, 4),
+];
+
+/// The lengths a groove's cell may be.
+fn cell_length_values() -> &'static [Rational] {
+    &CELL_LENGTHS
+}
+
+/// The lengths a groove's cell may be, in turn, each as its setting's plain value, as its row's editor steps them.
+pub fn cell_lengths() -> Vec<PlainValue> {
+    CELL_LENGTHS.iter().map(|length| CELL_LENGTH.kind().to_plain(length)).collect()
+}
 
 /// A groove's cells, each moving its step by a share of the cell in percent.
 pub static CELLS: Setting<WholeListKind> = Setting::optional(
@@ -45,9 +61,7 @@ pub static CELLS: Setting<WholeListKind> = Setting::optional(
 pub static CELL_LENGTH: Setting<ListedRationalKind> = Setting::new(
     GrooveWords::CELL_LENGTH,
     legends::MSG_CELL_LENGTH_WHAT,
-    ListedRationalKind::read_by(ListedWordKind::as_written(CELL_LENGTHS), |word| {
-        Rational::parse(word).ok()
-    }),
+    ListedRationalKind::shown_by(cell_length_values, |length| length.to_string()),
 )
 .defaulting_to(DEFAULT_CELL_LENGTH);
 

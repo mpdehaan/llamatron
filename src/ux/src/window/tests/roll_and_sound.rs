@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use llamatron_core::data::Data;
 use llamatron_drawing::drawn::{Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_drawing::pattern_grid::CELL_DOTS;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     Accidental, BassNote, ChordSymbol, GateModifier, PatternRowWords,
 };
@@ -39,7 +40,7 @@ pub(in crate::window) type UiCoveringNotes = BTreeMap<(usize, usize), BTreeSet<i
 /// A note's Gate, of four of the pattern's steps of 1/16, its Dot and the step tied to it, the key pressed on it, and
 /// how many steps it then sounds for.
 struct UiLengthCase {
-    gate: Option<&'static str>,
+    gate: Option<Rational>,
     dot: Option<&'static str>,
     tie: Option<usize>,
     key: Option<Key>,
@@ -47,8 +48,8 @@ struct UiLengthCase {
 }
 
 /// A Gate of four of the pattern's steps of 1/16.
-const QUARTER: &str = "1/4";
-const FOUR_STEPS: Option<&str> = Some(QUARTER);
+const QUARTER: Rational = Rational::from_lowest_terms(1, 4);
+const FOUR_STEPS: Option<Rational> = Some(QUARTER);
 const DOTTED: Option<&str> = Some(GateModifier::DOTTED);
 const LONGER: Option<Key> = Some(LONGER_KEY);
 const SHORTER: Option<Key> = Some(SHORTER_KEY);
@@ -70,7 +71,7 @@ static LENGTH_CASES: [UiLengthCase; 9] = [
 impl UiLengthCase {
     /// What its step and the steps after it hold beside the note.
     fn values(&self) -> Vec<UiStepValue> {
-        let gate = self.gate.map(|gate| (NOTE_STEP, PatternRowWords::GATE, Data::text(gate)));
+        let gate = self.gate.map(|gate| (NOTE_STEP, PatternRowWords::GATE, Data::fraction(gate)));
         let dot = self.dot.map(|dot| (NOTE_STEP, PatternRowWords::DOT, Data::text(dot)));
         let tie = self.tie.map(|step| (step, PatternRowWords::TIE, Data::Bool(true)));
         [gate, dot, tie].into_iter().flatten().collect()
@@ -216,7 +217,7 @@ fn notes_that_overlap_are_drawn_as_long_as_each_is_heard() {
     for (chord, later, expected) in OVERLAP_CASES {
         let chord = chord.map(|chord| (NOTE_STEP, PatternRowWords::CHORD, Data::text(chord)));
         let later_note = (LATER_STEP, PatternRowWords::DEGREE, Data::whole(later));
-        let gate = (NOTE_STEP, PatternRowWords::GATE, Data::text(QUARTER));
+        let gate = (NOTE_STEP, PatternRowWords::GATE, Data::fraction(QUARTER));
         let values: Vec<UiStepValue> = chord.into_iter().chain([later_note, gate]).collect();
         let mut window = on_note(1, &values);
         let counts = |notes: &UiCoveringNotes| -> Vec<((usize, usize), usize)> {

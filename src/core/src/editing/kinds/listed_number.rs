@@ -42,11 +42,7 @@ impl ListedValue for Rational {
     }
 
     fn from_data(data: &Data) -> Option<Rational> {
-        match data {
-            Data::Whole(whole) => Some(Rational::whole(*whole)),
-            Data::Float(float) => Some(Rational::from_float(*float)),
-            _ => None,
-        }
+        data.as_rational()
     }
 }
 

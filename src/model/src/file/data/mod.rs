@@ -5,7 +5,9 @@
 //!
 //! The file is read by yaml-rust2 for its structure, and each plain scalar's kind is decided by PyYAML's own rules, YAML
 //! 1.1's, so that llamatron reads every set as llamatron reads it: `on`, `yes` and `True` are true, `010` is eight, `1:30`
-//! is ninety, `1.5` and `1.0e+3` are floats, `1e3` and `1/4` are text, and `~`, `null` or nothing is nothing.
+//! is ninety, `1.5` and `1.0e+3` are floats, `1e3` is text, and `~`, `null` or nothing is nothing; and, past YAML 1.1, a
+//! plain `1/4` is a fraction, so that a length saved as its fraction loads as its number, while a quoted `"6/8"` stays
+//! text.
 
 pub mod json;
 pub mod loading;

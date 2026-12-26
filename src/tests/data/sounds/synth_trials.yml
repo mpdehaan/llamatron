@@ -212,12 +212,12 @@ trials:
 - name: lfo ratio
   before:
     lfos:
-    - {'on': true, speed: very_high, key: true, ratio: '1:1'}
+    - {'on': true, speed: very_high, key: true, ratio: 1}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
     lfos:
-    - {'on': true, speed: very_high, key: true, ratio: '3:1'}
+    - {'on': true, speed: very_high, key: true, ratio: 3}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: matrix source

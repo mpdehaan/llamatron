@@ -16,7 +16,7 @@ use crate::pattern_page::PatternPage;
 /// kit's cursor, or a chord's part of a setting's own editor chosen among its choices, by its place.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageQuestion {
-    Row { at: StepRowPlace, question: RowQuestion },
+    Row { at: StepRowPlace, question: Box<RowQuestion> },
     Lane,
     Part(StepPlace),
 }

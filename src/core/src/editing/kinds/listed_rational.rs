@@ -1,82 +1,78 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One of a list of lengths or ratios, such as a division of the beat or a ratio to the note: held as the rational it
-//! is, written and offered by its word in the list.
+//! One of a list of lengths or ratios, such as a division of the beat or a ratio to the note: stored as the rational it
+//! is, saved as its number (a whole number, else its fraction, such as 3/16), and shown by the text its formatter makes.
 
 use llamatron_math::Rational;
 
 use crate::data::Data;
-use crate::editing::allowed::KindValues;
+use crate::editing::allowed::{KindValues, LabeledChoice};
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
-use crate::editing::kinds::listed_word::ListedWordKind;
-use crate::editing::kinds::not_a_choice;
+use crate::editing::kinds::listed_number::ListedNumberKind;
 use crate::editing::plain::PlainValue;
 use crate::editing::setting::Wording;
 use crate::editing::value_error::NearestValueError;
 
-/// The list's words, and what each word is as a rational, in the list's notation.
+/// The list's lengths or ratios, in their order, as a function gives them, each shown by its formatter's text.
 #[derive(Clone, Copy, Debug)]
 pub struct ListedRationalKind {
-    words: ListedWordKind,
-    value: fn(&str) -> Option<Rational>,
+    values: fn() -> &'static [Rational],
+    shown: fn(Rational) -> String,
 }
 
 impl ListedRationalKind {
-    /// One of a list's words, read as a rational by its notation.
-    pub const fn read_by(words: ListedWordKind, value: fn(&str) -> Option<Rational>) -> Self {
-        ListedRationalKind { words, value }
+    /// One of the values a function gives, such as a table its owner builds once, each shown by the text a formatter
+    /// makes of it.
+    pub const fn shown_by(
+        values: fn() -> &'static [Rational],
+        shown: fn(Rational) -> String,
+    ) -> Self {
+        ListedRationalKind { values, shown }
     }
 
-    /// The word the list writes a value by, if it offers it.
-    fn word(&self, value: Rational) -> Option<&'static str> {
-        let KindValues::Listed(offered) = self.words.offered() else {
-            return None;
-        };
-        offered
-            .into_iter()
-            .filter_map(|choice| self.words.value_of(&choice.value))
-            .find(|word| (self.value)(word) == Some(value))
-    }
-
-    /// The value one of the list's words is.
-    fn read(&self, word: &str) -> Option<Rational> {
-        (self.value)(word)
+    /// The same list as a listed number, which checks and offers its values.
+    fn listed(&self) -> ListedNumberKind<Rational> {
+        ListedNumberKind::shown_by((self.values)(), self.shown)
     }
 }
 
 impl ValueKind for ListedRationalKind {
     type Value = Rational;
-    type Default = &'static str;
+    type Default = Rational;
 
-    fn default_value(&self, default: &'static str) -> Rational {
-        self.read(default).unwrap_or_else(|| self.kind_default())
+    fn default_value(&self, default: Rational) -> Rational {
+        default
     }
 
     fn kind_default(&self) -> Rational {
-        self.read(self.words.kind_default()).unwrap_or(Rational::ZERO)
+        self.listed().kind_default()
     }
 
     fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, NearestValueError> {
-        let word = self.words.taken(wording, data)?;
-        self.read(word).ok_or_else(|| not_a_choice(wording, &[word], data))
+        self.listed().taken(wording, data)
     }
 
     fn written(&self, value: &Rational) -> Data {
-        self.word(*value).map_or(Data::Null, Data::text)
+        Data::fraction(*value)
     }
 
+    /// The value as its saved number reads back: a whole number where it is whole, else the exact number.
     fn to_plain(&self, value: &Rational) -> PlainValue {
-        self.words.to_plain(&self.word(*value).unwrap_or_default())
+        PlainValue::of(Some(&Data::fraction(*value)))
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Rational> {
-        self.words.value_of(plain).and_then(|word| self.read(word))
+        self.listed().value_of(plain)
     }
 
     fn offered(&self) -> KindValues {
-        self.words.offered()
+        let shown = self.shown;
+        let choices = (self.values)()
+            .iter()
+            .map(|value| LabeledChoice::of(self.to_plain(value), shown(*value)));
+        KindValues::Listed(choices.collect())
     }
 
     fn control(&self) -> ControlKind {
@@ -88,24 +84,27 @@ impl ValueKind for ListedRationalKind {
 mod tests {
     use super::*;
 
-    const HALVES: &[&str] = &["1/2", "3/2"];
-    const UNLISTED: &str = "2/3";
+    const HALVES: [Rational; 2] =
+        [Rational::from_lowest_terms(1, 2), Rational::from_lowest_terms(3, 2)];
+    const UNLISTED: (i128, i128) = (2, 3);
+    const NAME: &str = "Halves";
 
-    fn halves() -> ListedRationalKind {
-        ListedRationalKind::read_by(ListedWordKind::as_written(HALVES), |word| {
-            Rational::parse(word).ok()
-        })
+    fn halves() -> &'static [Rational] {
+        &HALVES
     }
 
+    /// Each listed value is saved as its fraction and read back from it; a value the list does not offer is refused.
     #[test]
-    fn a_listed_rational_is_held_as_its_value_and_written_by_its_word() {
-        let kind = halves();
-        let wording = Wording { name: HALVES[0], text: None };
-        let read = |word: &str| Rational::parse(word).expect("a listed word reads");
-        let taken = kind.taken(&wording, &Data::text(HALVES[1])).expect("a listed word");
-        assert_eq!(taken, read(HALVES[1]));
-        assert_eq!(kind.written(&taken), Data::text(HALVES[1]));
-        assert_eq!(kind.kind_default(), read(HALVES[0]));
-        assert!(kind.taken(&wording, &Data::text(UNLISTED)).is_err());
+    fn a_listed_rational_is_saved_as_its_fraction_and_read_back() {
+        let kind = ListedRationalKind::shown_by(halves, |half| half.to_string());
+        let wording = Wording { name: NAME, text: None };
+        for half in HALVES {
+            let saved = kind.written(&half);
+            assert_eq!(saved, Data::Fraction(half));
+            assert_eq!(kind.taken(&wording, &saved).ok(), Some(half));
+        }
+        assert_eq!(kind.kind_default(), HALVES[0]);
+        let unlisted = Data::fraction(Rational::new(UNLISTED.0, UNLISTED.1));
+        assert!(kind.taken(&wording, &unlisted).is_err());
     }
 }

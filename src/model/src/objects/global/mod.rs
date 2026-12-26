@@ -55,9 +55,7 @@ impl GlobalSettings {
 
     /// Their data: each setting written as its data writes it, in the file's order.
     pub fn to_data(&self) -> Data {
-        let named = |(name, value): (&str, Data)| (Data::text(name), value);
-        let written = GlobalSettings::layout().written(&self.settings).into_iter().map(named);
-        Data::Map(written.collect())
+        Data::Map(GlobalSettings::layout().written(&self.settings))
     }
 
     /// The text of their file.

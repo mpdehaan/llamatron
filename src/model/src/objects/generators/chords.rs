@@ -13,6 +13,7 @@ use std::sync::OnceLock;
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -401,10 +402,10 @@ fn one_bar_shown() -> &'static str {
 }
 
 /// The lengths in bars an Every is chosen from, with the length held among them, but the bar it takes where left out.
-fn every_lengths(held: Option<&str>) -> Vec<LabeledChoice> {
-    let one_bar = Rational::whole(1).to_string();
+fn every_lengths(held: &PlainValue) -> Vec<LabeledChoice> {
+    let one_bar = IN_BARS.to_plain(&Rational::whole(1));
     let mut choices = over_lengths(held);
-    choices.retain(|choice| choice.value.choice_text().as_deref() != Some(one_bar.as_str()));
+    choices.retain(|choice| choice.value != one_bar);
     choices
 }
 

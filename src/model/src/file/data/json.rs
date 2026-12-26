@@ -23,6 +23,8 @@ pub fn json(data: &Data) -> String {
             if *float > 0.0 { "Infinity" } else { "-Infinity" }.into()
         }
         Data::Float(float) => llamatron_math::number::shortest_float_text(*float),
+        // JSON has no fraction: one is written as the text of its fraction.
+        Data::Fraction(fraction) => json_text(&fraction.to_string()),
         Data::Text(text) => json_text(text),
         Data::List(items) => format!(
             "[{}]",
@@ -116,6 +118,8 @@ pub fn json_written(data: &Data, out: &mut String) {
         }
         Data::Whole(value) => out.push_str(&value.to_string()),
         Data::Float(value) => out.push_str(&llamatron_math::number::shortest_float_text(*value)),
+        // Read back as YAML, a fraction written as itself reads back as the fraction.
+        Data::Fraction(fraction) => out.push_str(&fraction.to_string()),
         Data::Text(text) => {
             out.push('"');
             for character in text.chars() {

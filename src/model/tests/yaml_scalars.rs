@@ -5,7 +5,8 @@
 //! from PyYAML itself.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::data::loading::resolved;
+use llamatron_math::Rational;
+use llamatron_model::file::data::loading::{load, resolved};
 use llamatron_strings::characters;
 
 const CASES: &str = include_str!("data/yaml_scalar_cases.txt");
@@ -23,8 +24,22 @@ fn kind_and_repr(data: &Data) -> (String, String) {
             (test_names::FLOAT.into(), llamatron_math::number::shortest_float_text(*float))
         }
         Data::Text(text) => (test_names::STR.into(), format!("'{text}'")),
+        // Past YAML 1.1, llamatron reads the text of a fraction, which PyYAML reads as text, as the fraction itself.
+        Data::Fraction(fraction) => (test_names::STR.into(), format!("'{fraction}'")),
         _ => (test_names::OTHER.into(), String::new()),
     }
+}
+
+/// A plain fraction loads as its number, and a quoted one, such as a time signature, as text.
+#[test]
+fn a_plain_fraction_loads_as_its_number_and_a_quoted_one_as_text() {
+    let (three, eighths) = (3, 8);
+    let quoted = "'6/8'";
+    let fraction = Rational::new(three, eighths);
+    let loaded = load(&format!("[{fraction}, {quoted}]")).expect("a list");
+    let expected =
+        Data::List(vec![Data::Fraction(fraction), Data::text(quoted.trim_matches('\''))]);
+    assert_eq!(loaded, expected);
 }
 
 #[test]

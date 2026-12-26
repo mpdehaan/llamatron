@@ -7,6 +7,7 @@
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::text_limit::TextLimit;
+use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, names};
 
@@ -41,7 +42,8 @@ pub fn split_trailing_number(name: &str) -> Option<(String, String, i64)> {
         return None;
     }
     let prefix = &characters[..characters.len() - digits];
-    let number: i64 = characters[prefix.len()..].iter().collect::<String>().parse().ok()?;
+    let number =
+        Rational::parse_whole(&characters[prefix.len()..].iter().collect::<String>()).ok()?;
     // The base is as short as it can be, at least a letter: then the joint is every separator after it, or nothing where the
     // base ends in a character that is neither a digit nor a separator.
     for length in 1..=prefix.len() {
@@ -69,7 +71,7 @@ fn split_number_in_parentheses(name: &str) -> Option<(String, String, i64)> {
     if base.is_empty() || !is_number {
         return None;
     }
-    Some((base.to_string(), open.to_string(), digits.parse().ok()?))
+    Some((base.to_string(), open.to_string(), Rational::parse_whole(digits).ok()?))
 }
 
 /// Whether two names are one name, without regard to capitals.

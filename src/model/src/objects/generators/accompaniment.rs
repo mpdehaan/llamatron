@@ -12,11 +12,13 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::time::{Time, TimeKind};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::PickerOrder;
-use llamatron_core::editing::plain::{AsPlain, PlainValue};
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
@@ -31,7 +33,7 @@ use crate::file::constants::file_format::{
     AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
     ChordColorWords, SingleNotesWords, StrumDirectionWords,
 };
-use crate::kinds::checked::{CheckedDataKind, CheckedKind};
+use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::guitar::{Approach, ChordColor, SingleNotes, StrumDirection};
 use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::constants::generators;
@@ -41,11 +43,7 @@ use crate::objects::generators::{
     enabled_entry, followed_track_entry, restart_entry, GeneratorSettings,
     GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
-use crate::schema::validation::{
-    as_value_of, check_time_length, refused_unless, time_length, KnownNames,
-};
-use crate::values::time_length::BarsOrLength;
-use crate::values::written_length::WrittenLength;
+use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 /// The highest fret a capo or a hand position sits at.
 const MAX_FRET: i64 = 12;
@@ -135,10 +133,21 @@ pub const MSG_GUITAR_CELL_ACCENTED_NOTE: &str = "cell {number}: {stroke}, accent
 
 /// The most cells a guitar's bar holds.
 pub const MOST_BAR_CELLS: usize = 32;
-/// How long each stroke of the bar lasts where the Accompaniment names none.
-const DEFAULT_CELL: &str = "1/8";
+/// How long each stroke of the bar lasts where the Accompaniment names none, an eighth note.
+const DEFAULT_CELL: Time = Time::whole_notes(1, 8);
 /// The lengths a bar's cell steps through, in turn, in the bar's editor.
-pub const CELL_LENGTHS: [&str; 5] = ["1/4", DEFAULT_CELL, "1/16", "1/12", "1/32"];
+pub const CELL_LENGTHS: [Time; 5] = [
+    Time::whole_notes(1, 4),
+    DEFAULT_CELL,
+    Time::whole_notes(1, 16),
+    Time::whole_notes(1, 12),
+    Time::whole_notes(1, 32),
+];
+
+/// The lengths a bar's cell steps through, in turn, each as its setting's plain value, as the bar's editor steps them.
+pub fn cell_lengths() -> Vec<PlainValue> {
+    CELL_LENGTHS.iter().map(|length| CELL.kind().to_plain(length)).collect()
+}
 /// How an Accompaniment plays a clip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccompanimentMode {
@@ -276,9 +285,8 @@ fn check_accents(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), Ne
 }
 
 /// How long each stroke of the bar lasts, as written; an eighth where left out.
-pub static CELL: Setting<CheckedKind<WrittenLength>> =
-    Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(check_time_length))
-        .defaulting_to(eighth);
+pub static CELL: Setting<TimeKind> =
+    Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, TimeKind).defaulting_to(DEFAULT_CELL);
 /// The tuning its guitar's open strings are in; standard where left out.
 pub static TUNING: Setting<ChoiceKind<OpenTuning, NamedWords>> = Setting::new(
     AccompanimentWords::TUNING,
@@ -346,11 +354,6 @@ pub static APPROACH: Setting<ChoiceKind<Approach>> = Setting::new(
     MSG_APPROACH_LABEL,
     ChoiceKind::named(APPROACH_NAMES),
 );
-
-/// An eighth, the cell a bar's strokes last where the Accompaniment names none.
-fn eighth() -> WrittenLength {
-    WrittenLength::from_plain(&PlainValue::Text(DEFAULT_CELL.to_string())).unwrap_or_default()
-}
 
 /// Whether it plays as a guitar plays, fretted and struck.
 fn plays_a_guitar(accompaniment: &GeneratorSettings) -> bool {
@@ -435,16 +438,15 @@ pub fn bar_name(accompaniment: &GeneratorSettings) -> &'static str {
 
 /// The ready-made bar it plays; none where its bar is one of its own.
 pub(crate) fn ready_bar(accompaniment: &GeneratorSettings) -> Option<&'static ReadyBar> {
-    let cell = accompaniment.get(&CELL).as_written().to_string();
-    played_ready_bar(&bar(accompaniment), &accents(accompaniment), &cell)
+    played_ready_bar(&bar(accompaniment), &accents(accompaniment), accompaniment.get(&CELL))
 }
 
-/// The ready-made bar that plays strokes, accented as given, each lasting a cell as written; none where they are a bar
-/// of its own.
+/// The ready-made bar that plays strokes, accented as given, each lasting a cell; none where they are a bar of its
+/// own.
 pub fn played_ready_bar(
     strokes: &[GuitarStroke],
     accents: &[bool],
-    cell: &str,
+    cell: Time,
 ) -> Option<&'static ReadyBar> {
     let is_played = |ready: &&ReadyBar| {
         ready.strokes.iter().copied().eq(strokes.iter().map(|stroke| stroke.word()))
@@ -454,10 +456,9 @@ pub fn played_ready_bar(
     READY_BARS.iter().find(is_played)
 }
 
-/// How long each stroke of its bar lasts, or why it cannot be read.
-pub fn cell(accompaniment: &GeneratorSettings) -> Result<BarsOrLength, NearestValueError> {
-    let cell = accompaniment.get(&CELL).to_plain().into_data().unwrap_or(Data::Null);
-    time_length(&cell)
+/// How long each stroke of its bar lasts; its store takes no time that cannot be read, so this is never refused.
+pub fn cell(accompaniment: &GeneratorSettings) -> Result<Time, NearestValueError> {
+    Ok(accompaniment.get(&CELL))
 }
 
 /// An Accompaniment's settings in its file's order; its page showing its Mode with a guitar's Preset under it, then the

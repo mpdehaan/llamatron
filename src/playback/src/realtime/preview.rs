@@ -19,6 +19,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_document::Document;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::pattern_plays::PlayingPlace;
+use llamatron_math::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
@@ -71,16 +72,16 @@ use crate::realtime::transport::{
 const PREVIEW_SCENE: usize = 0;
 const PREVIEW_CHANNEL: u8 = 15;
 /// How long a voice that is heard alone has to ring.
-const HIT_STEP_SIZE: &str = "1/1";
+const HIT_STEP_SIZE: Rational = Rational::whole(1);
 /// A beat's step, a scale's notes each taking one.
-const BEAT_STEP_SIZE: &str = "1/4";
+const BEAT_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 4);
 const ONE_PASS: i64 = 1;
 
 /// A sound is tried once through.
 const TRIAL_PASSES: i64 = 1;
 /// A sound is tried by a run up and down C major in eighth notes from the C an octave below middle C, as the text UI
 /// tried it.
-const TRIAL_STEP_SIZE: &str = "1/8";
+const TRIAL_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 8);
 const TRIAL_LOWEST_NOTE: i64 = 48;
 
 /// The built-in synth of Listen's engine a key on no track plays.
@@ -770,7 +771,7 @@ fn one_hit_pattern(sound: i64, velocity: i64) -> Data {
     ]);
     Data::map_of(vec![
         (PatternWords::STEPS, Data::Whole(1)),
-        (PatternWords::STEP_SIZE, Data::text(HIT_STEP_SIZE)),
+        (PatternWords::STEP_SIZE, Data::fraction(HIT_STEP_SIZE)),
         (file_format::TrackWords::TRACK_TYPE, Data::text(TrackType::Kit.word())),
         (PatternWords::VOICES, Data::List(vec![voice])),
     ])
@@ -802,10 +803,10 @@ fn sound_run() -> Vec<i64> {
 
 /// The data of a melodic pattern that plays some MIDI notes one after another, a step of a size each, as degrees of
 /// the hidden chromatic scale on C that a trial plays under, so that every note sounds at its own pitch.
-fn run_pattern(numbers: &[i64], step_size: &str) -> Data {
+fn run_pattern(numbers: &[i64], step_size: Rational) -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
-    data.set(file_format::SetlistWords::STEP_SIZE, Data::text(step_size));
+    data.set(file_format::SetlistWords::STEP_SIZE, Data::fraction(step_size));
     let degrees =
         numbers.iter().map(|number| Data::whole(number.rem_euclid(HALF_STEPS_PER_OCTAVE) + 1));
     data.set(file_format::PatternRowWords::DEGREE, Data::List(degrees.collect()));
@@ -1177,7 +1178,7 @@ mod tests {
     fn a_sound_is_tried_by_a_run_up_and_down_c_major_in_eighths_on_its_program() {
         let sound = 25;
         let run = [48, 50, 52, 53, 55, 57, 59, 60, 59, 57, 55, 53, 52, 50, 48];
-        let eighth = Rational::parse(TRIAL_STEP_SIZE).expect("an eighth note");
+        let eighth = TRIAL_STEP_SIZE;
         let document = Document::new(read_set("pages/listening.yml"), None);
         let lead = track_named(document.song(), LEAD).expect("the lead");
         let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
@@ -1204,15 +1205,15 @@ mod tests {
     /// with no fade sends full gain alone.
     #[test]
     fn listen_on_a_pattern_with_a_fade_plays_the_fade() {
-        let (pattern, silent, full, over) = ("shared tune", 0, 100, "1/8");
-        let gains_heard = |fade_over: Option<&str>| {
+        const OVER: Rational = Rational::from_lowest_terms(1, 8);
+        let (pattern, silent, full, over) = ("shared tune", 0, 100, OVER);
+        let gains_heard = |fade_over: Option<Rational>| {
             let mut document = Document::new(read_set("pages/listening.yml"), None);
             if let Some(over) = fade_over {
                 document.change_set(|setlist| {
                     let held = setlist.pattern_mut(pattern).expect("the pattern");
                     held.set(&FADE_IN.start, Some(silent)).expect("a start");
                     held.set(&FADE_IN.end, Some(full)).expect("an end");
-                    let over = Rational::parse(over).expect("an eighth of a bar");
                     held.set(&FADE_IN.over, Some(over)).expect("an over");
                 });
             }

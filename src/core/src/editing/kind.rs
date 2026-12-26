@@ -6,7 +6,7 @@
 //! page offers and how it is drawn. Each kind is written once for every setting of its kind.
 
 use crate::data::Data;
-use crate::editing::allowed::KindValues;
+use crate::editing::allowed::{KindValues, LabeledChoice};
 use crate::editing::control::ControlKind;
 use crate::editing::picker::PickerOrder;
 use crate::editing::plain::PlainValue;
@@ -35,6 +35,19 @@ pub trait ValueKind: Copy + 'static {
     fn value_of(&self, plain: &PlainValue) -> Option<Self::Value>;
 
     fn offered(&self) -> KindValues;
+
+    /// The choices a page offers around the value an object stores, such as a list of plain times with the one stored
+    /// among them where they lack it; None for a kind whose choices are what it offers.
+    fn offered_around(&self) -> Option<fn(&PlainValue) -> Vec<LabeledChoice>> {
+        None
+    }
+
+    /// What follows the setting's word in each word an object's data saves the value under, in order: the setting's
+    /// own word alone for most kinds; for a kind saved under several words, its store gathers their data, in this
+    /// order, into a list.
+    fn saved_suffixes(&self) -> &'static [&'static str] {
+        &[""]
+    }
 
     /// The order a picker lists what the kind offers in.
     fn order(&self) -> PickerOrder {

@@ -353,7 +353,7 @@ mod tests {
     use llamatron_model::objects::generators::arp::OFFSETS;
     use llamatron_model::objects::generators::timing::RUSH_STEPS;
     use llamatron_model::objects::groove::CELLS;
-    use llamatron_model::pages::own_editors::HeldAmounts;
+    use llamatron_model::pages::own_editors::{CellLength, HeldAmounts};
 
     use super::*;
     use crate::drawn::{Role, DOTS_DOWN};
@@ -418,7 +418,10 @@ mod tests {
     #[test]
     fn a_row_too_wide_for_its_width_shows_the_steps_around_the_cursor_and_says_which() {
         let count = 32;
-        let held = HeldSteps::Amounts(HeldAmounts { amounts: vec![0; count], cell: String::new() });
+        let held = HeldSteps::Amounts(HeldAmounts {
+            amounts: vec![0; count],
+            cell: CellLength::default(),
+        });
         let narrow = 60;
         let last = count - 1;
         let drawing = drawing(editor(CELLS.id()), &held, last, narrow);

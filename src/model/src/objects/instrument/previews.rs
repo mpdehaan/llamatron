@@ -47,7 +47,7 @@ const PREVIEW_SCALE_MARK: char = '\u{2}';
 /// The key of the hidden chromatic scale on C a tonal preview plays under.
 pub const PREVIEW_SCALE_KEY: &str = "\u{1}chromatic on C";
 const PREVIEW_STEPS: usize = 16;
-const PREVIEW_STEP_SIZE: &str = "1/16";
+const PREVIEW_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 16);
 /// The octave a melody's preview plays in, middle C's, which a scale listened to starts from too.
 pub const PREVIEW_OCTAVE: i128 = 5;
 /// A run up and down C major, as degrees of the chromatic scale counted from 1.
@@ -59,7 +59,7 @@ const HALF_STEPS: usize = 8;
 const BEAT_VELOCITY: i128 = 100;
 const PREVIEW_ROOT: &str = "C";
 /// How long each word of a line said is given.
-const SPOKEN_STEP_SIZE: &str = "1/2";
+const SPOKEN_STEP_SIZE: Rational = Rational::from_lowest_terms(1, 2);
 /// How long each chord's note lasts: a quarter.
 const QUARTER_GATE: Rational = Rational::from_lowest_terms(1, 4);
 
@@ -199,7 +199,7 @@ pub(crate) fn spoken_preview(
     let steps = spoken_steps(lines, cue);
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(steps as i128));
-    data.set(PatternWords::STEP_SIZE, Data::text(SPOKEN_STEP_SIZE));
+    data.set(PatternWords::STEP_SIZE, Data::fraction(SPOKEN_STEP_SIZE));
     data.set(PatternRowWords::DEGREE, Data::List(vec![Data::Whole(MAJOR_STEPS[0]); steps]));
     data.set(PatternRowWords::OCTAVE, Data::List(vec![Data::Whole(PREVIEW_OCTAVE); steps]));
     let mut pattern = Pattern::from_data(&data)?;
@@ -210,7 +210,7 @@ pub(crate) fn spoken_preview(
 fn sixteenths() -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(PREVIEW_STEPS as i128));
-    data.set(PatternWords::STEP_SIZE, Data::text(PREVIEW_STEP_SIZE));
+    data.set(PatternWords::STEP_SIZE, Data::fraction(PREVIEW_STEP_SIZE));
     data
 }
 
